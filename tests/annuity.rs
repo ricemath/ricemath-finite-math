@@ -1,10 +1,14 @@
+//! Fixture replays (routes O/S) and algebraic properties (route P) for both float types.
+
 mod common;
 
 use ricemath_finite_math::{Float, annuity::*};
 use ricemath_finite_math::{When, tvm};
 
 fn replay_annuity_pv<T: Float>() -> common::Report {
-    common::replay::<T, _>("annuity_pv", |a, w| annuity_pv(a[0], a[1], a[2], w.unwrap()).map(|v| vec![v]))
+    common::replay::<T, _>("annuity_pv", |a, w| {
+        annuity_pv(a[0], a[1], a[2], w.unwrap()).map(|v| vec![v])
+    })
 }
 
 #[test]
@@ -20,7 +24,9 @@ fn annuity_pv_f32() {
 }
 
 fn replay_annuity_fv<T: Float>() -> common::Report {
-    common::replay::<T, _>("annuity_fv", |a, w| annuity_fv(a[0], a[1], a[2], w.unwrap()).map(|v| vec![v]))
+    common::replay::<T, _>("annuity_fv", |a, w| {
+        annuity_fv(a[0], a[1], a[2], w.unwrap()).map(|v| vec![v])
+    })
 }
 
 #[test]
@@ -36,7 +42,9 @@ fn annuity_fv_f32() {
 }
 
 fn replay_growing_annuity_pv<T: Float>() -> common::Report {
-    common::replay::<T, _>("growing_annuity_pv", |a, _| growing_annuity_pv(a[0], a[1], a[2], a[3]).map(|v| vec![v]))
+    common::replay::<T, _>("growing_annuity_pv", |a, _| {
+        growing_annuity_pv(a[0], a[1], a[2], a[3]).map(|v| vec![v])
+    })
 }
 
 #[test]
@@ -52,7 +60,9 @@ fn growing_annuity_pv_f32() {
 }
 
 fn replay_perpetuity<T: Float>() -> common::Report {
-    common::replay::<T, _>("perpetuity", |a, w| perpetuity(a[0], a[1], w.unwrap()).map(|v| vec![v]))
+    common::replay::<T, _>("perpetuity", |a, w| {
+        perpetuity(a[0], a[1], w.unwrap()).map(|v| vec![v])
+    })
 }
 
 #[test]
@@ -68,7 +78,9 @@ fn perpetuity_f32() {
 }
 
 fn replay_growing_perpetuity<T: Float>() -> common::Report {
-    common::replay::<T, _>("growing_perpetuity", |a, _| growing_perpetuity(a[0], a[1], a[2]).map(|v| vec![v]))
+    common::replay::<T, _>("growing_perpetuity", |a, _| {
+        growing_perpetuity(a[0], a[1], a[2]).map(|v| vec![v])
+    })
 }
 
 #[test]
@@ -84,7 +96,9 @@ fn growing_perpetuity_f32() {
 }
 
 fn replay_sinking_fund_payment<T: Float>() -> common::Report {
-    common::replay::<T, _>("sinking_fund_payment", |a, w| sinking_fund_payment(a[0], a[1], a[2], w.unwrap()).map(|v| vec![v]))
+    common::replay::<T, _>("sinking_fund_payment", |a, w| {
+        sinking_fund_payment(a[0], a[1], a[2], w.unwrap()).map(|v| vec![v])
+    })
 }
 
 #[test]
@@ -109,12 +123,17 @@ fn properties<T: Float>(name: &str, report: common::Report) {
         let bound = 4.0 * row.k * T::EPSILON.to_f64() * row.scale_at(0);
         let expected = match name {
             "annuity_pv" => -tvm::pv(a[0], a[1], a[2], T::ZERO, wh).unwrap(),
-            "annuity_fv" => annuity_pv(a[0], a[1], a[2], wh).unwrap()
-                * (a[1] * a[0].ln_1p()).exp(),
-            "growing_annuity_pv" if a[1] == T::ZERO =>
-                annuity_pv(a[0], a[2], a[3], When::End).unwrap(),
-            "growing_perpetuity" if a[1] == T::ZERO =>
-                perpetuity(a[0], a[2], When::End).unwrap(),
+            "annuity_fv" => annuity_pv(a[0], a[1], a[2], wh).unwrap() * (a[1] * a[0].ln_1p()).exp(),
+            "growing_annuity_pv" if a[1] == T::ZERO => {
+                annuity_pv(a[0], a[2], a[3], When::End).unwrap()
+            }
+            "growing_perpetuity" => {
+                let zero = growing_perpetuity(a[0], T::ZERO, a[2]).unwrap();
+                let level = perpetuity(a[0], a[2], When::End).unwrap();
+                assert!((zero - level).abs().to_f64() <= bound);
+                checked += 1;
+                continue;
+            }
             "perpetuity" => {
                 let mut previous = T::ZERO;
                 for n in [10, 100, 1000] {
@@ -128,13 +147,24 @@ fn properties<T: Float>(name: &str, report: common::Report) {
             }
             "sinking_fund_payment" => {
                 let back = annuity_fv(a[0], a[1], actual, wh).unwrap();
-                assert!((back - a[2]).abs().to_f64() <= bound, "case {}", row.case);
+                // Propagate the payment condition scale through the linear inverse.
+                let scale = row.scale_at(0) * (a[2] / actual).abs().to_f64();
+                let inverse_bound = 4.0 * row.k * T::EPSILON.to_f64() * scale;
+                assert!(
+                    (back - a[2]).abs().to_f64() <= inverse_bound,
+                    "case {}",
+                    row.case
+                );
                 checked += 1;
                 continue;
             }
             _ => continue,
         };
-        assert!((actual - expected).abs().to_f64() <= bound, "{name} case {}", row.case);
+        assert!(
+            (actual - expected).abs().to_f64() <= bound,
+            "{name} case {}",
+            row.case
+        );
         checked += 1;
     }
     assert!(checked > 0, "{name}: no property checks");
@@ -152,7 +182,19 @@ macro_rules! property_test {
 
 property_test!(annuity_pv_property, replay_annuity_pv, "annuity_pv");
 property_test!(annuity_fv_property, replay_annuity_fv, "annuity_fv");
-property_test!(growing_annuity_pv_property, replay_growing_annuity_pv, "growing_annuity_pv");
+property_test!(
+    growing_annuity_pv_property,
+    replay_growing_annuity_pv,
+    "growing_annuity_pv"
+);
 property_test!(perpetuity_property, replay_perpetuity, "perpetuity");
-property_test!(growing_perpetuity_property, replay_growing_perpetuity, "growing_perpetuity");
-property_test!(sinking_fund_payment_property, replay_sinking_fund_payment, "sinking_fund_payment");
+property_test!(
+    growing_perpetuity_property,
+    replay_growing_perpetuity,
+    "growing_perpetuity"
+);
+property_test!(
+    sinking_fund_payment_property,
+    replay_sinking_fund_payment,
+    "sinking_fund_payment"
+);
