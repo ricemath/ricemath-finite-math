@@ -47,6 +47,10 @@ fn large_positive_rates_use_finite_scaled_balances() {
     assert_eq!(ipmt(-0.5, 2, 2048.0, 8.0, 0.0, When::End), Ok(2.0));
     assert_eq!(ppmt(-0.5, 1, 2048.0, 8.0, 0.0, When::End), Ok(-4.0));
     assert_eq!(sinking_fund_payment(-0.5, 2048.0, 8.0, When::End), Ok(4.0));
+    assert_eq!(
+        sinking_fund_payment(2.0_f64, 2048.0, f64::MAX, When::End),
+        Ok(0.0)
+    );
     // Last principal payment: two thirds of a 3-unit, two-period loan.
     close(ppmt(1.0, 2, 2.0, 3.0, 0.0, When::End).unwrap(), -2.0);
     assert!(matches!(
@@ -221,5 +225,26 @@ fn zero_principal_schedule_is_a_finite_zero_loan() {
             assert_eq!(row.principal, 0.0);
             assert_eq!(row.balance, 0.0);
         }
+    }
+}
+
+#[test]
+fn half_cost_depreciation_at_subnormal_rounding_boundaries() {
+    // One-period depreciation is exactly the representable cost/salvage gap,
+    // including when computing half the cost rounds a subnormal input.
+    for units in [3_u64, 5, 7, 9, 11, 15, 17] {
+        let half = units / 2 + units % 2;
+        assert_eq!(
+            declining_balance(f64::from_bits(units), f64::from_bits(half), 1, 1)
+                .unwrap()
+                .to_bits(),
+            units - half
+        );
+        assert_eq!(
+            declining_balance(f32::from_bits(units as u32), f32::from_bits(half as u32), 1, 1)
+                .unwrap()
+                .to_bits(),
+            (units - half) as u32
+        );
     }
 }
