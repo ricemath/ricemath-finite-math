@@ -204,7 +204,7 @@ compares their output with the block below.
 
 <!-- expected output of capi/examples/example.c -->
 ```text
-pmt: -91073.64324602428
+pmt: -1073.64324602428
 fv_f32: 15692.9
 irr: 0.280948421159961
 period 1: 340.022111481469 10 330.022111481469 669.977888518531
