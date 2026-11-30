@@ -1,3 +1,5 @@
+//! Fixture replays and payment decomposition properties for both float types.
+
 mod common;
 
 use ricemath_finite_math::{Error, When, tvm};
