@@ -1,7 +1,7 @@
 # Spec of one public function; checked by tools/check_specs.py.
 name: solve
 module: linsys
-status: planned
+status: implemented
 row: LINEAR-SYSTEMS-DETERMINANT-SOLVE-INVERSE
 signature: "pub fn solve<T: Float>(n: usize, a: &[T], b: &[T], x: &mut [T], work: &mut [T]) -> Result<(), Error>"
 summary: "Determinant, the solution of a linear system and the inverse, by elimination with partial pivoting."
