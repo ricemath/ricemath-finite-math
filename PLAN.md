@@ -1,9 +1,7 @@
 # PLAN: ricemath-finite-math
 
-Status 2026-11-30: repository seeded (shared API, `tvm` with `fv`, `pv`, `pmt`, the private root solver,
-oracle and fixtures of every planned function, stubs and specs, gate). The rows below are drafted for the
-SkyBuild project of this repository; a row key is written here by its tail (the service adds the project
-prefix). Nothing is published. Plan source: the owner's `ricemathplan` directory (domains/disc-discrete-esoteric.md
+Status 2026-11-30: all rows of release 0.1 are done; release 0.1.0 is ready for the owner to publish.
+Nothing is published; `publish = false` remains in place. Plan source: the owner's `ricemathplan` directory (domains/disc-discrete-esoteric.md
 row DISC-10, 08-owner-decisions.md, 04-licensing-and-provenance.md, 14-citations-and-validation.md,
 17-quick-wins.md).
 
