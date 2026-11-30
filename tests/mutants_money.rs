@@ -241,9 +241,14 @@ fn half_cost_depreciation_at_subnormal_rounding_boundaries() {
             units - half
         );
         assert_eq!(
-            declining_balance(f32::from_bits(units as u32), f32::from_bits(half as u32), 1, 1)
-                .unwrap()
-                .to_bits(),
+            declining_balance(
+                f32::from_bits(units as u32),
+                f32::from_bits(half as u32),
+                1,
+                1
+            )
+            .unwrap()
+            .to_bits(),
             (units - half) as u32
         );
     }
@@ -284,23 +289,26 @@ fn two_period_subnormal_depreciation_uses_exact_integer_square_root() {
     // With two periods the first loss is cost - sqrt(cost * salvage).
     // Integer arithmetic determines rounding in subnormal units independently
     // of the logarithms and exponentials used by the implementation.
-    let cost = (1_u64 << 52) - 3;
-    let salvage = cost / 2;
-    let product = u128::from(cost) * u128::from(salvage);
-    let (mut lo, mut hi) = (0_u64, cost);
-    while hi - lo > 1 {
-        let mid = lo + (hi - lo) / 2;
-        if u128::from(mid) * u128::from(mid) <= product {
-            lo = mid;
-        } else {
-            hi = mid;
+    for offset in 0..128 {
+        let cost = (1_u64 << 52) - 3 - 4 * offset;
+        let salvage = cost / 2;
+        let product = u128::from(cost) * u128::from(salvage);
+        let (mut lo, mut hi) = (0_u64, cost);
+        while hi - lo > 1 {
+            let mid = lo + (hi - lo) / 2;
+            if u128::from(mid) * u128::from(mid) <= product {
+                lo = mid;
+            } else {
+                hi = mid;
+            }
         }
+        let rounded_root =
+            lo + u64::from(product - u128::from(lo) * u128::from(lo) > u128::from(lo));
+        assert_eq!(
+            declining_balance(f64::from_bits(cost), f64::from_bits(salvage), 2, 1)
+                .unwrap()
+                .to_bits(),
+            cost - rounded_root
+        );
     }
-    let rounded_root = lo + u64::from(product - u128::from(lo) * u128::from(lo) > u128::from(lo));
-    assert_eq!(
-        declining_balance(f64::from_bits(cost), f64::from_bits(salvage), 2, 1)
-            .unwrap()
-            .to_bits(),
-        cost - rounded_root
-    );
 }
