@@ -1,3 +1,4 @@
+//! Fixture replay (O and X) and algebraic properties (P) for both float types.
 mod common;
 use ricemath_finite_math::{Float, linsys::*};
 
@@ -146,4 +147,59 @@ fn solve_route_p() {
 fn inverse_route_p() {
     residual::<f64>(true);
     residual::<f32>(true);
+}
+
+fn edge_cases<T: Float>() {
+    use ricemath_finite_math::Error;
+    let t = T::from_f64(2.0) * T::EPSILON;
+    let mut a = [T::ONE, T::ZERO, T::ZERO, t];
+    let mut work = [T::ZERO; 4];
+    let mut out = [T::ZERO; 4];
+    let mut x = [T::ZERO; 2];
+    assert_eq!(determinant(2, &a, &mut work).unwrap(), t);
+    assert_eq!(
+        solve(2, &a, &[T::ONE; 2], &mut x, &mut work),
+        Err(Error::Singular)
+    );
+    assert_eq!(inverse(2, &a, &mut out, &mut work), Err(Error::Singular));
+    a[3] = t * T::from_f64(2.0);
+    inverse(2, &a, &mut out, &mut work).unwrap();
+    solve(2, &a, &[T::ONE; 2], &mut x, &mut work).unwrap();
+    a[3] = T::ZERO;
+    assert_eq!(determinant(2, &a, &mut work).unwrap(), T::ZERO);
+    for n in [0, usize::MAX] {
+        assert!(matches!(
+            determinant::<T>(n, &[], &mut []),
+            Err(Error::InvalidInput { name: "n", .. })
+        ));
+        assert!(matches!(
+            solve::<T>(n, &[], &[], &mut [], &mut []),
+            Err(Error::InvalidInput { name: "n", .. })
+        ));
+        assert!(matches!(
+            inverse::<T>(n, &[], &mut [], &mut []),
+            Err(Error::InvalidInput { name: "n", .. })
+        ));
+    }
+    // All lengths are checked before values, and scratch values are not inputs.
+    let bad = [T::from_f64(f64::NAN)];
+    assert!(matches!(
+        solve(1, &bad, &[], &mut [], &mut []),
+        Err(Error::LengthMismatch { .. })
+    ));
+    assert!(matches!(
+        determinant(1, &bad, &mut [T::ZERO]),
+        Err(Error::InvalidInput { name: "a", .. })
+    ));
+    assert_eq!(determinant(1, &[T::ONE], &mut [bad[0]]).unwrap(), T::ONE);
+    assert!(matches!(
+        inverse(1, &[t * t], &mut [T::ZERO], &mut [T::ZERO]),
+        Ok(())
+    ));
+}
+
+#[test]
+fn validation_and_pivot_edges() {
+    edge_cases::<f64>();
+    edge_cases::<f32>();
 }
