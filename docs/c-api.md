@@ -51,6 +51,9 @@ The table describes both precisions: `T` means `double` for the listed name,
 | `periods_rate` | `rm_finite_rate` | `T nper, T pmt, T pv, T fv, int32_t when, T *out` |
 | `payment_parts` | `rm_finite_ipmt` | `T rate, uint32_t per, T nper, T pv, T fv, int32_t when, T *out` |
 | `payment_parts` | `rm_finite_ppmt` | `T rate, uint32_t per, T nper, T pv, T fv, int32_t when, T *out` |
+| `cash_flows` | `rm_finite_npv` | `T rate, const T *values, size_t count, T *out` |
+| `cash_flows` | `rm_finite_irr` | `const T *values, size_t count, T *out` |
+| `cash_flows` | `rm_finite_mirr` | `const T *values, size_t count, T finance_rate, T reinvest_rate, T *out` |
 | `interest` | `rm_finite_simple_interest` | `T principal, T rate, T time, T *out` |
 | `interest` | `rm_finite_compound_amount` | `T principal, T annual_rate, uint32_t periods_per_year, T years, T *out` |
 | `interest` | `rm_finite_continuous_amount` | `T principal, T annual_rate, T years, T *out` |
@@ -63,16 +66,14 @@ The table describes both precisions: `T` means `double` for the listed name,
 | `annuity` | `rm_finite_perpetuity` | `T rate, T payment, int32_t when, T *out` |
 | `annuity` | `rm_finite_growing_perpetuity` | `T rate, T growth, T payment, T *out` |
 | `annuity` | `rm_finite_sinking_fund_payment` | `T rate, T nper, T future_value, int32_t when, T *out` |
+| `amortization` | `rm_finite_schedule` | `T rate, uint32_t nper, T principal, period *out` |
+| `amortization` | `rm_finite_balance_after` | `T rate, uint32_t nper, T principal, uint32_t k, T *out` |
+| `amortization` | `rm_finite_total_interest` | `T rate, uint32_t nper, T principal, T *out` |
+| `amortization` | `rm_finite_total_paid` | `T rate, uint32_t nper, T principal, T *out` |
 | `depreciation` | `rm_finite_straight_line` | `T cost, T salvage, uint32_t life, T *out` |
 | `depreciation` | `rm_finite_declining_balance` | `T cost, T salvage, uint32_t life, uint32_t period, T *out` |
 | `depreciation` | `rm_finite_double_declining_balance` | `T cost, T salvage, uint32_t life, uint32_t period, T *out` |
 | `depreciation` | `rm_finite_sum_of_years_digits` | `T cost, T salvage, uint32_t life, uint32_t period, T *out` |
-| `amortization` | `rm_finite_balance_after` | `T rate, uint32_t nper, T principal, uint32_t k, T *out` |
-| `amortization` | `rm_finite_total_interest` | `T rate, uint32_t nper, T principal, T *out` |
-| `amortization` | `rm_finite_total_paid` | `T rate, uint32_t nper, T principal, T *out` |
-| `cash_flows` | `rm_finite_npv` | `T rate, const T *values, size_t count, T *out` |
-| `cash_flows` | `rm_finite_irr` | `const T *values, size_t count, T *out` |
-| `cash_flows` | `rm_finite_mirr` | `const T *values, size_t count, T finance_rate, T reinvest_rate, T *out` |
 | `matrix` | `rm_finite_add` | `size_t rows, size_t cols, const T *a, const T *b, T *out` |
 | `matrix` | `rm_finite_multiply` | `size_t m, size_t k, size_t p, const T *a, const T *b, T *out` |
 | `matrix` | `rm_finite_power` | `size_t n, const T *a, uint32_t e, T *out, T *work` |
@@ -85,7 +86,6 @@ The table describes both precisions: `T` means `double` for the listed name,
 | `absorbing` | `rm_finite_fundamental_matrix` | `size_t t, const T *q, T *out, T *work` |
 | `absorbing` | `rm_finite_expected_steps` | `size_t t, const T *q, T *out, T *work` |
 | `absorbing` | `rm_finite_absorption_probabilities` | `size_t t, size_t a, const T *q, const T *r, T *out, T *work` |
-| `amortization` | `rm_finite_schedule` | `T rate, uint32_t nper, T principal, period *out` |
 
 `size_t` is used for array dimensions and counts. `uint32_t` is used for integer
 periods, lifetimes, exponents and step counts. Time-value `nper` is a `T`, while
