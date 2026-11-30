@@ -42,6 +42,11 @@ fn large_positive_rates_use_finite_scaled_balances() {
     assert_eq!(first.balance, 8.0);
     assert_eq!(balance_after(1.0, 2048, 8.0, 1), Ok(8.0));
     assert_eq!(ipmt(1.0, 2, 2048.0, 8.0, 0.0, When::End), Ok(-8.0));
+    assert_eq!(ppmt(1.0, 2048, 2048.0, 8.0, 0.0, When::End), Ok(-4.0));
+    assert_eq!(balance_after(-0.5, 2048, 8.0, 1), Ok(4.0));
+    assert_eq!(ipmt(-0.5, 2, 2048.0, 8.0, 0.0, When::End), Ok(2.0));
+    assert_eq!(ppmt(-0.5, 1, 2048.0, 8.0, 0.0, When::End), Ok(-4.0));
+    assert_eq!(sinking_fund_payment(-0.5, 2048.0, 8.0, When::End), Ok(4.0));
     // Last principal payment: two thirds of a 3-unit, two-period loan.
     close(ppmt(1.0, 2, 2.0, 3.0, 0.0, When::End).unwrap(), -2.0);
     assert!(matches!(
