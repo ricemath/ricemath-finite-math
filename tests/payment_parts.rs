@@ -1,0 +1,115 @@
+mod common;
+
+use ricemath_finite_math::{Float, payment_parts::*};
+use ricemath_finite_math::{Error, When, tvm};
+
+fn replay_ipmt<T: Float>() -> common::Report {
+    common::replay::<T, _>("ipmt", |a, w| {
+        ipmt(a[0], common::int(a[1].to_f64()), a[2], a[3], a[4], w.unwrap())
+            .map(|v| vec![v])
+    })
+}
+
+fn replay_ppmt<T: Float>() -> common::Report {
+    common::replay::<T, _>("ppmt", |a, w| {
+        ppmt(a[0], common::int(a[1].to_f64()), a[2], a[3], a[4], w.unwrap())
+            .map(|v| vec![v])
+    })
+}
+
+#[test]
+fn ipmt_replays_f64() {
+    let r = replay_ipmt::<f64>();
+    assert_eq!((r.rows, r.errors), (68, 4));
+}
+
+#[test]
+fn ipmt_replays_f32() {
+    let r = replay_ipmt::<f32>();
+    assert_eq!((r.rows, r.errors), (68, 4));
+}
+
+#[test]
+fn ppmt_replays_f64() {
+    let r = replay_ppmt::<f64>();
+    assert_eq!((r.rows, r.errors), (68, 4));
+}
+
+#[test]
+fn ppmt_replays_f32() {
+    let r = replay_ppmt::<f32>();
+    assert_eq!((r.rows, r.errors), (68, 4));
+}
+
+fn check_parts_sum<T: Float>() {
+    let interest = replay_ipmt::<T>();
+    let principal = replay_ppmt::<T>();
+    let mut checked = 0;
+    for (row, y) in &interest.values {
+        let (other, z) = principal.values.iter().find(|(r, _)| r.case == row.case).unwrap();
+        assert_eq!(row.args, other.args);
+        assert_eq!(row.when, other.when);
+        let a: Vec<T> = row.args.iter().map(|&v| T::from_f64(v)).collect();
+        let payment = tvm::pmt(a[0], a[2], a[3], a[4], common::when(row)).unwrap();
+        let sum = T::from_f64(y[0]) + T::from_f64(z[0]);
+        let bound = 4.0 * row.k.max(other.k) * T::EPSILON.to_f64()
+            * (row.scale_at(0) + other.scale_at(0));
+        assert!((sum - payment).abs().to_f64() <= bound, "case {}", row.case);
+        checked += 1;
+    }
+    assert_eq!(checked, 64);
+}
+
+#[test]
+fn interest_and_principal_sum_to_payment() {
+    check_parts_sum::<f64>();
+    check_parts_sum::<f32>();
+}
+
+fn check_principal_sum<T: Float>() {
+    let r = replay_ppmt::<T>();
+    let mut checked = 0;
+    for (row, _) in &r.values {
+        if row.args[4] != 0.0 {
+            continue;
+        }
+        let a: Vec<T> = row.args.iter().map(|&v| T::from_f64(v)).collect();
+        let n = common::int(row.args[2]);
+        let wh = common::when(row);
+        let payment = tvm::pmt(a[0], a[2], a[3], a[4], wh).unwrap();
+        let sum = (1..=n).fold(T::ZERO, |s, per| {
+            s + ppmt(a[0], per, a[2], a[3], a[4], wh).unwrap()
+        });
+        let bound = 4.0 * row.k * T::EPSILON.to_f64() * row.args[2]
+            * payment.abs().to_f64();
+        assert!((sum + a[3]).abs().to_f64() <= bound, "case {}", row.case);
+        checked += 1;
+    }
+    assert!(checked > 0);
+}
+
+#[test]
+fn principal_payments_repay_present_value() {
+    check_principal_sum::<f64>();
+    check_principal_sum::<f32>();
+}
+
+#[test]
+fn inputs_are_checked_before_beginning_payment_shortcut() {
+    for function in [ipmt::<f64>, ppmt::<f64>] {
+        for (rate, per, nper, pv, fv, name) in [
+            (f64::NAN, 0, 0.0, f64::NAN, f64::NAN, "rate"),
+            (0.1, 0, 0.0, f64::NAN, f64::NAN, "nper"),
+            (0.1, 0, 2.0, f64::NAN, f64::NAN, "pv"),
+            (0.1, 0, 2.0, 100.0, f64::NAN, "fv"),
+            (0.1, 0, 2.0, 100.0, 0.0, "per"),
+            (0.1, 3, 2.5, 100.0, 0.0, "per"),
+            (0.1, 1, 2.0, f64::INFINITY, 0.0, "pv"),
+        ] {
+            assert!(matches!(
+                function(rate, per, nper, pv, fv, When::Begin),
+                Err(Error::InvalidInput { name: actual, .. }) if actual == name
+            ));
+        }
+    }
+}
