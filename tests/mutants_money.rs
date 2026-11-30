@@ -278,3 +278,29 @@ fn second_column_pivot_uses_the_current_column() {
         close(actual, expected);
     }
 }
+
+#[test]
+fn two_period_subnormal_depreciation_uses_exact_integer_square_root() {
+    // With two periods the first loss is cost - sqrt(cost * salvage).
+    // Integer arithmetic determines rounding in subnormal units independently
+    // of the logarithms and exponentials used by the implementation.
+    let cost = (1_u64 << 52) - 3;
+    let salvage = cost / 2;
+    let product = u128::from(cost) * u128::from(salvage);
+    let (mut lo, mut hi) = (0_u64, cost);
+    while hi - lo > 1 {
+        let mid = lo + (hi - lo) / 2;
+        if u128::from(mid) * u128::from(mid) <= product {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    let rounded_root = lo + u64::from(product - u128::from(lo) * u128::from(lo) > u128::from(lo));
+    assert_eq!(
+        declining_balance(f64::from_bits(cost), f64::from_bits(salvage), 2, 1)
+            .unwrap()
+            .to_bits(),
+        cost - rounded_root
+    );
+}
