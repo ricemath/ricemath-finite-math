@@ -1,7 +1,10 @@
 //! C ABI for finite mathematics, with an independent error record for each calling thread.
 use core::ffi::c_char;
 use ricemath_finite_math::{Error, When};
-use std::{cell::Cell, panic::{AssertUnwindSafe, catch_unwind}};
+use std::{
+    cell::Cell,
+    panic::{AssertUnwindSafe, catch_unwind},
+};
 
 /// Success.
 pub const RM_FINITE_OK: i32 = 0;
@@ -45,7 +48,11 @@ pub struct RmFiniteError {
     pub reason: [c_char; 80],
 }
 const EMPTY: RmFiniteError = RmFiniteError {
-    expected: 0, found: 0, status: 0, name: [0; 28], reason: [0; 80],
+    expected: 0,
+    found: 0,
+    status: 0,
+    name: [0; 28],
+    reason: [0; 80],
 };
 std::thread_local! { static LAST: Cell<RmFiniteError> = const { Cell::new(EMPTY) }; }
 
@@ -67,18 +74,27 @@ fn text<const N: usize>(out: &mut [c_char; N], value: &str) {
 }
 /// Translate a core error using the fill rule of [`RmFiniteError`].
 pub fn error_record(e: &Error) -> RmFiniteError {
-    let mut record = RmFiniteError { status: error_status(e), ..EMPTY };
+    let mut record = RmFiniteError {
+        status: error_status(e),
+        ..EMPTY
+    };
     match e {
         Error::InvalidInput { name, reason } => {
             text(&mut record.name, name);
             text(&mut record.reason, reason);
         }
-        Error::LengthMismatch { name, expected, found } => {
+        Error::LengthMismatch {
+            name,
+            expected,
+            found,
+        } => {
             text(&mut record.name, name);
             record.expected = *expected as u64;
             record.found = *found as u64;
         }
-        Error::NoValue { reason } | Error::NoSolution { reason } => text(&mut record.reason, reason),
+        Error::NoValue { reason } | Error::NoSolution { reason } => {
+            text(&mut record.reason, reason)
+        }
         _ => {}
     }
     record
@@ -94,21 +110,32 @@ pub fn when_from_code(code: i32) -> Option<When> {
 // The C entry point guarantees that a non-null out is valid for one write.
 fn scalar<T>(out: *mut T, code: i32, call: impl FnOnce(When) -> Result<T, Error>) -> i32 {
     let record = if out.is_null() {
-        let mut record = RmFiniteError { status: RM_FINITE_NULL_POINTER, ..EMPTY };
+        let mut record = RmFiniteError {
+            status: RM_FINITE_NULL_POINTER,
+            ..EMPTY
+        };
         text(&mut record.name, "out");
         record
     } else if let Some(when) = when_from_code(code) {
         match catch_unwind(AssertUnwindSafe(|| call(when))) {
             Ok(Ok(value)) => {
                 // SAFETY: the C caller provides a valid, aligned writable out; null was checked.
-                unsafe { out.write(value); }
+                unsafe {
+                    out.write(value);
+                }
                 EMPTY
             }
             Ok(Err(e)) => error_record(&e),
-            Err(_) => RmFiniteError { status: RM_FINITE_PANIC, ..EMPTY },
+            Err(_) => RmFiniteError {
+                status: RM_FINITE_PANIC,
+                ..EMPTY
+            },
         }
     } else {
-        error_record(&Error::InvalidInput { name: "when", reason: "must be 0 (end) or 1 (begin)" })
+        error_record(&Error::InvalidInput {
+            name: "when",
+            reason: "must be 0 (end) or 1 (begin)",
+        })
     };
     LAST.set(record);
     record.status
@@ -144,9 +171,13 @@ export!(rm_finite_ppmt, rm_finite_ppmt_f32, payment_parts::ppmt, rate: float, pe
 /// A non-null `out` must be aligned and valid for one write, with exclusive access.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rm_finite_last_error(out: *mut RmFiniteError) -> i32 {
-    if out.is_null() { return RM_FINITE_NULL_POINTER; }
+    if out.is_null() {
+        return RM_FINITE_NULL_POINTER;
+    }
     // SAFETY: the caller provides writable aligned storage; null was checked.
-    unsafe { out.write(LAST.get()); }
+    unsafe {
+        out.write(LAST.get());
+    }
     RM_FINITE_OK
 }
 /// Return a static, nul-terminated status name.
@@ -163,7 +194,8 @@ pub extern "C" fn rm_finite_status_name(status: i32) -> *const c_char {
         7 => c"panic",
         8 => c"unknown_error",
         _ => c"unknown",
-    }.as_ptr()
+    }
+    .as_ptr()
 }
 static VERSION: [u8; ricemath_finite_math::VERSION.len() + 1] = const {
     let mut bytes = [0; ricemath_finite_math::VERSION.len() + 1];
@@ -183,7 +215,10 @@ pub extern "C" fn rm_finite_version() -> *const c_char {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use core::{ffi::CStr, mem::{offset_of, size_of}};
+    use core::{
+        ffi::CStr,
+        mem::{offset_of, size_of},
+    };
     use ricemath_finite_math::{payment_parts, periods_rate, tvm};
 
     macro_rules! same_bits {
@@ -232,11 +267,23 @@ mod tests {
         unsafe {
             assert_eq!(rm_finite_fv(-1.0, 1.0, 0.0, 1.0, 0, &mut out), 1);
             assert_eq!(out, 123.0);
-            assert_eq!(last(), error_record(&tvm::fv(-1.0_f64, 1.0, 0.0, 1.0, When::End).unwrap_err()));
+            assert_eq!(
+                last(),
+                error_record(&tvm::fv(-1.0_f64, 1.0, 0.0, 1.0, When::End).unwrap_err())
+            );
             assert_eq!(rm_finite_fv(0.0, 1.0, 0.0, 1.0, 2, &mut out), 1);
-            assert_eq!(last(), error_record(&Error::InvalidInput { name: "when", reason: "must be 0 (end) or 1 (begin)" }));
+            assert_eq!(
+                last(),
+                error_record(&Error::InvalidInput {
+                    name: "when",
+                    reason: "must be 0 (end) or 1 (begin)"
+                })
+            );
             assert_eq!(out, 123.0);
-            assert_eq!(rm_finite_fv(-1.0, 1.0, 0.0, 1.0, 2, core::ptr::null_mut()), 6);
+            assert_eq!(
+                rm_finite_fv(-1.0, 1.0, 0.0, 1.0, 2, core::ptr::null_mut()),
+                6
+            );
             let record = last();
             assert_eq!(record.status, 6);
             assert_eq!(&record.name[..4], &[111, 117, 116, 0]);
@@ -247,27 +294,61 @@ mod tests {
         }
         let mut small = 123.0_f32;
         // SAFETY: small is a writable f32.
-        assert_eq!(unsafe { rm_finite_fv_f32(-1.0, 1.0, 0.0, 1.0, 0, &mut small) }, 1);
+        assert_eq!(
+            unsafe { rm_finite_fv_f32(-1.0, 1.0, 0.0, 1.0, 0, &mut small) },
+            1
+        );
         assert_eq!(small, 123.0);
     }
 
     #[test]
     fn layout_and_records() {
         assert_eq!(size_of::<RmFiniteError>(), 128);
-        assert_eq!([offset_of!(RmFiniteError, expected), offset_of!(RmFiniteError, found), offset_of!(RmFiniteError, status), offset_of!(RmFiniteError, name), offset_of!(RmFiniteError, reason)], [0, 8, 16, 20, 48]);
-        for (error, status) in [(Error::Singular, 3), (Error::NoValue { reason: "value" }, 4), (Error::NoSolution { reason: "root" }, 5), (Error::LengthMismatch { name: "work", expected: 10, found: 2 }, 2)] {
+        assert_eq!(
+            [
+                offset_of!(RmFiniteError, expected),
+                offset_of!(RmFiniteError, found),
+                offset_of!(RmFiniteError, status),
+                offset_of!(RmFiniteError, name),
+                offset_of!(RmFiniteError, reason)
+            ],
+            [0, 8, 16, 20, 48]
+        );
+        for (error, status) in [
+            (Error::Singular, 3),
+            (Error::NoValue { reason: "value" }, 4),
+            (Error::NoSolution { reason: "root" }, 5),
+            (
+                Error::LengthMismatch {
+                    name: "work",
+                    expected: 10,
+                    found: 2,
+                },
+                2,
+            ),
+        ] {
             assert_eq!(error_status(&error), status);
             assert_eq!(error_record(&error).status, status);
         }
-        let mismatch = error_record(&Error::LengthMismatch { name: "work", expected: 10, found: 2 });
+        let mismatch = error_record(&Error::LengthMismatch {
+            name: "work",
+            expected: 10,
+            found: 2,
+        });
         assert_eq!((mismatch.expected, mismatch.found), (10, 2));
-        let record = error_record(&Error::InvalidInput { name: "abcdefghijklmnopqrstuvwxyz012345", reason: "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz012345" });
+        let record = error_record(&Error::InvalidInput {
+            name: "abcdefghijklmnopqrstuvwxyz012345",
+            reason: "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz012345",
+        });
         assert_eq!(record.name[27], 0);
         assert_eq!(record.reason[79], 0);
         assert_eq!(when_from_code(-1), None);
         // SAFETY: both functions return static, nul-terminated strings.
         unsafe {
-            assert_eq!(CStr::from_ptr(rm_finite_version()).to_bytes(), ricemath_finite_math::VERSION.as_bytes());
+            assert_eq!(
+                CStr::from_ptr(rm_finite_version()).to_bytes(),
+                ricemath_finite_math::VERSION.as_bytes()
+            );
             assert_eq!(CStr::from_ptr(rm_finite_status_name(8)), c"unknown_error");
             assert_eq!(CStr::from_ptr(rm_finite_status_name(-1)), c"unknown");
         }
@@ -276,7 +357,10 @@ mod tests {
     #[test]
     fn panic_is_caught() {
         let mut out = 123.0;
-        assert_eq!(scalar(&mut out, 0, |_| -> Result<f64, Error> { panic!("test") }), 7);
+        assert_eq!(
+            scalar(&mut out, 0, |_| -> Result<f64, Error> { panic!("test") }),
+            7
+        );
         assert_eq!(out, 123.0);
         assert_eq!(last(), RmFiniteError { status: 7, ..EMPTY });
     }
