@@ -490,18 +490,8 @@ mod tests {
         rm_finite_effective_rate_f32,
         rm_finite_annuity_pv_f32
     );
-    macro_rules! array_tests {
-        ($test:ident, $ty:ident; $add:ident, $multiply:ident, $power:ident, $det:ident, $solve:ident, $inverse:ident, $stochastic:ident, $distribution:ident, $stationary:ident, $fundamental:ident, $steps:ident, $absorption:ident, $schedule:ident) => {
-            #[test]
-            fn $test() {
-                use ricemath_finite_math::{absorbing, amortization, linsys, markov, matrix};
-                let a: [$ty; 4] = [4.0, 3.0, 6.0, 3.0];
-                let b: [$ty; 4] = [1.0, -2.0, 0.5, 7.0];
-                let p: [$ty; 4] = [0.9, 0.1, 0.5, 0.5];
-                let q: [$ty; 9] = [0.0, 0.5, 0.0, 0.5, 0.0, 0.5, 0.0, 0.5, 0.0];
-                let r: [$ty; 6] = [0.5, 0.0, 0.0, 0.0, 0.0, 0.5];
-                macro_rules! compare {
-                    ($len:expr, $work:expr; $ffi:ident($($ca:expr),*); $core:path, ($($arg:expr),*)) => {
+    macro_rules! compare {
+                    ($ty:ident; $len:expr, $work:expr; $ffi:ident($($ca:expr),*); $core:path, ($($arg:expr),*)) => {
                         let mut actual = [0.0 as $ty; $len];
                         let mut expected = actual;
                         let mut cw = [0.0 as $ty; $work];
@@ -512,6 +502,17 @@ mod tests {
                         assert_eq!(actual.map($ty::to_bits), expected.map($ty::to_bits));
                     };
                 }
+    macro_rules! array_tests {
+        ($test:ident, $ty:ident; $add:ident, $multiply:ident, $power:ident, $det:ident, $solve:ident, $inverse:ident, $stochastic:ident, $distribution:ident, $stationary:ident, $fundamental:ident, $steps:ident, $absorption:ident, $schedule:ident) => {
+            #[test]
+            fn $test() {
+                use ricemath_finite_math::{absorbing, amortization, linsys, markov, matrix};
+                let a: [$ty; 4] = [4.0, 3.0, 6.0, 3.0];
+                let b: [$ty; 4] = [1.0, -2.0, 0.5, 7.0];
+                let rhs: [$ty; 2] = [1.0, 2.0];
+                let p: [$ty; 4] = [0.9, 0.1, 0.5, 0.5];
+                let q: [$ty; 9] = [0.0, 0.5, 0.0, 0.5, 0.0, 0.5, 0.0, 0.5, 0.0];
+                let r: [$ty; 6] = [0.5, 0.0, 0.0, 0.0, 0.0, 0.5];
                 let mut actual = [0.0 as $ty; 4];
                 let mut expected = actual;
                 // SAFETY: inputs are live and both output arrays have four separate writable values.
@@ -525,14 +526,14 @@ mod tests {
                     matrix::multiply(2, 3, 2, &ma, &mb, &mut expected).unwrap();
                     assert_eq!(actual.map($ty::to_bits), expected.map($ty::to_bits));
                 }
-                compare!(4, 8; $power(2, a.as_ptr(), 3); matrix::power, (2, &a, 3));
-                compare!(2, 4; $solve(2, a.as_ptr(), b.as_ptr()); linsys::solve, (2, &a, &b[..2]));
-                compare!(4, 4; $inverse(2, a.as_ptr()); linsys::inverse, (2, &a));
-                compare!(2, 2; $distribution(2, p.as_ptr(), [1.0 as $ty, 0.0].as_ptr(), 3); markov::distribution_after, (2, &p, &[1.0, 0.0], 3));
-                compare!(2, 10; $stationary(2, p.as_ptr()); markov::stationary_distribution, (2, &p));
-                compare!(9, 18; $fundamental(3, q.as_ptr()); absorbing::fundamental_matrix, (3, &q));
-                compare!(3, 21; $steps(3, q.as_ptr()); absorbing::expected_steps, (3, &q));
-                compare!(6, 27; $absorption(3, 2, q.as_ptr(), r.as_ptr()); absorbing::absorption_probabilities, (3, 2, &q, &r));
+                compare!($ty; 4, 8; $power(2, a.as_ptr(), 3); matrix::power, (2, &a, 3));
+                compare!($ty; 2, 4; $solve(2, a.as_ptr(), rhs.as_ptr()); linsys::solve, (2, &a, &rhs));
+                compare!($ty; 4, 4; $inverse(2, a.as_ptr()); linsys::inverse, (2, &a));
+                compare!($ty; 2, 2; $distribution(2, p.as_ptr(), [1.0 as $ty, 0.0].as_ptr(), 3); markov::distribution_after, (2, &p, &[1.0, 0.0], 3));
+                compare!($ty; 2, 10; $stationary(2, p.as_ptr()); markov::stationary_distribution, (2, &p));
+                compare!($ty; 9, 18; $fundamental(3, q.as_ptr()); absorbing::fundamental_matrix, (3, &q));
+                compare!($ty; 3, 21; $steps(3, q.as_ptr()); absorbing::expected_steps, (3, &q));
+                compare!($ty; 6, 27; $absorption(3, 2, q.as_ptr(), r.as_ptr()); absorbing::absorption_probabilities, (3, 2, &q, &r));
                 let mut work = [0.0 as $ty; 8];
                 let mut value = 123.0 as $ty;
                 let mut periods = [RmFinitePeriod::<$ty>::default(); 12];
