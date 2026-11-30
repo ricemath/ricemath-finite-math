@@ -21,3 +21,11 @@ version = "0.1.0"
 dependencies = [
  "ricemath-finite-math",
 ]
+
+[[package]]
+name = "ricemath-finite-math-wasm"
+version = "0.1.0"
+dependencies = [
+ "ricemath-finite-math",
+ "ricemath-finite-math-capi",
+]
