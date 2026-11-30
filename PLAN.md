@@ -97,6 +97,7 @@ A valid input where the formula has no finite value (an overflow, `rate = 0` in 
 | ROOT-RE-EXPORTS-AND-VALIDATION-REPORT | Root re-exports, the two dead-code lines, `examples/validation_report.rs`, `docs/validation-report.json`, gate step | the eleven rows above |
 | RELEASE-0-1-DRY-RUN | README function table, CHANGELOG, PLAN status, version 0.1.0, `docs/release-checklist-0.1.md` (the owner publishes) | report row |
 | C-LIBRARY-1 to -7 | C library `capi/`: C functions for all 42 functions in f64 and f32, header, C test, fixture replay through C, thread test, docs/c-api.md | RELEASE-0-1-DRY-RUN |
+| WASM-1 to -5 | WebAssembly module `wasm/` with a plain C ABI, JavaScript wrapper `wasm/js/` with `.d.ts`, types check, fixture replay under Node with equal bits, docs/wasm.md | C-LIBRARY-1 to -7 |
 
 Each function row edits only its own module file and spec files and creates its own test file, so the nine
 rows with no dependency run in parallel without conflicts. A row may not change a fixture: see `AGENTS.md`

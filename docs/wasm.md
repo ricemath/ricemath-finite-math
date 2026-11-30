@@ -12,11 +12,20 @@ One instance is for one thread. A Rust panic traps the instance and JavaScript r
 | 2 | 13 array functions | done |
 | 3 | JavaScript wrapper | done |
 | 4 | Gate types check and fixture replay with equal bits | done |
-| 5 | Extended documentation and example | pending |
+| 5 | Extended documentation and example | done |
 
-Build: `cargo build --offline --locked --release --target wasm32-unknown-unknown -p ricemath-finite-math-wasm`.
-Output: `target/wasm32-unknown-unknown/release/ricemath_finite_math_wasm.wasm`.
-Check imports: `node -e 'const fs=require("fs"); console.log(WebAssembly.Module.imports(new WebAssembly.Module(fs.readFileSync("target/wasm32-unknown-unknown/release/ricemath_finite_math_wasm.wasm"))))'` prints `[]`.
+## Build
+
+Run these commands from the repository root. Installing the target is an owner step;
+the gate checks for it but does not install it.
+
+```sh
+rustup target add wasm32-unknown-unknown
+cargo build --release --target wasm32-unknown-unknown -p ricemath-finite-math-wasm
+```
+
+The output is `target/wasm32-unknown-unknown/release/ricemath_finite_math_wasm.wasm`.
+The build needs no wasm-bindgen, wasm-pack, or npm.
 
 ## Module ABI
 
@@ -163,11 +172,65 @@ module status text `code`, input name `input`, `reason`, and numeric `expected` 
 and reason texts separated by `: `. Module errors read the ABI error record;
 WebAssembly traps propagate as `WebAssembly.RuntimeError`.
 
+## Use from Node
+
+With Node 22, save an ES module at the repository root that reads the build output
+and supplies the bytes to `load`:
+
 ```js
+import { readFileSync } from "node:fs";
 import { load } from "./wasm/js/finite-math.js";
-// wasmBytes is an ArrayBuffer or typed array supplied by the caller.
-const math = await load(wasmBytes);
-console.log(math.f64.fv(0, 12, -100, -100)); // 1300
+
+const m = await load(readFileSync(
+  "target/wasm32-unknown-unknown/release/ricemath_finite_math_wasm.wasm",
+));
+console.log(m.f64.pmt(0.05 / 12, 360, 200000, 0).toPrecision(15));
+```
+
+A positive loan principal gives a negative payment: paid and received cash flows
+have opposite signs. Supply `"begin"` as the last argument for payments at the start
+of each period; the default is `"end"`.
+
+## Rules
+
+- One instance is for one thread. The module has no imports.
+- The `f32` object rounds each float argument to f32 and returns f32 values widened
+  exactly to JavaScript numbers.
+- An integer argument must be a whole number from 0 to 4294967295, in both precisions.
+  Individual functions also check their own input domains.
+- The module limits an array buffer to 16777216 values and a whole schedule to
+  `nper` 100000. Calls above these limits return `bad_call`.
+- A Rust panic is a trap that JavaScript receives as `WebAssembly.RuntimeError`.
+- Results are binary floats with no rounding to a currency unit. The caller chooses
+  how to format or round them for display.
+- `@ricemath/finite-math` in `wasm/js/package.json` is private and not published.
+- A browser example page is not made yet.
+
+## Example
+
+[wasm/js/example.mjs](../wasm/js/example.mjs) prints a monthly loan payment, an f32
+future value, an internal rate of return, all three payments of a loan, a stationary
+distribution, and the status, code, input and reason of an invalid-rate error.
+Its display precision formats module results without rounding them to currency units.
+The gate copies the release module to `target/wasm/` and runs:
+
+```sh
+node wasm/js/example.mjs target/wasm/ricemath_finite_math_wasm.wasm
+```
+
+After a manual build, use the release output path from the Build section as the
+argument instead. The gate compares the example output with this block:
+
+<!-- expected output of wasm/js/example.mjs -->
+```text
+pmt: -1073.64324602428
+fv_f32: 15692.9
+irr: 0.2809484211599611
+period: 1.000000 340.022111 10.000000 330.022111 669.977889
+period: 2.000000 340.022111 6.699779 333.322333 336.655556
+period: 3.000000 340.022111 3.366556 336.655556 0.000000
+stationary_distribution: 0.8333333333333334 0.16666666666666663
+fv error: 1 invalid_input rate: must be finite and greater than -1
 ```
 
 ## Tests and proof of equal bits
@@ -175,6 +238,8 @@ console.log(math.f64.fv(0, 12, -100, -100)); // 1300
 The WebAssembly step in `tools/gate.sh` builds the release module without network access,
 checks the declarations, emits native fixture results, and replays those results under Node.
 It prints a `SKIPPED` reason when Node or `wasm32-unknown-unknown` is unavailable.
+The following gate step runs `wasm/js/example.mjs` and compares its output with the
+Example block above; it uses the same prerequisites and reports its own `SKIPPED` reason.
 
 - `wasm/examples/fixture_results.rs` embeds both generated fixtures, checks each core error
   tag or route O tolerance, and emits native f64 and widened f32 result bits. A malformed
