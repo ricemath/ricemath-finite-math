@@ -6,3 +6,4 @@ Verify the deliberate int64_t layout failure, restore the header, and run the fu
 Started with the smoke test: compilation failed as expected because the header did not exist; wrote the hand-authored ABI declarations next.
 Focused C99 smoke and C++11 header checks passed; added gate steps took 2.843 seconds including initial release build.
 Commit-message evidence: smoke has 289 checks; added gate steps took 2.843 s including initial release build. The int64_t status mutation was tried once: compilation succeeded, smoke exited 1 (error size/name/reason offsets and both error records failed); correct int32_t header restored. No ABI discrepancy required a Rust change.
+All 87 header declarations are unique and present as calls in the preprocessed smoke program; smoke runtime measured 0.0009 s. Full offline gate is running; Rust tests and the C ABI unit tests have passed so far.
