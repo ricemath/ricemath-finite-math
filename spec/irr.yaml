@@ -1,7 +1,7 @@
 # Spec of one public function; checked by tools/check_specs.py.
 name: irr
 module: cash_flows
-status: planned
+status: implemented
 row: NPV-IRR-AND-MIRR
 signature: "pub fn irr<T: Float>(values: &[T]) -> Result<T, Error>"
 summary: "Net present value, internal rate of return and modified internal rate of return of a cash flow series."
