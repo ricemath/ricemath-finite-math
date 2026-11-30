@@ -169,3 +169,8 @@ scalar_replays! {
     depreciation::double_declining_balance, rm_finite_double_declining_balance, rm_finite_double_declining_balance_f32 => [float(0) float(1) count(2) count(3)];
     depreciation::sum_of_years_digits, rm_finite_sum_of_years_digits, rm_finite_sum_of_years_digits_f32 => [float(0) float(1) count(2) count(3)];
 }
+
+#[test]
+fn arrays_replay_coverage() {
+    assert_eq!(0, 13, "array fixture replay is not implemented yet");
+}
