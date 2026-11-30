@@ -6,20 +6,32 @@ fn exact_zero_rates_keep_positive_zero_bits() {
     assert_eq!(irr(&[-1.0_f64, 1.0]).unwrap().to_bits(), 0.0_f64.to_bits());
     assert_eq!(irr(&[-1.0_f32, 1.0]).unwrap().to_bits(), 0.0_f32.to_bits());
     for when in [When::End, When::Begin] {
-        assert_eq!(rate(1.0_f64, -1.0, 1.0, 0.0, when).unwrap().to_bits(), 0.0_f64.to_bits());
-        assert_eq!(rate(1.0_f32, -1.0, 1.0, 0.0, when).unwrap().to_bits(), 0.0_f32.to_bits());
+        assert_eq!(
+            rate(1.0_f64, -1.0, 1.0, 0.0, when).unwrap().to_bits(),
+            0.0_f64.to_bits()
+        );
+        assert_eq!(
+            rate(1.0_f32, -1.0, 1.0, 0.0, when).unwrap().to_bits(),
+            0.0_f32.to_bits()
+        );
     }
 }
 
 #[test]
 fn public_equations_without_roots_preserve_error_details() {
-    assert_eq!(rate(1.0_f64, 0.0, 1.0, 1.0, When::End), Err(Error::NoSolution {
-        reason: "the equation has no sign change on the search grid",
-    }));
+    assert_eq!(
+        rate(1.0_f64, 0.0, 1.0, 1.0, When::End),
+        Err(Error::NoSolution {
+            reason: "the equation has no sign change on the search grid",
+        })
+    );
     // Multiplying NPV by (1+r)^2 gives r^2 + 1, which is always positive.
-    assert_eq!(irr(&[1.0_f64, -2.0, 2.0]), Err(Error::NoSolution {
-        reason: "the cash flows have no root on the search grid",
-    }));
+    assert_eq!(
+        irr(&[1.0_f64, -2.0, 2.0]),
+        Err(Error::NoSolution {
+            reason: "the cash flows have no root on the search grid",
+        })
+    );
 }
 
 #[test]
