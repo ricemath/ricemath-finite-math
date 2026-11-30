@@ -1,7 +1,7 @@
 # Spec of one public function; checked by tools/check_specs.py.
 name: multiply
 module: matrix
-status: planned
+status: implemented
 row: MATRIX-ADD-MULTIPLY-POWER
 signature: "pub fn multiply<T: Float>(m: usize, k: usize, p: usize, a: &[T], b: &[T], out: &mut [T]) -> Result<(), Error>"
 summary: "Small matrices in row order in caller slices: add, multiply, power by repeated squaring."
