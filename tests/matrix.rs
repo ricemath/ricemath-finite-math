@@ -1,3 +1,5 @@
+//! Matrix fixture replay (routes O and X), route P properties, and input edge cases.
+
 mod common;
 use ricemath_finite_math::Error;
 use ricemath_finite_math::{Float, matrix::*};
