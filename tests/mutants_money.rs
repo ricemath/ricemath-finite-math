@@ -167,3 +167,15 @@ fn matrix_power_zero_and_nonzero_exponents() {
     power(2, &[1.0, 1.0, 0.0, 1.0], 3, &mut out, &mut work).unwrap();
     assert_eq!(out, [1.0, 3.0, 0.0, 1.0]);
 }
+
+#[test]
+fn mirr_skips_zero_before_discount_overflows() {
+    let near_minus_one = f64::from_bits((-1.0_f64).to_bits() - 1);
+    let mut values = [0.0; 24];
+    values[0] = 1.0;
+    values[1] = -1.0;
+    assert_eq!(mirr(&values, 0.0, near_minus_one), Ok(near_minus_one));
+    values[0] = -1.0;
+    values[1] = 1.0;
+    assert_eq!(mirr(&values, near_minus_one, 0.0), Ok(0.0));
+}
