@@ -325,4 +325,95 @@ mod tests {
             ));
         }
     }
+    fn array_bits<T: Float>() {
+        use ricemath_finite_math::{absorbing, linsys, markov, matrix};
+        macro_rules! check {
+            ($id:literal, $args:expr, $len:expr, $work:expr, |$a:ident, $o:ident, $w:ident| $core:expr) => {{
+                let args = $args;
+                let $a: Vec<T> = args.iter().map(|&v| T::from_f64(v)).collect();
+                let mut $o = vec![T::ZERO; $len];
+                let mut $w = vec![T::ZERO; $work];
+                $core.unwrap();
+                let mut out = vec![123.0];
+                call::<T>($id, 99, &args, &mut out).unwrap();
+                assert_eq!(out.len(), $o.len());
+                for (actual, expected) in out.iter().zip(&$o) {
+                    assert_eq!(actual.to_bits(), expected.to_f64().to_bits(), "function {}", $id);
+                }
+            }};
+        }
+        check!(30, [2., 2., 4., 3., 6., 3., 1., -2., 0.5, 7.], 4, 0, |a, o, _w|
+            matrix::add(2, 2, &a[2..6], &a[6..], &mut o));
+        check!(31, [2., 3., 2., 1., 2., 3., 4., 5., 6., 7., 8., 9., 10., 11., 12.], 4, 0, |a, o, _w|
+            matrix::multiply(2, 3, 2, &a[3..9], &a[9..], &mut o));
+        check!(32, [2., 3., 4., 3., 6., 3.], 4, 8, |a, o, w|
+            matrix::power(2, &a[2..], 3, &mut o, &mut w));
+        check!(33, [2., 4., 3., 6., 3.], 1, 4, |a, o, w|
+            linsys::determinant(2, &a[1..], &mut w).map(|v| o[0] = v));
+        check!(34, [2., 4., 3., 6., 3., 1., 2.], 2, 4, |a, o, w|
+            linsys::solve(2, &a[1..5], &a[5..], &mut o, &mut w));
+        check!(35, [2., 4., 3., 6., 3.], 4, 4, |a, o, w|
+            linsys::inverse(2, &a[1..], &mut o, &mut w));
+        check!(36, [2., 0.0001, 0.9, 0.1, 0.5, 0.5], 1, 0, |a, o, _w|
+            markov::is_row_stochastic(2, &a[2..], a[1]).map(|v| o[0] = if v { T::ONE } else { T::ZERO }));
+        check!(36, [2., 0.0001, 0.9, 0.2, 0.5, 0.5], 1, 0, |a, o, _w|
+            markov::is_row_stochastic(2, &a[2..], a[1]).map(|v| o[0] = if v { T::ONE } else { T::ZERO }));
+        check!(37, [2., 3., 0.9, 0.1, 0.5, 0.5, 1., 0.], 2, 2, |a, o, w|
+            markov::distribution_after(2, &a[2..6], &a[6..], 3, &mut o, &mut w));
+        check!(38, [2., 0.9, 0.1, 0.5, 0.5], 2, 10, |a, o, w|
+            markov::stationary_distribution(2, &a[1..], &mut o, &mut w));
+        check!(39, [3., 0., 0.5, 0., 0.5, 0., 0.5, 0., 0.5, 0.], 9, 18, |a, o, w|
+            absorbing::fundamental_matrix(3, &a[1..], &mut o, &mut w));
+        check!(40, [3., 0., 0.5, 0., 0.5, 0., 0.5, 0., 0.5, 0.], 3, 21, |a, o, w|
+            absorbing::expected_steps(3, &a[1..], &mut o, &mut w));
+        check!(41, [3., 2., 0., 0.5, 0., 0.5, 0., 0.5, 0., 0.5, 0., 0.5, 0., 0., 0., 0., 0.5], 6, 27, |a, o, w|
+            absorbing::absorption_probabilities(3, 2, &a[2..11], &a[11..], &mut o, &mut w));
+    }
+    fn schedule_and_array_errors<T: Float>() {
+        use ricemath_finite_math::{amortization, matrix};
+        let mut out = Vec::new();
+        let expected: Vec<_> = amortization::schedule(T::from_f64(0.01), 12, T::from_f64(2500.))
+            .unwrap().flat_map(|p| [p.payment, p.interest, p.principal, p.balance])
+            .map(|v| v.to_f64().to_bits()).collect();
+        for (k, range) in [(3., 8..12), (0., 0..48)] {
+            call::<T>(22, 0, &[0.01, 12., 2500., k], &mut out).unwrap();
+            assert_eq!(out.iter().map(|v| v.to_bits()).collect::<Vec<_>>(), expected[range]);
+        }
+        assert_eq!(out.len(), 48);
+        assert_eq!(out[47], 0.);
+        let malformed = [2., 2., 1., 2., 3., 1., -2., 0.5, 7.];
+        let a: Vec<T> = malformed.iter().map(|&v| T::from_f64(v)).collect();
+        let error = matrix::add(2, 2, &a[2..6], &a[6..], &mut [T::ZERO; 4]).unwrap_err();
+        STATE.with(|s| s.borrow_mut().args = malformed.to_vec());
+        assert_eq!(run::<T>(30, 0), 2);
+        STATE.with(|s| { let s = s.borrow(); assert_eq!(s.error, error_record(&error)); assert!(s.out.is_empty()); });
+        for (id, args, status) in [
+            (22, vec![0.01, 12., 2500., 13.], 100),
+            (22, vec![0.01, 0., 2500., 0.], 1),
+            (22, vec![0.01, 100001., 2500., 0.], 100),
+            (34, vec![2., 1., 2., 2., 4., 1., 2.], 3),
+            (30, vec![0., 2.], 1), (30, vec![2.], 100),
+            (32, vec![100000., 2.], 100),
+            (31, vec![4294967295., 4294967295., 2.], 100),
+            (38, vec![3000.], 100),
+        ] {
+            STATE.with(|s| s.borrow_mut().args = args);
+            assert_eq!(run::<T>(id, 0), status, "function {id}");
+            STATE.with(|s| {
+                let s = s.borrow(); assert!(s.out.is_empty());
+                if id == 22 && status == 1 { assert_eq!(&s.error.name[..5], &[110, 112, 101, 114, 0]); }
+            });
+        }
+        for id in 30..=41 {
+            assert!(matches!(call::<T>(id, 0, &[], &mut out), Err(Fault::BadCall(_))));
+            for n in [-1., 1.5, 4294967296., f64::NAN, f64::INFINITY] {
+                assert!(matches!(call::<T>(id, 0, &[n, 2., 2.], &mut out), Err(Fault::BadCall(_))));
+            }
+        }
+    }
+    #[test]
+    fn every_array_matches_core_bits() { array_bits::<f64>(); array_bits::<f32>(); }
+    #[test]
+    fn schedules_match_core_and_errors_retain_records() { schedule_and_array_errors::<f64>(); schedule_and_array_errors::<f32>(); }
+
 }
