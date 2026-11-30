@@ -172,7 +172,11 @@ scalar_replays! {
 
 fn last_error() -> capi::RmFiniteError {
     let mut record = capi::RmFiniteError {
-        expected: 0, found: 0, status: -1, name: [0; 28], reason: [0; 80],
+        expected: 0,
+        found: 0,
+        status: -1,
+        name: [0; 28],
+        reason: [0; 80],
     };
     // SAFETY: record is exclusive initialized storage for one error record.
     assert_eq!(unsafe { rm_finite_last_error(&mut record) }, 0);
@@ -245,9 +249,9 @@ macro_rules! array_replays {
                             // SAFETY: input lengths equal dimension-derived lengths; outputs and
                             // scratch are initialized, non-null, disjoint and large enough.
                             let status = unsafe { capi::$c($($args),+) };
-                            let _ = (&mut $work, &mut $scratch, &mut $flag);
+                            let _ = (&$x, &$y, &mut $work, &mut $scratch, &mut $flag);
                             let expected = $out.iter().map(|v| v.to_bits() as u64).collect::<Vec<_>>();
-                            let actual = if function == "is_row_stochastic" { vec![$flag as u64] }
+                            let actual = if function == "is_row_stochastic" { vec![($flag as $ty).to_bits() as u64] }
                                 else { $actual[..ol].iter().map(|v| v.to_bits() as u64).collect() };
                             (result, status, expected, actual)
                         },)+
