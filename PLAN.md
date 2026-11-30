@@ -43,7 +43,7 @@ Later, not in 0.1: linear programming (exact rational simplex, deferred); bonds 
 day-count rules and calendars; a decimal money type; counting and probability functions (they belong to the
 crate `combinatorics` of the discrete shelf and to the statistics shelf); larger linear algebra (the shelf
 module `linalg-small`); the Python package (its own repository, `ricemath-disc` per D25 and the roadmap);
-calculator pages; C ABI and other languages; the platform matrix of the owner decision of 2026-11-28 (a row of
+calculator pages; other languages; the platform matrix of the owner decision of 2026-11-28 (a row of
 its own after 0.1).
 
 ## Design points
@@ -96,6 +96,7 @@ A valid input where the formula has no finite value (an overflow, `rate = 0` in 
 | MARKOV-ABSORBING-CHAINS | `absorbing`: fundamental_matrix, expected_steps, absorption_probabilities | linear systems row |
 | ROOT-RE-EXPORTS-AND-VALIDATION-REPORT | Root re-exports, the two dead-code lines, `examples/validation_report.rs`, `docs/validation-report.json`, gate step | the eleven rows above |
 | RELEASE-0-1-DRY-RUN | README function table, CHANGELOG, PLAN status, version 0.1.0, `docs/release-checklist-0.1.md` (the owner publishes) | report row |
+| C-LIBRARY-1 to -7 | C library `capi/`: C functions for all 42 functions in f64 and f32, header, C test, fixture replay through C, thread test, docs/c-api.md | RELEASE-0-1-DRY-RUN |
 
 Each function row edits only its own module file and spec files and creates its own test file, so the nine
 rows with no dependency run in parallel without conflicts. A row may not change a fixture: see `AGENTS.md`
