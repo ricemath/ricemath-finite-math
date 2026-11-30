@@ -1,6 +1,6 @@
 mod common;
-use ricemath_finite_math::{Float, matrix::*};
 use ricemath_finite_math::Error;
+use ricemath_finite_math::{Float, matrix::*};
 
 fn replay_add<T: Float>() -> common::Report {
     common::replay::<T, _>("add", |a, _| {
@@ -13,7 +13,11 @@ fn replay_add<T: Float>() -> common::Report {
 
 fn replay_multiply<T: Float>() -> common::Report {
     common::replay::<T, _>("multiply", |a, _| {
-        let (m, k, p) = (common::size(a[0].to_f64()), common::size(a[1].to_f64()), common::size(a[2].to_f64()));
+        let (m, k, p) = (
+            common::size(a[0].to_f64()),
+            common::size(a[1].to_f64()),
+            common::size(a[2].to_f64()),
+        );
         let (x, y) = a[3..].split_at((m * k).min(a.len() - 3));
         let mut out = vec![T::ZERO; m * p];
         multiply(m, k, p, x, y, &mut out).map(|_| out)
@@ -30,17 +34,35 @@ fn replay_power<T: Float>() -> common::Report {
 }
 
 #[test]
-fn add_f64() { let r = replay_add::<f64>(); assert_eq!((r.rows, r.errors), (6, 4)); }
+fn add_f64() {
+    let r = replay_add::<f64>();
+    assert_eq!((r.rows, r.errors), (6, 4));
+}
 #[test]
-fn add_f32() { let r = replay_add::<f32>(); assert_eq!((r.rows, r.errors), (6, 4)); }
+fn add_f32() {
+    let r = replay_add::<f32>();
+    assert_eq!((r.rows, r.errors), (6, 4));
+}
 #[test]
-fn multiply_f64() { let r = replay_multiply::<f64>(); assert_eq!((r.rows, r.errors), (7, 2)); }
+fn multiply_f64() {
+    let r = replay_multiply::<f64>();
+    assert_eq!((r.rows, r.errors), (7, 2));
+}
 #[test]
-fn multiply_f32() { let r = replay_multiply::<f32>(); assert_eq!((r.rows, r.errors), (7, 2)); }
+fn multiply_f32() {
+    let r = replay_multiply::<f32>();
+    assert_eq!((r.rows, r.errors), (7, 2));
+}
 #[test]
-fn power_f64() { let r = replay_power::<f64>(); assert_eq!((r.rows, r.errors), (9, 2)); }
+fn power_f64() {
+    let r = replay_power::<f64>();
+    assert_eq!((r.rows, r.errors), (9, 2));
+}
 #[test]
-fn power_f32() { let r = replay_power::<f32>(); assert_eq!((r.rows, r.errors), (9, 2)); }
+fn power_f32() {
+    let r = replay_power::<f32>();
+    assert_eq!((r.rows, r.errors), (9, 2));
+}
 
 fn commutative<T: Float>() {
     let r = replay_add::<T>();
@@ -56,7 +78,10 @@ fn commutative<T: Float>() {
 }
 
 #[test]
-fn addition_is_commutative() { commutative::<f64>(); commutative::<f32>(); }
+fn addition_is_commutative() {
+    commutative::<f64>();
+    commutative::<f32>();
+}
 
 fn identity<T: Float>() {
     let r = replay_multiply::<T>();
@@ -65,7 +90,9 @@ fn identity<T: Float>() {
         let (m, p) = (common::size(row.args[0]), common::size(row.args[2]));
         let a: Vec<T> = values.iter().map(|&v| T::from_f64(v)).collect();
         let mut id = vec![T::ZERO; p * p];
-        for i in 0..p { id[i * p + i] = T::ONE; }
+        for i in 0..p {
+            id[i * p + i] = T::ONE;
+        }
         let mut out = vec![T::ZERO; m * p];
         multiply(m, p, p, &a, &id, &mut out).unwrap();
         assert_eq!(out, a);
@@ -73,7 +100,10 @@ fn identity<T: Float>() {
 }
 
 #[test]
-fn multiplication_preserves_identity() { identity::<f64>(); identity::<f32>(); }
+fn multiplication_preserves_identity() {
+    identity::<f64>();
+    identity::<f32>();
+}
 
 fn stochastic<T: Float>() {
     let r = replay_power::<T>();
@@ -85,7 +115,9 @@ fn stochastic<T: Float>() {
             r.iter().all(|&v| v >= 0.0) && (r.iter().sum::<f64>() - 1.0).abs() <= eps * n as f64
         }) {
             for result_row in values.chunks(n) {
-                assert!((result_row.iter().sum::<f64>() - 1.0).abs() <= 4.0 * row.k * eps * n as f64);
+                assert!(
+                    (result_row.iter().sum::<f64>() - 1.0).abs() <= 4.0 * row.k * eps * n as f64
+                );
             }
             checked += 1;
         }
@@ -94,20 +126,44 @@ fn stochastic<T: Float>() {
 }
 
 #[test]
-fn powers_preserve_row_sums() { stochastic::<f64>(); stochastic::<f32>(); }
+fn powers_preserve_row_sums() {
+    stochastic::<f64>();
+    stochastic::<f32>();
+}
 
 #[test]
 fn checks_precede_writes_and_arithmetic_overflow_is_reported() {
     let mut out = [f64::NAN];
-    assert!(matches!(add(0, 1, &[], &[], &mut out), Err(Error::InvalidInput { name: "rows", .. })));
-    assert!(matches!(add(1, 1, &[f64::NAN], &[], &mut out), Err(Error::LengthMismatch { name: "b", .. })));
+    assert!(matches!(
+        add(0, 1, &[], &[], &mut out),
+        Err(Error::InvalidInput { name: "rows", .. })
+    ));
+    assert!(matches!(
+        add(1, 1, &[f64::NAN], &[], &mut out),
+        Err(Error::LengthMismatch { name: "b", .. })
+    ));
     assert!(out[0].is_nan());
-    assert!(matches!(multiply(1, 1, 1, &[f64::MAX], &[2.0], &mut out), Err(Error::NoValue { .. })));
+    assert!(matches!(
+        multiply(1, 1, 1, &[f64::MAX], &[2.0], &mut out),
+        Err(Error::NoValue { .. })
+    ));
     let mut work = [f64::NAN; 2];
     power(1, &[f64::MAX], 1, &mut out, &mut work).unwrap();
     assert_eq!(out[0], f64::MAX);
-    assert!(matches!(power(1, &[f64::MAX], 2, &mut out, &mut work), Err(Error::NoValue { .. })));
-    assert!(matches!(power(1, &[f64::NAN], 0, &mut out, &mut work), Err(Error::InvalidInput { name: "a", .. })));
-    assert!(matches!(power(1, &[1.0], 0, &mut out, &mut []), Err(Error::LengthMismatch { name: "work", .. })));
-    assert!(matches!(add(usize::MAX, 2, &[], &[], &mut [] as &mut [f64]), Err(Error::InvalidInput { .. })));
+    assert!(matches!(
+        power(1, &[f64::MAX], 2, &mut out, &mut work),
+        Err(Error::NoValue { .. })
+    ));
+    assert!(matches!(
+        power(1, &[f64::NAN], 0, &mut out, &mut work),
+        Err(Error::InvalidInput { name: "a", .. })
+    ));
+    assert!(matches!(
+        power(1, &[1.0], 0, &mut out, &mut []),
+        Err(Error::LengthMismatch { name: "work", .. })
+    ));
+    assert!(matches!(
+        add(usize::MAX, 2, &[], &[], &mut [] as &mut [f64]),
+        Err(Error::InvalidInput { .. })
+    ));
 }
