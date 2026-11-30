@@ -1,8 +1,8 @@
-Previously uncaught: 56; killed by this row: pending verification; equivalent: pending verification.
+Previously uncaught: 56; killed by this row: 46; equivalent: 10.
 
 Tests live in `tests/mutants_money.rs`; production source is unchanged.
 Exact loan recurrences, compensated integer sums, one-period depreciation,
-and a two-by-two linear system supply independent expectations.
+integer square roots, and two- and three-dimensional systems supply independent expectations.
 The tests also check error variants, scratch contents, and signed-zero bits.
 
 ## Equivalent survivors
@@ -31,4 +31,13 @@ runner must enforce a timeout for the zero case. No production fix is made.
 
 ## Verification
 
-Mutation verification and the repository gate are in progress.
+cargo-mutants 27.1.0 checked all eight requested files: 703 mutants,
+614 caught, 72 unviable, 16 missed, and the one known timeout.
+Two `--iterate` replays with the completed tests caught six more mutants;
+the final replay leaves exactly the ten equivalent rows above and that timeout.
+Among the original 56 missed mutants, 46 are caught and 10 are equivalent.
+Runs used `nice -n 10`, two workers (the repository CPU limit), and a
+20-second test timeout to contain the known infinite-loop mutation.
+The 15 regression tests pass in under one second, including no_std host mode.
+`nice -n 10 tools/gate.sh` passes and ends with `GATE GREEN`;
+the microcontroller check is skipped because its target is not installed.
