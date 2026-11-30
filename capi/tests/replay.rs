@@ -170,7 +170,148 @@ scalar_replays! {
     depreciation::sum_of_years_digits, rm_finite_sum_of_years_digits, rm_finite_sum_of_years_digits_f32 => [float(0) float(1) count(2) count(3)];
 }
 
-#[test]
-fn arrays_replay_coverage() {
-    assert_eq!(0, 13, "array fixture replay is not implemented yet");
+fn last_error() -> capi::RmFiniteError {
+    let mut record = capi::RmFiniteError {
+        expected: 0, found: 0, status: -1, name: [0; 28], reason: [0; 80],
+    };
+    // SAFETY: record is exclusive initialized storage for one error record.
+    assert_eq!(unsafe { rm_finite_last_error(&mut record) }, 0);
+    record
+}
+
+macro_rules! array_replays {
+    (|$a:ident, $raw:ident, $n:ident, $x:ident, $y:ident, $out:ident, $work:ident,
+      $actual:ident, $scratch:ident, $flag:ident|;
+     $($module:ident::$name:ident, $c64:ident, $c32:ident =>
+       ($offset:expr, $xl:expr, $yl:expr, $ol:expr, $wl:expr) [$core:expr] [$($args:expr),+];)+) => {
+        array_replays!(@test arrays_f64, f64, "finite.tsv", rm_finite_schedule;
+            |$a, $raw, $n, $x, $y, $out, $work, $actual, $scratch, $flag|;
+            $($module::$name, $c64 => ($offset, $xl, $yl, $ol, $wl) [$core] [$($args),+];)+);
+        array_replays!(@test arrays_f32, f32, "finite_f32.tsv", rm_finite_schedule_f32;
+            |$a, $raw, $n, $x, $y, $out, $work, $actual, $scratch, $flag|;
+            $($module::$name, $c32 => ($offset, $xl, $yl, $ol, $wl) [$core] [$($args),+];)+);
+    };
+    (@test $test:ident, $ty:ident, $file:literal, $schedule:ident;
+     |$a:ident, $raw:ident, $n:ident, $x:ident, $y:ident, $out:ident, $work:ident,
+      $actual:ident, $scratch:ident, $flag:ident|;
+     $($module:ident::$name:ident, $c:ident =>
+       ($offset:expr, $xl:expr, $yl:expr, $ol:expr, $wl:expr) [$core:expr] [$($args:expr),+];)+) => {
+        #[test]
+        fn $test() {
+            let started = Instant::now();
+            let mut counts = BTreeMap::new();
+            let (mut replayed, mut skipped) = (0, 0);
+            let mut failures = Vec::new();
+            for line in include_str!(concat!("../../tests/fixtures/", $file)).lines() {
+                if line.starts_with('#') || line.starts_with("function\t") || line.is_empty() { continue; }
+                let fields: Vec<_> = line.split('\t').take(4).collect();
+                assert_eq!(fields.len(), 4);
+                let function = fields[0];
+                if !matches!(function, "schedule" $(| stringify!($name))+) { continue; }
+                let case = fields[1].parse::<u32>().expect("fixture case");
+                assert!(matches!(fields[2], "end" | "begin" | "-"));
+                let $raw: Vec<f64> = fields[3].split(',').map(|s| s.parse().expect("fixture argument")).collect();
+                let $a: Vec<$ty> = $raw.iter().map(|&v| v as $ty).collect();
+                let (result, status, expected, actual) = if function == "schedule" {
+                    let nper = count($raw[1]);
+                    let mut periods = vec![capi::RmFinitePeriod::default(); (nper as usize).max(1)];
+                    let core = core_math::amortization::schedule($a[0], nper, $a[2]);
+                    // SAFETY: periods contains at least nper exclusive initialized records.
+                    let status = unsafe { capi::$schedule($a[0], nper, $a[2], periods.as_mut_ptr()) };
+                    let mut expected = Vec::new();
+                    let result = core.map(|iter| {
+                        for p in iter {
+                            expected.extend([u64::from(p.number), p.payment.to_bits() as u64,
+                                p.interest.to_bits() as u64, p.principal.to_bits() as u64, p.balance.to_bits() as u64]);
+                        }
+                    });
+                    let actual = periods.iter().take(nper as usize).flat_map(|p| [u64::from(p.number),
+                        p.payment.to_bits() as u64, p.interest.to_bits() as u64,
+                        p.principal.to_bits() as u64, p.balance.to_bits() as u64]).collect::<Vec<_>>();
+                    (result, status, expected, actual)
+                } else {
+                    let $n = count($raw[0]) as usize;
+                    match function {
+                        $(stringify!($name) => {
+                            let (offset, xl, yl, ol, wl) = ($offset, $xl, $yl, $ol, $wl);
+                            let ($x, $y) = $a[offset..].split_at(xl.min($a.len() - offset));
+                            if $x.len() != xl || $y.len() != yl { skipped += 1; continue; }
+                            let mut $out = vec![0.0 as $ty; ol];
+                            let mut $work = vec![0.0 as $ty; wl];
+                            let mut $actual = vec![0.0 as $ty; ol.max(1)];
+                            let mut $scratch = vec![0.0 as $ty; wl.max(1)];
+                            let mut $flag = -1;
+                            let result: Result<(), core_math::Error> = $core;
+                            // SAFETY: input lengths equal dimension-derived lengths; outputs and
+                            // scratch are initialized, non-null, disjoint and large enough.
+                            let status = unsafe { capi::$c($($args),+) };
+                            let _ = (&mut $work, &mut $scratch, &mut $flag);
+                            let expected = $out.iter().map(|v| v.to_bits() as u64).collect::<Vec<_>>();
+                            let actual = if function == "is_row_stochastic" { vec![$flag as u64] }
+                                else { $actual[..ol].iter().map(|v| v.to_bits() as u64).collect() };
+                            (result, status, expected, actual)
+                        },)+
+                        _ => unreachable!(),
+                    }
+                };
+                replayed += 1;
+                *counts.entry(function).or_insert(0usize) += 1;
+                let matches = match result {
+                    Ok(()) => status == 0 && expected == actual,
+                    Err(e) => status == error_status(&e) && last_error() == error_record(&e),
+                };
+                if !matches { failures.push(format!("{}: {function} case {case}: status {status}, expected {expected:?}, actual {actual:?}", $file)); }
+            }
+            eprintln!("{}: {replayed} array rows replayed, {skipped} skipped, {:.6} seconds", $file, started.elapsed().as_secs_f64());
+            for name in ["schedule", $(stringify!($name)),+] {
+                if counts.get(name).copied().unwrap_or(0) == 0 { failures.push(format!("{}: no replayed {name} rows", $file)); }
+            }
+            assert_eq!(replayed + skipped, 136, "{}: array row coverage", $file);
+            assert!(replayed >= 100, "{}: only {replayed} replayed rows", $file);
+            assert!(failures.is_empty(), "{} differences:\n{}", failures.len(), failures.join("\n"));
+        }
+    };
+}
+
+array_replays! {
+    |a, raw, n, x, y, out, work, actual, scratch, flag|;
+    matrix::add, rm_finite_add, rm_finite_add_f32 =>
+        (2, n * count(raw[1]) as usize, n * count(raw[1]) as usize, n * count(raw[1]) as usize, 0)
+        [core_math::matrix::add(n, count(raw[1]) as usize, x, y, &mut out)]
+        [n, count(raw[1]) as usize, x.as_ptr(), y.as_ptr(), actual.as_mut_ptr()];
+    matrix::multiply, rm_finite_multiply, rm_finite_multiply_f32 =>
+        (3, n * count(raw[1]) as usize, count(raw[1]) as usize * count(raw[2]) as usize, n * count(raw[2]) as usize, 0)
+        [core_math::matrix::multiply(n, count(raw[1]) as usize, count(raw[2]) as usize, x, y, &mut out)]
+        [n, count(raw[1]) as usize, count(raw[2]) as usize, x.as_ptr(), y.as_ptr(), actual.as_mut_ptr()];
+    matrix::power, rm_finite_power, rm_finite_power_f32 => (2, n*n, 0, n*n, 2*n*n)
+        [core_math::matrix::power(n, x, count(raw[1]), &mut out, &mut work)]
+        [n, x.as_ptr(), count(raw[1]), actual.as_mut_ptr(), scratch.as_mut_ptr()];
+    linsys::determinant, rm_finite_determinant, rm_finite_determinant_f32 => (1, n*n, 0, 1, n*n)
+        [core_math::linsys::determinant(n, x, &mut work).map(|v| { out[0] = v; })]
+        [n, x.as_ptr(), scratch.as_mut_ptr(), actual.as_mut_ptr()];
+    linsys::solve, rm_finite_solve, rm_finite_solve_f32 => (1, n*n, n, n, n*n)
+        [core_math::linsys::solve(n, x, y, &mut out, &mut work)]
+        [n, x.as_ptr(), y.as_ptr(), actual.as_mut_ptr(), scratch.as_mut_ptr()];
+    linsys::inverse, rm_finite_inverse, rm_finite_inverse_f32 => (1, n*n, 0, n*n, n*n)
+        [core_math::linsys::inverse(n, x, &mut out, &mut work)]
+        [n, x.as_ptr(), actual.as_mut_ptr(), scratch.as_mut_ptr()];
+    markov::is_row_stochastic, rm_finite_is_row_stochastic, rm_finite_is_row_stochastic_f32 => (2, n*n, 0, 1, 0)
+        [core_math::markov::is_row_stochastic(n, x, a[1]).map(|v| { out[0] = if v { 1.0 } else { 0.0 }; })]
+        [n, x.as_ptr(), a[1], &mut flag];
+    markov::distribution_after, rm_finite_distribution_after, rm_finite_distribution_after_f32 => (2, n*n, n, n, n)
+        [core_math::markov::distribution_after(n, x, y, count(raw[1]), &mut out, &mut work)]
+        [n, x.as_ptr(), y.as_ptr(), count(raw[1]), actual.as_mut_ptr(), scratch.as_mut_ptr()];
+    markov::stationary_distribution, rm_finite_stationary_distribution, rm_finite_stationary_distribution_f32 => (1, n*n, 0, n, 2*n*n+n)
+        [core_math::markov::stationary_distribution(n, x, &mut out, &mut work)]
+        [n, x.as_ptr(), actual.as_mut_ptr(), scratch.as_mut_ptr()];
+    absorbing::fundamental_matrix, rm_finite_fundamental_matrix, rm_finite_fundamental_matrix_f32 => (1, n*n, 0, n*n, 2*n*n)
+        [core_math::absorbing::fundamental_matrix(n, x, &mut out, &mut work)]
+        [n, x.as_ptr(), actual.as_mut_ptr(), scratch.as_mut_ptr()];
+    absorbing::expected_steps, rm_finite_expected_steps, rm_finite_expected_steps_f32 => (1, n*n, 0, n, 2*n*n+n)
+        [core_math::absorbing::expected_steps(n, x, &mut out, &mut work)]
+        [n, x.as_ptr(), actual.as_mut_ptr(), scratch.as_mut_ptr()];
+    absorbing::absorption_probabilities, rm_finite_absorption_probabilities, rm_finite_absorption_probabilities_f32 =>
+        (2, n*n, n * count(raw[1]) as usize, n * count(raw[1]) as usize, 3*n*n)
+        [core_math::absorbing::absorption_probabilities(n, count(raw[1]) as usize, x, y, &mut out, &mut work)]
+        [n, count(raw[1]) as usize, x.as_ptr(), y.as_ptr(), actual.as_mut_ptr(), scratch.as_mut_ptr()];
 }
