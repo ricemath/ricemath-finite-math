@@ -163,19 +163,19 @@ mod tests {
     #[test]
     fn refine_illinois_and_third_step_trace() {
         // A flat negative residual followed by a zero plateau; the upper end is positive.
-        // The first two intersections are 2 and 11/4; slow progress forces 31/8 next.
-        let mut seen = [0.0_f64; 3];
+        // The first two intersections are 2 and 11/4; slow progress forces 31/8 next, followed by 253/56.
+        let mut seen = [0.0_f64; 4];
         let mut calls = 0;
         let mut f = |x: f64| {
             assert!(calls < seen.len());
             seen[calls] = x;
             calls += 1;
-            if x < 3.0 { -1.0 } else { 0.0 }
+            if x < 4.0 { -1.0 } else { 0.0 }
         };
         let r = refine(&mut f, 1.0, 5.0, -1.0, 3.0);
-        assert_eq!(r.to_bits(), (31.0_f64 / 8.0).to_bits());
-        assert_eq!(calls, 3);
-        assert_eq!(seen, [2.0, 11.0 / 4.0, 31.0 / 8.0]);
+        assert_eq!(r.to_bits(), (253.0_f64 / 56.0).to_bits());
+        assert_eq!(calls, 4);
+        assert_eq!(seen, [2.0, 11.0 / 4.0, 31.0 / 8.0, 253.0 / 56.0]);
     }
 
     #[test]
