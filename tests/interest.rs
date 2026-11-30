@@ -1,0 +1,120 @@
+mod common;
+
+use ricemath_finite_math::{Float, interest::*};
+use ricemath_finite_math::{When, tvm::fv};
+
+fn replay_simple_interest<T: Float>() -> common::Report {
+    common::replay::<T, _>("simple_interest", |a, _| {
+        simple_interest(a[0], a[1], a[2]).map(|v| vec![v])
+    })
+}
+fn replay_compound_amount<T: Float>() -> common::Report {
+    common::replay::<T, _>("compound_amount", |a, _| {
+        compound_amount(a[0], a[1], common::int(a[2].to_f64()), a[3]).map(|v| vec![v])
+    })
+}
+fn replay_continuous_amount<T: Float>() -> common::Report {
+    common::replay::<T, _>("continuous_amount", |a, _| {
+        continuous_amount(a[0], a[1], a[2]).map(|v| vec![v])
+    })
+}
+fn replay_effective_rate<T: Float>() -> common::Report {
+    common::replay::<T, _>("effective_rate", |a, _| {
+        effective_rate(a[0], common::int(a[1].to_f64())).map(|v| vec![v])
+    })
+}
+fn replay_nominal_rate<T: Float>() -> common::Report {
+    common::replay::<T, _>("nominal_rate", |a, _| {
+        nominal_rate(a[0], common::int(a[1].to_f64())).map(|v| vec![v])
+    })
+}
+fn replay_time_to_multiple<T: Float>() -> common::Report {
+    common::replay::<T, _>("time_to_multiple", |a, _| {
+        time_to_multiple(a[0], a[1]).map(|v| vec![v])
+    })
+}
+
+macro_rules! replay_tests {
+    ($f64:ident, $f32:ident, $replay:ident, $rows:expr, $errors64:expr, $errors32:expr) => {
+        #[test]
+        fn $f64() {
+            let r = $replay::<f64>();
+            assert_eq!((r.rows, r.errors), ($rows, $errors64));
+        }
+        #[test]
+        fn $f32() {
+            let r = $replay::<f32>();
+            assert_eq!((r.rows, r.errors), ($rows, $errors32));
+        }
+    };
+}
+replay_tests!(simple_f64, simple_f32, replay_simple_interest, 26, 2, 2);
+replay_tests!(compound_f64, compound_f32, replay_compound_amount, 99, 3, 7);
+replay_tests!(continuous_f64, continuous_f32, replay_continuous_amount, 22, 2, 3);
+replay_tests!(effective_f64, effective_f32, replay_effective_rate, 37, 2, 2);
+replay_tests!(nominal_f64, nominal_f32, replay_nominal_rate, 37, 2, 2);
+replay_tests!(time_f64, time_f32, replay_time_to_multiple, 23, 3, 3);
+
+fn properties<T: Float>(name: &str, r: common::Report) {
+    let mut checked = 0;
+    for (row, y) in r.values {
+        let a: Vec<T> = row.args.iter().map(|&v| T::from_f64(v)).collect();
+        let y = T::from_f64(y[0]);
+        let bound = row.k * T::EPSILON.to_f64() * row.scale_at(0);
+        let (got, want, tol) = match name {
+            "simple_interest" => (
+                simple_interest(a[0], a[1], a[2] + a[2]).unwrap(),
+                (y + y).to_f64(),
+                4.0 * bound,
+            ),
+            "compound_amount" => {
+                if a[2] != T::ONE { continue; }
+                (-fv(a[1], a[3], T::ZERO, a[0], When::End).unwrap(), y.to_f64(), bound)
+            }
+            "continuous_amount" => (
+                compound_amount(a[0], a[1], 8760, a[2]).unwrap(),
+                y.to_f64(),
+                (a[1] * a[1] * a[2]).abs().to_f64() / (2.0 * 8760.0)
+                    * y.abs().to_f64() + bound,
+            ),
+            "effective_rate" => (
+                nominal_rate(y, common::int(a[1].to_f64())).unwrap(),
+                a[0].to_f64(),
+                4.0 * bound,
+            ),
+            "nominal_rate" => (
+                effective_rate(y, common::int(a[1].to_f64())).unwrap(),
+                a[0].to_f64(),
+                4.0 * bound,
+            ),
+            "time_to_multiple" => {
+                // Negative times are valid outputs, but compound_amount requires years >= 0.
+                if y < T::ZERO { continue; }
+                (compound_amount(T::ONE, a[0], 1, y).unwrap(), a[1].to_f64(),
+                 4.0 * row.k * T::EPSILON.to_f64() * a[1].to_f64()
+                    * (1.0 + (y * a[0].ln_1p()).abs().to_f64()))
+            }
+            _ => unreachable!(),
+        };
+        assert!((got.to_f64() - want).abs() <= tol,
+            "{name} case {}: {got} vs {want}, bound {tol}", row.case);
+        checked += 1;
+    }
+    assert!(checked > 0, "{name}: no property checks");
+}
+
+macro_rules! property_test {
+    ($test:ident, $replay:ident, $name:literal) => {
+        #[test]
+        fn $test() {
+            properties::<f64>($name, $replay::<f64>());
+            properties::<f32>($name, $replay::<f32>());
+        }
+    };
+}
+property_test!(simple_linearity, replay_simple_interest, "simple_interest");
+property_test!(compound_matches_fv, replay_compound_amount, "compound_amount");
+property_test!(continuous_limit, replay_continuous_amount, "continuous_amount");
+property_test!(effective_inverse, replay_effective_rate, "effective_rate");
+property_test!(nominal_inverse, replay_nominal_rate, "nominal_rate");
+property_test!(time_residual, replay_time_to_multiple, "time_to_multiple");
