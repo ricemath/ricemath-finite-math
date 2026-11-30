@@ -1,7 +1,7 @@
 # Spec of one public function; checked by tools/check_specs.py.
 name: effective_rate
 module: interest
-status: planned
+status: implemented
 row: INTEREST-AND-RATE-CONVERSIONS
 signature: "pub fn effective_rate<T: Float>(nominal_rate: T, periods_per_year: u32) -> Result<T, Error>"
 summary: "Simple, compound and continuous interest, effective and nominal annual rates, and the time to reach a multiple."
