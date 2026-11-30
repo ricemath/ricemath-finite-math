@@ -10,7 +10,7 @@ One instance is for one thread. A Rust panic traps the instance and JavaScript r
 |---|---|---|
 | 1 | Crate, numbered calls, 29 scalar functions | done |
 | 2 | 13 array functions | done |
-| 3 | JavaScript wrapper | pending |
+| 3 | JavaScript wrapper | done |
 | 4 | Gate types check and fixture replay with equal bits | pending |
 | 5 | Extended documentation and example | pending |
 
@@ -85,3 +85,86 @@ In the table, `...` denotes flattened values, and each result entry is an f64 (a
 | 39 | fundamental_matrix | t, q... (t*t) | t*t fundamental matrix entries |
 | 40 | expected_steps | t, q... (t*t) | t expected step counts |
 | 41 | absorption_probabilities | t, a, q... (t*t), r... (t*a) | t*a absorption probabilities |
+
+## JavaScript wrapper
+
+`wasm/js/finite-math.js` is an ES module for Node 22 and browsers, with hand-written
+TypeScript declarations in `finite-math.d.ts`. Its exports are `STATUS` (frozen status
+constants), `FiniteMathError`, and the asynchronous `load(source)` function. The package
+is private and has no dependencies. The caller supplies the WASM bytes; no file or
+network access occurs in the wrapper.
+
+`load` accepts an `ArrayBuffer`, a numeric typed array, or a compiled `WebAssembly.Module`,
+instantiates it with `{}`, and returns exactly `version`, `exports`, `functionNames`,
+`f64`, and `f32`. `exports` is the instance's raw exports. `functionNames` is a frozen
+array read from the module; `call` resolves these module names (snake_case) at runtime.
+Each precision object has the following 43 members. Arrays and matrices use flattened
+row order; numeric arrays and typed arrays are accepted for array parameters.
+
+| Member | Arguments | Result |
+|---|---|---|
+| `call` | `name, args, when?` | `Float64Array` |
+| `fv` | `rate, nper, pmt, pv, when?` | `number` |
+| `pv` | `rate, nper, pmt, fv, when?` | `number` |
+| `pmt` | `rate, nper, pv, fv, when?` | `number` |
+| `nper` | `rate, pmt, pv, fv, when?` | `number` |
+| `rate` | `nper, pmt, pv, fv, when?` | `number` |
+| `ipmt` | `rate, per, nper, pv, fv, when?` | `number` |
+| `ppmt` | `rate, per, nper, pv, fv, when?` | `number` |
+| `npv` | `rate, values` | `number` |
+| `irr` | `values` | `number` |
+| `mirr` | `values, financeRate, reinvestRate` | `number` |
+| `simpleInterest` | `principal, rate, time` | `number` |
+| `compoundAmount` | `principal, annualRate, periodsPerYear, years` | `number` |
+| `continuousAmount` | `principal, annualRate, years` | `number` |
+| `effectiveRate` | `nominalRate, periodsPerYear` | `number` |
+| `nominalRate` | `effectiveRate, periodsPerYear` | `number` |
+| `timeToMultiple` | `rate, multiple` | `number` |
+| `annuityPv` | `rate, nper, payment, when?` | `number` |
+| `annuityFv` | `rate, nper, payment, when?` | `number` |
+| `growingAnnuityPv` | `rate, growth, nper, payment` | `number` |
+| `perpetuity` | `rate, payment, when?` | `number` |
+| `growingPerpetuity` | `rate, growth, payment` | `number` |
+| `sinkingFundPayment` | `rate, nper, futureValue, when?` | `number` |
+| `balanceAfter` | `rate, nper, principal, k` | `number` |
+| `totalInterest` | `rate, nper, principal` | `number` |
+| `totalPaid` | `rate, nper, principal` | `number` |
+| `straightLine` | `cost, salvage, life` | `number` |
+| `decliningBalance` | `cost, salvage, life, period` | `number` |
+| `doubleDecliningBalance` | `cost, salvage, life, period` | `number` |
+| `sumOfYearsDigits` | `cost, salvage, life, period` | `number` |
+| `determinant` | `n, a` | `number` |
+| `add` | `rows, cols, a, b` | `Float64Array` |
+| `multiply` | `m, k, p, a, b` | `Float64Array` |
+| `power` | `n, a, e` | `Float64Array` |
+| `solve` | `n, a, b` | `Float64Array` |
+| `inverse` | `n, a` | `Float64Array` |
+| `distributionAfter` | `n, p, start, steps` | `Float64Array` |
+| `stationaryDistribution` | `n, p` | `Float64Array` |
+| `fundamentalMatrix` | `t, q` | `Float64Array` |
+| `expectedSteps` | `t, q` | `Float64Array` |
+| `absorptionProbabilities` | `t, a, q, r` | `Float64Array` |
+| `isRowStochastic` | `n, p, tol` | `boolean` |
+| `schedule` | `rate, nper, principal` | `Period[]` |
+
+`when` accepts `"end"` (the default), `"begin"`, `0`, or `1`. An unknown module name
+or timing value throws `FiniteMathError` with status `STATUS.BAD_CALL` (100) before
+any computation call. Named members translate camelCase names to the module names.
+Every calculation runs in the module. `f32` rounds each float argument to f32 and
+returns f32 values widened exactly to JavaScript numbers; integer arguments retain
+the ABI integer rule. Both objects return independent `Float64Array` copies for
+array results, including `call`. `schedule` requests all payments (`k = 0`) and returns
+period objects with `number` starting at 1, `payment`, `interest`, `principal`, and `balance`.
+
+`FiniteMathError` extends `Error`, with `name = "FiniteMathError"`, numeric `status`,
+module status text `code`, input name `input`, `reason`, and numeric `expected` and
+`found` lengths. Its message starts with `code (status N)` and appends nonempty input
+and reason texts separated by `: `. Module errors read the ABI error record;
+WebAssembly traps propagate as `WebAssembly.RuntimeError`.
+
+```js
+import { load } from "./wasm/js/finite-math.js";
+// wasmBytes is an ArrayBuffer or typed array supplied by the caller.
+const math = await load(wasmBytes);
+console.log(math.f64.fv(0, 12, -100, -100)); // 1300
+```
