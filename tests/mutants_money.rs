@@ -264,3 +264,17 @@ fn half_cost_single_period_depreciation_retains_subnormal_gap() {
         );
     }
 }
+
+#[test]
+fn second_column_pivot_uses_the_current_column() {
+    // The first pivot stays in row zero; the next swaps rows one and two.
+    // Substitution of [1, 2, 3] gives the three exact right-hand sides below.
+    let a = [3.0_f64, 1.0, 0.0, 1.0, 0.0, 2.0, 2.0, 2.0, 1.0];
+    let mut work = [0.0; 9];
+    close(determinant(3, &a, &mut work).unwrap(), -9.0);
+    let mut x = [0.0; 3];
+    solve(3, &a, &[5.0, 7.0, 9.0], &mut x, &mut work).unwrap();
+    for (actual, expected) in x.into_iter().zip([1.0, 2.0, 3.0]) {
+        close(actual, expected);
+    }
+}
