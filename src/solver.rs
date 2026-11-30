@@ -304,24 +304,24 @@ mod tests {
 
     #[test]
     fn refine_halves_the_lower_residual_after_repeated_upper_updates() {
-        // Reflected flat residual: intersections 4, 13/4, then midpoint 17/8.
-        let mut seen = [0.0_f64; 3];
+        // Reflected flat residual: intersections 4, 13/4, midpoint 17/8, then 83/56.
+        let mut seen = [0.0_f64; 4];
         let mut calls = 0;
         let r = refine(
             &mut |x: f64| {
                 assert!(calls < seen.len());
                 seen[calls] = x;
                 calls += 1;
-                if x > 3.0 { 1.0 } else { 0.0 }
+                if x > 2.0 { 1.0 } else { 0.0 }
             },
             1.0,
             5.0,
             -3.0,
             1.0,
         );
-        assert_eq!(r.to_bits(), (17.0_f64 / 8.0).to_bits());
-        assert_eq!(calls, 3);
-        assert_eq!(seen, [4.0, 13.0 / 4.0, 17.0 / 8.0]);
+        assert_eq!(r.to_bits(), (83.0_f64 / 56.0).to_bits());
+        assert_eq!(calls, 4);
+        assert_eq!(seen, [4.0, 13.0 / 4.0, 17.0 / 8.0, 83.0 / 56.0]);
     }
 
     #[test]
@@ -379,5 +379,40 @@ mod tests {
         );
         assert!(r > 4.0 && r < 5.0);
         assert_eq!(calls, 9);
+    }
+
+    #[test]
+    fn refine_preserves_the_sign_comparison_after_halving_underflows() {
+        let mut calls = 0;
+        let r = refine(
+            &mut |x: f64| {
+                calls += 1;
+                match calls {
+                    1 => {
+                        assert_eq!(x, 3.0);
+                        1.0
+                    }
+                    2 => {
+                        assert_eq!(x, 2.0);
+                        1.0
+                    }
+                    3 => {
+                        assert_eq!(x, 1.5);
+                        1.0
+                    }
+                    4 => {
+                        assert_eq!(x, 1.75);
+                        f64::NAN
+                    }
+                    _ => panic!("non-finite residual already reached"),
+                }
+            },
+            1.0,
+            5.0,
+            -f64::from_bits(1),
+            1.0,
+        );
+        assert_eq!(r.to_bits(), 1.75_f64.to_bits());
+        assert_eq!(calls, 4);
     }
 }
