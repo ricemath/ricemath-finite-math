@@ -4,7 +4,6 @@
 //! dependency on another ricemath crate, so this small solver lives here. Until those rows
 //! exist it is unused in the library, so this module allows dead code (the report row
 //! removes that line).
-#![allow(dead_code)]
 
 use crate::float::Float;
 use crate::input::Error;
