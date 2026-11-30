@@ -4,7 +4,6 @@
 //! crate-internal: a function row calls the checks of its inputs first and [`value`] last.
 //! Some checks are used only by the rows of `PLAN.md`; until those rows exist they are unused
 //! in the library, so this module allows dead code (the report row removes that line).
-#![allow(dead_code)]
 
 use core::fmt;
 

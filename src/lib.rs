@@ -5,11 +5,6 @@
 //! This is a floating-point library. It has no decimal money type: a result is a binary float,
 //! and the rounding of an amount to a currency unit (a cent) is the work of the caller.
 //!
-//! This crate is at its start: `PLAN.md` in the repository lists the rows that build it.
-//! Today the module [`tvm`] ([`fv()`], [`pv()`], [`pmt()`]) is written. Each other module
-//! holds the description of the functions that a row writes; the functions are called by
-//! their module path, for example `ricemath_finite_math::tvm::fv`.
-//!
 //! All functions and the amortization types are available at the crate root.
 //!
 //! ```
@@ -53,8 +48,26 @@ pub mod tvm;
 pub use float::Float;
 pub use input::{Error, When};
 
-// Root-level re-exports of the functions. A function row adds nothing here: the report row of
-// release 0.1 adds the re-exports of the functions that the other rows wrote.
+// Public functions and amortization types are also available at the crate root.
+pub use absorbing::{absorption_probabilities, expected_steps, fundamental_matrix};
+pub use amortization::{Period, Schedule, balance_after, schedule, total_interest, total_paid};
+pub use annuity::{
+    annuity_fv, annuity_pv, growing_annuity_pv, growing_perpetuity, perpetuity,
+    sinking_fund_payment,
+};
+pub use cash_flows::{irr, mirr, npv};
+pub use depreciation::{
+    declining_balance, double_declining_balance, straight_line, sum_of_years_digits,
+};
+pub use interest::{
+    compound_amount, continuous_amount, effective_rate, nominal_rate, simple_interest,
+    time_to_multiple,
+};
+pub use linsys::{determinant, inverse, solve};
+pub use markov::{distribution_after, is_row_stochastic, stationary_distribution};
+pub use matrix::{add, multiply, power};
+pub use payment_parts::{ipmt, ppmt};
+pub use periods_rate::{nper, rate};
 pub use tvm::{fv, pmt, pv};
 
 /// The crate version, from `Cargo.toml`.
