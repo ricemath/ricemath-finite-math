@@ -178,7 +178,7 @@ pub fn call<T: Float>(
             }
             let nper = integer(args[1])?;
             let k = integer(args[3])?;
-            if k > nper || (k == 0 && nper > 100000) {
+            if (nper != 0 && k > nper) || (k == 0 && nper > 100000) {
                 return Err(Fault::BadCall("schedule index or length exceeds limit"));
             }
             let schedule =
