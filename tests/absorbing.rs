@@ -1,3 +1,4 @@
+//! Fixture replay (routes O and X), properties (P), and validation for both float types.
 mod common;
 use ricemath_finite_math::{Float, absorbing::*};
 
@@ -138,4 +139,92 @@ fn expected_steps_route_p() {
 fn absorption_probabilities_route_p() {
     probability_row_sums::<f64>();
     probability_row_sums::<f32>();
+}
+
+fn validation_edges<T: Float>() {
+    use ricemath_finite_math::Error;
+    let z = T::ZERO;
+    let one = T::ONE;
+    let nan = T::from_f64(f64::NAN);
+    for t in [0, usize::MAX, usize::MAX / 2] {
+        for result in [
+            fundamental_matrix::<T>(t, &[], &mut [], &mut []),
+            expected_steps::<T>(t, &[], &mut [], &mut []),
+            absorption_probabilities::<T>(t, 1, &[], &[], &mut [], &mut []),
+        ] {
+            assert!(matches!(result, Err(Error::InvalidInput { name: "t", .. })));
+        }
+    }
+    assert!(matches!(
+        absorption_probabilities::<T>(1, 0, &[], &[], &mut [], &mut []),
+        Err(Error::InvalidInput { name: "a", .. })
+    ));
+    assert!(matches!(
+        absorption_probabilities::<T>(2, usize::MAX, &[], &[], &mut [], &mut []),
+        Err(Error::InvalidInput { name: "a", .. })
+    ));
+    // Short and oversized slices fail before any arithmetic or output write.
+    for len in [0, 2] {
+        let mut out = vec![nan; len];
+        for result in [
+            fundamental_matrix(1, &[z], &mut out, &mut [z; 2]),
+            expected_steps(1, &[z], &mut out, &mut [z; 3]),
+            absorption_probabilities(1, 1, &[z], &[one], &mut out, &mut [z; 3]),
+        ] {
+            assert!(matches!(
+                result,
+                Err(Error::LengthMismatch { name: "out", .. })
+            ));
+        }
+    }
+    assert!(matches!(
+        fundamental_matrix(1, &[z], &mut [z], &mut [z]),
+        Err(Error::LengthMismatch { name: "work", .. })
+    ));
+    assert!(matches!(
+        absorption_probabilities(1, 1, &[z], &[], &mut [z], &mut [z; 3]),
+        Err(Error::LengthMismatch { name: "r", .. })
+    ));
+    for bad in [nan, T::from_f64(f64::INFINITY)] {
+        assert!(matches!(
+            fundamental_matrix(1, &[bad], &mut [z], &mut [z; 2]),
+            Err(Error::InvalidInput { name: "q", .. })
+        ));
+        assert!(matches!(
+            expected_steps(1, &[bad], &mut [z], &mut [z; 3]),
+            Err(Error::InvalidInput { name: "q", .. })
+        ));
+        assert!(matches!(
+            absorption_probabilities(1, 1, &[z], &[bad], &mut [z], &mut [z; 3]),
+            Err(Error::InvalidInput { name: "r", .. })
+        ));
+    }
+    // Scratch and output contents are overwritten, rather than validated as inputs.
+    fundamental_matrix(1, &[z], &mut [nan], &mut [nan; 2]).unwrap();
+    expected_steps(1, &[z], &mut [nan], &mut [nan; 3]).unwrap();
+    absorption_probabilities(1, 1, &[z], &[one], &mut [nan], &mut [nan; 3]).unwrap();
+    let near = [z, z, z, one - T::EPSILON];
+    assert_eq!(
+        fundamental_matrix(2, &near, &mut [z; 4], &mut [z; 8]),
+        Err(Error::Singular)
+    );
+    assert_eq!(
+        expected_steps(2, &near, &mut [z; 2], &mut [z; 10]),
+        Err(Error::Singular)
+    );
+    assert_eq!(
+        absorption_probabilities(2, 1, &near, &[one; 2], &mut [z; 2], &mut [z; 12]),
+        Err(Error::Singular)
+    );
+    let half = T::from_f64(0.5);
+    assert!(matches!(
+        absorption_probabilities(1, 1, &[half], &[T::MAX], &mut [z], &mut [z; 3]),
+        Err(Error::NoValue { .. })
+    ));
+}
+
+#[test]
+fn validation_and_arithmetic_edges() {
+    validation_edges::<f64>();
+    validation_edges::<f32>();
 }
