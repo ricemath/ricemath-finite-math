@@ -1,0 +1,28 @@
+# Spec of one public function; checked by tools/check_specs.py.
+name: continuous_amount
+module: interest
+status: planned
+row: INTEREST-AND-RATE-CONVERSIONS
+signature: "pub fn continuous_amount<T: Float>(principal: T, annual_rate: T, years: T) -> Result<T, Error>"
+summary: "Simple, compound and continuous interest, effective and nominal annual rates, and the time to reach a multiple."
+args: "principal, annual_rate, years"
+numpy_function: "none"
+fixture: continuous_amount
+formula: "amount = principal * exp(annual_rate * years)"
+rules: "I1, I3 (years >= 0); NoValue on overflow"
+k_min: 16
+citations:
+  - source: "A standard textbook formula of finite mathematics (no textbook was read for the seed)."
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 80 digits from the formula, tests/fixtures/finite.tsv and finite_f32.tsv, rows continuous_amount; |y - o| <= k * eps * scale"
+    test: tests/interest.rs
+  - route: S
+    what: "generator check, not in the closed form: the power series of exp summed term by term at 140 digits"
+    test: tests/interest.rs
+  - route: P
+    what: "continuous_amount is the limit of compound_amount: |compound_amount(m = 8760) - continuous_amount| <= |annual_rate^2 * years| / (2 * 8760) * amount + the route O bounds; every err: row gives its error"
+    test: tests/interest.rs
+types: [f32, f64]

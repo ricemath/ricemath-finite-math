@@ -1,0 +1,31 @@
+# Spec of one public function; checked by tools/check_specs.py.
+name: determinant
+module: linsys
+status: planned
+row: LINEAR-SYSTEMS-DETERMINANT-SOLVE-INVERSE
+signature: "pub fn determinant<T: Float>(n: usize, a: &[T], work: &mut [T]) -> Result<T, Error>"
+summary: "Determinant, the solution of a linear system and the inverse, by elimination with partial pivoting."
+args: "n, a (n*n)"
+numpy_function: "none"
+fixture: determinant
+formula: "det(a) by elimination with partial pivoting (a singular matrix gives its computed value, often 0; no error); scale = the Hadamard bound prod_i ||row_i||_2"
+rules: "I4 (n >= 1), I6 (a, work: n*n), I5"
+k_min: 16
+citations:
+  - source: "A standard textbook formula of finite mathematics (no textbook was read for the seed)."
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 80 digits from the formula, tests/fixtures/finite.tsv and finite_f32.tsv, rows determinant; |y - o| <= k * eps * scale"
+    test: tests/linsys.rs
+  - route: S
+    what: "generator check, not in the closed form: the Laplace expansion (exact for these small inputs); O is the Laplace value, S mpmath.det"
+    test: tests/linsys.rs
+  - route: X
+    what: "numpy.linalg.det in the type of the file; |y - x| <= k * eps * scale + |x - o|"
+    test: tests/linsys.rs
+  - route: P
+    what: "determinant(a * b) = determinant(a) * determinant(b) within 4 * k * eps * (scale_a * scale_b); every err: row gives its error"
+    test: tests/linsys.rs
+types: [f32, f64]

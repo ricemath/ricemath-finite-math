@@ -1,0 +1,31 @@
+# Spec of one public function; checked by tools/check_specs.py.
+name: distribution_after
+module: markov
+status: planned
+row: MARKOV-REGULAR-CHAINS
+signature: "pub fn distribution_after<T: Float>(n: usize, p: &[T], start: &[T], steps: u32, out: &mut [T], work: &mut [T]) -> Result<(), Error>"
+summary: "Markov chains: the row-stochastic check, the distribution after n steps and the stationary distribution."
+args: "n, steps, p (n*n), start (n)"
+numpy_function: "none"
+fixture: distribution_after
+formula: "out = start * p^steps (a row vector); work has n values; scale_j = (|start| |p|^steps)_j; k at least 2 * n * (steps + 1)"
+rules: "I4 (n >= 1), I6 (p: n*n; start, out, work: n), I5. The function does not check that p is row-stochastic"
+k_min: 16
+citations:
+  - source: "Kemeny, J. G., and J. L. Snell. Finite Markov Chains. Van Nostrand, 1960."
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 80 digits from the formula, tests/fixtures/finite.tsv and finite_f32.tsv, rows distribution_after; |y - o| <= k * eps * scale"
+    test: tests/markov.rs
+  - route: S
+    what: "generator check, not in the closed form: steps vector-matrix products in mpmath"
+    test: tests/markov.rs
+  - route: X
+    what: "numpy start @ matrix_power(p, steps) in the type of the file; |y - x| <= k * eps * scale + |x - o|"
+    test: tests/markov.rs
+  - route: P
+    what: "the sum of out is the sum of start within 4 * k * eps * n for a row-stochastic p; every err: row gives its error"
+    test: tests/markov.rs
+types: [f32, f64]

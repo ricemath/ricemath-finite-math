@@ -1,0 +1,28 @@
+# Spec of one public function; checked by tools/check_specs.py.
+name: annuity_fv
+module: annuity
+status: planned
+row: ANNUITIES-AND-PERPETUITIES
+signature: "pub fn annuity_fv<T: Float>(rate: T, nper: T, payment: T, when: When) -> Result<T, Error>"
+summary: "Annuities (ordinary and due), the growing annuity, perpetuities and the sinking fund payment (textbook sign convention: amounts are positive)."
+args: "rate, nper, payment"
+numpy_function: "none"
+fixture: annuity_fv
+formula: "fv = payment * (1 + rate*w) * ((1+rate)^nper - 1) / rate; rate = 0: payment * nper"
+rules: "I1, I2 (rate), I3 (nper >= 0); NoValue on overflow"
+k_min: 16
+citations:
+  - source: "A standard textbook formula of finite mathematics (no textbook was read for the seed)."
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 80 digits from the formula, tests/fixtures/finite.tsv and finite_f32.tsv, rows annuity_fv; |y - o| <= k * eps * scale"
+    test: tests/annuity.rs
+  - route: S
+    what: "generator check, not in the closed form: the direct sum of the compounded payments, period by period"
+    test: tests/annuity.rs
+  - route: P
+    what: "annuity_fv = annuity_pv * (1 + rate)^nper within 4 * k * eps * scale; every err: row gives its error"
+    test: tests/annuity.rs
+types: [f32, f64]

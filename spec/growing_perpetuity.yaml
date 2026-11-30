@@ -1,0 +1,28 @@
+# Spec of one public function; checked by tools/check_specs.py.
+name: growing_perpetuity
+module: annuity
+status: planned
+row: ANNUITIES-AND-PERPETUITIES
+signature: "pub fn growing_perpetuity<T: Float>(rate: T, growth: T, payment: T) -> Result<T, Error>"
+summary: "Annuities (ordinary and due), the growing annuity, perpetuities and the sinking fund payment (textbook sign convention: amounts are positive)."
+args: "rate, growth, payment"
+numpy_function: "none"
+fixture: growing_perpetuity
+formula: "pv = payment / (rate - growth)"
+rules: "I1, I2 (rate, growth); NoValue when rate <= growth"
+k_min: 16
+citations:
+  - source: "A standard textbook formula of finite mathematics (no textbook was read for the seed)."
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 80 digits from the formula, tests/fixtures/finite.tsv and finite_f32.tsv, rows growing_perpetuity; |y - o| <= k * eps * scale"
+    test: tests/annuity.rs
+  - route: S
+    what: "generator check, not in the closed form: mpmath nsum of the infinite series payment*(1+g)^(t-1)/(1+r)^t"
+    test: tests/annuity.rs
+  - route: P
+    what: "growth = 0 gives perpetuity(rate, payment, End) within 4 * k * eps * scale; every err: row gives its error"
+    test: tests/annuity.rs
+types: [f32, f64]

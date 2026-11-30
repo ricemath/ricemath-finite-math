@@ -1,0 +1,28 @@
+# Spec of one public function; checked by tools/check_specs.py.
+name: time_to_multiple
+module: interest
+status: planned
+row: INTEREST-AND-RATE-CONVERSIONS
+signature: "pub fn time_to_multiple<T: Float>(rate: T, multiple: T) -> Result<T, Error>"
+summary: "Simple, compound and continuous interest, effective and nominal annual rates, and the time to reach a multiple."
+args: "rate, multiple"
+numpy_function: "none"
+fixture: time_to_multiple
+formula: "t = ln(multiple) / ln_1p(rate) (periods; multiple = 2 gives the doubling time)"
+rules: "I2 (rate), I3 (multiple > 0); NoValue when rate = 0"
+k_min: 16
+citations:
+  - source: "A standard textbook formula of finite mathematics (no textbook was read for the seed)."
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 80 digits from the formula, tests/fixtures/finite.tsv and finite_f32.tsv, rows time_to_multiple; |y - o| <= k * eps * scale"
+    test: tests/interest.rs
+  - route: S
+    what: "generator check, not in the closed form: the residual (1 + rate)^o - multiple is 0 within 1e-45"
+    test: tests/interest.rs
+  - route: P
+    what: "compound_amount(1, rate, 1, y) = multiple within 4 * k * eps * multiple * (1 + |y * ln_1p(rate)|); every err: row gives its error"
+    test: tests/interest.rs
+types: [f32, f64]

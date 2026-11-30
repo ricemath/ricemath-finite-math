@@ -1,0 +1,28 @@
+# Spec of one public function; checked by tools/check_specs.py.
+name: is_row_stochastic
+module: markov
+status: planned
+row: MARKOV-REGULAR-CHAINS
+signature: "pub fn is_row_stochastic<T: Float>(n: usize, p: &[T], tol: T) -> Result<bool, Error>"
+summary: "Markov chains: the row-stochastic check, the distribution after n steps and the stationary distribution."
+args: "n, tol, p (n*n)"
+numpy_function: "none"
+fixture: is_row_stochastic
+formula: "true when every entry is >= 0 and every row sum is within tol of 1 (the fixture value is 1 for true, 0 for false)"
+rules: "I4 (n >= 1), I6 (p: n*n), I5, I3 (tol >= 0)"
+k_min: 16
+citations:
+  - source: "Kemeny, J. G., and J. L. Snell. Finite Markov Chains. Van Nostrand, 1960."
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 80 digits from the formula, tests/fixtures/finite.tsv and finite_f32.tsv, rows is_row_stochastic; |y - o| <= k * eps * scale"
+    test: tests/markov.rs
+  - route: S
+    what: "generator check, not in the closed form: the same rule on the exact row sums"
+    test: tests/markov.rs
+  - route: P
+    what: "a matrix with one entry changed by 2 * tol is not row-stochastic; every err: row gives its error"
+    test: tests/markov.rs
+types: [f32, f64]

@@ -1,0 +1,32 @@
+# Spec of one public function; checked by tools/check_specs.py.
+name: fv
+module: tvm
+status: implemented
+row: seed
+signature: "pub fn fv<T: Float>(rate: T, nper: T, pmt: T, pv: T, when: When) -> Result<T, Error>"
+summary: "Future value, present value and payment (seed)."
+args: "rate, nper, pmt, pv"
+numpy_function: "fv"
+fixture: fv
+formula: "fv = -(pv*(1+rate)^nper + pmt*(1+rate*w)*((1+rate)^nper - 1)/rate); rate = 0: fv = -(pv + pmt*nper)"
+rules: "I1, I2 (rate), I3 (nper >= 0); NoValue on overflow"
+k_min: 16
+citations:
+  - source: "numpy-financial (BSD-3-Clause), function fv"
+    locator: "function fv in numpy_financial/_financial.py (docstring and code)"
+    read: direct
+  - source: "Wheeler, D. A., E. Rathke, and R. Weir (Eds.) (2009). Open Document Format for Office Applications (OpenDocument) v1.2, Part 2: Recalculated Formula (OpenFormula) Format, Pre-Draft 12. OASIS."
+    locator: "missing"
+    read: via
+    via: "numpy-financial (BSD-3-Clause), numpy_financial/_financial.py, sha256 e385f7ccbd78cbba2f69755a5c20412333393a5c930c48b01e59c4e0d8596e4f (main branch, read 2026-11-30), the references of fv; the source was not read"
+validation:
+  - route: O
+    what: "mpmath at 80 digits from the formula, tests/fixtures/finite.tsv and finite_f32.tsv, rows fv; |y - o| <= k * eps * scale"
+    test: tests/tvm.rs
+  - route: S
+    what: "generator check, not in the closed form: the period-by-period balance of the cash flows (begin: (b + pmt)(1 + rate); end: b(1 + rate) + pmt), fv = -balance"
+    test: tests/tvm.rs
+  - route: P
+    what: "pv(rate, nper, pmt, y, when) gives back the input pv within p_tol of the row; every err: row gives its error"
+    test: tests/tvm.rs
+types: [f32, f64]

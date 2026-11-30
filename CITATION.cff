@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "ricemath-finite-math"
+version: 0.0.0
+license: "MIT OR Apache-2.0"
+authors:
+  - family-names: "Rice"
+    given-names: "Kevin J."
+abstract: "Finite mathematics for f32 and f64: time value of money with the numpy-financial sign and when rules, interest, annuities, amortization, depreciation, small matrices and Markov chains."

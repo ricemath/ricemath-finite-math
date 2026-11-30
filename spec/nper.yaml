@@ -1,0 +1,32 @@
+# Spec of one public function; checked by tools/check_specs.py.
+name: nper
+module: periods_rate
+status: planned
+row: NPER-AND-RATE
+signature: "pub fn nper<T: Float>(rate: T, pmt: T, pv: T, fv: T, when: When) -> Result<T, Error>"
+summary: "The number of periods and the rate per period of the time-value equation."
+args: "rate, pmt, pv, fv"
+numpy_function: "nper"
+fixture: nper
+formula: "nper = ln_1p(-rate*(fv + pv)/(pmt*(1+rate*w) + pv*rate)) / ln_1p(rate); rate = 0: nper = -(fv + pv)/pmt"
+rules: "I1, I2 (rate); NoValue when rate = 0 and pmt = 0, when the denominator pmt*(1+rate*w) + pv*rate is 0, or when the ln_1p argument is <= -1"
+k_min: 32
+citations:
+  - source: "numpy-financial (BSD-3-Clause), function nper"
+    locator: "function nper in numpy_financial/_financial.py (docstring and code)"
+    read: direct
+  - source: "Wheeler, D. A., E. Rathke, and R. Weir (Eds.) (2009). Open Document Format for Office Applications (OpenDocument) v1.2, Part 2: Recalculated Formula (OpenFormula) Format, Pre-Draft 12. OASIS."
+    locator: "missing"
+    read: via
+    via: "numpy-financial (BSD-3-Clause), numpy_financial/_financial.py, sha256 e385f7ccbd78cbba2f69755a5c20412333393a5c930c48b01e59c4e0d8596e4f (main branch, read 2026-11-30), the references of nper; the source was not read"
+validation:
+  - route: O
+    what: "mpmath at 80 digits from the formula, tests/fixtures/finite.tsv and finite_f32.tsv, rows nper; |y - o| <= k * eps * scale"
+    test: tests/periods_rate.rs
+  - route: S
+    what: "generator check, not in the closed form: the residual of the time-value equation at o is 0 within 1e-45 (relative to the sum of its terms)"
+    test: tests/periods_rate.rs
+  - route: P
+    what: "fv(rate, y, pmt, pv, when) gives back the input fv within 4 * k * eps * (|fv| + |pv * (1+rate)^y| + |pmt * (1+rate*w) * ((1+rate)^y - 1)/rate|); every err: row gives its error"
+    test: tests/periods_rate.rs
+types: [f32, f64]

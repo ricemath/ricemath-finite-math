@@ -1,0 +1,77 @@
+//! Checks of the fixture files themselves: both types hold the same functions, every function
+//! of the plan has rows, and every value row has a finite scale and k >= 16.
+
+mod common;
+
+const FUNCTIONS: [&str; 42] = [
+    "fv",
+    "pv",
+    "pmt",
+    "nper",
+    "rate",
+    "ipmt",
+    "ppmt",
+    "npv",
+    "irr",
+    "mirr",
+    "simple_interest",
+    "compound_amount",
+    "continuous_amount",
+    "effective_rate",
+    "nominal_rate",
+    "time_to_multiple",
+    "annuity_pv",
+    "annuity_fv",
+    "growing_annuity_pv",
+    "perpetuity",
+    "growing_perpetuity",
+    "sinking_fund_payment",
+    "schedule",
+    "balance_after",
+    "total_interest",
+    "total_paid",
+    "straight_line",
+    "declining_balance",
+    "double_declining_balance",
+    "sum_of_years_digits",
+    "add",
+    "multiply",
+    "power",
+    "determinant",
+    "solve",
+    "inverse",
+    "is_row_stochastic",
+    "distribution_after",
+    "stationary_distribution",
+    "fundamental_matrix",
+    "expected_steps",
+    "absorption_probabilities",
+];
+
+#[test]
+fn both_files_hold_the_functions_of_the_plan() {
+    let mut want = FUNCTIONS.to_vec();
+    want.sort_unstable();
+    for (file, total) in [("finite.tsv", 3118), ("finite_f32.tsv", 3094)] {
+        let rows = common::read(file);
+        assert_eq!(rows.len(), total, "{file}");
+        let mut names: Vec<&str> = rows.iter().map(|r| r.function.as_str()).collect();
+        names.sort_unstable();
+        names.dedup();
+        assert_eq!(names, want, "{file}");
+        for r in &rows {
+            if let Ok(o) = &r.o {
+                assert!(o.iter().all(|v| v.is_finite()), "{file}: {r:?}");
+                assert!(
+                    r.scale.iter().all(|s| s.is_finite() && *s >= 0.0),
+                    "{file}: {r:?}"
+                );
+                assert!(
+                    r.scale.len() == 1 || r.scale.len() == o.len(),
+                    "{file}: {r:?}"
+                );
+                assert!(r.k >= 16.0, "{file}: {r:?}");
+            }
+        }
+    }
+}

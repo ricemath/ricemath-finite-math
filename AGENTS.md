@@ -1,0 +1,85 @@
+# AGENTS.md: rules for every agent and person working in this repository
+
+`CLAUDE.md` points here. Read `PLAN.md` first (scope, design points M1 to M12, input rules I1 to I7, rows).
+
+## 1. Sources (provenance)
+
+1. Read only the code sources in `PROVENANCE.md` (today: numpy-financial, BSD-3-Clause, the file
+   `numpy_financial/_financial.py`, for the sign rule, the `when` rule and the equations; mpmath and numpy for
+   the oracle). To add a source: check its licence, then add a row to `PROVENANCE.md` first.
+2. **Source denylist. Do not read, run or copy:** Numerical Recipes (any edition, book code or text), GSL and
+   any other GPL or LGPL code, the source of Boost. Textbooks may be read.
+3. Write the Rust code new from the formula in the spec. numpy-financial is a reference for the formula, the
+   sign rule and the behaviour, not a text to translate line by line.
+4. Dependencies of the library: `libm` only (owner decision 2026-11-28). No other dependency, no
+   dev-dependency and no other ricemath crate without the owner's approval. Tests may call `libm`.
+5. Code and comments name no build box, no person other than the copyright holder and the authors of cited
+   sources, and no development branch.
+
+## 2. Fixture rule
+
+1. Fixtures (`tests/fixtures/`) are made by `tools/oracle/gen_fixtures.py`. Never type a fixture value.
+2. A row may not change `tests/fixtures/`, `tools/` or `tests/common/`. If a fixture looks wrong, stop and
+   report it. Do not "fix" the fixture to make a test pass.
+3. If a correct implementation with the stable forms of the spec cannot reach the tolerance of a row, do not
+   change the fixture and do not loosen the check. Commit the rest, and write in the commit message the line
+   `FIXTURE-TOLERANCE: <function> case <n> <type>: error <e> eps*scale, k = <k>` for each such row.
+4. `tests/fixtures/MANIFEST` holds the sha256 of each fixture file and of the generator. `tools/check_fixtures.py`
+   (standard library, in the gate) finds a hand edit.
+5. A validation route must not call the code under test. Route O (mpmath, 80 digits), route S (a second
+   mpmath calculation that does not use the closed form) and route X (numpy.linalg, matrices only) share no
+   code with the crate. Route P (properties) is checked in the test files with the crate's own functions.
+6. The fixture header names the generator, its version, the Python, mpmath and numpy versions, the date and
+   the precision. The tolerances are defined in that header and in `tests/common/mod.rs`, not in a function
+   test.
+7. The generator needs mpmath and numpy. The gate does not run it and needs neither.
+
+## 3. One file set per row
+
+1. A function row edits only its own module file (`src/<module>.rs`), creates its own test file
+   (`tests/<module>.rs`) and edits its own spec files (`spec/<function>.yaml`). It adds nothing to
+   `src/lib.rs`, `src/float.rs`, `src/input.rs`, `src/solver.rs`, `src/tvm.rs`, `tests/common/`, `tools/`,
+   `README.md`, `PLAN.md` or `Cargo.toml`.
+2. The stub module doc gives the signatures to write. Keep them exactly.
+3. When a function exists, set `status: implemented` in its spec. `tools/check_specs.py` checks this.
+4. A row adds at most 400 lines outside `tests/fixtures/` and at most 3 new files. No `unsafe`, no new
+   `allow` of a lint, no `todo!()`, no `unimplemented!()`.
+5. A row puts each new file in a folder (`src/`, `tests/`, `spec/`, `docs/`, `examples/`). A new file in the
+   repository root is not saved by the factory. Every root file of release 0.1 is in the seed.
+6. A file that `tools/gate.sh` compares (for example `docs/validation-report.json`) is committed by the row
+   that makes it.
+7. Start with the failing test. A new test must fail without the code of its row.
+
+## 4. Citation rule
+
+1. A citation has a source, a locator and a `read` value: `direct` (the author of the spec read it), `via`
+   (taken from another source, named in `via`) or `none` (no source text was read).
+2. Never write an equation number, page, section, DOI or locator that you did not read. A missing locator is
+   written `missing`. A textbook that was not read is cited `read: none`.
+
+## 5. Quality rules
+
+1. Rust API Guidelines, `rustfmt`, `clippy` with warnings as errors, standard names and layout.
+2. The crate is `no_std` without the default feature `std`. It allocates nothing. All transcendental math goes
+   through `libm` (through the `Float` trait), so results are bit-identical on every platform.
+3. This is a floating-point library: no decimal money type, no rounding to a currency unit.
+4. Every public function has a spec in `spec/` with the routes O, S and P (X for the matrix functions), all
+   tested through `tests/common/mod.rs`.
+5. `tools/gate.sh` must end with the line `GATE GREEN` before you hand work in. It runs cargo `--offline
+   --locked` and needs only cargo and python3 (standard library).
+6. Keep builds small and CPU-limited: `nice -n 10`, `-j 2` (the gate does this). Run no other project's tests.
+7. Do not publish, push, or create remote repositories. The owner does the first publish.
+
+## 6. Where things are
+
+| Path | Content |
+|---|---|
+| `PLAN.md` | Scope, design points, input rules, rows, later work |
+| `src/float.rs`, `src/input.rs`, `src/solver.rs` | The shared API and the private root solver (seed; rows do not edit) |
+| `src/tvm.rs` | `fv`, `pv`, `pmt` (seed; the model for every row) |
+| `src/<module>.rs` | One module per row; the stub doc names its row and signatures |
+| `tests/common/mod.rs` | Fixture reader and replay helper (seed; rows do not edit) |
+| `tests/fixtures/` | Generated reference values and their MANIFEST |
+| `tools/oracle/` | The fixture generator |
+| `spec/` | One spec per public function |
+| `docs/` | Generated reports and the release checklist (made by rows) |
