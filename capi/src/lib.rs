@@ -312,6 +312,166 @@ static VERSION: [u8; ricemath_finite_math::VERSION.len() + 1] = const {
 pub extern "C" fn rm_finite_version() -> *const c_char {
     VERSION.as_ptr().cast()
 }
+// Lengths are validated together before any caller memory is borrowed.
+fn array_length<T>(name: &'static str, count: Option<usize>) -> Result<usize, CallError> {
+    count
+        .filter(|&n| n <= isize::MAX as usize / core::mem::size_of::<T>())
+        .ok_or(CallError::Core(Error::InvalidInput {
+            name,
+            reason: "is too large",
+        }))
+}
+// The C entry point guarantees exclusive, aligned storage for count initialized elements.
+unsafe fn output_slice<'a, T>(
+    values: *mut T,
+    count: usize,
+    name: &'static str,
+) -> Result<&'a mut [T], CallError> {
+    if values.is_null() {
+        return Err(CallError::Null(name));
+    }
+    // SAFETY: caller guarantees disjoint writable storage; length was checked by the entry point.
+    Ok(unsafe { core::slice::from_raw_parts_mut(values, count) })
+}
+macro_rules! export_array {
+    ($f64:ident, $f32:ident, $module:ident::$core:ident, $doc:literal, $dim:ident;
+     ($($arg:ident: $kind:ident [$($len:ident)?]),+); ($($size:ident = $expr:expr),+);
+     ($($pass:ident),+); $result:ident $destination:ident) => {
+        export_array!(@one $f64, f64, $module::$core, $doc, $dim; ($($arg: $kind [$($len)?]),+); ($($size = $expr),+); ($($pass),+); $result $destination);
+        export_array!(@one $f32, f32, $module::$core, $doc, $dim; ($($arg: $kind [$($len)?]),+); ($($size = $expr),+); ($($pass),+); $result $destination);
+    };
+    (@type $ty:ident, size) => { usize };
+    (@type $ty:ident, count) => { u32 };
+    (@type $ty:ident, float) => { $ty };
+    (@type $ty:ident, input) => { *const $ty };
+    (@type $ty:ident, output) => { *mut $ty };
+    (@type $ty:ident, scalar) => { *mut $ty };
+    (@type $ty:ident, boolean) => { *mut i32 };
+    (@check $arg:ident, size) => {};
+    (@check $arg:ident, count) => {};
+    (@check $arg:ident, float) => {};
+    (@check $arg:ident, $kind:ident) => {
+        if $arg.is_null() { return Err(CallError::Null(stringify!($arg))); }
+    };
+    (@slice $arg:ident, input, $len:ident) => {
+        // SAFETY: caller supplies readable storage; pointers and all lengths were checked first.
+        let $arg = unsafe { input_slice($arg, $len, stringify!($arg))? };
+    };
+    (@slice $arg:ident, output, $len:ident) => {
+        // SAFETY: caller supplies disjoint writable storage; pointers and lengths were checked first.
+        let $arg = unsafe { output_slice($arg, $len, stringify!($arg))? };
+    };
+    (@slice $arg:ident, $kind:ident) => {};
+    (@finish unit, $value:ident, $out:ident) => { $value };
+    (@finish scalar, $value:expr, $out:ident) => {
+        $value.map(|value| {
+            // SAFETY: out is checked non-null and the caller guarantees one disjoint writable value.
+            unsafe { $out.write(value); }
+        })
+    };
+    (@finish boolean, $value:ident, $out:ident) => {
+        export_array!(@finish scalar, $value.map(i32::from), $out)
+    };
+    (@one $name:ident, $ty:ident, $module:ident::$core:ident, $doc:literal, $dim:ident;
+     ($($arg:ident: $kind:ident [$($len:ident)?]),+); ($($size:ident = $expr:expr),+);
+     ($($pass:ident),+); $result:ident $destination:ident) => {
+        #[doc = concat!("C wrapper for `", stringify!($module), "::", stringify!($core), "`. ", $doc)]
+        /// Arrays use row order. Nonzero status leaves output/work contents unspecified.
+        /// Scalar outputs are written only on success. Updates the thread's error record.
+        /// # Safety
+        /// Every non-null pointer must be aligned and valid for its stated count of initialized values
+        /// in one allocation, even at count zero. Output/work arrays must be writable and must not
+        /// overlap any other array or scalar output of the call.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $name($($arg: export_array!(@type $ty, $kind)),+) -> i32 {
+            scalar_boundary(&mut (), 0, |_| {
+                $(export_array!(@check $arg, $kind);)+
+                $(let $size = array_length::<$ty>(stringify!($dim), $expr)?;)+
+                $(export_array!(@slice $arg, $kind $(, $len)?);)+
+                let value = ricemath_finite_math::$module::$core($($pass),+).map_err(CallError::Core);
+                export_array!(@finish $result, value, $destination)
+            })
+        }
+    };
+}
+export_array!(rm_finite_add, rm_finite_add_f32, matrix::add, "a, b, out: rows*cols.", rows;
+    (rows:size[], cols:size[], a:input[len], b:input[len], out:output[len]); (len = rows.checked_mul(cols)); (rows, cols, a, b, out); unit out);
+export_array!(rm_finite_multiply, rm_finite_multiply_f32, matrix::multiply, "a: m*k; b: k*p; out: m*p.", m;
+    (m:size[], k:size[], p:size[], a:input[al], b:input[bl], out:output[ol]); (al = m.checked_mul(k), bl = k.checked_mul(p), ol = m.checked_mul(p)); (m, k, p, a, b, out); unit out);
+export_array!(rm_finite_power, rm_finite_power_f32, matrix::power, "a, out: n*n; work: 2*n*n.", n;
+    (n:size[], a:input[len], e:count[], out:output[len], work:output[wl]); (len = n.checked_mul(n), wl = len.checked_mul(2)); (n, a, e, out, work); unit out);
+export_array!(rm_finite_determinant, rm_finite_determinant_f32, linsys::determinant, "a, work: n*n; out: one value.", n;
+    (n:size[], a:input[len], work:output[len], out:scalar[]); (len = n.checked_mul(n)); (n, a, work); scalar out);
+export_array!(rm_finite_solve, rm_finite_solve_f32, linsys::solve, "a, work: n*n; b, x: n.", n;
+    (n:size[], a:input[len], b:input[n], x:output[n], work:output[len]); (len = n.checked_mul(n)); (n, a, b, x, work); unit out);
+export_array!(rm_finite_inverse, rm_finite_inverse_f32, linsys::inverse, "a, out, work: n*n.", n;
+    (n:size[], a:input[len], out:output[len], work:output[len]); (len = n.checked_mul(n)); (n, a, out, work); unit out);
+export_array!(rm_finite_is_row_stochastic, rm_finite_is_row_stochastic_f32, markov::is_row_stochastic, "p: n*n; out: one i32 (1 true, 0 false).", n;
+    (n:size[], p:input[len], tol:float[], out:boolean[]); (len = n.checked_mul(n)); (n, p, tol); boolean out);
+export_array!(rm_finite_distribution_after, rm_finite_distribution_after_f32, markov::distribution_after, "p: n*n; start, out, work: n.", n;
+    (n:size[], p:input[len], start:input[n], steps:count[], out:output[n], work:output[n]); (len = n.checked_mul(n)); (n, p, start, steps, out, work); unit out);
+export_array!(rm_finite_stationary_distribution, rm_finite_stationary_distribution_f32, markov::stationary_distribution, "p: n*n; out: n; work: 2*n*n+n.", n;
+    (n:size[], p:input[len], out:output[n], work:output[wl]); (len = n.checked_mul(n), wl = len.checked_mul(2).and_then(|v| v.checked_add(n))); (n, p, out, work); unit out);
+export_array!(rm_finite_fundamental_matrix, rm_finite_fundamental_matrix_f32, absorbing::fundamental_matrix, "q, out: t*t; work: 2*t*t.", t;
+    (t:size[], q:input[len], out:output[len], work:output[wl]); (len = t.checked_mul(t), wl = len.checked_mul(2)); (t, q, out, work); unit out);
+export_array!(rm_finite_expected_steps, rm_finite_expected_steps_f32, absorbing::expected_steps, "q: t*t; out: t; work: 2*t*t+t.", t;
+    (t:size[], q:input[len], out:output[t], work:output[wl]); (len = t.checked_mul(t), wl = len.checked_mul(2).and_then(|v| v.checked_add(t))); (t, q, out, work); unit out);
+export_array!(rm_finite_absorption_probabilities, rm_finite_absorption_probabilities_f32, absorbing::absorption_probabilities, "q: t*t; r, out: t*a; work: 3*t*t.", t;
+    (t:size[], a:size[], q:input[len], r:input[ol], out:output[ol], work:output[wl]); (len = t.checked_mul(t), ol = t.checked_mul(a), wl = len.checked_mul(3)); (t, a, q, r, out, work); unit out);
+/// One C-compatible payment record, with the same fields as the core period.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct RmFinitePeriod<T> {
+    /// Period number, starting at 1.
+    pub number: u32,
+    /// Total payment.
+    pub payment: T,
+    /// Interest charged.
+    pub interest: T,
+    /// Principal repaid.
+    pub principal: T,
+    /// Remaining balance.
+    pub balance: T,
+}
+macro_rules! export_schedule {
+    ($name:ident, $ty:ident) => {
+        /// Write `nper` payment records in iterator order. Core validation errors write nothing.
+        /// # Safety
+        /// Non-null `out` must point to `nper` aligned, writable records in one allocation,
+        /// with exclusive access, including when `nper` is zero.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $name(
+            rate: $ty,
+            nper: u32,
+            principal: $ty,
+            out: *mut RmFinitePeriod<$ty>,
+        ) -> i32 {
+            scalar_boundary(&mut (), 0, |_| {
+                if out.is_null() {
+                    return Err(CallError::Null("out"));
+                }
+                let periods = ricemath_finite_math::amortization::schedule(rate, nper, principal)
+                    .map_err(CallError::Core)?;
+                array_length::<RmFinitePeriod<$ty>>("nper", Some(nper as usize))?;
+                for (i, p) in periods.enumerate() {
+                    // SAFETY: caller provides nper writable records; null and byte length were checked.
+                    unsafe {
+                        out.add(i).write(RmFinitePeriod {
+                            number: p.number,
+                            payment: p.payment,
+                            interest: p.interest,
+                            principal: p.principal,
+                            balance: p.balance,
+                        });
+                    }
+                }
+                Ok(())
+            })
+        }
+    };
+}
+export_schedule!(rm_finite_schedule, f64);
+export_schedule!(rm_finite_schedule_f32, f32);
 #[cfg(test)]
 mod tests {
     use super::*;
