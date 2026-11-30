@@ -1,0 +1,28 @@
+# Spec of one public function; checked by tools/check_specs.py.
+name: nominal_rate
+module: interest
+status: planned
+row: INTEREST-AND-RATE-CONVERSIONS
+signature: "pub fn nominal_rate<T: Float>(effective_rate: T, periods_per_year: u32) -> Result<T, Error>"
+summary: "Simple, compound and continuous interest, effective and nominal annual rates, and the time to reach a multiple."
+args: "effective_rate, periods_per_year"
+numpy_function: "none"
+fixture: nominal_rate
+formula: "nominal = m * ((1 + i)^(1/m) - 1) = m * exp_m1(ln_1p(i)/m)"
+rules: "I2 (effective_rate), I4 (m >= 1, name periods_per_year)"
+k_min: 16
+citations:
+  - source: "A standard textbook formula of finite mathematics (no textbook was read for the seed)."
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 80 digits from the formula, tests/fixtures/finite.tsv and finite_f32.tsv, rows nominal_rate; |y - o| <= k * eps * scale"
+    test: tests/interest.rs
+  - route: S
+    what: "generator check, not in the closed form: m * (mpmath.root(1 + i, m) - 1) at 140 digits"
+    test: tests/interest.rs
+  - route: P
+    what: "effective_rate(nominal_rate(i, m), m) = i within 4 * k * eps * scale; every err: row gives its error"
+    test: tests/interest.rs
+types: [f32, f64]

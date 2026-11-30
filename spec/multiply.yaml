@@ -1,0 +1,31 @@
+# Spec of one public function; checked by tools/check_specs.py.
+name: multiply
+module: matrix
+status: planned
+row: MATRIX-ADD-MULTIPLY-POWER
+signature: "pub fn multiply<T: Float>(m: usize, k: usize, p: usize, a: &[T], b: &[T], out: &mut [T]) -> Result<(), Error>"
+summary: "Small matrices in row order in caller slices: add, multiply, power by repeated squaring."
+args: "m, k, p, a (m*k), b (k*p)"
+numpy_function: "none"
+fixture: multiply
+formula: "out = a * b; scale_ij = (|a| |b|)_ij"
+rules: "I4 (m, k, p >= 1), I6 (a: m*k, b: k*p, out: m*p), I5"
+k_min: 16
+citations:
+  - source: "A standard textbook formula of finite mathematics (no textbook was read for the seed)."
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 80 digits from the formula, tests/fixtures/finite.tsv and finite_f32.tsv, rows multiply; |y - o| <= k * eps * scale"
+    test: tests/matrix.rs
+  - route: S
+    what: "generator check, not in the closed form: the triple sum in mpmath (fsum)"
+    test: tests/matrix.rs
+  - route: X
+    what: "numpy a @ b in the type of the file; |y - x| <= k * eps * scale + |x - o|"
+    test: tests/matrix.rs
+  - route: P
+    what: "multiply by the identity gives the input exactly; every err: row gives its error"
+    test: tests/matrix.rs
+types: [f32, f64]

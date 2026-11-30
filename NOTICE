@@ -1,0 +1,63 @@
+ricemath-finite-math
+Copyright (c) 2026 Kevin J. Rice
+Licensed under MIT OR Apache-2.0 (see LICENSE-MIT and LICENSE-APACHE).
+
+Third-party material used to design and check this crate. Notices are kept as the licences require.
+
+1. numpy-financial (Python package) by the NumPy Developers
+   Version:     the file numpy_financial/_financial.py of the main branch of
+                https://github.com/numpy/numpy-financial (read 2026-11-30), sha256
+                e385f7ccbd78cbba2f69755a5c20412333393a5c930c48b01e59c4e0d8596e4f
+   Licence:     BSD-3-Clause (text below, from LICENSE.txt of that repository, sha256
+                a2755eb34bddfc97dc39cbeebe352744d989c1e0f7fab7baacb9fc9a9ee3e1b4)
+   Used for:    the sign rule of cash flows (cash received is positive, cash paid out is
+                negative), the `when` rule (payments at the end or at the begin of each
+                period), the equations of fv, pv, pmt, nper, rate, ipmt, ppmt, npv, irr and
+                mirr, and the inputs of its docstring examples (in the fixtures). No
+                numpy-financial source file is copied into this repository; the Rust
+                functions are written new from the equations. The file was read as text; it
+                was not imported or run.
+   Its notice, quoted as the licence requires:
+
+     Copyright (c) 2005-2019, NumPy Developers.
+     All rights reserved.
+
+     Redistribution and use in source and binary forms, with or without
+     modification, are permitted provided that the following conditions are
+     met:
+
+         * Redistributions of source code must retain the above copyright
+            notice, this list of conditions and the following disclaimer.
+
+         * Redistributions in binary form must reproduce the above
+            copyright notice, this list of conditions and the following
+            disclaimer in the documentation and/or other materials provided
+            with the distribution.
+
+         * Neither the name of the NumPy Developers nor the names of any
+            contributors may be used to endorse or promote products derived
+            from this software without specific prior written permission.
+
+     THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+     "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+     LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+     A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+     OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+     SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+     LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+     DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+     THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+     (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+     OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+2. mpmath (Python package), version 1.3.0, BSD-3-Clause
+   Used only to compute the reference values of the fixtures (routes O and S). No code of it
+   is in this repository; the generator imports it.
+
+3. numpy (Python package), version 2.3.5, BSD-3-Clause
+   Used only by the generator, to evaluate the stable forms in float64 and float32 (the
+   tolerance factor k) and numpy.linalg as route X of the matrix functions. No code of it is
+   in this repository.
+
+4. libm (Rust crate), the only dependency, MIT OR Apache-2.0 (its own licence files ship with
+   the crate).

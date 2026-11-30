@@ -1,0 +1,28 @@
+# Spec of one public function; checked by tools/check_specs.py.
+name: balance_after
+module: amortization
+status: planned
+row: AMORTIZATION-SCHEDULE
+signature: "pub fn balance_after<T: Float>(rate: T, nper: u32, principal: T, k: u32) -> Result<T, Error>"
+summary: "A loan amortization schedule as an iterator with no allocation, and its totals."
+args: "rate, nper, principal, k"
+numpy_function: "none"
+fixture: balance_after
+formula: "B_k = principal * (1+rate)^k * ((1+rate)^(nper-k) - 1) / ((1+rate)^nper - 1); rate = 0: principal * (nper - k) / nper; B_nper = 0 exactly"
+rules: "as schedule, and I4 (k <= nper, name k)"
+k_min: 64
+citations:
+  - source: "A standard textbook formula of finite mathematics (no textbook was read for the seed)."
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 80 digits from the formula, tests/fixtures/finite.tsv and finite_f32.tsv, rows balance_after; |y - o| <= k * eps * scale"
+    test: tests/amortization.rs
+  - route: S
+    what: "generator check, not in the closed form: the period-by-period recurrence at 80 digits"
+    test: tests/amortization.rs
+  - route: P
+    what: "balance_after(k) equals the balance of item k of schedule within 2 * k * eps * scale; every err: row gives its error"
+    test: tests/amortization.rs
+types: [f32, f64]

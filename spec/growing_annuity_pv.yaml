@@ -1,0 +1,28 @@
+# Spec of one public function; checked by tools/check_specs.py.
+name: growing_annuity_pv
+module: annuity
+status: planned
+row: ANNUITIES-AND-PERPETUITIES
+signature: "pub fn growing_annuity_pv<T: Float>(rate: T, growth: T, nper: T, payment: T) -> Result<T, Error>"
+summary: "Annuities (ordinary and due), the growing annuity, perpetuities and the sinking fund payment (textbook sign convention: amounts are positive)."
+args: "rate, growth, nper, payment"
+numpy_function: "none"
+fixture: growing_annuity_pv
+formula: "pv = payment * (1 - ((1+g)/(1+r))^n) / (r - g) = payment * -exp_m1(n * ln_1p((g - r)/(1 + r))) / (r - g); r = g: payment * n / (1 + r). The first payment is at the end of period 1"
+rules: "I1, I2 (rate, growth), I3 (nper >= 0)"
+k_min: 32
+citations:
+  - source: "A standard textbook formula of finite mathematics (no textbook was read for the seed)."
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 80 digits from the formula, tests/fixtures/finite.tsv and finite_f32.tsv, rows growing_annuity_pv; |y - o| <= k * eps * scale"
+    test: tests/annuity.rs
+  - route: S
+    what: "generator check, not in the closed form: the direct sum of payment*(1+g)^(t-1)/(1+r)^t for t = 1..n"
+    test: tests/annuity.rs
+  - route: P
+    what: "growth = 0 gives annuity_pv(rate, nper, payment, End) within 4 * k * eps * scale; every err: row gives its error"
+    test: tests/annuity.rs
+types: [f32, f64]

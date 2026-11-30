@@ -1,0 +1,28 @@
+# Spec of one public function; checked by tools/check_specs.py.
+name: simple_interest
+module: interest
+status: planned
+row: INTEREST-AND-RATE-CONVERSIONS
+signature: "pub fn simple_interest<T: Float>(principal: T, rate: T, time: T) -> Result<T, Error>"
+summary: "Simple, compound and continuous interest, effective and nominal annual rates, and the time to reach a multiple."
+args: "principal, rate, time"
+numpy_function: "none"
+fixture: simple_interest
+formula: "interest = principal * rate * time"
+rules: "I1, I3 (time >= 0)"
+k_min: 16
+citations:
+  - source: "A standard textbook formula of finite mathematics (no textbook was read for the seed)."
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 80 digits from the formula, tests/fixtures/finite.tsv and finite_f32.tsv, rows simple_interest; |y - o| <= k * eps * scale"
+    test: tests/interest.rs
+  - route: S
+    what: "generator check, not in the closed form: principal * (1 + rate * time) - principal"
+    test: tests/interest.rs
+  - route: P
+    what: "simple_interest is linear in time: f(2t) = 2 f(t) within 4 * k * eps * scale; every err: row gives its error"
+    test: tests/interest.rs
+types: [f32, f64]

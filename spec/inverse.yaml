@@ -1,0 +1,31 @@
+# Spec of one public function; checked by tools/check_specs.py.
+name: inverse
+module: linsys
+status: planned
+row: LINEAR-SYSTEMS-DETERMINANT-SOLVE-INVERSE
+signature: "pub fn inverse<T: Float>(n: usize, a: &[T], out: &mut [T], work: &mut [T]) -> Result<(), Error>"
+summary: "Determinant, the solution of a linear system and the inverse, by elimination with partial pivoting."
+args: "n, a (n*n)"
+numpy_function: "none"
+fixture: inverse
+formula: "out = a^-1 by elimination with partial pivoting; scale_ij = (|a^-1| |a| |a^-1|)_ij"
+rules: "I4 (n >= 1), I6 (a, out, work: n*n), I5, I7 (Singular)"
+k_min: 32
+citations:
+  - source: "A standard textbook formula of finite mathematics (no textbook was read for the seed)."
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 80 digits from the formula, tests/fixtures/finite.tsv and finite_f32.tsv, rows inverse; |y - o| <= k * eps * scale"
+    test: tests/linsys.rs
+  - route: S
+    what: "generator check, not in the closed form: the product check a * o = I within 1e-45"
+    test: tests/linsys.rs
+  - route: X
+    what: "numpy.linalg.inv in the type of the file; |y - x| <= k * eps * scale + |x - o|"
+    test: tests/linsys.rs
+  - route: P
+    what: "a * y = I within 4 * k * eps * (|a| |y|); every err: row gives its error"
+    test: tests/linsys.rs
+types: [f32, f64]

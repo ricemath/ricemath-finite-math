@@ -1,0 +1,31 @@
+# Spec of one public function; checked by tools/check_specs.py.
+name: solve
+module: linsys
+status: planned
+row: LINEAR-SYSTEMS-DETERMINANT-SOLVE-INVERSE
+signature: "pub fn solve<T: Float>(n: usize, a: &[T], b: &[T], x: &mut [T], work: &mut [T]) -> Result<(), Error>"
+summary: "Determinant, the solution of a linear system and the inverse, by elimination with partial pivoting."
+args: "n, a (n*n), b (n)"
+numpy_function: "none"
+fixture: solve
+formula: "x = a^-1 b by elimination with partial pivoting; scale_i = (|a^-1| (|a| |x| + |b|))_i"
+rules: "I4 (n >= 1), I6 (a, work: n*n; b, x: n), I5, I7 (Singular)"
+k_min: 32
+citations:
+  - source: "A standard textbook formula of finite mathematics (no textbook was read for the seed)."
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 80 digits from the formula, tests/fixtures/finite.tsv and finite_f32.tsv, rows solve; |y - o| <= k * eps * scale"
+    test: tests/linsys.rs
+  - route: S
+    what: "generator check, not in the closed form: the residual a * o - b is 0 within 1e-45"
+    test: tests/linsys.rs
+  - route: X
+    what: "numpy.linalg.solve in the type of the file; |y - x| <= k * eps * scale + |x - o|"
+    test: tests/linsys.rs
+  - route: P
+    what: "a * y - b is 0 within 4 * k * eps * (|a| |y| + |b|); every err: row gives its error"
+    test: tests/linsys.rs
+types: [f32, f64]

@@ -1,0 +1,31 @@
+# Spec of one public function; checked by tools/check_specs.py.
+name: stationary_distribution
+module: markov
+status: planned
+row: MARKOV-REGULAR-CHAINS
+signature: "pub fn stationary_distribution<T: Float>(n: usize, p: &[T], out: &mut [T], work: &mut [T]) -> Result<(), Error>"
+summary: "Markov chains: the row-stochastic check, the distribution after n steps and the stationary distribution."
+args: "n, p (n*n)"
+numpy_function: "none"
+fixture: stationary_distribution
+formula: "the solution pi of (p^T - I) pi = 0 with the last equation replaced by sum pi = 1; work has 2*n*n + n values; scale = the solve scale of that system"
+rules: "I4 (n >= 1), I6 (p: n*n; out: n; work: 2*n*n + n), I5, I7 (Singular when the replaced system is singular, for example a chain with two closed classes). The function does not check regularity: a periodic irreducible chain gives its unique stationary distribution"
+k_min: 32
+citations:
+  - source: "Kemeny, J. G., and J. L. Snell. Finite Markov Chains. Van Nostrand, 1960."
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 80 digits from the formula, tests/fixtures/finite.tsv and finite_f32.tsv, rows stationary_distribution; |y - o| <= k * eps * scale"
+    test: tests/markov.rs
+  - route: S
+    what: "generator check, not in the closed form: the fixed-point residual pi * p - pi (first n - 1 columns) and sum pi - 1 are 0 within 1e-45"
+    test: tests/markov.rs
+  - route: X
+    what: "the numpy.linalg.eig left eigenvector of eigenvalue 1, scaled to sum 1; |y - x| <= k * eps * scale + |x - o|"
+    test: tests/markov.rs
+  - route: P
+    what: "y * p = y within 4 * k * eps * n * max y for a row-stochastic p; every err: row gives its error"
+    test: tests/markov.rs
+types: [f32, f64]

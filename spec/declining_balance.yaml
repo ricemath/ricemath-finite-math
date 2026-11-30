@@ -1,0 +1,28 @@
+# Spec of one public function; checked by tools/check_specs.py.
+name: declining_balance
+module: depreciation
+status: planned
+row: DEPRECIATION
+signature: "pub fn declining_balance<T: Float>(cost: T, salvage: T, life: u32, period: u32) -> Result<T, Error>"
+summary: "Depreciation for teaching: straight line, declining balance, double declining balance and sum of the years' digits."
+args: "cost, salvage, life, period"
+numpy_function: "none"
+fixture: declining_balance
+formula: "d = 1 - (salvage/cost)^(1/life) = -exp_m1(ln(salvage/cost)/life); depreciation of period k = cost * (salvage/cost)^((k-1)/life) * d; salvage = 0: cost in period 1, 0 after. No rounding of d (Excel DB rounds d to 3 digits; this crate does not)"
+rules: "as straight_line, and I4 (1 <= period <= life, name period)"
+k_min: 32
+citations:
+  - source: "A standard textbook formula of finite mathematics (no textbook was read for the seed)."
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 80 digits from the formula, tests/fixtures/finite.tsv and finite_f32.tsv, rows declining_balance; |y - o| <= k * eps * scale"
+    test: tests/depreciation.rs
+  - route: S
+    what: "generator check, not in the closed form: the book value loop: book = book - book * d, with d = 1 - root(salvage/cost, life)"
+    test: tests/depreciation.rs
+  - route: P
+    what: "the sum over the periods is cost - salvage within 4 * k * eps * life * cost; every err: row gives its error"
+    test: tests/depreciation.rs
+types: [f32, f64]

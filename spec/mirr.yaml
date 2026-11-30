@@ -1,0 +1,32 @@
+# Spec of one public function; checked by tools/check_specs.py.
+name: mirr
+module: cash_flows
+status: planned
+row: NPV-IRR-AND-MIRR
+signature: "pub fn mirr<T: Float>(values: &[T], finance_rate: T, reinvest_rate: T) -> Result<T, Error>"
+summary: "Net present value, internal rate of return and modified internal rate of return of a cash flow series."
+args: "finance_rate, reinvest_rate, values[0], ..."
+numpy_function: "mirr"
+fixture: mirr
+formula: "mirr = (|npv(reinvest_rate, positive values)| / |npv(finance_rate, negative values)|)^(1/(n-1)) * (1 + reinvest_rate) - 1, n = values.len()"
+rules: "I5 (values: at least 2, all finite), I2 (finance_rate, reinvest_rate); NoSolution when the values are not of both signs"
+k_min: 32
+citations:
+  - source: "numpy-financial (BSD-3-Clause), function mirr"
+    locator: "function mirr in numpy_financial/_financial.py (docstring and code)"
+    read: direct
+  - source: "Wheeler, D. A., E. Rathke, and R. Weir (Eds.) (2009). Open Document Format for Office Applications (OpenDocument) v1.2, Part 2: Recalculated Formula (OpenFormula) Format, Pre-Draft 12. OASIS."
+    locator: "missing"
+    read: via
+    via: "numpy-financial (BSD-3-Clause), numpy_financial/_financial.py, sha256 e385f7ccbd78cbba2f69755a5c20412333393a5c930c48b01e59c4e0d8596e4f (main branch, read 2026-11-30), the references of mirr; the source was not read"
+validation:
+  - route: O
+    what: "mpmath at 80 digits from the formula, tests/fixtures/finite.tsv and finite_f32.tsv, rows mirr; |y - o| <= k * eps * scale"
+    test: tests/cash_flows.rs
+  - route: S
+    what: "generator check, not in the closed form: the forward compounding of the positive values and the backward discounting of the negative values, period by period, then the n-1 root"
+    test: tests/cash_flows.rs
+  - route: P
+    what: "mirr with finance_rate = reinvest_rate = irr(values) of a series with one sign change gives irr within 4 * k * eps * scale; every err: row gives its error"
+    test: tests/cash_flows.rs
+types: [f32, f64]

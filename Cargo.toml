@@ -1,0 +1,29 @@
+[package]
+name = "ricemath-finite-math"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Finite mathematics for f32 and f64: time value of money with the numpy-financial sign and when rules, interest, annuities, amortization, depreciation, small matrices and Markov chains; no_std, no allocation, bit-identical on every platform through libm."
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+keywords = ["finance", "annuity", "amortization", "markov-chain", "no-std"]
+categories = ["mathematics", "finance", "no-std"]
+repository = "https://github.com/ricemath/ricemath-finite-math-rust"
+# Guard: refuses `cargo publish`. The owner removes it for the first publish of the name.
+publish = false
+
+[features]
+default = ["std"]
+std = []
+
+# The only dependency (owner decision 2026-11-28: all transcendental math goes through libm, so
+# results are bit-identical on every platform). No dev-dependency.
+[dependencies]
+libm = "0.2"
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }

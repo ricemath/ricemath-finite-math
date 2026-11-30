@@ -1,0 +1,28 @@
+# Spec of one public function; checked by tools/check_specs.py.
+name: double_declining_balance
+module: depreciation
+status: planned
+row: DEPRECIATION
+signature: "pub fn double_declining_balance<T: Float>(cost: T, salvage: T, life: u32, period: u32) -> Result<T, Error>"
+summary: "Depreciation for teaching: straight line, declining balance, double declining balance and sum of the years' digits."
+args: "cost, salvage, life, period"
+numpy_function: "none"
+fixture: double_declining_balance
+formula: "book_0 = cost; dep_k = min(book_(k-1) * 2/life, max(book_(k-1) - salvage, 0)); book_k = book_(k-1) - dep_k (no change to straight line)"
+rules: "as declining_balance"
+k_min: 16
+citations:
+  - source: "A standard textbook formula of finite mathematics (no textbook was read for the seed)."
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 80 digits from the formula, tests/fixtures/finite.tsv and finite_f32.tsv, rows double_declining_balance; |y - o| <= k * eps * scale"
+    test: tests/depreciation.rs
+  - route: S
+    what: "generator check, not in the closed form: the book value loop at 80 digits"
+    test: tests/depreciation.rs
+  - route: P
+    what: "the sum over the periods is at most cost - salvage plus 4 * k * eps * life * cost, and the book value never falls below salvage; every err: row gives its error"
+    test: tests/depreciation.rs
+types: [f32, f64]

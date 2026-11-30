@@ -1,0 +1,28 @@
+# Spec of one public function; checked by tools/check_specs.py.
+name: schedule
+module: amortization
+status: planned
+row: AMORTIZATION-SCHEDULE
+signature: "pub fn schedule<T: Float>(rate: T, nper: u32, principal: T) -> Result<Schedule<T>, Error>"
+summary: "A loan amortization schedule as an iterator with no allocation, and its totals."
+args: "rate, nper, principal, k (the row checks the k-th item: payment, interest, principal, balance)"
+numpy_function: "none"
+fixture: schedule
+formula: "payment = principal * rate / (1 - (1+rate)^-nper) (rate = 0: principal/nper); interest_k = rate * B_(k-1); principal_k = payment - interest_k; B_k = principal * (1+rate)^k * ((1+rate)^(nper-k) - 1) / ((1+rate)^nper - 1); the last item has principal = B_(nper-1), payment = B_(nper-1) + interest and balance exactly 0"
+rules: "I2 (rate), I1 (principal), I4 (nper >= 1); the iterator gives exactly nper items. Textbook sign convention: principal and payment are positive"
+k_min: 64
+citations:
+  - source: "A standard textbook formula of finite mathematics (no textbook was read for the seed)."
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 80 digits from the formula, tests/fixtures/finite.tsv and finite_f32.tsv, rows schedule; |y - o| <= k * eps * scale"
+    test: tests/amortization.rs
+  - route: S
+    what: "generator check, not in the closed form: the period-by-period recurrence B_k = B_(k-1) + interest_k - payment at 80 digits"
+    test: tests/amortization.rs
+  - route: P
+    what: "each item: interest + principal = payment within 4 * k * eps * scale; the balance of the last item is exactly 0; the sum of the principal parts is the principal within 4 * k * eps * nper * scale; every err: row gives its error"
+    test: tests/amortization.rs
+types: [f32, f64]

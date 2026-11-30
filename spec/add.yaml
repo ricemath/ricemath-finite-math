@@ -1,0 +1,31 @@
+# Spec of one public function; checked by tools/check_specs.py.
+name: add
+module: matrix
+status: planned
+row: MATRIX-ADD-MULTIPLY-POWER
+signature: "pub fn add<T: Float>(rows: usize, cols: usize, a: &[T], b: &[T], out: &mut [T]) -> Result<(), Error>"
+summary: "Small matrices in row order in caller slices: add, multiply, power by repeated squaring."
+args: "rows, cols, a (rows*cols), b (rows*cols)"
+numpy_function: "none"
+fixture: add
+formula: "out_ij = a_ij + b_ij (row order)"
+rules: "I4 (rows, cols >= 1), I6 (a, b, out have rows*cols values), I5 (a, b finite); NoValue when a sum overflows"
+k_min: 16
+citations:
+  - source: "A standard textbook formula of finite mathematics (no textbook was read for the seed)."
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 80 digits from the formula, tests/fixtures/finite.tsv and finite_f32.tsv, rows add; |y - o| <= k * eps * scale"
+    test: tests/matrix.rs
+  - route: S
+    what: "generator check, not in the closed form: b_ij + a_ij in mpmath"
+    test: tests/matrix.rs
+  - route: X
+    what: "numpy a + b in the type of the file; |y - x| <= k * eps * scale + |x - o|"
+    test: tests/matrix.rs
+  - route: P
+    what: "add(a, b) = add(b, a) exactly; every err: row gives its error"
+    test: tests/matrix.rs
+types: [f32, f64]
