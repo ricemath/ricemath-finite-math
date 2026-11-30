@@ -11,50 +11,15 @@ use std::{cell::RefCell, ffi::CStr};
 pub const RM_FINITE_WASM_BAD_CALL: i32 = 100;
 macro_rules! names { ($($name:literal),*) => { [$($name),*] }; }
 /// Stable function numbering, shared with the fixture inventory.
-pub const FUNCTION_NAMES: [&CStr; 42] = names!(
-    c"fv",
-    c"pv",
-    c"pmt",
-    c"nper",
-    c"rate",
-    c"ipmt",
-    c"ppmt",
-    c"npv",
-    c"irr",
-    c"mirr",
-    c"simple_interest",
-    c"compound_amount",
-    c"continuous_amount",
-    c"effective_rate",
-    c"nominal_rate",
-    c"time_to_multiple",
-    c"annuity_pv",
-    c"annuity_fv",
-    c"growing_annuity_pv",
-    c"perpetuity",
-    c"growing_perpetuity",
-    c"sinking_fund_payment",
-    c"schedule",
-    c"balance_after",
-    c"total_interest",
-    c"total_paid",
-    c"straight_line",
-    c"declining_balance",
-    c"double_declining_balance",
-    c"sum_of_years_digits",
-    c"add",
-    c"multiply",
-    c"power",
-    c"determinant",
-    c"solve",
-    c"inverse",
-    c"is_row_stochastic",
-    c"distribution_after",
-    c"stationary_distribution",
-    c"fundamental_matrix",
-    c"expected_steps",
-    c"absorption_probabilities"
-);
+pub const FUNCTION_NAMES: [&CStr; 42] = names! {
+    c"fv", c"pv", c"pmt", c"nper", c"rate", c"ipmt",
+    c"ppmt", c"npv", c"irr", c"mirr", c"simple_interest", c"compound_amount",
+    c"continuous_amount", c"effective_rate", c"nominal_rate", c"time_to_multiple", c"annuity_pv", c"annuity_fv",
+    c"growing_annuity_pv", c"perpetuity", c"growing_perpetuity", c"sinking_fund_payment", c"schedule", c"balance_after",
+    c"total_interest", c"total_paid", c"straight_line", c"declining_balance", c"double_declining_balance", c"sum_of_years_digits",
+    c"add", c"multiply", c"power", c"determinant", c"solve", c"inverse",
+    c"is_row_stochastic", c"distribution_after", c"stationary_distribution", c"fundamental_matrix", c"expected_steps", c"absorption_probabilities"
+};
 /// Failure to decode a call, or an error from the core.
 #[derive(Debug)]
 pub enum Fault {
@@ -201,42 +166,16 @@ macro_rules! export {
         pub extern "C" fn $name($($arg: $ty),*) -> $ret { $body }
     };
 }
-export!(
-    rm_finite_wasm_args(count: u32) -> u32,
-    "Zero the argument buffer; its address lasts until the next argument allocation.",
-    args_ptr(count) as usize as u32
-);
-export!(
-    rm_finite_wasm_call(function: u32, when: i32) -> i32,
-    "Run an f64 call and update results and error record.",
-    run::<f64>(function, when)
-);
-export!(
-    rm_finite_wasm_call_f32(function: u32, when: i32) -> i32,
-    "Run an f32 call and widen its results to f64.",
-    run::<f32>(function, when)
-);
-export!(rm_finite_wasm_result_ptr() -> u32, "Result address, valid until the next call.", STATE.with(|s| s.borrow().out.as_ptr() as usize as u32));
-export!(rm_finite_wasm_result_len() -> u32, "Number of f64 results of the last call.", STATE.with(|s| s.borrow().out.len() as u32));
-export!(rm_finite_wasm_error_ptr() -> u32, "Address of the last call's 128-byte error record.", STATE.with(|s| &s.borrow().error as *const RmFiniteError as usize as u32));
-export!(rm_finite_wasm_function_count() -> u32, "Number of assigned function numbers, including reserved functions.", FUNCTION_NAMES.len() as u32);
-export!(
-    rm_finite_wasm_function_name(function: u32) -> u32,
-    "Static nul-terminated function name, or zero for an unknown number.",
-    FUNCTION_NAMES
-        .get(function as usize)
-        .map_or(0, |s| s.as_ptr() as usize as u32)
-);
-export!(
-    rm_finite_wasm_status_name(status: i32) -> u32,
-    "Static nul-terminated status name.",
-    if status == RM_FINITE_WASM_BAD_CALL {
-        c"bad_call".as_ptr()
-    } else {
-        rm_finite_status_name(status)
-    } as usize as u32
-);
-export!(rm_finite_wasm_version() -> u32, "Static nul-terminated core version.", rm_finite_version() as usize as u32);
+export! { rm_finite_wasm_args(count: u32) -> u32, "Zero the argument buffer; its address lasts until the next argument allocation.", args_ptr(count) as usize as u32 }
+export! { rm_finite_wasm_call(function: u32, when: i32) -> i32, "Run an f64 call and update results and error record.", run::<f64>(function, when) }
+export! { rm_finite_wasm_call_f32(function: u32, when: i32) -> i32, "Run an f32 call and widen its results to f64.", run::<f32>(function, when) }
+export! { rm_finite_wasm_result_ptr() -> u32, "Result address, valid until the next call.", STATE.with(|s| s.borrow().out.as_ptr() as usize as u32) }
+export! { rm_finite_wasm_result_len() -> u32, "Number of f64 results of the last call.", STATE.with(|s| s.borrow().out.len() as u32) }
+export! { rm_finite_wasm_error_ptr() -> u32, "Address of the last call's 128-byte error record.", STATE.with(|s| &s.borrow().error as *const RmFiniteError as usize as u32) }
+export! { rm_finite_wasm_function_count() -> u32, "Number of assigned function numbers, including reserved functions.", FUNCTION_NAMES.len() as u32 }
+export! { rm_finite_wasm_function_name(function: u32) -> u32, "Static nul-terminated function name, or zero for an unknown number.", FUNCTION_NAMES .get(function as usize) .map_or(0, |s| s.as_ptr() as usize as u32) }
+export! { rm_finite_wasm_status_name(status: i32) -> u32, "Static nul-terminated status name.", if status == RM_FINITE_WASM_BAD_CALL { c"bad_call".as_ptr() } else { rm_finite_status_name(status) } as usize as u32 }
+export! { rm_finite_wasm_version() -> u32, "Static nul-terminated core version.", rm_finite_version() as usize as u32 }
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -347,12 +286,9 @@ mod tests {
             .split("];")
             .next()
             .unwrap()
-            .lines()
-            .filter_map(|line| {
-                line.trim()
-                    .strip_prefix('"')
-                    .and_then(|s| s.strip_suffix("\","))
-            })
+            .split('"')
+            .skip(1)
+            .step_by(2)
             .collect();
         assert_eq!(
             FUNCTION_NAMES.map(|s| s.to_str().unwrap()).as_slice(),
@@ -376,23 +312,7 @@ mod tests {
                 Err(Fault::BadCall(_))
             ));
         }
-        for id in [
-            22,
-            30,
-            31,
-            32,
-            33,
-            34,
-            35,
-            36,
-            37,
-            38,
-            39,
-            40,
-            41,
-            42,
-            u32::MAX,
-        ] {
+        for id in [22, u32::MAX].into_iter().chain(30..=42) {
             assert!(matches!(
                 call::<f64>(id, 0, &[], &mut Vec::new()),
                 Err(Fault::BadCall(_))
