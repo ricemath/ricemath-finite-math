@@ -323,4 +323,61 @@ mod tests {
         assert_eq!(calls, 3);
         assert_eq!(seen, [4.0, 13.0 / 4.0, 17.0 / 8.0]);
     }
+
+    #[test]
+    fn refine_half_width_equality_does_not_force_bisection() {
+        let mut calls = 0;
+        let r = refine(
+            &mut |x: f64| {
+                calls += 1;
+                match calls {
+                    1 => {
+                        assert_eq!(x, 2.0);
+                        -1.5
+                    }
+                    2 => {
+                        assert_eq!(x, 3.0);
+                        -3.0
+                    }
+                    3 => {
+                        assert_eq!(x.to_bits(), (13.0_f64 / 3.0).to_bits());
+                        0.0
+                    }
+                    _ => panic!("root already found"),
+                }
+            },
+            1.0,
+            5.0,
+            -1.0,
+            3.0,
+        );
+        assert_eq!(r.to_bits(), (13.0_f64 / 3.0).to_bits());
+        assert_eq!(calls, 3);
+    }
+
+    #[test]
+    fn refine_checks_progress_after_later_third_steps() {
+        // A shallow negative plateau forces repeated progress checks;
+        // a non-finite ninth evaluation makes its location observable.
+        let mut calls = 0;
+        let mut previous = 0.0;
+        let r = refine(
+            &mut |x: f64| {
+                calls += 1;
+                assert!(calls <= 9);
+                if calls == 9 {
+                    assert_eq!(x.to_bits(), ((previous + 5.0_f64) / 2.0).to_bits());
+                    return f64::NAN;
+                }
+                previous = x;
+                if x < 3.0 { -1.0 } else { -1.0 / 1024.0 }
+            },
+            1.0,
+            5.0,
+            -1.0,
+            3.0,
+        );
+        assert!(r > 4.0 && r < 5.0);
+        assert_eq!(calls, 9);
+    }
 }
