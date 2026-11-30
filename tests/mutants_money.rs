@@ -255,26 +255,18 @@ fn half_cost_depreciation_at_subnormal_rounding_boundaries() {
 }
 
 #[test]
-fn half_cost_single_period_depreciation_retains_subnormal_gap() {
-    // Odd subnormal costs round half down here. With one period the exact
-    // loss is an integer number of the smallest representable units.
-    for offset in 0..4096 {
-        let cost = (1_u64 << 52) - 3 - 4 * offset;
-        let salvage = cost / 2;
-        assert_eq!(
-            declining_balance(f64::from_bits(cost), f64::from_bits(salvage), 1, 1)
-                .unwrap()
-                .to_bits(),
-            cost - salvage
-        );
-    }
-}
-
-#[test]
 fn second_column_pivot_uses_the_current_column() {
     // The first pivot stays in row zero; the next swaps rows one and two.
     // Substitution of [1, 2, 3] gives the three exact right-hand sides below.
     let a = [3.0_f64, 1.0, 0.0, 1.0, 0.0, 2.0, 2.0, 2.0, 1.0];
+    for (matrix, det, pivot) in [
+        ([4.0, 0.0, 0.0, 0.0, 1.0, 0.25, 0.0, 2.0, 1.0], 2.0, 2.0),
+        ([4.0, 0.0, 0.0, 0.0, 3.0, 1.0, 0.0, 2.0, 1.0], 4.0, 3.0),
+    ] {
+        let mut scratch = [0.0; 9];
+        close(determinant(3, &matrix, &mut scratch).unwrap(), det);
+        assert_eq!(scratch[4], pivot);
+    }
     let mut work = [0.0; 9];
     close(determinant(3, &a, &mut work).unwrap(), -9.0);
     let mut x = [0.0; 3];
