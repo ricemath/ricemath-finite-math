@@ -1,3 +1,185 @@
+//! C ABI for finite mathematics, with an independent error record for each calling thread.
+use core::ffi::c_char;
+use ricemath_finite_math::{Error, When};
+use std::{cell::Cell, panic::{AssertUnwindSafe, catch_unwind}};
+
+/// Success.
+pub const RM_FINITE_OK: i32 = 0;
+/// An input is invalid.
+pub const RM_FINITE_INVALID_INPUT: i32 = 1;
+/// A slice has the wrong length.
+pub const RM_FINITE_LENGTH_MISMATCH: i32 = 2;
+/// The matrix is singular.
+pub const RM_FINITE_SINGULAR: i32 = 3;
+/// No finite value exists.
+pub const RM_FINITE_NO_VALUE: i32 = 4;
+/// No solution was found.
+pub const RM_FINITE_NO_SOLUTION: i32 = 5;
+/// An output pointer is null.
+pub const RM_FINITE_NULL_POINTER: i32 = 6;
+/// The core call panicked.
+pub const RM_FINITE_PANIC: i32 = 7;
+/// An unrecognized core error occurred.
+pub const RM_FINITE_UNKNOWN_ERROR: i32 = 8;
+/// Payments occur at period end.
+pub const RM_FINITE_WHEN_END: i32 = 0;
+/// Payments occur at period start.
+pub const RM_FINITE_WHEN_BEGIN: i32 = 1;
+
+/// Error details: start with all fields zero, then set `status`.
+/// InvalidInput fills name and reason; LengthMismatch fills name, expected and found;
+/// NoValue and NoSolution fill reason. Text is truncated to 27 name bytes or 79
+/// reason bytes and terminated by zero. Layout: size 128, offsets 0, 8, 16, 20, 48.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RmFiniteError {
+    /// Expected length, or zero.
+    pub expected: u64,
+    /// Actual length, or zero.
+    pub found: u64,
+    /// Status code.
+    pub status: i32,
+    /// Nul-terminated argument name.
+    pub name: [c_char; 28],
+    /// Nul-terminated reason.
+    pub reason: [c_char; 80],
+}
+const EMPTY: RmFiniteError = RmFiniteError {
+    expected: 0, found: 0, status: 0, name: [0; 28], reason: [0; 80],
+};
+std::thread_local! { static LAST: Cell<RmFiniteError> = const { Cell::new(EMPTY) }; }
+
+/// Translate a core error to its stable C status code.
+pub fn error_status(e: &Error) -> i32 {
+    match e {
+        Error::InvalidInput { .. } => RM_FINITE_INVALID_INPUT,
+        Error::LengthMismatch { .. } => RM_FINITE_LENGTH_MISMATCH,
+        Error::Singular => RM_FINITE_SINGULAR,
+        Error::NoValue { .. } => RM_FINITE_NO_VALUE,
+        Error::NoSolution { .. } => RM_FINITE_NO_SOLUTION,
+        _ => RM_FINITE_UNKNOWN_ERROR,
+    }
+}
+fn text<const N: usize>(out: &mut [c_char; N], value: &str) {
+    for (dst, src) in out.iter_mut().take(N - 1).zip(value.bytes()) {
+        *dst = src as c_char;
+    }
+}
+/// Translate a core error using the fill rule of [`RmFiniteError`].
+pub fn error_record(e: &Error) -> RmFiniteError {
+    let mut record = RmFiniteError { status: error_status(e), ..EMPTY };
+    match e {
+        Error::InvalidInput { name, reason } => {
+            text(&mut record.name, name);
+            text(&mut record.reason, reason);
+        }
+        Error::LengthMismatch { name, expected, found } => {
+            text(&mut record.name, name);
+            record.expected = *expected as u64;
+            record.found = *found as u64;
+        }
+        Error::NoValue { reason } | Error::NoSolution { reason } => text(&mut record.reason, reason),
+        _ => {}
+    }
+    record
+}
+/// Decode the C payment timing value.
+pub fn when_from_code(code: i32) -> Option<When> {
+    match code {
+        RM_FINITE_WHEN_END => Some(When::End),
+        RM_FINITE_WHEN_BEGIN => Some(When::Begin),
+        _ => None,
+    }
+}
+// The C entry point guarantees that a non-null out is valid for one write.
+fn scalar<T>(out: *mut T, code: i32, call: impl FnOnce(When) -> Result<T, Error>) -> i32 {
+    let record = if out.is_null() {
+        let mut record = RmFiniteError { status: RM_FINITE_NULL_POINTER, ..EMPTY };
+        text(&mut record.name, "out");
+        record
+    } else if let Some(when) = when_from_code(code) {
+        match catch_unwind(AssertUnwindSafe(|| call(when))) {
+            Ok(Ok(value)) => {
+                // SAFETY: the C caller provides a valid, aligned writable out; null was checked.
+                unsafe { out.write(value); }
+                EMPTY
+            }
+            Ok(Err(e)) => error_record(&e),
+            Err(_) => RmFiniteError { status: RM_FINITE_PANIC, ..EMPTY },
+        }
+    } else {
+        error_record(&Error::InvalidInput { name: "when", reason: "must be 0 (end) or 1 (begin)" })
+    };
+    LAST.set(record);
+    record.status
+}
+macro_rules! export {
+    ($f64:ident, $f32:ident, $module:ident::$core:ident, $($arg:ident: $kind:ident),+) => {
+        export!(@one $f64, f64, $module::$core, $($arg: $kind),+);
+        export!(@one $f32, f32, $module::$core, $($arg: $kind),+);
+    };
+    (@type $float:ident, float) => { $float };
+    (@type $float:ident, count) => { u32 };
+    (@one $name:ident, $float:ident, $module:ident::$core:ident, $($arg:ident: $kind:ident),+) => {
+        #[doc = concat!("C wrapper for `", stringify!($module), "::", stringify!($core), "`.")]
+        /// Returns a status and updates the calling thread's error record.
+        /// # Safety
+        /// A non-null `out` must be aligned and valid for one write, with exclusive access.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $name($($arg: export!(@type $float, $kind),)+ when: i32, out: *mut $float) -> i32 {
+            scalar(out, when, |when| ricemath_finite_math::$module::$core($($arg,)+ when))
+        }
+    };
+}
+export!(rm_finite_fv, rm_finite_fv_f32, tvm::fv, rate: float, nper: float, pmt: float, pv: float);
+export!(rm_finite_pv, rm_finite_pv_f32, tvm::pv, rate: float, nper: float, pmt: float, fv: float);
+export!(rm_finite_pmt, rm_finite_pmt_f32, tvm::pmt, rate: float, nper: float, pv: float, fv: float);
+export!(rm_finite_nper, rm_finite_nper_f32, periods_rate::nper, rate: float, pmt: float, pv: float, fv: float);
+export!(rm_finite_rate, rm_finite_rate_f32, periods_rate::rate, nper: float, pmt: float, pv: float, fv: float);
+export!(rm_finite_ipmt, rm_finite_ipmt_f32, payment_parts::ipmt, rate: float, per: count, nper: float, pv: float, fv: float);
+export!(rm_finite_ppmt, rm_finite_ppmt_f32, payment_parts::ppmt, rate: float, per: count, nper: float, pv: float, fv: float);
+
+/// Copy the calling thread's error record without changing it. Null returns 6.
+/// # Safety
+/// A non-null `out` must be aligned and valid for one write, with exclusive access.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_finite_last_error(out: *mut RmFiniteError) -> i32 {
+    if out.is_null() { return RM_FINITE_NULL_POINTER; }
+    // SAFETY: the caller provides writable aligned storage; null was checked.
+    unsafe { out.write(LAST.get()); }
+    RM_FINITE_OK
+}
+/// Return a static, nul-terminated status name.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_finite_status_name(status: i32) -> *const c_char {
+    match status {
+        0 => c"ok",
+        1 => c"invalid_input",
+        2 => c"length_mismatch",
+        3 => c"singular",
+        4 => c"no_value",
+        5 => c"no_solution",
+        6 => c"null_pointer",
+        7 => c"panic",
+        8 => c"unknown_error",
+        _ => c"unknown",
+    }.as_ptr()
+}
+static VERSION: [u8; ricemath_finite_math::VERSION.len() + 1] = const {
+    let mut bytes = [0; ricemath_finite_math::VERSION.len() + 1];
+    let mut i = 0;
+    while i < ricemath_finite_math::VERSION.len() {
+        bytes[i] = ricemath_finite_math::VERSION.as_bytes()[i];
+        i += 1;
+    }
+    bytes
+};
+/// Return the core crate version as a static, nul-terminated string.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_finite_version() -> *const c_char {
+    VERSION.as_ptr().cast()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
