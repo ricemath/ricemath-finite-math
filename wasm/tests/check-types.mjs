@@ -12,7 +12,7 @@ try {
   const declarations = [...types.matchAll(/^export\s+(?:declare\s+)?(function|const|let|class|interface|type)\s+([A-Za-z_$][\w$]*)/gm)];
   equalNames(values, declarations.filter(m => !["interface", "type"].includes(m[1])).map(m => m[2]), "declaration value exports");
   function members(name) {
-    const body = types.match(new RegExp(`export interface ${name} \{([\s\S]*?)^\}`, "m"));
+    const body = types.match(new RegExp(String.raw`export interface ${name} \{([\s\S]*?)^\}`, "m"));
     assert(body, `missing interface ${name}`);
     return [...body[1].matchAll(/^\s*([A-Za-z_$][\w$]*)\s*(?:\(|:)/gm)].map(m => m[1]);
   }
