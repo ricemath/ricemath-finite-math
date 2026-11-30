@@ -9,8 +9,9 @@ use ricemath_finite_math_capi::{
 use std::{cell::RefCell, ffi::CStr};
 /// A malformed ABI call.
 pub const RM_FINITE_WASM_BAD_CALL: i32 = 100;
+macro_rules! names { ($($name:literal),*) => { [$($name),*] }; }
 /// Stable function numbering, shared with the fixture inventory.
-pub const FUNCTION_NAMES: [&CStr; 42] = [
+pub const FUNCTION_NAMES: [&CStr; 42] = names!(
     c"fv",
     c"pv",
     c"pmt",
@@ -52,8 +53,8 @@ pub const FUNCTION_NAMES: [&CStr; 42] = [
     c"stationary_distribution",
     c"fundamental_matrix",
     c"expected_steps",
-    c"absorption_probabilities",
-];
+    c"absorption_probabilities"
+);
 /// Failure to decode a call, or an error from the core.
 #[derive(Debug)]
 pub enum Fault {
@@ -256,5 +257,152 @@ mod tests {
         assert_eq!(run::<f64>(0, 2), 100);
         assert_eq!(run::<f64>(0, 0), 0);
         STATE.with(|s| assert_eq!(s.borrow().error, EMPTY));
+    }
+    fn scalar_bits<T: Float>() {
+        macro_rules! arg {
+            (f $v:expr) => {
+                T::from_f64($v)
+            };
+            (i $v:expr) => {
+                $v as u32
+            };
+        }
+        for (code, w) in [
+            (0, ricemath_finite_math::When::End),
+            (1, ricemath_finite_math::When::Begin),
+        ] {
+            macro_rules! bits {
+                ($id:literal, $m:ident::$f:ident, $($k:ident $v:expr),*; $($wh:ident)?) => {{
+                    let a = [$($v),*];
+                    let expected = ricemath_finite_math::$m::$f($(arg!($k $v),)* $($wh)?).unwrap().to_f64();
+                    let mut out = vec![123.0, 456.0];
+                    call::<T>($id, code, &a, &mut out).unwrap();
+                    assert_eq!(out.len(), 1);
+                    assert_eq!(out[0].to_bits(), expected.to_bits(), "function {}", $id);
+                    for bad in [&a[..a.len()-1], &[a.as_slice(), &[0.0]].concat()] {
+                        assert!(matches!(call::<T>($id, code, bad, &mut out), Err(Fault::BadCall(_))));
+                        assert!(out.is_empty());
+                    }
+                }};
+            }
+            bits!(0, tvm::fv, f 0.0041, f 120.0, f -100.0, f -200.0; w);
+            bits!(1, tvm::pv, f 0.0041, f 120.0, f -100.0, f -200.0; w);
+            bits!(2, tvm::pmt, f 0.0041, f 120.0, f 8000.0, f 200.0; w);
+            bits!(3, periods_rate::nper, f 0.0051, f -150.0, f 8000.0, f 200.0; w);
+            bits!(4, periods_rate::rate, f 120.0, f -100.0, f 8000.0, f 200.0; w);
+            bits!(5, payment_parts::ipmt, f 0.0051, i 2.0, f 120.0, f 8000.0, f 200.0; w);
+            bits!(6, payment_parts::ppmt, f 0.0051, i 2.0, f 120.0, f 8000.0, f 200.0; w);
+            bits!(10, interest::simple_interest, f 1234.5, f 0.051, f 2.3;);
+            bits!(11, interest::compound_amount, f 1234.5, f 0.051, i 12.0, f 2.3;);
+            bits!(12, interest::continuous_amount, f 1234.5, f 0.051, f 2.3;);
+            bits!(13, interest::effective_rate, f 0.051, i 12.0;);
+            bits!(14, interest::nominal_rate, f 0.051, i 12.0;);
+            bits!(15, interest::time_to_multiple, f 0.051, f 2.3;);
+            bits!(16, annuity::annuity_pv, f 0.051, f 12.0, f 123.4; w);
+            bits!(17, annuity::annuity_fv, f 0.051, f 12.0, f 123.4; w);
+            bits!(18, annuity::growing_annuity_pv, f 0.051, f 0.021, f 12.0, f 123.4;);
+            bits!(19, annuity::perpetuity, f 0.051, f 123.4; w);
+            bits!(20, annuity::growing_perpetuity, f 0.051, f 0.021, f 123.4;);
+            bits!(21, annuity::sinking_fund_payment, f 0.051, f 12.0, f 123.4; w);
+            bits!(23, amortization::balance_after, f 0.0051, i 12.0, f 1234.5, i 3.0;);
+            bits!(24, amortization::total_interest, f 0.0051, i 12.0, f 1234.5;);
+            bits!(25, amortization::total_paid, f 0.0051, i 12.0, f 1234.5;);
+            bits!(26, depreciation::straight_line, f 1234.5, f 123.4, i 12.0;);
+            bits!(27, depreciation::declining_balance, f 1234.5, f 123.4, i 12.0, i 3.0;);
+            bits!(28, depreciation::double_declining_balance, f 1234.5, f 123.4, i 12.0, i 3.0;);
+            bits!(29, depreciation::sum_of_years_digits, f 1234.5, f 123.4, i 12.0, i 3.0;);
+        }
+        let a = [0.051, 0.021, -100.1, 60.2, 70.3];
+        let t: Vec<T> = a.iter().map(|&v| T::from_f64(v)).collect();
+        let expected = [
+            ricemath_finite_math::cash_flows::npv(t[0], &t[2..]),
+            ricemath_finite_math::cash_flows::irr(&t[2..]),
+            ricemath_finite_math::cash_flows::mirr(&t[2..], t[0], t[1]),
+        ];
+        for (id, (args, expected)) in [
+            (&[a[0], a[2], a[3], a[4]][..], expected[0]),
+            (&a[2..], expected[1]),
+            (&a[..], expected[2]),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let mut out = Vec::new();
+            call::<T>(7 + id as u32, 99, args, &mut out).unwrap();
+            assert_eq!(out[0].to_bits(), expected.unwrap().to_f64().to_bits());
+        }
+    }
+    #[test]
+    fn every_scalar_matches_core_bits() {
+        scalar_bits::<f64>();
+        scalar_bits::<f32>();
+    }
+    #[test]
+    fn decoding_and_inventory() {
+        let source = include_str!("../../tests/fixtures.rs");
+        let names: Vec<_> = source
+            .split("const FUNCTIONS: [&str; 42] = [")
+            .nth(1)
+            .unwrap()
+            .split("];")
+            .next()
+            .unwrap()
+            .lines()
+            .filter_map(|line| {
+                line.trim()
+                    .strip_prefix('"')
+                    .and_then(|s| s.strip_suffix("\","))
+            })
+            .collect();
+        assert_eq!(
+            FUNCTION_NAMES.map(|s| s.to_str().unwrap()).as_slice(),
+            names
+        );
+        assert_eq!(rm_finite_wasm_function_count(), 42);
+        assert_eq!(rm_finite_wasm_function_name(42), 0);
+        assert_eq!(integer(0.0).unwrap(), 0);
+        assert_eq!(integer(f64::from(u32::MAX)).unwrap(), u32::MAX);
+        for bad in [
+            -1.0,
+            1.5,
+            4294967296.0,
+            f64::NAN,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+        ] {
+            assert!(matches!(integer(bad), Err(Fault::BadCall(_))));
+            assert!(matches!(
+                call::<f32>(13, 0, &[0.1, bad], &mut Vec::new()),
+                Err(Fault::BadCall(_))
+            ));
+        }
+        for id in [
+            22,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            u32::MAX,
+        ] {
+            assert!(matches!(
+                call::<f64>(id, 0, &[], &mut Vec::new()),
+                Err(Fault::BadCall(_))
+            ));
+        }
+        for (id, args) in [(7, &[][..]), (9, &[][..]), (9, &[0.1][..])] {
+            assert!(matches!(
+                call::<f64>(id, 0, args, &mut Vec::new()),
+                Err(Fault::BadCall(_))
+            ));
+        }
     }
 }
