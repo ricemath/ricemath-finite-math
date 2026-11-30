@@ -1,7 +1,7 @@
 # Spec of one public function; checked by tools/check_specs.py.
 name: stationary_distribution
 module: markov
-status: planned
+status: implemented
 row: MARKOV-REGULAR-CHAINS
 signature: "pub fn stationary_distribution<T: Float>(n: usize, p: &[T], out: &mut [T], work: &mut [T]) -> Result<(), Error>"
 summary: "Markov chains: the row-stochastic check, the distribution after n steps and the stationary distribution."
