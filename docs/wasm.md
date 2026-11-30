@@ -11,7 +11,7 @@ One instance is for one thread. A Rust panic traps the instance and JavaScript r
 | 1 | Crate, numbered calls, 29 scalar functions | done |
 | 2 | 13 array functions | done |
 | 3 | JavaScript wrapper | done |
-| 4 | Gate types check and fixture replay with equal bits | pending |
+| 4 | Gate types check and fixture replay with equal bits | done |
 | 5 | Extended documentation and example | pending |
 
 Build: `cargo build --offline --locked --release --target wasm32-unknown-unknown -p ricemath-finite-math-wasm`.
@@ -37,7 +37,8 @@ name[28] at 20, reason[80] at 48. Strings are nul-terminated. Errors clear resul
 Matrices and blocks are flattened in row order. Dimensions, exponents, step counts and schedule indices
 use the integer rule above. Array buffer lengths use checked arithmetic; overflow or a length above
 16777216 values returns `bad_call`. Incorrect value counts within this limit reach the core length checks.
-For `schedule`, `k` selects a payment from 1 through `nper`; `k > nper` returns `bad_call`.
+For `schedule`, `k` selects a payment from 1 through `nper`; `k > nper` returns `bad_call`
+when `nper` is nonzero. Zero periods reach the core check and return `InvalidInput:nper`.
 With `k = 0`, all payments are returned, and `nper` above 100000 returns `bad_call`.
 In the table, `...` denotes flattened values, and each result entry is an f64 (also in f32 mode).
 
@@ -195,7 +196,6 @@ Status is zero on success or the C API error status. The final line is `END 6212
 
 The deliberate missing-`inverse` declaration and wasm-only swapped-`nper` argument probes
 both exited 1 and named the affected member or function; the original sources were restored.
-Part 4 remains pending: native oracle validation exposes `schedule` case 41 returning
-`BadCall` instead of `InvalidInput:nper` in both precisions. Equal native and wasm bits alone
-do not establish fixture correctness. Correcting that existing dispatcher validation order
-requires owner approval to extend the packet's wasm-only source-fix exception.
+The replay explicitly requires `schedule` case 41 in both precisions to report
+`InvalidInput:nper`. The dispatcher lets zero periods reach the core validation before
+rejecting an out-of-range payment index.
