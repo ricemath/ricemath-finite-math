@@ -5,7 +5,6 @@ use std::{
     cell::Cell,
     panic::{AssertUnwindSafe, catch_unwind},
 };
-
 /// Success.
 pub const RM_FINITE_OK: i32 = 0;
 /// An input is invalid.
@@ -28,7 +27,6 @@ pub const RM_FINITE_UNKNOWN_ERROR: i32 = 8;
 pub const RM_FINITE_WHEN_END: i32 = 0;
 /// Payments occur at period start.
 pub const RM_FINITE_WHEN_BEGIN: i32 = 1;
-
 /// Error details: start with all fields zero, then set `status`.
 /// InvalidInput fills name and reason; LengthMismatch fills name, expected and found;
 /// NoValue and NoSolution fill reason. Text is truncated to 27 name bytes or 79
@@ -55,7 +53,6 @@ const EMPTY: RmFiniteError = RmFiniteError {
     reason: [0; 80],
 };
 std::thread_local! { static LAST: Cell<RmFiniteError> = const { Cell::new(EMPTY) }; }
-
 /// Translate a core error to its stable C status code.
 pub fn error_status(e: &Error) -> i32 {
     match e {
@@ -165,7 +162,6 @@ export!(rm_finite_nper, rm_finite_nper_f32, periods_rate::nper, rate: float, pmt
 export!(rm_finite_rate, rm_finite_rate_f32, periods_rate::rate, nper: float, pmt: float, pv: float, fv: float);
 export!(rm_finite_ipmt, rm_finite_ipmt_f32, payment_parts::ipmt, rate: float, per: count, nper: float, pv: float, fv: float);
 export!(rm_finite_ppmt, rm_finite_ppmt_f32, payment_parts::ppmt, rate: float, per: count, nper: float, pv: float, fv: float);
-
 /// Copy the calling thread's error record without changing it. Null returns 6.
 /// # Safety
 /// A non-null `out` must be aligned and valid for one write, with exclusive access.
@@ -211,7 +207,6 @@ static VERSION: [u8; ricemath_finite_math::VERSION.len() + 1] = const {
 pub extern "C" fn rm_finite_version() -> *const c_char {
     VERSION.as_ptr().cast()
 }
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -220,7 +215,6 @@ mod tests {
         mem::{offset_of, size_of},
     };
     use ricemath_finite_math::{payment_parts, periods_rate, tvm};
-
     macro_rules! same_bits {
         ($ty:ty; $( $ffi:ident, $core:path, ($($arg:expr),+) );+ $(;)?) => {
             for (code, when) in [(0, When::End), (1, When::Begin)] {
@@ -232,7 +226,6 @@ mod tests {
             }
         };
     }
-
     #[test]
     fn time_value_bits() {
         same_bits!(f64;
@@ -252,14 +245,12 @@ mod tests {
             rm_finite_ipmt_f32, payment_parts::ipmt, (0.005, 2, 120.0, 8000.0, 0.0);
             rm_finite_ppmt_f32, payment_parts::ppmt, (0.005, 2, 120.0, 8000.0, 0.0));
     }
-
     fn last() -> RmFiniteError {
         let mut record = EMPTY;
         // SAFETY: record is a writable, aligned error record.
         assert_eq!(unsafe { rm_finite_last_error(&mut record) }, 0);
         record
     }
-
     #[test]
     fn errors_and_reset() {
         let mut out = 123.0;
@@ -300,7 +291,6 @@ mod tests {
         );
         assert_eq!(small, 123.0);
     }
-
     #[test]
     fn layout_and_records() {
         assert_eq!(size_of::<RmFiniteError>(), 128);
