@@ -11,7 +11,7 @@ One instance is for one thread. A Rust panic traps the instance and JavaScript r
 | 1 | Crate, numbered calls, 29 scalar functions | done |
 | 2 | 13 array functions | done |
 | 3 | JavaScript wrapper | done |
-| 4 | Gate types check and fixture replay with equal bits | pending |
+| 4 | Gate types check and fixture replay with equal bits | done |
 | 5 | Extended documentation and example | pending |
 
 Build: `cargo build --offline --locked --release --target wasm32-unknown-unknown -p ricemath-finite-math-wasm`.
@@ -37,7 +37,8 @@ name[28] at 20, reason[80] at 48. Strings are nul-terminated. Errors clear resul
 Matrices and blocks are flattened in row order. Dimensions, exponents, step counts and schedule indices
 use the integer rule above. Array buffer lengths use checked arithmetic; overflow or a length above
 16777216 values returns `bad_call`. Incorrect value counts within this limit reach the core length checks.
-For `schedule`, `k` selects a payment from 1 through `nper`; `k > nper` returns `bad_call`.
+For `schedule`, `k` selects a payment from 1 through `nper`; `k > nper` returns `bad_call`
+when `nper` is nonzero. Zero periods reach the core check and return `InvalidInput:nper`.
 With `k = 0`, all payments are returned, and `nper` above 100000 returns `bad_call`.
 In the table, `...` denotes flattened values, and each result entry is an f64 (also in f32 mode).
 
@@ -168,3 +169,33 @@ import { load } from "./wasm/js/finite-math.js";
 const math = await load(wasmBytes);
 console.log(math.f64.fv(0, 12, -100, -100)); // 1300
 ```
+
+## Tests and proof of equal bits
+
+The WebAssembly step in `tools/gate.sh` builds the release module without network access,
+checks the declarations, emits native fixture results, and replays those results under Node.
+It prints a `SKIPPED` reason when Node or `wasm32-unknown-unknown` is unavailable.
+
+- `wasm/examples/fixture_results.rs` embeds both generated fixtures, checks each core error
+  tag or route O tolerance, and emits native f64 and widened f32 result bits. A malformed
+  ABI call fails this check. Every failed row is printed to stderr and causes exit status 1.
+- `wasm/tests/check-types.mjs` compares JavaScript exports with value declarations, compares
+  both precision objects and the root object with their declared members, and checks the
+  private ES module package metadata. It printed
+  `types check: 3 exports, 7 declarations, 91 members match`.
+- `wasm/tests/replay.mjs` rejects host imports and checks each native status, input name,
+  result count and result bit pattern. It checks row counts and coverage of all 42 functions,
+  then exercises named members, error handling, and the crate version. It printed
+  `wasm replay: 6212 fixture rows with equal bits (f64 3118, f32 3094), 19 wrapper checks`.
+
+The native output has nine tab-separated columns: `R`, precision (`f64` or `f32`),
+function, case, timing (`0` or `1`), arguments, status, results, and input name.
+Arguments and results are comma-separated 16-digit hexadecimal f64 bit patterns;
+errors use `-` for results and errors without an input name use `-` for the name.
+Status is zero on success or the C API error status. The final line is `END 6212`.
+
+The deliberate missing-`inverse` declaration and wasm-only swapped-`nper` argument probes
+both exited 1 and named the affected member or function; the original sources were restored.
+The replay explicitly requires `schedule` case 41 in both precisions to report
+`InvalidInput:nper`. The dispatcher lets zero periods reach the core validation before
+rejecting an out-of-range payment index.
