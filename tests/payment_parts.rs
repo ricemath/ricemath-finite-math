@@ -1,19 +1,33 @@
 mod common;
 
-use ricemath_finite_math::{Float, payment_parts::*};
 use ricemath_finite_math::{Error, When, tvm};
+use ricemath_finite_math::{Float, payment_parts::*};
 
 fn replay_ipmt<T: Float>() -> common::Report {
     common::replay::<T, _>("ipmt", |a, w| {
-        ipmt(a[0], common::int(a[1].to_f64()), a[2], a[3], a[4], w.unwrap())
-            .map(|v| vec![v])
+        ipmt(
+            a[0],
+            common::int(a[1].to_f64()),
+            a[2],
+            a[3],
+            a[4],
+            w.unwrap(),
+        )
+        .map(|v| vec![v])
     })
 }
 
 fn replay_ppmt<T: Float>() -> common::Report {
     common::replay::<T, _>("ppmt", |a, w| {
-        ppmt(a[0], common::int(a[1].to_f64()), a[2], a[3], a[4], w.unwrap())
-            .map(|v| vec![v])
+        ppmt(
+            a[0],
+            common::int(a[1].to_f64()),
+            a[2],
+            a[3],
+            a[4],
+            w.unwrap(),
+        )
+        .map(|v| vec![v])
     })
 }
 
@@ -46,14 +60,18 @@ fn check_parts_sum<T: Float>() {
     let principal = replay_ppmt::<T>();
     let mut checked = 0;
     for (row, y) in &interest.values {
-        let (other, z) = principal.values.iter().find(|(r, _)| r.case == row.case).unwrap();
+        let (other, z) = principal
+            .values
+            .iter()
+            .find(|(r, _)| r.case == row.case)
+            .unwrap();
         assert_eq!(row.args, other.args);
         assert_eq!(row.when, other.when);
         let a: Vec<T> = row.args.iter().map(|&v| T::from_f64(v)).collect();
         let payment = tvm::pmt(a[0], a[2], a[3], a[4], common::when(row)).unwrap();
         let sum = T::from_f64(y[0]) + T::from_f64(z[0]);
-        let bound = 4.0 * row.k.max(other.k) * T::EPSILON.to_f64()
-            * (row.scale_at(0) + other.scale_at(0));
+        let bound =
+            4.0 * row.k.max(other.k) * T::EPSILON.to_f64() * (row.scale_at(0) + other.scale_at(0));
         assert!((sum - payment).abs().to_f64() <= bound, "case {}", row.case);
         checked += 1;
     }
@@ -80,8 +98,7 @@ fn check_principal_sum<T: Float>() {
         let sum = (1..=n).fold(T::ZERO, |s, per| {
             s + ppmt(a[0], per, a[2], a[3], a[4], wh).unwrap()
         });
-        let bound = 4.0 * row.k * T::EPSILON.to_f64() * row.args[2]
-            * payment.abs().to_f64();
+        let bound = 4.0 * row.k * T::EPSILON.to_f64() * row.args[2] * payment.abs().to_f64();
         assert!((sum + a[3]).abs().to_f64() <= bound, "case {}", row.case);
         checked += 1;
     }

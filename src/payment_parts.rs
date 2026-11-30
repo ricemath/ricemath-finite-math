@@ -1,23 +1,89 @@
-//! The interest part and the principal part of payment `per`.
-//!
-//! Status: planned. Row `INTEREST-AND-PRINCIPAL-PARTS` writes this module, its test file `tests/payment_parts.rs`,
-//! and sets `status: implemented` in the spec files named below. Nothing else is in this
-//! file yet.
-//!
-//! Items to write (keep each signature exactly; the spec file holds the formula, the input
-//! rules, the fixture argument order and the routes):
-//!
-//! ```text
-//! pub fn ipmt<T: Float>(rate: T, per: u32, nper: T, pv: T, fv: T, when: When) -> Result<T, Error>
-//! pub fn ppmt<T: Float>(rate: T, per: u32, nper: T, pv: T, fv: T, when: When) -> Result<T, Error>
-//! ```
-//!
-//! | Function | Spec | numpy-financial |
-//! |---|---|---|
-//! | `ipmt` | `spec/ipmt.yaml` | `ipmt` |
-//! | `ppmt` | `spec/ppmt.yaml` | `ppmt` |
-//!
-//! Each function checks its inputs first with the helpers of `crate::input` (input rules
-//! I1 to I7 of `PLAN.md`), computes the formula of its spec with the operations of
-//! `crate::Float` (libm; the stable forms `ln_1p` and `exp_m1` where the spec names them),
-//! allocates nothing, and returns `crate::input::value(v)` for a float result.
+//! Interest and principal portions of a periodic payment, using the numpy-financial
+//! sign convention: money received is positive and money paid is negative.
+
+use crate::input::{check_count, check_finite, check_positive, check_rate, value};
+use crate::{Error, Float, When, tvm};
+
+fn check_inputs<T: Float>(rate: T, per: u32, nper: T, pv: T, fv: T) -> Result<(), Error> {
+    check_rate("rate", rate)?;
+    check_positive("nper", nper)?;
+    check_finite("pv", pv)?;
+    check_finite("fv", fv)?;
+    check_count("per", per, 1, u32::MAX)?;
+    // Compare in f64 so an f32 conversion cannot round an out-of-range period down.
+    if f64::from(per) > nper.to_f64() {
+        return Err(Error::InvalidInput {
+            name: "per",
+            reason: "must not exceed nper",
+        });
+    }
+    Ok(())
+}
+
+/// The interest portion of payment `per`.
+///
+/// With `payment = pmt(rate, nper, pv, fv, when)`, the interest is
+/// `rate * fv(rate, per - 1, payment, pv, when)`. For [`When::Begin`],
+/// the first payment has zero interest; later interest is divided by `1 + rate`.
+/// At zero rate, interest is zero. The TVM functions use the stable `ln_1p`
+/// and `exp_m1` forms.
+///
+/// # Errors
+///
+/// Returns [`Error::InvalidInput`] if any float input is non-finite, `rate <= -1`,
+/// `nper <= 0`, or `per` is outside `1..=nper`. Checks occur in the order
+/// `rate`, `nper`, `pv`, `fv`, `per`. Returns [`Error::NoValue`] if a required
+/// calculation has no finite value.
+///
+/// Source: the formula and sign/when conventions of numpy-financial (BSD-3-Clause),
+/// `numpy_financial/_financial.py`, function `ipmt`, as cited in `spec/ipmt.yaml`.
+///
+/// # Example
+///
+/// ```
+/// use ricemath_finite_math::{When, payment_parts::ipmt};
+/// let interest = ipmt(0.01_f64, 1, 12.0, 1000.0, 0.0, When::End).unwrap();
+/// assert!((interest + 10.0).abs() < 1e-12);
+/// ```
+pub fn ipmt<T: Float>(rate: T, per: u32, nper: T, pv: T, fv: T, when: When) -> Result<T, Error> {
+    check_inputs(rate, per, nper, pv, fv)?;
+    if rate == T::ZERO || (when == When::Begin && per == 1) {
+        return value(T::ZERO);
+    }
+    let payment = tvm::pmt(rate, nper, pv, fv, when)?;
+    let interest = rate * tvm::fv(rate, T::from_u32(per - 1), payment, pv, when)?;
+    value(if when == When::Begin {
+        interest / (T::ONE + rate)
+    } else {
+        interest
+    })
+}
+
+/// The principal portion of payment `per`.
+///
+/// Computes `pmt(rate, nper, pv, fv, when) - ipmt(rate, per, nper, pv, fv, when)`.
+/// At zero rate the whole payment is principal. Payment signs follow the
+/// numpy-financial convention, so repayment of a positive loan is negative.
+///
+/// # Errors
+///
+/// Returns [`Error::InvalidInput`] if any float input is non-finite, `rate <= -1`,
+/// `nper <= 0`, or `per` is outside `1..=nper`. Checks occur in the order
+/// `rate`, `nper`, `pv`, `fv`, `per`. Returns [`Error::NoValue`] if a required
+/// calculation or the resulting principal has no finite value.
+///
+/// Source: numpy-financial (BSD-3-Clause), `numpy_financial/_financial.py`,
+/// function `ppmt`, as cited in `spec/ppmt.yaml`.
+///
+/// # Example
+///
+/// ```
+/// use ricemath_finite_math::{When, payment_parts::ppmt};
+/// let principal = ppmt(0.0_f64, 1, 10.0, 1000.0, 0.0, When::End).unwrap();
+/// assert_eq!(principal, -100.0);
+/// ```
+pub fn ppmt<T: Float>(rate: T, per: u32, nper: T, pv: T, fv: T, when: When) -> Result<T, Error> {
+    check_inputs(rate, per, nper, pv, fv)?;
+    let payment = tvm::pmt(rate, nper, pv, fv, when)?;
+    value(payment - ipmt(rate, per, nper, pv, fv, when)?)
+}

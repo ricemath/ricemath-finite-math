@@ -1,7 +1,7 @@
 # Spec of one public function; checked by tools/check_specs.py.
 name: ipmt
 module: payment_parts
-status: planned
+status: implemented
 row: INTEREST-AND-PRINCIPAL-PARTS
 signature: "pub fn ipmt<T: Float>(rate: T, per: u32, nper: T, pv: T, fv: T, when: When) -> Result<T, Error>"
 summary: "The interest part and the principal part of payment `per`."
