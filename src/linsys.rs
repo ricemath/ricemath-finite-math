@@ -1,25 +1,177 @@
-//! Determinant, the solution of a linear system and the inverse, by elimination with partial pivoting.
-//!
-//! Status: planned. Row `LINEAR-SYSTEMS-DETERMINANT-SOLVE-INVERSE` writes this module, its test file `tests/linsys.rs`,
-//! and sets `status: implemented` in the spec files named below. Nothing else is in this
-//! file yet.
-//!
-//! Items to write (keep each signature exactly; the spec file holds the formula, the input
-//! rules, the fixture argument order and the routes):
-//!
-//! ```text
-//! pub fn determinant<T: Float>(n: usize, a: &[T], work: &mut [T]) -> Result<T, Error>
-//! pub fn solve<T: Float>(n: usize, a: &[T], b: &[T], x: &mut [T], work: &mut [T]) -> Result<(), Error>
-//! pub fn inverse<T: Float>(n: usize, a: &[T], out: &mut [T], work: &mut [T]) -> Result<(), Error>
-//! ```
-//!
-//! | Function | Spec | numpy-financial |
-//! |---|---|---|
-//! | `determinant` | `spec/determinant.yaml` | none |
-//! | `solve` | `spec/solve.yaml` | none |
-//! | `inverse` | `spec/inverse.yaml` | none |
-//!
-//! Each function checks its inputs first with the helpers of `crate::input` (input rules
-//! I1 to I7 of `PLAN.md`), computes the formula of its spec with the operations of
-//! `crate::Float` (libm; the stable forms `ln_1p` and `exp_m1` where the spec names them),
-//! allocates nothing, and returns `crate::input::value(v)` for a float result.
+//! Determinant, linear solve and inverse by elimination with partial pivoting.
+//! Caller-owned slices hold row-major matrices; no allocation is performed.
+
+use crate::input::{check_dim, check_len, check_values, value};
+use crate::{Error, Float};
+
+fn dimension(n: usize) -> Result<usize, Error> {
+    check_dim("n", n)?;
+    n.checked_mul(n).ok_or(Error::InvalidInput {
+        name: "n",
+        reason: "matrix size overflows usize",
+    })
+}
+
+// Apply each row operation to all right-hand sides as well as the matrix.
+fn eliminate<T: Float>(
+    n: usize,
+    a: &mut [T],
+    rhs: &mut [T],
+    cols: usize,
+    singular_check: bool,
+) -> Result<T, Error> {
+    let max = a
+        .iter()
+        .fold(T::ZERO, |m, v| if v.abs() > m { v.abs() } else { m });
+    let threshold = (T::from_f64(n as f64) * T::EPSILON) * max;
+    let mut det = T::ONE;
+    for k in 0..n {
+        let mut pivot = k;
+        for i in k + 1..n {
+            if a[i * n + k].abs() > a[pivot * n + k].abs() {
+                pivot = i;
+            }
+        }
+        let p = a[pivot * n + k];
+        if singular_check && p.abs() <= threshold {
+            return Err(Error::Singular);
+        }
+        if p == T::ZERO {
+            return Ok(T::ZERO);
+        }
+        if pivot != k {
+            for j in 0..n {
+                a.swap(k * n + j, pivot * n + j);
+            }
+            for j in 0..cols {
+                rhs.swap(k * cols + j, pivot * cols + j);
+            }
+            det = -det;
+        }
+        // Solve and inverse do not need the determinant, which might overflow.
+        if !singular_check {
+            det = det * p;
+        }
+        for i in k + 1..n {
+            let factor = a[i * n + k] / p;
+            a[i * n + k] = T::ZERO;
+            for j in k + 1..n {
+                a[i * n + j] = value(a[i * n + j] - factor * a[k * n + j])?;
+            }
+            for j in 0..cols {
+                rhs[i * cols + j] = value(rhs[i * cols + j] - factor * rhs[k * cols + j])?;
+            }
+        }
+    }
+    Ok(det)
+}
+
+fn back_substitute<T: Float>(n: usize, a: &[T], rhs: &mut [T], cols: usize) -> Result<(), Error> {
+    for i in (0..n).rev() {
+        for j in 0..cols {
+            let mut v = rhs[i * cols + j];
+            for k in i + 1..n {
+                v = v - a[i * n + k] * rhs[k * cols + j];
+            }
+            rhs[i * cols + j] = value(v / a[i * n + i])?;
+        }
+    }
+    Ok(())
+}
+
+/// Computes `det(a)` as the signed product of partial-pivot elimination pivots.
+///
+/// `n >= 1`; `a` and `work` must have exactly `n*n` elements, and `a` must be finite.
+/// An exact zero pivot returns zero; the I7 singularity threshold is not applied.
+/// Source: standard textbook formula, `spec/determinant.yaml` (read: none; locator: missing).
+///
+/// # Errors
+/// Returns [`Error::InvalidInput`] for dimensions or nonfinite inputs,
+/// [`Error::LengthMismatch`] for lengths, and [`Error::NoValue`] for nonfinite arithmetic.
+///
+/// # Examples
+/// ```
+/// use ricemath_finite_math::linsys::determinant;
+/// assert_eq!(determinant(2, &[0.0_f64, 1.0, 1.0, 0.0], &mut [0.0; 4]), Ok(-1.0));
+/// ```
+pub fn determinant<T: Float>(n: usize, a: &[T], work: &mut [T]) -> Result<T, Error> {
+    let size = dimension(n)?;
+    check_len("a", a, size)?;
+    check_len("work", work, size)?;
+    check_values("a", a, size)?;
+    work.copy_from_slice(a);
+    value(eliminate(n, work, &mut [], 0, false)?)
+}
+
+/// Solves `a*x = b` by partial-pivot elimination and back substitution.
+///
+/// `n >= 1`; `a, work` have length `n*n`, and `b, x` length `n`.
+/// Inputs `a, b` must be finite. Scratch and output initial values are ignored.
+/// Source: standard textbook formula, `spec/solve.yaml` (read: none; locator: missing).
+///
+/// # Errors
+/// Returns [`Error::InvalidInput`] for dimensions or nonfinite inputs,
+/// [`Error::LengthMismatch`] for lengths, [`Error::Singular`] for a pivot
+/// `|p| <= n * EPSILON * max |a_ij|`, and [`Error::NoValue`] for nonfinite arithmetic.
+/// Output and scratch may be partially written on an arithmetic or singularity error.
+///
+/// # Examples
+/// ```
+/// use ricemath_finite_math::linsys::solve;
+/// let mut x = [0.0_f64; 2];
+/// solve(2, &[0.0, 1.0, 1.0, 0.0], &[2.0, 3.0], &mut x, &mut [0.0; 4]).unwrap();
+/// assert_eq!(x, [3.0, 2.0]);
+/// ```
+pub fn solve<T: Float>(
+    n: usize,
+    a: &[T],
+    b: &[T],
+    x: &mut [T],
+    work: &mut [T],
+) -> Result<(), Error> {
+    let size = dimension(n)?;
+    check_len("a", a, size)?;
+    check_len("work", work, size)?;
+    check_len("b", b, n)?;
+    check_len("x", x, n)?;
+    check_values("a", a, size)?;
+    check_values("b", b, n)?;
+    work.copy_from_slice(a);
+    x.copy_from_slice(b);
+    eliminate(n, work, x, 1, true)?;
+    back_substitute(n, work, x, 1)
+}
+
+/// Computes `out = a^-1` by solving `a*out = I` with partial pivoting.
+///
+/// `n >= 1`; all slices have length `n*n`, and `a` must be finite.
+/// Scratch and output initial values are ignored.
+/// Source: standard textbook formula, `spec/inverse.yaml` (read: none; locator: missing).
+///
+/// # Errors
+/// Returns [`Error::InvalidInput`] for dimensions or nonfinite inputs,
+/// [`Error::LengthMismatch`] for lengths, [`Error::Singular`] for a pivot
+/// `|p| <= n * EPSILON * max |a_ij|`, and [`Error::NoValue`] for nonfinite arithmetic.
+/// Output and scratch may be partially written on an arithmetic or singularity error.
+///
+/// # Examples
+/// ```
+/// use ricemath_finite_math::linsys::inverse;
+/// let mut out = [0.0_f64; 4];
+/// inverse(2, &[0.0, 1.0, 1.0, 0.0], &mut out, &mut [0.0; 4]).unwrap();
+/// assert_eq!(out, [0.0, 1.0, 1.0, 0.0]);
+/// ```
+pub fn inverse<T: Float>(n: usize, a: &[T], out: &mut [T], work: &mut [T]) -> Result<(), Error> {
+    let size = dimension(n)?;
+    check_len("a", a, size)?;
+    check_len("out", out, size)?;
+    check_len("work", work, size)?;
+    check_values("a", a, size)?;
+    work.copy_from_slice(a);
+    out.fill(T::ZERO);
+    for i in 0..n {
+        out[i * n + i] = T::ONE;
+    }
+    eliminate(n, work, out, n, true)?;
+    back_substitute(n, work, out, n)
+}
