@@ -104,8 +104,20 @@ pub fn when_from_code(code: i32) -> Option<When> {
         _ => None,
     }
 }
+enum CallError {
+    Core(Error),
+    Null(&'static str),
+}
 // The C entry point guarantees that a non-null out is valid for one write.
 fn scalar<T>(out: *mut T, code: i32, call: impl FnOnce(When) -> Result<T, Error>) -> i32 {
+    scalar_boundary(out, code, |when| call(when).map_err(CallError::Core))
+}
+// The entry point guarantees out is writable when non-null.
+fn scalar_boundary<T>(
+    out: *mut T,
+    code: i32,
+    call: impl FnOnce(When) -> Result<T, CallError>,
+) -> i32 {
     let record = if out.is_null() {
         let mut record = RmFiniteError {
             status: RM_FINITE_NULL_POINTER,
@@ -122,7 +134,15 @@ fn scalar<T>(out: *mut T, code: i32, call: impl FnOnce(When) -> Result<T, Error>
                 }
                 EMPTY
             }
-            Ok(Err(e)) => error_record(&e),
+            Ok(Err(CallError::Core(e))) => error_record(&e),
+            Ok(Err(CallError::Null(name))) => {
+                let mut record = RmFiniteError {
+                    status: RM_FINITE_NULL_POINTER,
+                    ..EMPTY
+                };
+                text(&mut record.name, name);
+                record
+            }
             Err(_) => RmFiniteError {
                 status: RM_FINITE_PANIC,
                 ..EMPTY
@@ -162,6 +182,91 @@ export!(rm_finite_nper, rm_finite_nper_f32, periods_rate::nper, rate: float, pmt
 export!(rm_finite_rate, rm_finite_rate_f32, periods_rate::rate, nper: float, pmt: float, pv: float, fv: float);
 export!(rm_finite_ipmt, rm_finite_ipmt_f32, payment_parts::ipmt, rate: float, per: count, nper: float, pv: float, fv: float);
 export!(rm_finite_ppmt, rm_finite_ppmt_f32, payment_parts::ppmt, rate: float, per: count, nper: float, pv: float, fv: float);
+// The caller guarantees alignment and readable storage for count elements.
+unsafe fn input_slice<'a, T>(
+    values: *const T,
+    count: usize,
+    name: &'static str,
+) -> Result<&'a [T], CallError> {
+    if values.is_null() {
+        return Err(CallError::Null(name));
+    }
+    if count > isize::MAX as usize / core::mem::size_of::<T>() {
+        return Err(CallError::Core(Error::InvalidInput {
+            name,
+            reason: "is too long",
+        }));
+    }
+    // SAFETY: caller guarantees valid aligned storage; null and excessive length were rejected.
+    Ok(unsafe { core::slice::from_raw_parts(values, count) })
+}
+macro_rules! export_scalar {
+    ($f64:ident, $f32:ident, $module:ident::$core:ident, $($arg:ident: $kind:ident),+) => {
+        export_scalar!(@one $f64, f64, $module::$core, $($arg: $kind),+);
+        export_scalar!(@one $f32, f32, $module::$core, $($arg: $kind),+);
+    };
+    (@one $name:ident, $float:ident, $module:ident::$core:ident, $($arg:ident: $kind:ident),+) => {
+        #[doc = concat!("C wrapper for `", stringify!($module), "::", stringify!($core), "`.")]
+        /// Returns a status and updates the calling thread's error record.
+        /// # Safety
+        /// A non-null `out` must be aligned and valid for one write, with exclusive access.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $name($($arg: export!(@type $float, $kind),)+ out: *mut $float) -> i32 {
+            scalar(out, 0, |_| ricemath_finite_math::$module::$core($($arg),+))
+        }
+    };
+}
+export_scalar!(rm_finite_simple_interest, rm_finite_simple_interest_f32, interest::simple_interest, principal: float, rate: float, time: float);
+export_scalar!(rm_finite_compound_amount, rm_finite_compound_amount_f32, interest::compound_amount, principal: float, annual_rate: float, periods_per_year: count, years: float);
+export_scalar!(rm_finite_continuous_amount, rm_finite_continuous_amount_f32, interest::continuous_amount, principal: float, annual_rate: float, years: float);
+export_scalar!(rm_finite_effective_rate, rm_finite_effective_rate_f32, interest::effective_rate, nominal_rate: float, periods_per_year: count);
+export_scalar!(rm_finite_nominal_rate, rm_finite_nominal_rate_f32, interest::nominal_rate, effective_rate: float, periods_per_year: count);
+export_scalar!(rm_finite_time_to_multiple, rm_finite_time_to_multiple_f32, interest::time_to_multiple, rate: float, multiple: float);
+export!(rm_finite_annuity_pv, rm_finite_annuity_pv_f32, annuity::annuity_pv, rate: float, nper: float, payment: float);
+export!(rm_finite_annuity_fv, rm_finite_annuity_fv_f32, annuity::annuity_fv, rate: float, nper: float, payment: float);
+export_scalar!(rm_finite_growing_annuity_pv, rm_finite_growing_annuity_pv_f32, annuity::growing_annuity_pv, rate: float, growth: float, nper: float, payment: float);
+export!(rm_finite_perpetuity, rm_finite_perpetuity_f32, annuity::perpetuity, rate: float, payment: float);
+export_scalar!(rm_finite_growing_perpetuity, rm_finite_growing_perpetuity_f32, annuity::growing_perpetuity, rate: float, growth: float, payment: float);
+export!(rm_finite_sinking_fund_payment, rm_finite_sinking_fund_payment_f32, annuity::sinking_fund_payment, rate: float, nper: float, future_value: float);
+export_scalar!(rm_finite_straight_line, rm_finite_straight_line_f32, depreciation::straight_line, cost: float, salvage: float, life: count);
+export_scalar!(rm_finite_declining_balance, rm_finite_declining_balance_f32, depreciation::declining_balance, cost: float, salvage: float, life: count, period: count);
+export_scalar!(rm_finite_double_declining_balance, rm_finite_double_declining_balance_f32, depreciation::double_declining_balance, cost: float, salvage: float, life: count, period: count);
+export_scalar!(rm_finite_sum_of_years_digits, rm_finite_sum_of_years_digits_f32, depreciation::sum_of_years_digits, cost: float, salvage: float, life: count, period: count);
+export_scalar!(rm_finite_balance_after, rm_finite_balance_after_f32, amortization::balance_after, rate: float, nper: count, principal: float, k: count);
+export_scalar!(rm_finite_total_interest, rm_finite_total_interest_f32, amortization::total_interest, rate: float, nper: count, principal: float);
+export_scalar!(rm_finite_total_paid, rm_finite_total_paid_f32, amortization::total_paid, rate: float, nper: count, principal: float);
+macro_rules! export_cash {
+    ($f64:ident, $f32:ident, $core:ident, ($($before:ident),*), ($($after:ident),*)) => {
+        export_cash!(@one $f64, f64, $core, ($($before),*), ($($after),*));
+        export_cash!(@one $f32, f32, $core, ($($before),*), ($($after),*));
+    };
+    (@one $name:ident, $float:ident, $core:ident, ($($before:ident),*), ($($after:ident),*)) => {
+        #[doc = concat!("C wrapper for `cash_flows::", stringify!($core), "`.")]
+        /// Returns a status and updates the calling thread's error record.
+        /// A null `values` is rejected even for count zero; empty inputs go to the core.
+        /// # Safety
+        /// `values` must point to `count` readable, aligned values in one allocation.
+        /// A non-null `out` must be aligned and valid for one write, with exclusive access,
+        /// and must not overlap the input values. The inputs must remain readable during the call.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $name($($before: $float,)* values: *const $float, count: usize, $($after: $float,)* out: *mut $float) -> i32 {
+            scalar_boundary(out, 0, |_| {
+                // SAFETY: the C caller guarantees readable storage disjoint from out.
+                let values = unsafe { input_slice(values, count, "values") }?;
+                ricemath_finite_math::cash_flows::$core($($before,)* values $(, $after)*).map_err(CallError::Core)
+            })
+        }
+    };
+}
+export_cash!(rm_finite_npv, rm_finite_npv_f32, npv, (rate), ());
+export_cash!(rm_finite_irr, rm_finite_irr_f32, irr, (), ());
+export_cash!(
+    rm_finite_mirr,
+    rm_finite_mirr_f32,
+    mirr,
+    (),
+    (finance_rate, reinvest_rate)
+);
 /// Copy the calling thread's error record without changing it. Null returns 6.
 /// # Safety
 /// A non-null `out` must be aligned and valid for one write, with exclusive access.
@@ -245,6 +350,146 @@ mod tests {
             rm_finite_ipmt_f32, payment_parts::ipmt, (0.005, 2, 120.0, 8000.0, 0.0);
             rm_finite_ppmt_f32, payment_parts::ppmt, (0.005, 2, 120.0, 8000.0, 0.0));
     }
+    macro_rules! scalar_cash_bits {
+        ($ty:ident; $( $ffi:ident, $module:ident::$core:ident, ($($args:expr),*), ($($cargs:expr),*) );+ $(;)?) => {
+            $(let mut out: $ty = 123.0;
+            // SAFETY: arrays are readable and out is separate writable storage.
+            assert_eq!(unsafe { $ffi($($cargs,)* &mut out) }, RM_FINITE_OK);
+            let expected: $ty = ricemath_finite_math::$module::$core($($args),*).unwrap();
+            assert_eq!(out.to_bits(), expected.to_bits(), stringify!($ffi));)+
+        };
+    }
+    #[test]
+    fn scalar_and_cash_flow_bits() {
+        scalar_cash_bits!(f64;
+            rm_finite_simple_interest, interest::simple_interest, (1000.0, 0.05, 2.0), (1000.0, 0.05, 2.0);
+            rm_finite_compound_amount, interest::compound_amount, (1000.0, 0.05, 12, 10.0), (1000.0, 0.05, 12, 10.0);
+            rm_finite_continuous_amount, interest::continuous_amount, (1000.0, 0.05, 10.0), (1000.0, 0.05, 10.0);
+            rm_finite_effective_rate, interest::effective_rate, (0.05, 12), (0.05, 12);
+            rm_finite_nominal_rate, interest::nominal_rate, (0.05, 12), (0.05, 12);
+            rm_finite_time_to_multiple, interest::time_to_multiple, (0.05, 2.0), (0.05, 2.0);
+            rm_finite_growing_annuity_pv, annuity::growing_annuity_pv, (0.05, 0.02, 10.0, 100.0), (0.05, 0.02, 10.0, 100.0);
+            rm_finite_growing_perpetuity, annuity::growing_perpetuity, (0.05, 0.02, 100.0), (0.05, 0.02, 100.0);
+            rm_finite_straight_line, depreciation::straight_line, (10000.0, 1000.0, 5), (10000.0, 1000.0, 5);
+            rm_finite_declining_balance, depreciation::declining_balance, (10000.0, 1000.0, 5, 2), (10000.0, 1000.0, 5, 2);
+            rm_finite_double_declining_balance, depreciation::double_declining_balance, (10000.0, 1000.0, 5, 2), (10000.0, 1000.0, 5, 2);
+            rm_finite_sum_of_years_digits, depreciation::sum_of_years_digits, (10000.0, 1000.0, 5, 2), (10000.0, 1000.0, 5, 2);
+            rm_finite_balance_after, amortization::balance_after, (0.01, 12, 2500.0, 3), (0.01, 12, 2500.0, 3);
+            rm_finite_total_interest, amortization::total_interest, (0.01, 12, 2500.0), (0.01, 12, 2500.0);
+            rm_finite_total_paid, amortization::total_paid, (0.01, 12, 2500.0), (0.01, 12, 2500.0);
+            rm_finite_npv, cash_flows::npv, (0.08, &[-40000.0, 5000.0, 8000.0, 12000.0, 30000.0]), (0.08, [-40000.0, 5000.0, 8000.0, 12000.0, 30000.0].as_ptr(), 5);
+            rm_finite_irr, cash_flows::irr, (&[-100.0, 39.0, 59.0, 55.0, 20.0]), ([-100.0, 39.0, 59.0, 55.0, 20.0].as_ptr(), 5);
+            rm_finite_mirr, cash_flows::mirr, (&[-100.0, 50.0, -60.0, 70.0], 0.1, 0.12), ([-100.0, 50.0, -60.0, 70.0].as_ptr(), 4, 0.1, 0.12));
+        same_bits!(f64;
+            rm_finite_annuity_pv, ricemath_finite_math::annuity::annuity_pv, (0.01, 12.0, 100.0);
+            rm_finite_annuity_fv, ricemath_finite_math::annuity::annuity_fv, (0.01, 12.0, 100.0);
+            rm_finite_perpetuity, ricemath_finite_math::annuity::perpetuity, (0.05, 100.0);
+            rm_finite_sinking_fund_payment, ricemath_finite_math::annuity::sinking_fund_payment, (0.01, 12.0, 1000.0));
+        scalar_cash_bits!(f32;
+            rm_finite_simple_interest_f32, interest::simple_interest, (1000.0, 0.05, 2.0), (1000.0, 0.05, 2.0);
+            rm_finite_compound_amount_f32, interest::compound_amount, (1000.0, 0.05, 12, 10.0), (1000.0, 0.05, 12, 10.0);
+            rm_finite_continuous_amount_f32, interest::continuous_amount, (1000.0, 0.05, 10.0), (1000.0, 0.05, 10.0);
+            rm_finite_effective_rate_f32, interest::effective_rate, (0.05, 12), (0.05, 12);
+            rm_finite_nominal_rate_f32, interest::nominal_rate, (0.05, 12), (0.05, 12);
+            rm_finite_time_to_multiple_f32, interest::time_to_multiple, (0.05, 2.0), (0.05, 2.0);
+            rm_finite_growing_annuity_pv_f32, annuity::growing_annuity_pv, (0.05, 0.02, 10.0, 100.0), (0.05, 0.02, 10.0, 100.0);
+            rm_finite_growing_perpetuity_f32, annuity::growing_perpetuity, (0.05, 0.02, 100.0), (0.05, 0.02, 100.0);
+            rm_finite_straight_line_f32, depreciation::straight_line, (10000.0, 1000.0, 5), (10000.0, 1000.0, 5);
+            rm_finite_declining_balance_f32, depreciation::declining_balance, (10000.0, 1000.0, 5, 2), (10000.0, 1000.0, 5, 2);
+            rm_finite_double_declining_balance_f32, depreciation::double_declining_balance, (10000.0, 1000.0, 5, 2), (10000.0, 1000.0, 5, 2);
+            rm_finite_sum_of_years_digits_f32, depreciation::sum_of_years_digits, (10000.0, 1000.0, 5, 2), (10000.0, 1000.0, 5, 2);
+            rm_finite_balance_after_f32, amortization::balance_after, (0.01, 12, 2500.0, 3), (0.01, 12, 2500.0, 3);
+            rm_finite_total_interest_f32, amortization::total_interest, (0.01, 12, 2500.0), (0.01, 12, 2500.0);
+            rm_finite_total_paid_f32, amortization::total_paid, (0.01, 12, 2500.0), (0.01, 12, 2500.0);
+            rm_finite_npv_f32, cash_flows::npv, (0.08, &[-40000.0, 5000.0, 8000.0, 12000.0, 30000.0]), (0.08, [-40000.0, 5000.0, 8000.0, 12000.0, 30000.0].as_ptr(), 5);
+            rm_finite_irr_f32, cash_flows::irr, (&[-100.0, 39.0, 59.0, 55.0, 20.0]), ([-100.0, 39.0, 59.0, 55.0, 20.0].as_ptr(), 5);
+            rm_finite_mirr_f32, cash_flows::mirr, (&[-100.0, 50.0, -60.0, 70.0], 0.1, 0.12), ([-100.0, 50.0, -60.0, 70.0].as_ptr(), 4, 0.1, 0.12));
+        same_bits!(f32;
+            rm_finite_annuity_pv_f32, ricemath_finite_math::annuity::annuity_pv, (0.01, 12.0, 100.0);
+            rm_finite_annuity_fv_f32, ricemath_finite_math::annuity::annuity_fv, (0.01, 12.0, 100.0);
+            rm_finite_perpetuity_f32, ricemath_finite_math::annuity::perpetuity, (0.05, 100.0);
+            rm_finite_sinking_fund_payment_f32, ricemath_finite_math::annuity::sinking_fund_payment, (0.01, 12.0, 1000.0));
+    }
+    macro_rules! scalar_cash_errors {
+        ($test:ident, $ty:ident, $irr:ident, $npv:ident, $mirr:ident, $perpetuity:ident, $effective:ident, $annuity:ident) => {
+            #[test]
+            fn $test() {
+                let mut out: $ty = 123.0;
+                let values: [$ty; 2] = [-100.0, -50.0];
+                // SAFETY: live arrays and separate output; invalid pointers/counts are rejected before access.
+                unsafe {
+                    assert_eq!($irr(values.as_ptr(), 2, &mut out), 5);
+                    assert_eq!(out, 123.0);
+                    assert_eq!(
+                        last(),
+                        error_record(&ricemath_finite_math::cash_flows::irr(&values).unwrap_err())
+                    );
+                    let error =
+                        ricemath_finite_math::annuity::perpetuity(0.0 as $ty, 100.0, When::End)
+                            .unwrap_err();
+                    assert_eq!($perpetuity(0.0, 100.0, 0, &mut out), error_status(&error));
+                    assert_eq!(last(), error_record(&error));
+                    assert_eq!($effective(0.05, 0, &mut out), 1);
+                    assert_eq!(
+                        last(),
+                        error_record(
+                            &ricemath_finite_math::interest::effective_rate(0.05 as $ty, 0)
+                                .unwrap_err()
+                        )
+                    );
+                    for count in [0, 2] {
+                        assert_eq!($npv(0.08, core::ptr::null(), count, &mut out), 6);
+                        assert_eq!(CStr::from_ptr(last().name.as_ptr()), c"values");
+                    }
+                    assert_eq!($irr(core::ptr::null(), 0, &mut out), 6);
+                    assert_eq!($mirr(core::ptr::null(), 0, 0.1, 0.12, &mut out), 6);
+                    let error =
+                        ricemath_finite_math::cash_flows::npv(0.08 as $ty, &[]).unwrap_err();
+                    assert_eq!(
+                        $npv(0.08, values.as_ptr(), 0, &mut out),
+                        error_status(&error)
+                    );
+                    assert_eq!(last(), error_record(&error));
+                    let count = isize::MAX as usize / size_of::<$ty>() + 1;
+                    assert_eq!($npv(0.08, values.as_ptr(), count, &mut out), 1);
+                    assert_eq!(
+                        last(),
+                        error_record(&Error::InvalidInput {
+                            name: "values",
+                            reason: "is too long"
+                        })
+                    );
+                    assert_eq!($npv(0.08, values.as_ptr(), 2, core::ptr::null_mut()), 6);
+                    assert_eq!(CStr::from_ptr(last().name.as_ptr()), c"out");
+                    assert_eq!($annuity(0.01, 12.0, 100.0, 5, &mut out), 1);
+                    assert_eq!(CStr::from_ptr(last().name.as_ptr()), c"when");
+                    assert_eq!(out, 123.0);
+                    assert_eq!($npv(0.08, values.as_ptr(), 2, &mut out), 0);
+                    assert_eq!(last(), EMPTY);
+                }
+            }
+        };
+    }
+    scalar_cash_errors!(
+        scalar_cash_errors_f64,
+        f64,
+        rm_finite_irr,
+        rm_finite_npv,
+        rm_finite_mirr,
+        rm_finite_perpetuity,
+        rm_finite_effective_rate,
+        rm_finite_annuity_pv
+    );
+    scalar_cash_errors!(
+        scalar_cash_errors_f32,
+        f32,
+        rm_finite_irr_f32,
+        rm_finite_npv_f32,
+        rm_finite_mirr_f32,
+        rm_finite_perpetuity_f32,
+        rm_finite_effective_rate_f32,
+        rm_finite_annuity_pv_f32
+    );
     fn last() -> RmFiniteError {
         let mut record = EMPTY;
         // SAFETY: record is a writable, aligned error record.
