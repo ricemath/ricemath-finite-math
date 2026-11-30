@@ -93,13 +93,15 @@ fn concurrent_fixture_replay() {
     for name in ["fv", "irr", "inverse"] {
         assert!(rows.iter().any(|row| row.function == name));
     }
-    thread::scope(|scope| {
-        let baseline = scope
+    let baseline = thread::scope(|scope| {
+        scope
             .spawn(|| rows.iter().map(call).collect::<Vec<_>>())
             .join()
-            .unwrap();
-        assert!(baseline.iter().any(|out| out.status != 0));
-        assert!(baseline.iter().any(|out| out.status == 0));
+            .unwrap()
+    });
+    assert!(baseline.iter().any(|out| out.status != 0));
+    assert!(baseline.iter().any(|out| out.status == 0));
+    thread::scope(|scope| {
         let mut handles = Vec::new();
         for start in 0..4 {
             let (rows, baseline) = (&rows, &baseline);
