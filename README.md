@@ -10,11 +10,11 @@ math through `libm`).
 This is a floating-point library. It has no decimal money type: a result is a binary float, and the rounding
 of an amount to a currency unit (a cent) is the work of the caller.
 
-## Status: started, nothing published
+## Status: release 0.1 ready for the owner
 
-The repository is seeded: the shared API, `fv`, `pv` and `pmt`, the fixtures of every planned function and
-the gate. The SkyBuild factory writes the other functions row by row (`PLAN.md`). Nothing is on crates.io;
-the crate has `publish = false`.
+All release 0.1 functions are implemented and validated. Nothing is on crates.io yet;
+the crate keeps `publish = false`. The owner performs the first publish using the
+[release checklist](docs/release-checklist-0.1.md).
 
 Every function is checked against its closed form at 80 digits (mpmath), against a second calculation that
 does not use the closed form (the period-by-period cash flows, a residual, a product check), against
@@ -22,7 +22,54 @@ numpy.linalg for the matrix results, and by properties (inverse functions, sums 
 
 ## Functions
 
-The release row fills this table (function, source, measured agreement).
+Measured maxima from [the validation report](docs/validation-report.json), in units of
+`eps * scale`: `|y - o| / (eps * scale)`, where `o` is the route O reference.
+These are errors over the fixture cases, not bounds for arbitrary inputs.
+
+| Function | Module | numpy-financial function | Largest O error, f64 | Largest O error, f32 |
+|---|---|---|---:|---:|
+| `fv` | `tvm` | `fv` | 5.689e-01 | 4.257e-01 |
+| `pv` | `tvm` | `pv` | 6.400e-01 | 5.840e-01 |
+| `pmt` | `tvm` | `pmt` | 6.570e-01 | 5.030e-01 |
+| `nper` | `periods_rate` | `nper` | 4.702e-01 | 5.113e-01 |
+| `rate` | `periods_rate` | `rate` | 2.745e-01 | 2.976e-01 |
+| `ipmt` | `payment_parts` | `ipmt` | 4.939e-01 | 6.941e-01 |
+| `ppmt` | `payment_parts` | `ppmt` | 4.144e-01 | 4.795e-01 |
+| `npv` | `cash_flows` | `npv` | 1.933e-01 | 1.106e-01 |
+| `irr` | `cash_flows` | `irr` | 1.790e-01 | 3.236e-01 |
+| `mirr` | `cash_flows` | `mirr` | 1.413e+00 | 7.627e-01 |
+| `simple_interest` | `interest` | none | 1.907e-01 | 5.402e-02 |
+| `compound_amount` | `interest` | none | 5.477e-01 | 4.162e-01 |
+| `continuous_amount` | `interest` | none | 4.638e-01 | 1.321e-01 |
+| `effective_rate` | `interest` | none | 4.768e-01 | 3.401e-01 |
+| `nominal_rate` | `interest` | none | 4.768e-01 | 4.457e-01 |
+| `time_to_multiple` | `interest` | none | 2.544e-01 | 1.357e-01 |
+| `annuity_pv` | `annuity` | none | 3.303e-01 | 3.064e-01 |
+| `annuity_fv` | `annuity` | none | 3.428e-01 | 2.272e-01 |
+| `growing_annuity_pv` | `annuity` | none | 4.551e-01 | 3.104e-01 |
+| `perpetuity` | `annuity` | none | 0.000e+00 | 3.426e-01 |
+| `growing_perpetuity` | `annuity` | none | 0.000e+00 | 7.726e-02 |
+| `sinking_fund_payment` | `annuity` | none | 3.045e-01 | 3.977e-01 |
+| `schedule` | `amortization` | none | 7.536e-01 | 1.027e+00 |
+| `balance_after` | `amortization` | none | 7.536e-01 | 1.027e+00 |
+| `total_interest` | `amortization` | none | 7.886e-01 | 4.294e-01 |
+| `total_paid` | `amortization` | none | 7.670e-01 | 4.294e-01 |
+| `straight_line` | `depreciation` | none | 0.000e+00 | 1.250e-01 |
+| `declining_balance` | `depreciation` | none | 4.377e-01 | 2.665e-01 |
+| `double_declining_balance` | `depreciation` | none | 4.768e-01 | 4.874e-01 |
+| `sum_of_years_digits` | `depreciation` | none | 2.560e-01 | 3.840e-01 |
+| `add` | `matrix` | none | 0.000e+00 | 1.705e-01 |
+| `multiply` | `matrix` | none | 9.545e-01 | 6.140e-01 |
+| `power` | `matrix` | none | 2.234e+00 | 1.375e+00 |
+| `determinant` | `linsys` | none | 6.560e-03 | 1.633e-01 |
+| `solve` | `linsys` | none | 8.333e-02 | 1.667e-01 |
+| `inverse` | `linsys` | none | 2.045e-01 | 1.818e-01 |
+| `is_row_stochastic` | `markov` | none | 0.000e+00 | 0.000e+00 |
+| `distribution_after` | `markov` | none | 7.200e+00 | 1.166e+01 |
+| `stationary_distribution` | `markov` | none | 3.481e-01 | 3.022e-01 |
+| `fundamental_matrix` | `absorbing` | none | 2.727e-01 | 1.818e-01 |
+| `expected_steps` | `absorbing` | none | 1.000e-01 | 1.000e-01 |
+| `absorption_probabilities` | `absorbing` | none | 1.744e-01 | 1.429e-01 |
 
 ## Licence
 

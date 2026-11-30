@@ -1,11 +1,23 @@
 # Changelog
 
-## Unreleased
+## 0.1.0 (not yet published)
 
-- Repository seeded from the ricemath-fluid-friction seed (gate, rules, licences).
-- Shared API: the sealed `Float` trait (f32, f64, libm), `When`, `Error`, the input checks, a private
-  bracketing root solver.
-- `fv`, `pv` and `pmt` with the numpy-financial sign and `when` rules and stable forms near rate 0, with the
-  replay of every fixture row (f64 and f32) and the inverse checks.
-- Stub modules and specs for the other 39 functions; fixtures for all of them with an mpmath oracle, a second
-  mpmath route and numpy.linalg values; fixture and spec checks in the gate.
+- Shared API: sealed `Float` trait (`f32`, `f64`, `libm`), `When`, `Error`; `no_std`, no allocation.
+- Time-value functions follow the numpy-financial sign and `when` rules, with stable forms near rate 0.
+- `tvm`: `fv`, `pv`, `pmt`.
+- `periods_rate`: `nper`, `rate`.
+- `payment_parts`: `ipmt`, `ppmt`.
+- `cash_flows`: `npv`, `irr`, `mirr`.
+- `interest`: `simple_interest`, `compound_amount`, `continuous_amount`, `effective_rate`, `nominal_rate`, `time_to_multiple`.
+- `annuity`: `annuity_pv`, `annuity_fv`, `growing_annuity_pv`, `perpetuity`, `growing_perpetuity`, `sinking_fund_payment`.
+- `amortization`: `schedule`, `balance_after`, `total_interest`, `total_paid`.
+- `depreciation`: `straight_line`, `declining_balance`, `double_declining_balance`, `sum_of_years_digits`.
+- `matrix`: `add`, `multiply`, `power`.
+- `linsys`: `determinant`, `solve`, `inverse`.
+- `markov`: `is_row_stochastic`, `distribution_after`, `stationary_distribution`.
+- `absorbing`: `fundamental_matrix`, `expected_steps`, `absorption_probabilities`.
+- Validation: generated fixtures for both float types, mpmath routes O and S, numpy.linalg route X
+  for matrices, and route P property checks. The gate compares the measured route O errors with
+  [the validation report](docs/validation-report.json).
+- Root re-exports for all 42 public functions; owner steps in the
+  [release checklist](docs/release-checklist-0.1.md).
