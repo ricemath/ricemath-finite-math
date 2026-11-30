@@ -1,0 +1,158 @@
+mod common;
+
+use ricemath_finite_math::{Float, annuity::*};
+use ricemath_finite_math::{When, tvm};
+
+fn replay_annuity_pv<T: Float>() -> common::Report {
+    common::replay::<T, _>("annuity_pv", |a, w| annuity_pv(a[0], a[1], a[2], w.unwrap()).map(|v| vec![v]))
+}
+
+#[test]
+fn annuity_pv_f64() {
+    let r = replay_annuity_pv::<f64>();
+    assert_eq!((r.rows, r.errors), (39, 3));
+}
+
+#[test]
+fn annuity_pv_f32() {
+    let r = replay_annuity_pv::<f32>();
+    assert_eq!((r.rows, r.errors), (39, 3));
+}
+
+fn replay_annuity_fv<T: Float>() -> common::Report {
+    common::replay::<T, _>("annuity_fv", |a, w| annuity_fv(a[0], a[1], a[2], w.unwrap()).map(|v| vec![v]))
+}
+
+#[test]
+fn annuity_fv_f64() {
+    let r = replay_annuity_fv::<f64>();
+    assert_eq!((r.rows, r.errors), (39, 3));
+}
+
+#[test]
+fn annuity_fv_f32() {
+    let r = replay_annuity_fv::<f32>();
+    assert_eq!((r.rows, r.errors), (39, 5));
+}
+
+fn replay_growing_annuity_pv<T: Float>() -> common::Report {
+    common::replay::<T, _>("growing_annuity_pv", |a, _| growing_annuity_pv(a[0], a[1], a[2], a[3]).map(|v| vec![v]))
+}
+
+#[test]
+fn growing_annuity_pv_f64() {
+    let r = replay_growing_annuity_pv::<f64>();
+    assert_eq!((r.rows, r.errors), (20, 2));
+}
+
+#[test]
+fn growing_annuity_pv_f32() {
+    let r = replay_growing_annuity_pv::<f32>();
+    assert_eq!((r.rows, r.errors), (20, 2));
+}
+
+fn replay_perpetuity<T: Float>() -> common::Report {
+    common::replay::<T, _>("perpetuity", |a, w| perpetuity(a[0], a[1], w.unwrap()).map(|v| vec![v]))
+}
+
+#[test]
+fn perpetuity_f64() {
+    let r = replay_perpetuity::<f64>();
+    assert_eq!((r.rows, r.errors), (11, 5));
+}
+
+#[test]
+fn perpetuity_f32() {
+    let r = replay_perpetuity::<f32>();
+    assert_eq!((r.rows, r.errors), (11, 5));
+}
+
+fn replay_growing_perpetuity<T: Float>() -> common::Report {
+    common::replay::<T, _>("growing_perpetuity", |a, _| growing_perpetuity(a[0], a[1], a[2]).map(|v| vec![v]))
+}
+
+#[test]
+fn growing_perpetuity_f64() {
+    let r = replay_growing_perpetuity::<f64>();
+    assert_eq!((r.rows, r.errors), (6, 3));
+}
+
+#[test]
+fn growing_perpetuity_f32() {
+    let r = replay_growing_perpetuity::<f32>();
+    assert_eq!((r.rows, r.errors), (6, 3));
+}
+
+fn replay_sinking_fund_payment<T: Float>() -> common::Report {
+    common::replay::<T, _>("sinking_fund_payment", |a, w| sinking_fund_payment(a[0], a[1], a[2], w.unwrap()).map(|v| vec![v]))
+}
+
+#[test]
+fn sinking_fund_payment_f64() {
+    let r = replay_sinking_fund_payment::<f64>();
+    assert_eq!((r.rows, r.errors), (32, 2));
+}
+
+#[test]
+fn sinking_fund_payment_f32() {
+    let r = replay_sinking_fund_payment::<f32>();
+    assert_eq!((r.rows, r.errors), (32, 2));
+}
+
+// Each property uses successful replay rows; replay checks all error rows as well.
+fn properties<T: Float>(name: &str, report: common::Report) {
+    let mut checked = 0;
+    for (row, y) in report.values {
+        let a: Vec<T> = row.args.iter().map(|&v| T::from_f64(v)).collect();
+        let wh = row.when.unwrap_or(When::End);
+        let actual = T::from_f64(y[0]);
+        let bound = 4.0 * row.k * T::EPSILON.to_f64() * row.scale_at(0);
+        let expected = match name {
+            "annuity_pv" => -tvm::pv(a[0], a[1], a[2], T::ZERO, wh).unwrap(),
+            "annuity_fv" => annuity_pv(a[0], a[1], a[2], wh).unwrap()
+                * (a[1] * a[0].ln_1p()).exp(),
+            "growing_annuity_pv" if a[1] == T::ZERO =>
+                annuity_pv(a[0], a[2], a[3], When::End).unwrap(),
+            "growing_perpetuity" if a[1] == T::ZERO =>
+                perpetuity(a[0], a[2], When::End).unwrap(),
+            "perpetuity" => {
+                let mut previous = T::ZERO;
+                for n in [10, 100, 1000] {
+                    let v = annuity_pv(a[0], T::from_u32(n), a[1], wh).unwrap();
+                    assert!(v.abs() >= previous.abs());
+                    assert!(v.abs().to_f64() <= actual.abs().to_f64() + bound);
+                    previous = v;
+                }
+                checked += 1;
+                continue;
+            }
+            "sinking_fund_payment" => {
+                let back = annuity_fv(a[0], a[1], actual, wh).unwrap();
+                assert!((back - a[2]).abs().to_f64() <= bound, "case {}", row.case);
+                checked += 1;
+                continue;
+            }
+            _ => continue,
+        };
+        assert!((actual - expected).abs().to_f64() <= bound, "{name} case {}", row.case);
+        checked += 1;
+    }
+    assert!(checked > 0, "{name}: no property checks");
+}
+
+macro_rules! property_test {
+    ($test:ident, $replay:ident, $name:literal) => {
+        #[test]
+        fn $test() {
+            properties::<f64>($name, $replay::<f64>());
+            properties::<f32>($name, $replay::<f32>());
+        }
+    };
+}
+
+property_test!(annuity_pv_property, replay_annuity_pv, "annuity_pv");
+property_test!(annuity_fv_property, replay_annuity_fv, "annuity_fv");
+property_test!(growing_annuity_pv_property, replay_growing_annuity_pv, "growing_annuity_pv");
+property_test!(perpetuity_property, replay_perpetuity, "perpetuity");
+property_test!(growing_perpetuity_property, replay_growing_perpetuity, "growing_perpetuity");
+property_test!(sinking_fund_payment_property, replay_sinking_fund_payment, "sinking_fund_payment");
