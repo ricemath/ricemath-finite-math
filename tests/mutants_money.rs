@@ -259,6 +259,7 @@ fn second_column_pivot_uses_the_current_column() {
     // The first pivot stays in row zero; the next swaps rows one and two.
     // Substitution of [1, 2, 3] gives the three exact right-hand sides below.
     let a = [3.0_f64, 1.0, 0.0, 1.0, 0.0, 2.0, 2.0, 2.0, 1.0];
+    // Check the chosen pivot even when a different pivot gives the same solution.
     for (matrix, det, pivot) in [
         ([4.0, 0.0, 0.0, 0.0, 1.0, 0.25, 0.0, 2.0, 1.0], 2.0, 2.0),
         ([4.0, 0.0, 0.0, 0.0, 3.0, 1.0, 0.0, 2.0, 1.0], 4.0, 3.0),
