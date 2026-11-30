@@ -249,7 +249,7 @@ macro_rules! array_replays {
                             // SAFETY: input lengths equal dimension-derived lengths; outputs and
                             // scratch are initialized, non-null, disjoint and large enough.
                             let status = unsafe { capi::$c($($args),+) };
-                            let _ = (&$x, &$y, &mut $work, &mut $scratch, &mut $flag);
+                            let _ = (&$x, &$y, &mut $work, &mut $actual, &mut $scratch, &mut $flag);
                             let expected = $out.iter().map(|v| v.to_bits() as u64).collect::<Vec<_>>();
                             let actual = if function == "is_row_stochastic" { vec![($flag as $ty).to_bits() as u64] }
                                 else { $actual[..ol].iter().map(|v| v.to_bits() as u64).collect() };
