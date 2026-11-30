@@ -19,6 +19,7 @@ try {
   };
   const counts = { f64: 0, f32: 0 };
   const seen = new Set();
+  const zeroPeriodSchedules = new Set();
   const differences = [];
   let end;
   for await (const line of createInterface({ input: process.stdin, crlfDelay: Infinity })) {
@@ -37,6 +38,11 @@ try {
     assert(["0", "1"].includes(when), "timing");
     counts[type]++;
     seen.add(name);
+    if (name === "schedule" && caseId === "41") {
+      assert.equal(status, "1", `${type} schedule case 41 native status`);
+      assert.equal(input, "nper", `${type} schedule case 41 native input`);
+      zeroPeriodSchedules.add(type);
+    }
     let gotStatus = 0, gotInput = "", got = [];
     try {
       got = Array.from(m[type].call(name, args.split(",").map(fromBits), Number(when)), toBits);
@@ -55,6 +61,7 @@ try {
   assert.equal(n, 6212, "total rows");
   assert.equal(counts.f64, 3118, "f64 rows");
   assert.equal(counts.f32, 3094, "f32 rows");
+  assert.deepEqual([...zeroPeriodSchedules].sort(), ["f32", "f64"], "schedule case 41 coverage");
   assert.equal(m.functionNames.length, 42, "function count");
   for (const name of m.functionNames) assert(seen.has(name), `no R line for ${name}`);
   if (differences.length) {
