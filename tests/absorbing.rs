@@ -77,7 +77,8 @@ fn fundamental_residual<T: Float>() {
                 }
                 assert!(
                     (sum - f64::from(i == j)).abs() <= 4.0 * row.k * T::EPSILON.to_f64() * scale,
-                    "P fundamental_matrix case {} ({i},{j})", row.case
+                    "P fundamental_matrix case {} ({i},{j})",
+                    row.case
                 );
             }
         }
@@ -88,7 +89,11 @@ fn steps_at_least_one<T: Float>() {
     let r = replay_expected_steps::<T>();
     assert_eq!(r.values.len(), 3);
     for (row, y) in &r.values {
-        assert!(y.iter().all(|&v| v >= 1.0), "P expected_steps case {}", row.case);
+        assert!(
+            y.iter().all(|&v| v >= 1.0),
+            "P expected_steps case {}",
+            row.case
+        );
     }
 }
 
@@ -101,12 +106,17 @@ fn probability_row_sums<T: Float>() {
         let (q, r) = row.args[2..].split_at(t * t);
         let tol = 4.0 * row.k * T::EPSILON.to_f64() * t as f64;
         if (0..t).all(|i| {
-            (q[i * t..(i + 1) * t].iter().sum::<f64>()
-                + r[i * a..(i + 1) * a].iter().sum::<f64>() - 1.0).abs() <= tol
+            (q[i * t..(i + 1) * t].iter().sum::<f64>() + r[i * a..(i + 1) * a].iter().sum::<f64>()
+                - 1.0)
+                .abs()
+                <= tol
         }) {
             for b in y.chunks_exact(a) {
-                assert!((b.iter().sum::<f64>() - 1.0).abs() <= tol,
-                    "P absorption_probabilities case {}", row.case);
+                assert!(
+                    (b.iter().sum::<f64>() - 1.0).abs() <= tol,
+                    "P absorption_probabilities case {}",
+                    row.case
+                );
             }
             checked += 1;
         }
