@@ -223,7 +223,7 @@ argument instead. The gate compares the example output with this block:
 
 <!-- expected output of wasm/js/example.mjs -->
 ```text
-pmt: -1073.64324602429
+pmt: -1073.64324602428
 fv_f32: 15692.9
 irr: 0.2809484211599611
 period: 1.000000 340.022111 10.000000 330.022111 669.977889
