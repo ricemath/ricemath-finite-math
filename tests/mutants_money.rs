@@ -179,3 +179,33 @@ fn mirr_skips_zero_before_discount_overflows() {
     values[1] = 1.0;
     assert_eq!(mirr(&values, near_minus_one, 0.0), Ok(0.0));
 }
+
+#[test]
+fn underflowed_exponents_report_nonfinite_payments() {
+    // A positive period and rate can multiply to zero; the denominator then
+    // vanishes. Check the public error rather than treating this as rate zero.
+    let tiny = f64::from_bits(1);
+    for rate in [tiny, -tiny] {
+        for amount in [0.0, 1.0, -1.0] {
+            for when in [When::End, When::Begin] {
+                assert!(matches!(
+                    tvm::pmt(rate, tiny, amount, 0.0, when),
+                    Err(Error::NoValue { .. })
+                ));
+                assert!(matches!(
+                    sinking_fund_payment(rate, tiny, amount, when),
+                    Err(Error::NoValue { .. })
+                ));
+            }
+        }
+    }
+    let tiny = f32::from_bits(1);
+    assert!(matches!(
+        tvm::pmt(tiny, tiny, 1.0, 0.0, When::End),
+        Err(Error::NoValue { .. })
+    ));
+    assert!(matches!(
+        sinking_fund_payment(tiny, tiny, 1.0, When::End),
+        Err(Error::NoValue { .. })
+    ));
+}
