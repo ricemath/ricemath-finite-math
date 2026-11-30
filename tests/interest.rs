@@ -165,3 +165,49 @@ property_test!(
 property_test!(effective_inverse, replay_effective_rate, "effective_rate");
 property_test!(nominal_inverse, replay_nominal_rate, "nominal_rate");
 property_test!(time_residual, replay_time_to_multiple, "time_to_multiple");
+
+fn input_edges<T: Float>() {
+    use ricemath_finite_math::Error;
+    let zero = T::ZERO;
+    let one = T::ONE;
+    let nan = T::from_f64(f64::NAN);
+    let inf = T::from_f64(f64::INFINITY);
+    let invalid = [
+        (simple_interest(nan, zero, one), "principal"),
+        (simple_interest(one, inf, one), "rate"),
+        (simple_interest(one, zero, -one), "time"),
+        (compound_amount(one, inf, 1, one), "annual_rate"),
+        (compound_amount(one, -one, 1, one), "annual_rate"),
+        (compound_amount(one, zero, 0, one), "periods_per_year"),
+        (compound_amount(one, zero, 1, -one), "years"),
+        (continuous_amount(nan, zero, one), "principal"),
+        (continuous_amount(one, inf, one), "annual_rate"),
+        (continuous_amount(one, zero, -one), "years"),
+        (effective_rate(inf, 1), "nominal_rate"),
+        (effective_rate(-one, 1), "nominal_rate"),
+        (effective_rate(zero, 0), "periods_per_year"),
+        (nominal_rate(nan, 1), "effective_rate"),
+        (nominal_rate(-one, 1), "effective_rate"),
+        (nominal_rate(zero, 0), "periods_per_year"),
+        (time_to_multiple(inf, one), "rate"),
+        (time_to_multiple(-one, one), "rate"),
+        (time_to_multiple(one, zero), "multiple"),
+        (time_to_multiple(one, nan), "multiple"),
+    ];
+    for (result, want) in invalid {
+        assert!(matches!(result, Err(Error::InvalidInput { name, .. }) if name == want));
+    }
+    assert!(matches!(
+        time_to_multiple(zero, one),
+        Err(Error::NoValue { .. })
+    ));
+    assert_eq!(compound_amount(one, zero, u32::MAX, zero), Ok(one));
+    assert_eq!(simple_interest(one, -one - one, one), Ok(-one - one));
+    assert_eq!(continuous_amount(one, -one - one, zero), Ok(one));
+}
+
+#[test]
+fn input_boundaries_both_types() {
+    input_edges::<f64>();
+    input_edges::<f32>();
+}
