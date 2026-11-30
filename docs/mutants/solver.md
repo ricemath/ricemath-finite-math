@@ -12,6 +12,7 @@ and a 15-second mutation timeout instead of waiting 120 seconds for a known loop
 | 29:30 | `>` to `>=` | Equal endpoint magnitudes give the same `abs()` bits whichever endpoint is selected. |
 | 53:16 | `<` to `<=` | A zero `fx` returns at line 50 before this comparison is evaluated. |
 | 91:29 | `>` to `>=` | The sign is always either 1 or -1, and never zero. |
+| 94:26 | `*` to `+` | The first positive `u >= 14` is about 14.694, below both guards, while the extra negative endpoint under the original guard rounds to `r = -1` and breaks before any function evaluation. |
 | 104:60 | `<` to `<=` | A zero `fr` is handled and breaks the scan at line 100. |
 | 104:82 | `<` to `<=` | `f_prev` cannot be zero because zero at the origin returns and zero on the grid breaks before assignment. |
 | 105:52 | `<` to `<=` | Equal rates produce a zero-width bracket and both orderings return identical rate bits without evaluating `f`. |
