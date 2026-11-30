@@ -1,3 +1,6 @@
+//! Fixture replay (route O), expected errors, and spec properties (route P).
+//! Route S is checked independently by the fixture generator.
+
 mod common;
 
 use ricemath_finite_math::{Float, interest::*};
@@ -50,8 +53,22 @@ macro_rules! replay_tests {
 }
 replay_tests!(simple_f64, simple_f32, replay_simple_interest, 26, 2, 2);
 replay_tests!(compound_f64, compound_f32, replay_compound_amount, 99, 3, 7);
-replay_tests!(continuous_f64, continuous_f32, replay_continuous_amount, 22, 2, 3);
-replay_tests!(effective_f64, effective_f32, replay_effective_rate, 37, 2, 2);
+replay_tests!(
+    continuous_f64,
+    continuous_f32,
+    replay_continuous_amount,
+    22,
+    2,
+    3
+);
+replay_tests!(
+    effective_f64,
+    effective_f32,
+    replay_effective_rate,
+    37,
+    2,
+    2
+);
 replay_tests!(nominal_f64, nominal_f32, replay_nominal_rate, 37, 2, 2);
 replay_tests!(time_f64, time_f32, replay_time_to_multiple, 23, 3, 3);
 
@@ -68,15 +85,27 @@ fn properties<T: Float>(name: &str, r: common::Report) {
                 4.0 * bound,
             ),
             "compound_amount" => {
-                if a[2] != T::ONE { continue; }
-                (-fv(a[1], a[3], T::ZERO, a[0], When::End).unwrap(), y.to_f64(), bound)
+                if a[2] != T::ONE {
+                    continue;
+                }
+                (
+                    -fv(a[1], a[3], T::ZERO, a[0], When::End).unwrap(),
+                    y.to_f64(),
+                    bound,
+                )
             }
-            "continuous_amount" => (
-                compound_amount(a[0], a[1], 8760, a[2]).unwrap(),
-                y.to_f64(),
-                (a[1] * a[1] * a[2]).abs().to_f64() / (2.0 * 8760.0)
-                    * y.abs().to_f64() + bound,
-            ),
+            "continuous_amount" => {
+                // The spec's first-order bound applies to nonnegative rates. For negative
+                // rates, -ln(1 + r/m) exceeds -r/m + r*r/(2*m*m).
+                if a[1] < T::ZERO {
+                    continue;
+                }
+                (
+                    compound_amount(a[0], a[1], 8760, a[2]).unwrap(),
+                    y.to_f64(),
+                    (a[1] * a[1] * a[2]).abs().to_f64() / (2.0 * 8760.0) * y.abs().to_f64() + bound,
+                )
+            }
             "effective_rate" => (
                 nominal_rate(y, common::int(a[1].to_f64())).unwrap(),
                 a[0].to_f64(),
@@ -89,15 +118,25 @@ fn properties<T: Float>(name: &str, r: common::Report) {
             ),
             "time_to_multiple" => {
                 // Negative times are valid outputs, but compound_amount requires years >= 0.
-                if y < T::ZERO { continue; }
-                (compound_amount(T::ONE, a[0], 1, y).unwrap(), a[1].to_f64(),
-                 4.0 * row.k * T::EPSILON.to_f64() * a[1].to_f64()
-                    * (1.0 + (y * a[0].ln_1p()).abs().to_f64()))
+                if y < T::ZERO {
+                    continue;
+                }
+                (
+                    compound_amount(T::ONE, a[0], 1, y).unwrap(),
+                    a[1].to_f64(),
+                    4.0 * row.k
+                        * T::EPSILON.to_f64()
+                        * a[1].to_f64()
+                        * (1.0 + (y * a[0].ln_1p()).abs().to_f64()),
+                )
             }
             _ => unreachable!(),
         };
-        assert!((got.to_f64() - want).abs() <= tol,
-            "{name} case {}: {got} vs {want}, bound {tol}", row.case);
+        assert!(
+            (got.to_f64() - want).abs() <= tol,
+            "{name} case {}: {got} vs {want}, bound {tol}",
+            row.case
+        );
         checked += 1;
     }
     assert!(checked > 0, "{name}: no property checks");
@@ -113,8 +152,16 @@ macro_rules! property_test {
     };
 }
 property_test!(simple_linearity, replay_simple_interest, "simple_interest");
-property_test!(compound_matches_fv, replay_compound_amount, "compound_amount");
-property_test!(continuous_limit, replay_continuous_amount, "continuous_amount");
+property_test!(
+    compound_matches_fv,
+    replay_compound_amount,
+    "compound_amount"
+);
+property_test!(
+    continuous_limit,
+    replay_continuous_amount,
+    "continuous_amount"
+);
 property_test!(effective_inverse, replay_effective_rate, "effective_rate");
 property_test!(nominal_inverse, replay_nominal_rate, "nominal_rate");
 property_test!(time_residual, replay_time_to_multiple, "time_to_multiple");
