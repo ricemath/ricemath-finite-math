@@ -209,3 +209,17 @@ fn underflowed_exponents_report_nonfinite_payments() {
         Err(Error::NoValue { .. })
     ));
 }
+
+#[test]
+fn zero_principal_schedule_is_a_finite_zero_loan() {
+    for rate in [-0.5_f64, 0.0, 1.0] {
+        let rows: Vec<_> = schedule(rate, 2, 0.0).unwrap().collect();
+        assert_eq!(rows.len(), 2);
+        for row in rows {
+            assert_eq!(row.payment, 0.0);
+            assert_eq!(row.interest, 0.0);
+            assert_eq!(row.principal, 0.0);
+            assert_eq!(row.balance, 0.0);
+        }
+    }
+}
