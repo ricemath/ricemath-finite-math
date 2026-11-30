@@ -71,6 +71,12 @@ These are errors over the fixture cases, not bounds for arbitrary inputs.
 | `expected_steps` | `absorbing` | none | 1.000e-01 | 1.000e-01 |
 | `absorption_probabilities` | `absorbing` | none | 1.744e-01 | 1.429e-01 |
 
+## C library
+
+The C library `capi/` exposes every function to C with the bits of the Rust result.
+It uses `unsafe` only at the C boundary; the Rust crate has no unsafe code.
+It is not published; see [docs/c-api.md](docs/c-api.md) for build instructions and an example.
+
 ## Licence
 
 MIT OR Apache-2.0. See `NOTICE` for the third-party material used to design and check it.
