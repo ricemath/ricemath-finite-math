@@ -104,15 +104,19 @@ pub fn when_from_code(code: i32) -> Option<When> {
         _ => None,
     }
 }
+enum CallError {
+    Core(Error),
+    Null(&'static str),
+}
 // The C entry point guarantees that a non-null out is valid for one write.
 fn scalar<T>(out: *mut T, code: i32, call: impl FnOnce(When) -> Result<T, Error>) -> i32 {
-    scalar_record(out, code, |when| call(when).map_err(|e| error_record(&e)))
+    scalar_boundary(out, code, |when| call(when).map_err(CallError::Core))
 }
 // The entry point guarantees out is writable when non-null.
-fn scalar_record<T>(
+fn scalar_boundary<T>(
     out: *mut T,
     code: i32,
-    call: impl FnOnce(When) -> Result<T, RmFiniteError>,
+    call: impl FnOnce(When) -> Result<T, CallError>,
 ) -> i32 {
     let record = if out.is_null() {
         let mut record = RmFiniteError {
@@ -130,7 +134,15 @@ fn scalar_record<T>(
                 }
                 EMPTY
             }
-            Ok(Err(record)) => record,
+            Ok(Err(CallError::Core(e))) => error_record(&e),
+            Ok(Err(CallError::Null(name))) => {
+                let mut record = RmFiniteError {
+                    status: RM_FINITE_NULL_POINTER,
+                    ..EMPTY
+                };
+                text(&mut record.name, name);
+                record
+            }
             Err(_) => RmFiniteError {
                 status: RM_FINITE_PANIC,
                 ..EMPTY
@@ -175,17 +187,12 @@ unsafe fn input_slice<'a, T>(
     values: *const T,
     count: usize,
     name: &'static str,
-) -> Result<&'a [T], RmFiniteError> {
+) -> Result<&'a [T], CallError> {
     if values.is_null() {
-        let mut record = RmFiniteError {
-            status: RM_FINITE_NULL_POINTER,
-            ..EMPTY
-        };
-        text(&mut record.name, name);
-        return Err(record);
+        return Err(CallError::Null(name));
     }
     if count > isize::MAX as usize / core::mem::size_of::<T>() {
-        return Err(error_record(&Error::InvalidInput {
+        return Err(CallError::Core(Error::InvalidInput {
             name,
             reason: "is too long",
         }));
@@ -229,44 +236,36 @@ export_scalar!(rm_finite_balance_after, rm_finite_balance_after_f32, amortizatio
 export_scalar!(rm_finite_total_interest, rm_finite_total_interest_f32, amortization::total_interest, rate: float, nper: count, principal: float);
 export_scalar!(rm_finite_total_paid, rm_finite_total_paid_f32, amortization::total_paid, rate: float, nper: count, principal: float);
 macro_rules! export_cash {
-    ($f64:ident, $f32:ident, $core:ident, ($($before:ident),*), ($($after:ident),*), ($($args:ident),*)) => {
-        export_cash!(@one $f64, f64, $core, ($($before),*), ($($after),*), ($($args),*));
-        export_cash!(@one $f32, f32, $core, ($($before),*), ($($after),*), ($($args),*));
+    ($f64:ident, $f32:ident, $core:ident, ($($before:ident),*), ($($after:ident),*)) => {
+        export_cash!(@one $f64, f64, $core, ($($before),*), ($($after),*));
+        export_cash!(@one $f32, f32, $core, ($($before),*), ($($after),*));
     };
-    (@one $name:ident, $float:ident, $core:ident, ($($before:ident),*), ($($after:ident),*), ($($args:ident),*)) => {
+    (@one $name:ident, $float:ident, $core:ident, ($($before:ident),*), ($($after:ident),*)) => {
         #[doc = concat!("C wrapper for `cash_flows::", stringify!($core), "`.")]
         /// Returns a status and updates the calling thread's error record.
-        /// Null values is rejected even for count zero; empty inputs go to the core.
+        /// A null `values` is rejected even for count zero; empty inputs go to the core.
         /// # Safety
         /// `values` must point to `count` readable, aligned values in one allocation.
         /// A non-null `out` must be aligned and valid for one write, with exclusive access,
         /// and must not overlap the input values. The inputs must remain readable during the call.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $name($($before: $float,)* values: *const $float, count: usize, $($after: $float,)* out: *mut $float) -> i32 {
-            scalar_record(out, 0, |_| {
+            scalar_boundary(out, 0, |_| {
                 // SAFETY: the C caller guarantees readable storage disjoint from out.
                 let values = unsafe { input_slice(values, count, "values") }?;
-                ricemath_finite_math::cash_flows::$core($($before,)* values $(, $after)*).map_err(|e| error_record(&e))
+                ricemath_finite_math::cash_flows::$core($($before,)* values $(, $after)*).map_err(CallError::Core)
             })
         }
     };
 }
-export_cash!(
-    rm_finite_npv,
-    rm_finite_npv_f32,
-    npv,
-    (rate),
-    (),
-    (rate, values)
-);
-export_cash!(rm_finite_irr, rm_finite_irr_f32, irr, (), (), (values));
+export_cash!(rm_finite_npv, rm_finite_npv_f32, npv, (rate), ());
+export_cash!(rm_finite_irr, rm_finite_irr_f32, irr, (), ());
 export_cash!(
     rm_finite_mirr,
     rm_finite_mirr_f32,
     mirr,
     (),
-    (finance_rate, reinvest_rate),
-    (values, finance_rate, reinvest_rate)
+    (finance_rate, reinvest_rate)
 );
 /// Copy the calling thread's error record without changing it. Null returns 6.
 /// # Safety
