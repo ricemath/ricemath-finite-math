@@ -1,0 +1,121 @@
+#include "ricemath_finite_math.h"
+#include <math.h>
+#include <stdio.h>
+#include <string.h>
+#include <stddef.h>
+
+static unsigned checks;
+static int failed;
+#define CHECK(name, condition) do { ++checks; if (!(condition)) { \
+    printf("FAIL: %s\n", name); failed = 1; } } while (0)
+#define FN(name, suffix) rm_finite_##name##suffix
+#define VALUE(name, suffix, ...) do { v = (T)NAN; \
+    CHECK(#name #suffix " status", FN(name, suffix)(__VA_ARGS__, &v) == RM_FINITE_OK); \
+    CHECK(#name #suffix " finite", isfinite(v)); } while (0)
+#define ARRAY(name, suffix, length, ...) do { \
+    for (i = 0; i < (length); ++i) out[i] = (T)NAN; \
+    CHECK(#name #suffix " status", FN(name, suffix)(__VA_ARGS__) == RM_FINITE_OK); \
+    for (i = 0; i < (length); ++i) CHECK(#name #suffix " finite", isfinite(out[i])); \
+    } while (0)
+/* Both precisions use identical calls and checks. */
+#define RUN(T, S, PERIOD, tolerance) do { \
+    T v, out[9], work[27] = {0}; size_t i; int32_t flag = -1; \
+    rm_finite_error e; PERIOD periods[2]; \
+    const T a[] = {4, 3, 6, 3}, b[] = {1, -2, 0.5, 7}; \
+    const T ma[] = {1, 2, 3, 4, 5, 6}, mb[] = {7, 8, 9, 10, 11, 12}; \
+    const T p[] = {0.9, 0.1, 0.5, 0.5}, start[] = {1, 0}, rhs[] = {1, 2}; \
+    const T q[] = {0, 0.5, 0, 0.5, 0, 0.5, 0, 0.5, 0}; \
+    const T r[] = {0.5, 0, 0, 0, 0, 0.5}, singular[] = {1, 2, 2, 4}; \
+    const T cash[] = {-40000, 5000, 8000, 12000, 30000}; \
+    const T irr[] = {-100, 39, 59, 55, 20}, mirr[] = {-100, 50, -60, 70}; \
+    const T negative[] = {-100, -50}; \
+    VALUE(fv, S, 0, 12, -100, -100, RM_FINITE_WHEN_END); \
+    CHECK("fv" #S " exact", v == 1300); \
+    VALUE(pv, S, 0.05 / 12, 120, -100, -100, RM_FINITE_WHEN_END); \
+    VALUE(pmt, S, 0.05 / 12, 120, -100, -100, RM_FINITE_WHEN_END); \
+    VALUE(nper, S, 0.005, -150, 8000, 0, RM_FINITE_WHEN_END); \
+    VALUE(rate, S, 120, -100, 8000, 0, RM_FINITE_WHEN_END); \
+    VALUE(ipmt, S, 0.005, 2, 120, 8000, 0, RM_FINITE_WHEN_END); \
+    VALUE(ppmt, S, 0.005, 2, 120, 8000, 0, RM_FINITE_WHEN_END); \
+    VALUE(simple_interest, S, 1000, 0.05, 2); \
+    VALUE(compound_amount, S, 1000, 0.05, 12, 10); \
+    VALUE(continuous_amount, S, 1000, 0.05, 10); \
+    VALUE(effective_rate, S, 0.05, 12); \
+    VALUE(nominal_rate, S, 0.05, 12); \
+    VALUE(time_to_multiple, S, 0.05, 2); \
+    VALUE(annuity_pv, S, 0.01, 12, 100, RM_FINITE_WHEN_END); \
+    VALUE(annuity_fv, S, 0.01, 12, 100, RM_FINITE_WHEN_BEGIN); \
+    VALUE(growing_annuity_pv, S, 0.05, 0.02, 10, 100); \
+    VALUE(perpetuity, S, 0.05, 100, RM_FINITE_WHEN_END); \
+    VALUE(growing_perpetuity, S, 0.05, 0.02, 100); \
+    VALUE(sinking_fund_payment, S, 0.01, 12, 1000, RM_FINITE_WHEN_END); \
+    VALUE(straight_line, S, 10000, 1000, 5); \
+    CHECK("straight_line" #S " exact", v == 1800); \
+    VALUE(declining_balance, S, 10000, 1000, 5, 2); \
+    VALUE(double_declining_balance, S, 10000, 1000, 5, 2); \
+    VALUE(sum_of_years_digits, S, 10000, 1000, 5, 2); \
+    VALUE(balance_after, S, 0.01, 12, 2500, 3); \
+    VALUE(total_interest, S, 0.01, 12, 2500); \
+    VALUE(total_paid, S, 0.01, 12, 2500); \
+    VALUE(npv, S, 0.08, cash, 5); \
+    VALUE(irr, S, irr, 5); \
+    VALUE(mirr, S, mirr, 4, 0.1, 0.12); \
+    ARRAY(add, S, 4, 2, 2, a, b, out); \
+    CHECK("add" #S " exact", out[0] == 5 && out[1] == 1 && out[2] == 6.5 && out[3] == 10); \
+    ARRAY(multiply, S, 4, 2, 3, 2, ma, mb, out); \
+    CHECK("multiply" #S " exact", out[0] == 58 && out[1] == 64 && out[2] == 139 && out[3] == 154); \
+    ARRAY(power, S, 4, 2, a, 0, out, work); \
+    CHECK("power" #S " identity", out[0] == 1 && out[1] == 0 && out[2] == 0 && out[3] == 1); \
+    VALUE(determinant, S, 2, a, work); \
+    CHECK("determinant" #S " tolerance", fabs((double)v + 6) <= (tolerance)); \
+    ARRAY(solve, S, 2, 2, a, rhs, out, work); \
+    ARRAY(inverse, S, 4, 2, a, out, work); \
+    CHECK("is_row_stochastic" #S " status", FN(is_row_stochastic, S)(2, p, 0.0001, &flag) == RM_FINITE_OK); \
+    CHECK("is_row_stochastic" #S " true", flag == 1); \
+    ARRAY(distribution_after, S, 2, 2, p, start, 3, out, work); \
+    ARRAY(stationary_distribution, S, 2, 2, p, out, work); \
+    ARRAY(fundamental_matrix, S, 9, 3, q, out, work); \
+    ARRAY(expected_steps, S, 3, 3, q, out, work); \
+    ARRAY(absorption_probabilities, S, 6, 3, 2, q, r, out, work); \
+    memset(periods, 0, sizeof periods); \
+    CHECK("schedule" #S " status", FN(schedule, S)(0, 2, 100, periods) == RM_FINITE_OK); \
+    CHECK("schedule" #S " exact", periods[1].number == 2 && periods[1].payment == 50 && periods[1].balance == 0); \
+    for (i = 0; i < 2; ++i) CHECK("schedule" #S " finite", isfinite(periods[i].payment) && isfinite(periods[i].interest) && isfinite(periods[i].principal) && isfinite(periods[i].balance)); \
+    v = 123; \
+    CHECK("invalid rate" #S, FN(fv, S)(-1, 12, -100, -100, 0, &v) == RM_FINITE_INVALID_INPUT); \
+    CHECK("scalar unchanged" #S, v == 123); \
+    CHECK("rate record" #S, rm_finite_last_error(&e) == 0 && e.status == 1 && strcmp(e.name, "rate") == 0); \
+    CHECK("no root" #S, FN(irr, S)(negative, 2, &v) == RM_FINITE_NO_SOLUTION); \
+    CHECK("singular" #S, FN(solve, S)(2, singular, rhs, out, work) == RM_FINITE_SINGULAR); \
+    CHECK("null out" #S, FN(fv, S)(0, 12, -100, -100, 0, NULL) == RM_FINITE_NULL_POINTER); \
+    CHECK("invalid when" #S, FN(fv, S)(0, 12, -100, -100, 2, &v) == RM_FINITE_INVALID_INPUT); \
+    CHECK("when record" #S, rm_finite_last_error(&e) == 0 && e.status == 1 && strcmp(e.name, "when") == 0); \
+    VALUE(fv, S, 0, 12, -100, -100, RM_FINITE_WHEN_END); \
+    CHECK("record reset" #S, rm_finite_last_error(&e) == 0 && e.status == 0); \
+    } while (0)
+
+int main(void)
+{
+    int32_t status;
+    const char *names[] = {"ok", "invalid_input", "length_mismatch", "singular", "no_value", "no_solution", "null_pointer", "panic", "unknown_error"};
+    CHECK("error size", sizeof(rm_finite_error) == 128);
+    CHECK("error expected offset", offsetof(rm_finite_error, expected) == 0);
+    CHECK("error found offset", offsetof(rm_finite_error, found) == 8);
+    CHECK("error status offset", offsetof(rm_finite_error, status) == 16);
+    CHECK("error name offset", offsetof(rm_finite_error, name) == 20);
+    CHECK("error reason offset", offsetof(rm_finite_error, reason) == 48);
+    CHECK("period size", sizeof(rm_finite_period) == 40);
+    CHECK("period payment offset", offsetof(rm_finite_period, payment) == 8);
+    CHECK("period balance offset", offsetof(rm_finite_period, balance) == 32);
+    CHECK("period f32 size", sizeof(rm_finite_period_f32) == 20);
+    CHECK("period f32 payment offset", offsetof(rm_finite_period_f32, payment) == 4);
+    CHECK("period f32 balance offset", offsetof(rm_finite_period_f32, balance) == 16);
+    RUN(double, , rm_finite_period, 1e-12);
+    RUN(float, _f32, rm_finite_period_f32, 1e-4);
+    for (status = 0; status <= 8; ++status)
+        CHECK("status name", strcmp(rm_finite_status_name(status), names[status]) == 0);
+    CHECK("unknown status name", strcmp(rm_finite_status_name(99), "unknown") == 0);
+    CHECK("version", rm_finite_version()[0] != '\0');
+    printf("%u checks\n", checks);
+    return failed;
+}
