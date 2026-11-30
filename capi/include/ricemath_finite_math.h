@@ -1,0 +1,183 @@
+/* C99 interface. Status codes and meanings:
+ * RM_FINITE_OK (0): success; RM_FINITE_INVALID_INPUT (1): invalid input;
+ * RM_FINITE_LENGTH_MISMATCH (2): wrong array length;
+ * RM_FINITE_SINGULAR (3): singular matrix;
+ * RM_FINITE_NO_VALUE (4): no finite value;
+ * RM_FINITE_NO_SOLUTION (5): no solution found;
+ * RM_FINITE_NULL_POINTER (6): null pointer;
+ * RM_FINITE_PANIC (7): core call panicked;
+ * RM_FINITE_UNKNOWN_ERROR (8): unrecognized core error.
+ * when: RM_FINITE_WHEN_END (0) pays at period end;
+ * RM_FINITE_WHEN_BEGIN (1) pays at period start.
+ * Status 0 writes *out; a scalar *out is unchanged for any other status.
+ * Output and work arrays are unspecified after any other status.
+ * A null pointer gives 6, including for a zero-length array.
+ * Dimensions specify each array length below; matrices use row order.
+ * Non-null pointers must be aligned and valid for their stated lengths in one
+ * allocation. Output/work storage must be writable and must not overlap any
+ * other array or scalar output of the call; work arrays must be initialized.
+ * rm_finite_last_error copies the record of the last call of the calling thread
+ * without changing it. Status/name/version queries do not reset the record.
+ * No mutable state is shared between threads. Returned strings are static and
+ * must not be freed. Error name/reason fields are nul-terminated strings.
+ */
+#ifndef RICEMATH_FINITE_MATH_H
+#define RICEMATH_FINITE_MATH_H
+#include <stddef.h>
+#include <stdint.h>
+
+#define RM_FINITE_OK 0
+#define RM_FINITE_INVALID_INPUT 1
+#define RM_FINITE_LENGTH_MISMATCH 2
+#define RM_FINITE_SINGULAR 3
+#define RM_FINITE_NO_VALUE 4
+#define RM_FINITE_NO_SOLUTION 5
+#define RM_FINITE_NULL_POINTER 6
+#define RM_FINITE_PANIC 7
+#define RM_FINITE_UNKNOWN_ERROR 8
+#define RM_FINITE_WHEN_END 0
+#define RM_FINITE_WHEN_BEGIN 1
+
+typedef struct rm_finite_error { uint64_t expected; uint64_t found; int32_t status; char name[28]; char reason[80]; } rm_finite_error;
+typedef struct rm_finite_period { uint32_t number; double payment; double interest; double principal; double balance; } rm_finite_period;
+typedef struct rm_finite_period_f32 { uint32_t number; float payment; float interest; float principal; float balance; } rm_finite_period_f32;
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* Time value, periods/rate, and payment parts. */
+int32_t rm_finite_fv(double rate, double nper, double pmt, double pv, int32_t when, double *out);
+int32_t rm_finite_fv_f32(float rate, float nper, float pmt, float pv, int32_t when, float *out);
+int32_t rm_finite_pv(double rate, double nper, double pmt, double fv, int32_t when, double *out);
+int32_t rm_finite_pv_f32(float rate, float nper, float pmt, float fv, int32_t when, float *out);
+int32_t rm_finite_pmt(double rate, double nper, double pv, double fv, int32_t when, double *out);
+int32_t rm_finite_pmt_f32(float rate, float nper, float pv, float fv, int32_t when, float *out);
+int32_t rm_finite_nper(double rate, double pmt, double pv, double fv, int32_t when, double *out);
+int32_t rm_finite_nper_f32(float rate, float pmt, float pv, float fv, int32_t when, float *out);
+int32_t rm_finite_rate(double nper, double pmt, double pv, double fv, int32_t when, double *out);
+int32_t rm_finite_rate_f32(float nper, float pmt, float pv, float fv, int32_t when, float *out);
+int32_t rm_finite_ipmt(double rate, uint32_t per, double nper, double pv, double fv, int32_t when, double *out);
+int32_t rm_finite_ipmt_f32(float rate, uint32_t per, float nper, float pv, float fv, int32_t when, float *out);
+int32_t rm_finite_ppmt(double rate, uint32_t per, double nper, double pv, double fv, int32_t when, double *out);
+int32_t rm_finite_ppmt_f32(float rate, uint32_t per, float nper, float pv, float fv, int32_t when, float *out);
+/* Interest. */
+int32_t rm_finite_simple_interest(double principal, double rate, double time, double *out);
+int32_t rm_finite_simple_interest_f32(float principal, float rate, float time, float *out);
+int32_t rm_finite_compound_amount(double principal, double annual_rate, uint32_t periods_per_year, double years, double *out);
+int32_t rm_finite_compound_amount_f32(float principal, float annual_rate, uint32_t periods_per_year, float years, float *out);
+int32_t rm_finite_continuous_amount(double principal, double annual_rate, double years, double *out);
+int32_t rm_finite_continuous_amount_f32(float principal, float annual_rate, float years, float *out);
+int32_t rm_finite_effective_rate(double nominal_rate, uint32_t periods_per_year, double *out);
+int32_t rm_finite_effective_rate_f32(float nominal_rate, uint32_t periods_per_year, float *out);
+int32_t rm_finite_nominal_rate(double effective_rate, uint32_t periods_per_year, double *out);
+int32_t rm_finite_nominal_rate_f32(float effective_rate, uint32_t periods_per_year, float *out);
+int32_t rm_finite_time_to_multiple(double rate, double multiple, double *out);
+int32_t rm_finite_time_to_multiple_f32(float rate, float multiple, float *out);
+/* Annuities. */
+int32_t rm_finite_annuity_pv(double rate, double nper, double payment, int32_t when, double *out);
+int32_t rm_finite_annuity_pv_f32(float rate, float nper, float payment, int32_t when, float *out);
+int32_t rm_finite_annuity_fv(double rate, double nper, double payment, int32_t when, double *out);
+int32_t rm_finite_annuity_fv_f32(float rate, float nper, float payment, int32_t when, float *out);
+int32_t rm_finite_growing_annuity_pv(double rate, double growth, double nper, double payment, double *out);
+int32_t rm_finite_growing_annuity_pv_f32(float rate, float growth, float nper, float payment, float *out);
+int32_t rm_finite_perpetuity(double rate, double payment, int32_t when, double *out);
+int32_t rm_finite_perpetuity_f32(float rate, float payment, int32_t when, float *out);
+int32_t rm_finite_growing_perpetuity(double rate, double growth, double payment, double *out);
+int32_t rm_finite_growing_perpetuity_f32(float rate, float growth, float payment, float *out);
+int32_t rm_finite_sinking_fund_payment(double rate, double nper, double future_value, int32_t when, double *out);
+int32_t rm_finite_sinking_fund_payment_f32(float rate, float nper, float future_value, int32_t when, float *out);
+/* Depreciation. */
+int32_t rm_finite_straight_line(double cost, double salvage, uint32_t life, double *out);
+int32_t rm_finite_straight_line_f32(float cost, float salvage, uint32_t life, float *out);
+int32_t rm_finite_declining_balance(double cost, double salvage, uint32_t life, uint32_t period, double *out);
+int32_t rm_finite_declining_balance_f32(float cost, float salvage, uint32_t life, uint32_t period, float *out);
+int32_t rm_finite_double_declining_balance(double cost, double salvage, uint32_t life, uint32_t period, double *out);
+int32_t rm_finite_double_declining_balance_f32(float cost, float salvage, uint32_t life, uint32_t period, float *out);
+int32_t rm_finite_sum_of_years_digits(double cost, double salvage, uint32_t life, uint32_t period, double *out);
+int32_t rm_finite_sum_of_years_digits_f32(float cost, float salvage, uint32_t life, uint32_t period, float *out);
+/* Amortization scalar results. */
+int32_t rm_finite_balance_after(double rate, uint32_t nper, double principal, uint32_t k, double *out);
+int32_t rm_finite_balance_after_f32(float rate, uint32_t nper, float principal, uint32_t k, float *out);
+int32_t rm_finite_total_interest(double rate, uint32_t nper, double principal, double *out);
+int32_t rm_finite_total_interest_f32(float rate, uint32_t nper, float principal, float *out);
+int32_t rm_finite_total_paid(double rate, uint32_t nper, double principal, double *out);
+int32_t rm_finite_total_paid_f32(float rate, uint32_t nper, float principal, float *out);
+/* Cash flows. */
+/* values: count; out: one value. */
+int32_t rm_finite_npv(double rate, const double *values, size_t count, double *out);
+/* values: count; out: one value. */
+int32_t rm_finite_npv_f32(float rate, const float *values, size_t count, float *out);
+/* values: count; out: one value. */
+int32_t rm_finite_irr(const double *values, size_t count, double *out);
+/* values: count; out: one value. */
+int32_t rm_finite_irr_f32(const float *values, size_t count, float *out);
+/* values: count; out: one value. */
+int32_t rm_finite_mirr(const double *values, size_t count, double finance_rate, double reinvest_rate, double *out);
+/* values: count; out: one value. */
+int32_t rm_finite_mirr_f32(const float *values, size_t count, float finance_rate, float reinvest_rate, float *out);
+int32_t rm_finite_last_error(rm_finite_error *out);
+const char *rm_finite_status_name(int32_t status);
+const char *rm_finite_version(void);
+/* Matrices. */
+/* a, b, out: rows*cols. */
+int32_t rm_finite_add(size_t rows, size_t cols, const double *a, const double *b, double *out);
+/* a, b, out: rows*cols. */
+int32_t rm_finite_add_f32(size_t rows, size_t cols, const float *a, const float *b, float *out);
+/* a: m*k; b: k*p; out: m*p. */
+int32_t rm_finite_multiply(size_t m, size_t k, size_t p, const double *a, const double *b, double *out);
+/* a: m*k; b: k*p; out: m*p. */
+int32_t rm_finite_multiply_f32(size_t m, size_t k, size_t p, const float *a, const float *b, float *out);
+/* a, out: n*n; work: 2*n*n. */
+int32_t rm_finite_power(size_t n, const double *a, uint32_t e, double *out, double *work);
+/* a, out: n*n; work: 2*n*n. */
+int32_t rm_finite_power_f32(size_t n, const float *a, uint32_t e, float *out, float *work);
+/* Linear systems. */
+/* a, work: n*n; out: one value. */
+int32_t rm_finite_determinant(size_t n, const double *a, double *work, double *out);
+/* a, work: n*n; out: one value. */
+int32_t rm_finite_determinant_f32(size_t n, const float *a, float *work, float *out);
+/* a, work: n*n; b, x: n. */
+int32_t rm_finite_solve(size_t n, const double *a, const double *b, double *x, double *work);
+/* a, work: n*n; b, x: n. */
+int32_t rm_finite_solve_f32(size_t n, const float *a, const float *b, float *x, float *work);
+/* a, out, work: n*n. */
+int32_t rm_finite_inverse(size_t n, const double *a, double *out, double *work);
+/* a, out, work: n*n. */
+int32_t rm_finite_inverse_f32(size_t n, const float *a, float *out, float *work);
+/* Markov chains. */
+/* p: n*n; out: one int32_t (1 true, 0 false). */
+int32_t rm_finite_is_row_stochastic(size_t n, const double *p, double tol, int32_t *out);
+/* p: n*n; out: one int32_t (1 true, 0 false). */
+int32_t rm_finite_is_row_stochastic_f32(size_t n, const float *p, float tol, int32_t *out);
+/* p: n*n; start, out, work: n. */
+int32_t rm_finite_distribution_after(size_t n, const double *p, const double *start, uint32_t steps, double *out, double *work);
+/* p: n*n; start, out, work: n. */
+int32_t rm_finite_distribution_after_f32(size_t n, const float *p, const float *start, uint32_t steps, float *out, float *work);
+/* p: n*n; out: n; work: 2*n*n+n. */
+int32_t rm_finite_stationary_distribution(size_t n, const double *p, double *out, double *work);
+/* p: n*n; out: n; work: 2*n*n+n. */
+int32_t rm_finite_stationary_distribution_f32(size_t n, const float *p, float *out, float *work);
+/* Absorbing chains. */
+/* q, out: t*t; work: 2*t*t. */
+int32_t rm_finite_fundamental_matrix(size_t t, const double *q, double *out, double *work);
+/* q, out: t*t; work: 2*t*t. */
+int32_t rm_finite_fundamental_matrix_f32(size_t t, const float *q, float *out, float *work);
+/* q: t*t; out: t; work: 2*t*t+t. */
+int32_t rm_finite_expected_steps(size_t t, const double *q, double *out, double *work);
+/* q: t*t; out: t; work: 2*t*t+t. */
+int32_t rm_finite_expected_steps_f32(size_t t, const float *q, float *out, float *work);
+/* q: t*t; r, out: t*a; work: 3*t*t. */
+int32_t rm_finite_absorption_probabilities(size_t t, size_t a, const double *q, const double *r, double *out, double *work);
+/* q: t*t; r, out: t*a; work: 3*t*t. */
+int32_t rm_finite_absorption_probabilities_f32(size_t t, size_t a, const float *q, const float *r, float *out, float *work);
+/* Amortization schedule. */
+/* out: nper payment records. */
+int32_t rm_finite_schedule(double rate, uint32_t nper, double principal, rm_finite_period *out);
+/* out: nper payment records. */
+int32_t rm_finite_schedule_f32(float rate, uint32_t nper, float principal, rm_finite_period_f32 *out);
+
+#ifdef __cplusplus
+}
+#endif
+#endif
