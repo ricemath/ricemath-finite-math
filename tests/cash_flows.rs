@@ -56,11 +56,16 @@ fn check_residuals<T: Float>(r: &common::Report) {
         let a: Vec<T> = row.args.iter().map(|&v| T::from_f64(v)).collect();
         let rate = T::from_f64(y[0]);
         let residual = npv(rate, &a).unwrap().abs().to_f64();
-        let scale: f64 = a.iter().enumerate().map(|(t, v)| {
-            (v.abs() * (-T::from_f64(t as f64) * rate.ln_1p()).exp()).to_f64()
-        }).sum();
-        assert!(residual <= 4.0 * row.k * T::EPSILON.to_f64() * scale,
-            "case {}: residual {residual}, scale {scale}", row.case);
+        let scale: f64 = a
+            .iter()
+            .enumerate()
+            .map(|(t, v)| (v.abs() * (-T::from_f64(t as f64) * rate.ln_1p()).exp()).to_f64())
+            .sum();
+        assert!(
+            residual <= 4.0 * row.k * T::EPSILON.to_f64() * scale,
+            "case {}: residual {residual}, scale {scale}",
+            row.case
+        );
     }
 }
 
@@ -81,14 +86,22 @@ fn check_mirr_identity<T: Float>() {
     let mut checked = 0;
     for (row, _) in &r.values {
         let a: Vec<T> = row.args[2..].iter().map(|&v| T::from_f64(v)).collect();
-        let signs: Vec<bool> = a.iter().filter(|&&v| v != T::ZERO).map(|&v| v > T::ZERO).collect();
+        let signs: Vec<bool> = a
+            .iter()
+            .filter(|&&v| v != T::ZERO)
+            .map(|&v| v > T::ZERO)
+            .collect();
         if signs.windows(2).filter(|s| s[0] != s[1]).count() != 1 {
             continue;
         }
         let rate = irr(&a).unwrap();
         let back = mirr(&a, rate, rate).unwrap();
         let bound = 4.0 * row.k * T::EPSILON.to_f64() * row.scale_at(0);
-        assert!((back - rate).abs().to_f64() <= bound, "case {}: {back} vs {rate}", row.case);
+        assert!(
+            (back - rate).abs().to_f64() <= bound,
+            "case {}: {back} vs {rate}",
+            row.case
+        );
         checked += 1;
     }
     assert!(checked > 0);
