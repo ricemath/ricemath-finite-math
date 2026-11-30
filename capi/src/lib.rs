@@ -490,6 +490,101 @@ mod tests {
         rm_finite_effective_rate_f32,
         rm_finite_annuity_pv_f32
     );
+    macro_rules! array_tests {
+        ($test:ident, $ty:ident; $add:ident, $multiply:ident, $power:ident, $det:ident, $solve:ident, $inverse:ident, $stochastic:ident, $distribution:ident, $stationary:ident, $fundamental:ident, $steps:ident, $absorption:ident, $schedule:ident) => {
+            #[test]
+            fn $test() {
+                use ricemath_finite_math::{absorbing, amortization, linsys, markov, matrix};
+                let a: [$ty; 4] = [4.0, 3.0, 6.0, 3.0];
+                let b: [$ty; 4] = [1.0, -2.0, 0.5, 7.0];
+                let p: [$ty; 4] = [0.9, 0.1, 0.5, 0.5];
+                let q: [$ty; 9] = [0.0, 0.5, 0.0, 0.5, 0.0, 0.5, 0.0, 0.5, 0.0];
+                let r: [$ty; 6] = [0.5, 0.0, 0.0, 0.0, 0.0, 0.5];
+                macro_rules! compare {
+                    ($len:expr, $work:expr; $ffi:ident($($ca:expr),*); $core:path, ($($arg:expr),*)) => {
+                        let mut actual = [0.0 as $ty; $len];
+                        let mut expected = actual;
+                        let mut cw = [0.0 as $ty; $work];
+                        let mut rw = cw;
+                        // SAFETY: input arrays are live and output/work are separate correctly sized arrays.
+                        assert_eq!(unsafe { $ffi($($ca,)* actual.as_mut_ptr(), cw.as_mut_ptr()) }, 0);
+                        $core($($arg,)* &mut expected, &mut rw).unwrap();
+                        assert_eq!(actual.map($ty::to_bits), expected.map($ty::to_bits));
+                    };
+                }
+                let mut actual = [0.0 as $ty; 4];
+                let mut expected = actual;
+                // SAFETY: inputs are live and both output arrays have four separate writable values.
+                unsafe {
+                    assert_eq!($add(2, 2, a.as_ptr(), b.as_ptr(), actual.as_mut_ptr()), 0);
+                    matrix::add(2, 2, &a, &b, &mut expected).unwrap();
+                    assert_eq!(actual.map($ty::to_bits), expected.map($ty::to_bits));
+                    let ma: [$ty; 6] = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0];
+                    let mb: [$ty; 6] = [7.0, 8.0, 9.0, 10.0, 11.0, 12.0];
+                    assert_eq!($multiply(2, 3, 2, ma.as_ptr(), mb.as_ptr(), actual.as_mut_ptr()), 0);
+                    matrix::multiply(2, 3, 2, &ma, &mb, &mut expected).unwrap();
+                    assert_eq!(actual.map($ty::to_bits), expected.map($ty::to_bits));
+                }
+                compare!(4, 8; $power(2, a.as_ptr(), 3); matrix::power, (2, &a, 3));
+                compare!(2, 4; $solve(2, a.as_ptr(), b.as_ptr()); linsys::solve, (2, &a, &b[..2]));
+                compare!(4, 4; $inverse(2, a.as_ptr()); linsys::inverse, (2, &a));
+                compare!(2, 2; $distribution(2, p.as_ptr(), [1.0 as $ty, 0.0].as_ptr(), 3); markov::distribution_after, (2, &p, &[1.0, 0.0], 3));
+                compare!(2, 10; $stationary(2, p.as_ptr()); markov::stationary_distribution, (2, &p));
+                compare!(9, 18; $fundamental(3, q.as_ptr()); absorbing::fundamental_matrix, (3, &q));
+                compare!(3, 21; $steps(3, q.as_ptr()); absorbing::expected_steps, (3, &q));
+                compare!(6, 27; $absorption(3, 2, q.as_ptr(), r.as_ptr()); absorbing::absorption_probabilities, (3, 2, &q, &r));
+                let mut work = [0.0 as $ty; 8];
+                let mut value = 123.0 as $ty;
+                let mut periods = [RmFinitePeriod::<$ty>::default(); 12];
+                // SAFETY: arrays are correctly sized and disjoint; null and oversized cases are rejected before access.
+                unsafe {
+                    assert_eq!($det(2, a.as_ptr(), work.as_mut_ptr(), &mut value), 0);
+                    assert_eq!(value.to_bits(), linsys::determinant(2, &a, &mut work[..4]).unwrap().to_bits());
+                    for p in [p, [0.9, 0.2, 0.5, 0.5]] {
+                        let mut result = -1;
+                        assert_eq!($stochastic(2, p.as_ptr(), 0.0001, &mut result), 0);
+                        assert_eq!(result, i32::from(markov::is_row_stochastic(2, &p, 0.0001).unwrap()));
+                    }
+                    assert_eq!($schedule(0.01, 12, 2500.0, periods.as_mut_ptr()), 0);
+                    for (got, want) in periods.iter().zip(amortization::schedule(0.01 as $ty, 12, 2500.0).unwrap()) {
+                        assert_eq!(got.number, want.number);
+                        assert_eq!([got.payment, got.interest, got.principal, got.balance].map($ty::to_bits), [want.payment, want.interest, want.principal, want.balance].map($ty::to_bits));
+                    }
+                    assert_eq!(periods[11].balance, 0.0);
+                    let saved = periods;
+                    assert_eq!($schedule(0.01, 0, 2500.0, periods.as_mut_ptr()), 1);
+                    assert_eq!(CStr::from_ptr(last().name.as_ptr()), c"nper");
+                    assert_eq!(periods, saved);
+                    assert_eq!($schedule(0.01, 12, 2500.0, core::ptr::null_mut()), 6);
+                    assert_eq!(CStr::from_ptr(last().name.as_ptr()), c"out");
+                    assert_eq!($solve(2, [1.0 as $ty, 2.0, 2.0, 4.0].as_ptr(), [1.0 as $ty, 2.0].as_ptr(), actual.as_mut_ptr(), work.as_mut_ptr()), 3);
+                    assert_eq!($add(0, 2, a.as_ptr(), b.as_ptr(), actual.as_mut_ptr()), 1);
+                    assert_eq!(last(), error_record(&matrix::add::<$ty>(0, 2, &[], &[], &mut []).unwrap_err()));
+                    for n in [0, 2] {
+                        assert_eq!($power(n, core::ptr::null(), 3, actual.as_mut_ptr(), work.as_mut_ptr()), 6);
+                        assert_eq!(CStr::from_ptr(last().name.as_ptr()), c"a");
+                        assert_eq!($power(n, a.as_ptr(), 3, core::ptr::null_mut(), work.as_mut_ptr()), 6);
+                        assert_eq!(CStr::from_ptr(last().name.as_ptr()), c"out");
+                        assert_eq!($power(n, a.as_ptr(), 3, actual.as_mut_ptr(), core::ptr::null_mut()), 6);
+                        assert_eq!(CStr::from_ptr(last().name.as_ptr()), c"work");
+                    }
+                    assert_eq!($power(usize::MAX, a.as_ptr(), 3, actual.as_mut_ptr(), work.as_mut_ptr()), 1);
+                    assert_eq!(last(), error_record(&Error::InvalidInput { name: "n", reason: "is too large" }));
+                }
+            }
+        };
+    }
+    array_tests!(array_bits_and_errors_f64, f64; rm_finite_add, rm_finite_multiply, rm_finite_power, rm_finite_determinant, rm_finite_solve, rm_finite_inverse, rm_finite_is_row_stochastic, rm_finite_distribution_after, rm_finite_stationary_distribution, rm_finite_fundamental_matrix, rm_finite_expected_steps, rm_finite_absorption_probabilities, rm_finite_schedule);
+    array_tests!(array_bits_and_errors_f32, f32; rm_finite_add_f32, rm_finite_multiply_f32, rm_finite_power_f32, rm_finite_determinant_f32, rm_finite_solve_f32, rm_finite_inverse_f32, rm_finite_is_row_stochastic_f32, rm_finite_distribution_after_f32, rm_finite_stationary_distribution_f32, rm_finite_fundamental_matrix_f32, rm_finite_expected_steps_f32, rm_finite_absorption_probabilities_f32, rm_finite_schedule_f32);
+    #[test]
+    fn period_layout() {
+        assert_eq!(size_of::<RmFinitePeriod<f64>>(), 40);
+        assert_eq!(offset_of!(RmFinitePeriod<f64>, payment), 8);
+        assert_eq!(offset_of!(RmFinitePeriod<f64>, balance), 32);
+        assert_eq!(size_of::<RmFinitePeriod<f32>>(), 20);
+        assert_eq!(offset_of!(RmFinitePeriod<f32>, payment), 4);
+        assert_eq!(offset_of!(RmFinitePeriod<f32>, balance), 16);
+    }
     fn last() -> RmFiniteError {
         let mut record = EMPTY;
         // SAFETY: record is a writable, aligned error record.
