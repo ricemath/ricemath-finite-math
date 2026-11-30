@@ -2,3 +2,4 @@ Implement the remaining WebAssembly schedule and array calls within the assigned
 Read the repository rules, core signatures, and replay closures before writing dispatch code.
 Add direct-core comparison and error tests first, and confirm they fail on the base.
 Update the ABI documentation, run focused tests, and finish with the project gate.
+The new direct-core array and schedule tests fail on the base with BadCall; scalar tests still pass. Implementing checked buffer sizing and dispatch next.
