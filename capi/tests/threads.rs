@@ -1,6 +1,6 @@
 //! Concurrent C calls reproduce a serial fixture replay, including each error record.
 use ricemath_finite_math_capi::{self as capi, RmFiniteError};
-use std::{thread, time::Instant};
+use std::{sync::Barrier, thread};
 
 struct Row {
     function: String,
@@ -55,7 +55,6 @@ fn call(row: &Row) -> Outcome {
 
 #[test]
 fn concurrent_fixture_replay() {
-    let started = Instant::now();
     let mut rows = Vec::new();
     let mut skipped = 0;
     for line in include_str!("../../tests/fixtures/finite.tsv").lines() {
@@ -101,11 +100,13 @@ fn concurrent_fixture_replay() {
     });
     assert!(baseline.iter().any(|out| out.status != 0));
     assert!(baseline.iter().any(|out| out.status == 0));
+    let ready = Barrier::new(4);
     thread::scope(|scope| {
         let mut handles = Vec::new();
         for start in 0..4 {
-            let (rows, baseline) = (&rows, &baseline);
+            let (rows, baseline, ready) = (&rows, &baseline, &ready);
             handles.push(scope.spawn(move || {
+                ready.wait();
                 for _ in 0..5 {
                     for offset in 0..rows.len() {
                         let i = (start + offset) % rows.len();
@@ -125,8 +126,7 @@ fn concurrent_fixture_replay() {
         }
     });
     eprintln!(
-        "threads: {} rows, {skipped} skipped, 4 threads x 5 repeats, {:.6} seconds",
-        rows.len(),
-        started.elapsed().as_secs_f64()
+        "threads: {} rows, {skipped} skipped, 4 threads x 5 repeats",
+        rows.len()
     );
 }
