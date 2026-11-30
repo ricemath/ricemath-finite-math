@@ -14,6 +14,7 @@ The tests also check error variants, scratch contents, and signed-zero bits.
 | `src/amortization.rs:68:25` | `>` to `>=` | The zero-rate return precedes this branch, so equality cannot reach it. |
 | `src/payment_parts.rs:59:37` | `>` to `>=` | Zero rate returns before the branch, so equality cannot reach it. |
 | `src/payment_parts.rs:112:26` | `>` to `>=` | Zero rate returns before the branch, so equality cannot reach it. |
+| `src/linsys.rs:30:20` | `+` to `*` | Starting pivot search at k instead of k+1 adds only the current pivot compared with itself, for which the strict greater-than comparison is false. |
 | `src/linsys.rs:25:42` | `>` to `>=` | On a tie both alternatives return the same nonnegative absolute value, including positive zero. |
 | `src/depreciation.rs:132:26` | `<` to `<=` | Equality selects between the same finite positive candidate and remaining amount. |
 | `src/annuity.rs:160:10` | `>` to `>=` | At zero exponent both exponential factors are one and both denominators are signed zero, yielding the same nonfinite-result error. |
