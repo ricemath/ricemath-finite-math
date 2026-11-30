@@ -10,6 +10,7 @@ The tests also check error variants, scratch contents, and signed-zero bits.
 | Location | Mutation | Code fact |
 |---|---|---|
 | `src/amortization.rs:48:13` | `>` to `>=` | The zero-rate return precedes this branch, so equality cannot reach it. |
+| `src/amortization.rs:132:16` | `*` to `+` | This unused check only rejects nonfinite values: an overflowing positive sum requires an overflowing product already rejected by payment validation, and nonpositive principal cannot overflow the sum for rate greater than -1. |
 | `src/amortization.rs:68:25` | `>` to `>=` | The zero-rate return precedes this branch, so equality cannot reach it. |
 | `src/payment_parts.rs:59:37` | `>` to `>=` | Zero rate returns before the branch, so equality cannot reach it. |
 | `src/payment_parts.rs:112:26` | `>` to `>=` | Zero rate returns before the branch, so equality cannot reach it. |
