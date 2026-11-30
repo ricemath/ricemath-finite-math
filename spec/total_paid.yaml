@@ -1,7 +1,7 @@
 # Spec of one public function; checked by tools/check_specs.py.
 name: total_paid
 module: amortization
-status: planned
+status: implemented
 row: AMORTIZATION-SCHEDULE
 signature: "pub fn total_paid<T: Float>(rate: T, nper: u32, principal: T) -> Result<T, Error>"
 summary: "A loan amortization schedule as an iterator with no allocation, and its totals."
