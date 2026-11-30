@@ -1,25 +1,169 @@
-//! Small matrices in row order in caller slices: add, multiply, power by repeated squaring.
-//!
-//! Status: planned. Row `MATRIX-ADD-MULTIPLY-POWER` writes this module, its test file `tests/matrix.rs`,
-//! and sets `status: implemented` in the spec files named below. Nothing else is in this
-//! file yet.
-//!
-//! Items to write (keep each signature exactly; the spec file holds the formula, the input
-//! rules, the fixture argument order and the routes):
-//!
-//! ```text
-//! pub fn add<T: Float>(rows: usize, cols: usize, a: &[T], b: &[T], out: &mut [T]) -> Result<(), Error>
-//! pub fn multiply<T: Float>(m: usize, k: usize, p: usize, a: &[T], b: &[T], out: &mut [T]) -> Result<(), Error>
-//! pub fn power<T: Float>(n: usize, a: &[T], e: u32, out: &mut [T], work: &mut [T]) -> Result<(), Error>
-//! ```
-//!
-//! | Function | Spec | numpy-financial |
-//! |---|---|---|
-//! | `add` | `spec/add.yaml` | none |
-//! | `multiply` | `spec/multiply.yaml` | none |
-//! | `power` | `spec/power.yaml` | none |
-//!
-//! Each function checks its inputs first with the helpers of `crate::input` (input rules
-//! I1 to I7 of `PLAN.md`), computes the formula of its spec with the operations of
-//! `crate::Float` (libm; the stable forms `ln_1p` and `exp_m1` where the spec names them),
-//! allocates nothing, and returns `crate::input::value(v)` for a float result.
+//! Small matrices in row order, stored in caller slices without allocation.
+//! Formulas and validation routes are specified in `spec/add.yaml`,
+//! `spec/multiply.yaml`, and `spec/power.yaml`.
+
+use crate::input::{check_dim, check_len, check_values, value};
+use crate::{Error, Float};
+
+fn length(name: &'static str, rows: usize, cols: usize) -> Result<usize, Error> {
+    rows.checked_mul(cols).ok_or(Error::InvalidInput {
+        name,
+        reason: "dimension product exceeds usize",
+    })
+}
+
+/// Adds two `rows` by `cols` matrices: `out[i,j] = a[i,j] + b[i,j]`.
+///
+/// Dimensions must be positive, all slices must have exactly `rows * cols`
+/// elements, and `a` and `b` must be finite. Checks occur in that order.
+/// Returns [`Error::InvalidInput`] for invalid dimensions (including an
+/// overflowing size) or values, [`Error::LengthMismatch`] for slice lengths,
+/// and [`Error::NoValue`] for a non-finite sum. On arithmetic failure, `out`
+/// may be partially written.
+/// Source: standard textbook formula, `spec/add.yaml`; no textbook was read,
+/// locator missing (`read: none`).
+///
+/// ```
+/// use ricemath_finite_math::matrix::add;
+/// let mut out = [0.0; 1];
+/// add(1, 1, &[2.0], &[3.0], &mut out)?;
+/// assert_eq!(out, [5.0]);
+/// # Ok::<(), ricemath_finite_math::Error>(())
+/// ```
+pub fn add<T: Float>(
+    rows: usize,
+    cols: usize,
+    a: &[T],
+    b: &[T],
+    out: &mut [T],
+) -> Result<(), Error> {
+    check_dim("rows", rows)?;
+    check_dim("cols", cols)?;
+    let len = length("rows", rows, cols)?;
+    check_len("a", a, len)?;
+    check_len("b", b, len)?;
+    check_len("out", out, len)?;
+    check_values("a", a, len)?;
+    check_values("b", b, len)?;
+    for ((dst, &x), &y) in out.iter_mut().zip(a).zip(b) {
+        *dst = value(x + y)?;
+    }
+    Ok(())
+}
+
+/// Multiplies an `m` by `k` matrix by a `k` by `p` matrix.
+/// Each entry is `out[i,j] = sum(a[i,h] * b[h,j], h = 0..k)`.
+///
+/// Dimensions must be positive, `a`, `b`, and `out` must have exactly
+/// `m*k`, `k*p`, and `m*p` elements respectively, and inputs must be finite.
+/// Returns [`Error::InvalidInput`] for invalid dimensions (including size
+/// overflow) or values, [`Error::LengthMismatch`] for lengths checked in
+/// signature order, or [`Error::NoValue`] for a non-finite sum.
+/// Arithmetic failure may partially write `out`.
+/// Source: standard textbook formula, `spec/multiply.yaml`; no textbook was
+/// read, locator missing (`read: none`).
+///
+/// ```
+/// use ricemath_finite_math::matrix::multiply;
+/// let mut out = [0.0; 1];
+/// multiply(1, 2, 1, &[2.0, 3.0], &[4.0, 5.0], &mut out)?;
+/// assert_eq!(out, [23.0]);
+/// # Ok::<(), ricemath_finite_math::Error>(())
+/// ```
+pub fn multiply<T: Float>(
+    m: usize,
+    k: usize,
+    p: usize,
+    a: &[T],
+    b: &[T],
+    out: &mut [T],
+) -> Result<(), Error> {
+    check_dim("m", m)?;
+    check_dim("k", k)?;
+    check_dim("p", p)?;
+    let (al, bl, ol) = (length("m", m, k)?, length("k", k, p)?, length("m", m, p)?);
+    check_len("a", a, al)?;
+    check_len("b", b, bl)?;
+    check_len("out", out, ol)?;
+    check_values("a", a, al)?;
+    check_values("b", b, bl)?;
+    product(m, k, p, a, b, out)
+}
+
+// Inputs and lengths have already been checked by the public entry point.
+fn product<T: Float>(
+    m: usize,
+    k: usize,
+    p: usize,
+    a: &[T],
+    b: &[T],
+    out: &mut [T],
+) -> Result<(), Error> {
+    for i in 0..m {
+        for j in 0..p {
+            let mut sum = T::ZERO;
+            for h in 0..k {
+                sum = sum + a[i * k + h] * b[h * p + j];
+            }
+            out[i * p + j] = value(sum)?;
+        }
+    }
+    Ok(())
+}
+
+/// Computes `out = a^e` by repeated squaring; `a^0` is the identity.
+/// Uses the two halves of `work` as the current base and product buffer.
+///
+/// `n` must be positive. `a` and `out` must each have exactly `n*n`
+/// elements, and `work` must have exactly `2*n*n`. Only `a` must contain
+/// finite values; output and workspace contents are overwritten.
+/// Returns [`Error::InvalidInput`] for invalid dimensions (including size
+/// overflow) or values, [`Error::LengthMismatch`] for lengths checked in
+/// signature order, and [`Error::NoValue`] for non-finite computed sums.
+/// Inputs are checked even for exponent zero. Arithmetic failure may leave
+/// `out` and `work` partially written.
+/// Source: standard textbook formula, `spec/power.yaml`; no textbook was
+/// read, locator missing (`read: none`).
+///
+/// ```
+/// use ricemath_finite_math::matrix::power;
+/// let mut out = [0.0; 4];
+/// let mut work = [0.0; 8];
+/// power(2, &[2.0, 0.0, 0.0, 3.0], 0, &mut out, &mut work)?;
+/// assert_eq!(out, [1.0, 0.0, 0.0, 1.0]);
+/// # Ok::<(), ricemath_finite_math::Error>(())
+/// ```
+pub fn power<T: Float>(
+    n: usize,
+    a: &[T],
+    e: u32,
+    out: &mut [T],
+    work: &mut [T],
+) -> Result<(), Error> {
+    check_dim("n", n)?;
+    let len = length("n", n, n)?;
+    let work_len = length("n", 2, len)?;
+    check_len("a", a, len)?;
+    check_len("out", out, len)?;
+    check_len("work", work, work_len)?;
+    check_values("a", a, len)?;
+    out.fill(T::ZERO);
+    for i in 0..n {
+        out[i * n + i] = T::ONE;
+    }
+    let (base, buffer) = work.split_at_mut(len);
+    base.copy_from_slice(a);
+    let mut exponent = e;
+    while exponent != 0 {
+        if exponent & 1 != 0 {
+            product(n, n, n, out, base, buffer)?;
+            out.copy_from_slice(buffer);
+        }
+        exponent >>= 1;
+        if exponent != 0 {
+            product(n, n, n, base, base, buffer)?;
+            base.copy_from_slice(buffer);
+        }
+    }
+    Ok(())
+}
