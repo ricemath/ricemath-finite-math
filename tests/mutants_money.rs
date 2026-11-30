@@ -54,9 +54,9 @@ fn large_positive_rates_use_finite_scaled_balances() {
 fn negative_rate_payment_parts_and_due_interest() {
     close(ipmt(-0.5_f64, 2, 3.0, 14.0, 0.0, When::End).unwrap(), 3.0);
     close(ppmt(-0.5_f64, 2, 3.0, 14.0, 0.0, When::End).unwrap(), -4.0);
-    // Due payments of 1: 14 -> 13 -> 6.5 -> 5.5 -> 2.75 -> 1.75.
+    // Due payments of 1: 14 -> 13 -> 6.5 -> 5.5 -> 2.75 -> 1.75 -> 0.875.
     close(
-        ipmt(-0.5_f64, 2, 3.0, 14.0, -1.75, When::Begin).unwrap(),
+        ipmt(-0.5_f64, 2, 3.0, 14.0, -0.875, When::Begin).unwrap(),
         6.5,
     );
     close(
