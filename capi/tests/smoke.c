@@ -9,11 +9,11 @@ static int failed;
 #define CHECK(name, condition) do { ++checks; if (!(condition)) { \
     printf("FAIL: %s\n", name); failed = 1; } } while (0)
 #define FN(name, suffix) rm_finite_##name##suffix
-#define VALUE(name, suffix, ...) do { v = (T)NAN; \
+#define VALUE(name, suffix, ...) do { v = NAN; \
     CHECK(#name #suffix " status", FN(name, suffix)(__VA_ARGS__, &v) == RM_FINITE_OK); \
     CHECK(#name #suffix " finite", isfinite(v)); } while (0)
 #define ARRAY(name, suffix, length, ...) do { \
-    for (i = 0; i < (length); ++i) out[i] = (T)NAN; \
+    for (i = 0; i < (length); ++i) out[i] = NAN; \
     CHECK(#name #suffix " status", FN(name, suffix)(__VA_ARGS__) == RM_FINITE_OK); \
     for (i = 0; i < (length); ++i) CHECK(#name #suffix " finite", isfinite(out[i])); \
     } while (0)
