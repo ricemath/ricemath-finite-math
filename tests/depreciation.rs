@@ -181,11 +181,10 @@ fn extreme_inputs<T: Float>() {
     assert_eq!(straight_line(max, zero, 1), Ok(max));
     assert_eq!(double_declining_balance(max, zero, 1, 1), Ok(max));
     assert_eq!(sum_of_years_digits(max, zero, 1, 1), Ok(max));
-    assert_eq!(
+    assert!(
         sum_of_years_digits(max, zero, u32::MAX, u32::MAX)
             .unwrap()
-            .is_finite(),
-        true
+            .is_finite()
     );
     let tiny = T::from_f64(1e-30);
     assert!(declining_balance(max, tiny, 2, 2).unwrap() > zero);
