@@ -50,8 +50,26 @@ pub fn ipmt<T: Float>(rate: T, per: u32, nper: T, pv: T, fv: T, when: When) -> R
     if rate == T::ZERO || (when == When::Begin && per == 1) {
         return value(T::ZERO);
     }
-    let payment = tvm::pmt(rate, nper, pv, fv, when)?;
-    let interest = rate * tvm::fv(rate, T::from_u32(per - 1), payment, pv, when)?;
+    let log_rate = rate.ln_1p();
+    let x = nper * log_rate;
+    let s = T::from_u32(per - 1) * log_rate;
+    // Eliminate the payment before evaluating the balance. The ratios are
+    // (g^n - g^(per-1))/(g^n - 1) and (g^(per-1) - 1)/(g^n - 1).
+    // For positive rates, scale numerator and denominator by g^(-n).
+    let (present, future) = if rate > T::ZERO {
+        let denominator = -(-x).exp_m1();
+        (
+            -((T::from_u32(per - 1) - nper) * log_rate).exp_m1() / denominator,
+            ((T::from_u32(per - 1) - nper) * log_rate).exp() * -(-s).exp_m1() / denominator,
+        )
+    } else {
+        let denominator = x.exp_m1();
+        (
+            s.exp() * ((nper - T::from_u32(per - 1)) * log_rate).exp_m1() / denominator,
+            s.exp_m1() / denominator,
+        )
+    };
+    let interest = rate * (fv * future - pv * present);
     value(if when == When::Begin {
         interest / (T::ONE + rate)
     } else {
@@ -84,6 +102,22 @@ pub fn ipmt<T: Float>(rate: T, per: u32, nper: T, pv: T, fv: T, when: When) -> R
 /// ```
 pub fn ppmt<T: Float>(rate: T, per: u32, nper: T, pv: T, fv: T, when: When) -> Result<T, Error> {
     check_inputs(rate, per, nper, pv, fv)?;
-    let payment = tvm::pmt(rate, nper, pv, fv, when)?;
-    value(payment - ipmt(rate, per, nper, pv, fv, when)?)
+    if rate == T::ZERO || (when == When::Begin && per == 1) {
+        return tvm::pmt(rate, nper, pv, fv, when);
+    }
+    // Algebraically, pmt - ipmt = -(pv + fv) * r * g^(per-1)
+    // / ((1 + r*w) * (g^n - 1)). Avoid subtracting nearly equal payments.
+    let log_rate = rate.ln_1p();
+    let x = nper * log_rate;
+    let factor = if rate > T::ZERO {
+        rate * ((T::from_u32(per - 1) - nper) * log_rate).exp() / -(-x).exp_m1()
+    } else {
+        rate * (T::from_u32(per - 1) * log_rate).exp() / x.exp_m1()
+    };
+    let principal = -pv * factor - fv * factor;
+    value(if when == When::Begin {
+        principal / (T::ONE + rate)
+    } else {
+        principal
+    })
 }
