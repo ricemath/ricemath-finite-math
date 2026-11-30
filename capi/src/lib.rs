@@ -246,7 +246,7 @@ macro_rules! export_cash {
             scalar_record(out, 0, |_| {
                 // SAFETY: the C caller guarantees readable storage disjoint from out.
                 let values = unsafe { input_slice(values, count, "values") }?;
-                ricemath_finite_math::cash_flows::$core($($args),*).map_err(|e| error_record(&e))
+                ricemath_finite_math::cash_flows::$core($($before,)* values $(, $after)*).map_err(|e| error_record(&e))
             })
         }
     };
@@ -378,9 +378,9 @@ mod tests {
             rm_finite_balance_after, amortization::balance_after, (0.01, 12, 2500.0, 3), (0.01, 12, 2500.0, 3);
             rm_finite_total_interest, amortization::total_interest, (0.01, 12, 2500.0), (0.01, 12, 2500.0);
             rm_finite_total_paid, amortization::total_paid, (0.01, 12, 2500.0), (0.01, 12, 2500.0);
-            rm_finite_npv, cash_flows::npv, (0.08, &[-40000.0, 5000.0, 8000.0, 12000.0, 30000.0]), (0.08, &[-40000.0, 5000.0, 8000.0, 12000.0, 30000.0].as_ptr(), 5);
-            rm_finite_irr, cash_flows::irr, (&[-100.0, 39.0, 59.0, 55.0, 20.0]), (&[-100.0, 39.0, 59.0, 55.0, 20.0].as_ptr(), 5);
-            rm_finite_mirr, cash_flows::mirr, (&[-100.0, 50.0, -60.0, 70.0], 0.1, 0.12), (&[-100.0, 50.0, -60.0, 70.0].as_ptr(), 4, 0.1, 0.12));
+            rm_finite_npv, cash_flows::npv, (0.08, &[-40000.0, 5000.0, 8000.0, 12000.0, 30000.0]), (0.08, [-40000.0, 5000.0, 8000.0, 12000.0, 30000.0].as_ptr(), 5);
+            rm_finite_irr, cash_flows::irr, (&[-100.0, 39.0, 59.0, 55.0, 20.0]), ([-100.0, 39.0, 59.0, 55.0, 20.0].as_ptr(), 5);
+            rm_finite_mirr, cash_flows::mirr, (&[-100.0, 50.0, -60.0, 70.0], 0.1, 0.12), ([-100.0, 50.0, -60.0, 70.0].as_ptr(), 4, 0.1, 0.12));
         same_bits!(f64;
             rm_finite_annuity_pv, ricemath_finite_math::annuity::annuity_pv, (0.01, 12.0, 100.0);
             rm_finite_annuity_fv, ricemath_finite_math::annuity::annuity_fv, (0.01, 12.0, 100.0);
@@ -402,9 +402,9 @@ mod tests {
             rm_finite_balance_after_f32, amortization::balance_after, (0.01, 12, 2500.0, 3), (0.01, 12, 2500.0, 3);
             rm_finite_total_interest_f32, amortization::total_interest, (0.01, 12, 2500.0), (0.01, 12, 2500.0);
             rm_finite_total_paid_f32, amortization::total_paid, (0.01, 12, 2500.0), (0.01, 12, 2500.0);
-            rm_finite_npv_f32, cash_flows::npv, (0.08, &[-40000.0, 5000.0, 8000.0, 12000.0, 30000.0]), (0.08, &[-40000.0, 5000.0, 8000.0, 12000.0, 30000.0].as_ptr(), 5);
-            rm_finite_irr_f32, cash_flows::irr, (&[-100.0, 39.0, 59.0, 55.0, 20.0]), (&[-100.0, 39.0, 59.0, 55.0, 20.0].as_ptr(), 5);
-            rm_finite_mirr_f32, cash_flows::mirr, (&[-100.0, 50.0, -60.0, 70.0], 0.1, 0.12), (&[-100.0, 50.0, -60.0, 70.0].as_ptr(), 4, 0.1, 0.12));
+            rm_finite_npv_f32, cash_flows::npv, (0.08, &[-40000.0, 5000.0, 8000.0, 12000.0, 30000.0]), (0.08, [-40000.0, 5000.0, 8000.0, 12000.0, 30000.0].as_ptr(), 5);
+            rm_finite_irr_f32, cash_flows::irr, (&[-100.0, 39.0, 59.0, 55.0, 20.0]), ([-100.0, 39.0, 59.0, 55.0, 20.0].as_ptr(), 5);
+            rm_finite_mirr_f32, cash_flows::mirr, (&[-100.0, 50.0, -60.0, 70.0], 0.1, 0.12), ([-100.0, 50.0, -60.0, 70.0].as_ptr(), 4, 0.1, 0.12));
         same_bits!(f32;
             rm_finite_annuity_pv_f32, ricemath_finite_math::annuity::annuity_pv, (0.01, 12.0, 100.0);
             rm_finite_annuity_fv_f32, ricemath_finite_math::annuity::annuity_fv, (0.01, 12.0, 100.0);
