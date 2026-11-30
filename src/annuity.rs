@@ -99,7 +99,9 @@ pub fn perpetuity<T: Float>(rate: T, payment: T, when: When) -> Result<T, Error>
     check_rate("rate", rate)?;
     check_finite("payment", payment)?;
     if rate <= T::ZERO {
-        return Err(Error::NoValue { reason: "perpetuity requires a positive rate" });
+        return Err(Error::NoValue {
+            reason: "perpetuity requires a positive rate",
+        });
     }
     value(payment * (T::ONE + rate * when.factor::<T>()) / rate)
 }
@@ -121,7 +123,9 @@ pub fn growing_perpetuity<T: Float>(rate: T, growth: T, payment: T) -> Result<T,
     check_rate("growth", growth)?;
     check_finite("payment", payment)?;
     if rate <= growth {
-        return Err(Error::NoValue { reason: "rate must exceed growth for a growing perpetuity" });
+        return Err(Error::NoValue {
+            reason: "rate must exceed growth for a growing perpetuity",
+        });
     }
     value(payment / (rate - growth))
 }
@@ -139,7 +143,12 @@ pub fn growing_perpetuity<T: Float>(rate: T, growth: T, payment: T) -> Result<T,
 /// use ricemath_finite_math::{annuity::sinking_fund_payment, When};
 /// assert_eq!(sinking_fund_payment(0.0_f64, 10.0, 50.0, When::End), Ok(5.0));
 /// ```
-pub fn sinking_fund_payment<T: Float>(rate: T, nper: T, future_value: T, when: When) -> Result<T, Error> {
+pub fn sinking_fund_payment<T: Float>(
+    rate: T,
+    nper: T,
+    future_value: T,
+    when: When,
+) -> Result<T, Error> {
     check_rate("rate", rate)?;
     check_positive("nper", nper)?;
     check_finite("future_value", future_value)?;
