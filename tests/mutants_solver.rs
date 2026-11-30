@@ -24,7 +24,7 @@ fn public_equations_without_roots_preserve_error_details() {
 
 #[test]
 fn irr_selects_the_nearer_root_on_the_negative_side() {
-    // Multiplying NPV by (1+r)^2 gives (r+1/2)(r-1).
+    // Multiplying NPV by (1+r)^2 gives 2(r+1/2)(r-1).
     let root = irr(&[2.0_f64, -5.0, 2.0]).unwrap();
     assert_eq!(root.to_bits(), (-0.5_f64).to_bits());
     let root = irr(&[2.0_f32, -5.0, 2.0]).unwrap();

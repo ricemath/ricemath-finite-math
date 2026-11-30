@@ -220,7 +220,7 @@ mod tests {
 
     #[test]
     fn pick_compares_both_signs_and_keeps_the_first_tie() {
-        for (best, candidate, expected) in [(None, -2.0_f64, -2.0),
+        for (best, candidate, expected) in [(None, -2.0_f64, -2.0_f64),
             (Some(2.0), -1.0, -1.0), (Some(-1.0), 2.0, -1.0),
             (Some(1.0), -1.0, 1.0)] {
             assert_eq!(pick(best, candidate).unwrap().to_bits(), expected.to_bits());
