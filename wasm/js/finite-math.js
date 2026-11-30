@@ -96,21 +96,21 @@ export async function load(source) {
       api[member] = (...args) => call(name, args.slice(0, count), hasWhen ? args[count] : "end")[0];
     }
     Object.assign(api, {
-      npv: (rate, values) => call("npv", [rate, ...values])[0],
+      npv: (rate, values) => call("npv", [rate, ...Array.from(values)])[0],
       irr: (values) => call("irr", values)[0],
-      mirr: (values, financeRate, reinvestRate) => call("mirr", [financeRate, reinvestRate, ...values])[0],
-      determinant: (n, a) => call("determinant", [n, ...a])[0],
-      add: (rows, cols, a, b) => call("add", [rows, cols, ...a, ...b]),
-      multiply: (m, k, p, a, b) => call("multiply", [m, k, p, ...a, ...b]),
-      power: (n, a, e) => call("power", [n, e, ...a]),
-      solve: (n, a, b) => call("solve", [n, ...a, ...b]),
-      inverse: (n, a) => call("inverse", [n, ...a]),
-      isRowStochastic: (n, p, tol) => call("is_row_stochastic", [n, tol, ...p])[0] !== 0,
-      distributionAfter: (n, p, start, steps) => call("distribution_after", [n, steps, ...p, ...start]),
-      stationaryDistribution: (n, p) => call("stationary_distribution", [n, ...p]),
-      fundamentalMatrix: (t, q) => call("fundamental_matrix", [t, ...q]),
-      expectedSteps: (t, q) => call("expected_steps", [t, ...q]),
-      absorptionProbabilities: (t, a, q, r) => call("absorption_probabilities", [t, a, ...q, ...r]),
+      mirr: (values, financeRate, reinvestRate) => call("mirr", [financeRate, reinvestRate, ...Array.from(values)])[0],
+      determinant: (n, a) => call("determinant", [n, ...Array.from(a)])[0],
+      add: (rows, cols, a, b) => call("add", [rows, cols, ...Array.from(a), ...Array.from(b)]),
+      multiply: (m, k, p, a, b) => call("multiply", [m, k, p, ...Array.from(a), ...Array.from(b)]),
+      power: (n, a, e) => call("power", [n, e, ...Array.from(a)]),
+      solve: (n, a, b) => call("solve", [n, ...Array.from(a), ...Array.from(b)]),
+      inverse: (n, a) => call("inverse", [n, ...Array.from(a)]),
+      isRowStochastic: (n, p, tol) => call("is_row_stochastic", [n, tol, ...Array.from(p)])[0] !== 0,
+      distributionAfter: (n, p, start, steps) => call("distribution_after", [n, steps, ...Array.from(p), ...Array.from(start)]),
+      stationaryDistribution: (n, p) => call("stationary_distribution", [n, ...Array.from(p)]),
+      fundamentalMatrix: (t, q) => call("fundamental_matrix", [t, ...Array.from(q)]),
+      expectedSteps: (t, q) => call("expected_steps", [t, ...Array.from(q)]),
+      absorptionProbabilities: (t, a, q, r) => call("absorption_probabilities", [t, a, ...Array.from(q), ...Array.from(r)]),
       schedule: (rate, nper, principal) => {
         const result = call("schedule", [rate, nper, principal, 0]);
         return Array.from({ length: result.length / 4 }, (_, i) => ({
