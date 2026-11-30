@@ -1,4 +1,4 @@
-//! Replay scalar fixture inputs through the core and the exported C boundary.
+//! Replay fixture inputs through the core and the exported C boundary.
 use ricemath_finite_math::{self as core_math, When};
 use ricemath_finite_math_capi::{self as capi, error_record, error_status, rm_finite_last_error};
 use std::{collections::BTreeMap, time::Instant};
@@ -195,6 +195,25 @@ macro_rules! array_replays {
             |$a, $raw, $n, $x, $y, $out, $work, $actual, $scratch, $flag|;
             $($module::$name, $c32 => ($offset, $xl, $yl, $ol, $wl) [$core] [$($args),+];)+);
     };
+    (@rectangular multiply, $c:ident, $ty:ident, $n:ident, $raw:ident, $x:ident, $y:ident,
+        $failures:ident, $case:ident, $file:literal) => {
+        if $n > 1 {
+            // Reuse the first fixture row of A to exercise m != p as well as square outputs.
+            let (k, p) = (count($raw[1]) as usize, count($raw[2]) as usize);
+            let mut expected = vec![0.0 as $ty; p];
+            let mut actual = vec![0.0 as $ty; p.max(1)];
+            let core = core_math::matrix::multiply(1, k, p, &$x[..k], $y, &mut expected);
+            // SAFETY: the first row has k values, B has k*p, and actual has p writable values.
+            let status = unsafe { capi::$c(1, k, p, $x.as_ptr(), $y.as_ptr(), actual.as_mut_ptr()) };
+            let matches = match core {
+                Ok(()) => status == 0 && expected.iter().zip(&actual).all(|(a, b)| a.to_bits() == b.to_bits()),
+                Err(e) => status == error_status(&e) && last_error() == error_record(&e),
+            };
+            if !matches { $failures.push(format!("{}: multiply case {} first-row rectangle: status {status}", $file, $case)); }
+        }
+    };
+    (@rectangular $name:ident, $($rest:tt)*) => {};
+
     (@test $test:ident, $ty:ident, $file:literal, $schedule:ident;
      |$a:ident, $raw:ident, $n:ident, $x:ident, $y:ident, $out:ident, $work:ident,
       $actual:ident, $scratch:ident, $flag:ident|;
@@ -245,6 +264,7 @@ macro_rules! array_replays {
                             let mut $actual = vec![0.0 as $ty; ol.max(1)];
                             let mut $scratch = vec![0.0 as $ty; wl.max(1)];
                             let mut $flag = -1;
+                            array_replays!(@rectangular $name, $c, $ty, $n, $raw, $x, $y, failures, case, $file);
                             let result: Result<(), core_math::Error> = $core;
                             // SAFETY: input lengths equal dimension-derived lengths; outputs and
                             // scratch are initialized, non-null, disjoint and large enough.
