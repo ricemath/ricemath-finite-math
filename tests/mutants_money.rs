@@ -248,3 +248,19 @@ fn half_cost_depreciation_at_subnormal_rounding_boundaries() {
         );
     }
 }
+
+#[test]
+fn half_cost_single_period_depreciation_retains_subnormal_gap() {
+    // Odd subnormal costs round half down here. With one period the exact
+    // loss is an integer number of the smallest representable units.
+    for offset in 0..4096 {
+        let cost = (1_u64 << 52) - 3 - 4 * offset;
+        let salvage = cost / 2;
+        assert_eq!(
+            declining_balance(f64::from_bits(cost), f64::from_bits(salvage), 1, 1)
+                .unwrap()
+                .to_bits(),
+            cost - salvage
+        );
+    }
+}
