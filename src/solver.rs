@@ -214,8 +214,8 @@ mod tests {
             assert_eq!(r.to_bits(), root.to_bits());
             assert_eq!(calls, 1);
         }
-        let mut f = |x: f64| x * x * x - 8.0;
-        assert_eq!(refine(&mut f, 0.0, 4.0, -8.0, 56.0).to_bits(), 2.0_f64.to_bits());
+        let mut f = |x: f64| (x - 2.0) * (x - 2.0) * (x - 2.0);
+        assert_eq!(refine(&mut f, 1.0, 3.0, -1.0, 1.0).to_bits(), 2.0_f64.to_bits());
     }
 
     #[test]
@@ -249,6 +249,43 @@ mod tests {
                 reason: "the equation has no sign change on the search grid",
             }));
         }
+    }
+
+
+    #[test]
+    fn refine_rounded_midpoints_and_secant_endpoints() {
+        let tiny = f64::from_bits(1);
+        for (a, b) in [(tiny, tiny * 2.0), (tiny * 2.0, tiny * 3.0)] {
+            let r = refine(&mut |_| panic!("midpoint is an endpoint"), a, b, -1.0, 2.0);
+            assert_eq!(r.to_bits(), a.to_bits());
+        }
+        // An endpoint intersection is rejected in favor of an interior evaluation.
+        for (fa, fb) in [(0.0, 1.0), (-1.0, 0.0)] {
+            let mut calls = 0;
+            let r = refine(&mut |x: f64| {
+                calls += 1;
+                assert_eq!(x.to_bits(), 0.5_f64.to_bits());
+                f64::NAN
+            }, 0.0, 1.0, fa, fb);
+            assert_eq!(r.to_bits(), 0.5_f64.to_bits());
+            assert_eq!(calls, 1);
+        }
+    }
+
+    #[test]
+    fn refine_halves_the_lower_residual_after_repeated_upper_updates() {
+        // Reflected flat residual: intersections 4, 13/4, then midpoint 17/8.
+        let mut seen = [0.0_f64; 3];
+        let mut calls = 0;
+        let r = refine(&mut |x: f64| {
+            assert!(calls < seen.len());
+            seen[calls] = x;
+            calls += 1;
+            if x > 3.0 { 1.0 } else { 0.0 }
+        }, 1.0, 5.0, -3.0, 1.0);
+        assert_eq!(r.to_bits(), (17.0_f64 / 8.0).to_bits());
+        assert_eq!(calls, 3);
+        assert_eq!(seen, [4.0, 13.0 / 4.0, 17.0 / 8.0]);
     }
 
 }
