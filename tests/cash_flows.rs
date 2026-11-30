@@ -1,3 +1,5 @@
+//! Cash-flow fixture replays and route P checks for both float types.
+
 mod common;
 
 use ricemath_finite_math::{Float, cash_flows::*};
@@ -111,4 +113,57 @@ fn check_mirr_identity<T: Float>() {
 fn mirr_at_irr_returns_irr() {
     check_mirr_identity::<f64>();
     check_mirr_identity::<f32>();
+}
+
+#[test]
+fn slice_and_rate_boundaries() {
+    use ricemath_finite_math::Error;
+    for values in [&[][..], &[f64::NAN][..], &[f64::INFINITY][..]] {
+        assert!(matches!(
+            npv(0.0, values),
+            Err(Error::InvalidInput { name: "values", .. })
+        ));
+        assert!(matches!(
+            irr(values),
+            Err(Error::InvalidInput { name: "values", .. })
+        ));
+        assert!(matches!(
+            mirr(values, 0.0, 0.0),
+            Err(Error::InvalidInput { name: "values", .. })
+        ));
+    }
+    assert!(matches!(
+        irr(&[0.0_f64, 0.0]),
+        Err(Error::NoSolution { .. })
+    ));
+    assert!(matches!(
+        mirr(&[0.0_f64, 0.0], 0.0, 0.0),
+        Err(Error::NoSolution { .. })
+    ));
+    for rate in [-1.0, f64::NAN, f64::INFINITY] {
+        assert!(matches!(
+            npv(rate, &[1.0]),
+            Err(Error::InvalidInput { name: "rate", .. })
+        ));
+        assert!(matches!(
+            mirr(&[-1.0, 1.0], rate, 0.0),
+            Err(Error::InvalidInput {
+                name: "finance_rate",
+                ..
+            })
+        ));
+        assert!(matches!(
+            mirr(&[-1.0, 1.0], 0.0, rate),
+            Err(Error::InvalidInput {
+                name: "reinvest_rate",
+                ..
+            })
+        ));
+    }
+    assert_eq!(npv(f64::MAX, &[7.0]), Ok(7.0));
+    assert_eq!(npv(-0.5, &[f64::MAX, 0.0]), Ok(f64::MAX));
+    assert!(matches!(
+        npv(-0.5, &[0.0, f64::MAX]),
+        Err(Error::NoValue { .. })
+    ));
 }
