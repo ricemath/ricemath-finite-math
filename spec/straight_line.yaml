@@ -1,7 +1,7 @@
 # Spec of one public function; checked by tools/check_specs.py.
 name: straight_line
 module: depreciation
-status: planned
+status: implemented
 row: DEPRECIATION
 signature: "pub fn straight_line<T: Float>(cost: T, salvage: T, life: u32) -> Result<T, Error>"
 summary: "Depreciation for teaching: straight line, declining balance, double declining balance and sum of the years' digits."

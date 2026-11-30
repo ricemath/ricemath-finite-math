@@ -1,7 +1,7 @@
 # Spec of one public function; checked by tools/check_specs.py.
 name: sum_of_years_digits
 module: depreciation
-status: planned
+status: implemented
 row: DEPRECIATION
 signature: "pub fn sum_of_years_digits<T: Float>(cost: T, salvage: T, life: u32, period: u32) -> Result<T, Error>"
 summary: "Depreciation for teaching: straight line, declining balance, double declining balance and sum of the years' digits."

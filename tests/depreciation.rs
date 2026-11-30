@@ -1,3 +1,5 @@
+//! Depreciation fixture replays (route O and errors) and route P properties.
+
 mod common;
 
 use ricemath_finite_math::{Float, depreciation::*};
@@ -10,22 +12,37 @@ fn replay_straight_line<T: Float>() -> common::Report {
 
 fn replay_declining_balance<T: Float>() -> common::Report {
     common::replay::<T, _>("declining_balance", |a, _| {
-        declining_balance(a[0], a[1], common::int(a[2].to_f64()), common::int(a[3].to_f64()))
-            .map(|v| vec![v])
+        declining_balance(
+            a[0],
+            a[1],
+            common::int(a[2].to_f64()),
+            common::int(a[3].to_f64()),
+        )
+        .map(|v| vec![v])
     })
 }
 
 fn replay_double_declining_balance<T: Float>() -> common::Report {
     common::replay::<T, _>("double_declining_balance", |a, _| {
-        double_declining_balance(a[0], a[1], common::int(a[2].to_f64()), common::int(a[3].to_f64()))
-            .map(|v| vec![v])
+        double_declining_balance(
+            a[0],
+            a[1],
+            common::int(a[2].to_f64()),
+            common::int(a[3].to_f64()),
+        )
+        .map(|v| vec![v])
     })
 }
 
 fn replay_sum_of_years_digits<T: Float>() -> common::Report {
     common::replay::<T, _>("sum_of_years_digits", |a, _| {
-        sum_of_years_digits(a[0], a[1], common::int(a[2].to_f64()), common::int(a[3].to_f64()))
-            .map(|v| vec![v])
+        sum_of_years_digits(
+            a[0],
+            a[1],
+            common::int(a[2].to_f64()),
+            common::int(a[3].to_f64()),
+        )
+        .map(|v| vec![v])
     })
 }
 
@@ -93,7 +110,11 @@ fn sum_property<T: Float>(
         let tol = 4.0 * row.k * T::EPSILON.to_f64() * f64::from(life) * row.args[0];
         let mut total = 0.0;
         for p in 1..=life {
-            let dep = if p == period { y[0] } else { function(cost, salvage, life, p).unwrap().to_f64() };
+            let dep = if p == period {
+                y[0]
+            } else {
+                function(cost, salvage, life, p).unwrap().to_f64()
+            };
             assert!(dep >= 0.0);
             total += dep;
             if capped {
@@ -116,16 +137,68 @@ fn straight_line_route_p() {
 }
 #[test]
 fn declining_balance_route_p() {
-    sum_property(replay_declining_balance::<f64>(), declining_balance::<f64>, false);
-    sum_property(replay_declining_balance::<f32>(), declining_balance::<f32>, false);
+    sum_property(
+        replay_declining_balance::<f64>(),
+        declining_balance::<f64>,
+        false,
+    );
+    sum_property(
+        replay_declining_balance::<f32>(),
+        declining_balance::<f32>,
+        false,
+    );
 }
 #[test]
 fn double_declining_balance_route_p() {
-    sum_property(replay_double_declining_balance::<f64>(), double_declining_balance::<f64>, true);
-    sum_property(replay_double_declining_balance::<f32>(), double_declining_balance::<f32>, true);
+    sum_property(
+        replay_double_declining_balance::<f64>(),
+        double_declining_balance::<f64>,
+        true,
+    );
+    sum_property(
+        replay_double_declining_balance::<f32>(),
+        double_declining_balance::<f32>,
+        true,
+    );
 }
 #[test]
 fn sum_of_years_digits_route_p() {
-    sum_property(replay_sum_of_years_digits::<f64>(), sum_of_years_digits::<f64>, false);
-    sum_property(replay_sum_of_years_digits::<f32>(), sum_of_years_digits::<f32>, false);
+    sum_property(
+        replay_sum_of_years_digits::<f64>(),
+        sum_of_years_digits::<f64>,
+        false,
+    );
+    sum_property(
+        replay_sum_of_years_digits::<f32>(),
+        sum_of_years_digits::<f32>,
+        false,
+    );
+}
+
+fn extreme_inputs<T: Float>() {
+    let zero = T::ZERO;
+    let max = T::MAX;
+    assert_eq!(straight_line(max, zero, 1), Ok(max));
+    assert_eq!(double_declining_balance(max, zero, 1, 1), Ok(max));
+    assert_eq!(sum_of_years_digits(max, zero, 1, 1), Ok(max));
+    assert_eq!(
+        sum_of_years_digits(max, zero, u32::MAX, u32::MAX)
+            .unwrap()
+            .is_finite(),
+        true
+    );
+    let tiny = T::from_f64(1e-30);
+    assert!(declining_balance(max, tiny, 2, 2).unwrap() > zero);
+    for cost in [T::from_f64(f64::NAN), T::from_f64(f64::INFINITY), zero] {
+        assert!(straight_line(cost, zero, 1).is_err());
+        assert!(declining_balance(cost, zero, 1, 1).is_err());
+        assert!(double_declining_balance(cost, zero, 1, 1).is_err());
+        assert!(sum_of_years_digits(cost, zero, 1, 1).is_err());
+    }
+}
+
+#[test]
+fn extreme_inputs_in_both_types() {
+    extreme_inputs::<f64>();
+    extreme_inputs::<f32>();
 }
