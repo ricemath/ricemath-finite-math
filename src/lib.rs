@@ -10,6 +10,14 @@
 //! holds the description of the functions that a row writes; the functions are called by
 //! their module path, for example `ricemath_finite_math::tvm::fv`.
 //!
+//! All functions and the amortization types are available at the crate root.
+//!
+//! ```
+//! use ricemath_finite_math::{fv, rate, ipmt, irr, effective_rate, annuity_pv,
+//!     schedule, Period, declining_balance, solve, stationary_distribution,
+//!     absorption_probabilities};
+//! ```
+//!
 //! The crate is `no_std` without the default feature `std`. It allocates nothing: a matrix
 //! function writes into caller slices. All transcendental math goes through `libm`, so
 //! results are the same bits on every platform.
