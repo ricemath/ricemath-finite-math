@@ -303,12 +303,16 @@ def F_rate(args, w):
 
 def S_rate(args, w, o):
     n, pmt, pv, fv = (M(v) for v in args)
+    if pmt == pv == fv == 0:
+        return mpf(0)
     b = sim_balance(o, n, pmt, pv, w)
     return abs(fv + b) / (abs(fv) + abs(pv) * (1 + abs(o)) ** n + abs(pmt) * n * (1 + abs(o)) ** n)
 
 
 def scale_rate(args, w, o):
     n, pmt, pv, fv = (M(v) for v in args)
+    if pmt == pv == fv == 0:
+        return abs(o)
     F = rate_eq(n, pmt, pv, fv, w)
     fr = mpmath.diff(F, o)
     s = abs(o)
