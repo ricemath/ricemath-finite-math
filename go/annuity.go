@@ -1,7 +1,6 @@
 package finitemath
 
-// AnnuityPv returns payment * (1 + rate*w) * (1 - (1+rate)^(-nper)) / rate.
-// At rate 0 the value is payment * nper. w is 1 for Begin and 0 for End.
+// AnnuityPv returns payment * (1 + rate*w) * (1 - (1+rate)^(-nper)) / rate. Rate 0 gives payment * nper; w is 1 for Begin and 0 for End.
 // Errors: InvalidInput for a nonfinite input, rate <= -1, or nper < 0; NoValue for a nonfinite result.
 func AnnuityPv[T Float](rate, nper, payment T, when When) (T, error) {
 	if err := checkRate("rate", rate); err != nil {
@@ -20,8 +19,7 @@ func AnnuityPv[T Float](rate, nper, payment T, when When) (T, error) {
 	return value(payment * c * (-expm1T(-nper*ln1pT(rate)) / rate))
 }
 
-// AnnuityFv returns payment * (1 + rate*w) * ((1+rate)^nper - 1) / rate.
-// At rate 0 the value is payment * nper. w is 1 for Begin and 0 for End.
+// AnnuityFv returns payment * (1 + rate*w) * ((1+rate)^nper - 1) / rate. Rate 0 gives payment * nper; w is 1 for Begin and 0 for End.
 // Errors: InvalidInput for a nonfinite input, rate <= -1, or nper < 0; NoValue for a nonfinite result.
 func AnnuityFv[T Float](rate, nper, payment T, when When) (T, error) {
 	if err := checkRate("rate", rate); err != nil {
@@ -40,8 +38,7 @@ func AnnuityFv[T Float](rate, nper, payment T, when When) (T, error) {
 	return value(payment * c * (expm1T(nper*ln1pT(rate)) / rate))
 }
 
-// GrowingAnnuityPv returns payment * (1 - ((1+growth)/(1+rate))^nper) / (rate - growth).
-// The first payment is at period 1. At equal rates the value is payment * nper / (1+rate).
+// GrowingAnnuityPv returns payment * (1 - ((1+growth)/(1+rate))^nper) / (rate - growth). Equal rates give payment * nper / (1+rate).
 // Errors: InvalidInput for a nonfinite input, either rate at or below -1, or nper < 0; NoValue for a nonfinite result.
 func GrowingAnnuityPv[T Float](rate, growth, nper, payment T) (T, error) {
 	if err := checkRate("rate", rate); err != nil {
@@ -63,8 +60,7 @@ func GrowingAnnuityPv[T Float](rate, growth, nper, payment T) (T, error) {
 	return value(payment * -expm1T(nper*d) / (rate - growth))
 }
 
-// Perpetuity returns payment * (1 + rate*w) / rate.
-// w is 1 for Begin and 0 for End.
+// Perpetuity returns payment * (1 + rate*w) / rate. w is 1 for Begin and 0 for End.
 // Errors: InvalidInput for a nonfinite input or rate <= -1; NoValue for rate <= 0 or a nonfinite result.
 func Perpetuity[T Float](rate, payment T, when When) (T, error) {
 	if err := checkRate("rate", rate); err != nil {
@@ -79,8 +75,7 @@ func Perpetuity[T Float](rate, payment T, when When) (T, error) {
 	return value(payment * (T(rate*T(when)) + 1) / rate)
 }
 
-// GrowingPerpetuity returns payment / (rate - growth).
-// The first payment is at the end of period 1.
+// GrowingPerpetuity returns payment / (rate - growth). The first payment is at the end of period 1.
 // Errors: InvalidInput for a nonfinite input or either rate at or below -1; NoValue for rate <= growth or a nonfinite result.
 func GrowingPerpetuity[T Float](rate, growth, payment T) (T, error) {
 	if err := checkRate("rate", rate); err != nil {
@@ -98,8 +93,7 @@ func GrowingPerpetuity[T Float](rate, growth, payment T) (T, error) {
 	return value(payment / (rate - growth))
 }
 
-// SinkingFundPayment returns futureValue * rate / ((1 + rate*w) * ((1+rate)^nper - 1)).
-// At rate 0 the value is futureValue / nper. w is 1 for Begin and 0 for End.
+// SinkingFundPayment returns futureValue * rate / ((1 + rate*w) * ((1+rate)^nper - 1)). Rate 0 gives futureValue / nper; w is 1 for Begin and 0 for End.
 // Errors: InvalidInput for a nonfinite input, rate <= -1, or nper <= 0; NoValue for a nonfinite result.
 func SinkingFundPayment[T Float](rate, nper, futureValue T, when When) (T, error) {
 	if err := checkRate("rate", rate); err != nil {

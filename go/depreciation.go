@@ -15,9 +15,8 @@ func checkAsset[T Float](cost, salvage T, life uint32) error {
 	return checkCount("life", life, 1, math.MaxUint32)
 }
 
-// StraightLine returns the constant depreciation (cost - salvage) / life.
-// Errors: InvalidInput if cost is not finite and positive, salvage is not finite or
-// outside 0..=cost, or life is zero. NoValue if the result is not finite.
+// StraightLine returns (cost - salvage) / life.
+// Errors: InvalidInput if cost is not finite and positive, salvage is not finite or outside 0..=cost, or life is zero; NoValue if the result is not finite.
 func StraightLine[T Float](cost, salvage T, life uint32) (T, error) {
 	if err := checkAsset(cost, salvage, life); err != nil {
 		return 0, err
@@ -25,10 +24,8 @@ func StraightLine[T Float](cost, salvage T, life uint32) (T, error) {
 	return value((cost - salvage) / T(life))
 }
 
-// DecliningBalance returns cost * exp((period-1) * x) * (-expm1(x)), with x = ln(salvage/cost) / life.
-// Zero salvage gives cost in period 1 and zero after. Equal cost and salvage give zero.
-// Errors: InvalidInput if cost is not finite and positive, salvage is not finite or outside
-// 0..=cost, life is zero, or period is outside 1..=life. NoValue if the result is not finite.
+// DecliningBalance returns cost * exp((period-1) * x) * (-expm1(x)), x = ln(salvage/cost) / life. Zero salvage gives cost in period 1 and zero after.
+// Errors: InvalidInput if cost is not finite and positive, salvage is not finite or outside 0..=cost, life is zero, or period is outside 1..=life; NoValue if the result is not finite.
 func DecliningBalance[T Float](cost, salvage T, life, period uint32) (T, error) {
 	if err := checkAsset(cost, salvage, life); err != nil {
 		return 0, err
@@ -42,8 +39,7 @@ func DecliningBalance[T Float](cost, salvage T, life, period uint32) (T, error) 
 		}
 		return value(T(0))
 	}
-	// log_ratio branch of the Rust function: ln1p keeps a salvage near cost, and
-	// ln(salvage) - ln(cost) covers a ratio that underflows to zero.
+	// log_ratio: ln1p when salvage > cost/2, else ln(salvage)-ln(cost) if the ratio underflows.
 	two := T(2)
 	ratio := salvage / cost
 	var logRatio T
@@ -58,10 +54,8 @@ func DecliningBalance[T Float](cost, salvage T, life, period uint32) (T, error) 
 	return value(cost * expT(T(period-1)*x) * -expm1T(x))
 }
 
-// DoubleDecliningBalance returns the period depreciation at rate 2/life, capped at the amount still above salvage.
-// Starting from book = cost, each period takes min(book * (2/life), max(book-salvage, 0)). There is no straight-line switch.
-// Errors: InvalidInput if cost is not finite and positive, salvage is not finite or outside
-// 0..=cost, life is zero, or period is outside 1..=life. NoValue if the result is not finite.
+// DoubleDecliningBalance returns min(book*(2/life), max(book-salvage, 0)) each period from book = cost, with no straight-line switch.
+// Errors: InvalidInput if cost is not finite and positive, salvage is not finite or outside 0..=cost, life is zero, or period is outside 1..=life; NoValue if the result is not finite.
 func DoubleDecliningBalance[T Float](cost, salvage T, life, period uint32) (T, error) {
 	if err := checkAsset(cost, salvage, life); err != nil {
 		return 0, err
@@ -94,8 +88,7 @@ func DoubleDecliningBalance[T Float](cost, salvage T, life, period uint32) (T, e
 }
 
 // SumOfYearsDigits returns (cost - salvage) * 2 * (life - period + 1) / (life * (life + 1)).
-// Errors: InvalidInput if cost is not finite and positive, salvage is not finite or outside
-// 0..=cost, life is zero, or period is outside 1..=life. NoValue if the result is not finite.
+// Errors: InvalidInput if cost is not finite and positive, salvage is not finite or outside 0..=cost, life is zero, or period is outside 1..=life; NoValue if the result is not finite.
 func SumOfYearsDigits[T Float](cost, salvage T, life, period uint32) (T, error) {
 	if err := checkAsset(cost, salvage, life); err != nil {
 		return 0, err
