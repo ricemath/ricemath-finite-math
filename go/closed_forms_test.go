@@ -20,45 +20,19 @@ func u32arg[T Float](v T) uint32 { return intArg(float64(v)) }
 
 func closedFormItems[T Float]() []closedForm[T] {
 	return []closedForm[T]{
-		{"simple_interest", 26, [2]int{2, 2}, func(a []T, _ *When) ([]T, error) {
-			return scalar(SimpleInterest(a[0], a[1], a[2]))
-		}},
-		{"compound_amount", 99, [2]int{3, 7}, func(a []T, _ *When) ([]T, error) {
-			return scalar(CompoundAmount(a[0], a[1], u32arg(a[2]), a[3]))
-		}},
-		{"continuous_amount", 22, [2]int{2, 3}, func(a []T, _ *When) ([]T, error) {
-			return scalar(ContinuousAmount(a[0], a[1], a[2]))
-		}},
-		{"effective_rate", 37, [2]int{2, 2}, func(a []T, _ *When) ([]T, error) {
-			return scalar(EffectiveRate(a[0], u32arg(a[1])))
-		}},
-		{"nominal_rate", 37, [2]int{2, 2}, func(a []T, _ *When) ([]T, error) {
-			return scalar(NominalRate(a[0], u32arg(a[1])))
-		}},
-		{"time_to_multiple", 23, [2]int{3, 3}, func(a []T, _ *When) ([]T, error) {
-			return scalar(TimeToMultiple(a[0], a[1]))
-		}},
-		{"annuity_pv", 39, [2]int{3, 3}, func(a []T, w *When) ([]T, error) {
-			return scalar(AnnuityPv(a[0], a[1], a[2], whenArg(w)))
-		}},
-		{"annuity_fv", 39, [2]int{3, 5}, func(a []T, w *When) ([]T, error) {
-			return scalar(AnnuityFv(a[0], a[1], a[2], whenArg(w)))
-		}},
-		{"growing_annuity_pv", 20, [2]int{2, 2}, func(a []T, _ *When) ([]T, error) {
-			return scalar(GrowingAnnuityPv(a[0], a[1], a[2], a[3]))
-		}},
-		{"perpetuity", 11, [2]int{5, 5}, func(a []T, w *When) ([]T, error) {
-			return scalar(Perpetuity(a[0], a[1], whenArg(w)))
-		}},
-		{"growing_perpetuity", 6, [2]int{3, 3}, func(a []T, _ *When) ([]T, error) {
-			return scalar(GrowingPerpetuity(a[0], a[1], a[2]))
-		}},
-		{"sinking_fund_payment", 32, [2]int{2, 2}, func(a []T, w *When) ([]T, error) {
-			return scalar(SinkingFundPayment(a[0], a[1], a[2], whenArg(w)))
-		}},
-		{"straight_line", 6, [2]int{3, 3}, func(a []T, _ *When) ([]T, error) {
-			return scalar(StraightLine(a[0], a[1], u32arg(a[2])))
-		}},
+		{"simple_interest", 26, [2]int{2, 2}, func(a []T, _ *When) ([]T, error) { return scalar(SimpleInterest(a[0], a[1], a[2])) }},
+		{"compound_amount", 99, [2]int{3, 7}, func(a []T, _ *When) ([]T, error) { return scalar(CompoundAmount(a[0], a[1], u32arg(a[2]), a[3])) }},
+		{"continuous_amount", 22, [2]int{2, 3}, func(a []T, _ *When) ([]T, error) { return scalar(ContinuousAmount(a[0], a[1], a[2])) }},
+		{"effective_rate", 37, [2]int{2, 2}, func(a []T, _ *When) ([]T, error) { return scalar(EffectiveRate(a[0], u32arg(a[1]))) }},
+		{"nominal_rate", 37, [2]int{2, 2}, func(a []T, _ *When) ([]T, error) { return scalar(NominalRate(a[0], u32arg(a[1]))) }},
+		{"time_to_multiple", 23, [2]int{3, 3}, func(a []T, _ *When) ([]T, error) { return scalar(TimeToMultiple(a[0], a[1])) }},
+		{"annuity_pv", 39, [2]int{3, 3}, func(a []T, w *When) ([]T, error) { return scalar(AnnuityPv(a[0], a[1], a[2], whenArg(w))) }},
+		{"annuity_fv", 39, [2]int{3, 5}, func(a []T, w *When) ([]T, error) { return scalar(AnnuityFv(a[0], a[1], a[2], whenArg(w))) }},
+		{"growing_annuity_pv", 20, [2]int{2, 2}, func(a []T, _ *When) ([]T, error) { return scalar(GrowingAnnuityPv(a[0], a[1], a[2], a[3])) }},
+		{"perpetuity", 11, [2]int{5, 5}, func(a []T, w *When) ([]T, error) { return scalar(Perpetuity(a[0], a[1], whenArg(w))) }},
+		{"growing_perpetuity", 6, [2]int{3, 3}, func(a []T, _ *When) ([]T, error) { return scalar(GrowingPerpetuity(a[0], a[1], a[2])) }},
+		{"sinking_fund_payment", 32, [2]int{2, 2}, func(a []T, w *When) ([]T, error) { return scalar(SinkingFundPayment(a[0], a[1], a[2], whenArg(w))) }},
+		{"straight_line", 6, [2]int{3, 3}, func(a []T, _ *When) ([]T, error) { return scalar(StraightLine(a[0], a[1], u32arg(a[2]))) }},
 		{"declining_balance", 25, [2]int{5, 5}, func(a []T, _ *When) ([]T, error) {
 			return scalar(DecliningBalance(a[0], a[1], u32arg(a[2]), u32arg(a[3])))
 		}},
