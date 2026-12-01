@@ -57,11 +57,9 @@ func TestChecks(t *testing.T) {
 }
 
 func TestValue(t *testing.T) {
-	if _, err := value(math.Inf(1)); !errors.Is(err, ErrNoValue) {
-		t.Fatal(err)
-	}
-	if v, err := value(float32(2)); err != nil || v != 2 {
-		t.Fatal(v, err)
+	v, err := value(float32(2))
+	if _, err2 := value(math.Inf(1)); !errors.Is(err2, ErrNoValue) || err != nil || v != 2 {
+		t.Fatal(v, err, err2)
 	}
 }
 
@@ -100,12 +98,6 @@ func TestErrorTexts(t *testing.T) {
 	}
 }
 
-func TestWhen(t *testing.T) {
-	if WhenBegin.String() != "begin" || WhenEnd.String() != "end" || WhenBegin != 1 || WhenEnd != 0 {
-		t.Fatal("when")
-	}
-}
-
 func TestFixtureReader(t *testing.T) {
 	for file, n := range map[string]int{"finite.tsv": 3118, "finite_f32.tsv": 3094} {
 		tab, err := fixture.Read("../tests/fixtures/" + file)
@@ -120,16 +112,16 @@ func TestFixtureReader(t *testing.T) {
 			t.Fatalf("%s row 1: %v", file, r)
 		}
 	}
-	if v, ok, err := fixture.Float("-"); v != 0 || ok || err != nil {
-		t.Fatal("dash")
-	}
-	if fs, err := fixture.Floats("1,2.5"); err != nil || len(fs) != 2 || fs[1] != 2.5 {
-		t.Fatal(fs, err)
+	v, ok, err := fixture.Float("-")
+	fs, err2 := fixture.Floats("1,2.5")
+	if v != 0 || ok || err != nil || err2 != nil || len(fs) != 2 || fs[1] != 2.5 {
+		t.Fatal("float", fs, err, err2)
 	}
 }
 
 func TestHelpers(t *testing.T) {
-	if epsilon[float64]() != 0x1p-52 || epsilon[float32]() != 0x1p-23 ||
+	if WhenBegin.String() != "begin" || WhenEnd.String() != "end" || WhenBegin != 1 || WhenEnd != 0 ||
+		epsilon[float64]() != 0x1p-52 || epsilon[float32]() != 0x1p-23 ||
 		lnT(float32(1)) != 0 || ln1pT(0.0) != 0 || expT(0.0) != 1 || expm1T(float32(0)) != 0 {
 		t.Fatal("helpers")
 	}
