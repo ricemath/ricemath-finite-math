@@ -6,6 +6,7 @@ examples/validation_report.rs 6
 src/absorbing.rs 1
 src/cash_flows.rs 1
 src/float.rs 5
+src/lib.rs 1
 src/linsys.rs 2
 src/markov.rs 1
 src/matrix.rs 1
