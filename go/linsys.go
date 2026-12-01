@@ -91,10 +91,7 @@ func Determinant[T Float](n int, a, work []T) (T, error) {
 	if err != nil {
 		return 0, err
 	}
-	if err := checkLens(namedLen[T]{"a", a, size}, namedLen[T]{"work", work, size}); err != nil {
-		return 0, err
-	}
-	if err := checkValues("a", a, size); err != nil {
+	if err := checkLens(namedLen[T]{"a", a, size, true}, namedLen[T]{"work", work, size, false}); err != nil {
 		return 0, err
 	}
 	copy(work, a)
@@ -111,10 +108,7 @@ func Solve[T Float](n int, a, b, x, work []T) error {
 	if err != nil {
 		return err
 	}
-	if err := checkLens(namedLen[T]{"a", a, size}, namedLen[T]{"work", work, size}, namedLen[T]{"b", b, n}, namedLen[T]{"x", x, n}); err != nil {
-		return err
-	}
-	if err := checkBoth("a", a, "b", b, size, n); err != nil {
+	if err := checkLens(namedLen[T]{"a", a, size, true}, namedLen[T]{"work", work, size, false}, namedLen[T]{"b", b, n, true}, namedLen[T]{"x", x, n, false}); err != nil {
 		return err
 	}
 	copy(work, a)
@@ -131,10 +125,7 @@ func Inverse[T Float](n int, a, out, work []T) error {
 	if err != nil {
 		return err
 	}
-	if err := checkLens(namedLen[T]{"a", a, size}, namedLen[T]{"out", out, size}, namedLen[T]{"work", work, size}); err != nil {
-		return err
-	}
-	if err := checkValues("a", a, size); err != nil {
+	if err := checkLens(namedLen[T]{"a", a, size, true}, namedLen[T]{"out", out, size, false}, namedLen[T]{"work", work, size, false}); err != nil {
 		return err
 	}
 	copy(work, a)
