@@ -1,4 +1,10 @@
+#![expect(
+    clippy::cast_precision_loss,
+    clippy::cognitive_complexity,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 //! Fixture replay (routes O and X), properties (P), and validation for both float types.
+#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 use ricemath_finite_math::{Float, absorbing::*};
 
@@ -7,7 +13,7 @@ fn replay_fundamental_matrix<T: Float>() -> common::Report {
         let t = common::size(a[0].to_f64());
         let mut out = vec![T::ZERO; t * t];
         let mut work = vec![T::ZERO; 2 * t * t];
-        fundamental_matrix(t, &a[1..], &mut out, &mut work).map(|_| out)
+        fundamental_matrix(t, &a[1..], &mut out, &mut work).map(|()| out)
     })
 }
 
@@ -16,7 +22,7 @@ fn replay_expected_steps<T: Float>() -> common::Report {
         let t = common::size(a[0].to_f64());
         let mut out = vec![T::ZERO; t];
         let mut work = vec![T::ZERO; 2 * t * t + t];
-        expected_steps(t, &a[1..], &mut out, &mut work).map(|_| out)
+        expected_steps(t, &a[1..], &mut out, &mut work).map(|()| out)
     })
 }
 
@@ -26,7 +32,7 @@ fn replay_absorption_probabilities<T: Float>() -> common::Report {
         let (q, r) = a[2..].split_at((t * t).min(a.len() - 2));
         let mut out = vec![T::ZERO; t * na];
         let mut work = vec![T::ZERO; 3 * t * t];
-        absorption_probabilities(t, na, q, r, &mut out, &mut work).map(|_| out)
+        absorption_probabilities(t, na, q, r, &mut out, &mut work).map(|()| out)
     })
 }
 

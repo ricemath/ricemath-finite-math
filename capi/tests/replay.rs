@@ -1,3 +1,12 @@
+#![expect(
+    clippy::cast_lossless,
+    clippy::cast_possible_truncation,
+    clippy::cast_precision_loss,
+    clippy::cast_sign_loss,
+    clippy::too_many_lines,
+    trivial_numeric_casts,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 //! Replay fixture inputs through the core and the exported C boundary.
 use ricemath_finite_math::{self as core_math, When};
 use ricemath_finite_math_capi::{self as capi, error_record, error_status, rm_finite_last_error};
@@ -179,7 +188,7 @@ fn last_error() -> capi::RmFiniteError {
         reason: [0; 80],
     };
     // SAFETY: record is exclusive initialized storage for one error record.
-    assert_eq!(unsafe { rm_finite_last_error(&mut record) }, 0);
+    assert_eq!(unsafe { rm_finite_last_error(&raw mut record) }, 0);
     record
 }
 
@@ -321,7 +330,7 @@ array_replays! {
         [n, x.as_ptr(), actual.as_mut_ptr(), scratch.as_mut_ptr()];
     markov::is_row_stochastic, rm_finite_is_row_stochastic, rm_finite_is_row_stochastic_f32 => (2, n*n, 0, 1, 0)
         [core_math::markov::is_row_stochastic(n, x, a[1]).map(|v| { out[0] = if v { 1.0 } else { 0.0 }; })]
-        [n, x.as_ptr(), a[1], &mut flag];
+        [n, x.as_ptr(), a[1], &raw mut flag];
     markov::distribution_after, rm_finite_distribution_after, rm_finite_distribution_after_f32 => (2, n*n, n, n, n)
         [core_math::markov::distribution_after(n, x, y, count(raw[1]), &mut out, &mut work)]
         [n, x.as_ptr(), y.as_ptr(), count(raw[1]), actual.as_mut_ptr(), scratch.as_mut_ptr()];

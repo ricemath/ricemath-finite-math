@@ -1,4 +1,5 @@
 //! Fixture replays (O and generator S) and route P properties for both float types.
+#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 use ricemath_finite_math::{Float, amortization::*};
 

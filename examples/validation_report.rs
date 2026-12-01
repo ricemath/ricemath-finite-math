@@ -1,9 +1,26 @@
+#![expect(
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    clippy::too_many_lines,
+    clippy::unreachable,
+    clippy::unwrap_used,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 //! Replay the generated fixtures and write deterministic JSON validation measurements.
 
 #[path = "../tests/common/mod.rs"]
+#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
-use ricemath_finite_math::*;
+use ricemath_finite_math::{
+    Float, absorption_probabilities, add, annuity_fv, annuity_pv, balance_after, compound_amount,
+    continuous_amount, declining_balance, determinant, distribution_after,
+    double_declining_balance, effective_rate, expected_steps, fundamental_matrix, fv,
+    growing_annuity_pv, growing_perpetuity, inverse, ipmt, irr, is_row_stochastic, mirr, multiply,
+    nominal_rate, nper, npv, perpetuity, pmt, power, ppmt, pv, rate, schedule, simple_interest,
+    sinking_fund_payment, solve, stationary_distribution, straight_line, sum_of_years_digits,
+    time_to_multiple, total_interest, total_paid,
+};
 use std::io::{self, Write};
 
 fn replay<T: Float>(name: &str) -> common::Report {
@@ -142,7 +159,7 @@ fn replay<T: Float>(name: &str) -> common::Report {
             let (r, c) = (common::size(a[0].to_f64()), common::size(a[1].to_f64()));
             let (x, y) = a[2..].split_at((r * c).min(a.len() - 2));
             let mut out = vec![T::ZERO; r * c];
-            add(r, c, x, y, &mut out).map(|_| out)
+            add(r, c, x, y, &mut out).map(|()| out)
         }),
         "multiply" => common::replay::<T, _>(name, |a, _| {
             let (m, k, p) = (
@@ -152,13 +169,13 @@ fn replay<T: Float>(name: &str) -> common::Report {
             );
             let (x, y) = a[3..].split_at((m * k).min(a.len() - 3));
             let mut out = vec![T::ZERO; m * p];
-            multiply(m, k, p, x, y, &mut out).map(|_| out)
+            multiply(m, k, p, x, y, &mut out).map(|()| out)
         }),
         "power" => common::replay::<T, _>(name, |a, _| {
             let n = common::size(a[0].to_f64());
             let mut out = vec![T::ZERO; n * n];
             let mut work = vec![T::ZERO; 2 * n * n];
-            power(n, &a[2..], common::int(a[1].to_f64()), &mut out, &mut work).map(|_| out)
+            power(n, &a[2..], common::int(a[1].to_f64()), &mut out, &mut work).map(|()| out)
         }),
         "determinant" => common::replay::<T, _>(name, |a, _| {
             let n = common::size(a[0].to_f64());
@@ -170,13 +187,13 @@ fn replay<T: Float>(name: &str) -> common::Report {
             let (x, y) = a[1..].split_at((n * n).min(a.len() - 1));
             let mut out = vec![T::ZERO; n];
             let mut work = vec![T::ZERO; n * n];
-            solve(n, x, y, &mut out, &mut work).map(|_| out)
+            solve(n, x, y, &mut out, &mut work).map(|()| out)
         }),
         "inverse" => common::replay::<T, _>(name, |a, _| {
             let n = common::size(a[0].to_f64());
             let mut out = vec![T::ZERO; n * n];
             let mut work = vec![T::ZERO; n * n];
-            inverse(n, &a[1..], &mut out, &mut work).map(|_| out)
+            inverse(n, &a[1..], &mut out, &mut work).map(|()| out)
         }),
         "is_row_stochastic" => common::replay::<T, _>(name, |a, _| {
             let n = common::size(a[0].to_f64());
@@ -188,32 +205,32 @@ fn replay<T: Float>(name: &str) -> common::Report {
             let mut out = vec![T::ZERO; n];
             let mut work = vec![T::ZERO; n];
             distribution_after(n, p, s, common::int(a[1].to_f64()), &mut out, &mut work)
-                .map(|_| out)
+                .map(|()| out)
         }),
         "stationary_distribution" => common::replay::<T, _>(name, |a, _| {
             let n = common::size(a[0].to_f64());
             let mut out = vec![T::ZERO; n];
             let mut work = vec![T::ZERO; 2 * n * n + n];
-            stationary_distribution(n, &a[1..], &mut out, &mut work).map(|_| out)
+            stationary_distribution(n, &a[1..], &mut out, &mut work).map(|()| out)
         }),
         "fundamental_matrix" => common::replay::<T, _>(name, |a, _| {
             let t = common::size(a[0].to_f64());
             let mut out = vec![T::ZERO; t * t];
             let mut work = vec![T::ZERO; 2 * t * t];
-            fundamental_matrix(t, &a[1..], &mut out, &mut work).map(|_| out)
+            fundamental_matrix(t, &a[1..], &mut out, &mut work).map(|()| out)
         }),
         "expected_steps" => common::replay::<T, _>(name, |a, _| {
             let t = common::size(a[0].to_f64());
             let mut out = vec![T::ZERO; t];
             let mut work = vec![T::ZERO; 2 * t * t + t];
-            expected_steps(t, &a[1..], &mut out, &mut work).map(|_| out)
+            expected_steps(t, &a[1..], &mut out, &mut work).map(|()| out)
         }),
         "absorption_probabilities" => common::replay::<T, _>(name, |a, _| {
             let (t, na) = (common::size(a[0].to_f64()), common::size(a[1].to_f64()));
             let (q, r) = a[2..].split_at((t * t).min(a.len() - 2));
             let mut out = vec![T::ZERO; t * na];
             let mut work = vec![T::ZERO; 3 * t * t];
-            absorption_probabilities(t, na, q, r, &mut out, &mut work).map(|_| out)
+            absorption_probabilities(t, na, q, r, &mut out, &mut work).map(|()| out)
         }),
         _ => unreachable!("unknown fixture function"),
     }

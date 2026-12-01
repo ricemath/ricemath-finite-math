@@ -1,5 +1,13 @@
+#![expect(
+    clippy::cast_precision_loss,
+    clippy::cognitive_complexity,
+    trivial_casts,
+    unused_qualifications,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 //! Cash-flow fixture replays and route P checks for both float types.
 
+#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use ricemath_finite_math::{Float, cash_flows::*};
@@ -53,7 +61,7 @@ fn mirr_replay_f32() {
 }
 
 fn check_residuals<T: Float>(r: &common::Report) {
-    assert!(!r.values.is_empty());
+    assert_ne!(r.values, [] as [(common::Row, std::vec::Vec<f64>); 0]);
     for (row, y) in &r.values {
         let a: Vec<T> = row.args.iter().map(|&v| T::from_f64(v)).collect();
         let rate = T::from_f64(y[0]);

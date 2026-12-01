@@ -1,6 +1,7 @@
 //! The replay helper rejects wrong results: each test gives it a broken function and expects
 //! the panic with the list of failed rows.
 
+#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use ricemath_finite_math::tvm::{fv, pmt};
