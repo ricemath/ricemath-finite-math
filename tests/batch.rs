@@ -202,13 +202,12 @@ fn products_unchanged() {
 }
 #[test]
 fn kernel_name() {
-    let mut expected = "scalar";
     #[cfg(all(feature = "std", target_arch = "x86_64"))]
-    if std::env::var("RICEMATH_FINITE_MATH_BATCH_KERNEL").as_deref() != Ok("scalar")
+    let avx2 = std::env::var("RICEMATH_FINITE_MATH_BATCH_KERNEL").as_deref() != Ok("scalar")
         && std::is_x86_feature_detected!("avx2")
-        && std::is_x86_feature_detected!("fma")
-    {
-        expected = "x86-64-v3 avx2";
-    }
+        && std::is_x86_feature_detected!("fma");
+    #[cfg(not(all(feature = "std", target_arch = "x86_64")))]
+    let avx2 = cfg!(all(target_arch = "x86_64", target_feature = "avx2"));
+    let expected = if avx2 { "x86-64-v3 avx2" } else { "scalar" };
     assert_eq!(batch_kernel(), expected);
 }

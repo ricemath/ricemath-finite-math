@@ -32,8 +32,14 @@ impl fmt::Display for BatchError {
 impl core::error::Error for BatchError {}
 /// Reports the active arithmetic kernel.
 /// ```
-/// let name = ricemath_finite_math::batch::batch_kernel();
-/// assert!(matches!(name, "scalar" | "x86-64-v3 avx2" | "aarch64 neon"));
+/// use ricemath_finite_math::batch::batch_kernel;
+/// #[cfg(all(feature = "std", target_arch = "x86_64"))]
+/// let avx2 = std::env::var("RICEMATH_FINITE_MATH_BATCH_KERNEL").as_deref() != Ok("scalar")
+///     && std::is_x86_feature_detected!("avx2") && std::is_x86_feature_detected!("fma");
+/// #[cfg(not(all(feature = "std", target_arch = "x86_64")))]
+/// let avx2 = cfg!(all(target_arch = "x86_64", target_feature = "avx2"));
+/// let expected = if avx2 { "x86-64-v3 avx2" } else { "scalar" };
+/// assert_eq!(batch_kernel(), expected);
 /// ```
 #[must_use]
 pub fn batch_kernel() -> &'static str {
