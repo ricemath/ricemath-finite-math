@@ -8,11 +8,11 @@
     clippy::cast_possible_truncation,
     reason = "the problem sets are small and the f32 sets round on purpose"
 )]
-use ricemath_finite_math::batch::{batch_kernel, simple_interest_batch, straight_line_batch};
-use ricemath_finite_math::{Error, multiply, simple_interest, straight_line};
 use core::error::Error as StdError;
 use core::fmt::Write as _;
 use core::hint::black_box;
+use ricemath_finite_math::batch::{batch_kernel, simple_interest_batch, straight_line_batch};
+use ricemath_finite_math::{Error, multiply, simple_interest, straight_line};
 use std::io::Write as _;
 use std::process::Command;
 use std::time::Instant;
@@ -32,7 +32,13 @@ struct Row {
 }
 
 fn row(function: &str, ty: &str, size: String, looped: f64, batch: f64) -> Row {
-    Row { function: function.to_string(), ty: ty.to_string(), size, looped, batch }
+    Row {
+        function: function.to_string(),
+        ty: ty.to_string(),
+        size,
+        looped,
+        batch,
+    }
 }
 
 /// Median of `runs` timings of `f`, in nanoseconds per unit.
@@ -137,11 +143,20 @@ macro_rules! bench_type {
                 &mut $rows,
                 ("simple_interest_batch", c.0, c.1, c.2),
                 |o| {
-                    for (o, ((&p, &r), &t)) in o.iter_mut().zip(principal.iter().zip(&rate).zip(&time)) {
+                    for (o, ((&p, &r), &t)) in
+                        o.iter_mut().zip(principal.iter().zip(&rate).zip(&time))
+                    {
                         *o = simple_interest(black_box(p), black_box(r), black_box(t));
                     }
                 },
-                |o| Ok(simple_interest_batch(black_box(&principal), black_box(&rate), black_box(&time), o)?),
+                |o| {
+                    Ok(simple_interest_batch(
+                        black_box(&principal),
+                        black_box(&rate),
+                        black_box(&time),
+                        o,
+                    )?)
+                },
             )?;
             let cost = mk(&|k| (10000 + k) as f64);
             let salvage = mk(&|k| (k % 1000) as f64);
@@ -150,11 +165,20 @@ macro_rules! bench_type {
                 &mut $rows,
                 ("straight_line_batch", c.0, c.1, c.2),
                 |o| {
-                    for (o, ((&c, &s), &l)) in o.iter_mut().zip(cost.iter().zip(&salvage).zip(&life)) {
+                    for (o, ((&c, &s), &l)) in
+                        o.iter_mut().zip(cost.iter().zip(&salvage).zip(&life))
+                    {
                         *o = straight_line(black_box(c), black_box(s), black_box(l));
                     }
                 },
-                |o| Ok(straight_line_batch(black_box(&cost), black_box(&salvage), black_box(&life), o)?),
+                |o| {
+                    Ok(straight_line_batch(
+                        black_box(&cost),
+                        black_box(&salvage),
+                        black_box(&life),
+                        o,
+                    )?)
+                },
             )?;
         }
         for &n in $mats {
@@ -164,7 +188,11 @@ macro_rules! bench_type {
             let (mut want, mut got) = (vec![0.0; n * n], vec![0.0; n * n]);
             naive(n, &a, &mut want);
             multiply(n, n, n, &a, &a, &mut got)?;
-            if let Some(k) = want.iter().zip(&got).position(|(w, g)| w.to_bits() != g.to_bits()) {
+            if let Some(k) = want
+                .iter()
+                .zip(&got)
+                .position(|(w, g)| w.to_bits() != g.to_bits())
+            {
                 return Err(mismatch("multiply", $name, k));
             }
             let looped = time_it($runs, n * n, || naive(n, black_box(&a), &mut want));
@@ -195,7 +223,11 @@ fn child(quick: bool) -> Res<()> {
     let mut out = std::io::stdout().lock();
     writeln!(out, "kernel\t{}", batch_kernel())?;
     for r in rows {
-        writeln!(out, "row\t{}\t{}\t{}\t{}\t{}", r.function, r.ty, r.size, r.looped, r.batch)?;
+        writeln!(
+            out,
+            "row\t{}\t{}\t{}\t{}\t{}",
+            r.function, r.ty, r.size, r.looped, r.batch
+        )?;
     }
     Ok(())
 }
@@ -250,7 +282,11 @@ fn features() -> String {
             f.push("neon");
         }
     }
-    if f.is_empty() { "none".to_string() } else { f.join(", ") }
+    if f.is_empty() {
+        "none".to_string()
+    } else {
+        f.join(", ")
+    }
 }
 
 fn report(quick: bool, note: &str) -> Res<String> {
@@ -298,7 +334,11 @@ fn report(quick: bool, note: &str) -> Res<String> {
     }
     writeln!(s)?;
     if !slower.is_empty() {
-        writeln!(s, "The SIMD kernel is slower than the scalar kernel for: {}.\n", slower.join("; "))?;
+        writeln!(
+            s,
+            "The SIMD kernel is slower than the scalar kernel for: {}.\n",
+            slower.join("; ")
+        )?;
     }
     writeln!(
         s,
