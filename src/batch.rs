@@ -69,7 +69,7 @@ pub fn batch_kernel() -> &'static str {
 /// ```
 /// use ricemath_finite_math::batch::simple_interest_batch;
 /// let mut out = [Ok(0.0)];
-/// assert_eq!(simple_interest_batch(&[100.0], &[0.05], &[2.0], &mut out), Ok(()));
+/// simple_interest_batch(&[100.0], &[0.05], &[2.0], &mut out).unwrap();
 /// assert_eq!(out, [Ok(10.0)]);
 /// ```
 ///
@@ -115,7 +115,7 @@ pub fn simple_interest_batch<T: Float>(
 /// ```
 /// use ricemath_finite_math::batch::straight_line_batch;
 /// let mut out = [Ok(0.0)];
-/// assert_eq!(straight_line_batch(&[120.0], &[20.0], &[5], &mut out), Ok(()));
+/// straight_line_batch(&[120.0], &[20.0], &[5], &mut out).unwrap();
 /// assert_eq!(out, [Ok(20.0)]);
 /// ```
 ///
