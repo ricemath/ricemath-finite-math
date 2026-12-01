@@ -87,8 +87,10 @@ func checkScheduleEdges[T Float](t *testing.T) {
 		n               uint32
 		name            string
 	}{
-		{0.01, 1000, 0, "nper"}, {-1, 1000, 12, "rate"},
-		{T(math.NaN()), 1000, 12, "rate"}, {T(math.Inf(1)), 1000, 12, "rate"},
+		{0.01, 1000, 0, "nper"},
+		{-1, 1000, 12, "rate"},
+		{T(math.NaN()), 1000, 12, "rate"},
+		{T(math.Inf(1)), 1000, 12, "rate"},
 		{0.01, T(math.Inf(-1)), 12, "principal"},
 	} {
 		_, err := NewSchedule(c.rate, c.n, c.principal)
