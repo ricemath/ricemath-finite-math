@@ -28,7 +28,7 @@ fn fixtures<T: Float>(text: &str) {
                     .then(|| fields[3].split(',').map(|v| v.parse().unwrap()).collect())
             })
             .collect();
-        assert!(!rows.is_empty());
+        assert_ne!(rows.len(), 0);
         let a: Vec<_> = rows.iter().map(|r| T::from_f64(r[0])).collect();
         let b: Vec<_> = rows.iter().map(|r| T::from_f64(r[1])).collect();
         let c: Vec<_> = rows.iter().map(|r| T::from_f64(r[2])).collect();
