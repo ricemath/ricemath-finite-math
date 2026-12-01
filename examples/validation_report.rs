@@ -9,6 +9,7 @@
 //! Replay the generated fixtures and write deterministic JSON validation measurements.
 
 #[path = "../tests/common/mod.rs"]
+#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use ricemath_finite_math::{

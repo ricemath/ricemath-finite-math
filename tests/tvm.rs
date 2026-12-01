@@ -2,6 +2,7 @@
 //! for f64 and f32. Route S is a generator check (the period-by-period balance); there is no
 //! route X for these functions (numpy-financial is not installed on the generator host).
 
+#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use common::{Report, when};

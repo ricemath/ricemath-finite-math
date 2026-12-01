@@ -7,6 +7,7 @@
 )]
 //! Cash-flow fixture replays and route P checks for both float types.
 
+#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use ricemath_finite_math::{Float, cash_flows::*};
