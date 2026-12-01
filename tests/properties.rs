@@ -43,7 +43,7 @@ fn residual<T: Float>(terms: &[f64]) {
     near::<T>(sum(terms), 0.0, magnitude(terms));
 }
 fn sum<T: Float>(a: &[T]) -> f64 {
-    a.iter().map(|x| real(x)).sum()
+    a.iter().map(|&x| real(x)).sum()
 }
 fn magnitude<T: Float>(a: &[T]) -> f64 {
     a.iter().map(|x| real(x.abs())).sum()
@@ -93,11 +93,8 @@ property!(tvm_inverse_pairs, 0x725ee441, |T, rng, case| {
         let wf = w.factor::<T>().to_f64();
         let terms = real(v.abs()) * g + real(p.abs()) * (1.0 + rf * wf) * a;
         // Propagated input error through inverse derivatives, as in fixture p_tol.
-        scaled(
-            pv(r, n, p, f, w).unwrap(),
-            v,
-            real(v.abs()) + (terms + real(f.abs())) / g,
-        );
+        let pv_scale = real(v.abs()) + (terms + real(f.abs())) / g;
+        scaled(pv(r, n, p, f, w).unwrap(), v, pv_scale);
         let target = rng.range::<T>(-1e6, 1e6);
         let pay = pmt(r, n, v, target, w).unwrap();
         scaled(
@@ -110,22 +107,16 @@ property!(tvm_inverse_pairs, 0x725ee441, |T, rng, case| {
         } else {
             g * libm::log1p(rf) * (real(v) + real(p) * (1.0 + rf * wf) / rf)
         };
-        scaled(
-            nper(r, p, v, f, w).unwrap(),
-            n,
-            nf + (terms + real(f.abs())) / dn.abs(),
-        );
+        let n_scale = nf + (terms + real(f.abs())) / dn.abs();
+        scaled(nper(r, p, v, f, w).unwrap(), n, n_scale);
         let da = if rf == 0.0 {
             nf * (nf - 1.0) / 2.0
         } else {
             (nf * g * rf / (1.0 + rf) - libm::expm1(nf * libm::log1p(rf))) / (rf * rf)
         };
         let dr = real(v) * nf * g / (1.0 + rf) + real(p) * (wf * a + (1.0 + rf * wf) * da);
-        scaled(
-            rate(n, p, v, f, w).unwrap(),
-            r,
-            rf.abs() + (terms + real(f.abs())) / dr.abs(),
-        );
+        let r_scale = rf.abs() + (terms + real(f.abs())) / dr.abs();
+        scaled(rate(n, p, v, f, w).unwrap(), r, r_scale);
     }
 });
 property!(tvm_balance, 0xb21a3f19, |T, rng, case| {
@@ -134,17 +125,16 @@ property!(tvm_balance, 0xb21a3f19, |T, rng, case| {
     let n = T::from_u32(count);
     let p = rng.range::<T>(-1e6, 1e6);
     let x = real(n) * libm::log1p(real(r));
+    let a = if r == T::ZERO {
+        real(n)
+    } else {
+        libm::expm1(x) / real(r)
+    };
     for w in [When::End, When::Begin] {
         let terms = [
             fv(r, n, p, v, w).unwrap().to_f64(),
             real(v) * libm::exp(x),
-            real(p)
-                * (1.0 + real(r) * w.factor::<T>().to_f64())
-                * if r == T::ZERO {
-                    real(n)
-                } else {
-                    libm::expm1(x) / real(r)
-                },
+            real(p) * (1.0 + real(r) * w.factor::<T>().to_f64()) * a,
         ];
         residual::<T>(&terms);
         let zero = fv(T::ZERO, n, p, v, w).unwrap();
@@ -175,7 +165,7 @@ property!(schedule_conservation, 0xad9317f3, |T, rng, case| {
     for row in &rows {
         equal(row.balance, balance_after(r, n, v, row.number).unwrap());
         for (i, value) in [row.principal, row.interest, row.payment]
-            .iter()
+            .into_iter()
             .enumerate()
         {
             totals[i] += real(value);
@@ -341,33 +331,30 @@ property!(matrix_identities, 0x71a4e369, |T, rng, _case| {
     let mut x = vec![T::ZERO; n];
     solve(n, a, &rhs, &mut x, &mut work[..n * n]).unwrap();
     for i in 0..n {
-        let terms: Vec<_> = (0..n).map(|j| a[i * n + j] * x[j]).collect();
-        near::<T>(
-            sum(&terms),
-            real(rhs[i]),
-            magnitude(&terms) + real(rhs[i].abs()),
-        );
+        let mut terms: Vec<_> = (0..n).map(|j| real(a[i * n + j]) * real(x[j])).collect();
+        terms.push(-real(rhs[i]));
+        residual::<T>(&terms);
     }
     let da = determinant(n, a, &mut work[..n * n]).unwrap();
     let db = determinant(n, b, &mut work[..n * n]).unwrap();
     equal(determinant(n, &ab, &mut work[..n * n]).unwrap(), da * db);
 });
+fn normalize<T: Float>(row: &mut [T], mass: T) {
+    let total = T::from_f64(sum(row));
+    for x in row {
+        *x = *x / total * mass;
+    }
+}
 property!(markov_invariants, 0xa2936e51, |T, rng, _case| {
     // Stochastic mass is conserved, stationarity is a fixed point, and N*1 gives steps.
     let n = rng.count(8) as usize;
     let mut p: Vec<T> = (0..n * n).map(|_| rng.range(0.1, 1.0)).collect();
     for row in p.chunks_mut(n) {
-        let total = T::from_f64(sum(row));
-        for x in row {
-            *x = *x / total;
-        }
+        normalize(row, T::ONE);
     }
     assert!(is_row_stochastic(n, &p, T::from_f64(64.0 * real(T::EPSILON))).unwrap());
     let mut start: Vec<T> = (0..n).map(|_| rng.range(0.1, 1.0)).collect();
-    let total = T::from_f64(sum(&start));
-    for x in &mut start {
-        *x = *x / total;
-    }
+    normalize(&mut start, T::ONE);
     let mut out = vec![T::ZERO; n];
     let mut scratch = vec![T::ZERO; n];
     distribution_after(n, &p, &start, rng.count(20) - 1, &mut out, &mut scratch).unwrap();
@@ -391,24 +378,14 @@ property!(markov_invariants, 0xa2936e51, |T, rng, _case| {
         for x in row.iter_mut() {
             *x = rng.range(0.1, 1.0);
         }
-        let total = T::from_f64(sum(row));
-        for x in row {
-            *x = *x / total * (T::ONE - stay);
-        }
+        normalize(row, T::ONE - stay);
     }
     let mut fundamental = vec![T::ZERO; n * n];
     fundamental_matrix(n, &q, &mut fundamental, &mut vec![T::ZERO; 2 * n * n]).unwrap();
     expected_steps(n, &q, &mut out, &mut vec![T::ZERO; 2 * n * n + n]).unwrap();
     let mut probabilities = r.clone();
-    absorption_probabilities(
-        n,
-        absorbing,
-        &q,
-        &r,
-        &mut probabilities,
-        &mut vec![T::ZERO; 3 * n * n],
-    )
-    .unwrap();
+    let mut work = vec![T::ZERO; 3 * n * n];
+    absorption_probabilities(n, absorbing, &q, &r, &mut probabilities, &mut work).unwrap();
     for i in 0..n {
         let row = &fundamental[i * n..(i + 1) * n];
         near::<T>(real(out[i]), sum(row), real(out[i].abs()) + magnitude(row));
