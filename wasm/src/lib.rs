@@ -2,12 +2,10 @@
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
     clippy::cast_sign_loss,
-    clippy::cognitive_complexity,
     clippy::indexing_slicing,
     clippy::missing_errors_doc,
     clippy::too_many_lines,
     clippy::unreadable_literal,
-    trivial_casts,
     reason = "lint standard v1 baseline: refactory clears it"
 )]
 //! Plain C ABI for WebAssembly. One instance is for one thread.
@@ -285,6 +283,11 @@ export! { rm_finite_wasm_function_count() -> u32, "Number of assigned function n
 export! { rm_finite_wasm_function_name(function: u32) -> u32, "Static nul-terminated function name, or zero for an unknown number.", FUNCTION_NAMES .get(function as usize) .map_or(0, |s| s.as_ptr() as usize as u32) }
 export! { rm_finite_wasm_status_name(status: i32) -> u32, "Static nul-terminated status name.", if status == RM_FINITE_WASM_BAD_CALL { c"bad_call".as_ptr() } else { rm_finite_status_name(status) } as usize as u32 }
 export! { rm_finite_wasm_version() -> u32, "Static nul-terminated core version.", rm_finite_version() as usize as u32 }
+#[expect(
+    clippy::cognitive_complexity,
+    trivial_casts,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 #[cfg(test)]
 mod tests {
     use super::*;

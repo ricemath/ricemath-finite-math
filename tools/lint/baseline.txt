@@ -1,1 +1,25 @@
 # Only shrinks; a new exception adds its line in the same change.
+capi/src/lib.rs 6
+capi/tests/replay.rs 6
+capi/tests/threads.rs 5
+examples/validation_report.rs 5
+src/absorbing.rs 1
+src/cash_flows.rs 1
+src/float.rs 5
+src/linsys.rs 2
+src/markov.rs 1
+src/matrix.rs 1
+src/solver.rs 2
+tests/absorbing.rs 2
+tests/cash_flows.rs 4
+tests/common/mod.rs 6
+tests/depreciation.rs 3
+tests/interest.rs 1
+tests/linsys.rs 2
+tests/markov.rs 2
+tests/matrix.rs 3
+tests/mutants_money.rs 2
+tests/properties.rs 3
+tests/validation_pages.rs 1
+wasm/examples/fixture_results.rs 6
+wasm/src/lib.rs 9
