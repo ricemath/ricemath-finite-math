@@ -88,6 +88,7 @@ fn back_substitute<T: Float>(n: usize, a: &[T], rhs: &mut [T], cols: usize) -> R
 /// # Errors
 /// Returns [`Error::InvalidInput`] for dimensions or nonfinite inputs,
 /// [`Error::LengthMismatch`] for lengths, and [`Error::NoValue`] for nonfinite arithmetic.
+/// An overflowing `n*n` returns [`Error::InvalidInput`] with name `n` before slice checks.
 ///
 /// # Examples
 /// ```
@@ -113,6 +114,7 @@ pub fn determinant<T: Float>(n: usize, a: &[T], work: &mut [T]) -> Result<T, Err
 /// Returns [`Error::InvalidInput`] for dimensions or nonfinite inputs,
 /// [`Error::LengthMismatch`] for lengths, [`Error::Singular`] for a pivot
 /// `|p| <= n * EPSILON * max |a_ij|`, and [`Error::NoValue`] for nonfinite arithmetic.
+/// An overflowing `n*n` returns [`Error::InvalidInput`] with name `n` before slice checks.
 /// Output and scratch may be partially written on an arithmetic or singularity error.
 ///
 /// # Examples
