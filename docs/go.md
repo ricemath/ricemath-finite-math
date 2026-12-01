@@ -1,0 +1,140 @@
+# Go package
+
+The package `finitemath` in `go/` is a pure Go port of the public API of the Rust crate. It has no cgo and no
+call into Rust. It is not published.
+
+## Status
+
+The Go library is planned in nine parts. Parts 1 to 7 (the functions and types) and part 8 (this document and
+its checked examples) are done. Part 9, a cgo package, is planned.
+
+## Use
+
+The module path is `github.com/ricemath/ricemath-finite-math-rust/go` and the package name is `finitemath`. It
+needs Go 1.24 or newer and the standard library only. The module is not published. Use it from a clone of the
+repository: require the module in your `go.mod` and point it at the `go/` folder with a `replace` line.
+
+```text
+require github.com/ricemath/ricemath-finite-math-rust/go v0.0.0
+
+replace github.com/ricemath/ricemath-finite-math-rust/go => ../ricemath-finite-math-rust/go
+```
+
+## API
+
+Every function is generic over `Float`, which is `float32` or `float64` (or a type whose underlying type is one
+of them). Arguments follow the order of the Rust function. A Rust `Result` becomes a last `error` result. The
+length of the work slice of a function that has one follows its Go name.
+
+| Rust module | Rust function: Go function |
+|---|---|
+| `tvm` | `fv`: `Fv`; `pv`: `Pv`; `pmt`: `Pmt` |
+| `periods_rate` | `nper`: `Nper`; `rate`: `Rate` |
+| `payment_parts` | `ipmt`: `Ipmt`; `ppmt`: `Ppmt` |
+| `cash_flows` | `npv`: `Npv`; `irr`: `Irr`; `mirr`: `Mirr` |
+| `interest` | `simple_interest`: `SimpleInterest`; `compound_amount`: `CompoundAmount`; `continuous_amount`: `ContinuousAmount`; `effective_rate`: `EffectiveRate`; `nominal_rate`: `NominalRate`; `time_to_multiple`: `TimeToMultiple` |
+| `annuity` | `annuity_pv`: `AnnuityPv`; `annuity_fv`: `AnnuityFv`; `growing_annuity_pv`: `GrowingAnnuityPv`; `perpetuity`: `Perpetuity`; `growing_perpetuity`: `GrowingPerpetuity`; `sinking_fund_payment`: `SinkingFundPayment` |
+| `amortization` | `schedule`: `NewSchedule`; `balance_after`: `BalanceAfter`; `total_interest`: `TotalInterest`; `total_paid`: `TotalPaid` |
+| `depreciation` | `straight_line`: `StraightLine`; `declining_balance`: `DecliningBalance`; `double_declining_balance`: `DoubleDecliningBalance`; `sum_of_years_digits`: `SumOfYearsDigits` |
+| `matrix` | `add`: `Add`; `multiply`: `Multiply`; `power`: `Power` (`2*n*n`) |
+| `linsys` | `determinant`: `Determinant` (`n*n`); `solve`: `Solve` (`n*n`); `inverse`: `Inverse` (`n*n`) |
+| `markov` | `is_row_stochastic`: `IsRowStochastic`; `distribution_after`: `DistributionAfter` (`n`); `stationary_distribution`: `StationaryDistribution` (`2*n*n+n`) |
+| `absorbing` | `fundamental_matrix`: `FundamentalMatrix` (`2*t*t`); `expected_steps`: `ExpectedSteps` (`2*t*t+t`); `absorption_probabilities`: `AbsorptionProbabilities` (`3*t*t`) |
+
+The Rust types `Float`, `Period` and `Schedule` keep their names. `When::End` and `When::Begin` are `WhenEnd`
+and `WhenBegin` of the type `When`. `Error` is the Go `error` (see Errors), and `VERSION` is `Version`.
+
+`When` says when a payment is made in its period. Its `String` method gives `end` or `begin`.
+
+`NewSchedule` returns a `*Schedule`. `Next` returns the next `Period` and `true`, or `false` after the last one.
+`All` returns an iterator for a `range` loop. `Len` gives the number of payments left. Both `Next` and `All`
+consume the schedule; after an early `break`, the later periods are still available.
+
+Matrices are slices in row-major order: element `(i, j)` of a matrix with `cols` columns is at index
+`i*cols+j`. The caller makes the `out` slice (`x` for `Solve`) and the `work` slice.
+
+The package works on floats only. It has no money type. Rounding an amount to cents is the work of the caller.
+
+## Errors
+
+Each variant of the Rust `Error` has a sentinel. All but the singular matrix also have an error type with the
+details.
+
+| Rust variant | Sentinel | Error type and fields | Text |
+|---|---|---|---|
+| `InvalidInput` | `ErrInvalidInput` | `*InvalidInputError`: `Name`, `Reason` | `invalid input {name}: {reason}` |
+| `LengthMismatch` | `ErrLengthMismatch` | `*LengthMismatchError`: `Name`, `Expected`, `Found` | `slice {name} has length {found}, the dimensions need {expected}` |
+| `Singular` | `ErrSingular` | none | `the matrix is singular` |
+| `NoValue` | `ErrNoValue` | `*NoValueError`: `Reason` | `no value: {reason}` |
+| `NoSolution` | `ErrNoSolution` | `*NoSolutionError`: `Reason` | `no solution: {reason}` |
+
+Use `errors.Is` with a sentinel to test the kind of an error, and `errors.As` with a pointer type to read its
+fields. The texts are those of the Rust `Display`.
+
+## Results and bits
+
+The arithmetic and the matrix functions take the same steps as the Rust code.
+
+Some results can differ from the Rust bits. The Rust crate computes `log`, `log1p`, `exp` and `expm1` with
+`libm`; the Go package uses the Go `math` package. The two can differ in the last bit, so a function that uses
+one of these can give a result that differs from the Rust result. Such results are checked with the fixture rule
+`|y - o| <= k * eps * scale`, where `o` is the reference value, `eps` is the machine epsilon of the type, and
+`k` and `scale` come from the fixture row.
+
+For `float32`, these four functions are computed through `float64` and the result is rounded to `float32`.
+
+Go may fuse a product and a sum into one operation with a single rounding (FMA), which changes bits on some
+processors. Where a product feeds a sum, the package writes `T(x*y) + z`: the conversion rounds the product
+first.
+
+## Tests
+
+The tests of `go/` replay the fixtures of `tests/fixtures/` in both precisions. Run them from `go/` with
+`go test ./...`.
+
+The Go steps of `tools/gate.sh` are: gofumpt, goimports, `go vet`, staticcheck, golangci-lint, `go test -race`,
+and cross builds for linux/arm64, darwin/arm64, windows/amd64, js/wasm and big-endian linux/s390x. The gate
+skips a step when its tool is not installed and says so.
+
+## Example
+
+The two parts below are the marked code of `ExampleFv` and `Example_errors` in `go/example_test.go`: a savings
+plan with the payment of a loan of its amount, and the name of a bad input. A Go test keeps them and their
+output equal to this document.
+
+```go
+// Save 100 now and 100 a month for 10 years at 5 % a year.
+v, err := finitemath.Fv(0.05/12, 120.0, -100.0, -100.0, finitemath.WhenEnd)
+if err != nil {
+	fmt.Println(err)
+	return
+}
+fmt.Printf("future value: %.2f\n", v)
+// A loan of that amount (received: positive) is paid back with negative payments.
+p, err := finitemath.Pmt(0.05/12, 120.0, v, 0.0, finitemath.WhenEnd)
+if err != nil {
+	fmt.Println(err)
+	return
+}
+fmt.Printf("payment: %.2f\n", p)
+```
+
+```go
+_, err := finitemath.Fv(-2.0, 120.0, -100.0, 0.0, finitemath.WhenEnd)
+var invalid *finitemath.InvalidInputError
+if errors.As(err, &invalid) {
+	fmt.Println("bad input:", invalid.Name)
+}
+fmt.Println(errors.Is(err, finitemath.ErrInvalidInput))
+fmt.Println(err)
+```
+
+<!-- expected output of go/example_test.go -->
+
+```text
+future value: 15692.93
+payment: -166.45
+bad input: rate
+true
+invalid input rate: must be finite and greater than -1
+```
