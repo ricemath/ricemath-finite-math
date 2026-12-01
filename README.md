@@ -77,6 +77,8 @@ The C library `capi/` exposes every function to C with the bits of the Rust resu
 It uses `unsafe` only at the C boundary; the Rust crate has no unsafe code.
 It is not published; see [docs/c-api.md](docs/c-api.md) for build instructions and an example.
 
+A pure Go port of every function is in `go/` (package `finitemath`, standard library only, `float32` and `float64`); see [docs/go.md](docs/go.md).
+
 ## JavaScript and WebAssembly
 
 The WebAssembly module `wasm/` and JavaScript wrapper `wasm/js/` expose every function
