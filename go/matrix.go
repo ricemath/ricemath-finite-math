@@ -26,6 +26,22 @@ func checkLens[T Float](list ...namedLen[T]) error {
 	return nil
 }
 
+func checkBoth[T Float](an string, a []T, bn string, b []T, al, bl int) error {
+	if err := checkValues(an, a, al); err != nil {
+		return err
+	}
+	return checkValues(bn, b, bl)
+}
+
+func checkDims(names string, dims ...int) error {
+	for i, d := range dims {
+		if err := checkDim(names[i:i+1], d); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // Add sets out = a + b for two rows by cols matrices in row-major order.
 // The checks run in this order: dimensions, lengths, finite values of a and b.
 func Add[T Float](rows, cols int, a, b, out []T) error {
@@ -42,10 +58,7 @@ func Add[T Float](rows, cols int, a, b, out []T) error {
 	if err := checkLens(namedLen[T]{"a", a, n}, namedLen[T]{"b", b, n}, namedLen[T]{"out", out, n}); err != nil {
 		return err
 	}
-	if err := checkValues("a", a, n); err != nil {
-		return err
-	}
-	if err := checkValues("b", b, n); err != nil {
+	if err := checkBoth("a", a, "b", b, n, n); err != nil {
 		return err
 	}
 	for i := range out {
@@ -60,13 +73,7 @@ func Add[T Float](rows, cols int, a, b, out []T) error {
 
 // Multiply sets out = a * b for an m by k matrix a and a k by p matrix b.
 func Multiply[T Float](m, k, p int, a, b, out []T) error {
-	if err := checkDim("m", m); err != nil {
-		return err
-	}
-	if err := checkDim("k", k); err != nil {
-		return err
-	}
-	if err := checkDim("p", p); err != nil {
+	if err := checkDims("mkp", m, k, p); err != nil {
 		return err
 	}
 	al, err := dimLen("m", m, k)
@@ -84,10 +91,7 @@ func Multiply[T Float](m, k, p int, a, b, out []T) error {
 	if err := checkLens(namedLen[T]{"a", a, al}, namedLen[T]{"b", b, bl}, namedLen[T]{"out", out, ol}); err != nil {
 		return err
 	}
-	if err := checkValues("a", a, al); err != nil {
-		return err
-	}
-	if err := checkValues("b", b, bl); err != nil {
+	if err := checkBoth("a", a, "b", b, al, bl); err != nil {
 		return err
 	}
 	return product(m, k, p, a, b, out)
