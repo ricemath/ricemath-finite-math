@@ -48,20 +48,22 @@ trait Float: Copy {
     fn bits(self) -> u64;
     fn from_f64(v: f64) -> Self;
 }
-macro_rules! float {
-    ($t:ty) => {
-        impl Float for $t {
-            fn bits(self) -> u64 {
-                u64::from(self.to_bits())
-            }
-            fn from_f64(v: f64) -> Self {
-                v as $t
-            }
-        }
-    };
+impl Float for f64 {
+    fn bits(self) -> u64 {
+        self.to_bits()
+    }
+    fn from_f64(v: f64) -> Self {
+        v
+    }
 }
-float!(f64);
-float!(f32);
+impl Float for f32 {
+    fn bits(self) -> u64 {
+        u64::from(self.to_bits())
+    }
+    fn from_f64(v: f64) -> Self {
+        v as Self
+    }
+}
 
 fn same<T: Float>(a: &Result<T, Error>, b: &Result<T, Error>) -> bool {
     match (a, b) {
