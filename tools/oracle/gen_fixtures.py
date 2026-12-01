@@ -160,7 +160,8 @@ def F_fv(args, w):
 
 def S_fv(args, w):
     r, n, pmt, pv = (M(v) for v in args)
-    return -sim_balance(r, n, pmt, pv, w)
+    # Linearity shares the independently simulated unit balances across amounts.
+    return -(pv * sim_balance(r, n, 0, 1, w) + pmt * sim_balance(r, n, 1, 0, w))
 
 
 def F_pv(args, w):
