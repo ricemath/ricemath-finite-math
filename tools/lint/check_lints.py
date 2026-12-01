@@ -141,8 +141,7 @@ def check_config(root: Path) -> list[str]:
         )
     ]
     simd_only = (
-        len(exceptions) == 1
-        and exceptions[0][0] == root / "src/lib.rs"
+        len(exceptions) == 1 and exceptions[0][0] == root / "src/lib.rs"
         and re.match(r"\s*mod simd;", lib[exceptions[0][1].end():]) is not None
     )
     if "#![forbid(unsafe_code)]" not in lib and not (
