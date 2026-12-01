@@ -47,51 +47,34 @@ func ln1pT[T Float](v T) T  { return T(math.Log1p(float64(v))) }
 func expT[T Float](v T) T   { return T(math.Exp(float64(v))) }
 func expm1T[T Float](v T) T { return T(math.Expm1(float64(v))) }
 
-func invalid(name, reason string) error {
+func check(ok bool, name, reason string) error {
+	if ok {
+		return nil
+	}
 	return &InvalidInputError{Name: name, Reason: reason}
 }
 
 func checkFinite[T Float](name string, v T) error {
-	if isFinite(v) {
-		return nil
-	}
-	return invalid(name, "must be finite")
+	return check(isFinite(v), name, "must be finite")
 }
 
 func checkRate[T Float](name string, v T) error {
-	if isFinite(v) && v > -1 {
-		return nil
-	}
-	return invalid(name, "must be finite and greater than -1")
+	return check(isFinite(v) && v > -1, name, "must be finite and greater than -1")
 }
 
 func checkNonNegative[T Float](name string, v T) error {
-	if isFinite(v) && v >= 0 {
-		return nil
-	}
-	return invalid(name, "must be finite and at least 0")
+	return check(isFinite(v) && v >= 0, name, "must be finite and at least 0")
 }
 
 func checkPositive[T Float](name string, v T) error {
-	if isFinite(v) && v > 0 {
-		return nil
-	}
-	return invalid(name, "must be finite and greater than 0")
+	return check(isFinite(v) && v > 0, name, "must be finite and greater than 0")
 }
 
 func checkCount(name string, v, lo, hi uint32) error {
-	if v >= lo && v <= hi {
-		return nil
-	}
-	return invalid(name, "is outside its range")
+	return check(v >= lo && v <= hi, name, "is outside its range")
 }
 
-func checkDim(name string, n int) error {
-	if n >= 1 {
-		return nil
-	}
-	return invalid(name, "must be at least 1")
-}
+func checkDim(name string, n int) error { return check(n >= 1, name, "must be at least 1") }
 
 func checkLen[T any](name string, s []T, expected int) error {
 	if len(s) == expected {
@@ -101,12 +84,12 @@ func checkLen[T any](name string, s []T, expected int) error {
 }
 
 func checkValues[T Float](name string, s []T, least int) error {
-	if len(s) < least {
-		return invalid(name, "has too few values")
+	if err := check(len(s) >= least, name, "has too few values"); err != nil {
+		return err
 	}
 	for _, v := range s {
 		if !isFinite(v) {
-			return invalid(name, "must hold only finite values")
+			return check(false, name, "must hold only finite values")
 		}
 	}
 	return nil

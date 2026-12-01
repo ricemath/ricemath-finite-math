@@ -41,10 +41,7 @@ func Read(path string) (*Table, error) {
 		}
 		t.Rows = append(t.Rows, fields)
 	}
-	if err := sc.Err(); err != nil {
-		return nil, err
-	}
-	return t, nil
+	return t, sc.Err()
 }
 
 // Col returns the index of the column name, or -1.
@@ -63,10 +60,7 @@ func Float(field string) (v float64, ok bool, err error) {
 		return 0, false, nil
 	}
 	v, err = strconv.ParseFloat(field, 64)
-	if err != nil {
-		return 0, false, err
-	}
-	return v, true, nil
+	return v, err == nil, err
 }
 
 // Floats parses a comma list; "-" gives none.

@@ -66,12 +66,6 @@ func TestValue(t *testing.T) {
 	}
 }
 
-func TestEpsilon(t *testing.T) {
-	if epsilon[float64]() != 0x1p-52 || epsilon[float32]() != 0x1p-23 {
-		t.Fatal("epsilon")
-	}
-}
-
 func TestErrorsIsOnlyOwnSentinel(t *testing.T) {
 	sentinels := []error{ErrInvalidInput, ErrLengthMismatch, ErrSingular, ErrNoValue, ErrNoSolution}
 	errs := []error{
@@ -135,8 +129,9 @@ func TestFixtureReader(t *testing.T) {
 	}
 }
 
-func TestTranscendental(t *testing.T) {
-	if lnT(float32(1)) != 0 || ln1pT(0.0) != 0 || expT(0.0) != 1 || expm1T(float32(0)) != 0 {
-		t.Fatal("transcendental")
+func TestHelpers(t *testing.T) {
+	if epsilon[float64]() != 0x1p-52 || epsilon[float32]() != 0x1p-23 ||
+		lnT(float32(1)) != 0 || ln1pT(0.0) != 0 || expT(0.0) != 1 || expm1T(float32(0)) != 0 {
+		t.Fatal("helpers")
 	}
 }
