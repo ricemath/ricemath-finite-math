@@ -84,12 +84,17 @@ pub fn distribution_after<T: Float>(
     check_values("start", start, n)?;
     out.copy_from_slice(start);
     for _ in 0..steps {
-        for j in 0..n {
-            let mut sum = T::ZERO;
-            for i in 0..n {
-                sum = sum + out[i] * p[i * n + j];
+        for (chunk, dst) in work.chunks_mut(crate::batch::BATCH_CHUNK).enumerate() {
+            let mut acc = [T::ZERO; crate::batch::BATCH_CHUNK];
+            let (acc, _) = acc.split_at_mut(dst.len());
+            for (&s, row) in out.iter().zip(p.chunks_exact(n)) {
+                let (_, tail) = row.split_at(chunk * crate::batch::BATCH_CHUNK);
+                let (x, _) = tail.split_at(dst.len());
+                crate::batch::kernel::axpy(acc, s, x);
             }
-            work[j] = value(sum)?;
+            for (dst, &sum) in dst.iter_mut().zip(acc.iter()) {
+                *dst = value(sum)?;
+            }
         }
         out.copy_from_slice(work);
     }
