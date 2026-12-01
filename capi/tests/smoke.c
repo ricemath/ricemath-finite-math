@@ -26,7 +26,7 @@ static void check(const char *name, int condition)
     }
 /* Both precisions use identical calls and checks. */
 #define RUN(T, S, PERIOD, tolerance) \
-    static void FN(fill, S)(T *out, size_t length) { \
+    static void FN(fill, S)(T out[], size_t length) { \
         size_t i; \
         for (i = 0; i < length; ++i) { out[i] = NAN; } \
     } \
