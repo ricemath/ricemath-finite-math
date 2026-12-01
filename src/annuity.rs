@@ -26,8 +26,8 @@ use crate::input::{
 /// Match rate and payment periods; unlike [`crate::pv`], no cash-flow sign reversal occurs.
 ///
 /// # Errors
-/// `InvalidInput` for nonfinite inputs, `rate <= -1`, or `nper < 0`;
-/// `NoValue` for a nonfinite result.
+/// [`Error::InvalidInput`] for nonfinite inputs, `rate <= -1`, or `nper < 0`;
+/// [`Error::NoValue`] for a nonfinite result.
 ///
 /// # Examples
 /// ```
@@ -62,8 +62,8 @@ pub fn annuity_pv<T: Float>(rate: T, nper: T, payment: T, when: When) -> Result<
 /// Match rate and payment periods; large rates or terms can overflow.
 ///
 /// # Errors
-/// `InvalidInput` for nonfinite inputs, `rate <= -1`, or `nper < 0`;
-/// `NoValue` for a nonfinite result, including overflow.
+/// [`Error::InvalidInput`] for nonfinite inputs, `rate <= -1`, or `nper < 0`;
+/// [`Error::NoValue`] for a nonfinite result, including overflow.
 ///
 /// # Examples
 /// ```
@@ -98,8 +98,8 @@ pub fn annuity_fv<T: Float>(rate: T, nper: T, payment: T, when: When) -> Result<
 /// Equal rates are supported; they do not cause division by zero.
 ///
 /// # Errors
-/// `InvalidInput` for nonfinite inputs, either rate at or below -1, or `nper < 0`;
-/// `NoValue` for a nonfinite result.
+/// [`Error::InvalidInput`] for nonfinite inputs, either rate at or below -1, or `nper < 0`;
+/// [`Error::NoValue`] for a nonfinite result.
 ///
 /// # Examples
 /// ```
@@ -135,8 +135,8 @@ pub fn growing_annuity_pv<T: Float>(rate: T, growth: T, nper: T, payment: T) -> 
 /// A zero rate has no finite perpetuity value, even for a zero payment.
 ///
 /// # Errors
-/// `InvalidInput` for nonfinite inputs or `rate <= -1`;
-/// `NoValue` for `rate <= 0` or a nonfinite result.
+/// [`Error::InvalidInput`] for nonfinite inputs or `rate <= -1`;
+/// [`Error::NoValue`] for `rate <= 0` or a nonfinite result.
 ///
 /// # Examples
 /// ```
@@ -170,8 +170,8 @@ pub fn perpetuity<T: Float>(rate: T, payment: T, when: When) -> Result<T, Error>
 /// match growth and discount periods, and avoid `rate <= growth`.
 ///
 /// # Errors
-/// `InvalidInput` for nonfinite inputs or either rate at or below -1;
-/// `NoValue` for `rate <= growth` or a nonfinite result.
+/// [`Error::InvalidInput`] for nonfinite inputs or either rate at or below -1;
+/// [`Error::NoValue`] for `rate <= growth` or a nonfinite result.
 ///
 /// # Examples
 /// ```
@@ -208,8 +208,8 @@ pub fn growing_perpetuity<T: Float>(rate: T, growth: T, payment: T) -> Result<T,
 /// Zero rate is supported, but a zero term is not.
 ///
 /// # Errors
-/// `InvalidInput` for nonfinite inputs, `rate <= -1`, or `nper <= 0`;
-/// `NoValue` for a nonfinite result.
+/// [`Error::InvalidInput`] for nonfinite inputs, `rate <= -1`, or `nper <= 0`;
+/// [`Error::NoValue`] for a nonfinite result.
 ///
 /// # Examples
 /// ```

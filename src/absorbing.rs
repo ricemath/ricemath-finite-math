@@ -51,9 +51,10 @@ fn identity_minus<T: Float>(t: usize, q: &[T], matrix: &mut [T]) -> Result<(), E
 /// The caller must supply a valid transient block; stochasticity is not checked.
 ///
 /// # Errors
-/// Returns [`Error::InvalidInput`] for invalid or overflowing dimensions or nonfinite
-/// inputs, [`Error::LengthMismatch`] for lengths, [`Error::Singular`] under the I7
-/// pivot threshold for `I - Q`, and [`Error::NoValue`] for nonfinite arithmetic.
+/// Returns [`Error::InvalidInput`] for zero dimensions, size overflow, or nonfinite
+/// inputs; [`Error::LengthMismatch`] for any slice length differing from Usage;
+/// [`Error::Singular`] for a pivot `|p| <= t * EPSILON * max |(I - Q)_ij|`;
+/// and [`Error::NoValue`] for nonfinite arithmetic.
 ///
 /// # Examples
 /// ```
@@ -97,9 +98,10 @@ pub fn fundamental_matrix<T: Float>(
 /// caller's responsibility.
 ///
 /// # Errors
-/// Returns [`Error::InvalidInput`] for invalid or overflowing dimensions or nonfinite
-/// inputs, [`Error::LengthMismatch`] for lengths, [`Error::Singular`] under the I7
-/// pivot threshold for `I - Q`, and [`Error::NoValue`] for nonfinite arithmetic.
+/// Returns [`Error::InvalidInput`] for zero dimensions, size overflow, or nonfinite
+/// inputs; [`Error::LengthMismatch`] for any slice length differing from Usage;
+/// [`Error::Singular`] for a pivot `|p| <= t * EPSILON * max |(I - Q)_ij|`;
+/// and [`Error::NoValue`] for nonfinite arithmetic.
 ///
 /// # Examples
 /// ```
@@ -146,9 +148,10 @@ pub fn expected_steps<T: Float>(
 /// The caller must ensure these blocks describe a valid absorbing chain.
 ///
 /// # Errors
-/// Returns [`Error::InvalidInput`] for invalid or overflowing dimensions or nonfinite
-/// inputs, [`Error::LengthMismatch`] for lengths, [`Error::Singular`] under the I7
-/// pivot threshold for `I - Q`, and [`Error::NoValue`] for nonfinite arithmetic.
+/// Returns [`Error::InvalidInput`] for zero dimensions, size overflow, or nonfinite
+/// inputs; [`Error::LengthMismatch`] for any slice length differing from Usage;
+/// [`Error::Singular`] for a pivot `|p| <= t * EPSILON * max |(I - Q)_ij|`;
+/// and [`Error::NoValue`] for nonfinite arithmetic.
 ///
 /// # Examples
 /// ```
