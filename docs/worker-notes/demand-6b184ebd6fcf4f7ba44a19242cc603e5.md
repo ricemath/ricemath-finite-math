@@ -12,3 +12,4 @@ Rerun passes lint and native checks again. Go cache path is now writable; waitin
 Gate rerun reached Go checks with writable local cache; no source changes needed beyond conflict resolution and stale baseline removal.
 Go build/vet passed; staticcheck also needs writable cache. Redirecting XDG_CACHE_HOME, STATICCHECK_CACHE and GOLANGCI_LINT_CACHE to target for the next complete gate run.
 Complete gate rerun continues with all cache locations writable. Native tests remain green; waiting for Go lint, race tests, benchmarks and cross builds.
+Go lint passed with local caches. Gate is completing race tests, benchmarks and cross builds; all source checks are green so far.
