@@ -143,15 +143,9 @@ fn run<T: Float, U: Copy>(
             [T::ZERO; BATCH_CHUNK],
             [T::ZERO; BATCH_CHUNK],
         );
-        for ((((((&a, &b), &c), status), x), y), z) in a
-            .iter()
-            .zip(b)
-            .zip(c)
-            .zip(dst.iter_mut())
-            .zip(x.iter_mut())
-            .zip(y.iter_mut())
-            .zip(z.iter_mut())
-        {
+        let lanes = a.iter().zip(b).zip(c).zip(dst.iter_mut());
+        let scratch = x.iter_mut().zip(&mut y).zip(&mut z);
+        for ((((&a, &b), &c), status), ((x, y), z)) in lanes.zip(scratch) {
             *status = check(a, b, c);
             if let Ok(d) = *status {
                 *x = a;

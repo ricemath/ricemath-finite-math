@@ -75,83 +75,64 @@ fn check_lanes<T: Float>(a: &[T], b: &[T], c: &[T], life: &[u32], asset: bool) {
         );
     }
 }
-#[test]
-fn simple_interest_lanes_equal_scalar_f64() {
-    lanes::<f64>(false);
+macro_rules! lane_test {
+    ($name:ident, $t:ty, $asset:expr) => {
+        #[test]
+        fn $name() {
+            lanes::<$t>($asset);
+        }
+    };
 }
-#[test]
-fn simple_interest_lanes_equal_scalar_f32() {
-    lanes::<f32>(false);
-}
-#[test]
-fn straight_line_lanes_equal_scalar_f64() {
-    lanes::<f64>(true);
-}
-#[test]
-fn straight_line_lanes_equal_scalar_f32() {
-    lanes::<f32>(true);
+lane_test!(simple_interest_lanes_equal_scalar_f64, f64, false);
+lane_test!(simple_interest_lanes_equal_scalar_f32, f32, false);
+lane_test!(straight_line_lanes_equal_scalar_f64, f64, true);
+lane_test!(straight_line_lanes_equal_scalar_f32, f32, true);
+fn chunks<T: Float>() {
+    for n in [0, 1, 63, 64, 65, 200] {
+        let (a, b, c, life) = (
+            vec![T::ONE; n],
+            vec![-T::ZERO; n],
+            vec![T::ONE; n],
+            vec![2; n],
+        );
+        for asset in [false, true] {
+            check_lanes(&a, &b, &c, &life, asset);
+        }
+    }
 }
 #[test]
 fn chunk_edges() {
-    for n in [0, 1, 63, 64, 65, 200] {
-        check_lanes(
-            &vec![3.0_f64; n],
-            &vec![-0.0; n],
-            &vec![2.0; n],
-            &vec![2; n],
-            false,
-        );
-        check_lanes(
-            &vec![3.0_f32; n],
-            &vec![1.0; n],
-            &vec![2.0; n],
-            &vec![2; n],
-            true,
-        );
-    }
+    chunks::<f64>();
+    chunks::<f32>();
 }
 #[test]
 fn length_mismatch() {
-    for (index, name) in ["principal", "rate", "time", "cost", "salvage", "life"]
-        .into_iter()
-        .enumerate()
-    {
-        let mut out = [Ok(42.0)];
-        let a = if index == 0 || index == 3 {
-            &[][..]
-        } else {
-            &[f64::NAN][..]
+    macro_rules! mismatch {
+        ($f:ident, $name:literal, $a:expr, $b:expr, $c:expr) => {
+            let mut out = [Ok(42.0)];
+            let error = BatchError::LengthMismatch {
+                name: $name,
+                expected: 1,
+                found: 0,
+            };
+            assert_eq!($f($a, $b, $c, &mut out), Err(error));
+            assert_eq!(out, [Ok(42.0)]);
+            assert_ne!(error.to_string(), "");
+            assert!(core::error::Error::source(&error).is_none());
         };
-        let b = if index == 1 || index == 4 {
-            &[][..]
-        } else {
-            &[1.0][..]
-        };
-        let c = if index == 2 { &[][..] } else { &[1.0][..] };
-        let life = if index == 5 { &[][..] } else { &[1][..] };
-        let result = if index < 3 {
-            simple_interest_batch(a, b, c, &mut out)
-        } else {
-            straight_line_batch(a, b, life, &mut out)
-        };
-        let error = BatchError::LengthMismatch {
-            name,
-            expected: 1,
-            found: 0,
-        };
-        assert_eq!(result, Err(error));
-        assert_eq!(out, [Ok(42.0)]);
-        assert!(!error.to_string().is_empty());
-        assert!(core::error::Error::source(&error).is_none());
     }
-    assert_eq!(
-        simple_interest_batch(&[1.0], &[], &[], &mut []),
-        Err(BatchError::LengthMismatch {
-            name: "principal",
-            expected: 0,
-            found: 1
-        })
-    );
+    mismatch!(simple_interest_batch, "principal", &[], &[], &[]);
+    mismatch!(simple_interest_batch, "rate", &[f64::NAN], &[], &[]);
+    mismatch!(simple_interest_batch, "time", &[f64::NAN], &[1.0], &[]);
+    mismatch!(straight_line_batch, "cost", &[], &[], &[]);
+    mismatch!(straight_line_batch, "salvage", &[f64::NAN], &[], &[]);
+    mismatch!(straight_line_batch, "life", &[f64::NAN], &[1.0], &[]);
+    let error = BatchError::LengthMismatch {
+        name: "principal",
+        expected: 0,
+        found: 1,
+    };
+    assert_eq!(simple_interest_batch(&[1.0], &[], &[], &mut []), Err(error));
 }
 fn naive<T: Float>(k: usize, p: usize, a: &[T], b: &[T], out: &mut [T]) -> Result<(), Error> {
     for (row, dst) in a.chunks_exact(k).zip(out.chunks_exact_mut(p)) {
@@ -163,7 +144,9 @@ fn naive<T: Float>(k: usize, p: usize, a: &[T], b: &[T], out: &mut [T]) -> Resul
                 }
             }
             if !sum.is_finite() {
-                return simple_interest(T::MAX, T::MAX, T::ONE).map(|_| ());
+                return Err(Error::NoValue {
+                    reason: "the formula gives no finite value for these inputs",
+                });
             }
             *cell = sum;
         }
@@ -172,7 +155,7 @@ fn naive<T: Float>(k: usize, p: usize, a: &[T], b: &[T], out: &mut [T]) -> Resul
 }
 fn products<T: Float>() {
     let mut seed = 0x1234_5678_u32;
-    for case in 0..200 {
+    for case in 0..202 {
         let n = case % 70 + 1;
         let mut random = || {
             seed ^= seed << 13;
@@ -182,7 +165,7 @@ fn products<T: Float>() {
         };
         let mut a: Vec<T> = (0..n * n).map(|_| random()).collect();
         let b: Vec<T> = (0..n * n).map(|_| random()).collect();
-        if case >= 198 {
+        if case >= 200 {
             a.fill(T::MAX);
         }
         let mut got = vec![T::ONE; n * n];
@@ -202,19 +185,13 @@ fn products<T: Float>() {
             }
         }
         let mut buffer = vec![T::ZERO; n * n];
-        let mut exponent = 3;
         let reference = (|| {
-            while exponent != 0 {
-                if exponent & 1 != 0 {
-                    naive(n, n, &expected, &base, &mut buffer)?;
-                    expected.copy_from_slice(&buffer);
-                }
-                exponent >>= 1;
-                if exponent != 0 {
-                    naive(n, n, &base, &base, &mut buffer)?;
-                    base.copy_from_slice(&buffer);
-                }
-            }
+            naive(n, n, &expected, &base, &mut buffer)?;
+            expected.copy_from_slice(&buffer);
+            naive(n, n, &base, &base, &mut buffer)?;
+            base.copy_from_slice(&buffer);
+            naive(n, n, &expected, &base, &mut buffer)?;
+            expected.copy_from_slice(&buffer);
             Ok(())
         })();
         assert_eq!(
