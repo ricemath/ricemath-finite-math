@@ -1,10 +1,15 @@
 #![doc = "Edge-input contracts for every public function, for both float types."]
+use core::panic::{RefUnwindSafe, UnwindSafe};
 use ricemath_finite_math::*;
-use std::panic::{RefUnwindSafe, UnwindSafe, catch_unwind};
+use std::panic::catch_unwind;
 fn no_panic<R>(name: &str, f: impl FnOnce() -> R + UnwindSafe) -> R {
     catch_unwind(f).unwrap_or_else(|_| panic!("{name} panicked"))
 }
-fn invalid<R: std::fmt::Debug>(r: Result<R, Error>, name: &str) {
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
+fn invalid<R: core::fmt::Debug>(r: Result<R, Error>, name: &str) {
     assert!(
         matches!(r, Err(Error::InvalidInput { name: n, .. }) if n == name),
         "{name}: {r:?}"
@@ -17,6 +22,10 @@ fn finite<T: Float>(r: Result<T, Error>) {
         other => panic!("unexpected scalar result: {other:?}"),
     }
 }
+#[expect(
+    clippy::cognitive_complexity,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 fn scalars<T: Float + UnwindSafe + RefUnwindSafe>(s: [T; 7]) {
     let c = T::from_f64;
     for w in [When::End, When::Begin] {
@@ -79,6 +88,10 @@ fn scalars<T: Float + UnwindSafe + RefUnwindSafe>(s: [T; 7]) {
         check! { mirr [finance_rate = 0.05, reinvest_rate = 0.05] => |v: &[T]| mirr(&[-T::ONE, T::ONE], v[0], v[1]) }
     }
 }
+#[expect(
+    clippy::cognitive_complexity,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 fn counts<T: Float + UnwindSafe + RefUnwindSafe>() {
     let z = T::ZERO;
     let o = T::ONE;
@@ -105,8 +118,8 @@ fn counts<T: Float + UnwindSafe + RefUnwindSafe>() {
         count! { "effective_rate" "periods_per_year" => effective_rate(z, n) }
         count! { "nominal_rate" "periods_per_year" => nominal_rate(z, n) }
         for w in [When::End, When::Begin] {
-            count! { "ipmt" "per" => ipmt(z, n, T::from_f64(4294967296.0), o, z, w)  }
-            count! { "ppmt" "per" => ppmt(z, n, T::from_f64(4294967296.0), o, z, w)  }
+            count! { "ipmt" "per" => ipmt(z, n, T::from_f64(4_294_967_296.0), o, z, w)  }
+            count! { "ppmt" "per" => ppmt(z, n, T::from_f64(4_294_967_296.0), o, z, w)  }
             for f in [ipmt, ppmt] {
                 invalid(no_panic("per > nper", || f(z, 2, o, o, z, w)), "per");
             }
@@ -177,10 +190,10 @@ fn cash<T: Float + UnwindSafe + RefUnwindSafe>(s: [T; 7]) {
                 no_panic("irr entry", || irr(&v)),
                 no_panic("mirr entry", || mirr(&v, T::ZERO, T::ZERO)),
             ] {
-                if !x.is_finite() {
-                    invalid(r, "values");
-                } else {
+                if x.is_finite() {
                     finite(r);
+                } else {
+                    invalid(r, "values");
                 }
             }
         }
@@ -261,7 +274,7 @@ fn dimensions<T: Float + UnwindSafe + RefUnwindSafe>() {
             for n in [0, usize::MAX, huge] {
                 let mut d = [2; 3];
                 d[slot] = n;
-                let detail = format!("{} dimensions={d:?}", label);
+                let detail = format!("{label} dimensions={d:?}");
                 let r = no_panic(&detail, || matrix_call::<T>(op, d, shape, None));
                 let name = match op {
                     0 => ["rows", "cols"][slot],
@@ -309,9 +322,7 @@ fn entries<T: Float + UnwindSafe + RefUnwindSafe>(s: [T; 7]) {
             for x in s {
                 let detail = format!("{} {} entry={x:?}", label, names[slot]);
                 let r = no_panic(&detail, || matrix_call(op, [2; 3], shape, Some((slot, x))));
-                if !x.is_finite() {
-                    invalid(r, names[slot]);
-                } else {
+                if x.is_finite() {
                     assert!(
                         matches!(r, Ok(_) | Err(Error::Singular | Error::NoValue { .. })),
                         "{detail}: {r:?}"
@@ -319,6 +330,8 @@ fn entries<T: Float + UnwindSafe + RefUnwindSafe>(s: [T; 7]) {
                     if let Ok(v) = r {
                         assert!(v.is_finite(), "{label}");
                     }
+                } else {
+                    invalid(r, names[slot]);
                 }
             }
         }

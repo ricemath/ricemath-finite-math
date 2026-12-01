@@ -16,6 +16,7 @@ tests/annuity.rs 1
 tests/cash_flows.rs 5
 tests/common/mod.rs 5
 tests/depreciation.rs 4
+tests/edge_inputs.rs 3
 tests/fixtures.rs 1
 tests/interest.rs 2
 tests/linsys.rs 3
