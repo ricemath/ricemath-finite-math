@@ -4,6 +4,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -12,9 +13,10 @@ import (
 
 const outputMarker = "<!-- expected output of go/example_test.go -->"
 
-func readText(t *testing.T, path string) string {
+// readText reads a file named from the repository root, one level above go/.
+func readText(t *testing.T, name string) string {
 	t.Helper()
-	data, err := os.ReadFile(path)
+	data, err := fs.ReadFile(os.DirFS(".."), name)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -62,8 +64,8 @@ func exampleParts(source string) (code, output []string) {
 }
 
 func TestDocsGoHoldsTheExample(t *testing.T) {
-	doc := readText(t, "../docs/go.md")
-	code, output := exampleParts(readText(t, "example_test.go"))
+	doc := readText(t, "docs/go.md")
+	code, output := exampleParts(readText(t, "go/example_test.go"))
 	if len(code) != 2 || len(output) == 0 {
 		t.Fatalf("example_test.go: %d marked parts and %d output lines", len(code), len(output))
 	}
@@ -123,7 +125,7 @@ func exportedFunctions(t *testing.T) []string {
 }
 
 func TestDocsGoNamesEveryFunction(t *testing.T) {
-	doc := readText(t, "../docs/go.md")
+	doc := readText(t, "docs/go.md")
 	names := exportedFunctions(t)
 	if len(names) != 42 {
 		t.Fatalf("the package has %d exported functions, want 42: %v", len(names), names)
