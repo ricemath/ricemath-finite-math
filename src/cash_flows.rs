@@ -85,8 +85,7 @@ pub fn irr<T: Float>(values: &[T]) -> Result<T, Error> {
 /// Modified internal rate of return, using separate financing and reinvestment rates.
 ///
 /// With `n = values.len()`, the formula is
-/// `(|npv(reinvest_rate, positives)| / |npv(finance_rate, negatives)|)^(1/(n-1))
-/// * (1 + reinvest_rate) - 1`. Zero entries retain their time positions.
+/// `(|npv(reinvest_rate, positives)| / |npv(finance_rate, negatives)|)^(1/(n-1)) * (1 + reinvest_rate) - 1`. Zero entries retain their time positions.
 /// The final power is evaluated with logarithms and `exp_m1`.
 /// See `spec/mirr.yaml` for the numpy-financial formula and its citations.
 ///
