@@ -109,13 +109,18 @@ fn product<T: Float>(
     b: &[T],
     out: &mut [T],
 ) -> Result<(), Error> {
-    for i in 0..m {
-        for j in 0..p {
-            let mut sum = T::ZERO;
-            for h in 0..k {
-                sum = sum + a[i * k + h] * b[h * p + j];
+    for (row, dst) in a.chunks_exact(k).take(m).zip(out.chunks_exact_mut(p)) {
+        for (chunk, dst) in dst.chunks_mut(crate::batch::BATCH_CHUNK).enumerate() {
+            let mut acc = [T::ZERO; crate::batch::BATCH_CHUNK];
+            let (acc, _) = acc.split_at_mut(dst.len());
+            for (&s, brow) in row.iter().zip(b.chunks_exact(p)) {
+                let (_, tail) = brow.split_at(chunk * crate::batch::BATCH_CHUNK);
+                let (x, _) = tail.split_at(dst.len());
+                crate::batch::kernel::axpy(acc, s, x);
             }
-            out[i * p + j] = value(sum)?;
+            for (dst, &sum) in dst.iter_mut().zip(acc.iter()) {
+                *dst = value(sum)?;
+            }
         }
     }
     Ok(())
