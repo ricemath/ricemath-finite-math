@@ -11,7 +11,6 @@ func split[T Float](a []T, at int) ([]T, []T) {
 }
 
 func checkMatrixReplays[T Float](t *testing.T) {
-	t.Helper()
 	items := []struct {
 		name       string
 		rows, errs int
@@ -63,7 +62,6 @@ func TestMatrixReplayFloat64(t *testing.T) { checkMatrixReplays[float64](t) }
 func TestMatrixReplayFloat32(t *testing.T) { checkMatrixReplays[float32](t) }
 
 func checkMatrixEdges[T Float](t *testing.T) {
-	t.Helper()
 	var le *LengthMismatchError
 	var ie *InvalidInputError
 	work := make([]T, 3)
