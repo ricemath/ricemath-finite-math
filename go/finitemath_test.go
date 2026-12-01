@@ -134,3 +134,9 @@ func TestFixtureReader(t *testing.T) {
 		t.Fatal(fs, err)
 	}
 }
+
+func TestTranscendental(t *testing.T) {
+	if lnT(float32(1)) != 0 || ln1pT(0.0) != 0 || expT(0.0) != 1 || expm1T(float32(0)) != 0 {
+		t.Fatal("transcendental")
+	}
+}
