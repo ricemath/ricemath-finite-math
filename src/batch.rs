@@ -32,11 +32,12 @@ impl fmt::Display for BatchError {
 impl core::error::Error for BatchError {}
 /// Reports the active arithmetic kernel.
 /// ```
-/// assert_eq!(ricemath_finite_math::batch::batch_kernel(), "scalar");
+/// let name = ricemath_finite_math::batch::batch_kernel();
+/// assert!(matches!(name, "scalar" | "x86-64-v3 avx2" | "aarch64 neon"));
 /// ```
 #[must_use]
 pub fn batch_kernel() -> &'static str {
-    "scalar"
+    crate::simd::kernel_name()
 }
 /// Computes simple interest per lane, bit for bit as [`crate::simple_interest`].
 /// # Errors

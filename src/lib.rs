@@ -1,4 +1,4 @@
-#![forbid(unsafe_code)]
+#![deny(unsafe_code)]
 //! Finite mathematics for business and teaching, for `f32` and `f64`: the time value of money
 //! with the sign rule and the `when` rule of numpy-financial, interest and annuities,
 //! amortization, depreciation, small matrices and Markov chains.
@@ -32,6 +32,8 @@
 mod float;
 mod input;
 mod solver;
+#[cfg_attr(target_arch = "x86_64", expect(unsafe_code, reason = "SIMD kernels: std::arch intrinsics, scalar kernels are the reference"))]
+mod simd;
 
 pub mod absorbing;
 pub mod amortization;
