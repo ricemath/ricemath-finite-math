@@ -23,23 +23,23 @@ static void check(const char *name, int condition)
                         (v = NAN, FN(name, suffix)(__VA_ARGS__, &v)), &v)
 #define ARRAY(name, suffix, length, ...) \
     check_array##suffix(#name #suffix " status", #name #suffix " finite", \
-                        (fill##suffix(out, length), FN(name, suffix)(__VA_ARGS__)), out, length)
+                        (fill##suffix(out, (length)), FN(name, suffix)(__VA_ARGS__)), out, (length))
 
 /* Both precisions use identical calls and checks. */
 #define DEFINE_TESTS(T, S, PERIOD, tolerance) \
-    static void fill##S(T *out, size_t length) \
+    static void fill##S(T out[], size_t length) \
     { \
         size_t i; \
         for (i = 0; i < length; ++i) { out[i] = NAN; } \
     } \
     static void check_value##S(const char *status_name, const char *finite_name, \
-                               int32_t status, const T *v) \
+                               int32_t status, const T v[]) \
     { \
         check(status_name, status == RM_FINITE_OK); \
         check(finite_name, isfinite(*v)); \
     } \
     static void check_array##S(const char *status_name, const char *finite_name, \
-                               int32_t status, const T *out, size_t length) \
+                               int32_t status, const T out[], size_t length) \
     { \
         size_t i; \
         check(status_name, status == RM_FINITE_OK); \
