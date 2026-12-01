@@ -36,43 +36,48 @@ func checkAmortization[T Float](t *testing.T) {
 			t.Errorf("%s: got %d rows, %d errors; want %d, %d", it.name, r.rows, r.errors, it.rows, it.errs[0])
 		}
 		for _, v := range r.values {
-			a := typedArgs[T](v.row)
-			n := u32arg(a[1])
-			s, err := NewSchedule(a[0], n, a[2])
-			if err != nil {
-				t.Fatal(err)
-			}
-			other := *s
-			var sum T
-			var number uint32
-			for p := range s.All() {
-				number++
-				q, ok := other.Next()
-				if !ok || p != q || p.Number != number || s.Len() != int(n-number) {
-					t.Fatalf("%s: iterator mismatch at %d", it.name, number)
-				}
-				sum += p.Principal
-				if p.Number == n && p.Balance != 0 {
-					t.Fatal("final balance is not zero")
-				}
-				if it.name == "balance_after" && p.Number == u32arg(a[3]) && float64(p.Balance) != v.y[0] {
-					t.Fatal("BalanceAfter disagrees with schedule")
-				}
-			}
-			if number != n || s.Len() != 0 {
-				t.Fatal("wrong schedule length")
-			}
-			for range 2 {
-				if _, ok := s.Next(); ok {
-					t.Fatal("exhausted schedule returned a period")
-				}
-			}
-			if it.name == "schedule" && u32arg(a[3]) == n {
-				bound := v.row.k * float64(epsilon[T]()) * v.row.scaleAt(3)
-				if math.Abs(float64(sum)-float64(a[2])) > bound {
-					t.Fatalf("principal sum %v vs %v, bound %v", sum, a[2], bound)
-				}
-			}
+			checkScheduleProperty[T](t, v, it.name)
+		}
+	}
+}
+
+func checkScheduleProperty[T Float](t *testing.T, v replayValue, name string) {
+	t.Helper()
+	a := typedArgs[T](v.row)
+	n := u32arg(a[1])
+	s, err := NewSchedule(a[0], n, a[2])
+	if err != nil {
+		t.Fatal(err)
+	}
+	other := *s
+	var sum T
+	var number uint32
+	for p := range s.All() {
+		number++
+		q, ok := other.Next()
+		if !ok || p != q || p.Number != number || s.Len() != int(n-number) {
+			t.Fatalf("%s: iterator mismatch at %d", name, number)
+		}
+		sum += p.Principal
+		if p.Number == n && p.Balance != 0 {
+			t.Fatal("final balance is not zero")
+		}
+		if name == "balance_after" && p.Number == u32arg(a[3]) && float64(p.Balance) != v.y[0] {
+			t.Fatal("BalanceAfter disagrees with schedule")
+		}
+	}
+	if number != n || s.Len() != 0 {
+		t.Fatal("wrong schedule length")
+	}
+	for range 2 {
+		if _, ok := s.Next(); ok {
+			t.Fatal("exhausted schedule returned a period")
+		}
+	}
+	if name == "schedule" && u32arg(a[3]) == n {
+		bound := v.row.k * float64(epsilon[T]()) * v.row.scaleAt(3)
+		if math.Abs(float64(sum)-float64(a[2])) > bound {
+			t.Fatalf("principal sum %v vs %v, bound %v", sum, a[2], bound)
 		}
 	}
 }
@@ -125,19 +130,19 @@ func checkScheduleEdges[T Float](t *testing.T) {
 			}
 		}
 	}
-	// A representable payment can still overflow its first interest charge.
-	max := T(math.MaxFloat32)
+	// Extreme loans reject overflow before iteration begins.
+	largest := T(math.MaxFloat32)
 	if epsilon[T]() != T(0x1p-23) {
 		f := math.MaxFloat64
-		max = T(f)
+		largest = T(f)
 	}
-	if _, err := NewSchedule(T(2), 1, max/T(2)); !errors.Is(err, ErrNoValue) {
+	if _, err := NewSchedule(T(2), 1, largest/T(2)); !errors.Is(err, ErrNoValue) {
 		t.Fatalf("payment overflow: %v", err)
 	}
-	if _, err := NewSchedule(T(0.5), 100, max); err != nil {
+	if _, err := NewSchedule(T(0.5), 100, largest); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := NewSchedule(T(1.5), 100, max); !errors.Is(err, ErrNoValue) {
+	if _, err := NewSchedule(T(1.5), 100, largest); !errors.Is(err, ErrNoValue) {
 		t.Fatalf("interest overflow: %v", err)
 	}
 }
@@ -184,5 +189,22 @@ func TestAmortizationDocExamples(t *testing.T) {
 	p, err := TotalPaid(0.0, 2, 100.0)
 	if err != nil || p != 100 {
 		t.Fatalf("paid: %v, %v", p, err)
+	}
+}
+
+func TestScheduleTwelvePayments(t *testing.T) {
+	s, err := NewSchedule(0.01, 12, 1000.0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	count := uint32(0)
+	for p := range s.All() {
+		count++
+		if p.Number != count || (count == 12 && p.Balance != 0) {
+			t.Fatal(p)
+		}
+	}
+	if count != 12 {
+		t.Fatalf("got %d payments", count)
 	}
 }
