@@ -9,3 +9,5 @@ Lint policy, lint self-tests, C analysis/sanitizers, JavaScript, Python and shel
 Workspace Rust tests, C/Wasm Rust tests, doctests, and validation-report comparison passed. Gate continues with no_std and cross-language checks.
 Gate passed Rust/std/no_std, microcontroller build, 289 C smoke checks, C examples, and Wasm replay of 6212 rows. Go cache was read-only; rerun uses GOCACHE under target without changing project files.
 Rerun passes lint and native checks again. Go cache path is now writable; waiting for remaining gate stages.
+Gate rerun reached Go checks with writable local cache; no source changes needed beyond conflict resolution and stale baseline removal.
+Go build/vet passed; staticcheck also needs writable cache. Redirecting XDG_CACHE_HOME, STATICCHECK_CACHE and GOLANGCI_LINT_CACHE to target for the next complete gate run.
