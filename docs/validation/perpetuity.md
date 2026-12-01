@@ -3,6 +3,8 @@ Signature: pub fn perpetuity<T: Float>(rate: T, payment: T, when: When) -> Resul
 
 Annuities (ordinary and due), the growing annuity, perpetuities and the sinking fund payment (textbook sign convention: amounts are positive).
 
+Computes the present value of equal payments that continue indefinitely.
+
 Formula: `pv = payment * (1 + rate*w) / rate`
 
 Input rules: `I1, I2 (rate); NoValue when rate <= 0`

@@ -3,6 +3,8 @@ Signature: pub fn total_paid<T: Float>(rate: T, nper: u32, principal: T) -> Resu
 
 A loan amortization schedule as an iterator with no allocation, and its totals.
 
+Computes the total of all loan payments.
+
 Formula: `total paid = nper * payment`
 
 Input rules: `as schedule`

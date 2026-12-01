@@ -3,6 +3,8 @@ Signature: pub fn growing_perpetuity<T: Float>(rate: T, growth: T, payment: T) -
 
 Annuities (ordinary and due), the growing annuity, perpetuities and the sinking fund payment (textbook sign convention: amounts are positive).
 
+Computes the present value of payments that grow at a constant rate and continue indefinitely.
+
 Formula: `pv = payment / (rate - growth)`
 
 Input rules: `I1, I2 (rate, growth); NoValue when rate <= growth`

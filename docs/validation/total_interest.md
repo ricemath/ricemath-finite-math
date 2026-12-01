@@ -3,6 +3,8 @@ Signature: pub fn total_interest<T: Float>(rate: T, nper: u32, principal: T) -> 
 
 A loan amortization schedule as an iterator with no allocation, and its totals.
 
+Computes the total interest paid over the loan.
+
 Formula: `total interest = nper * payment - principal`
 
 Input rules: `as schedule`

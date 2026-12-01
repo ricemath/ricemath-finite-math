@@ -3,6 +3,8 @@ Signature: pub fn is_row_stochastic<T: Float>(n: usize, p: &[T], tol: T) -> Resu
 
 Markov chains: the row-stochastic check, the distribution after n steps and the stationary distribution.
 
+Checks that each matrix entry is nonnegative and each row sums to one within the specified tolerance.
+
 Formula: `true when every entry is >= 0 and every row sum is within tol of 1 (the fixture value is 1 for true, 0 for false)`
 
 Input rules: `I4 (n >= 1), I6 (p: n*n), I5, I3 (tol >= 0)`

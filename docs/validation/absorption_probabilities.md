@@ -3,6 +3,8 @@ Signature: pub fn absorption_probabilities<T: Float>(t: usize, a: usize, q: &[T]
 
 Absorbing Markov chains in canonical form: the fundamental matrix, the expected steps to absorption and the absorption probabilities.
 
+Computes the probability of reaching each absorbing state from each transient state.
+
 Formula: `B = N * R (t x a), R the transient-to-absorbing block; work has 3*t*t values`
 
 Input rules: `I4 (t, a >= 1), I6 (q: t*t; r, out: t*a; work: 3*t*t), I5, I7`

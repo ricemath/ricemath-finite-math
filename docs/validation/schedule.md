@@ -3,6 +3,8 @@ Signature: pub fn schedule<T: Float>(rate: T, nper: u32, principal: T) -> Result
 
 A loan amortization schedule as an iterator with no allocation, and its totals.
 
+Produces each loan payment with its interest, principal, and remaining balance.
+
 Formula: `payment = principal * rate / (1 - (1+rate)^-nper) (rate = 0: principal/nper); interest_k = rate * B_(k-1); principal_k = payment - interest_k; B_k = principal * (1+rate)^k * ((1+rate)^(nper-k) - 1) / ((1+rate)^nper - 1); the last item has principal = B_(nper-1), payment = B_(nper-1) + interest and balance exactly 0`
 
 Input rules: `I2 (rate), I1 (principal), I4 (nper >= 1); the iterator gives exactly nper items. Textbook sign convention: principal and payment are positive`

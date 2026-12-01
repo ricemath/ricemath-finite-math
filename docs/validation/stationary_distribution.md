@@ -3,6 +3,8 @@ Signature: pub fn stationary_distribution<T: Float>(n: usize, p: &[T], out: &mut
 
 Markov chains: the row-stochastic check, the distribution after n steps and the stationary distribution.
 
+Computes a stationary distribution that is unchanged by a transition.
+
 Formula: `the solution pi of (p^T - I) pi = 0 with the last equation replaced by sum pi = 1; work has 2*n*n + n values; scale = the solve scale of that system`
 
 Input rules: `I4 (n >= 1), I6 (p: n*n; out: n; work: 2*n*n + n), I5, I7 (Singular when the replaced system is singular, for example a chain with two closed classes). The function does not check regularity: a periodic irreducible chain gives its unique stationary distribution`

@@ -3,6 +3,8 @@ Signature: pub fn distribution_after<T: Float>(n: usize, p: &[T], start: &[T], s
 
 Markov chains: the row-stochastic check, the distribution after n steps and the stationary distribution.
 
+Computes the state distribution after the specified number of transitions.
+
 Formula: `out = start * p^steps (a row vector); work has n values; scale_j = (|start| |p|^steps)_j; k at least 2 * n * (steps + 1)`
 
 Input rules: `I4 (n >= 1), I6 (p: n*n; start, out, work: n), I5. The function does not check that p is row-stochastic`

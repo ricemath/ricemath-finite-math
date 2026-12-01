@@ -3,6 +3,8 @@ Signature: pub fn nominal_rate<T: Float>(effective_rate: T, periods_per_year: u3
 
 Simple, compound and continuous interest, effective and nominal annual rates, and the time to reach a multiple.
 
+Converts an effective annual rate to a nominal annual rate for the given compounding frequency.
+
 Formula: `nominal = m * ((1 + i)^(1/m) - 1) = m * exp_m1(ln_1p(i)/m)`
 
 Input rules: `I2 (effective_rate), I4 (m >= 1, name periods_per_year)`

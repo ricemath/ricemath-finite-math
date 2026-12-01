@@ -3,6 +3,8 @@ Signature: pub fn time_to_multiple<T: Float>(rate: T, multiple: T) -> Result<T, 
 
 Simple, compound and continuous interest, effective and nominal annual rates, and the time to reach a multiple.
 
+Computes the time needed for an amount to grow to the specified multiple.
+
 Formula: `t = ln(multiple) / ln_1p(rate) (periods; multiple = 2 gives the doubling time)`
 
 Input rules: `I2 (rate), I3 (multiple > 0); NoValue when rate = 0`

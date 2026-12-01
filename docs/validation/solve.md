@@ -3,6 +3,8 @@ Signature: pub fn solve<T: Float>(n: usize, a: &[T], b: &[T], x: &mut [T], work:
 
 Determinant, the solution of a linear system and the inverse, by elimination with partial pivoting.
 
+Solves a square linear system for the supplied right hand side.
+
 Formula: `x = a^-1 b by elimination with partial pivoting; scale_i = (|a^-1| (|a| |x| + |b|))_i`
 
 Input rules: `I4 (n >= 1), I6 (a, work: n*n; b, x: n), I5, I7 (Singular)`

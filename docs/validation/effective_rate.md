@@ -3,6 +3,8 @@ Signature: pub fn effective_rate<T: Float>(nominal_rate: T, periods_per_year: u3
 
 Simple, compound and continuous interest, effective and nominal annual rates, and the time to reach a multiple.
 
+Converts a nominal annual rate to its effective annual rate.
+
 Formula: `effective = (1 + j/m)^m - 1 = exp_m1(m * ln_1p(j/m))`
 
 Input rules: `I2 (j/m > -1, name nominal_rate), I4 (m >= 1, name periods_per_year)`

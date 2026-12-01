@@ -3,6 +3,8 @@ Signature: pub fn pmt<T: Float>(rate: T, nper: T, pv: T, fv: T, when: When) -> R
 
 Future value, present value and payment (seed).
 
+Computes the equal periodic payment for an initial and final balance.
+
 Formula: `pmt = -(fv + pv*(1+rate)^nper) * rate / ((1+rate*w)*((1+rate)^nper - 1)); rate = 0: pmt = -(fv + pv)/nper`
 
 Input rules: `I1, I2 (rate), I3 (nper > 0); NoValue on overflow`

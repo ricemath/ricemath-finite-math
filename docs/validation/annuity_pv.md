@@ -3,6 +3,8 @@ Signature: pub fn annuity_pv<T: Float>(rate: T, nper: T, payment: T, when: When)
 
 Annuities (ordinary and due), the growing annuity, perpetuities and the sinking fund payment (textbook sign convention: amounts are positive).
 
+Computes the present value of equal payments made at the beginning or end of each period.
+
 Formula: `pv = payment * (1 + rate*w) * (1 - (1+rate)^-nper) / rate = payment * (1 + rate*w) * -exp_m1(-nper*ln_1p(rate)) / rate; rate = 0: payment * nper`
 
 Input rules: `I1, I2 (rate), I3 (nper >= 0)`

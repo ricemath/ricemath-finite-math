@@ -3,6 +3,8 @@ Signature: pub fn simple_interest<T: Float>(principal: T, rate: T, time: T) -> R
 
 Simple, compound and continuous interest, effective and nominal annual rates, and the time to reach a multiple.
 
+Computes the interest earned without compounding.
+
 Formula: `interest = principal * rate * time`
 
 Input rules: `I1, I3 (time >= 0)`

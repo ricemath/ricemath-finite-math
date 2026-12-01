@@ -3,6 +3,8 @@ Signature: pub fn power<T: Float>(n: usize, a: &[T], e: u32, out: &mut [T], work
 
 Small matrices in row order in caller slices: add, multiply, power by repeated squaring.
 
+Raises a square matrix to a nonnegative integer power.
+
 Formula: `out = a^e by repeated squaring (a^0 = I); work has 2*n*n values; scale = (|a|^e)_ij; k at least 8 * n * (bits(e) + 1)`
 
 Input rules: `I4 (n >= 1), I6 (a, out: n*n; work: 2*n*n), I5`

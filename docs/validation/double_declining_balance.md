@@ -3,6 +3,8 @@ Signature: pub fn double_declining_balance<T: Float>(cost: T, salvage: T, life: 
 
 Depreciation for teaching: straight line, declining balance, double declining balance and sum of the years' digits.
 
+Computes depreciation for a specified period using twice the straight line rate, subject to salvage value.
+
 Formula: `book_0 = cost; dep_k = min(book_(k-1) * 2/life, max(book_(k-1) - salvage, 0)); book_k = book_(k-1) - dep_k (no change to straight line)`
 
 Input rules: `as declining_balance`

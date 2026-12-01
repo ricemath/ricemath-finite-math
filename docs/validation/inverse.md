@@ -3,6 +3,8 @@ Signature: pub fn inverse<T: Float>(n: usize, a: &[T], out: &mut [T], work: &mut
 
 Determinant, the solution of a linear system and the inverse, by elimination with partial pivoting.
 
+Computes the inverse of a square matrix into the output slice.
+
 Formula: `out = a^-1 by elimination with partial pivoting; scale_ij = (|a^-1| |a| |a^-1|)_ij`
 
 Input rules: `I4 (n >= 1), I6 (a, out, work: n*n), I5, I7 (Singular)`

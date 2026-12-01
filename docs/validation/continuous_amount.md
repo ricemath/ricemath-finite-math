@@ -3,6 +3,8 @@ Signature: pub fn continuous_amount<T: Float>(principal: T, annual_rate: T, year
 
 Simple, compound and continuous interest, effective and nominal annual rates, and the time to reach a multiple.
 
+Computes the final amount when interest compounds continuously.
+
 Formula: `amount = principal * exp(annual_rate * years)`
 
 Input rules: `I1, I3 (years >= 0); NoValue on overflow`

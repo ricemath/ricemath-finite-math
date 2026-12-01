@@ -3,6 +3,8 @@ Signature: pub fn declining_balance<T: Float>(cost: T, salvage: T, life: u32, pe
 
 Depreciation for teaching: straight line, declining balance, double declining balance and sum of the years' digits.
 
+Computes depreciation for a specified period using a constant declining balance rate.
+
 Formula: `d = 1 - (salvage/cost)^(1/life) = -exp_m1(ln(salvage/cost)/life); depreciation of period k = cost * (salvage/cost)^((k-1)/life) * d; salvage = 0: cost in period 1, 0 after. No rounding of d (Excel DB rounds d to 3 digits; this crate does not)`
 
 Input rules: `as straight_line, and I4 (1 <= period <= life, name period)`

@@ -3,6 +3,8 @@ Signature: pub fn rate<T: Float>(nper: T, pmt: T, pv: T, fv: T, when: When) -> R
 
 The number of periods and the rate per period of the time-value equation.
 
+Finds a periodic interest rate that satisfies the balance equation.
+
 Formula: `the root r > -1 of fv + pv*(1+r)^nper + pmt*(1+r*w)*((1+r)^nper - 1)/r = 0 with the smallest |r| among the sign changes on the search grid of crate::solver::nearest_root`
 
 Input rules: `I1, I3 (nper > 0); NoSolution when the equation has no sign change on the grid (for example all of pmt, pv, fv of one sign). Difference from numpy-financial: numpy uses Newton from the guess 0.1 and returns nan when it does not converge`

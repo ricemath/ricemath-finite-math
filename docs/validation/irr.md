@@ -3,6 +3,8 @@ Signature: pub fn irr<T: Float>(values: &[T]) -> Result<T, Error>
 
 Net present value, internal rate of return and modified internal rate of return of a cash flow series.
 
+Finds the periodic rate that makes the net present value zero, using the root selection rule below.
+
 Formula: `the root r > -1 of sum values[t] / (1 + r)^t = 0 with the smallest |r| among the sign changes on the search grid of crate::solver::nearest_root (mpmath polyroots in the generator)`
 
 Input rules: `I5 (values: at least 2, all finite); NoSolution when all values have one sign or there is no sign change. Difference from numpy-financial: numpy first keeps the roots of the sign of the larger total and returns nan where this crate returns an error`

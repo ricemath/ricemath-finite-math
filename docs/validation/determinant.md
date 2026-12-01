@@ -3,6 +3,8 @@ Signature: pub fn determinant<T: Float>(n: usize, a: &[T], work: &mut [T]) -> Re
 
 Determinant, the solution of a linear system and the inverse, by elimination with partial pivoting.
 
+Computes the determinant of a square matrix.
+
 Formula: `det(a) by elimination with partial pivoting (a singular matrix gives its computed value, often 0; no error); scale = the Hadamard bound prod_i ||row_i||_2`
 
 Input rules: `I4 (n >= 1), I6 (a, work: n*n), I5`
