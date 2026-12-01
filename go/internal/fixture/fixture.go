@@ -65,14 +65,10 @@ func Float(field string) (v float64, ok bool, err error) {
 
 // Floats parses a comma list; "-" gives none.
 func Floats(field string) ([]float64, error) {
-	if field == "-" {
-		return nil, nil
-	}
-	parts := strings.Split(field, ",")
-	out := make([]float64, 0, len(parts))
-	for _, p := range parts {
-		v, err := strconv.ParseFloat(p, 64)
-		if err != nil {
+	var out []float64
+	for _, p := range strings.Split(field, ",") {
+		v, ok, err := Float(p)
+		if err != nil || !ok {
 			return nil, err
 		}
 		out = append(out, v)
