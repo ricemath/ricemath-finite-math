@@ -1,6 +1,5 @@
 //! Scalar arithmetic kernels; operation order is part of the batch contract.
 use crate::Float;
-
 pub(crate) fn axpy<T: Float>(acc: &mut [T], s: T, x: &[T]) {
     for (dst, &x) in acc.iter_mut().zip(x) {
         *dst = *dst + s * x;

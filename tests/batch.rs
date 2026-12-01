@@ -8,12 +8,9 @@ use ricemath_finite_math::batch::{
 use ricemath_finite_math::{
     Error, Float, distribution_after, multiply, power, simple_interest, straight_line,
 };
-
 fn same<T: Float>(x: Result<T, Error>, y: Result<T, Error>) {
-    assert_eq!(
-        x.map(|v| v.to_f64().to_bits()),
-        y.map(|v| v.to_f64().to_bits())
-    );
+    let bits = |v: T| v.to_f64().to_bits();
+    assert_eq!(x.map(bits), y.map(bits));
 }
 fn same_slice<T: Float>(a: &[T], b: &[T]) {
     assert_eq!(a.len(), b.len());
@@ -163,10 +160,8 @@ fn products<T: Float>() {
         );
         same_slice(&got, &want);
         let mut expected = vec![T::ZERO; n * n];
-        for (i, row) in expected.chunks_exact_mut(n).enumerate() {
-            if let Some(x) = row.get_mut(i) {
-                *x = T::ONE;
-            }
+        for x in expected.iter_mut().step_by(n + 1) {
+            *x = T::ONE;
         }
         let mut buffer = a.clone();
         let reference = (|| {
