@@ -2,11 +2,6 @@
 //!
 //! Three ways per row: scalar loop, batch with the scalar kernel, batch with the SIMD kernel. The
 //! kernel is chosen once per process, so the kernel ways run in a child process of this binary.
-#![expect(
-    clippy::cast_precision_loss,
-    clippy::cast_possible_truncation,
-    reason = "the problem sets are small and the f32 sets round on purpose"
-)]
 use core::error::Error as StdError;
 use core::fmt::Write as _;
 use core::hint::black_box;
@@ -34,7 +29,7 @@ fn time_it(runs: usize, units: usize, mut f: impl FnMut()) -> f64 {
     for _ in 0..runs {
         let t = Instant::now();
         f();
-        v.push(t.elapsed().as_secs_f64() * 1e9 / units as f64);
+        v.push(t.elapsed().as_secs_f64() * 1e9 / f64::from(u32::try_from(units).unwrap_or(1)));
     }
     v.sort_by(f64::total_cmp);
     v.get(v.len() / 2).copied().unwrap_or(0.0)
@@ -46,22 +41,25 @@ fn mismatch(function: &str, ty: &str, lane: usize) -> Box<dyn StdError> {
 
 trait Float: Copy {
     fn bits(self) -> u64;
-    fn from_f64(v: f64) -> Self;
+    fn from_usize(v: usize) -> Self;
 }
 impl Float for f64 {
     fn bits(self) -> u64 {
         self.to_bits()
     }
-    fn from_f64(v: f64) -> Self {
-        v
+    fn from_usize(v: usize) -> Self {
+        Self::from(u32::try_from(v).unwrap_or(0))
     }
 }
 impl Float for f32 {
     fn bits(self) -> u64 {
         u64::from(self.to_bits())
     }
-    fn from_f64(v: f64) -> Self {
-        v as Self
+    fn from_usize(v: usize) -> Self {
+        // Split the bounded input into exactly representable integer halves.
+        let high = u16::try_from(v >> 16).unwrap_or(0);
+        let low = u16::try_from(v & 0xffff).unwrap_or(0);
+        Self::from(high) * 65536.0 + Self::from(low)
     }
 }
 
@@ -80,7 +78,7 @@ fn case<T: Float>(
     looped: impl Fn(&mut Out<T>),
     batch: impl Fn(&mut Out<T>) -> Res<()>,
 ) -> Res<()> {
-    let zero = vec![Ok(T::from_f64(0.0)); lanes];
+    let zero = vec![Ok(T::from_usize(0)); lanes];
     let (mut want, mut got) = (zero.clone(), zero);
     looped(&mut want);
     batch(&mut got)?;
@@ -103,7 +101,7 @@ fn naive<T: Float + core::ops::Mul<Output = T> + core::ops::AddAssign>(
 ) {
     for i in 0..n {
         for j in 0..n {
-            let mut s = T::from_f64(0.0);
+            let mut s = T::from_usize(0);
             for l in 0..n {
                 if let (Some(&x), Some(&y)) = (a.get(i * n + l), a.get(l * n + j)) {
                     s += x * y;
@@ -119,12 +117,10 @@ fn naive<T: Float + core::ops::Mul<Output = T> + core::ops::AddAssign>(
 macro_rules! bench_type {
     ($ty:ident, $name:expr, $sizes:expr, $mats:expr, $runs:expr, $rows:expr) => {{
         for &lanes in $sizes {
-            let mk = |f: &dyn Fn(usize) -> f64| -> Vec<$ty> {
-                (0..lanes).map(|k| <$ty>::from_f64(f(k))).collect()
-            };
-            let principal = mk(&|k| (1000 + k) as f64);
-            let rate = mk(&|k| 0.01 + 0.0001 * k as f64 / lanes as f64);
-            let time = mk(&|k| (1 + k % 30) as f64);
+            let mk = |f: &dyn Fn(usize) -> $ty| -> Vec<$ty> { (0..lanes).map(f).collect() };
+            let principal = mk(&|k| <$ty>::from_usize(1000 + k));
+            let rate = mk(&|k| 0.01 + 0.0001 * <$ty>::from_usize(k) / <$ty>::from_usize(lanes));
+            let time = mk(&|k| <$ty>::from_usize(1 + k % 30));
             case::<$ty>(
                 &mut $rows,
                 ("simple_interest_batch", $name, lanes, $runs),
@@ -137,9 +133,11 @@ macro_rules! bench_type {
                 },
                 |o| Ok(simple_interest_batch(&principal, &rate, &time, o)?),
             )?;
-            let cost = mk(&|k| (10000 + k) as f64);
-            let salvage = mk(&|k| (k % 1000) as f64);
-            let life: Vec<u32> = (0..lanes).map(|k| 1 + (k % 40) as u32).collect();
+            let cost = mk(&|k| <$ty>::from_usize(10000 + k));
+            let salvage = mk(&|k| <$ty>::from_usize(k % 1000));
+            let life: Vec<u32> = (0..lanes)
+                .map(|k| 1 + u32::try_from(k % 40).unwrap_or(0))
+                .collect();
             case::<$ty>(
                 &mut $rows,
                 ("straight_line_batch", $name, lanes, $runs),
@@ -155,7 +153,7 @@ macro_rules! bench_type {
         }
         for &n in $mats {
             let a: Vec<$ty> = (0..n * n)
-                .map(|x| <$ty>::from_f64(1.0 / (1.0 + (x / n) as f64 + (x % n) as f64)))
+                .map(|x| 1.0 / <$ty>::from_usize(1 + x / n + x % n))
                 .collect();
             let (mut want, mut got) = (vec![0.0; n * n], vec![0.0; n * n]);
             naive(n, &a, &mut want);
