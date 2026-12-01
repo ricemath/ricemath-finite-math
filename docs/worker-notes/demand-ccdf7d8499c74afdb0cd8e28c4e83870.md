@@ -6,3 +6,4 @@ Quick and full benchmarks passed; generated docs/benchmarks.md with all 12 measu
 Gate passed clippy but rejected the retained two lint exceptions against a zero baseline. Removed exceptions and replaced casts with bounded integer conversions; will remeasure and rerun all checks.
 After removing cast exceptions, quick/full benchmarks and all three document tests passed again. Gate now passes formatting, clippy, lint baseline, C/JS/Python/shell lint; workspace tests are running.
 Workspace tests and validation report comparison passed. Gate is checking no_std tests and remaining platform/C/WASM/Go steps; no further code changes planned.
+Gate passed Rust/no_std, aarch64 clippy and QEMU, C and WASM checks, then failed because the default Go cache is read-only. Rerunning unchanged gate with GOCACHE in /tmp.
