@@ -1,2 +1,2 @@
-- Fix the bloat finding: 465 added lines, budget 400.
-- Plan: one API table row per module, compact the type table and prose, shorten ExamplePmt and the docs_test read helper.
+- Fix the bloat finding (465 added lines, budget 400): compacted docs/go.md, ExamplePmt, docs_test readText. Now 397.
+- Not run: tools/gate.sh, go test, go vet, gofmt (each call was refused for approval). Not retried.
