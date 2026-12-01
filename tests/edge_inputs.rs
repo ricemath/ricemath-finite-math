@@ -43,7 +43,11 @@ fn scalars<T: Float + UnwindSafe + RefUnwindSafe>(s: [T; 7]) {
                                 args[i] = T::ZERO;
                                 assert_eq!(r, no_panic(&label, || call(&args)), "{label}");
                             }
-                            finite(r);
+                            match r {
+                                Err(Error::InvalidInput { name: n, .. }) => assert!(n == *name || (*name == "cost" && n == "salvage") || (*name == "nper" && n == "per"), "{label}: {r:?}"),
+                                Err(Error::NoSolution { .. }) => assert_eq!(stringify!($f), "rate", "{label}"),
+                                _ => finite(r),
+                            }
                         }
                     }
                 }
@@ -190,47 +194,31 @@ fn cash<T: Float + UnwindSafe + RefUnwindSafe>(s: [T; 7]) {
     }
 }
 
-const OPS: [&str; 12] = [
-    "add",
-    "multiply",
-    "power",
-    "determinant",
-    "solve",
-    "inverse",
-    "is_row_stochastic",
-    "distribution_after",
-    "stationary_distribution",
-    "fundamental_matrix",
-    "expected_steps",
-    "absorption_probabilities",
-];
-const SHAPES: [[usize; 4]; 12] = [
-    [4, 4, 4, 0],
-    [4, 4, 4, 0],
-    [4, 0, 4, 8],
-    [4, 0, 0, 4],
-    [4, 2, 2, 4],
-    [4, 0, 4, 4],
-    [4, 0, 0, 0],
-    [4, 2, 2, 2],
-    [4, 0, 2, 10],
-    [4, 0, 4, 8],
-    [4, 0, 2, 10],
-    [4, 4, 4, 12],
-];
-const NAMES: [[&str; 4]; 12] = [
-    ["a", "b", "out", ""],
-    ["a", "b", "out", ""],
-    ["a", "", "out", "work"],
-    ["a", "", "", "work"],
-    ["a", "b", "x", "work"],
-    ["a", "", "out", "work"],
-    ["p", "", "", ""],
-    ["p", "start", "out", "work"],
-    ["p", "", "out", "work"],
-    ["q", "", "out", "work"],
-    ["q", "", "out", "work"],
-    ["q", "r", "out", "work"],
+const CASES: [(&str, [usize; 4], [&str; 4]); 12] = [
+    ("add", [4, 4, 4, 0], ["a", "b", "out", ""]),
+    ("multiply", [4, 4, 4, 0], ["a", "b", "out", ""]),
+    ("power", [4, 0, 4, 8], ["a", "", "out", "work"]),
+    ("determinant", [4, 0, 0, 4], ["a", "", "", "work"]),
+    ("solve", [4, 2, 2, 4], ["a", "b", "x", "work"]),
+    ("inverse", [4, 0, 4, 4], ["a", "", "out", "work"]),
+    ("is_row_stochastic", [4, 0, 0, 0], ["p", "", "", ""]),
+    (
+        "distribution_after",
+        [4, 2, 2, 2],
+        ["p", "start", "out", "work"],
+    ),
+    (
+        "stationary_distribution",
+        [4, 0, 2, 10],
+        ["p", "", "out", "work"],
+    ),
+    ("fundamental_matrix", [4, 0, 4, 8], ["q", "", "out", "work"]),
+    ("expected_steps", [4, 0, 2, 10], ["q", "", "out", "work"]),
+    (
+        "absorption_probabilities",
+        [4, 4, 4, 12],
+        ["q", "r", "out", "work"],
+    ),
 ];
 
 fn matrix_call<T: Float>(
@@ -270,7 +258,7 @@ fn matrix_call<T: Float>(
 
 fn dimensions<T: Float + UnwindSafe + RefUnwindSafe>() {
     let huge = 1usize << (usize::BITS / 2 + 1);
-    for op in 0..OPS.len() {
+    for op in 0..CASES.len() {
         let dims = if op == 1 {
             3
         } else if op == 0 || op == 11 {
@@ -278,20 +266,20 @@ fn dimensions<T: Float + UnwindSafe + RefUnwindSafe>() {
         } else {
             1
         };
-        let r = no_panic(OPS[op], || {
-            matrix_call::<T>(op, [huge; 3], SHAPES[op], None)
+        let r = no_panic(CASES[op].0, || {
+            matrix_call::<T>(op, [huge; 3], CASES[op].1, None)
         });
         assert!(
             matches!(r, Err(Error::InvalidInput { .. })),
             "{} square overflow: {r:?}",
-            OPS[op]
+            CASES[op].0
         );
         for slot in 0..dims {
             for n in [0, usize::MAX, huge] {
                 let mut d = [2; 3];
                 d[slot] = n;
-                let label = format!("{} dimensions={d:?}", OPS[op]);
-                let r = no_panic(&label, || matrix_call::<T>(op, d, SHAPES[op], None));
+                let label = format!("{} dimensions={d:?}", CASES[op].0);
+                let r = no_panic(&label, || matrix_call::<T>(op, d, CASES[op].1, None));
                 let name = match op {
                     0 => ["rows", "cols"][slot],
                     1 => ["m", "k", "p"][slot],
@@ -313,16 +301,16 @@ fn dimensions<T: Float + UnwindSafe + RefUnwindSafe>() {
             }
         }
         for slot in 0..4 {
-            if NAMES[op][slot].is_empty() {
+            if CASES[op].2[slot].is_empty() {
                 continue;
             }
-            for len in [0, SHAPES[op][slot] - 1, SHAPES[op][slot] + 1] {
-                let mut lens = SHAPES[op];
+            for len in [0, CASES[op].1[slot] - 1, CASES[op].1[slot] + 1] {
+                let mut lens = CASES[op].1;
                 lens[slot] = len;
-                let label = format!("{} {} length={len}", OPS[op], NAMES[op][slot]);
+                let label = format!("{} {} length={len}", CASES[op].0, CASES[op].2[slot]);
                 let r = no_panic(&label, || matrix_call::<T>(op, [2; 3], lens, None));
                 assert!(
-                    matches!(r,Err(Error::LengthMismatch {name,expected,found}) if name==NAMES[op][slot] && expected==SHAPES[op][slot] && found==len),
+                    matches!(r,Err(Error::LengthMismatch {name,expected,found}) if name==CASES[op].2[slot] && expected==CASES[op].1[slot] && found==len),
                     "{label}: {r:?}"
                 );
             }
@@ -331,20 +319,26 @@ fn dimensions<T: Float + UnwindSafe + RefUnwindSafe>() {
 }
 
 fn entries<T: Float + UnwindSafe + RefUnwindSafe>(s: [T; 7]) {
-    for op in 0..OPS.len() {
+    for op in 0..CASES.len() {
         for slot in 0..2 {
-            if NAMES[op][slot].is_empty() {
+            if CASES[op].2[slot].is_empty() {
                 continue;
             }
             for x in s {
-                let label = format!("{} {} entry={x:?}", OPS[op], NAMES[op][slot]);
+                let label = format!("{} {} entry={x:?}", CASES[op].0, CASES[op].2[slot]);
                 let r = no_panic(&label, || {
-                    matrix_call(op, [2; 3], SHAPES[op], Some((slot, x)))
+                    matrix_call(op, [2; 3], CASES[op].1, Some((slot, x)))
                 });
                 if !x.is_finite() {
-                    invalid(r, NAMES[op][slot]);
-                } else if !matches!(r, Err(Error::Singular)) {
-                    finite(r);
+                    invalid(r, CASES[op].2[slot]);
+                } else {
+                    assert!(
+                        matches!(r, Ok(_) | Err(Error::Singular | Error::NoValue { .. })),
+                        "{label}: {r:?}"
+                    );
+                    if let Ok(v) = r {
+                        assert!(v.is_finite(), "{label}");
+                    }
                 }
             }
         }
