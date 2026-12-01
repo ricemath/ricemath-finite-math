@@ -15,6 +15,7 @@ type namedLen[T Float] struct {
 	name string
 	s    []T
 	n    int
+	fin  bool // check the values for finiteness after all lengths pass
 }
 
 func checkLens[T Float](list ...namedLen[T]) error {
@@ -23,19 +24,19 @@ func checkLens[T Float](list ...namedLen[T]) error {
 			return err
 		}
 	}
+	for _, c := range list {
+		if c.fin {
+			if err := checkValues(c.name, c.s, c.n); err != nil {
+				return err
+			}
+		}
+	}
 	return nil
 }
 
-func checkBoth[T Float](an string, a []T, bn string, b []T, al, bl int) error {
-	if err := checkValues(an, a, al); err != nil {
-		return err
-	}
-	return checkValues(bn, b, bl)
-}
-
-func checkDims(names string, dims ...int) error {
+func checkDims(names []string, dims ...int) error {
 	for i, d := range dims {
-		if err := checkDim(names[i:i+1], d); err != nil {
+		if err := checkDim(names[i], d); err != nil {
 			return err
 		}
 	}
@@ -45,20 +46,14 @@ func checkDims(names string, dims ...int) error {
 // Add sets out = a + b for two rows by cols matrices in row-major order.
 // The checks run in this order: dimensions, lengths, finite values of a and b.
 func Add[T Float](rows, cols int, a, b, out []T) error {
-	if err := checkDim("rows", rows); err != nil {
-		return err
-	}
-	if err := checkDim("cols", cols); err != nil {
+	if err := checkDims([]string{"rows", "cols"}, rows, cols); err != nil {
 		return err
 	}
 	n, err := dimLen("rows", rows, cols)
 	if err != nil {
 		return err
 	}
-	if err := checkLens(namedLen[T]{"a", a, n}, namedLen[T]{"b", b, n}, namedLen[T]{"out", out, n}); err != nil {
-		return err
-	}
-	if err := checkBoth("a", a, "b", b, n, n); err != nil {
+	if err := checkLens(namedLen[T]{"a", a, n, true}, namedLen[T]{"b", b, n, true}, namedLen[T]{"out", out, n, false}); err != nil {
 		return err
 	}
 	for i := range out {
@@ -73,7 +68,7 @@ func Add[T Float](rows, cols int, a, b, out []T) error {
 
 // Multiply sets out = a * b for an m by k matrix a and a k by p matrix b.
 func Multiply[T Float](m, k, p int, a, b, out []T) error {
-	if err := checkDims("mkp", m, k, p); err != nil {
+	if err := checkDims([]string{"m", "k", "p"}, m, k, p); err != nil {
 		return err
 	}
 	al, err := dimLen("m", m, k)
@@ -88,10 +83,7 @@ func Multiply[T Float](m, k, p int, a, b, out []T) error {
 	if err != nil {
 		return err
 	}
-	if err := checkLens(namedLen[T]{"a", a, al}, namedLen[T]{"b", b, bl}, namedLen[T]{"out", out, ol}); err != nil {
-		return err
-	}
-	if err := checkBoth("a", a, "b", b, al, bl); err != nil {
+	if err := checkLens(namedLen[T]{"a", a, al, true}, namedLen[T]{"b", b, bl, true}, namedLen[T]{"out", out, ol, false}); err != nil {
 		return err
 	}
 	return product(m, k, p, a, b, out)
@@ -129,10 +121,7 @@ func Power[T Float](n int, a []T, e uint32, out, work []T) error {
 	if err != nil {
 		return err
 	}
-	if err := checkLens(namedLen[T]{"a", a, size}, namedLen[T]{"out", out, size}, namedLen[T]{"work", work, wl}); err != nil {
-		return err
-	}
-	if err := checkValues("a", a, size); err != nil {
+	if err := checkLens(namedLen[T]{"a", a, size, true}, namedLen[T]{"out", out, size, false}, namedLen[T]{"work", work, wl, false}); err != nil {
 		return err
 	}
 	clear(out)

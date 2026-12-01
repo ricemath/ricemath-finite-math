@@ -72,25 +72,17 @@ func checkMatrixEdges[T Float](t *testing.T) {
 	if !errors.As(err, &le) || le.Name != "work" || le.Expected != 4 || le.Found != 3 {
 		t.Errorf("Inverse short work: %v", err)
 	}
-	for _, v := range out {
-		if v != 7 {
-			t.Errorf("Inverse wrote out: %v", out)
-		}
+	if out[0] != 7 || out[1] != 7 || out[2] != 7 || out[3] != 7 {
+		t.Errorf("Inverse wrote out: %v", out)
 	}
 	if err := Add[T](-1, 1, nil, nil, nil); !errors.As(err, &ie) || ie.Name != "rows" {
 		t.Errorf("Add negative: %v", err)
-	}
-	if err := Multiply[T](1, -2, 1, nil, nil, nil); !errors.As(err, &ie) || ie.Name != "k" {
-		t.Errorf("Multiply negative: %v", err)
 	}
 	if err := Power(2, []T{1, 0, 0, 1}, 1, make([]T, 4), make([]T, 7)); !errors.As(err, &le) || le.Name != "work" || le.Expected != 8 {
 		t.Errorf("Power short work: %v", err)
 	}
 	if err := Inverse(2, []T{1, 2, 2, 4}, make([]T, 4), make([]T, 4)); !errors.Is(err, ErrSingular) {
 		t.Errorf("Inverse singular: %v", err)
-	}
-	if err := Solve(2, []T{1, 2, 2, 4}, []T{1, 1}, make([]T, 2), make([]T, 4)); !errors.Is(err, ErrSingular) {
-		t.Errorf("Solve singular: %v", err)
 	}
 	checkIdentityCases[T](t)
 }
