@@ -44,16 +44,14 @@ pub fn batch_kernel() -> &'static str {
 }
 
 /// Computes simple interest per lane, bit for bit as [`crate::simple_interest`].
-/// Empty batches succeed. Lengths are checked before any output is written.
 /// # Errors
 /// Returns [`BatchError`] for the first mismatched input length. Invalid inputs
-/// and nonfinite results are stored as scalar [`Error`] values in their lanes.
+/// and nonfinite results are stored per lane; empty batches succeed.
 /// ```
 /// use ricemath_finite_math::batch::simple_interest_batch;
 /// let mut out = [Ok(0.0)];
-/// simple_interest_batch(&[100.0], &[0.05], &[2.0], &mut out)?;
+/// assert_eq!(simple_interest_batch(&[100.0], &[0.05], &[2.0], &mut out), Ok(()));
 /// assert_eq!(out, [Ok(10.0)]);
-/// # Ok::<(), ricemath_finite_math::batch::BatchError>(())
 /// ```
 pub fn simple_interest_batch<T: Float>(
     principal: &[T],
@@ -76,16 +74,14 @@ pub fn simple_interest_batch<T: Float>(
 }
 
 /// Computes depreciation per lane, bit for bit as [`crate::straight_line`].
-/// Empty batches succeed. Lengths are checked before any output is written.
 /// # Errors
 /// Returns [`BatchError`] for the first mismatched input length. Invalid asset
-/// inputs and nonfinite results are stored as scalar [`Error`] values per lane.
+/// inputs and nonfinite results are stored per lane; empty batches succeed.
 /// ```
 /// use ricemath_finite_math::batch::straight_line_batch;
 /// let mut out = [Ok(0.0)];
-/// straight_line_batch(&[120.0], &[20.0], &[5], &mut out)?;
+/// assert_eq!(straight_line_batch(&[120.0], &[20.0], &[5], &mut out), Ok(()));
 /// assert_eq!(out, [Ok(20.0)]);
-/// # Ok::<(), ricemath_finite_math::batch::BatchError>(())
 /// ```
 pub fn straight_line_batch<T: Float>(
     cost: &[T],
@@ -137,12 +133,8 @@ fn run<T: Float, U: Copy>(
         .zip(c.chunks(BATCH_CHUNK))
         .zip(out.chunks_mut(BATCH_CHUNK))
     {
-        let (mut x, mut y, mut z, mut result) = (
-            [T::ZERO; BATCH_CHUNK],
-            [T::ZERO; BATCH_CHUNK],
-            [T::ZERO; BATCH_CHUNK],
-            [T::ZERO; BATCH_CHUNK],
-        );
+        let zero = [T::ZERO; BATCH_CHUNK];
+        let (mut x, mut y, mut z, mut result) = (zero, zero, zero, zero);
         let lanes = a.iter().zip(b).zip(c).zip(dst.iter_mut());
         let scratch = x.iter_mut().zip(&mut y).zip(&mut z);
         for ((((&a, &b), &c), status), ((x, y), z)) in lanes.zip(scratch) {
