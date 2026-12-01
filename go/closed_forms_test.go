@@ -72,6 +72,17 @@ func TestClosedFormsReplayF64(t *testing.T) { checkClosedForms[float64](t, 0) }
 
 func TestClosedFormsReplayF32(t *testing.T) { checkClosedForms[float32](t, 1) }
 
+func TestClosedFormsCountBounds(t *testing.T) {
+	// Closed forms require positive counts; the shared range check also supports zero.
+	for _, lo := range []uint32{0, 1} {
+		if err := checkCount("period", lo, lo, 3); err != nil {
+			t.Fatal(err)
+		}
+		wantInvalid(t, checkCount("period", 4, lo, 3), "period", "is outside its range")
+	}
+	wantInvalid(t, checkCount("period", 0, 1, 3), "period", "is outside its range")
+}
+
 func TestTimeToMultipleRateBelowMinusOne(t *testing.T) {
 	assertRateBelow[float64](t)
 	assertRateBelow[float32](t)

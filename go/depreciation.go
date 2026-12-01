@@ -43,11 +43,12 @@ func DecliningBalance[T Float](cost, salvage T, life, period uint32) (T, error) 
 	two := T(2)
 	ratio := salvage / cost
 	var logRatio T
-	if salvage > cost/two {
+	switch {
+	case salvage > cost/two:
 		logRatio = ln1pT((salvage - cost) / cost)
-	} else if ratio == 0 {
+	case ratio == 0:
 		logRatio = lnT(salvage) - lnT(cost)
-	} else {
+	default:
 		logRatio = lnT(ratio)
 	}
 	x := logRatio / T(life)
@@ -82,7 +83,7 @@ func DoubleDecliningBalance[T Float](cost, salvage T, life, period uint32) (T, e
 				depreciation = remaining
 			}
 		}
-		book = book - depreciation
+		book -= depreciation
 	}
 	return value(depreciation)
 }
