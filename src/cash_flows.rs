@@ -16,17 +16,29 @@ use crate::input::{Error, check_rate, check_values, value};
 /// The first cash flow is at time zero. Negative values represent payments and positive
 /// values receipts. See `spec/npv.yaml` for the numpy-financial formula citation.
 ///
+/// # Usage
+///
+/// Value uneven payments and receipts at a known discount rate; use [`irr`] to find a rate.
+/// `values` holds at least one finite amount in a common currency, at equally spaced times.
+/// `rate` is a finite decimal rate per interval, greater than -1.
+/// Negative amounts are payments; positive amounts are receipts. `values[0]` is today,
+/// so do not put the first future payment there or mix annual rates with monthly flows.
+///
 /// # Errors
 ///
 /// [`Error::InvalidInput`] if `rate` is not finite or is at most -1, or `values` is empty
 /// or contains a non-finite value. [`Error::NoValue`] if the calculation is not finite.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
-/// use ricemath_finite_math::cash_flows::npv;
+/// use ricemath_finite_math::npv;
 /// assert_eq!(npv(0.0_f64, &[-200.0, 80.0, 140.0]).unwrap(), 20.0);
 /// ```
+///
+/// # See also
+///
+/// [`irr`] finds a rate giving zero present value; [`mirr`] uses separate financing and reinvestment rates.
 pub fn npv<T: Float>(rate: T, values: &[T]) -> Result<T, Error> {
     check_rate("rate", rate)?;
     check_values("values", values, 1)?;
@@ -59,18 +71,30 @@ pub fn npv<T: Float>(rate: T, values: &[T]) -> Result<T, Error> {
 /// Unlike numpy-financial, this does not first filter roots by the sign of the larger
 /// cash-flow total, and returns an error rather than `NaN`. See `spec/irr.yaml` for citations.
 ///
+/// # Usage
+///
+/// Find a per-interval return for uneven cash flows; use [`mirr`] to specify financing
+/// and reinvestment rates instead. Supply at least two finite amounts in one currency,
+/// at equally spaced times starting today, with both positive and negative values.
+/// The returned rate is a decimal greater than -1, not a percentage or necessarily annual.
+/// Both signs do not guarantee a root; multiple sign changes can give multiple returns.
+///
 /// # Errors
 ///
 /// [`Error::InvalidInput`] if fewer than two values are supplied or any is non-finite.
 /// [`Error::NoSolution`] if the values do not have both signs or the grid finds no root.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
-/// use ricemath_finite_math::cash_flows::irr;
+/// use ricemath_finite_math::irr;
 /// let r = irr(&[-200.0_f64, 220.0]).unwrap();
-/// assert!((r - 0.1).abs() < 1e-14);
+/// assert!((r - 0.1).abs() <= 64.0 * f64::EPSILON);
 /// ```
+///
+/// # See also
+///
+/// [`npv`] values flows at a supplied rate; [`mirr`] uses separate financing and reinvestment assumptions.
 pub fn irr<T: Float>(values: &[T]) -> Result<T, Error> {
     check_values("values", values, 2)?;
     check_signs(values)?;
@@ -89,19 +113,32 @@ pub fn irr<T: Float>(values: &[T]) -> Result<T, Error> {
 /// The final power is evaluated with logarithms and `exp_m1`.
 /// See `spec/mirr.yaml` for the numpy-financial formula and its citations.
 ///
+/// # Usage
+///
+/// Compare projects using explicit financing and reinvestment assumptions; use [`irr`]
+/// for a return without those separate assumptions. `values` contains at least two finite
+/// amounts in one currency, at equally spaced times starting today, with both signs.
+/// Both rates must be finite decimals greater than -1 per cash-flow interval; the result
+/// is a decimal return per interval. Keep zero entries: removing them changes timing.
+/// Do not mix annual rates with monthly cash flows.
+///
 /// # Errors
 ///
 /// [`Error::InvalidInput`] if fewer than two values are supplied, any value is non-finite,
 /// or either rate is non-finite or at most -1. [`Error::NoSolution`] if the cash flows do
 /// not have both signs. [`Error::NoValue`] if the calculation is not finite.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
-/// use ricemath_finite_math::cash_flows::mirr;
+/// use ricemath_finite_math::mirr;
 /// let r = mirr(&[-200.0_f64, 220.0], 0.0, 0.0).unwrap();
-/// assert!((r - 0.1).abs() < 1e-14);
+/// assert!((r - 0.1).abs() <= 32.0 * f64::EPSILON);
 /// ```
+///
+/// # See also
+///
+/// [`irr`] searches for a zero of present value; [`npv`] discounts at one supplied rate.
 pub fn mirr<T: Float>(values: &[T], finance_rate: T, reinvest_rate: T) -> Result<T, Error> {
     check_values("values", values, 2)?;
     check_rate("finance_rate", finance_rate)?;
