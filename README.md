@@ -44,7 +44,7 @@ fn main() -> Result<(), Error> {
     let rate = 0.075_f64 / 12.0; // per month, as a fraction
     let months = 180.0;
     let payment = pmt(rate, months, 200_000.0, 0.0, When::End)?;
-    assert!((payment + 1854.0247200054619).abs() < 1e-9);
+    assert!((payment + 1_854.024_720_005_461_9).abs() < 1e-9);
     Ok(())
 }
 ```
