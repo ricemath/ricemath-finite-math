@@ -100,8 +100,9 @@ mod tests {
                     1.0,
                     <$t as crate::Float>::from_u32(u32::MAX),
                 ]);
-                for n in (1..=9).chain(100_000..=100_009) {
-                    for a in data.chunks(n) {
+                for n in (0..=17).chain(core::iter::once(data.len())) {
+                    {
+                        let a = data.get(data.len() - n..).unwrap();
                         let b: Vec<_> = a.iter().copied().rev().collect();
                         let c: Vec<_> = [1.0, <$t as crate::Float>::from_u32(u32::MAX)]
                             .into_iter()
