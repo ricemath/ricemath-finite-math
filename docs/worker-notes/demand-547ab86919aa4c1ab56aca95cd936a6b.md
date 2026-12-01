@@ -1,0 +1,2 @@
+- Fix the bloat finding: 465 added lines, budget 400.
+- Plan: one API table row per module, compact the type table and prose, shorten ExamplePmt and the docs_test read helper.
