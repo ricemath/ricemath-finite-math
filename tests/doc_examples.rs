@@ -67,6 +67,11 @@ fn guide_pages_have_required_sections_and_tested_blocks() {
         "interest-rate-and-number-of-periods",
         "loan-amortization-schedule",
         "net-present-value-and-irr",
+        "compound-interest-and-effective-rate",
+        "annuity-and-perpetuity",
+        "depreciation",
+        "matrix-solve-determinant-inverse",
+        "markov-chain-stationary-and-absorbing",
     ] {
         let path = format!("{}/docs/guide/{page}.md", env!("CARGO_MANIFEST_DIR"));
         let doc = std::fs::read_to_string(path).unwrap();
@@ -145,6 +150,185 @@ fn loan_payment_future_value_present_value_block_1() -> Result<(), Error> {
     assert!(payment < 0.0);
     assert!((present - principal).abs() <= 64.0 * f64::EPSILON * principal);
     Ok(())
+}
+
+#[test]
+fn compound_interest_and_effective_rate_block_1() -> Result<(), Error> {
+    use ricemath_finite_math::{
+        compound_amount, effective_rate, nominal_rate, simple_interest, time_to_multiple,
+    };
+    let principal = 1000.0_f64; // currency units
+    let apr = 0.06; // nominal rate per year, as a fraction
+    let amount = compound_amount(principal, apr, 12, 1.0)?; // monthly, one year
+    let ear = effective_rate(apr, 12)?;
+    let back = nominal_rate(ear, 12)?;
+    let doubling = time_to_multiple(0.07, 2.0)?; // periods (years) at 7 % per period
+    let earned = simple_interest(principal, apr, 2.0)?; // interest only, two years
+    println!("Balance: {amount}; EAR: {ear}; doubling time: {doubling}; simple: {earned}");
+    assert!((amount - principal * (1.0 + ear)).abs() <= 64.0 * f64::EPSILON * amount);
+    assert!((back - apr).abs() <= 64.0 * f64::EPSILON * apr);
+    assert!(doubling > 10.0 && doubling < 11.0);
+    assert!(matches!(
+        effective_rate(apr, 0),
+        Err(Error::InvalidInput { .. })
+    ));
+    Ok(())
+}
+
+#[test]
+fn annuity_and_perpetuity_block_1() -> Result<(), Error> {
+    use ricemath_finite_math::{When, annuity_fv, annuity_pv, perpetuity, sinking_fund_payment};
+    let rate = 0.005_f64; // per month, as a fraction
+    let months = 360.0;
+    let payment = 1000.0; // currency units per month
+    let ordinary = annuity_pv(rate, months, payment, When::End)?;
+    let due = annuity_pv(rate, months, payment, When::Begin)?;
+    let target = annuity_fv(rate, months, payment, When::End)?;
+    let deposit = sinking_fund_payment(rate, months, target, When::End)?;
+    let forever = perpetuity(rate, payment, When::End)?;
+    println!("PV: {ordinary}; due: {due}; deposit: {deposit}; perpetuity: {forever}");
+    assert!((due - ordinary * (1.0 + rate)).abs() <= 256.0 * f64::EPSILON * due);
+    assert!((deposit - payment).abs() <= 256.0 * f64::EPSILON * payment);
+    assert!(forever > ordinary);
+    assert!(matches!(
+        perpetuity(0.0_f64, payment, When::End),
+        Err(Error::NoValue { .. })
+    ));
+    Ok(())
+}
+
+#[test]
+fn depreciation_block_1() -> Result<(), Error> {
+    use ricemath_finite_math::{
+        declining_balance, double_declining_balance, straight_line, sum_of_years_digits,
+    };
+    let cost = 10_000.0_f64; // currency units
+    let salvage = 1_000.0;
+    let life = 5; // periods
+    let level = straight_line(cost, salvage, life)?;
+    let mut syd_total = 0.0;
+    let mut ddb_total = 0.0;
+    for period in 1..=life {
+        syd_total += sum_of_years_digits(cost, salvage, life, period)?;
+        ddb_total += double_declining_balance(cost, salvage, life, period)?;
+    }
+    let first = declining_balance(cost, salvage, life, 1)?;
+    println!("SL: {level}; DB first: {first}; SYD total: {syd_total}; DDB total: {ddb_total}");
+    assert!((level * 5.0 - 9_000.0).abs() <= 16.0 * f64::EPSILON * cost);
+    assert!((syd_total - 9_000.0).abs() <= 256.0 * f64::EPSILON * cost);
+    assert!(ddb_total <= 9_000.0 + 256.0 * f64::EPSILON * cost);
+    assert!(matches!(
+        straight_line(cost, salvage, 0),
+        Err(Error::InvalidInput { .. })
+    ));
+    Ok(())
+}
+
+#[test]
+fn matrix_solve_determinant_inverse_block_1() -> Result<(), Error> {
+    use ricemath_finite_math::{determinant, inverse, multiply, solve};
+    let a = [2.0_f64, 1.0, 1.0, 3.0]; // 2 x 2, row-major
+    let b = [3.0, 5.0];
+    let mut x = [0.0; 2];
+    let mut work = [0.0; 4]; // n * n scratch values
+    solve(2, &a, &b, &mut x, &mut work)?;
+    let det = determinant(2, &a, &mut work)?;
+    let mut inv = [0.0; 4];
+    inverse(2, &a, &mut inv, &mut work)?;
+    let mut product = [0.0; 4];
+    multiply(2, 2, 2, &a, &inv, &mut product)?;
+    println!("x: {x:?}; det: {det}; A * inverse: {product:?}");
+    assert!((2.0 * x[0] + x[1] - 3.0).abs() <= 64.0 * f64::EPSILON * 3.0);
+    assert!((x[0] + 3.0 * x[1] - 5.0).abs() <= 64.0 * f64::EPSILON * 5.0);
+    assert!((det - 5.0).abs() <= 64.0 * f64::EPSILON * 5.0);
+    assert!((product[0] - 1.0).abs() <= 64.0 * f64::EPSILON);
+    let singular = [1.0_f64, 2.0, 2.0, 4.0];
+    assert!(matches!(
+        solve(2, &singular, &b, &mut x, &mut work),
+        Err(Error::Singular)
+    ));
+    Ok(())
+}
+
+#[test]
+fn markov_chain_stationary_and_absorbing_block_1() -> Result<(), Error> {
+    use ricemath_finite_math::{
+        absorption_probabilities, expected_steps, is_row_stochastic, stationary_distribution,
+    };
+    let p = [0.9_f64, 0.1, 0.5, 0.5]; // 2 states, row-major, rows sum to 1
+    assert!(is_row_stochastic(2, &p, 1e-12)?);
+    let mut pi = [0.0; 2];
+    let mut work = [0.0; 10]; // 2 * n * n + n scratch values
+    stationary_distribution(2, &p, &mut pi, &mut work)?;
+    // Random walk on 0..3 with absorbing ends: transient states 1 and 2.
+    let q = [0.0, 0.5, 0.5, 0.0]; // transient to transient
+    let r = [0.5, 0.0, 0.0, 0.5]; // transient to absorbing
+    let mut steps = [0.0_f64; 2];
+    expected_steps(2, &q, &mut steps, &mut [0.0; 10])?;
+    let mut b = [0.0_f64; 4];
+    absorption_probabilities(2, 2, &q, &r, &mut b, &mut [0.0; 12])?;
+    println!("pi: {pi:?}; steps: {steps:?}; absorption: {b:?}");
+    assert!((pi[0] - 5.0 / 6.0).abs() <= 64.0 * f64::EPSILON);
+    assert!((pi[0] + pi[1] - 1.0).abs() <= 64.0 * f64::EPSILON);
+    assert!((steps[0] - 2.0).abs() <= 64.0 * f64::EPSILON * 2.0);
+    assert!((b[0] - 2.0 / 3.0).abs() <= 64.0 * f64::EPSILON);
+    assert!(matches!(
+        expected_steps(1, &[1.0_f64], &mut [0.0], &mut [0.0; 3]),
+        Err(Error::Singular)
+    ));
+    Ok(())
+}
+
+#[test]
+fn readme_and_guide_links_resolve() {
+    // Given README.md and every guide page, when each relative link is followed,
+    // then the target file exists in the repository.
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mut files = vec![root.join("README.md")];
+    for entry in std::fs::read_dir(root.join("docs/guide")).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_some_and(|e| e == "md") {
+            files.push(path);
+        }
+    }
+    let mut checked = 0;
+    for file in files {
+        let text = std::fs::read_to_string(&file).unwrap();
+        let dir = file.parent().unwrap();
+        for part in text.split("](").skip(1) {
+            let target = part.split(')').next().unwrap();
+            if target.contains("://") || target.starts_with('#') || target.starts_with("mailto:") {
+                continue;
+            }
+            let path = target.split('#').next().unwrap();
+            assert!(
+                dir.join(path).exists(),
+                "{}: broken link {target}",
+                file.display()
+            );
+            checked += 1;
+        }
+    }
+    assert!(checked > 40);
+}
+
+#[test]
+fn guide_index_lists_every_page() {
+    // Given docs/guide/index.md, when read, then every other guide page is linked
+    // and the question map is present.
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/guide");
+    let index = std::fs::read_to_string(root.join("index.md")).unwrap();
+    assert!(index.contains("## Which function do I need?"));
+    assert!(index.contains("## Pages still to write"));
+    for entry in std::fs::read_dir(&root).unwrap() {
+        let name = entry.unwrap().file_name().into_string().unwrap();
+        let is_page = std::path::Path::new(&name)
+            .extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("md"));
+        if name != "index.md" && is_page {
+            assert!(index.contains(&format!("]({name})")), "index lacks {name}");
+        }
+    }
 }
 
 #[test]
