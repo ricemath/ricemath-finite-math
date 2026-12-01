@@ -23,22 +23,10 @@ type Out<T> = [Result<T, Error>];
 const KERNEL_VAR: &str = "RICEMATH_FINITE_MATH_BATCH_KERNEL";
 
 /// One measured row: function, type, size, scalar loop and batch ns per lane.
-struct Row {
-    function: String,
-    ty: String,
-    size: String,
-    looped: f64,
-    batch: f64,
-}
+type Row = (String, String, String, f64, f64);
 
 fn row(function: &str, ty: &str, size: String, looped: f64, batch: f64) -> Row {
-    Row {
-        function: function.to_string(),
-        ty: ty.to_string(),
-        size,
-        looped,
-        batch,
-    }
+    (function.to_string(), ty.to_string(), size, looped, batch)
 }
 
 /// Median of `runs` timings of `f`, in nanoseconds per unit.
@@ -61,22 +49,20 @@ trait Float: Copy {
     fn bits(self) -> u64;
     fn from_f64(v: f64) -> Self;
 }
-impl Float for f64 {
-    fn bits(self) -> u64 {
-        self.to_bits()
-    }
-    fn from_f64(v: f64) -> Self {
-        v
-    }
+macro_rules! float {
+    ($t:ty) => {
+        impl Float for $t {
+            fn bits(self) -> u64 {
+                u64::from(self.to_bits())
+            }
+            fn from_f64(v: f64) -> Self {
+                v as $t
+            }
+        }
+    };
 }
-impl Float for f32 {
-    fn bits(self) -> u64 {
-        u64::from(self.to_bits())
-    }
-    fn from_f64(v: f64) -> Self {
-        v as f32
-    }
-}
+float!(f64);
+float!(f32);
 
 fn same<T: Float>(a: &Result<T, Error>, b: &Result<T, Error>) -> bool {
     match (a, b) {
@@ -222,12 +208,8 @@ fn child(quick: bool) -> Res<()> {
     let rows = measure(quick)?;
     let mut out = std::io::stdout().lock();
     writeln!(out, "kernel\t{}", batch_kernel())?;
-    for r in rows {
-        writeln!(
-            out,
-            "row\t{}\t{}\t{}\t{}\t{}",
-            r.function, r.ty, r.size, r.looped, r.batch
-        )?;
+    for (f, t, s, l, b) in rows {
+        writeln!(out, "row\t{f}\t{t}\t{s}\t{l}\t{b}")?;
     }
     Ok(())
 }
@@ -235,10 +217,7 @@ fn child(quick: bool) -> Res<()> {
 /// Runs the child with the scalar kernel (`scalar` true) or the default one.
 fn run_child(quick: bool, scalar: bool) -> Res<(String, Vec<Row>)> {
     let mut cmd = Command::new(std::env::current_exe()?);
-    cmd.arg("--child");
-    if quick {
-        cmd.arg("--quick");
-    }
+    cmd.arg("--child").args(quick.then_some("--quick"));
     if scalar {
         cmd.env(KERNEL_VAR, "scalar");
     } else {
@@ -269,24 +248,12 @@ fn features() -> String {
     let mut f: Vec<&str> = Vec::new();
     #[cfg(target_arch = "x86_64")]
     {
-        if std::is_x86_feature_detected!("avx2") {
-            f.push("avx2");
-        }
-        if std::is_x86_feature_detected!("fma") {
-            f.push("fma");
-        }
+        f.extend(std::is_x86_feature_detected!("avx2").then_some("avx2"));
+        f.extend(std::is_x86_feature_detected!("fma").then_some("fma"));
     }
     #[cfg(target_arch = "aarch64")]
-    {
-        if std::arch::is_aarch64_feature_detected!("neon") {
-            f.push("neon");
-        }
-    }
-    if f.is_empty() {
-        "none".to_string()
-    } else {
-        f.join(", ")
-    }
+    f.extend(std::arch::is_aarch64_feature_detected!("neon").then_some("neon"));
+    if f.is_empty() { "none".to_string() } else { f.join(", ") }
 }
 
 fn report(quick: bool, note: &str) -> Res<String> {
@@ -321,24 +288,16 @@ fn report(quick: bool, note: &str) -> Res<String> {
         "| function | type | size | scalar loop ns/lane | batch scalar kernel ns/lane | batch SIMD kernel ns/lane | SIMD speed-up |\n|---|---|---|---|---|---|---|"
     )?;
     let mut slower = Vec::new();
-    for (a, b) in scalar.iter().zip(&simd) {
-        let up = a.batch / b.batch;
+    for ((f, t, z, l, sc), (.., si)) in scalar.iter().zip(&simd) {
+        let up = sc / si;
         if up < 1.0 {
-            slower.push(format!("{} {} {}", a.function, a.ty, a.size));
+            slower.push(format!("{f} {t} {z}"));
         }
-        writeln!(
-            s,
-            "| {} | {} | {} | {:.3} | {:.3} | {:.3} | {up:.2}x |",
-            a.function, a.ty, a.size, a.looped, a.batch, b.batch
-        )?;
+        writeln!(s, "| {f} | {t} | {z} | {l:.3} | {sc:.3} | {si:.3} | {up:.2}x |")?;
     }
     writeln!(s)?;
     if !slower.is_empty() {
-        writeln!(
-            s,
-            "The SIMD kernel is slower than the scalar kernel for: {}.\n",
-            slower.join("; ")
-        )?;
+        writeln!(s, "The SIMD kernel is slower than the scalar kernel for: {}.\n", slower.join("; "))?;
     }
     writeln!(
         s,
