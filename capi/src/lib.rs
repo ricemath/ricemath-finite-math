@@ -1,10 +1,6 @@
 #![expect(
     clippy::cast_possible_wrap,
-    clippy::cognitive_complexity,
     clippy::indexing_slicing,
-    clippy::multiple_unsafe_ops_per_block,
-    clippy::undocumented_unsafe_blocks,
-    trivial_numeric_casts,
     reason = "lint standard v1 baseline: refactory clears it"
 )]
 //! C ABI for finite mathematics, with an independent error record for each calling thread.
@@ -482,6 +478,13 @@ macro_rules! export_schedule {
 }
 export_schedule!(rm_finite_schedule, f64);
 export_schedule!(rm_finite_schedule_f32, f32);
+#[expect(
+    clippy::cognitive_complexity,
+    clippy::multiple_unsafe_ops_per_block,
+    clippy::undocumented_unsafe_blocks,
+    trivial_numeric_casts,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 #[cfg(test)]
 mod tests {
     use super::*;
