@@ -122,10 +122,8 @@ fn naive<T: Float>(k: usize, p: usize, a: &[T], b: &[T], out: &mut [T]) -> Resul
     for (row, dst) in a.chunks_exact(k).zip(out.chunks_exact_mut(p)) {
         for (j, cell) in dst.iter_mut().enumerate() {
             let mut sum = T::ZERO;
-            for (&x, brow) in row.iter().zip(b.chunks_exact(p)) {
-                if let Some(&y) = brow.get(j) {
-                    sum = sum + x * y;
-                }
+            for (&x, &y) in row.iter().zip(b.iter().skip(j).step_by(p)) {
+                sum = sum + x * y;
             }
             if !sum.is_finite() {
                 return Err(Error::NoValue {
@@ -148,9 +146,10 @@ fn products<T: Float>() {
             T::from_f64((f64::from(seed) / f64::from(u32::MAX) - 0.5) / 8.0)
         };
         let mut a: Vec<T> = (0..n * n).map(|_| random()).collect();
-        let b: Vec<T> = (0..n * n).map(|_| random()).collect();
+        let mut b: Vec<T> = (0..n * n).map(|_| random()).collect();
         if case >= 200 {
             a.fill(T::MAX);
+            b.fill(T::MAX);
         }
         let mut got = vec![T::ONE; n * n];
         let mut want = got.clone();
