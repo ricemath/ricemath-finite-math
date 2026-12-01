@@ -259,6 +259,10 @@ fn report(quick: bool, note: &str) -> Res<String> {
          process, because the kernel is read once per process. Sizes are 1 000 and 100 000 lanes, and square \
          matrices of 16 and 128 (the `--quick` run uses smaller sizes). Before timing, each way is checked \
          to equal the scalar loop bit for bit.\n\n\
+         For lane `k`, simple interest uses `principal = 1000 + k`, \
+         `rate = 0.01 + 0.0001 * k / lanes`, and `time = 1 + k % 30`. \
+         Straight-line depreciation uses `cost = 10000 + k`, `salvage = k % 1000`, \
+         and `life = 1 + k % 40`. Both dense input matrices have entries `1 / (1 + i + j)`.\n\n\
          Machine: {}, {cpus} logical CPUs, features: {}, kernel: {kernel}, {note}\n\n\
          | function | type | size | scalar loop ns/lane | batch scalar kernel ns/lane | batch SIMD kernel ns/lane | SIMD speed-up |\n|---|---|---|---|---|---|---|",
         if quick { 3 } else { 7 },
