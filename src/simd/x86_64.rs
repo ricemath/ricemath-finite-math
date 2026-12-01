@@ -7,7 +7,7 @@ use core::arch::x86_64::{
 };
 macro_rules! kernels {
     ($t:ty, $n:expr, $axpy:ident, $mul3:ident, $sub_div:ident,
-     $load:ident, $store:ident, $splat:ident, $add:ident, $mul:ident, $sub:ident, $div:ident) => {
+     ($load:ident, $store:ident, $splat:ident, $add:ident, $mul:ident, $sub:ident, $div:ident)) => {
         /// # Safety
         /// The caller must ensure the processor supports AVX2.
         #[target_feature(enable = "avx2")]
@@ -72,13 +72,15 @@ kernels!(
     axpy_f64,
     mul3_f64,
     sub_div_f64,
-    _mm256_loadu_pd,
-    _mm256_storeu_pd,
-    _mm256_set1_pd,
-    _mm256_add_pd,
-    _mm256_mul_pd,
-    _mm256_sub_pd,
-    _mm256_div_pd
+    (
+        _mm256_loadu_pd,
+        _mm256_storeu_pd,
+        _mm256_set1_pd,
+        _mm256_add_pd,
+        _mm256_mul_pd,
+        _mm256_sub_pd,
+        _mm256_div_pd
+    )
 );
 kernels!(
     f32,
@@ -86,13 +88,15 @@ kernels!(
     axpy_f32,
     mul3_f32,
     sub_div_f32,
-    _mm256_loadu_ps,
-    _mm256_storeu_ps,
-    _mm256_set1_ps,
-    _mm256_add_ps,
-    _mm256_mul_ps,
-    _mm256_sub_ps,
-    _mm256_div_ps
+    (
+        _mm256_loadu_ps,
+        _mm256_storeu_ps,
+        _mm256_set1_ps,
+        _mm256_add_ps,
+        _mm256_mul_ps,
+        _mm256_sub_ps,
+        _mm256_div_ps
+    )
 );
 
 #[cfg(all(test, feature = "std"))]
@@ -104,6 +108,7 @@ mod tests {
             fn $name() {
                 type Vector = unsafe fn(&[$t], &[$t], &[$t], &mut [$t]);
                 type Scalar = fn(&[$t], &[$t], &[$t], &mut [$t]);
+                let bits = |v: &[$t]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
 
                 if !std::is_x86_feature_detected!("avx2") {
                     println!("SKIPPED: no avx2");
@@ -131,53 +136,39 @@ mod tests {
                 for n in 1..=17 {
                     for a in data.chunks(n) {
                         let b: Vec<_> = a.iter().copied().rev().collect();
-                        let c: Vec<_> = (0..a.len())
-                            .map(|i| {
-                                if i % 2 == 0 {
-                                    1.0
-                                } else {
-                                    <$t as crate::Float>::from_u32(u32::MAX)
-                                }
-                            })
+                        let c: Vec<_> = [1.0, <$t as crate::Float>::from_u32(u32::MAX)]
+                            .into_iter()
+                            .cycle()
+                            .take(a.len())
                             .collect();
                         let mut got = vec![0.0; a.len()];
                         let mut want = got.clone();
-                        for ((&x, &y), dst) in a.iter().zip(&b).zip(&mut want) {
-                            *dst = y;
-                            kernel::axpy(
-                                core::slice::from_mut(dst),
-                                1.25,
-                                core::slice::from_ref(&x),
-                            );
+                        want.copy_from_slice(&b);
+                        for (dst, x) in want.chunks_mut(1).zip(a.chunks(1)) {
+                            kernel::axpy(dst, 1.25, x);
                         }
                         got.copy_from_slice(&b);
                         // SAFETY: the test checked AVX2 support above.
                         unsafe {
                             $axpy(&mut got, 1.25, a);
                         }
-                        assert_eq!(
-                            got.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
-                            want.iter().map(|x| x.to_bits()).collect::<Vec<_>>()
-                        );
+                        assert_eq!(bits(&got), bits(&want));
                         let pairs: [(Vector, Scalar); 2] =
                             [($mul3, kernel::mul3), ($sub_div, kernel::sub_div)];
                         for (vector, scalar) in pairs {
-                            for (((x, y), z), dst) in a.iter().zip(&b).zip(&c).zip(&mut want) {
-                                scalar(
-                                    core::slice::from_ref(x),
-                                    core::slice::from_ref(y),
-                                    core::slice::from_ref(z),
-                                    core::slice::from_mut(dst),
-                                );
+                            for (((x, y), z), dst) in a
+                                .chunks(1)
+                                .zip(b.chunks(1))
+                                .zip(c.chunks(1))
+                                .zip(want.chunks_mut(1))
+                            {
+                                scalar(x, y, z, dst);
                             }
                             // SAFETY: the test checked AVX2 support above.
                             unsafe {
                                 vector(a, &b, &c, &mut got);
                             }
-                            assert_eq!(
-                                got.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
-                                want.iter().map(|x| x.to_bits()).collect::<Vec<_>>()
-                            );
+                            assert_eq!(bits(&got), bits(&want));
                         }
                     }
                 }
