@@ -1,0 +1,5 @@
+Implement the Go amortization API and fixture replays in the two assigned Go files.
+Read the Rust formulas and existing Go validation/replay helpers before writing tests.
+Run the tests without the implementation first, then implement the stable closed forms.
+Run the focused race tests and project gate; leave changes on disk for the launcher.
+Read Rust amortization and test requirements; the CodeGraph index has no symbols, so named files are read directly. Next: add fixture and iterator tests before implementation.
