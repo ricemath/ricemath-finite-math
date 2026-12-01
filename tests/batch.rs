@@ -20,9 +20,10 @@ fn same_slice<T: Float>(a: &[T], b: &[T]) {
 }
 fn lanes<T: Float>(asset: bool) {
     let (mut a, mut b, mut c, mut life) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
-    let name = match asset {
-        true => "straight_line",
-        false => "simple_interest",
+    let name = if asset {
+        "straight_line"
+    } else {
+        "simple_interest"
     };
     for row in common::rows::<T>(name) {
         assert_eq!(row.args.len(), 3);
