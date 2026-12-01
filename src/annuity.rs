@@ -32,7 +32,7 @@ use crate::input::{
 /// # Examples
 /// ```
 /// use ricemath_finite_math::{annuity_pv, When};
-/// assert_eq!(annuity_pv(0.0_f64, 10.0, 5.0, When::End), Ok(50.0));
+/// assert_eq!(annuity_pv(0.0_f64, 10.0, 5.0, When::End).unwrap(), 50.0);
 /// ```
 ///
 /// # See also
@@ -68,7 +68,7 @@ pub fn annuity_pv<T: Float>(rate: T, nper: T, payment: T, when: When) -> Result<
 /// # Examples
 /// ```
 /// use ricemath_finite_math::{annuity_fv, When};
-/// assert_eq!(annuity_fv(0.0_f32, 10.0, 5.0, When::Begin), Ok(50.0));
+/// assert_eq!(annuity_fv(0.0_f32, 10.0, 5.0, When::Begin).unwrap(), 50.0);
 /// ```
 ///
 /// # See also
@@ -104,7 +104,7 @@ pub fn annuity_fv<T: Float>(rate: T, nper: T, payment: T, when: When) -> Result<
 /// # Examples
 /// ```
 /// use ricemath_finite_math::growing_annuity_pv;
-/// assert_eq!(growing_annuity_pv(0.0_f64, 0.0, 10.0, 5.0), Ok(50.0));
+/// assert_eq!(growing_annuity_pv(0.0_f64, 0.0, 10.0, 5.0).unwrap(), 50.0);
 /// ```
 ///
 /// # See also
@@ -141,7 +141,7 @@ pub fn growing_annuity_pv<T: Float>(rate: T, growth: T, nper: T, payment: T) -> 
 /// # Examples
 /// ```
 /// use ricemath_finite_math::{perpetuity, When};
-/// assert_eq!(perpetuity(0.5_f64, 10.0, When::End), Ok(20.0));
+/// assert_eq!(perpetuity(0.5_f64, 10.0, When::End).unwrap(), 20.0);
 /// ```
 ///
 /// # See also
@@ -176,7 +176,7 @@ pub fn perpetuity<T: Float>(rate: T, payment: T, when: When) -> Result<T, Error>
 /// # Examples
 /// ```
 /// use ricemath_finite_math::growing_perpetuity;
-/// assert_eq!(growing_perpetuity(0.5_f64, 0.25, 10.0), Ok(40.0));
+/// assert_eq!(growing_perpetuity(0.5_f64, 0.25, 10.0).unwrap(), 40.0);
 /// ```
 ///
 /// # See also
@@ -214,7 +214,7 @@ pub fn growing_perpetuity<T: Float>(rate: T, growth: T, payment: T) -> Result<T,
 /// # Examples
 /// ```
 /// use ricemath_finite_math::{sinking_fund_payment, When};
-/// assert_eq!(sinking_fund_payment(0.0_f64, 10.0, 50.0, When::End), Ok(5.0));
+/// assert_eq!(sinking_fund_payment(0.0_f64, 10.0, 50.0, When::End).unwrap(), 5.0);
 /// ```
 ///
 /// # See also
