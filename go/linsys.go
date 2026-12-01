@@ -7,13 +7,6 @@ func linDim(n int) (int, error) {
 	return dimLen("n", n, n)
 }
 
-func absT[T Float](v T) T {
-	if v < 0 {
-		return -v
-	}
-	return v
-}
-
 // eliminate runs partial-pivot elimination on a and applies each row operation to the
 // cols right-hand sides in rhs. With singular set it returns ErrSingular for a small
 // pivot; without it, it returns the determinant.
