@@ -72,7 +72,7 @@ func backSubstitute[T Float](n int, a, rhs []T, cols int) error {
 		for j := range cols {
 			v := rhs[i*cols+j]
 			for k := i + 1; k < n; k++ {
-				v = v - T(a[i*n+k]*rhs[k*cols+j])
+				v -= T(a[i*n+k]*rhs[k*cols+j])
 			}
 			r, err := value(v / a[i*n+i])
 			if err != nil {

@@ -4,7 +4,7 @@ import "math/bits"
 
 // dimLen returns rows*cols, or an InvalidInput error named name when it overflows int.
 func dimLen(name string, rows, cols int) (int, error) {
-	hi, lo := bits.Mul64(uint64(rows), uint64(cols))
+	hi, lo := bits.Mul64(uint64(rows), uint64(cols)) //nolint:gosec // both dimensions are at least 1
 	if hi != 0 || lo > uint64(^uint(0)>>1) {
 		return 0, &InvalidInputError{Name: name, Reason: "dimension product exceeds int"}
 	}
@@ -99,7 +99,7 @@ func product[T Float](m, k, p int, a, b, out []T) error {
 		for j := range p {
 			var sum T
 			for h := range k {
-				sum = sum + T(a[i*k+h]*b[h*p+j])
+				sum += T(a[i*k+h]*b[h*p+j])
 			}
 			v, err := value(sum)
 			if err != nil {
