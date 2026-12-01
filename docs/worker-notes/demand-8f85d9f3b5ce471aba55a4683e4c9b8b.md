@@ -5,3 +5,4 @@ Selected the first four README groups; read their specs and report measurements,
 - 2026-12-01T17:28:21Z launcher: no commit for 60 s; 120 s elapsed. Files changed so far: docs/worker-notes/demand-8f85d9f3b5ce471aba55a4683e4c9b8b.md, tests/doc_examples.rs.
 The new test failed as expected because the pages were absent. Wrote four guides with input tables, errors, measured accuracy, pitfalls, related links, and copied standalone example bodies into named Rust tests.
 All nine documentation tests pass in under a second; guide examples match their test bodies and each page is at most 70 lines. The full gate has passed fixture, spec, formatting, clippy, and lint-standard checks and is continuing through language checks.
+The gate has passed C, JavaScript, Python, and shell lint checks and is running the existing workspace tests. Reviewed the standalone imports, units, sign rules, and per-function error figures; no further changes are needed.
