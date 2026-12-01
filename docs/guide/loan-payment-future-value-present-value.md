@@ -5,8 +5,10 @@ Compute a loan payment (PMT), future value (FV), or present value (PV) in one cu
 ## Compute a payment and recover the loan amount
 
 ```rust
+use ricemath_finite_math::Error;
+
 fn main() -> Result<(), Error> {
-    use ricemath_finite_math::{Error, When, fv, pmt, pv};
+    use ricemath_finite_math::{When, fv, pmt, pv};
     let rate = 0.01_f64; // fraction per month
     let months = 12.0;
     let principal = 1000.0; // currency units received
@@ -20,7 +22,7 @@ fn main() -> Result<(), Error> {
 }
 ```
 
-Import `ricemath_finite_math::Error` above `main` when running this as a standalone program. The example prints the payment, recovered present value, and residual future value in currency units.
+The example prints the payment, recovered present value, and residual future value in currency units.
 
 ## Inputs and units
 

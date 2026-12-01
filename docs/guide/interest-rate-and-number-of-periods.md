@@ -5,8 +5,10 @@ Compute an interest rate (RATE, fraction per payment period) or number of period
 ## Compute a rate and repayment duration
 
 ```rust
+use ricemath_finite_math::Error;
+
 fn main() -> Result<(), Error> {
-    use ricemath_finite_math::{Error, When, nper, pmt, rate};
+    use ricemath_finite_math::{When, nper, pmt, rate};
     let monthly = 0.01_f64; // fraction per month
     let months = 12.0;
     let principal = 1000.0; // currency units
@@ -20,7 +22,7 @@ fn main() -> Result<(), Error> {
 }
 ```
 
-Import `ricemath_finite_math::Error` above `main` to run this standalone. The printed rate is a fraction per month, and the duration is in months.
+The printed rate is a fraction per month, and the duration is in months.
 
 ## Inputs and units
 
