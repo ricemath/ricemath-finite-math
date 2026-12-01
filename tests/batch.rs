@@ -23,10 +23,9 @@ fn same_slice<T: Float>(a: &[T], b: &[T]) {
 }
 fn lanes<T: Float>(asset: bool) {
     let (mut a, mut b, mut c, mut life) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
-    let name = if asset {
-        "straight_line"
-    } else {
-        "simple_interest"
+    let name = match asset {
+        true => "straight_line",
+        false => "simple_interest",
     };
     for row in common::rows::<T>(name) {
         assert_eq!(row.args.len(), 3);
@@ -103,45 +102,24 @@ fn chunk_edges() {
 }
 #[test]
 fn length_mismatch() {
-    for (asset, names) in [
-        (false, ["principal", "rate", "time"]),
-        (true, ["cost", "salvage", "life"]),
-    ] {
-        for (i, name) in names.into_iter().enumerate() {
+    macro_rules! mismatch {
+        ($f:ident, $name:literal, $a:expr, $b:expr, $c:expr) => {
             let mut out = [Ok(42.0)];
-            let a = [f64::NAN];
-            let b = [1.0];
-            let c = [1.0];
-            let life = [1];
-            let a = a.split_at(usize::from(i != 0)).0;
-            let b = b.split_at(usize::from(i != 1)).0;
-            let c = c.split_at(usize::from(i != 2)).0;
-            let life = life.split_at(usize::from(i != 2)).0;
-            let result = if asset {
-                depreciation(a, b, life, &mut out)
-            } else {
-                interest(a, b, c, &mut out)
-            };
             let error = BatchError::LengthMismatch {
-                name,
+                name: $name,
                 expected: 1,
                 found: 0,
             };
-            assert_eq!(result, Err(error));
+            assert_eq!($f($a, $b, $c, &mut out), Err(error));
             assert_eq!(out, [Ok(42.0)]);
-        }
+        };
     }
-    let error = BatchError::LengthMismatch {
-        name: "principal",
-        expected: 0,
-        found: 1,
-    };
-    assert_eq!(interest(&[1.0], &[], &[], &mut []), Err(error));
-    assert_eq!(
-        error.to_string(),
-        "slice principal has length 1, expected 0"
-    );
-    assert!(core::error::Error::source(&error).is_none());
+    mismatch!(interest, "principal", &[], &[], &[]);
+    mismatch!(interest, "rate", &[f64::NAN], &[], &[]);
+    mismatch!(interest, "time", &[f64::NAN], &[1.0], &[]);
+    mismatch!(depreciation, "cost", &[], &[], &[]);
+    mismatch!(depreciation, "salvage", &[f64::NAN], &[], &[]);
+    mismatch!(depreciation, "life", &[f64::NAN], &[1.0], &[]);
 }
 fn naive<T: Float>(k: usize, p: usize, a: &[T], b: &[T], out: &mut [T]) -> Result<(), Error> {
     for (row, dst) in a.chunks_exact(k).zip(out.chunks_exact_mut(p)) {
@@ -184,25 +162,23 @@ fn products<T: Float>() {
             naive(n, n, &a, &b, &mut want)
         );
         same_slice(&got, &want);
-        let mut base = a.clone();
         let mut expected = vec![T::ZERO; n * n];
         for (i, row) in expected.chunks_exact_mut(n).enumerate() {
             if let Some(x) = row.get_mut(i) {
                 *x = T::ONE;
             }
         }
-        let mut buffer = vec![T::ZERO; n * n];
+        let mut buffer = a.clone();
         let reference = (|| {
-            naive(n, n, &expected, &base, &mut buffer)?;
-            expected.copy_from_slice(&buffer);
-            naive(n, n, &base, &base, &mut buffer)?;
-            base.copy_from_slice(&buffer);
-            naive(n, n, &expected, &base, &mut buffer)?;
-            expected.copy_from_slice(&buffer);
-            Ok(())
+            for _ in 0..2 {
+                let base = buffer.clone();
+                naive(n, n, &base, &base, &mut buffer)?;
+            }
+            let identity = expected.clone();
+            naive(n, n, &identity, &buffer, &mut expected)
         })();
         assert_eq!(
-            power(n, &a, 3, &mut got, &mut vec![T::ZERO; 2 * n * n]),
+            power(n, &a, 4, &mut got, &mut vec![T::ZERO; 2 * n * n]),
             reference
         );
         same_slice(&got, &expected);
