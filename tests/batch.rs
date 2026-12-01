@@ -17,16 +17,20 @@ fn same<T: Float>(x: Result<T, Error>, y: Result<T, Error>) {
         y.map(|v| v.to_f64().to_bits())
     );
 }
+fn same_slice<T: Float>(a: &[T], b: &[T]) {
+    assert_eq!(a.len(), b.len());
+    for (&x, &y) in a.iter().zip(b) {
+        same(Ok(x), Ok(y));
+    }
+}
 fn lanes<T: Float>(asset: bool) {
-    let mut a = Vec::new();
-    let mut b = Vec::new();
-    let mut c = Vec::new();
-    let mut life = Vec::new();
-    for row in common::rows::<T>(if asset {
+    let (mut a, mut b, mut c, mut life) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    let name = if asset {
         "straight_line"
     } else {
         "simple_interest"
-    }) {
+    };
+    for row in common::rows::<T>(name) {
         assert_eq!(row.args.len(), 3);
         if let [x, y, z] = row.args.as_slice() {
             a.push(T::from_f64(*x));
@@ -65,14 +69,12 @@ fn check_lanes<T: Float>(a: &[T], b: &[T], c: &[T], life: &[u32], asset: bool) {
     };
     assert_eq!(result, Ok(()));
     for ((((got, &x), &y), &z), &n) in out.into_iter().zip(a).zip(b).zip(c).zip(life) {
-        same(
-            got,
-            if asset {
-                straight_line(x, y, n)
-            } else {
-                simple_interest(x, y, z)
-            },
-        );
+        let want = if asset {
+            straight_line(x, y, n)
+        } else {
+            simple_interest(x, y, z)
+        };
+        same(got, want);
     }
 }
 macro_rules! lane_test {
@@ -89,12 +91,8 @@ lane_test!(straight_line_lanes_equal_scalar_f64, f64, true);
 lane_test!(straight_line_lanes_equal_scalar_f32, f32, true);
 fn chunks<T: Float>() {
     for n in [0, 1, 63, 64, 65, 200] {
-        let (a, b, c, life) = (
-            vec![T::ONE; n],
-            vec![-T::ZERO; n],
-            vec![T::ONE; n],
-            vec![2; n],
-        );
+        let (a, b, c) = (vec![T::ONE; n], vec![-T::ZERO; n], vec![T::ONE; n]);
+        let life = vec![2; n];
         for asset in [false, true] {
             check_lanes(&a, &b, &c, &life, asset);
         }
@@ -117,8 +115,6 @@ fn length_mismatch() {
             };
             assert_eq!($f($a, $b, $c, &mut out), Err(error));
             assert_eq!(out, [Ok(42.0)]);
-            assert_ne!(error.to_string(), "");
-            assert!(core::error::Error::source(&error).is_none());
         };
     }
     mismatch!(simple_interest_batch, "principal", &[], &[], &[]);
@@ -133,6 +129,11 @@ fn length_mismatch() {
         found: 1,
     };
     assert_eq!(simple_interest_batch(&[1.0], &[], &[], &mut []), Err(error));
+    assert_eq!(
+        error.to_string(),
+        "slice principal has length 1, expected 0"
+    );
+    assert!(core::error::Error::source(&error).is_none());
 }
 fn naive<T: Float>(k: usize, p: usize, a: &[T], b: &[T], out: &mut [T]) -> Result<(), Error> {
     for (row, dst) in a.chunks_exact(k).zip(out.chunks_exact_mut(p)) {
@@ -174,9 +175,7 @@ fn products<T: Float>() {
             multiply(n, n, n, &a, &b, &mut got),
             naive(n, n, &a, &b, &mut want)
         );
-        for (&x, &y) in got.iter().zip(&want) {
-            same(Ok(x), Ok(y));
-        }
+        same_slice(&got, &want);
         let mut base = a.clone();
         let mut expected = vec![T::ZERO; n * n];
         for (i, row) in expected.chunks_exact_mut(n).enumerate() {
@@ -198,9 +197,7 @@ fn products<T: Float>() {
             power(n, &a, 3, &mut got, &mut vec![T::ZERO; 2 * n * n]),
             reference
         );
-        for (&x, &y) in got.iter().zip(&expected) {
-            same(Ok(x), Ok(y));
-        }
+        same_slice(&got, &expected);
         let start = vec![T::ONE; n];
         let mut got = start.clone();
         let mut expected = start.clone();
@@ -216,9 +213,7 @@ fn products<T: Float>() {
             distribution_after(n, &a, &start, 3, &mut got, &mut vec![T::ZERO; n]),
             reference
         );
-        for (&x, &y) in got.iter().zip(&expected) {
-            same(Ok(x), Ok(y));
-        }
+        same_slice(&got, &expected);
     }
 }
 #[test]
