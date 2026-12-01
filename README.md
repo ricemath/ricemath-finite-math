@@ -146,6 +146,17 @@ digits). The largest error, in units of `eps * scale` (`scale` is the condition 
 all inputs. Route S (a second mpmath calculation), route X (`numpy.linalg`, matrix results only) and route P
 (properties) are further checks. [Per-function pages](docs/validation/) give details.
 
+## Batch API and SIMD
+
+`simple_interest_batch` and `straight_line_batch` take slices and write a slice of `Result` values, one per
+lane. A slice with the wrong length gives `BatchError::LengthMismatch`. `multiply`, `power` and
+`distribution_after` use the same kernel. Every result has the same bits as the scalar functions. Functions
+that call `libm` (`fv`, `pv`, `pmt`, `npv` and the others) stay scalar.
+
+The kernels are: AVX2 on x86-64-v3, chosen at run time; NEON on aarch64; scalar everywhere else, and in
+`no_std` without the target feature. Set `RICEMATH_FINITE_MATH_BATCH_KERNEL=scalar` to force the scalar
+kernel. Measured numbers are in [docs/benchmarks.md](docs/benchmarks.md).
+
 ## Use from other languages
 
 These are in this repository and are not published:
