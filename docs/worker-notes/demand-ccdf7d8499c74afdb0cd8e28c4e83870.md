@@ -5,3 +5,4 @@ Reproduced clippy failure: f64-to-f64 cast in the float macro. Replaced macro wi
 Quick and full benchmarks passed; generated docs/benchmarks.md with all 12 measured rows. Three document tests and workspace all-target clippy passed. Running the full gate next.
 Gate passed clippy but rejected the retained two lint exceptions against a zero baseline. Removed exceptions and replaced casts with bounded integer conversions; will remeasure and rerun all checks.
 After removing cast exceptions, quick/full benchmarks and all three document tests passed again. Gate now passes formatting, clippy, lint baseline, C/JS/Python/shell lint; workspace tests are running.
+Workspace tests and validation report comparison passed. Gate is checking no_std tests and remaining platform/C/WASM/Go steps; no further code changes planned.
