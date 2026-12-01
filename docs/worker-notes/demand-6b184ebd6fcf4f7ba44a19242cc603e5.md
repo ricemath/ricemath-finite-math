@@ -7,3 +7,5 @@ Focused tests passed: 8 batch tests and 3 kernel tests. Full gate started; no SI
 Gate found stale Ruff baseline pairs after the merge. Measured current diagnostics and removed four obsolete suppressions; no new suppression added. Next: rerun the lint check and full gate.
 Lint policy, lint self-tests, C analysis/sanitizers, JavaScript, Python and shell checks passed. Workspace tests are running; diff whitespace check passed.
 Workspace Rust tests, C/Wasm Rust tests, doctests, and validation-report comparison passed. Gate continues with no_std and cross-language checks.
+Gate passed Rust/std/no_std, microcontroller build, 289 C smoke checks, C examples, and Wasm replay of 6212 rows. Go cache was read-only; rerun uses GOCACHE under target without changing project files.
+Rerun passes lint and native checks again. Go cache path is now writable; waiting for remaining gate stages.
