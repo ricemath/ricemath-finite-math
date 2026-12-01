@@ -3,6 +3,8 @@ Signature: pub fn growing_annuity_pv<T: Float>(rate: T, growth: T, nper: T, paym
 
 Annuities (ordinary and due), the growing annuity, perpetuities and the sinking fund payment (textbook sign convention: amounts are positive).
 
+Computes the present value of a finite series of payments that grow at a constant rate.
+
 Formula: `pv = payment * (1 - ((1+g)/(1+r))^n) / (r - g) = payment * -exp_m1(n * ln_1p((g - r)/(1 + r))) / (r - g); r = g: payment * n / (1 + r). The first payment is at the end of period 1`
 
 Input rules: `I1, I2 (rate, growth), I3 (nper >= 0)`

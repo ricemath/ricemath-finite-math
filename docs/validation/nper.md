@@ -3,6 +3,8 @@ Signature: pub fn nper<T: Float>(rate: T, pmt: T, pv: T, fv: T, when: When) -> R
 
 The number of periods and the rate per period of the time-value equation.
 
+Computes the number of periods needed for the specified balances and payment.
+
 Formula: `nper = ln_1p(-rate*(fv + pv)/(pmt*(1+rate*w) + pv*rate)) / ln_1p(rate); rate = 0: nper = -(fv + pv)/pmt`
 
 Input rules: `I1, I2 (rate); NoValue when rate = 0 and pmt = 0, when the denominator pmt*(1+rate*w) + pv*rate is 0, or when the ln_1p argument is <= -1`

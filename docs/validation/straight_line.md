@@ -3,6 +3,8 @@ Signature: pub fn straight_line<T: Float>(cost: T, salvage: T, life: u32) -> Res
 
 Depreciation for teaching: straight line, declining balance, double declining balance and sum of the years' digits.
 
+Computes the equal depreciation charge for each year of the asset life.
+
 Formula: `depreciation per period = (cost - salvage) / life`
 
 Input rules: `I3 (cost > 0, salvage >= 0), salvage <= cost (name salvage), I4 (life >= 1)`

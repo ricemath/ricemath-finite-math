@@ -3,6 +3,8 @@ Signature: pub fn multiply<T: Float>(m: usize, k: usize, p: usize, a: &[T], b: &
 
 Small matrices in row order in caller slices: add, multiply, power by repeated squaring.
 
+Multiplies two matrices into the output slice.
+
 Formula: `out = a * b; scale_ij = (|a| |b|)_ij`
 
 Input rules: `I4 (m, k, p >= 1), I6 (a: m*k, b: k*p, out: m*p), I5`

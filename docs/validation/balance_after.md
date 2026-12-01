@@ -3,6 +3,8 @@ Signature: pub fn balance_after<T: Float>(rate: T, nper: u32, principal: T, k: u
 
 A loan amortization schedule as an iterator with no allocation, and its totals.
 
+Computes the remaining loan balance after the specified number of payments.
+
 Formula: `B_k = principal * (1+rate)^k * ((1+rate)^(nper-k) - 1) / ((1+rate)^nper - 1); rate = 0: principal * (nper - k) / nper; B_nper = 0 exactly`
 
 Input rules: `as schedule, and I4 (k <= nper, name k)`

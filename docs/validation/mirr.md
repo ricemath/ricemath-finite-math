@@ -3,6 +3,8 @@ Signature: pub fn mirr<T: Float>(values: &[T], finance_rate: T, reinvest_rate: T
 
 Net present value, internal rate of return and modified internal rate of return of a cash flow series.
 
+Computes a modified return rate using separate financing and reinvestment rates.
+
 Formula: `mirr = (|npv(reinvest_rate, positive values)| / |npv(finance_rate, negative values)|)^(1/(n-1)) * (1 + reinvest_rate) - 1, n = values.len()`
 
 Input rules: `I5 (values: at least 2, all finite), I2 (finance_rate, reinvest_rate); NoSolution when the values are not of both signs`

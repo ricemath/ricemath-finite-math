@@ -3,6 +3,8 @@ Signature: pub fn ipmt<T: Float>(rate: T, per: u32, nper: T, pv: T, fv: T, when:
 
 The interest part and the principal part of payment `per`.
 
+Computes the interest part of a payment in the specified period.
+
 Formula: `ipmt = rate * fv(rate, per - 1, pmt(rate, nper, pv, fv, when), pv, when); begin: 0 for per = 1, divided by (1 + rate) for per > 1`
 
 Input rules: `I1, I2 (rate), I3 (nper > 0), I4 (1 <= per <= nper, name per). Difference from numpy-financial: numpy gives nan for per < 1 and a value for per > nper`

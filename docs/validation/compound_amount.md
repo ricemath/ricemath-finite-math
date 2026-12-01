@@ -3,6 +3,8 @@ Signature: pub fn compound_amount<T: Float>(principal: T, annual_rate: T, period
 
 Simple, compound and continuous interest, effective and nominal annual rates, and the time to reach a multiple.
 
+Computes the final amount when interest compounds a specified number of times per year.
+
 Formula: `amount = principal * (1 + annual_rate/m)^(m*years) = principal * exp(m*years*ln_1p(annual_rate/m))`
 
 Input rules: `I1, I2 (annual_rate/m > -1, name annual_rate), I3 (years >= 0), I4 (m >= 1, name periods_per_year); NoValue on overflow`

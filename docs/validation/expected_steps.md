@@ -3,6 +3,8 @@ Signature: pub fn expected_steps<T: Float>(t: usize, q: &[T], out: &mut [T], wor
 
 Absorbing Markov chains in canonical form: the fundamental matrix, the expected steps to absorption and the absorption probabilities.
 
+Computes the expected number of transitions before absorption from each transient state.
+
 Formula: `the expected number of steps to absorption from each transient state: N * 1; work has 2*t*t + t values`
 
 Input rules: `as fundamental_matrix, work: 2*t*t + t`

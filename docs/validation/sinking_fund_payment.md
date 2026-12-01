@@ -3,6 +3,8 @@ Signature: pub fn sinking_fund_payment<T: Float>(rate: T, nper: T, future_value:
 
 Annuities (ordinary and due), the growing annuity, perpetuities and the sinking fund payment (textbook sign convention: amounts are positive).
 
+Computes the equal periodic deposit needed to reach a future amount.
+
 Formula: `payment = future_value * rate / ((1 + rate*w) * ((1+rate)^nper - 1)); rate = 0: future_value / nper`
 
 Input rules: `I1, I2 (rate), I3 (nper > 0)`

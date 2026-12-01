@@ -3,6 +3,8 @@ Signature: pub fn pv<T: Float>(rate: T, nper: T, pmt: T, fv: T, when: When) -> R
 
 Future value, present value and payment (seed).
 
+Computes the present value of equal periodic payments and a final balance.
+
 Formula: `pv = -(fv + pmt*(1+rate*w)*((1+rate)^nper - 1)/rate) / (1+rate)^nper; rate = 0: pv = -(fv + pmt*nper)`
 
 Input rules: `I1, I2 (rate), I3 (nper >= 0); NoValue on overflow`

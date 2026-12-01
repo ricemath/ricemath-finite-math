@@ -3,6 +3,8 @@ Signature: pub fn npv<T: Float>(rate: T, values: &[T]) -> Result<T, Error>
 
 Net present value, internal rate of return and modified internal rate of return of a cash flow series.
 
+Computes the value of a cash flow series discounted to its first period.
+
 Formula: `npv = sum over t = 0..m of values[t] / (1 + rate)^t (the first value is at t = 0, as numpy-financial)`
 
 Input rules: `I1, I2 (rate), I5 (values: at least 1, all finite)`

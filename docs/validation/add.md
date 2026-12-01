@@ -3,6 +3,8 @@ Signature: pub fn add<T: Float>(rows: usize, cols: usize, a: &[T], b: &[T], out:
 
 Small matrices in row order in caller slices: add, multiply, power by repeated squaring.
 
+Adds two matrices of the same dimensions into the output slice.
+
 Formula: `out_ij = a_ij + b_ij (row order)`
 
 Input rules: `I4 (rows, cols >= 1), I6 (a, b, out have rows*cols values), I5 (a, b finite); NoValue when a sum overflows`

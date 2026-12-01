@@ -3,6 +3,8 @@ Signature: pub fn ppmt<T: Float>(rate: T, per: u32, nper: T, pv: T, fv: T, when:
 
 The interest part and the principal part of payment `per`.
 
+Computes the principal part of a payment in the specified period.
+
 Formula: `ppmt = pmt(rate, nper, pv, fv, when) - ipmt(rate, per, nper, pv, fv, when)`
 
 Input rules: `as ipmt`

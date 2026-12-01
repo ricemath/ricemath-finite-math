@@ -3,6 +3,8 @@ Signature: pub fn sum_of_years_digits<T: Float>(cost: T, salvage: T, life: u32, 
 
 Depreciation for teaching: straight line, declining balance, double declining balance and sum of the years' digits.
 
+Computes depreciation for a specified period using the sum of the years digits method.
+
 Formula: `dep_k = (cost - salvage) * (life - k + 1) * 2 / (life * (life + 1))`
 
 Input rules: `as declining_balance`

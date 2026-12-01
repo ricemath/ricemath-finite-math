@@ -3,6 +3,8 @@ Signature: pub fn fundamental_matrix<T: Float>(t: usize, q: &[T], out: &mut [T],
 
 Absorbing Markov chains in canonical form: the fundamental matrix, the expected steps to absorption and the absorption probabilities.
 
+Computes the fundamental matrix for the transient states of an absorbing Markov chain.
+
 Formula: `N = (I - Q)^-1, Q the transient-to-transient block of the canonical form; work has 2*t*t values; scale_ij = (|N| (I + |Q|) |N|)_ij`
 
 Input rules: `I4 (t >= 1), I6 (q, out: t*t; work: 2*t*t), I5, I7 (Singular when I - Q is singular)`
