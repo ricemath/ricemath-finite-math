@@ -183,10 +183,9 @@ def rust_count(text: str, relative: str, faults: list[str]) -> int:
     return count
 
 
-def scan(root: Path, faults: list[str]) -> tuple[collections.Counter[str], list[str]]:
-    """Count suppression markers and collect Python lint inputs."""
+def scan(root: Path, faults: list[str]) -> collections.Counter[str]:
+    """Count suppression markers in repository sources."""
     counts: collections.Counter[str] = collections.Counter()
-    python = []
     for path in files(root):
         if path.suffix not in {".rs", ".c", ".h", ".cpp", ".js", ".mjs", ".ts", ".py"}:
             continue
@@ -205,12 +204,10 @@ def scan(root: Path, faults: list[str]) -> tuple[collections.Counter[str], list[
         counts[relative] += sum(len(MARKER.findall(comment)) for comment in comments)
         if any(re.search("#" + r"\s*noqa\b", comment, re.IGNORECASE) for comment in comments):
             faults.append(f"{relative}: noqa suppression is forbidden")
-        if path.relative_to(root).parts[0] in {"tools", "tests"}:
-            python.append(relative)
-    return counts, python
+    return counts
 
 
-def check_ruff(root: Path, python: list[str]) -> list[str]:
+def check_ruff(root: Path) -> list[str]:
     """Compare Ruff findings with the recorded file and code pairs."""
     faults = []
     baseline = "tools/lint/ruff-baseline.toml"
@@ -223,19 +220,21 @@ def check_ruff(root: Path, python: list[str]) -> list[str]:
         faults.append(f"{baseline}: unexpected baseline keys")
     ignored = ruff.get("lint", {}).get("extend-per-file-ignores", {})
     expected_pairs = {(path, code) for path, codes in ignored.items() for code in codes}
-    executable = shutil.which("ruff")
-    if executable is None:
+    if shutil.which("ruff") is None:
         return faults
-    # The executable comes from PATH; all arguments are fixed options or repository paths.
+    # env resolves Ruff through PATH; every argument is fixed, including the source directories.
     result = subprocess.run(
         [
-            executable,
+            "/usr/bin/env",
+            "ruff",
             "check",
             "--config",
             "tools/lint/ruff.toml",
             "--output-format",
             "json",
-            *python,
+            "--",
+            "tools",
+            "tests",
         ],
         cwd=root,
         capture_output=True,
@@ -257,7 +256,7 @@ def check_ruff(root: Path, python: list[str]) -> list[str]:
 def check(root: Path) -> tuple[list[str], int]:
     """Return faults and the number of counted baseline exceptions."""
     faults = check_config(root)
-    counts, python = scan(root, faults)
+    counts = scan(root, faults)
     baseline = {}
     for line in (root / "tools/lint/baseline.txt").read_text().splitlines():
         if not line.strip() or line.lstrip().startswith("#"):
@@ -271,7 +270,7 @@ def check(root: Path) -> tuple[list[str], int]:
             faults.append(
                 f"{path}: exception count {counts[path]} != baseline {baseline.get(path, 0)}"
             )
-    faults.extend(check_ruff(root, python))
+    faults.extend(check_ruff(root))
     return [f"check_lints: {fault}" for fault in faults], sum(baseline.values())
 
 
