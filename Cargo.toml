@@ -3,10 +3,10 @@ name = "ricemath-finite-math"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.85"
-description = "Finite mathematics for f32 and f64: time value of money with the numpy-financial sign and when rules, interest, annuities, amortization, depreciation, small matrices and Markov chains; no_std, no allocation, bit-identical on every platform through libm."
+description = "Loan payment, future and present value, NPV, IRR, amortization, annuity, compound interest, depreciation, matrix and Markov chain math for f32 and f64; no_std, no allocation."
 license = "MIT OR Apache-2.0"
 readme = "README.md"
-keywords = ["finance", "annuity", "amortization", "markov-chain", "no-std"]
+keywords = ["finance", "amortization", "annuity", "irr", "markov-chain"]
 categories = ["mathematics", "finance", "no-std"]
 repository = "https://github.com/ricemath/ricemath-finite-math-rust"
 # Guard: refuses `cargo publish`. The owner removes it for the first publish of the name.
