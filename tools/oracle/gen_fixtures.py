@@ -23,15 +23,17 @@ import argparse
 import functools
 import hashlib
 import itertools
+from importlib import import_module
 import math
 import os
 import sys
 from pathlib import Path
 
-import mpmath
-import numpy
-from mpmath import mpf
-from mpmath.libmp import NoConvergence
+# Only oracle generation needs these optional runtime dependencies.
+mpmath = import_module("mpmath")
+numpy = import_module("numpy")
+mpf = mpmath.mpf
+NoConvergence = import_module("mpmath.libmp").NoConvergence
 
 GENERATOR_VERSION = "1.0"
 DPS = 80
@@ -1780,22 +1782,6 @@ DENSE_SHAPES = {"add": (0, 1), "multiply": (0, 1, 2), "power": (0,),
                 "expected_steps": (0,), "absorption_probabilities": (0, 1)}
 
 
-def density_groups(base):
-    grids, samples = {}, {}
-    for fn, w, a in base:
-        if not all(isf(v) for v in a):
-            continue
-        fixed = DENSE_SHAPES.get(fn, ())
-        shape = (fn, w, len(a), tuple(a[i] for i in fixed if i < len(a)))
-        samples.setdefault(shape, []).append(a)
-        for i in range(len(a)):
-            if i not in fixed:
-                key = (fn, w, i, tuple(a[:i]), tuple(a[i + 1:]))
-                grids.setdefault(key, set()).add(a[i])
-
-    return grids, samples
-
-
 def between(fn, w, a, b, count, seen):
     integral = set(FUNCS[fn][3]) | set(DENSE_PERIODS.get(fn, ()))
     for j in range(1, count + 1):
@@ -1811,7 +1797,34 @@ def between(fn, w, a, b, count, seen):
             yield fn, w, c
 
 
-def rotated_matrices(base, density, seen):
+def dense_cases(base, density):
+    """Refine coordinate grids and same-shape samples, keeping original probes."""
+    yield from base
+    if density == 1:
+        return
+    seen = {(fn, w, tuple(a)) for fn, w, a in base}
+    grids, samples = {}, {}
+    for fn, w, a in base:
+        if not all(isf(v) for v in a):
+            continue
+        fixed = DENSE_SHAPES.get(fn, ())
+        shape = (fn, w, len(a), tuple(a[i] for i in fixed if i < len(a)))
+        samples.setdefault(shape, []).append(a)
+        for i in range(len(a)):
+            if i not in fixed:
+                key = (fn, w, i, tuple(a[:i]), tuple(a[i + 1:]))
+                grids.setdefault(key, set()).add(a[i])
+    for (fn, w, i, left, right), values in grids.items():
+        values = sorted(values)
+        if len(values) < 2:
+            continue
+        extra, remainder = divmod((density - 1) * len(values), len(values) - 1)
+        for j, (x, y) in enumerate(itertools.pairwise(values)):
+            yield from between(fn, w, [*left, x, *right], [*left, y, *right],
+                               extra + (j < remainder), seen)
+    for (fn, w, _, _), values in samples.items():
+        for a, b in itertools.pairwise(values):
+            yield from between(fn, w, a, b, density - 1, seen)
     # A rectangular matrix shape can have just one sampled row. Interpolate
     # between its existing entry values rather than repeating that row.
     for fn, w, a in base:
@@ -1827,28 +1840,7 @@ def rotated_matrices(base, density, seen):
         yield from between(fn, w, a, [*dims, *entries[1:], entries[0]], density - 1, seen)
 
 
-def dense_cases(base, density):
-    """Refine coordinate grids and same-shape samples, keeping original probes."""
-    yield from base
-    if density == 1:
-        return
-    seen = {(fn, w, tuple(a)) for fn, w, a in base}
-    grids, samples = density_groups(base)
-    for (fn, w, i, left, right), values in grids.items():
-        values = sorted(values)
-        if len(values) < 2:
-            continue
-        extra, remainder = divmod((density - 1) * len(values), len(values) - 1)
-        for j, (x, y) in enumerate(itertools.pairwise(values)):
-            yield from between(fn, w, [*left, x, *right], [*left, y, *right],
-                               extra + (j < remainder), seen)
-    for (fn, w, _, _), values in samples.items():
-        for a, b in itertools.pairwise(values):
-            yield from between(fn, w, a, b, density - 1, seen)
-    yield from rotated_matrices(base, density, seen)
-
-
-def parse_args():
+def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--date", required=True)
     ap.add_argument("--out")
@@ -1864,11 +1856,6 @@ def parse_args():
     output = os.path.realpath(args.out)
     if args.density > 1 and os.path.commonpath((fixtures, output)) == fixtures:
         ap.error("dense output must be outside tests/fixtures/")
-    return args, root
-
-
-def main():
-    args, root = parse_args()
     mpmath.mp.dps = DPS
     Path(args.out).mkdir(parents=True, exist_ok=True)
     versions = (f"python {sys.version.split()[0]}; mpmath {mpmath.__version__}; numpy {numpy.__version__}; "
