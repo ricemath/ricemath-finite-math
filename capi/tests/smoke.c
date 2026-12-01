@@ -6,28 +6,44 @@
 
 static unsigned checks;
 static int failed;
-#define CHECK(name, condition) do { ++checks; if (!(condition)) { \
-    printf("FAIL: %s\n", name); failed = 1; } } while (0)
+static void check(const char *name, int condition)
+{
+    ++checks;
+    if (!condition) {
+        printf("FAIL: %s\n", name);
+        failed = 1;
+    }
+}
+#define CHECK(name, condition) check(name, (condition))
 #define FN(name, suffix) rm_finite_##name##suffix
-#define VALUE(name, suffix, ...) do { v = NAN; \
+#define VALUE(name, suffix, ...) { v = NAN; \
     CHECK(#name #suffix " status", FN(name, suffix)(__VA_ARGS__, &v) == RM_FINITE_OK); \
-    CHECK(#name #suffix " finite", isfinite(v)); } while (0)
-#define ARRAY(name, suffix, length, ...) do { \
-    for (i = 0; i < (length); ++i) out[i] = NAN; \
+    CHECK(#name #suffix " finite", isfinite(v)); }
+#define ARRAY(name, suffix, length, ...) { \
+    FN(fill, suffix)(out, length); \
     CHECK(#name #suffix " status", FN(name, suffix)(__VA_ARGS__) == RM_FINITE_OK); \
-    for (i = 0; i < (length); ++i) CHECK(#name #suffix " finite", isfinite(out[i])); \
-    } while (0)
+    FN(finite, suffix)(#name #suffix " finite", out, length); \
+    }
 /* Both precisions use identical calls and checks. */
-#define RUN(T, S, PERIOD, tolerance) do { \
-    T v, out[9], work[27] = {0}; size_t i; int32_t flag = -1; \
+#define RUN(T, S, PERIOD, tolerance) \
+    static void FN(fill, S)(T *out, size_t length) { \
+        size_t i; \
+        for (i = 0; i < length; ++i) { out[i] = NAN; } \
+    } \
+    static void FN(finite, S)(const char *name, const T *out, size_t length) { \
+        size_t i; \
+        for (i = 0; i < length; ++i) { CHECK(name, isfinite(out[i])); } \
+    } \
+    static void FN(test, S)(void) { \
+    T v; T out[9]; T work[27] = {0}; size_t i; int32_t flag = -1; \
     rm_finite_error e; PERIOD periods[2]; \
-    const T a[] = {4, 3, 6, 3}, b[] = {1, -2, (T)0.5, 7}; \
-    const T ma[] = {1, 2, 3, 4, 5, 6}, mb[] = {7, 8, 9, 10, 11, 12}; \
-    const T p[] = {(T)0.9, (T)0.1, (T)0.5, (T)0.5}, start[] = {1, 0}, rhs[] = {1, 2}; \
+    const T a[] = {4, 3, 6, 3}; const T b[] = {1, -2, (T)0.5, 7}; \
+    const T ma[] = {1, 2, 3, 4, 5, 6}; const T mb[] = {7, 8, 9, 10, 11, 12}; \
+    const T p[] = {(T)0.9, (T)0.1, (T)0.5, (T)0.5}; const T start[] = {1, 0}; const T rhs[] = {1, 2}; \
     const T q[] = {0, (T)0.5, 0, (T)0.5, 0, (T)0.5, 0, (T)0.5, 0}; \
-    const T r[] = {(T)0.5, 0, 0, 0, 0, (T)0.5}, singular[] = {1, 2, 2, 4}; \
+    const T r[] = {(T)0.5, 0, 0, 0, 0, (T)0.5}; const T singular[] = {1, 2, 2, 4}; \
     const T cash[] = {-40000, 5000, 8000, 12000, 30000}; \
-    const T irr[] = {-100, 39, 59, 55, 20}, mirr[] = {-100, 50, -60, 70}; \
+    const T irr[] = {-100, 39, 59, 55, 20}; const T mirr[] = {-100, 50, -60, 70}; \
     const T negative[] = {-100, -50}; \
     VALUE(fv, S, 0, 12, -100, -100, RM_FINITE_WHEN_END); \
     CHECK("fv" #S " exact", v == 1300); \
@@ -92,7 +108,10 @@ static int failed;
     CHECK("when record" #S, rm_finite_last_error(&e) == 0 && e.status == 1 && strcmp(e.name, "when") == 0); \
     VALUE(fv, S, 0, 12, -100, -100, RM_FINITE_WHEN_END); \
     CHECK("record reset" #S, rm_finite_last_error(&e) == 0 && e.status == 0); \
-    } while (0)
+    }
+
+RUN(double, , rm_finite_period, 1e-12)
+RUN(float, _f32, rm_finite_period_f32, 1e-4)
 
 int main(void)
 {
@@ -110,10 +129,11 @@ int main(void)
     CHECK("period f32 size", sizeof(rm_finite_period_f32) == 20);
     CHECK("period f32 payment offset", offsetof(rm_finite_period_f32, payment) == 4);
     CHECK("period f32 balance offset", offsetof(rm_finite_period_f32, balance) == 16);
-    RUN(double, , rm_finite_period, 1e-12);
-    RUN(float, _f32, rm_finite_period_f32, 1e-4);
-    for (status = 0; status <= 8; ++status)
+    FN(test, )();
+    FN(test, _f32)();
+    for (status = 0; status <= 8; ++status) {
         CHECK("status name", strcmp(rm_finite_status_name(status), names[status]) == 0);
+    }
     CHECK("unknown status name", strcmp(rm_finite_status_name(99), "unknown") == 0);
     CHECK("version", rm_finite_version()[0] != '\0');
     printf("%u checks\n", checks);
