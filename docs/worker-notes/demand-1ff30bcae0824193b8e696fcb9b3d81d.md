@@ -5,3 +5,4 @@ Run the focused race tests and project gate; leave changes on disk for the launc
 Read Rust amortization and test requirements; the CodeGraph index has no symbols, so named files are read directly. Next: add fixture and iterator tests before implementation.
 Tests written first. Initial run hit the read-only default Go cache; rerunning with GOCACHE under /tmp before implementing.
 Implemented Schedule, closed-form balances and totals. Focused race tests are running; fixtures, iterator lifecycle, principal sums, examples and allocation checks are covered.
+Focused race tests passed for both float types: all 210 fixture rows and iterator properties passed. Running formatting, lint and the full repository gate.
