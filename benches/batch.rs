@@ -117,7 +117,6 @@ fn naive<T: Float + core::ops::Mul<Output = T> + core::ops::AddAssign>(
 macro_rules! bench_type {
     ($ty:ident, $name:expr, $sizes:expr, $mats:expr, $runs:expr, $rows:expr) => {{
         for &lanes in $sizes {
-            let c = ($name, lanes, $runs);
             let mk = |f: &dyn Fn(usize) -> f64| -> Vec<$ty> {
                 (0..lanes).map(|k| <$ty>::from_f64(f(k))).collect()
             };
@@ -126,7 +125,7 @@ macro_rules! bench_type {
             let time = mk(&|k| (1 + k % 30) as f64);
             case::<$ty>(
                 &mut $rows,
-                ("simple_interest_batch", c.0, c.1, c.2),
+                ("simple_interest_batch", $name, lanes, $runs),
                 |o| {
                     for (o, ((&p, &r), &t)) in
                         o.iter_mut().zip(principal.iter().zip(&rate).zip(&time))
@@ -141,7 +140,7 @@ macro_rules! bench_type {
             let life: Vec<u32> = (0..lanes).map(|k| 1 + (k % 40) as u32).collect();
             case::<$ty>(
                 &mut $rows,
-                ("straight_line_batch", c.0, c.1, c.2),
+                ("straight_line_batch", $name, lanes, $runs),
                 |o| {
                     for (o, ((&c, &s), &l)) in
                         o.iter_mut().zip(cost.iter().zip(&salvage).zip(&life))
@@ -159,7 +158,11 @@ macro_rules! bench_type {
             let (mut want, mut got) = (vec![0.0; n * n], vec![0.0; n * n]);
             naive(n, &a, &mut want);
             multiply(n, n, n, &a, &a, &mut got)?;
-            if let Some(k) = want.iter().zip(&got).position(|(w, g)| w.bits() != g.bits()) {
+            if let Some(k) = want
+                .iter()
+                .zip(&got)
+                .position(|(w, g)| w.bits() != g.bits())
+            {
                 return Err(mismatch("multiply", $name, k));
             }
             let looped = time_it($runs, n * n, || naive(n, black_box(&a), &mut want));
