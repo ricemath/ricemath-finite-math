@@ -1785,6 +1785,19 @@ def dense_cases(base, density):
     for (fn, w, _, _), values in samples.items():
         for a, b in zip(values, values[1:]):
             yield from between(fn, w, a, b, density - 1)
+    # A rectangular matrix shape can have just one sampled row. Interpolate
+    # between its existing entry values rather than repeating that row.
+    for fn, w, a in base:
+        if fn not in ("add", "multiply") or not all(isf(v) for v in a):
+            continue
+        offset = 2 if fn == "add" else 3
+        dims = a[:offset]
+        expected = (2 * dims[0] * dims[1] if fn == "add"
+                    else dims[0] * dims[1] + dims[1] * dims[2])
+        if min(dims) < 1 or len(a) != offset + expected:
+            continue
+        entries = a[offset:]
+        yield from between(fn, w, a, [*dims, *entries[1:], entries[0]], density - 1)
 
 
 def main():
