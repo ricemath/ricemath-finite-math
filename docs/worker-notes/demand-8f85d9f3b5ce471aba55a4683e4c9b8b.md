@@ -11,3 +11,4 @@ The gate passed Rust, no_std, docs, microcontroller, C, and WebAssembly checks, 
 The cache-adjusted gate has passed the Rust checks again and continues through the remaining language checks; the requested pages and tests are complete.
 Writable caches resolved the Go failure. Go build, vet, formatting, staticcheck, and golangci-lint passed; race tests, benchmarks, and cross builds remain in the gate.
 Go race tests and one-shot benchmarks passed. The gate is completing its cross builds; all requested guide and example checks remain green.
+Finished: four guide pages and matching runnable examples are complete. All nine documentation tests pass, and the full unchanged gate passed with writable caches, ending GATE GREEN.
