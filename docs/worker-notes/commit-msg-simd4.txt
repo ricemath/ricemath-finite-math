@@ -1,0 +1,6 @@
+FINITEMATH-SIMD-4: notes; benchmark run still missing
+
+The harness, the [[bench]] table, the README section and the format test are in. docs/benchmarks.md
+is not written because `cargo bench` was not allowed to run here. No SIMD speed-ups are measured yet.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
