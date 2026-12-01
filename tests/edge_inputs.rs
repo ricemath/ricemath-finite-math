@@ -186,9 +186,6 @@ fn cash<T: Float + UnwindSafe + RefUnwindSafe>(s: [T; 7]) {
         }
     }
 }
-const P_WORK: [&str; 4] = ["p", "", "out", "work"];
-const QR_WORK: [&str; 4] = ["q", "r", "out", "work"];
-const PS_WORK: [&str; 4] = ["p", "start", "out", "work"];
 const CASES: [(&str, [usize; 4], [&str; 4]); 12] = [
     ("add", [4, 4, 4, 0], ["a", "b", "out", ""]),
     ("multiply", [4, 4, 4, 0], ["a", "b", "out", ""]),
@@ -197,11 +194,23 @@ const CASES: [(&str, [usize; 4], [&str; 4]); 12] = [
     ("solve", [4, 2, 2, 4], ["a", "b", "x", "work"]),
     ("inverse", [4, 0, 4, 4], ["a", "", "out", "work"]),
     ("is_row_stochastic", [4, 0, 0, 0], ["p", "", "", ""]),
-    ("distribution_after", [4, 2, 2, 2], PS_WORK),
-    ("stationary_distribution", [4, 0, 2, 10], P_WORK),
+    (
+        "distribution_after",
+        [4, 2, 2, 2],
+        ["p", "start", "out", "work"],
+    ),
+    (
+        "stationary_distribution",
+        [4, 0, 2, 10],
+        ["p", "", "out", "work"],
+    ),
     ("fundamental_matrix", [4, 0, 4, 8], ["q", "", "out", "work"]),
     ("expected_steps", [4, 0, 2, 10], ["q", "", "out", "work"]),
-    ("absorption_probabilities", [4, 4, 4, 12], QR_WORK),
+    (
+        "absorption_probabilities",
+        [4, 4, 4, 12],
+        ["q", "r", "out", "work"],
+    ),
 ];
 fn matrix_call<T: Float>(
     op: usize,
