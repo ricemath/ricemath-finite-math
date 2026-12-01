@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! Finite mathematics for business and teaching, for `f32` and `f64`: the time value of money
 //! with the sign rule and the `when` rule of numpy-financial, interest and annuities,
 //! amortization, depreciation, small matrices and Markov chains.
@@ -77,6 +78,6 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 mod tests {
     #[test]
     fn version_is_set() {
-        assert!(!super::VERSION.is_empty());
+        assert_ne!(super::VERSION, "");
     }
 }

@@ -1,3 +1,12 @@
+#![expect(
+    clippy::cast_possible_truncation,
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    clippy::panic,
+    clippy::print_stderr,
+    clippy::print_stdout,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 //! Check fixture oracles and emit native result bits for the WebAssembly replay.
 use ricemath_finite_math::{Error, Float};
 use ricemath_finite_math_capi::error_status;

@@ -1,3 +1,7 @@
+#![expect(
+    clippy::indexing_slicing,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 //! Small matrices in row order, stored in caller slices without allocation.
 //! Formulas and validation routes are specified in `spec/add.yaml`,
 //! `spec/multiply.yaml`, and `spec/power.yaml`.
@@ -16,6 +20,9 @@ fn length(name: &'static str, rows: usize, cols: usize) -> Result<usize, Error> 
 ///
 /// Dimensions must be positive, all slices must have exactly `rows * cols`
 /// elements, and `a` and `b` must be finite. Checks occur in that order.
+///
+/// # Errors
+///
 /// Returns [`Error::InvalidInput`] for invalid dimensions (including an
 /// overflowing size) or values, [`Error::LengthMismatch`] for slice lengths,
 /// and [`Error::NoValue`] for a non-finite sum. On arithmetic failure, `out`
@@ -56,6 +63,9 @@ pub fn add<T: Float>(
 ///
 /// Dimensions must be positive, `a`, `b`, and `out` must have exactly
 /// `m*k`, `k*p`, and `m*p` elements respectively, and inputs must be finite.
+///
+/// # Errors
+///
 /// Returns [`Error::InvalidInput`] for invalid dimensions (including size
 /// overflow) or values, [`Error::LengthMismatch`] for lengths checked in
 /// signature order, or [`Error::NoValue`] for a non-finite sum.
@@ -117,6 +127,9 @@ fn product<T: Float>(
 /// `n` must be positive. `a` and `out` must each have exactly `n*n`
 /// elements, and `work` must have exactly `2*n*n`. Only `a` must contain
 /// finite values; output and workspace contents are overwritten.
+///
+/// # Errors
+///
 /// Returns [`Error::InvalidInput`] for invalid dimensions (including size
 /// overflow) or values, [`Error::LengthMismatch`] for lengths checked in
 /// signature order, and [`Error::NoValue`] for non-finite computed sums.

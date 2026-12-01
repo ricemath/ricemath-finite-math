@@ -30,12 +30,12 @@ def main():
         if not path.is_file() or f"pub mod {mod};" not in lib:
             errors.append(f"module {mod}: src/{mod}.rs missing or not declared in src/lib.rs")
             continue
-        for name in re.findall(r"^pub fn (\w+)", path.read_text(encoding="utf-8"), re.M):
+        for name in re.findall(r"^pub fn (\w+)", path.read_text(encoding="utf-8"), re.MULTILINE):
             fns[name] = mod
     seen = set()
     for spec in sorted((ROOT / "spec").glob("*.yaml")):
         text = spec.read_text(encoding="utf-8")
-        top = dict(re.findall(r"^(\w+):\s*(.*)$", text, re.M))
+        top = dict(re.findall(r"^(\w+):\s*(.*)$", text, re.MULTILINE))
         where = spec.relative_to(ROOT)
         missing = [k for k in KEYS if k not in top]
         if missing:
@@ -51,13 +51,13 @@ def main():
             errors.append(f"{where}: signature does not name pub fn {name}")
         if top["fixture"] not in fixture_names:
             errors.append(f"{where}: fixture {top['fixture']} has no rows in tests/fixtures/finite.tsv")
-        reads = re.findall(r"^\s+read:\s*(\S+)", text, re.M)
+        reads = re.findall(r"^\s+read:\s*(\S+)", text, re.MULTILINE)
         if not reads or any(r not in READ for r in reads):
             errors.append(f"{where}: each citation needs read: direct, via or none")
-        if len(re.findall(r"^\s+read:\s*via\b", text, re.M)) != len(re.findall(r"^\s+via:", text, re.M)):
+        if len(re.findall(r"^\s+read:\s*via\b", text, re.MULTILINE)) != len(re.findall(r"^\s+via:", text, re.MULTILINE)):
             errors.append(f"{where}: each citation with read: via needs a via: line")
-        routes = re.findall(r"^\s+- route:\s*(\S+)", text, re.M)
-        tests = re.findall(r"^\s+test:\s*(\S+)", text, re.M)
+        routes = re.findall(r"^\s+- route:\s*(\S+)", text, re.MULTILINE)
+        tests = re.findall(r"^\s+test:\s*(\S+)", text, re.MULTILINE)
         if sorted(set(routes) - {"X"}) != ["O", "P", "S"] or len(routes) != len(set(routes)) \
                 or len(tests) != len(routes):
             errors.append(f"{where}: needs the routes O, S and P (and X at most once), each with a test")

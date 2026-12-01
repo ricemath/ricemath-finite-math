@@ -1,3 +1,10 @@
+#![expect(
+    clippy::cast_lossless,
+    clippy::cast_possible_truncation,
+    clippy::cast_precision_loss,
+    trivial_numeric_casts,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 //! The float trait of the crate: the operations that the formulas need, for `f32` and `f64`.
 //!
 //! Design point M1 (`PLAN.md`): the trait is sealed, so only `f32` and `f64` implement it.
@@ -47,18 +54,25 @@ pub trait Float:
     /// The value as `f64` (exact).
     fn to_f64(self) -> f64;
     /// The absolute value.
+    #[must_use]
     fn abs(self) -> Self;
     /// The square root (libm).
+    #[must_use]
     fn sqrt(self) -> Self;
     /// The natural logarithm (libm).
+    #[must_use]
     fn ln(self) -> Self;
     /// `ln(1 + self)`, exact also for small `self` (libm).
+    #[must_use]
     fn ln_1p(self) -> Self;
     /// `e` raised to the power `self` (libm).
+    #[must_use]
     fn exp(self) -> Self;
     /// `exp(self) - 1`, exact also for small `self` (libm).
+    #[must_use]
     fn exp_m1(self) -> Self;
     /// `self` raised to the power `e` (libm).
+    #[must_use]
     fn powf(self, e: Self) -> Self;
     /// True for NaN.
     fn is_nan(self) -> bool;
@@ -148,6 +162,10 @@ impl_float!(
     libm::pow
 );
 
+#[expect(
+    clippy::float_cmp_const,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 #[cfg(test)]
 mod tests {
     use super::Float;
