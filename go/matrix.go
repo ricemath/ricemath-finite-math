@@ -99,7 +99,7 @@ func product[T Float](m, k, p int, a, b, out []T) error {
 		for j := range p {
 			var sum T
 			for h := range k {
-				sum += T(a[i*k+h]*b[h*p+j])
+				sum += T(a[i*k+h] * b[h*p+j])
 			}
 			v, err := value(sum)
 			if err != nil {
