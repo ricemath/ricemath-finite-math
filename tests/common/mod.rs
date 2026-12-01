@@ -10,7 +10,6 @@
 #![expect(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    dead_code,
     reason = "lint standard v1 baseline: refactory clears it"
 )]
 //! The fixture reader and the replay helper, shared by every test file (`mod common;`).
