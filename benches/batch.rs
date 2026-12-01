@@ -253,7 +253,11 @@ fn features() -> String {
     }
     #[cfg(target_arch = "aarch64")]
     f.extend(std::arch::is_aarch64_feature_detected!("neon").then_some("neon"));
-    if f.is_empty() { "none".to_string() } else { f.join(", ") }
+    if f.is_empty() {
+        "none".to_string()
+    } else {
+        f.join(", ")
+    }
 }
 
 fn report(quick: bool, note: &str) -> Res<String> {
@@ -261,31 +265,21 @@ fn report(quick: bool, note: &str) -> Res<String> {
     let (kernel, simd) = run_child(quick, false)?;
     let cpus = std::thread::available_parallelism().map_or(1, usize::from);
     let mut s = String::new();
-    writeln!(s, "# Benchmarks of the batch API\n")?;
     writeln!(
         s,
-        "Rerun with:\n\n```\ncargo bench --offline --locked --bench batch -- --write docs/benchmarks.md --note \"$(rustc -V)\"\n```\n"
-    )?;
-    writeln!(
-        s,
-        "Each row is the median of {} runs, in nanoseconds per lane (per output element for `multiply`). \
+        "# Benchmarks of the batch API\n\nRerun with:\n\n```\ncargo bench --offline --locked --bench batch -- --write docs/benchmarks.md --note \"$(rustc -V)\"\n```\n\n\
+         Each row is the median of {} runs, in nanoseconds per lane (per output element for `multiply`). \
          `scalar loop` calls the scalar function per lane (a naive triple loop for `multiply`). \
          `batch scalar kernel` runs the batch API with {KERNEL_VAR}=scalar. \
          `batch SIMD kernel` runs it with the kernel chosen at run time. The two kernel ways run in a child \
          process, because the kernel is read once per process. Sizes are 1 000 and 100 000 lanes, and square \
          matrices of 16 and 128 (the `--quick` run uses smaller sizes). Before timing, each way is checked \
-         to equal the scalar loop bit for bit.\n",
-        if quick { 3 } else { 7 }
-    )?;
-    writeln!(
-        s,
-        "Machine: {}, {cpus} logical CPUs, features: {}, kernel: {kernel}, {note}\n",
+         to equal the scalar loop bit for bit.\n\n\
+         Machine: {}, {cpus} logical CPUs, features: {}, kernel: {kernel}, {note}\n\n\
+         | function | type | size | scalar loop ns/lane | batch scalar kernel ns/lane | batch SIMD kernel ns/lane | SIMD speed-up |\n|---|---|---|---|---|---|---|",
+        if quick { 3 } else { 7 },
         std::env::consts::ARCH,
         features()
-    )?;
-    writeln!(
-        s,
-        "| function | type | size | scalar loop ns/lane | batch scalar kernel ns/lane | batch SIMD kernel ns/lane | SIMD speed-up |\n|---|---|---|---|---|---|---|"
     )?;
     let mut slower = Vec::new();
     for ((f, t, z, l, sc), (.., si)) in scalar.iter().zip(&simd) {
@@ -293,11 +287,18 @@ fn report(quick: bool, note: &str) -> Res<String> {
         if up < 1.0 {
             slower.push(format!("{f} {t} {z}"));
         }
-        writeln!(s, "| {f} | {t} | {z} | {l:.3} | {sc:.3} | {si:.3} | {up:.2}x |")?;
+        writeln!(
+            s,
+            "| {f} | {t} | {z} | {l:.3} | {sc:.3} | {si:.3} | {up:.2}x |"
+        )?;
     }
     writeln!(s)?;
     if !slower.is_empty() {
-        writeln!(s, "The SIMD kernel is slower than the scalar kernel for: {}.\n", slower.join("; "))?;
+        writeln!(
+            s,
+            "The SIMD kernel is slower than the scalar kernel for: {}.\n",
+            slower.join("; ")
+        )?;
     }
     writeln!(
         s,
@@ -312,20 +313,9 @@ fn main() -> Res<()> {
     if args.iter().any(|a| a == "--child") {
         return child(quick);
     }
-    let (mut path, mut note) = (None, String::new());
-    let mut it = args.iter();
-    while let Some(a) = it.next() {
-        match a.as_str() {
-            "--write" => path = it.next().cloned(),
-            "--note" => note = it.next().cloned().unwrap_or_default(),
-            _ => {}
-        }
-    }
-    let text = report(quick, &note).unwrap_or_else(|e| {
-        let _ = writeln!(std::io::stderr().lock(), "benchmark failed: {e}");
-        std::process::exit(1)
-    });
-    match path {
+    let val = |k: &str| args.iter().position(|a| a == k).and_then(|i| args.get(i + 1));
+    let text = report(quick, val("--note").map_or("", String::as_str))?;
+    match val("--write") {
         Some(p) => std::fs::write(p, &text)?,
         None => std::io::stdout().lock().write_all(text.as_bytes())?,
     }
