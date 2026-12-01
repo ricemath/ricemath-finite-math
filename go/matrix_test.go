@@ -92,6 +92,11 @@ func checkMatrixEdges[T Float](t *testing.T) {
 	if err := Solve(2, []T{1, 2, 2, 4}, []T{1, 1}, make([]T, 2), make([]T, 4)); !errors.Is(err, ErrSingular) {
 		t.Errorf("Solve singular: %v", err)
 	}
+	checkIdentityCases[T](t)
+}
+
+func checkIdentityCases[T Float](t *testing.T) {
+	t.Helper()
 	b, x := []T{0.1, 3.3, -7.25}, make([]T, 3)
 	id := []T{1, 0, 0, 0, 1, 0, 0, 0, 1}
 	if err := Solve(3, id, b, x, make([]T, 9)); err != nil {
