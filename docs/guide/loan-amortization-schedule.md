@@ -5,8 +5,10 @@ Compute a loan amortization schedule with payment, interest, principal repaid, a
 ## Compute each payment and the remaining balance
 
 ```rust
+use ricemath_finite_math::Error;
+
 fn main() -> Result<(), Error> {
-    use ricemath_finite_math::{Error, balance_after, schedule, total_interest, total_paid};
+    use ricemath_finite_math::{balance_after, schedule, total_interest, total_paid};
     let rate = 0.01_f64; // fraction per month
     let months = 12; // integer payment count
     let principal = 1000.0; // currency units
@@ -23,7 +25,7 @@ fn main() -> Result<(), Error> {
 }
 ```
 
-Import `ricemath_finite_math::Error` above `main` to run this standalone. Each printed `Period` contains a period number and four money amounts. The iterator allocates nothing.
+Each printed `Period` contains a period number and four money amounts. The iterator allocates nothing.
 
 ## Inputs and units
 

@@ -5,8 +5,10 @@ Compute net present value (NPV, money), internal rate of return (IRR), and modif
 ## Compute investment value and rates of return
 
 ```rust
+use ricemath_finite_math::Error;
+
 fn main() -> Result<(), Error> {
-    use ricemath_finite_math::{Error, irr, mirr, npv};
+    use ricemath_finite_math::{irr, mirr, npv};
     let values = [-200.0_f64, 220.0]; // currency units at years 0 and 1
     let discount = 0.01; // fraction per year
     let value = npv(discount, &values)?;
@@ -15,12 +17,15 @@ fn main() -> Result<(), Error> {
     println!("NPV: {value}; IRR/year: {internal}; MIRR/year: {modified}");
     assert!(value > 0.0);
     assert!(npv(internal, &values)?.abs() <= 256.0 * f64::EPSILON * 220.0);
-    assert!(matches!(irr(&[100.0_f64, 50.0]), Err(Error::NoSolution { .. })));
+    assert!(matches!(
+        irr(&[100.0_f64, 50.0]),
+        Err(Error::NoSolution { .. })
+    ));
     Ok(())
 }
 ```
 
-Import `ricemath_finite_math::Error` above `main` to run this standalone. The example prints NPV in currency units and both returns as fractions per year.
+The example prints NPV in currency units and both returns as fractions per year.
 
 ## Inputs and units
 

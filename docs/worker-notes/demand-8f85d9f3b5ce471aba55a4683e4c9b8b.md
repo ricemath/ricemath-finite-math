@@ -3,3 +3,4 @@ I will write four to six guide pages and mirror each Rust block in doc example t
 I will run the focused example tests and the declared gate, then record the results.
 Selected the first four README groups; read their specs and report measurements, and added a guide structure/example parity test before the pages.
 - 2026-12-01T17:28:21Z launcher: no commit for 60 s; 120 s elapsed. Files changed so far: docs/worker-notes/demand-8f85d9f3b5ce471aba55a4683e4c9b8b.md, tests/doc_examples.rs.
+The new test failed as expected because the pages were absent. Wrote four guides with input tables, errors, measured accuracy, pitfalls, related links, and copied standalone example bodies into named Rust tests.
