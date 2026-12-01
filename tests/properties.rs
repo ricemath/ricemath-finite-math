@@ -21,9 +21,12 @@ impl XorShift64 {
         1 + (self.next_u64() % u64::from(hi)) as u32
     }
 }
+fn real<T: Float>(x: T) -> f64 {
+    x.to_f64()
+}
 #[track_caller]
 fn near<T: Float>(a: f64, b: f64, scale: f64) {
-    let bound = 64.0 * T::EPSILON.to_f64() * scale;
+    let bound = 64.0 * real(T::EPSILON) * scale;
     assert!(
         a.is_finite() && b.is_finite() && scale.is_finite() && (a - b).abs() <= bound,
         "{}: {a:e} != {b:e}, scale {scale:e}, bound {bound:e}",
@@ -31,13 +34,19 @@ fn near<T: Float>(a: f64, b: f64, scale: f64) {
     );
 }
 fn equal<T: Float>(a: T, b: T) {
-    near::<T>(a.to_f64(), b.to_f64(), a.abs().to_f64() + b.abs().to_f64());
+    scaled(a, b, real(a.abs()) + real(b.abs()));
+}
+fn scaled<T: Float>(a: T, b: T, scale: f64) {
+    near::<T>(real(a), real(b), scale);
+}
+fn residual<T: Float>(terms: &[f64]) {
+    near::<T>(sum(terms), 0.0, magnitude(terms));
 }
 fn sum<T: Float>(a: &[T]) -> f64 {
-    a.iter().map(|x| x.to_f64()).sum()
+    a.iter().map(|x| real(x)).sum()
 }
 fn magnitude<T: Float>(a: &[T]) -> f64 {
-    a.iter().map(|x| x.abs().to_f64()).sum()
+    a.iter().map(|x| real(x.abs())).sum()
 }
 fn loan<T: Float>(rng: &mut XorShift64, case: u32) -> (T, u32, T) {
     let n = rng.count(360);
@@ -71,8 +80,8 @@ property!(tvm_inverse_pairs, 0x725ee441, |T, rng, case| {
     let n = T::from_u32(count);
     let p = -rng.range::<T>(1.0, 1e6);
     let v = -rng.range::<T>(1.0, 1e6);
-    let rf = r.to_f64();
-    let nf = n.to_f64();
+    let rf = real(r);
+    let nf = real(n);
     let g = libm::exp(nf * libm::log1p(rf));
     let a = if rf == 0.0 {
         nf
@@ -82,40 +91,40 @@ property!(tvm_inverse_pairs, 0x725ee441, |T, rng, case| {
     for w in [When::End, When::Begin] {
         let f = fv(r, n, p, v, w).unwrap();
         let wf = w.factor::<T>().to_f64();
-        let terms = v.abs().to_f64() * g + p.abs().to_f64() * (1.0 + rf * wf) * a;
+        let terms = real(v.abs()) * g + real(p.abs()) * (1.0 + rf * wf) * a;
         // Propagated input error through inverse derivatives, as in fixture p_tol.
-        near::<T>(
-            pv(r, n, p, f, w).unwrap().to_f64(),
-            v.to_f64(),
-            v.abs().to_f64() + (terms + f.abs().to_f64()) / g,
+        scaled(
+            pv(r, n, p, f, w).unwrap(),
+            v,
+            real(v.abs()) + (terms + real(f.abs())) / g,
         );
         let target = rng.range::<T>(-1e6, 1e6);
         let pay = pmt(r, n, v, target, w).unwrap();
-        near::<T>(
-            fv(r, n, pay, v, w).unwrap().to_f64(),
-            target.to_f64(),
-            target.abs().to_f64() + v.abs().to_f64() * g + pay.abs().to_f64() * (1.0 + rf * wf) * a,
+        scaled(
+            fv(r, n, pay, v, w).unwrap(),
+            target,
+            real(target.abs()) + real(v.abs()) * g + real(pay.abs()) * (1.0 + rf * wf) * a,
         );
         let dn = if rf == 0.0 {
-            p.to_f64()
+            real(p)
         } else {
-            g * libm::log1p(rf) * (v.to_f64() + p.to_f64() * (1.0 + rf * wf) / rf)
+            g * libm::log1p(rf) * (real(v) + real(p) * (1.0 + rf * wf) / rf)
         };
-        near::<T>(
-            nper(r, p, v, f, w).unwrap().to_f64(),
-            nf,
-            nf + (terms + f.abs().to_f64()) / dn.abs(),
+        scaled(
+            nper(r, p, v, f, w).unwrap(),
+            n,
+            nf + (terms + real(f.abs())) / dn.abs(),
         );
         let da = if rf == 0.0 {
             nf * (nf - 1.0) / 2.0
         } else {
             (nf * g * rf / (1.0 + rf) - libm::expm1(nf * libm::log1p(rf))) / (rf * rf)
         };
-        let dr = v.to_f64() * nf * g / (1.0 + rf) + p.to_f64() * (wf * a + (1.0 + rf * wf) * da);
-        near::<T>(
-            rate(n, p, v, f, w).unwrap().to_f64(),
-            rf,
-            rf.abs() + (terms + f.abs().to_f64()) / dr.abs(),
+        let dr = real(v) * nf * g / (1.0 + rf) + real(p) * (wf * a + (1.0 + rf * wf) * da);
+        scaled(
+            rate(n, p, v, f, w).unwrap(),
+            r,
+            rf.abs() + (terms + real(f.abs())) / dr.abs(),
         );
     }
 });
@@ -124,26 +133,22 @@ property!(tvm_balance, 0xb21a3f19, |T, rng, case| {
     let (r, count, v) = loan::<T>(&mut rng, case);
     let n = T::from_u32(count);
     let p = rng.range::<T>(-1e6, 1e6);
-    let x = n.to_f64() * libm::log1p(r.to_f64());
+    let x = real(n) * libm::log1p(real(r));
     for w in [When::End, When::Begin] {
         let terms = [
             fv(r, n, p, v, w).unwrap().to_f64(),
-            v.to_f64() * libm::exp(x),
-            p.to_f64()
-                * (1.0 + r.to_f64() * w.factor::<T>().to_f64())
+            real(v) * libm::exp(x),
+            real(p)
+                * (1.0 + real(r) * w.factor::<T>().to_f64())
                 * if r == T::ZERO {
-                    n.to_f64()
+                    real(n)
                 } else {
-                    libm::expm1(x) / r.to_f64()
+                    libm::expm1(x) / real(r)
                 },
         ];
-        near::<T>(terms.iter().sum(), 0.0, terms.iter().map(|x| x.abs()).sum());
+        residual::<T>(&terms);
         let zero = fv(T::ZERO, n, p, v, w).unwrap();
-        near::<T>(
-            zero.to_f64() + v.to_f64() + p.to_f64() * n.to_f64(),
-            0.0,
-            zero.abs().to_f64() + v.abs().to_f64() + (p * n).abs().to_f64(),
-        );
+        residual::<T>(&[real(zero), real(v), real(p) * real(n)]);
     }
 });
 property!(payment_split, 0x394ab761, |T, rng, case| {
@@ -156,11 +161,7 @@ property!(payment_split, 0x394ab761, |T, rng, case| {
         for per in 1..=count {
             let i = ipmt(r, per, n, v, f, w).unwrap();
             let q = ppmt(r, per, n, v, f, w).unwrap();
-            near::<T>(
-                i.to_f64() + q.to_f64(),
-                p.to_f64(),
-                i.abs().to_f64() + q.abs().to_f64() + p.abs().to_f64(),
-            );
+            residual::<T>(&[real(i), real(q), -real(p)]);
         }
     }
 });
@@ -169,33 +170,24 @@ property!(schedule_conservation, 0xad9317f3, |T, rng, case| {
     let (r, n, v) = loan::<T>(&mut rng, case);
     let rows: Vec<_> = schedule(r, n, v).unwrap().collect();
     assert_eq!(rows.len(), n as usize);
-    let mut principal = Vec::new();
-    let mut interest = Vec::new();
-    let mut paid = Vec::new();
+    let mut totals = [0.0; 3];
+    let mut scales = [0.0; 3];
     for row in &rows {
         equal(row.balance, balance_after(r, n, v, row.number).unwrap());
-        principal.push(row.principal);
-        interest.push(row.interest);
-        paid.push(row.payment);
+        for (i, value) in [row.principal, row.interest, row.payment]
+            .iter()
+            .enumerate()
+        {
+            totals[i] += real(value);
+            scales[i] += real(value.abs());
+        }
     }
-    near::<T>(
-        sum(&principal),
-        v.to_f64(),
-        magnitude(&principal) + v.abs().to_f64(),
-    );
+    near::<T>(totals[0], real(v), scales[0] + real(v.abs()));
     equal(rows.last().unwrap().balance, T::ZERO);
-    let ti = total_interest(r, n, v).unwrap();
-    near::<T>(
-        sum(&interest),
-        ti.to_f64(),
-        magnitude(&paid) + v.abs().to_f64() + ti.abs().to_f64(),
-    );
-    let tp = total_paid(r, n, v).unwrap();
-    near::<T>(
-        sum(&paid),
-        tp.to_f64(),
-        magnitude(&paid) + tp.abs().to_f64(),
-    );
+    let ti = total_interest(r, n, v).unwrap().to_f64();
+    near::<T>(totals[1], ti, scales[2] + real(v.abs()) + ti.abs());
+    let tp = total_paid(r, n, v).unwrap().to_f64();
+    near::<T>(totals[2], tp, scales[2] + tp.abs());
 });
 property!(rate_conversions, 0x19f327ad, |T, rng, case| {
     // Equivalent accumulation factors agree; log(1+r) tends to r as periods grow.
@@ -216,8 +208,8 @@ property!(rate_conversions, 0x19f327ad, |T, rng, case| {
     let continuous = continuous_amount(v, r, years).unwrap().to_f64();
     let discrete = compound_amount(v, r, 1_000_000, years).unwrap().to_f64();
     // |m*log(1+r/m)-r| <= r^2/(2*m*(1-|r|/m)); expm1 bounds truncation.
-    let rf = r.to_f64();
-    let delta = years.to_f64() * rf * rf / (2e6 * (1.0 - rf.abs() / 1e6));
+    let rf = real(r);
+    let delta = real(years) * rf * rf / (2e6 * (1.0 - rf.abs() / 1e6));
     let truncation = continuous.abs() * libm::expm1(delta);
     near::<T>(
         (continuous - discrete).abs().max(truncation) - truncation,
@@ -265,7 +257,7 @@ property!(annuity_relations, 0xd3412a97, |T, rng, case| {
     let scale: f64 = flows
         .iter()
         .enumerate()
-        .map(|(i, f)| f.abs().to_f64() * libm::exp(-(i as f64) * libm::log1p(root.to_f64())))
+        .map(|(i, f)| real(f.abs()) * libm::exp(-(i as f64) * libm::log1p(real(root))))
         .sum();
     near::<T>(npv(root, &flows).unwrap().to_f64(), 0.0, scale);
 });
@@ -289,7 +281,7 @@ property!(depreciation_totals, 0x68ae3421, |T, rng, case| {
         ];
         for (total, charge) in totals.iter_mut().zip(charges) {
             assert!(charge >= T::ZERO);
-            *total += charge.to_f64();
+            *total += real(charge);
             near::<T>((*total - cap).max(0.0), 0.0, total.abs() + cap);
         }
     }
@@ -303,17 +295,11 @@ fn product<T: Float>(n: usize, a: &[T], b: &[T]) -> Vec<T> {
     out
 }
 fn matrix_near<T: Float>(n: usize, got: &[T], want: &[T], a: &[T], b: &[T]) {
-    for i in 0..n {
-        for j in 0..n {
-            let scale: f64 = (0..n)
-                .map(|k| a[i * n + k].abs().to_f64() * b[k * n + j].abs().to_f64())
-                .sum();
-            near::<T>(
-                got[i * n + j].to_f64(),
-                want[i * n + j].to_f64(),
-                scale + want[i * n + j].abs().to_f64(),
-            );
-        }
+    for h in 0..n * n {
+        let scale: f64 = (0..n)
+            .map(|k| (a[h / n * n + k] * b[k * n + h % n]).abs().to_f64())
+            .sum();
+        scaled(got[h], want[h], scale + real(want[h].abs()));
     }
 }
 property!(matrix_identities, 0x71a4e369, |T, rng, _case| {
@@ -321,13 +307,10 @@ property!(matrix_identities, 0x71a4e369, |T, rng, _case| {
     let n = rng.count(8) as usize;
     let mut matrices = vec![vec![T::ZERO; n * n]; 3];
     for a in &mut matrices {
-        for i in 0..n {
-            for j in 0..n {
-                a[i * n + j] = if i == j {
-                    rng.range(2.0, 3.0)
-                } else {
-                    rng.range(-0.5 / n as f64, 0.5 / n as f64)
-                };
+        for (h, x) in a.iter_mut().enumerate() {
+            *x = rng.range(-0.5 / n as f64, 0.5 / n as f64);
+            if h / n == h % n {
+                *x = rng.range(2.0, 3.0);
             }
         }
     }
@@ -361,8 +344,8 @@ property!(matrix_identities, 0x71a4e369, |T, rng, _case| {
         let terms: Vec<_> = (0..n).map(|j| a[i * n + j] * x[j]).collect();
         near::<T>(
             sum(&terms),
-            rhs[i].to_f64(),
-            magnitude(&terms) + rhs[i].abs().to_f64(),
+            real(rhs[i]),
+            magnitude(&terms) + real(rhs[i].abs()),
         );
     }
     let da = determinant(n, a, &mut work[..n * n]).unwrap();
@@ -379,7 +362,7 @@ property!(markov_invariants, 0xa2936e51, |T, rng, _case| {
             *x = *x / total;
         }
     }
-    assert!(is_row_stochastic(n, &p, T::from_f64(64.0 * T::EPSILON.to_f64())).unwrap());
+    assert!(is_row_stochastic(n, &p, T::from_f64(64.0 * real(T::EPSILON))).unwrap());
     let mut start: Vec<T> = (0..n).map(|_| rng.range(0.1, 1.0)).collect();
     let total = T::from_f64(sum(&start));
     for x in &mut start {
@@ -388,11 +371,11 @@ property!(markov_invariants, 0xa2936e51, |T, rng, _case| {
     let mut out = vec![T::ZERO; n];
     let mut scratch = vec![T::ZERO; n];
     distribution_after(n, &p, &start, rng.count(20) - 1, &mut out, &mut scratch).unwrap();
-    near::<T>(sum(&out), 1.0, magnitude(&out) + 1.0);
+    residual::<T>(&[sum(&out), -1.0]);
     assert!(out.iter().all(|x| *x >= T::ZERO));
     stationary_distribution(n, &p, &mut start, &mut vec![T::ZERO; 2 * n * n + n]).unwrap();
     distribution_after(n, &p, &start, 1, &mut out, &mut scratch).unwrap();
-    near::<T>(sum(&start), 1.0, magnitude(&start) + 1.0);
+    residual::<T>(&[sum(&start), -1.0]);
     for i in 0..n {
         equal(out[i], start[i]);
     }
@@ -428,11 +411,7 @@ property!(markov_invariants, 0xa2936e51, |T, rng, _case| {
     .unwrap();
     for i in 0..n {
         let row = &fundamental[i * n..(i + 1) * n];
-        near::<T>(
-            out[i].to_f64(),
-            sum(row),
-            out[i].abs().to_f64() + magnitude(row),
-        );
+        near::<T>(real(out[i]), sum(row), real(out[i].abs()) + magnitude(row));
         let row = &probabilities[i * absorbing..(i + 1) * absorbing];
         near::<T>(sum(row), 1.0, magnitude(row) + 1.0);
         assert!(row.iter().all(|x| *x >= T::ZERO));
