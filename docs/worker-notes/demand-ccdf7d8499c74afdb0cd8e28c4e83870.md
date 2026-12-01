@@ -10,3 +10,4 @@ Gate passed Rust/no_std, aarch64 clippy and QEMU, C and WASM checks, then failed
 Gate rerun with writable temporary Go cache passed all repeated Rust/platform/C/WASM checks and Go build/vet/format checks; Go static analysis and final tests remain in progress.
 Go staticcheck also uses a read-only default cache. Rerun gate with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE under /tmp, alongside the writable GOCACHE; repository gate remains unchanged.
 - 2026-12-01T22:49:45Z launcher: no commit for 60 s; 330 s elapsed. Files changed so far: benches/batch.rs, docs/benchmarks.md, docs/worker-notes/demand-ccdf7d8499c74afdb0cd8e28c4e83870.md.
+Temporary cache settings resolved Go static analysis: zero issues; race tests and benchmark smoke passed. Gate now performs Go cross builds. Rust benchmark/test code totals 372 lines; measured SIMD ratios range 0.73x to 1.30x.
