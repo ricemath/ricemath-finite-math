@@ -3,11 +3,16 @@
 //! Three ways per row: the scalar function in a loop, the batch API with the scalar kernel and the
 //! batch API with the SIMD kernel. The kernel is chosen once per process, so the two kernel ways run
 //! in a child process of this binary.
+#![expect(
+    clippy::cast_precision_loss,
+    clippy::cast_possible_truncation,
+    reason = "the problem sets are small and the f32 sets round on purpose"
+)]
 use ricemath_finite_math::batch::{batch_kernel, simple_interest_batch, straight_line_batch};
 use ricemath_finite_math::{Error, multiply, simple_interest, straight_line};
-use std::error::Error as StdError;
-use std::fmt::Write as _;
-use std::hint::black_box;
+use core::error::Error as StdError;
+use core::fmt::Write as _;
+use core::hint::black_box;
 use std::io::Write as _;
 use std::process::Command;
 use std::time::Instant;
@@ -184,7 +189,6 @@ impl ToBits for f32 {
     fn bits(&self) -> u64 {
         u64::from(self.to_bits())
     }
-    #[allow(clippy::cast_possible_truncation, reason = "the f32 problem set rounds on purpose")]
     fn from_f64(v: f64) -> Self {
         v as f32
     }
