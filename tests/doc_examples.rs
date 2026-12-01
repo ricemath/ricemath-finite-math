@@ -58,3 +58,27 @@ fn readme_function_index_lists_every_root_function() {
     }
     assert_eq!(count, 42);
 }
+
+#[test]
+fn guide_pages_have_required_sections_and_tested_blocks() {
+    // Given each guide, when read, then its sections and runnable block are present.
+    for page in [
+        "loan-payment-future-value-present-value",
+        "interest-rate-and-number-of-periods",
+        "loan-amortization-schedule",
+        "net-present-value-and-irr",
+    ] {
+        let path = format!("{}/docs/guide/{page}.md", env!("CARGO_MANIFEST_DIR"));
+        let doc = std::fs::read_to_string(path).unwrap();
+        for section in ["## Compute", "## Inputs", "## Handle errors", "## Accuracy", "## Pitfalls", "## Related"] {
+            assert!(doc.contains(section), "{page}: missing {section}");
+        }
+        assert!(doc.lines().count() <= 70, "{page}: too long");
+        let mut blocks = doc.split("```rust\n").skip(1);
+        let block = blocks.next().unwrap().split("\n```").next().unwrap();
+        assert!(blocks.next().is_none(), "{page}: unexpected extra Rust block");
+        let body = block.split_once("fn main() -> Result<(), Error> {\n").unwrap().1;
+        let body = body.strip_suffix("\n}").unwrap();
+        assert!(include_str!("doc_examples.rs").contains(body), "{page}: example differs from its test");
+    }
+}
