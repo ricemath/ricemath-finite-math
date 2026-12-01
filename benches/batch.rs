@@ -18,6 +18,7 @@ use std::process::Command;
 use std::time::Instant;
 
 type Res<T> = Result<T, Box<dyn StdError>>;
+type Out<T> = [Result<T, Error>];
 
 const KERNEL_VAR: &str = "RICEMATH_FINITE_MATH_BATCH_KERNEL";
 
@@ -30,9 +31,8 @@ struct Row {
     batch: f64,
 }
 
-fn median(mut v: Vec<f64>) -> f64 {
-    v.sort_by(f64::total_cmp);
-    v.get(v.len() / 2).copied().unwrap_or(0.0)
+fn row(function: &str, ty: &str, size: String, looped: f64, batch: f64) -> Row {
+    Row { function: function.to_string(), ty: ty.to_string(), size, looped, batch }
 }
 
 /// Median of `runs` timings of `f`, in nanoseconds per unit.
@@ -43,150 +43,28 @@ fn time_it(runs: usize, units: usize, mut f: impl FnMut()) -> f64 {
         f();
         v.push(t.elapsed().as_secs_f64() * 1e9 / units as f64);
     }
-    median(v)
+    v.sort_by(f64::total_cmp);
+    v.get(v.len() / 2).copied().unwrap_or(0.0)
 }
 
 fn mismatch(function: &str, ty: &str, lane: usize) -> Box<dyn StdError> {
     format!("{function} {ty}: batch differs from the scalar loop at lane {lane}").into()
 }
 
-macro_rules! bench_type {
-    ($ty:ident, $name:expr, $sizes:expr, $mats:expr, $runs:expr, $rows:expr) => {{
-        for &lanes in $sizes {
-            let principal: Vec<$ty> = (0..lanes).map(|k| (1000 + k) as $ty).collect();
-            let rate: Vec<$ty> = (0..lanes)
-                .map(|k| <$ty as ToBits>::from_f64(0.01 + 0.0001 * k as f64 / lanes as f64))
-                .collect();
-            let time: Vec<$ty> = (0..lanes).map(|k| (1 + k % 30) as $ty).collect();
-            let mut want: Vec<Result<$ty, Error>> = vec![Ok(0.0); lanes];
-            let mut got: Vec<Result<$ty, Error>> = vec![Ok(0.0); lanes];
-            let run_loop = |out: &mut Vec<Result<$ty, Error>>| {
-                for k in 0..lanes {
-                    if let (Some(o), Some(&p), Some(&r), Some(&t)) =
-                        (out.get_mut(k), principal.get(k), rate.get(k), time.get(k))
-                    {
-                        *o = simple_interest(black_box(p), black_box(r), black_box(t));
-                    }
-                }
-            };
-            run_loop(&mut want);
-            simple_interest_batch(&principal, &rate, &time, &mut got)?;
-            for (k, (w, g)) in want.iter().zip(&got).enumerate() {
-                if !same(w, g) {
-                    return Err(mismatch("simple_interest_batch", $name, k));
-                }
-            }
-            let looped = time_it($runs, lanes, || run_loop(&mut want));
-            let batch = time_it($runs, lanes, || {
-                let _ = simple_interest_batch(
-                    black_box(&principal),
-                    black_box(&rate),
-                    black_box(&time),
-                    &mut got,
-                );
-            });
-            $rows.push(row(
-                "simple_interest_batch",
-                $name,
-                lanes.to_string(),
-                looped,
-                batch,
-            ));
-
-            let cost: Vec<$ty> = (0..lanes).map(|k| (10000 + k) as $ty).collect();
-            let salvage: Vec<$ty> = (0..lanes).map(|k| (k % 1000) as $ty).collect();
-            let life: Vec<u32> = (0..lanes).map(|k| 1 + (k % 40) as u32).collect();
-            let run_loop = |out: &mut Vec<Result<$ty, Error>>| {
-                for k in 0..lanes {
-                    if let (Some(o), Some(&c), Some(&s), Some(&l)) =
-                        (out.get_mut(k), cost.get(k), salvage.get(k), life.get(k))
-                    {
-                        *o = straight_line(black_box(c), black_box(s), black_box(l));
-                    }
-                }
-            };
-            run_loop(&mut want);
-            straight_line_batch(&cost, &salvage, &life, &mut got)?;
-            for (k, (w, g)) in want.iter().zip(&got).enumerate() {
-                if !same(w, g) {
-                    return Err(mismatch("straight_line_batch", $name, k));
-                }
-            }
-            let looped = time_it($runs, lanes, || run_loop(&mut want));
-            let batch = time_it($runs, lanes, || {
-                let _ = straight_line_batch(
-                    black_box(&cost),
-                    black_box(&salvage),
-                    black_box(&life),
-                    &mut got,
-                );
-            });
-            $rows.push(row(
-                "straight_line_batch",
-                $name,
-                lanes.to_string(),
-                looped,
-                batch,
-            ));
-        }
-        for &n in $mats {
-            let a: Vec<$ty> = (0..n * n)
-                .map(|x| <$ty as ToBits>::from_f64(1.0 / (1.0 + (x / n) as f64 + (x % n) as f64)))
-                .collect();
-            let mut want: Vec<$ty> = vec![0.0; n * n];
-            let mut got: Vec<$ty> = vec![0.0; n * n];
-            let naive = |out: &mut Vec<$ty>| {
-                for i in 0..n {
-                    for j in 0..n {
-                        let mut s: $ty = 0.0;
-                        for l in 0..n {
-                            s += a.get(i * n + l).copied().unwrap_or(0.0)
-                                * a.get(l * n + j).copied().unwrap_or(0.0);
-                        }
-                        if let Some(o) = out.get_mut(i * n + j) {
-                            *o = s;
-                        }
-                    }
-                }
-            };
-            naive(&mut want);
-            multiply(n, n, n, &a, &a, &mut got)?;
-            for (k, (w, g)) in want.iter().zip(&got).enumerate() {
-                if w.to_bits() != g.to_bits() {
-                    return Err(mismatch("multiply", $name, k));
-                }
-            }
-            let looped = time_it($runs, n * n, || naive(black_box(&mut want)));
-            let batch = time_it($runs, n * n, || {
-                let _ = multiply(n, n, n, black_box(&a), black_box(&a), &mut got);
-            });
-            $rows.push(row("multiply", $name, format!("{n}x{n}"), looped, batch));
-        }
-    }};
-}
-
-fn same<T: Copy + ToBits>(a: &Result<T, Error>, b: &Result<T, Error>) -> bool {
-    match (a, b) {
-        (Ok(x), Ok(y)) => x.bits() == y.bits(),
-        (Err(x), Err(y)) => x == y,
-        _ => false,
-    }
-}
-
-trait ToBits {
-    fn bits(&self) -> u64;
+trait Float: Copy {
+    fn bits(self) -> u64;
     fn from_f64(v: f64) -> Self;
 }
-impl ToBits for f64 {
-    fn bits(&self) -> u64 {
+impl Float for f64 {
+    fn bits(self) -> u64 {
         self.to_bits()
     }
     fn from_f64(v: f64) -> Self {
         v
     }
 }
-impl ToBits for f32 {
-    fn bits(&self) -> u64 {
+impl Float for f32 {
+    fn bits(self) -> u64 {
         u64::from(self.to_bits())
     }
     fn from_f64(v: f64) -> Self {
@@ -194,14 +72,108 @@ impl ToBits for f32 {
     }
 }
 
-fn row(function: &str, ty: &str, size: String, looped: f64, batch: f64) -> Row {
-    Row {
-        function: function.to_string(),
-        ty: ty.to_string(),
-        size,
-        looped,
-        batch,
+fn same<T: Float>(a: &Result<T, Error>, b: &Result<T, Error>) -> bool {
+    match (a, b) {
+        (Ok(x), Ok(y)) => x.bits() == y.bits(),
+        (Err(x), Err(y)) => x == y,
+        _ => false,
     }
+}
+
+/// Checks `batch` against `looped` bit for bit, then times both.
+fn case<T: Float>(
+    rows: &mut Vec<Row>,
+    (f, ty, lanes, runs): (&str, &str, usize, usize),
+    looped: impl Fn(&mut Out<T>),
+    batch: impl Fn(&mut Out<T>) -> Res<()>,
+) -> Res<()> {
+    let zero = vec![Ok(T::from_f64(0.0)); lanes];
+    let (mut want, mut got) = (zero.clone(), zero);
+    looped(&mut want);
+    batch(&mut got)?;
+    if let Some(k) = want.iter().zip(&got).position(|(w, g)| !same(w, g)) {
+        return Err(mismatch(f, ty, k));
+    }
+    let l = time_it(runs, lanes, || looped(&mut want));
+    let b = time_it(runs, lanes, || {
+        let _ = batch(&mut got);
+    });
+    rows.push(row(f, ty, lanes.to_string(), l, b));
+    Ok(())
+}
+
+/// Dense `n x n` product by the naive triple loop; the baseline for `multiply`.
+fn naive<T: Float + core::ops::Mul<Output = T> + core::ops::AddAssign>(
+    n: usize,
+    a: &[T],
+    out: &mut [T],
+) {
+    for i in 0..n {
+        for j in 0..n {
+            let mut s = T::from_f64(0.0);
+            for l in 0..n {
+                if let (Some(&x), Some(&y)) = (a.get(i * n + l), a.get(l * n + j)) {
+                    s += x * y;
+                }
+            }
+            if let Some(o) = out.get_mut(i * n + j) {
+                *o = s;
+            }
+        }
+    }
+}
+
+macro_rules! bench_type {
+    ($ty:ident, $name:expr, $sizes:expr, $mats:expr, $runs:expr, $rows:expr) => {{
+        for &lanes in $sizes {
+            let c = ($name, lanes, $runs);
+            let mk = |f: &dyn Fn(usize) -> f64| -> Vec<$ty> {
+                (0..lanes).map(|k| <$ty>::from_f64(f(k))).collect()
+            };
+            let principal = mk(&|k| (1000 + k) as f64);
+            let rate = mk(&|k| 0.01 + 0.0001 * k as f64 / lanes as f64);
+            let time = mk(&|k| (1 + k % 30) as f64);
+            case::<$ty>(
+                &mut $rows,
+                ("simple_interest_batch", c.0, c.1, c.2),
+                |o| {
+                    for (o, ((&p, &r), &t)) in o.iter_mut().zip(principal.iter().zip(&rate).zip(&time)) {
+                        *o = simple_interest(black_box(p), black_box(r), black_box(t));
+                    }
+                },
+                |o| Ok(simple_interest_batch(black_box(&principal), black_box(&rate), black_box(&time), o)?),
+            )?;
+            let cost = mk(&|k| (10000 + k) as f64);
+            let salvage = mk(&|k| (k % 1000) as f64);
+            let life: Vec<u32> = (0..lanes).map(|k| 1 + (k % 40) as u32).collect();
+            case::<$ty>(
+                &mut $rows,
+                ("straight_line_batch", c.0, c.1, c.2),
+                |o| {
+                    for (o, ((&c, &s), &l)) in o.iter_mut().zip(cost.iter().zip(&salvage).zip(&life)) {
+                        *o = straight_line(black_box(c), black_box(s), black_box(l));
+                    }
+                },
+                |o| Ok(straight_line_batch(black_box(&cost), black_box(&salvage), black_box(&life), o)?),
+            )?;
+        }
+        for &n in $mats {
+            let a: Vec<$ty> = (0..n * n)
+                .map(|x| <$ty>::from_f64(1.0 / (1.0 + (x / n) as f64 + (x % n) as f64)))
+                .collect();
+            let (mut want, mut got) = (vec![0.0; n * n], vec![0.0; n * n]);
+            naive(n, &a, &mut want);
+            multiply(n, n, n, &a, &a, &mut got)?;
+            if let Some(k) = want.iter().zip(&got).position(|(w, g)| w.to_bits() != g.to_bits()) {
+                return Err(mismatch("multiply", $name, k));
+            }
+            let looped = time_it($runs, n * n, || naive(n, black_box(&a), &mut want));
+            let batch = time_it($runs, n * n, || {
+                let _ = multiply(n, n, n, black_box(&a), black_box(&a), &mut got);
+            });
+            $rows.push(row("multiply", $name, format!("{n}x{n}"), looped, batch));
+        }
+    }};
 }
 
 /// Measures every row in this process.
@@ -223,11 +195,7 @@ fn child(quick: bool) -> Res<()> {
     let mut out = std::io::stdout().lock();
     writeln!(out, "kernel\t{}", batch_kernel())?;
     for r in rows {
-        writeln!(
-            out,
-            "row\t{}\t{}\t{}\t{}\t{}",
-            r.function, r.ty, r.size, r.looped, r.batch
-        )?;
+        writeln!(out, "row\t{}\t{}\t{}\t{}\t{}", r.function, r.ty, r.size, r.looped, r.batch)?;
     }
     Ok(())
 }
@@ -246,8 +214,7 @@ fn run_child(quick: bool, scalar: bool) -> Res<(String, Vec<Row>)> {
     }
     let output = cmd.output()?;
     if !output.status.success() {
-        let mut err = std::io::stderr().lock();
-        err.write_all(&output.stderr)?;
+        std::io::stderr().lock().write_all(&output.stderr)?;
         return Err("a child run failed".into());
     }
     let text = String::from_utf8(output.stdout)?;
@@ -283,11 +250,7 @@ fn features() -> String {
             f.push("neon");
         }
     }
-    if f.is_empty() {
-        "none".to_string()
-    } else {
-        f.join(", ")
-    }
+    if f.is_empty() { "none".to_string() } else { f.join(", ") }
 }
 
 fn report(quick: bool, note: &str) -> Res<String> {
@@ -296,10 +259,9 @@ fn report(quick: bool, note: &str) -> Res<String> {
     let cpus = std::thread::available_parallelism().map_or(1, usize::from);
     let mut s = String::new();
     writeln!(s, "# Benchmarks of the batch API\n")?;
-    writeln!(s, "Rerun with:\n")?;
     writeln!(
         s,
-        "```\ncargo bench --offline --locked --bench batch -- --write docs/benchmarks.md --note \"$(rustc -V)\"\n```\n"
+        "Rerun with:\n\n```\ncargo bench --offline --locked --bench batch -- --write docs/benchmarks.md --note \"$(rustc -V)\"\n```\n"
     )?;
     writeln!(
         s,
@@ -320,12 +282,11 @@ fn report(quick: bool, note: &str) -> Res<String> {
     )?;
     writeln!(
         s,
-        "| function | type | size | scalar loop ns/lane | batch scalar kernel ns/lane | batch SIMD kernel ns/lane | SIMD speed-up |"
+        "| function | type | size | scalar loop ns/lane | batch scalar kernel ns/lane | batch SIMD kernel ns/lane | SIMD speed-up |\n|---|---|---|---|---|---|---|"
     )?;
-    writeln!(s, "|---|---|---|---|---|---|---|")?;
     let mut slower = Vec::new();
     for (a, b) in scalar.iter().zip(&simd) {
-        let up = b.batch.recip() * a.batch;
+        let up = a.batch / b.batch;
         if up < 1.0 {
             slower.push(format!("{} {} {}", a.function, a.ty, a.size));
         }
@@ -337,11 +298,7 @@ fn report(quick: bool, note: &str) -> Res<String> {
     }
     writeln!(s)?;
     if !slower.is_empty() {
-        writeln!(
-            s,
-            "The SIMD kernel is slower than the scalar kernel for: {}.\n",
-            slower.join("; ")
-        )?;
+        writeln!(s, "The SIMD kernel is slower than the scalar kernel for: {}.\n", slower.join("; "))?;
     }
     writeln!(
         s,
@@ -356,8 +313,7 @@ fn main() -> Res<()> {
     if args.iter().any(|a| a == "--child") {
         return child(quick);
     }
-    let mut path = None;
-    let mut note = String::new();
+    let (mut path, mut note) = (None, String::new());
     let mut it = args.iter();
     while let Some(a) = it.next() {
         match a.as_str() {
@@ -366,14 +322,10 @@ fn main() -> Res<()> {
             _ => {}
         }
     }
-    let text = match report(quick, &note) {
-        Ok(t) => t,
-        Err(e) => {
-            let mut err = std::io::stderr().lock();
-            writeln!(err, "benchmark failed: {e}")?;
-            std::process::exit(1);
-        }
-    };
+    let text = report(quick, &note).unwrap_or_else(|e| {
+        let _ = writeln!(std::io::stderr().lock(), "benchmark failed: {e}");
+        std::process::exit(1)
+    });
     match path {
         Some(p) => std::fs::write(p, &text)?,
         None => std::io::stdout().lock().write_all(text.as_bytes())?,
