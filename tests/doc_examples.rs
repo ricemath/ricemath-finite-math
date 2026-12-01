@@ -67,6 +67,11 @@ fn guide_pages_have_required_sections_and_tested_blocks() {
         "interest-rate-and-number-of-periods",
         "loan-amortization-schedule",
         "net-present-value-and-irr",
+        "compound-interest-and-effective-rate",
+        "annuity-and-perpetuity",
+        "depreciation",
+        "matrix-solve-determinant-inverse",
+        "markov-chain-stationary-and-absorbing",
     ] {
         let path = format!("{}/docs/guide/{page}.md", env!("CARGO_MANIFEST_DIR"));
         let doc = std::fs::read_to_string(path).unwrap();
