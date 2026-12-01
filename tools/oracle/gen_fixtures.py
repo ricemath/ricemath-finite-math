@@ -1679,7 +1679,9 @@ def row(fn, w, args, kind, stats):
         pt = p_tol(fn, args, ww, o[0], sc[0], k, eps)
         if pt <= MAXV[kind] / NEAR_OVERFLOW:
             ptol = fmt(pt)
-            check_p(fn, args, ww, kind, float(ptol))
+            if check_p(fn, args, ww, kind, float(ptol)) is False:
+                ptol = "-"
+                stats["no_p"] = stats.get("no_p", 0) + 1
         else:
             stats["no_p"] = stats.get("no_p", 0) + 1
         stats.setdefault(f"naive_fail_{fn}", 0)
@@ -1722,6 +1724,9 @@ def check_p(fn, args, w, kind, tol):
         back, want = np_tvm("fv", [r, n, a, float(y)], w, kind), b
     else:
         back, want = np_tvm("fv", [r, n, float(y), a], w, kind), b
+    if not math.isfinite(float(back)):
+        # The header excludes inverse checks not computable in the type.
+        return False
     if not abs(float(back) - want) <= tol:
         raise SystemExit(f"route P check fails for the numpy stable form: {fn} {args} {w} {kind}")
 
