@@ -1,6 +1,10 @@
 //! AVX2 arithmetic with separate, ordered operations (no contraction).
 use crate::batch::kernel;
-use core::arch::x86_64::*;
+use core::arch::x86_64::{
+    _mm256_add_pd, _mm256_add_ps, _mm256_div_pd, _mm256_div_ps, _mm256_loadu_pd, _mm256_loadu_ps,
+    _mm256_mul_pd, _mm256_mul_ps, _mm256_set1_pd, _mm256_set1_ps, _mm256_storeu_pd,
+    _mm256_storeu_ps, _mm256_sub_pd, _mm256_sub_ps,
+};
 macro_rules! kernels {
     ($t:ty, $n:expr, $axpy:ident, $mul3:ident, $sub_div:ident,
      $load:ident, $store:ident, $splat:ident, $add:ident, $mul:ident, $sub:ident, $div:ident) => {
@@ -98,6 +102,9 @@ mod tests {
         ($name:ident, $t:ty, $bits:expr, $axpy:ident, $mul3:ident, $sub_div:ident) => {
             #[test]
             fn $name() {
+                type Vector = unsafe fn(&[$t], &[$t], &[$t], &mut [$t]);
+                type Scalar = fn(&[$t], &[$t], &[$t], &mut [$t]);
+
                 if !std::is_x86_feature_detected!("avx2") {
                     println!("SKIPPED: no avx2");
                     return;
@@ -152,9 +159,8 @@ mod tests {
                             got.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
                             want.iter().map(|x| x.to_bits()).collect::<Vec<_>>()
                         );
-                        type Vector = unsafe fn(&[$t], &[$t], &[$t], &mut [$t]);
-                        type Scalar = fn(&[$t], &[$t], &[$t], &mut [$t]);
-                        let pairs: [(Vector, Scalar); 2] = [($mul3, kernel::mul3), ($sub_div, kernel::sub_div)];
+                        let pairs: [(Vector, Scalar); 2] =
+                            [($mul3, kernel::mul3), ($sub_div, kernel::sub_div)];
                         for (vector, scalar) in pairs {
                             for (((x, y), z), dst) in a.iter().zip(&b).zip(&c).zip(&mut want) {
                                 scalar(

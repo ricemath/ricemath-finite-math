@@ -31,6 +31,8 @@ macro_rules! dispatch {
             #[cfg(target_arch = "x86_64")]
             // SAFETY: dispatch verified AVX2 support; the kernel bounds every memory access.
             unsafe { x86_64::$name($($arg),*); }
+            #[cfg(not(target_arch = "x86_64"))]
+            let _ = ($($arg),*);
             true
         }
     };
