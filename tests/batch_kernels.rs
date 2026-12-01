@@ -96,7 +96,8 @@ fn edges<T: Float>() {
         T::ONE,
         T::ONE,
     ];
-    let b = [T::from_f64(2.0); 8];
+    let mut b = [T::from_f64(2.0); 8];
+    b[..3].fill(T::from_f64(0.5));
     for life in [1, u32::MAX] {
         lanes(&a, &b, &b, &[life; 8]);
     }
