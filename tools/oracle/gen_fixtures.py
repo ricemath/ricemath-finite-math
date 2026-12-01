@@ -467,10 +467,10 @@ def S_mirr(args, w):
     n = len(vs)
     fvpos = mpf(0)
     for v in vs:
-        fvpos = fvpos * (1 + rr) + (max(0, v))
+        fvpos = fvpos * (1 + rr) + (v if v > 0 else 0)
     pvneg = mpf(0)
     for v in reversed(vs):
-        pvneg = pvneg / (1 + fr) + (min(0, v))
+        pvneg = pvneg / (1 + fr) + (v if v < 0 else 0)
     return mpmath.root(fvpos / abs(pvneg), n - 1) - 1
 
 
@@ -1284,8 +1284,7 @@ def np_matrix(fn, args, kind):
 
 def gepp_singular(n, vals, kind):
     """The input rule of PLAN.md I7 in float arithmetic of the type: a pivot of partial pivoting
-    with |pivot| <= n * eps * max |a_ij| means Singular.
-    """
+    with |pivot| <= n * eps * max |a_ij| means Singular."""
     t = NP[kind]
     a = numpy.array(vals, dtype=t).reshape(n, n).copy()
     lim = t(n) * t(EPS[kind]) * numpy.max(numpy.abs(a))
@@ -1759,7 +1758,8 @@ def main():
             fh.write(f"# generator: tools/oracle/gen_fixtures.py {GENERATOR_VERSION}; {versions}\n")
             fh.write(f"# file: {kind} reference values; {len(rows)} rows; route O: mpmath at {DPS} digits; "
                      f"route S agrees within 1e-45 (relative)\n")
-            fh.writelines(f"# {rule}\n" for rule in RULES)
+            for rule in RULES:
+                fh.write(f"# {rule}\n")
             fh.write(f"# rows with err:NoValue from overflow of the type: {stats['overflow']}; rows left out near "
                      f"overflow: {stats['dropped']}\n")
             fh.write("# rows where the naive form ((1 + r)^n - 1) / r fails the route O check: "
