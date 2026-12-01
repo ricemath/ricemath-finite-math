@@ -208,6 +208,17 @@ fn kernel_name() {
         && std::is_x86_feature_detected!("fma");
     #[cfg(not(all(feature = "std", target_arch = "x86_64")))]
     let avx2 = cfg!(all(target_arch = "x86_64", target_feature = "avx2"));
-    let expected = if avx2 { "x86-64-v3 avx2" } else { "scalar" };
+    #[cfg(feature = "std")]
+    let neon = cfg!(all(target_arch = "aarch64", target_feature = "neon"))
+        && std::env::var("RICEMATH_FINITE_MATH_BATCH_KERNEL").as_deref() != Ok("scalar");
+    #[cfg(not(feature = "std"))]
+    let neon = cfg!(all(target_arch = "aarch64", target_feature = "neon"));
+    let expected = if neon {
+        "aarch64 neon"
+    } else if avx2 {
+        "x86-64-v3 avx2"
+    } else {
+        "scalar"
+    };
     assert_eq!(batch_kernel(), expected);
 }

@@ -1,0 +1,150 @@
+//! NEON arithmetic with separate, ordered operations (no contraction).
+use crate::batch::kernel;
+use core::arch::aarch64::{
+    vaddq_f32, vaddq_f64, vdivq_f32, vdivq_f64, vdupq_n_f32, vdupq_n_f64, vld1q_f32, vld1q_f64,
+    vmulq_f32, vmulq_f64, vst1q_f32, vst1q_f64, vsubq_f32, vsubq_f64,
+};
+macro_rules! kernels {
+    ($t:ty, $n:expr; $axpy:ident, $mul3:ident, $sub_div:ident;
+     $load:ident, $store:ident, $splat:ident, $add:ident, $mul:ident, $sub:ident, $div:ident) => {
+        /// # Safety
+        /// The caller must ensure the processor supports NEON.
+        #[target_feature(enable = "neon")]
+        pub(super) unsafe fn $axpy(acc: &mut [$t], s: $t, x: &[$t]) {
+            let n = acc.len().min(x.len()) / $n * $n;
+            let (head, tail) = acc.split_at_mut(n);
+            let (x, xtail) = x.split_at(n);
+            let scale = $splat(s);
+            for (dst, x) in head.chunks_exact_mut($n).zip(x.chunks_exact($n)) {
+                // SAFETY: x contains exactly one vector of valid elements.
+                let x = unsafe { $load(x.as_ptr()) };
+                // SAFETY: dst contains exactly one vector of initialized elements.
+                let old = unsafe { $load(dst.as_ptr()) };
+                let result = $add(old, $mul(scale, x));
+                // SAFETY: dst contains one writable vector, exclusively borrowed.
+                unsafe {
+                    $store(dst.as_mut_ptr(), result);
+                }
+            }
+            kernel::axpy(tail, s, xtail);
+        }
+        ternary!($t, $n, $mul3, mul3, $load, $store, $mul, $mul);
+        ternary!($t, $n, $sub_div, sub_div, $load, $store, $sub, $div);
+    };
+}
+macro_rules! ternary {
+    ($t:ty, $n:expr, $name:ident, $scalar:ident, $load:ident, $store:ident, $first:ident, $second:ident) => {
+        /// # Safety
+        /// The caller must ensure the processor supports NEON.
+        #[target_feature(enable = "neon")]
+        pub(super) unsafe fn $name(a: &[$t], b: &[$t], c: &[$t], out: &mut [$t]) {
+            let n = a.len().min(b.len()).min(c.len()).min(out.len()) / $n * $n;
+            let (a, atail) = a.split_at(n);
+            let (b, btail) = b.split_at(n);
+            let (c, ctail) = c.split_at(n);
+            let (out, tail) = out.split_at_mut(n);
+            for (((dst, a), b), c) in out
+                .chunks_exact_mut($n)
+                .zip(a.chunks_exact($n))
+                .zip(b.chunks_exact($n))
+                .zip(c.chunks_exact($n))
+            {
+                // SAFETY: a contains exactly one readable vector.
+                let a = unsafe { $load(a.as_ptr()) };
+                // SAFETY: b contains exactly one readable vector.
+                let b = unsafe { $load(b.as_ptr()) };
+                // SAFETY: c contains exactly one readable vector.
+                let c = unsafe { $load(c.as_ptr()) };
+                let result = $second($first(a, b), c);
+                // SAFETY: dst contains one writable vector, exclusively borrowed.
+                unsafe {
+                    $store(dst.as_mut_ptr(), result);
+                }
+            }
+            kernel::$scalar(atail, btail, ctail, tail);
+        }
+    };
+}
+kernels!(f64, 2; axpy_f64, mul3_f64, sub_div_f64;
+    vld1q_f64, vst1q_f64, vdupq_n_f64,
+    vaddq_f64, vmulq_f64, vsubq_f64, vdivq_f64);
+kernels!(f32, 4; axpy_f32, mul3_f32, sub_div_f32;
+    vld1q_f32, vst1q_f32, vdupq_n_f32,
+    vaddq_f32, vmulq_f32, vsubq_f32, vdivq_f32);
+#[cfg(all(test, feature = "std"))]
+mod tests {
+    use super::*;
+    macro_rules! parity {
+        ($name:ident, $t:ty, $bits:expr; $axpy:ident, $mul3:ident, $sub_div:ident) => {
+            #[test]
+            fn $name() {
+                type Vector = unsafe fn(&[$t], &[$t], &[$t], &mut [$t]);
+                type Scalar = fn(&[$t], &[$t], &[$t], &mut [$t]);
+                let bits = |v: &[$t]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
+                let mut seed = 0x1234_5678_9abc_def0_u64;
+                let mut data: Vec<$t> = (0..100_000)
+                    .map(|_| {
+                        seed ^= seed << 13;
+                        seed ^= seed >> 7;
+                        seed ^= seed << 17;
+                        ($bits)(seed)
+                    })
+                    .collect();
+                data.extend([
+                    -0.0,
+                    0.0,
+                    <$t>::from_bits(1),
+                    <$t>::MAX,
+                    -<$t>::MAX,
+                    <$t>::MIN_POSITIVE,
+                    1.0,
+                    <$t as crate::Float>::from_u32(u32::MAX),
+                ]);
+                for n in (0..=17).chain(core::iter::once(data.len())) {
+                    {
+                        let a = data.get(data.len() - n..).unwrap();
+                        let b: Vec<_> = a.iter().copied().rev().collect();
+                        let c: Vec<_> = [1.0, <$t as crate::Float>::from_u32(u32::MAX)]
+                            .into_iter()
+                            .cycle()
+                            .take(a.len())
+                            .collect();
+                        let mut got = vec![0.0; a.len()];
+                        let mut want = got.clone();
+                        want.copy_from_slice(&b);
+                        for (dst, x) in want.chunks_mut(1).zip(a.chunks(1)) {
+                            kernel::axpy(dst, 1.25, x);
+                        }
+                        got.copy_from_slice(&b);
+                        // SAFETY: this module requires the aarch64 NEON target feature.
+                        unsafe {
+                            $axpy(&mut got, 1.25, a);
+                        }
+                        assert_eq!(bits(&got), bits(&want));
+                        let pairs: [(Vector, Scalar); 2] =
+                            [($mul3, kernel::mul3), ($sub_div, kernel::sub_div)];
+                        for (vector, scalar) in pairs {
+                            for (((x, y), z), dst) in a
+                                .chunks(1)
+                                .zip(b.chunks(1))
+                                .zip(c.chunks(1))
+                                .zip(want.chunks_mut(1))
+                            {
+                                scalar(x, y, z, dst);
+                            }
+                            // SAFETY: this module requires the aarch64 NEON target feature.
+                            unsafe {
+                                vector(a, &b, &c, &mut got);
+                            }
+                            assert_eq!(bits(&got), bits(&want));
+                        }
+                    }
+                }
+            }
+        };
+    }
+    parity!(f64_parity, f64, |s| f64::from_bits(s & 0xffef_ffff_ffff_ffff);
+        axpy_f64, mul3_f64, sub_div_f64);
+    parity!(f32_parity, f32, |s: u64| f32::from_bits(u32::try_from(s >> 32).unwrap() & 0xff7f_ffff);
+        axpy_f32, mul3_f32, sub_div_f32);
+}
