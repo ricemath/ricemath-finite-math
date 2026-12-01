@@ -125,11 +125,11 @@ def check_config(root: Path) -> list[str]:
     members = [root / "Cargo.toml"]
     for member in cargo["workspace"]["members"]:
         members.extend(root.glob(member + "/Cargo.toml"))
-    for path in members:
-        if tomllib.loads(path.read_text()).get("lints") != {"workspace": True}:
-            faults.append(
-                f"{path.relative_to(root)}: must inherit workspace lints without local tables"
-            )
+    faults.extend(
+        f"{path.relative_to(root)}: must inherit workspace lints without local tables"
+        for path in members
+        if tomllib.loads(path.read_text()).get("lints") != {"workspace": True}
+    )
     if "#![forbid(unsafe_code)]" not in (root / "src/lib.rs").read_text():
         faults.append("src/lib.rs: missing forbid(unsafe_code)")
     for path, expected in TEXTS.items():
