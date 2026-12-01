@@ -36,6 +36,7 @@ mod solver;
 pub mod absorbing;
 pub mod amortization;
 pub mod annuity;
+pub mod batch;
 pub mod cash_flows;
 pub mod depreciation;
 pub mod interest;
