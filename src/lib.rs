@@ -31,9 +31,15 @@
 
 mod float;
 mod input;
-mod solver;
-#[cfg_attr(target_arch = "x86_64", expect(unsafe_code, reason = "SIMD kernels: std::arch intrinsics, scalar kernels are the reference"))]
+#[cfg_attr(
+    target_arch = "x86_64",
+    expect(
+        unsafe_code,
+        reason = "SIMD kernels: std::arch intrinsics, scalar kernels are the reference"
+    )
+)]
 mod simd;
+mod solver;
 
 pub mod absorbing;
 pub mod amortization;

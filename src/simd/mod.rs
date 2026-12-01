@@ -13,10 +13,16 @@ fn enabled() -> bool {
         })
     }
     #[cfg(not(all(target_arch = "x86_64", feature = "std")))]
-    { cfg!(all(target_arch = "x86_64", target_feature = "avx2")) }
+    {
+        cfg!(all(target_arch = "x86_64", target_feature = "avx2"))
+    }
 }
 pub(crate) fn kernel_name() -> &'static str {
-    if enabled() { "x86-64-v3 avx2" } else { "scalar" }
+    if enabled() {
+        "x86-64-v3 avx2"
+    } else {
+        "scalar"
+    }
 }
 macro_rules! dispatch {
     ($name:ident, $t:ty, $lanes:expr, ($($arg:ident: $ty:ty),*), $length:expr) => {
