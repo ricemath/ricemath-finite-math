@@ -13,6 +13,7 @@ src/solver.rs 2
 tests/absorbing.rs 3
 tests/amortization.rs 1
 tests/annuity.rs 1
+tests/batch.rs 1
 tests/cash_flows.rs 5
 tests/common/mod.rs 5
 tests/depreciation.rs 4
