@@ -9,3 +9,4 @@ The gate has passed C, JavaScript, Python, and shell lint checks and is running 
 Workspace tests and validation-report comparison passed; no_std tests are in progress. No fixture, implementation, spec, or gate files were changed.
 The gate passed Rust, no_std, docs, microcontroller, C, and WebAssembly checks, then stopped because Go's default cache is read-only. Rerunning the unchanged gate with writable cache paths under target/.
 The cache-adjusted gate has passed the Rust checks again and continues through the remaining language checks; the requested pages and tests are complete.
+Writable caches resolved the Go failure. Go build, vet, formatting, staticcheck, and golangci-lint passed; race tests, benchmarks, and cross builds remain in the gate.
