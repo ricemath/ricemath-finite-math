@@ -90,16 +90,30 @@ fn back_substitute<T: Float>(n: usize, a: &[T], rhs: &mut [T], cols: usize) -> R
 /// An exact zero pivot returns zero; the I7 singularity threshold is not applied.
 /// Source: standard textbook formula, `spec/determinant.yaml` (read: none; locator: missing).
 ///
+/// # Usage
+///
+/// Use for the signed determinant of a square matrix; use [`solve`] for a system
+/// of equations rather than a determinant-based formula. `n >= 1` is the matrix order;
+/// finite `a` and scratch `work` each have exactly `n * n` elements in row-major order.
+/// Scratch initial values are ignored and overwritten. An exact zero pivot gives zero;
+/// this function does not apply the near-singular pivot threshold used by [`solve`].
+/// Do not use a small determinant alone as a test of numerical solvability.
+///
 /// # Errors
 /// Returns [`Error::InvalidInput`] for dimensions or nonfinite inputs,
 /// [`Error::LengthMismatch`] for lengths, and [`Error::NoValue`] for nonfinite arithmetic.
 /// An overflowing `n*n` returns [`Error::InvalidInput`] with name `n` before slice checks.
 ///
 /// # Examples
+///
 /// ```
-/// use ricemath_finite_math::linsys::determinant;
+/// use ricemath_finite_math::determinant;
 /// assert_eq!(determinant(2, &[0.0_f64, 1.0, 1.0, 0.0], &mut [0.0; 4]), Ok(-1.0));
 /// ```
+///
+/// # See also
+///
+/// [`solve`] solves a linear system; [`inverse`] computes the inverse matrix.
 pub fn determinant<T: Float>(n: usize, a: &[T], work: &mut [T]) -> Result<T, Error> {
     let size = dimension(n)?;
     check_len("a", a, size)?;
@@ -115,6 +129,15 @@ pub fn determinant<T: Float>(n: usize, a: &[T], work: &mut [T]) -> Result<T, Err
 /// Inputs `a, b` must be finite. Scratch and output initial values are ignored.
 /// Source: standard textbook formula, `spec/solve.yaml` (read: none; locator: missing).
 ///
+/// # Usage
+///
+/// Use to solve `a * x = b` directly; use [`inverse`] when the inverse matrix itself
+/// is needed. `n >= 1` is the matrix order; finite `a` and scratch `work` each have
+/// exactly `n * n` elements, while finite `b` and output `x` each have exactly `n`.
+/// Matrices use row-major order; `x` has the solution's units implied by `a` and `b`.
+/// Initial `x` and `work` values are ignored and overwritten. Do not pass column-major
+/// data; a near-singular system can be rejected even if its determinant is nonzero.
+///
 /// # Errors
 /// Returns [`Error::InvalidInput`] for dimensions or nonfinite inputs,
 /// [`Error::LengthMismatch`] for lengths, [`Error::Singular`] for a pivot
@@ -123,12 +146,17 @@ pub fn determinant<T: Float>(n: usize, a: &[T], work: &mut [T]) -> Result<T, Err
 /// Output and scratch may be partially written on an arithmetic or singularity error.
 ///
 /// # Examples
+///
 /// ```
-/// use ricemath_finite_math::linsys::solve;
+/// use ricemath_finite_math::solve;
 /// let mut x = [0.0_f64; 2];
 /// solve(2, &[0.0, 1.0, 1.0, 0.0], &[2.0, 3.0], &mut x, &mut [0.0; 4]).unwrap();
 /// assert_eq!(x, [3.0, 2.0]);
 /// ```
+///
+/// # See also
+///
+/// [`inverse`] computes the full inverse; [`determinant`] returns the signed determinant.
 pub fn solve<T: Float>(
     n: usize,
     a: &[T],
@@ -155,6 +183,15 @@ pub fn solve<T: Float>(
 /// Scratch and output initial values are ignored.
 /// Source: standard textbook formula, `spec/inverse.yaml` (read: none; locator: missing).
 ///
+/// # Usage
+///
+/// Use when the inverse matrix itself is needed; use [`solve`] to solve `a * x = b`
+/// directly. `n >= 1` is the matrix order; finite `a`, output `out`, and scratch `work`
+/// each have exactly `n * n` elements in row-major order. Output and scratch initial
+/// values are ignored and overwritten; their entries need not be finite on entry.
+/// Do not pass column-major data; near-singular matrices can be rejected even when
+/// their determinant is nonzero.
+///
 /// # Errors
 /// Returns [`Error::InvalidInput`] for dimensions or nonfinite inputs,
 /// [`Error::LengthMismatch`] for lengths, [`Error::Singular`] for a pivot
@@ -162,12 +199,17 @@ pub fn solve<T: Float>(
 /// Output and scratch may be partially written on an arithmetic or singularity error.
 ///
 /// # Examples
+///
 /// ```
-/// use ricemath_finite_math::linsys::inverse;
+/// use ricemath_finite_math::inverse;
 /// let mut out = [0.0_f64; 4];
 /// inverse(2, &[0.0, 1.0, 1.0, 0.0], &mut out, &mut [0.0; 4]).unwrap();
 /// assert_eq!(out, [0.0, 1.0, 1.0, 0.0]);
 /// ```
+///
+/// # See also
+///
+/// [`solve`] solves a system without forming an inverse; [`determinant`] returns a scalar determinant.
 pub fn inverse<T: Float>(n: usize, a: &[T], out: &mut [T], work: &mut [T]) -> Result<(), Error> {
     let size = dimension(n)?;
     check_len("a", a, size)?;
