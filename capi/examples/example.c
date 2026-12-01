@@ -2,7 +2,7 @@
 #include <inttypes.h>
 #include <stdio.h>
 
-#define CHECK(call) do { if ((call) != RM_FINITE_OK) return 1; } while (0)
+#define CHECK(call) do { if ((call) != RM_FINITE_OK) { return 1; } } while (0)
 
 int main(void)
 {
@@ -10,7 +10,8 @@ int main(void)
     float small = 0;
     const double cash[] = {-100, 39, 59, 55, 20};
     const double p[] = {0.9, 0.1, 0.5, 0.5};
-    double out[2] = {0}, work[10] = {0};
+    double out[2] = {0};
+    double work[10] = {0};
     rm_finite_period periods[3];
     rm_finite_error error;
     int32_t status;
@@ -23,10 +24,11 @@ int main(void)
     CHECK(rm_finite_irr(cash, 5, &v));
     printf("irr: %.15g\n", v);
     CHECK(rm_finite_schedule(0.01, 3, 1000, periods));
-    for (i = 0; i < 3; ++i)
+    for (i = 0; i < 3; ++i) {
         printf("period %" PRIu32 ": %.15g %.15g %.15g %.15g\n",
                periods[i].number, periods[i].payment, periods[i].interest,
                periods[i].principal, periods[i].balance);
+    }
     CHECK(rm_finite_stationary_distribution(2, p, out, work));
     printf("stationary_distribution: %.15g %.15g\n", out[0], out[1]);
     status = rm_finite_fv(-1, 120, -100, -100, RM_FINITE_WHEN_END, &v);
