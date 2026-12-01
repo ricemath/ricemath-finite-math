@@ -26,8 +26,8 @@ func ExampleFv() {
 	// docs:end
 
 	// Output:
-	// future value: 0
-	// payment: 0
+	// future value: 15692.93
+	// payment: -166.45
 }
 
 func ExamplePmt() {
@@ -46,7 +46,8 @@ func ExamplePmt() {
 		fmt.Printf("paid at the %v: %.2f\n", when, p)
 	}
 	// Output:
-	// x
+	// paid at the end: -166.45
+	// paid at the begin: -165.76
 }
 
 func ExampleIrr() {
@@ -57,7 +58,7 @@ func ExampleIrr() {
 	}
 	fmt.Printf("rate of return: %.6g\n", r)
 	// Output:
-	// x
+	// rate of return: 0.280948
 }
 
 func ExampleNewSchedule() {
@@ -71,7 +72,9 @@ func ExampleNewSchedule() {
 			p.Number, p.Payment, p.Interest, p.Principal, p.Balance)
 	}
 	// Output:
-	// x
+	// 1: payment 340.02, interest 10.00, principal 330.02, balance 669.98
+	// 2: payment 340.02, interest 6.70, principal 333.32, balance 336.66
+	// 3: payment 340.02, interest 3.37, principal 336.66, balance 0.00
 }
 
 func ExampleSolve() {
@@ -85,7 +88,7 @@ func ExampleSolve() {
 	}
 	fmt.Printf("x = %.6g, y = %.6g\n", x[0], x[1])
 	// Output:
-	// x
+	// x = 1, y = 3
 }
 
 func ExampleStationaryDistribution() {
@@ -98,7 +101,7 @@ func ExampleStationaryDistribution() {
 	}
 	fmt.Printf("%.6g %.6g\n", out[0], out[1])
 	// Output:
-	// x
+	// 0.833333 0.166667
 }
 
 func Example_errors() {
@@ -113,5 +116,7 @@ func Example_errors() {
 	// docs:end
 
 	// Output:
-	// x
+	// bad input: rate
+	// true
+	// invalid input rate: must be finite and greater than -1
 }
