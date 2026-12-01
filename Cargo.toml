@@ -21,6 +21,9 @@ std = []
 [dependencies]
 libm = "0.2"
 
+[[bench]]
+name = "batch"
+harness = false
 
 
 [workspace]

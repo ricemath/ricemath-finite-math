@@ -1,0 +1,32 @@
+# Benchmarks of the batch API
+
+Rerun with:
+
+```
+cargo bench --offline --locked --bench batch -- --write docs/benchmarks.md --note "$(rustc -V)"
+```
+
+Each row is the median of 7 runs, in nanoseconds per lane (per output element for `multiply`). `scalar loop` calls the scalar function per lane (a naive triple loop for `multiply`). `batch scalar kernel` runs the batch API with RICEMATH_FINITE_MATH_BATCH_KERNEL=scalar. `batch SIMD kernel` runs it with the kernel chosen at run time. The two kernel ways run in a child process, because the kernel is read once per process. Sizes are 1 000 and 100 000 lanes, and square matrices of 16 and 128 (the `--quick` run uses smaller sizes). Before timing, each way is checked to equal the scalar loop bit for bit.
+
+For lane `k`, simple interest uses `principal = 1000 + k`, `rate = 0.01 + 0.0001 * k / lanes`, and `time = 1 + k % 30`. Straight-line depreciation uses `cost = 10000 + k`, `salvage = k % 1000`, and `life = 1 + k % 40`. Both dense input matrices have entries `1 / (1 + i + j)`.
+
+Machine: x86_64, 2 logical CPUs, features: avx2, fma, kernel: x86-64-v3 avx2, rustc 1.100.0 (0ef1bc386 2026-11-09)
+
+| function | type | size | scalar loop ns/lane | batch scalar kernel ns/lane | batch SIMD kernel ns/lane | SIMD speed-up |
+|---|---|---|---|---|---|---|
+| simple_interest_batch | f64 | 1000 | 4.776 | 21.423 | 21.675 | 0.99x |
+| straight_line_batch | f64 | 1000 | 6.894 | 8.681 | 8.414 | 1.03x |
+| simple_interest_batch | f64 | 100000 | 5.394 | 6.571 | 7.343 | 0.89x |
+| straight_line_batch | f64 | 100000 | 8.148 | 9.249 | 9.075 | 1.02x |
+| multiply | f64 | 16x16 | 12.074 | 8.844 | 9.844 | 0.90x |
+| multiply | f64 | 128x128 | 131.272 | 43.026 | 33.116 | 1.30x |
+| simple_interest_batch | f32 | 1000 | 8.413 | 9.677 | 9.017 | 1.07x |
+| straight_line_batch | f32 | 1000 | 10.218 | 11.497 | 10.764 | 1.07x |
+| simple_interest_batch | f32 | 100000 | 7.913 | 9.886 | 9.889 | 1.00x |
+| straight_line_batch | f32 | 100000 | 10.362 | 13.413 | 11.207 | 1.20x |
+| multiply | f32 | 16x16 | 11.574 | 6.660 | 9.156 | 0.73x |
+| multiply | f32 | 128x128 | 128.869 | 23.287 | 21.539 | 1.08x |
+
+The SIMD kernel is slower than the scalar kernel for: simple_interest_batch f64 1000; simple_interest_batch f64 100000; multiply f64 16x16; simple_interest_batch f32 100000; multiply f32 16x16.
+
+The numbers vary per machine. The gate does not compare them. Every result equals the scalar code bit for bit on every target.
