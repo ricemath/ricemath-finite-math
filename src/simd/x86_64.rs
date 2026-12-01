@@ -72,7 +72,6 @@ kernels!(f64, 4; axpy_f64, mul3_f64, sub_div_f64;
 kernels!(f32, 8; axpy_f32, mul3_f32, sub_div_f32;
     _mm256_loadu_ps, _mm256_storeu_ps, _mm256_set1_ps,
     _mm256_add_ps, _mm256_mul_ps, _mm256_sub_ps, _mm256_div_ps);
-
 #[cfg(all(test, feature = "std"))]
 mod tests {
     use super::*;
@@ -83,7 +82,6 @@ mod tests {
                 type Vector = unsafe fn(&[$t], &[$t], &[$t], &mut [$t]);
                 type Scalar = fn(&[$t], &[$t], &[$t], &mut [$t]);
                 let bits = |v: &[$t]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
-
                 if !std::is_x86_feature_detected!("avx2") {
                     println!("SKIPPED: no avx2");
                     return;
