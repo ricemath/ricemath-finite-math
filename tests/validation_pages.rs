@@ -1,3 +1,7 @@
+#![expect(
+    clippy::format_push_string,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 #![doc = "Check each validation page against its spec, generated fixtures, and report."]
 
 use std::collections::BTreeSet;

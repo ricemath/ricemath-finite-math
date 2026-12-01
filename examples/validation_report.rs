@@ -1,9 +1,25 @@
+#![expect(
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    clippy::too_many_lines,
+    clippy::unreachable,
+    clippy::unwrap_used,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 //! Replay the generated fixtures and write deterministic JSON validation measurements.
 
 #[path = "../tests/common/mod.rs"]
 mod common;
 
-use ricemath_finite_math::{Float, fv, pv, pmt, nper, rate, ipmt, ppmt, npv, irr, mirr, simple_interest, compound_amount, continuous_amount, effective_rate, nominal_rate, time_to_multiple, annuity_pv, annuity_fv, growing_annuity_pv, perpetuity, growing_perpetuity, sinking_fund_payment, schedule, balance_after, total_interest, total_paid, straight_line, declining_balance, double_declining_balance, sum_of_years_digits, add, multiply, power, determinant, solve, inverse, is_row_stochastic, distribution_after, stationary_distribution, fundamental_matrix, expected_steps, absorption_probabilities};
+use ricemath_finite_math::{
+    Float, absorption_probabilities, add, annuity_fv, annuity_pv, balance_after, compound_amount,
+    continuous_amount, declining_balance, determinant, distribution_after,
+    double_declining_balance, effective_rate, expected_steps, fundamental_matrix, fv,
+    growing_annuity_pv, growing_perpetuity, inverse, ipmt, irr, is_row_stochastic, mirr, multiply,
+    nominal_rate, nper, npv, perpetuity, pmt, power, ppmt, pv, rate, schedule, simple_interest,
+    sinking_fund_payment, solve, stationary_distribution, straight_line, sum_of_years_digits,
+    time_to_multiple, total_interest, total_paid,
+};
 use std::io::{self, Write};
 
 fn replay<T: Float>(name: &str) -> common::Report {

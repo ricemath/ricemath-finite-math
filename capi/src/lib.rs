@@ -1,10 +1,17 @@
+#![expect(
+    clippy::cast_possible_wrap,
+    clippy::cognitive_complexity,
+    clippy::indexing_slicing,
+    clippy::multiple_unsafe_ops_per_block,
+    clippy::undocumented_unsafe_blocks,
+    trivial_numeric_casts,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 //! C ABI for finite mathematics, with an independent error record for each calling thread.
 use core::ffi::c_char;
+use core::{cell::Cell, panic::AssertUnwindSafe};
 use ricemath_finite_math::{Error, When};
-use std::{
-    cell::Cell,
-    panic::{AssertUnwindSafe, catch_unwind},
-};
+use std::panic::catch_unwind;
 /// Success.
 pub const RM_FINITE_OK: i32 = 0;
 /// An input is invalid.
@@ -852,7 +859,9 @@ mod tests {
     fn panic_is_caught() {
         let mut out = 123.0;
         assert_eq!(
-            scalar(&raw mut out, 0, |_| -> Result<f64, Error> { panic!("test") }),
+            scalar(&raw mut out, 0, |_| -> Result<f64, Error> {
+                panic!("test")
+            }),
             7
         );
         assert_eq!(out, 123.0);

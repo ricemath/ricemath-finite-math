@@ -1,3 +1,7 @@
+#![expect(
+    clippy::cast_precision_loss,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 //! Net present value and rates of return for cash flows whose first value is at time zero.
 //!
 //! Formulas and sign convention: numpy-financial (BSD-3-Clause), functions `npv`, `irr`,
@@ -53,7 +57,7 @@ pub fn npv<T: Float>(rate: T, values: &[T]) -> Result<T, Error> {
 /// solver's grid in `ln(1 + r)` (from -40 to 14). The solver refines the first sign change
 /// on each side of zero; two roots within one grid cell can be missed.
 /// Unlike numpy-financial, this does not first filter roots by the sign of the larger
-/// cash-flow total, and returns an error rather than NaN. See `spec/irr.yaml` for citations.
+/// cash-flow total, and returns an error rather than `NaN`. See `spec/irr.yaml` for citations.
 ///
 /// # Errors
 ///

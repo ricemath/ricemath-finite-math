@@ -1,3 +1,10 @@
+#![expect(
+    clippy::cast_precision_loss,
+    clippy::cognitive_complexity,
+    trivial_casts,
+    unused_qualifications,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 //! Cash-flow fixture replays and route P checks for both float types.
 
 mod common;

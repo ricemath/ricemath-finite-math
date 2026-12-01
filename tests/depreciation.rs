@@ -1,3 +1,9 @@
+#![expect(
+    clippy::needless_pass_by_value,
+    trivial_casts,
+    unused_qualifications,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 //! Depreciation fixture replays (route O and errors) and route P properties.
 
 mod common;

@@ -1,3 +1,7 @@
+#![expect(
+    clippy::unreachable,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 //! Fixture replay (route O), expected errors, and spec properties (route P).
 //! Route S is checked independently by the fixture generator.
 
