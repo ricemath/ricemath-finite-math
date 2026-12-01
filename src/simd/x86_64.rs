@@ -6,8 +6,8 @@ use core::arch::x86_64::{
     _mm256_storeu_ps, _mm256_sub_pd, _mm256_sub_ps,
 };
 macro_rules! kernels {
-    ($t:ty, $n:expr, $axpy:ident, $mul3:ident, $sub_div:ident,
-     ($load:ident, $store:ident, $splat:ident, $add:ident, $mul:ident, $sub:ident, $div:ident)) => {
+    ($t:ty, $n:expr; $axpy:ident, $mul3:ident, $sub_div:ident;
+     $load:ident, $store:ident, $splat:ident, $add:ident, $mul:ident, $sub:ident, $div:ident) => {
         /// # Safety
         /// The caller must ensure the processor supports AVX2.
         #[target_feature(enable = "avx2")]
@@ -66,44 +66,18 @@ macro_rules! ternary {
         }
     };
 }
-kernels!(
-    f64,
-    4,
-    axpy_f64,
-    mul3_f64,
-    sub_div_f64,
-    (
-        _mm256_loadu_pd,
-        _mm256_storeu_pd,
-        _mm256_set1_pd,
-        _mm256_add_pd,
-        _mm256_mul_pd,
-        _mm256_sub_pd,
-        _mm256_div_pd
-    )
-);
-kernels!(
-    f32,
-    8,
-    axpy_f32,
-    mul3_f32,
-    sub_div_f32,
-    (
-        _mm256_loadu_ps,
-        _mm256_storeu_ps,
-        _mm256_set1_ps,
-        _mm256_add_ps,
-        _mm256_mul_ps,
-        _mm256_sub_ps,
-        _mm256_div_ps
-    )
-);
+kernels!(f64, 4; axpy_f64, mul3_f64, sub_div_f64;
+    _mm256_loadu_pd, _mm256_storeu_pd, _mm256_set1_pd,
+    _mm256_add_pd, _mm256_mul_pd, _mm256_sub_pd, _mm256_div_pd);
+kernels!(f32, 8; axpy_f32, mul3_f32, sub_div_f32;
+    _mm256_loadu_ps, _mm256_storeu_ps, _mm256_set1_ps,
+    _mm256_add_ps, _mm256_mul_ps, _mm256_sub_ps, _mm256_div_ps);
 
 #[cfg(all(test, feature = "std"))]
 mod tests {
     use super::*;
     macro_rules! parity {
-        ($name:ident, $t:ty, $bits:expr, $axpy:ident, $mul3:ident, $sub_div:ident) => {
+        ($name:ident, $t:ty, $bits:expr; $axpy:ident, $mul3:ident, $sub_div:ident) => {
             #[test]
             fn $name() {
                 type Vector = unsafe fn(&[$t], &[$t], &[$t], &mut [$t]);
@@ -175,20 +149,8 @@ mod tests {
             }
         };
     }
-    parity!(
-        f64_parity,
-        f64,
-        |s| f64::from_bits(s & 0xffef_ffff_ffff_ffff),
-        axpy_f64,
-        mul3_f64,
-        sub_div_f64
-    );
-    parity!(
-        f32_parity,
-        f32,
-        |s: u64| f32::from_bits(u32::try_from(s >> 32).unwrap() & 0xff7f_ffff),
-        axpy_f32,
-        mul3_f32,
-        sub_div_f32
-    );
+    parity!(f64_parity, f64, |s| f64::from_bits(s & 0xffef_ffff_ffff_ffff);
+        axpy_f64, mul3_f64, sub_div_f64);
+    parity!(f32_parity, f32, |s: u64| f32::from_bits(u32::try_from(s >> 32).unwrap() & 0xff7f_ffff);
+        axpy_f32, mul3_f32, sub_div_f32);
 }
