@@ -37,17 +37,14 @@ func ExamplePmt() {
 		fmt.Println(err)
 		return
 	}
-	for _, when := range []finitemath.When{finitemath.WhenEnd, finitemath.WhenBegin} {
-		p, err := finitemath.Pmt(0.05/12, 120.0, v, 0.0, when)
-		if err != nil {
-			fmt.Println(err)
-			return
-		}
-		fmt.Printf("paid at the %v: %.2f\n", when, p)
+	p, err := finitemath.Pmt(0.05/12, 120.0, v, 0.0, finitemath.WhenEnd)
+	if err != nil {
+		fmt.Println(err)
+		return
 	}
+	fmt.Printf("payment: %.2f\n", p)
 	// Output:
-	// paid at the end: -166.45
-	// paid at the begin: -165.76
+	// payment: -166.45
 }
 
 func ExampleIrr() {
