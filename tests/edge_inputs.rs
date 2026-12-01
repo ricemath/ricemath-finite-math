@@ -26,7 +26,7 @@ fn scalars<T: Float + UnwindSafe + RefUnwindSafe>(s: [T; 7]) {
     let c = T::from_f64;
     for w in [When::End, When::Begin] {
         macro_rules! check {
-            ($f:ident, [$($name:ident = $base:expr),+], $call:expr) => {{
+            ($f:ident [$($name:ident = $base:expr),+] => $call:expr) => {{
                 let names = [$(stringify!($name)),+];
                 let base = [$(c($base)),+];
                 let call = |v: &[T]| $call(v);
@@ -49,146 +49,35 @@ fn scalars<T: Float + UnwindSafe + RefUnwindSafe>(s: [T; 7]) {
                 }
             }};
         }
-        check!(
-            fv,
-            [rate = 0.05, nper = 2.0, pmt = -1.0, pv = 1.0],
-            |v: &[T]| fv(v[0], v[1], v[2], v[3], w)
-        );
-        check!(
-            pv,
-            [rate = 0.05, nper = 2.0, pmt = -1.0, fv = 1.0],
-            |v: &[T]| pv(v[0], v[1], v[2], v[3], w)
-        );
-        check!(
-            pmt,
-            [rate = 0.05, nper = 2.0, pv = 1.0, fv = 0.0],
-            |v: &[T]| pmt(v[0], v[1], v[2], v[3], w)
-        );
-        check!(
-            nper,
-            [rate = 0.05, pmt = -1.0, pv = 1.0, fv = 0.0],
-            |v: &[T]| nper(v[0], v[1], v[2], v[3], w)
-        );
-        check!(
-            rate,
-            [nper = 2.0, pmt = -1.0, pv = 1.0, fv = 0.0],
-            |v: &[T]| rate(v[0], v[1], v[2], v[3], w)
-        );
-        check!(
-            ipmt,
-            [rate = 0.05, nper = 2.0, pv = 1.0, fv = 0.0],
-            |v: &[T]| ipmt(v[0], 1, v[1], v[2], v[3], w)
-        );
-        check!(
-            ppmt,
-            [rate = 0.05, nper = 2.0, pv = 1.0, fv = 0.0],
-            |v: &[T]| ppmt(v[0], 1, v[1], v[2], v[3], w)
-        );
-        check!(
-            annuity_pv,
-            [rate = 0.05, nper = 2.0, payment = 1.0],
-            |v: &[T]| annuity_pv(v[0], v[1], v[2], w)
-        );
-        check!(
-            annuity_fv,
-            [rate = 0.05, nper = 2.0, payment = 1.0],
-            |v: &[T]| annuity_fv(v[0], v[1], v[2], w)
-        );
-        check!(
-            growing_annuity_pv,
-            [rate = 0.05, growth = 0.01, nper = 2.0, payment = 1.0],
-            |v: &[T]| growing_annuity_pv(v[0], v[1], v[2], v[3])
-        );
-        check!(perpetuity, [rate = 0.05, payment = 1.0], |v: &[T]| {
-            perpetuity(v[0], v[1], w)
-        });
-        check!(
-            growing_perpetuity,
-            [rate = 0.05, growth = 0.01, payment = 1.0],
-            |v: &[T]| growing_perpetuity(v[0], v[1], v[2])
-        );
-        check!(
-            sinking_fund_payment,
-            [rate = 0.05, nper = 2.0, future_value = 1.0],
-            |v: &[T]| sinking_fund_payment(v[0], v[1], v[2], w)
-        );
-        check!(
-            simple_interest,
-            [principal = 1.0, rate = 0.05, time = 2.0],
-            |v: &[T]| simple_interest(v[0], v[1], v[2])
-        );
-        check!(
-            compound_amount,
-            [principal = 1.0, annual_rate = 0.05, years = 2.0],
-            |v: &[T]| compound_amount(v[0], v[1], 2, v[2])
-        );
-        check!(
-            continuous_amount,
-            [principal = 1.0, annual_rate = 0.05, years = 2.0],
-            |v: &[T]| continuous_amount(v[0], v[1], v[2])
-        );
-        check!(effective_rate, [nominal_rate = 0.05], |v: &[T]| {
-            effective_rate(v[0], 2)
-        });
-        check!(nominal_rate, [effective_rate = 0.05], |v: &[T]| {
-            nominal_rate(v[0], 2)
-        });
-        check!(
-            time_to_multiple,
-            [rate = 0.05, multiple = 2.0],
-            |v: &[T]| time_to_multiple(v[0], v[1])
-        );
-        check!(straight_line, [cost = 2.0, salvage = 1.0], |v: &[T]| {
-            straight_line(v[0], v[1], 2)
-        });
-        check!(
-            declining_balance,
-            [cost = 2.0, salvage = 1.0],
-            |v: &[T]| declining_balance(v[0], v[1], 2, 1)
-        );
-        check!(
-            double_declining_balance,
-            [cost = 2.0, salvage = 1.0],
-            |v: &[T]| double_declining_balance(v[0], v[1], 2, 1)
-        );
-        check!(
-            sum_of_years_digits,
-            [cost = 2.0, salvage = 1.0],
-            |v: &[T]| sum_of_years_digits(v[0], v[1], 2, 1)
-        );
-        check!(
-            balance_after,
-            [rate = 0.05, principal = 1.0],
-            |v: &[T]| balance_after(v[0], 2, v[1], 1)
-        );
-        check!(
-            total_interest,
-            [rate = 0.05, principal = 1.0],
-            |v: &[T]| total_interest(v[0], 2, v[1])
-        );
-        check!(total_paid, [rate = 0.05, principal = 1.0], |v: &[T]| {
-            total_paid(v[0], 2, v[1])
-        });
-        check!(schedule, [rate = 0.05, principal = 1.0], |v: &[T]| {
-            schedule(v[0], 2, v[1]).map(|mut it| {
-                let mut sum = T::ZERO;
-                for p in &mut it {
-                    assert!(
-                        [p.payment, p.interest, p.principal, p.balance]
-                            .iter()
-                            .all(|v| v.is_finite())
-                    );
-                    sum = p.payment;
-                }
-                sum
-            })
-        });
-        check!(npv, [rate = 0.05], |v: &[T]| npv(v[0], &[-T::ONE, T::ONE]));
-        check!(
-            mirr,
-            [finance_rate = 0.05, reinvest_rate = 0.05],
-            |v: &[T]| mirr(&[-T::ONE, T::ONE], v[0], v[1])
-        );
+        check! { fv [rate = 0.05, nper = 2.0, pmt = -1.0, pv = 1.0] => |v: &[T]| fv(v[0], v[1], v[2], v[3], w) }
+        check! { pv [rate = 0.05, nper = 2.0, pmt = -1.0, fv = 1.0] => |v: &[T]| pv(v[0], v[1], v[2], v[3], w) }
+        check! { pmt [rate = 0.05, nper = 2.0, pv = 1.0, fv = 0.0] => |v: &[T]| pmt(v[0], v[1], v[2], v[3], w) }
+        check! { nper [rate = 0.05, pmt = -1.0, pv = 1.0, fv = 0.0] => |v: &[T]| nper(v[0], v[1], v[2], v[3], w) }
+        check! { rate [nper = 2.0, pmt = -1.0, pv = 2.0, fv = 0.0] => |v: &[T]| rate(v[0], v[1], v[2], v[3], w) }
+        check! { ipmt [rate = 0.05, nper = 2.0, pv = 1.0, fv = 0.0] => |v: &[T]| ipmt(v[0], 1, v[1], v[2], v[3], w) }
+        check! { ppmt [rate = 0.05, nper = 2.0, pv = 1.0, fv = 0.0] => |v: &[T]| ppmt(v[0], 1, v[1], v[2], v[3], w) }
+        check! { annuity_pv [rate = 0.05, nper = 2.0, payment = 1.0] => |v: &[T]| annuity_pv(v[0], v[1], v[2], w) }
+        check! { annuity_fv [rate = 0.05, nper = 2.0, payment = 1.0] => |v: &[T]| annuity_fv(v[0], v[1], v[2], w) }
+        check! { growing_annuity_pv [rate = 0.05, growth = 0.01, nper = 2.0, payment = 1.0] => |v: &[T]| growing_annuity_pv(v[0], v[1], v[2], v[3]) }
+        check! { perpetuity [rate = 0.05, payment = 1.0] => |v: &[T]| { perpetuity(v[0], v[1], w) } }
+        check! { growing_perpetuity [rate = 0.05, growth = 0.01, payment = 1.0] => |v: &[T]| growing_perpetuity(v[0], v[1], v[2]) }
+        check! { sinking_fund_payment [rate = 0.05, nper = 2.0, future_value = 1.0] => |v: &[T]| sinking_fund_payment(v[0], v[1], v[2], w) }
+        check! { simple_interest [principal = 1.0, rate = 0.05, time = 2.0] => |v: &[T]| simple_interest(v[0], v[1], v[2]) }
+        check! { compound_amount [principal = 1.0, annual_rate = 0.05, years = 2.0] => |v: &[T]| compound_amount(v[0], v[1], 2, v[2]) }
+        check! { continuous_amount [principal = 1.0, annual_rate = 0.05, years = 2.0] => |v: &[T]| continuous_amount(v[0], v[1], v[2]) }
+        check! { effective_rate [nominal_rate = 0.05] => |v: &[T]| { effective_rate(v[0], 2) } }
+        check! { nominal_rate [effective_rate = 0.05] => |v: &[T]| { nominal_rate(v[0], 2) } }
+        check! { time_to_multiple [rate = 0.05, multiple = 2.0] => |v: &[T]| time_to_multiple(v[0], v[1]) }
+        check! { straight_line [cost = 2.0, salvage = 1.0] => |v: &[T]| { straight_line(v[0], v[1], 2) } }
+        check! { declining_balance [cost = 2.0, salvage = 1.0] => |v: &[T]| declining_balance(v[0], v[1], 2, 1) }
+        check! { double_declining_balance [cost = 2.0, salvage = 1.0] => |v: &[T]| double_declining_balance(v[0], v[1], 2, 1) }
+        check! { sum_of_years_digits [cost = 2.0, salvage = 1.0] => |v: &[T]| sum_of_years_digits(v[0], v[1], 2, 1) }
+        check! { balance_after [rate = 0.05, principal = 1.0] => |v: &[T]| balance_after(v[0], 2, v[1], 1) }
+        check! { total_interest [rate = 0.05, principal = 1.0] => |v: &[T]| total_interest(v[0], 2, v[1]) }
+        check! { total_paid [rate = 0.05, principal = 1.0] => |v: &[T]| { total_paid(v[0], 2, v[1]) } }
+        check! { schedule [rate = 0.05, principal = 1.0] => |v: &[T]| { schedule(v[0], 2, v[1]).map(|mut it| { let mut sum = T::ZERO; for p in &mut it { assert!( [p.payment, p.interest, p.principal, p.balance] .iter() .all(|v| v.is_finite()) ); sum = p.payment; } sum }) } }
+        check! { npv [rate = 0.05] => |v: &[T]| npv(v[0], &[-T::ONE, T::ONE]) }
+        check! { mirr [finance_rate = 0.05, reinvest_rate = 0.05] => |v: &[T]| mirr(&[-T::ONE, T::ONE], v[0], v[1]) }
     }
 }
 
@@ -197,7 +86,7 @@ fn counts<T: Float + UnwindSafe + RefUnwindSafe>() {
     let o = T::ONE;
     for n in [0, 1, u32::MAX] {
         macro_rules! count {
-            ($name:literal, $input:literal, $expr:expr) => {{
+            ($name:literal $input:literal => $expr:expr) => {{
                 let r = no_panic(&format!("{} {}={n}", $name, $input), || $expr);
                 if n == 0 {
                     invalid(r, $input);
@@ -206,44 +95,20 @@ fn counts<T: Float + UnwindSafe + RefUnwindSafe>() {
                 }
             }};
         }
-        count!(
-            "schedule",
-            "nper",
-            schedule(z, n, o).map(|mut it| it.next().unwrap().payment)
-        );
-        count!("balance_after", "nper", balance_after(z, n, o, 0));
-        count!("total_interest", "nper", total_interest(z, n, o));
-        count!("total_paid", "nper", total_paid(z, n, o));
-        count!("straight_line", "life", straight_line(o, z, n));
-        count!("declining_balance", "life", declining_balance(o, z, n, 1));
-        count!(
-            "double_declining_balance",
-            "life",
-            double_declining_balance(o, z, n, 1)
-        );
-        count!(
-            "sum_of_years_digits",
-            "life",
-            sum_of_years_digits(o, z, n, 1)
-        );
-        count!(
-            "compound_amount",
-            "periods_per_year",
-            compound_amount(o, z, n, o)
-        );
-        count!("effective_rate", "periods_per_year", effective_rate(z, n));
-        count!("nominal_rate", "periods_per_year", nominal_rate(z, n));
+        count! { "schedule" "nper" => schedule(z, n, o).map(|mut it| it.next().unwrap().payment)  }
+        count! { "balance_after" "nper" => balance_after(z, n, o, 0) }
+        count! { "total_interest" "nper" => total_interest(z, n, o) }
+        count! { "total_paid" "nper" => total_paid(z, n, o) }
+        count! { "straight_line" "life" => straight_line(o, z, n) }
+        count! { "declining_balance" "life" => declining_balance(o, z, n, 1) }
+        count! { "double_declining_balance" "life" => double_declining_balance(o, z, n, 1)  }
+        count! { "sum_of_years_digits" "life" => sum_of_years_digits(o, z, n, 1)  }
+        count! { "compound_amount" "periods_per_year" => compound_amount(o, z, n, o)  }
+        count! { "effective_rate" "periods_per_year" => effective_rate(z, n) }
+        count! { "nominal_rate" "periods_per_year" => nominal_rate(z, n) }
         for w in [When::End, When::Begin] {
-            count!(
-                "ipmt",
-                "per",
-                ipmt(z, n, T::from_f64(4294967296.0), o, z, w)
-            );
-            count!(
-                "ppmt",
-                "per",
-                ppmt(z, n, T::from_f64(4294967296.0), o, z, w)
-            );
+            count! { "ipmt" "per" => ipmt(z, n, T::from_f64(4294967296.0), o, z, w)  }
+            count! { "ppmt" "per" => ppmt(z, n, T::from_f64(4294967296.0), o, z, w)  }
             for f in [ipmt, ppmt] {
                 invalid(no_panic("per > nper", || f(z, 2, o, o, z, w)), "per");
             }
@@ -486,29 +351,14 @@ fn entries<T: Float + UnwindSafe + RefUnwindSafe>(s: [T; 7]) {
     }
     let z = T::ZERO;
     let o = T::ONE;
-    assert_eq!(
-        no_panic("zero determinant", || determinant(2, &[z; 4], &mut [z; 4])),
-        Ok(z)
-    );
-    assert_eq!(
-        no_panic("zero solve", || solve(
-            2,
-            &[z; 4],
-            &[o; 2],
-            &mut [z; 2],
-            &mut [z; 4]
-        )),
-        Err(Error::Singular)
-    );
-    assert_eq!(
-        no_panic("zero inverse", || inverse(
-            2,
-            &[z; 4],
-            &mut [z; 4],
-            &mut [z; 4]
-        )),
-        Err(Error::Singular)
-    );
+    macro_rules! equal {
+        ($label:literal: $call:expr => $expected:expr) => {
+            assert_eq!(no_panic($label, || $call), $expected);
+        };
+    }
+    equal! { "zero determinant": determinant(2,&[z;4],&mut [z;4]) => Ok(z) }
+    equal! { "zero solve": solve(2,&[z;4],&[o;2],&mut [z;2],&mut [z;4]) => Err(Error::Singular) }
+    equal! { "zero inverse": inverse(2,&[z;4],&mut [z;4],&mut [z;4]) => Err(Error::Singular) }
     for tol in s {
         let r = no_panic(&format!("stochastic tol={tol:?}"), || {
             is_row_stochastic(1, &[o], tol)
@@ -519,31 +369,10 @@ fn entries<T: Float + UnwindSafe + RefUnwindSafe>(s: [T; 7]) {
             assert_eq!(r, Ok(true));
         }
     }
-    assert_eq!(
-        no_panic("not stochastic", || is_row_stochastic(1, &[z], z)),
-        Ok(false)
-    );
+    equal! { "not stochastic": is_row_stochastic(1,&[z],z) => Ok(false) }
     // These APIs accept finite matrices without imposing stochasticity.
-    assert_eq!(
-        no_panic("nonstochastic distribution", || distribution_after(
-            1,
-            &[z],
-            &[o],
-            1,
-            &mut [z],
-            &mut [z]
-        )),
-        Ok(())
-    );
-    assert_eq!(
-        no_panic("nonstochastic stationary", || stationary_distribution(
-            1,
-            &[z],
-            &mut [z],
-            &mut [z; 3]
-        )),
-        Ok(())
-    );
+    equal! { "nonstochastic distribution": distribution_after(1,&[z],&[o],1,&mut [z],&mut [z]) => Ok(()) }
+    equal! { "nonstochastic stationary": stationary_distribution(1,&[z],&mut [z],&mut [z;3]) => Ok(()) }
 }
 
 macro_rules! both {
