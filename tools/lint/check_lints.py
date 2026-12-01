@@ -130,8 +130,22 @@ def check_config(root: Path) -> list[str]:
         for path in members
         if tomllib.loads(path.read_text()).get("lints") != {"workspace": True}
     )
-    if "#![forbid(unsafe_code)]" not in (root / "src/lib.rs").read_text():
-        faults.append("src/lib.rs: missing forbid(unsafe_code)")
+    lib = (root / "src/lib.rs").read_text()
+    exceptions = [
+        (path, attribute)
+        for path in (root / "src").rglob("*.rs")
+        for attribute in ATTR.finditer(path.read_text())
+        if re.search(r"\bexpect\s*\(\s*unsafe_code\b", attribute.group())
+    ]
+    simd_only = (
+        len(exceptions) == 1
+        and exceptions[0][0] == root / "src/lib.rs"
+        and re.match(r"\s*mod simd;", lib[exceptions[0][1].end():]) is not None
+    )
+    if "#![forbid(unsafe_code)]" not in lib and not (
+        "#![deny(unsafe_code)]" in lib and simd_only
+    ):
+        faults.append("src/lib.rs: require forbid(unsafe_code) or deny with one SIMD exception")
     for path, expected in TEXTS.items():
         # Ignore blank and comment lines while preserving each non-comment line.
         actual, wanted = [
@@ -263,6 +277,7 @@ def self_test(root: Path) -> list[str]:
     """Given a passing copy, reject each required lint policy regression."""
     mutations = [
         ("src/lib.rs", "", "\n#[allow(dead_code)]\nfn lint_probe() {}\n"),
+        ("src/batch.rs", "", '\n#[expect(unsafe_code, reason = "probe")]\nmod probe {}\n'),
         ("Cargo.toml", 'pedantic = { level = "deny", priority = -1 }', 'pedantic = "warn"'),
         ("src/lib.rs", "", '\n#[expect(clippy::unwrap_used, reason = "x")]\nfn lint_probe() {}\n'),
         ("src/lib.rs", "", "\n#[cfg_attr(test, allow(dead_code))]\nfn probe() {}\n"),
