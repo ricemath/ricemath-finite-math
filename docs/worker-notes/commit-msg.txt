@@ -1,0 +1,8 @@
+FINITEMATH-DOCS-HOW-TO-GUIDES-PART-2-AND-INDEX: five guide pages, guide index, link and block tests
+
+Pages: compound interest, annuity and perpetuity, depreciation, matrix solve, Markov chains.
+docs/guide/index.md has the page list and the "Which function do I need?" map.
+tests/doc_examples.rs runs each new Rust block and checks that README and guide links resolve.
+Pages still to write: none.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
