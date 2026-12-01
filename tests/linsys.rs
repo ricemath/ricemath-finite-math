@@ -1,3 +1,8 @@
+#![expect(
+    trivial_casts,
+    unused_qualifications,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 //! Fixture replay (O and X) and algebraic properties (P) for both float types.
 mod common;
 use ricemath_finite_math::{Float, linsys::*};

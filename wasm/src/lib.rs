@@ -1,12 +1,24 @@
+#![expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_possible_wrap,
+    clippy::cast_sign_loss,
+    clippy::cognitive_complexity,
+    clippy::indexing_slicing,
+    clippy::missing_errors_doc,
+    clippy::too_many_lines,
+    clippy::unreadable_literal,
+    trivial_casts,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 //! Plain C ABI for WebAssembly. One instance is for one thread.
 //! A Rust panic traps the instance; JavaScript receives a `WebAssembly.RuntimeError`.
 //! Lists use the standard allocator; the core allocates nothing.
+use core::{cell::RefCell, ffi::CStr};
 use ricemath_finite_math::{Error, Float};
 use ricemath_finite_math_capi::{
     RmFiniteError, error_record, error_status, rm_finite_status_name, rm_finite_version,
     when_from_code,
 };
-use core::{cell::RefCell, ffi::CStr};
 /// A malformed ABI call.
 pub const RM_FINITE_WASM_BAD_CALL: i32 = 100;
 macro_rules! names { ($($name:literal),*) => { [$($name),*] }; }

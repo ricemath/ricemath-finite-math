@@ -1,3 +1,8 @@
+#![expect(
+    clippy::cast_precision_loss,
+    clippy::indexing_slicing,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 //! Determinant, linear solve and inverse by elimination with partial pivoting.
 //! Caller-owned slices hold row-major matrices; no allocation is performed.
 

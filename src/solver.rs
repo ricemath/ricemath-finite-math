@@ -1,3 +1,7 @@
+#![expect(
+    clippy::unnecessary_wraps,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 //! The private bracketing root solver of the crate (design point M6 of `PLAN.md`).
 //!
 //! `rate` (row `NPER-AND-RATE`) and `irr` (row `NPV-IRR-AND-MIRR`) use it. The crate has no
@@ -130,6 +134,10 @@ fn pick<T: Float>(best: Option<T>, r: T) -> Option<T> {
     }
 }
 
+#[expect(
+    clippy::float_cmp,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 #[cfg(test)]
 mod tests {
     use super::{nearest_root, pick, refine};
