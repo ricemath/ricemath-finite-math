@@ -28,8 +28,8 @@ pub const RM_FINITE_WHEN_END: i32 = 0;
 /// Payments occur at period start.
 pub const RM_FINITE_WHEN_BEGIN: i32 = 1;
 /// Error details: start with all fields zero, then set `status`.
-/// InvalidInput fills name and reason; LengthMismatch fills name, expected and found;
-/// NoValue and NoSolution fill reason. Text is truncated to 27 name bytes or 79
+/// `InvalidInput` fills name and reason; `LengthMismatch` fills name, expected and found;
+/// `NoValue` and `NoSolution` fill reason. Text is truncated to 27 name bytes or 79
 /// reason bytes and terminated by zero. Layout: size 128, offsets 0, 8, 16, 20, 48.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -54,6 +54,7 @@ const EMPTY: RmFiniteError = RmFiniteError {
 };
 std::thread_local! { static LAST: Cell<RmFiniteError> = const { Cell::new(EMPTY) }; }
 /// Translate a core error to its stable C status code.
+#[must_use]
 pub fn error_status(e: &Error) -> i32 {
     match e {
         Error::InvalidInput { .. } => RM_FINITE_INVALID_INPUT,
@@ -70,6 +71,7 @@ fn text<const N: usize>(out: &mut [c_char; N], value: &str) {
     }
 }
 /// Translate a core error using the fill rule of [`RmFiniteError`].
+#[must_use]
 pub fn error_record(e: &Error) -> RmFiniteError {
     let mut record = RmFiniteError {
         status: error_status(e),
@@ -90,13 +92,14 @@ pub fn error_record(e: &Error) -> RmFiniteError {
             record.found = *found as u64;
         }
         Error::NoValue { reason } | Error::NoSolution { reason } => {
-            text(&mut record.reason, reason)
+            text(&mut record.reason, reason);
         }
         _ => {}
     }
     record
 }
 /// Decode the C payment timing value.
+#[must_use]
 pub fn when_from_code(code: i32) -> Option<When> {
     match code {
         RM_FINITE_WHEN_END => Some(When::End),
@@ -191,7 +194,7 @@ unsafe fn input_slice<'a, T>(
     if values.is_null() {
         return Err(CallError::Null(name));
     }
-    if count > isize::MAX as usize / core::mem::size_of::<T>() {
+    if count > isize::MAX as usize / size_of::<T>() {
         return Err(CallError::Core(Error::InvalidInput {
             name,
             reason: "is too long",
@@ -315,7 +318,7 @@ pub extern "C" fn rm_finite_version() -> *const c_char {
 // Lengths are validated together before any caller memory is borrowed.
 fn array_length<T>(name: &'static str, count: Option<usize>) -> Result<usize, CallError> {
     count
-        .filter(|&n| n <= isize::MAX as usize / core::mem::size_of::<T>())
+        .filter(|&n| n <= isize::MAX as usize / size_of::<T>())
         .ok_or(CallError::Core(Error::InvalidInput {
             name,
             reason: "is too large",
@@ -749,7 +752,7 @@ mod tests {
     fn last() -> RmFiniteError {
         let mut record = EMPTY;
         // SAFETY: record is a writable, aligned error record.
-        assert_eq!(unsafe { rm_finite_last_error(&mut record) }, 0);
+        assert_eq!(unsafe { rm_finite_last_error(&raw mut record) }, 0);
         record
     }
     #[test]
@@ -757,13 +760,13 @@ mod tests {
         let mut out = 123.0;
         // SAFETY: out is writable; null pointers are explicitly supported.
         unsafe {
-            assert_eq!(rm_finite_fv(-1.0, 1.0, 0.0, 1.0, 0, &mut out), 1);
+            assert_eq!(rm_finite_fv(-1.0, 1.0, 0.0, 1.0, 0, &raw mut out), 1);
             assert_eq!(out, 123.0);
             assert_eq!(
                 last(),
                 error_record(&tvm::fv(-1.0_f64, 1.0, 0.0, 1.0, When::End).unwrap_err())
             );
-            assert_eq!(rm_finite_fv(0.0, 1.0, 0.0, 1.0, 2, &mut out), 1);
+            assert_eq!(rm_finite_fv(0.0, 1.0, 0.0, 1.0, 2, &raw mut out), 1);
             assert_eq!(
                 last(),
                 error_record(&Error::InvalidInput {
@@ -781,13 +784,13 @@ mod tests {
             assert_eq!(&record.name[..4], &[111, 117, 116, 0]);
             assert_eq!(rm_finite_last_error(core::ptr::null_mut()), 6);
             assert_eq!(last(), record);
-            assert_eq!(rm_finite_fv(0.0, 1.0, 0.0, 1.0, 0, &mut out), 0);
+            assert_eq!(rm_finite_fv(0.0, 1.0, 0.0, 1.0, 0, &raw mut out), 0);
             assert_eq!(last(), EMPTY);
         }
         let mut small = 123.0_f32;
         // SAFETY: small is a writable f32.
         assert_eq!(
-            unsafe { rm_finite_fv_f32(-1.0, 1.0, 0.0, 1.0, 0, &mut small) },
+            unsafe { rm_finite_fv_f32(-1.0, 1.0, 0.0, 1.0, 0, &raw mut small) },
             1
         );
         assert_eq!(small, 123.0);
@@ -849,7 +852,7 @@ mod tests {
     fn panic_is_caught() {
         let mut out = 123.0;
         assert_eq!(
-            scalar(&mut out, 0, |_| -> Result<f64, Error> { panic!("test") }),
+            scalar(&raw mut out, 0, |_| -> Result<f64, Error> { panic!("test") }),
             7
         );
         assert_eq!(out, 123.0);

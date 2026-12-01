@@ -45,7 +45,7 @@ fn call(row: &Row) -> Outcome {
         reason: [0; 80],
     };
     // SAFETY: record is exclusive initialized storage for one error record.
-    assert_eq!(unsafe { capi::rm_finite_last_error(&mut record) }, 0);
+    assert_eq!(unsafe { capi::rm_finite_last_error(&raw mut record) }, 0);
     Outcome {
         status,
         bits: out.iter().map(|v| v.to_bits()).collect(),

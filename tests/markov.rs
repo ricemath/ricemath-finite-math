@@ -14,7 +14,7 @@ fn replay_distribution_after<T: Float>() -> common::Report {
         let (p, s) = a[2..].split_at((n * n).min(a.len() - 2));
         let mut out = vec![T::ZERO; n];
         let mut work = vec![T::ZERO; n];
-        distribution_after(n, p, s, common::int(a[1].to_f64()), &mut out, &mut work).map(|_| out)
+        distribution_after(n, p, s, common::int(a[1].to_f64()), &mut out, &mut work).map(|()| out)
     })
 }
 fn replay_stationary_distribution<T: Float>() -> common::Report {
@@ -22,7 +22,7 @@ fn replay_stationary_distribution<T: Float>() -> common::Report {
         let n = common::size(a[0].to_f64());
         let mut out = vec![T::ZERO; n];
         let mut work = vec![T::ZERO; 2 * n * n + n];
-        stationary_distribution(n, &a[1..], &mut out, &mut work).map(|_| out)
+        stationary_distribution(n, &a[1..], &mut out, &mut work).map(|()| out)
     })
 }
 #[test]
