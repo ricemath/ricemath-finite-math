@@ -16,9 +16,28 @@ use core::fmt::{Debug, Display};
 use core::ops::{Add, Div, Mul, Neg, Sub};
 
 mod private {
-    pub trait Sealed {}
-    impl Sealed for f32 {}
-    impl Sealed for f64 {}
+    pub trait Sealed: Sized {
+        fn axpy(acc: &mut [Self], s: Self, x: &[Self]) -> bool;
+        fn mul3(a: &[Self], b: &[Self], c: &[Self], out: &mut [Self]) -> bool;
+        fn sub_div(a: &[Self], b: &[Self], d: &[Self], out: &mut [Self]) -> bool;
+    }
+    macro_rules! hooks {
+        ($t:ty, $axpy:ident, $mul3:ident, $sub_div:ident) => {
+            impl Sealed for $t {
+                fn axpy(acc: &mut [Self], s: Self, x: &[Self]) -> bool {
+                    crate::simd::$axpy(acc, s, x)
+                }
+                fn mul3(a: &[Self], b: &[Self], c: &[Self], out: &mut [Self]) -> bool {
+                    crate::simd::$mul3(a, b, c, out)
+                }
+                fn sub_div(a: &[Self], b: &[Self], d: &[Self], out: &mut [Self]) -> bool {
+                    crate::simd::$sub_div(a, b, d, out)
+                }
+            }
+        };
+    }
+    hooks!(f32, axpy_f32, mul3_f32, sub_div_f32);
+    hooks!(f64, axpy_f64, mul3_f64, sub_div_f64);
 }
 
 /// A binary floating-point type that the functions accept: `f32` or `f64`.
