@@ -135,7 +135,10 @@ def check_config(root: Path) -> list[str]:
         (path, attribute)
         for path in (root / "src").rglob("*.rs")
         for attribute in ATTR.finditer(path.read_text())
-        if re.search(r"\bexpect\s*\(\s*unsafe_code\b", attribute.group())
+        if any(
+            re.search(r"\bunsafe_code\b", body.split("reason", 1)[0])
+            for body in EXPECT.findall(attribute.group())
+        )
     ]
     simd_only = (
         len(exceptions) == 1

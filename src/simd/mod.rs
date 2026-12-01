@@ -1,7 +1,6 @@
 //! Safe dispatch boundary; vector tails use the scalar reference kernels.
 #[cfg(target_arch = "x86_64")]
 mod x86_64;
-
 fn enabled() -> bool {
     #[cfg(all(target_arch = "x86_64", feature = "std"))]
     {
