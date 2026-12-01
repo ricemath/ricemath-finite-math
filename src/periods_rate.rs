@@ -17,19 +17,33 @@ use crate::input::{Error, When, check_finite, check_positive, check_rate, value}
 /// in `numpy_financial/_financial.py` (docstring and code), for the equation and
 /// sign and payment timing conventions.
 ///
+/// # Usage
+///
+/// Use this to solve for a period count; use [`rate`] to solve for the rate instead.
+/// All float inputs must be finite. `rate > -1` is a decimal rate per payment period;
+/// `pmt` is the amount each period and `pv`, `fv` are amounts in the same currency.
+/// Received cash is positive and paid cash negative; `when` selects payment timing.
+/// The result is a period count and can be fractional; it is not rounded to payments.
+/// Match the rate's period to payments. Zero rate requires a nonzero payment.
+///
 /// # Errors
 ///
 /// - [`Error::InvalidInput`]: any input is not finite, or `rate <= -1`.
 /// - [`Error::NoValue`]: the denominator is zero, the logarithm argument is at
 ///   or below -1, or the result is not finite. At zero rate, `pmt` must be nonzero.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
-/// use ricemath_finite_math::{When, periods_rate::nper};
+/// use ricemath_finite_math::{When, nper};
 /// let n = nper(0.0_f64, -100.0, 1200.0, 0.0, When::End).unwrap();
 /// assert_eq!(n, 12.0);
 /// ```
+///
+/// # See also
+///
+/// [`rate`] solves for the rate; [`crate::pmt`] solves for the payment;
+/// [`crate::fv`] computes the terminal amount.
 pub fn nper<T: Float>(rate: T, pmt: T, pv: T, fv: T, when: When) -> Result<T, Error> {
     check_rate("rate", rate)?;
     check_finite("pmt", pmt)?;
@@ -66,19 +80,34 @@ pub fn nper<T: Float>(rate: T, pmt: T, pv: T, fv: T, when: When) -> Result<T, Er
 /// sign and payment timing conventions. The grid selection rule differs from its
 /// Newton iteration starting at 0.1.
 ///
+/// # Usage
+///
+/// Use this to solve for a decimal rate per payment period; use [`nper`] to
+/// solve for the period count instead, or [`crate::irr`] for unequal cash flows.
+/// All float inputs must be finite: `nper > 0` counts periods; `pmt` is the amount
+/// per period and `pv`, `fv` are amounts in the same currency.
+/// Received cash is positive and paid cash negative; `when` selects payment timing.
+/// The result is greater than -1 and is not an annual rate unless payments are annual.
+/// A grid search can miss roots; cash flows all of one sign can have no solution.
+///
 /// # Errors
 ///
 /// - [`Error::InvalidInput`]: any input is not finite, or `nper <= 0`.
 /// - [`Error::NoSolution`]: the grid finds no root or sign change.
 /// - [`Error::NoValue`]: the returned rate is not finite.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
-/// use ricemath_finite_math::{When, periods_rate::rate};
+/// use ricemath_finite_math::{When, rate};
 /// let r = rate(12.0_f64, -100.0, 1200.0, 0.0, When::End).unwrap();
 /// assert_eq!(r, 0.0);
 /// ```
+///
+/// # See also
+///
+/// [`nper`] solves for the period count; [`crate::pmt`] computes the payment;
+/// [`crate::irr`] accepts a slice of unequal cash flows.
 pub fn rate<T: Float>(nper: T, pmt: T, pv: T, fv: T, when: When) -> Result<T, Error> {
     check_positive("nper", nper)?;
     check_finite("pmt", pmt)?;

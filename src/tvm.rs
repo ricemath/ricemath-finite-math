@@ -31,22 +31,34 @@ use crate::input::{
 /// `fv = -(pv * (1 + rate)^nper + pmt * (1 + rate * w) * ((1 + rate)^nper - 1) / rate)`, and
 /// `fv = -(pv + pmt * nper)` for `rate = 0`.
 ///
+/// # Usage
+///
+/// Use this for a terminal balance; use [`pv`] for today's value or [`pmt`]
+/// for the recurring payment needed to reach a target.
+/// All float inputs must be finite: `rate > -1` is a decimal rate per payment period,
+/// `nper >= 0` counts periods, `pmt` is the amount per period and `pv` is today's amount.
+/// Amounts share one currency; received cash is positive and paid cash negative.
+/// `when` selects beginning or end payments. Match rate units to payment periods.
+/// Zero rate is supported; zero periods returns `-pv`, not `pv`.
+///
 /// # Errors
 ///
 /// - [`Error::InvalidInput`]: `rate` is not finite or `rate <= -1` (name `"rate"`); `nper` is
 ///   not finite or `nper < 0` (`"nper"`); `pmt` or `pv` is not finite.
 /// - [`Error::NoValue`]: the result is not finite in the type (an overflow).
 ///
-/// # Example
-///
-/// The numpy-financial example: save 100 now and 100 each month for 10 years at 5 % a year,
-/// compounded monthly.
+/// # Examples
 ///
 /// ```
-/// use ricemath_finite_math::{When, tvm::fv};
-/// let v = fv(0.05_f64 / 12.0, 120.0, -100.0, -100.0, When::End).unwrap();
-/// assert!((v - 15692.92889433575).abs() < 1e-9);
+/// use ricemath_finite_math::{When, fv};
+/// let amount = fv(0.0_f64, 12.0, -100.0, 0.0, When::End).unwrap();
+/// assert_eq!(amount, 1200.0);
 /// ```
+///
+/// # See also
+///
+/// [`pv`] solves for present value; [`pmt`] solves for payment;
+/// [`crate::annuity_fv`] uses the positive-amount annuity convention.
 pub fn fv<T: Float>(rate: T, nper: T, pmt: T, pv: T, when: When) -> Result<T, Error> {
     check_rate("rate", rate)?;
     check_non_negative("nper", nper)?;
@@ -65,19 +77,34 @@ pub fn fv<T: Float>(rate: T, nper: T, pmt: T, pv: T, when: When) -> Result<T, Er
 /// `pv = -(fv + pmt * (1 + rate * w) * ((1 + rate)^nper - 1) / rate) / (1 + rate)^nper`, and
 /// `pv = -(fv + pmt * nper)` for `rate = 0`.
 ///
+/// # Usage
+///
+/// Use this for today's value of future cash flows; use [`fv`] for a terminal
+/// balance or [`pmt`] for the recurring payment.
+/// All float inputs must be finite: `rate > -1` is a decimal rate per payment period,
+/// `nper >= 0` counts periods, `pmt` is the amount per period and `fv` the terminal amount.
+/// Amounts share one currency; received cash is positive and paid cash negative.
+/// `when` selects beginning or end payments. Match rate units to payment periods.
+/// Zero rate is supported; zero periods returns `-fv`, not `fv`.
+///
 /// # Errors
 ///
 /// - [`Error::InvalidInput`]: `rate` is not finite or `rate <= -1` (name `"rate"`); `nper` is
 ///   not finite or `nper < 0` (`"nper"`); `pmt` or `fv` is not finite.
 /// - [`Error::NoValue`]: the result is not finite in the type.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
-/// use ricemath_finite_math::{When, tvm::pv};
-/// let v = pv(0.05_f64 / 12.0, 120.0, -100.0, 15692.93, When::End).unwrap();
-/// assert!((v + 100.00067131625819).abs() < 1e-9);
+/// use ricemath_finite_math::{When, pv};
+/// let loan = pv(0.0_f64, 12.0, -100.0, 0.0, When::End).unwrap();
+/// assert_eq!(loan, 1200.0);
 /// ```
+///
+/// # See also
+///
+/// [`fv`] solves for future value; [`pmt`] solves for payment;
+/// [`crate::annuity_pv`] uses the positive-amount annuity convention.
 pub fn pv<T: Float>(rate: T, nper: T, pmt: T, fv: T, when: When) -> Result<T, Error> {
     check_rate("rate", rate)?;
     check_non_negative("nper", nper)?;
@@ -100,22 +127,34 @@ pub fn pv<T: Float>(rate: T, nper: T, pmt: T, fv: T, when: When) -> Result<T, Er
 /// `pmt = -(fv + pv * (1 + rate)^nper) * rate / ((1 + rate * w) * ((1 + rate)^nper - 1))`, and
 /// `pmt = -(fv + pv) / nper` for `rate = 0`.
 ///
+/// # Usage
+///
+/// Use this for a fixed periodic payment; use [`crate::ipmt`] or [`crate::ppmt`]
+/// for its interest or principal portion, or [`fv`] to solve for the terminal amount.
+/// All float inputs must be finite: `rate > -1` is a decimal rate per payment period,
+/// `nper > 0` counts periods, and `pv`, `fv` are present and terminal amounts.
+/// Amounts share one currency; received cash is positive and paid cash negative.
+/// `when` selects beginning or end payments. Match rate units to payment periods.
+/// Zero rate is supported, but zero periods is invalid; a positive loan has negative repayments.
+///
 /// # Errors
 ///
 /// - [`Error::InvalidInput`]: `rate` is not finite or `rate <= -1` (name `"rate"`); `nper` is
 ///   not finite or `nper <= 0` (`"nper"`); `pv` or `fv` is not finite.
 /// - [`Error::NoValue`]: the result is not finite in the type.
 ///
-/// # Example
-///
-/// The numpy-financial example: the monthly payment of a loan of 200 000 over 15 years at
-/// 7.5 % a year.
+/// # Examples
 ///
 /// ```
-/// use ricemath_finite_math::{When, tvm::pmt};
-/// let p = pmt(0.075_f64 / 12.0, 180.0, 200_000.0, 0.0, When::End).unwrap();
-/// assert!((p + 1854.0247200054619).abs() < 1e-9);
+/// use ricemath_finite_math::{When, pmt};
+/// let payment = pmt(0.0_f64, 12.0, 1200.0, 0.0, When::End).unwrap();
+/// assert_eq!(payment, -100.0);
 /// ```
+///
+/// # See also
+///
+/// [`pv`] solves for present value; [`fv`] solves for future value;
+/// [`crate::ipmt`] and [`crate::ppmt`] split a payment into its components.
 pub fn pmt<T: Float>(rate: T, nper: T, pv: T, fv: T, when: When) -> Result<T, Error> {
     check_rate("rate", rate)?;
     check_positive("nper", nper)?;
