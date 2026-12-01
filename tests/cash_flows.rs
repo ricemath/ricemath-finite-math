@@ -53,7 +53,7 @@ fn mirr_replay_f32() {
 }
 
 fn check_residuals<T: Float>(r: &common::Report) {
-    assert!(!r.values.is_empty());
+    assert_ne!(r.values, [] as [(common::Row, std::vec::Vec<f64>); 0]);
     for (row, y) in &r.values {
         let a: Vec<T> = row.args.iter().map(|&v| T::from_f64(v)).collect();
         let rate = T::from_f64(y[0]);

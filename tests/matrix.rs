@@ -9,7 +9,7 @@ fn replay_add<T: Float>() -> common::Report {
         let (r, c) = (common::size(a[0].to_f64()), common::size(a[1].to_f64()));
         let (x, y) = a[2..].split_at((r * c).min(a.len() - 2));
         let mut out = vec![T::ZERO; r * c];
-        add(r, c, x, y, &mut out).map(|_| out)
+        add(r, c, x, y, &mut out).map(|()| out)
     })
 }
 
@@ -22,7 +22,7 @@ fn replay_multiply<T: Float>() -> common::Report {
         );
         let (x, y) = a[3..].split_at((m * k).min(a.len() - 3));
         let mut out = vec![T::ZERO; m * p];
-        multiply(m, k, p, x, y, &mut out).map(|_| out)
+        multiply(m, k, p, x, y, &mut out).map(|()| out)
     })
 }
 
@@ -31,7 +31,7 @@ fn replay_power<T: Float>() -> common::Report {
         let n = common::size(a[0].to_f64());
         let mut out = vec![T::ZERO; n * n];
         let mut work = vec![T::ZERO; 2 * n * n];
-        power(n, &a[2..], common::int(a[1].to_f64()), &mut out, &mut work).map(|_| out)
+        power(n, &a[2..], common::int(a[1].to_f64()), &mut out, &mut work).map(|()| out)
     })
 }
 
@@ -68,7 +68,7 @@ fn power_f32() {
 
 fn commutative<T: Float>() {
     let r = replay_add::<T>();
-    assert!(!r.values.is_empty());
+    assert_ne!(r.values, [] as [(common::Row, std::vec::Vec<f64>); 0]);
     for (row, values) in r.values {
         let (m, n) = (common::size(row.args[0]), common::size(row.args[1]));
         let a: Vec<T> = row.args[2..].iter().map(|&v| T::from_f64(v)).collect();
@@ -87,7 +87,7 @@ fn addition_is_commutative() {
 
 fn identity<T: Float>() {
     let r = replay_multiply::<T>();
-    assert!(!r.values.is_empty());
+    assert_ne!(r.values, [] as [(common::Row, std::vec::Vec<f64>); 0]);
     for (row, values) in r.values {
         let (m, p) = (common::size(row.args[0]), common::size(row.args[2]));
         let a: Vec<T> = values.iter().map(|&v| T::from_f64(v)).collect();

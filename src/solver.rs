@@ -366,7 +366,7 @@ mod tests {
                 calls += 1;
                 assert!(calls <= 9);
                 if calls == 9 {
-                    assert_eq!(x.to_bits(), ((previous + 5.0_f64) / 2.0).to_bits());
+                    assert_eq!(x.to_bits(), f64::midpoint(previous, 5.0_f64).to_bits());
                     return f64::NAN;
                 }
                 previous = x;

@@ -26,7 +26,7 @@ use ricemath_finite_math::{Error, Float, When};
 
 /// One data row of a fixture file.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Row {
+pub(crate) struct Row {
     pub function: String,
     pub case: u32,
     pub when: Option<When>,
@@ -41,7 +41,7 @@ pub struct Row {
 
 impl Row {
     /// The scale of element `i`.
-    pub fn scale_at(&self, i: usize) -> f64 {
+    pub(crate) fn scale_at(&self, i: usize) -> f64 {
         if self.scale.len() == 1 {
             self.scale[0]
         } else {
@@ -61,7 +61,7 @@ fn list(field: &str, line: &str) -> Vec<f64> {
 }
 
 /// The fixture file of the type `T`.
-pub fn fixture_file<T: Float>() -> &'static str {
+pub(crate) fn fixture_file<T: Float>() -> &'static str {
     if T::MANTISSA_DIGITS == 53 {
         "finite.tsv"
     } else {
@@ -70,7 +70,7 @@ pub fn fixture_file<T: Float>() -> &'static str {
 }
 
 /// Reads a fixture file of `tests/fixtures/` (lines starting with `#` are the header).
-pub fn read(name: &str) -> Vec<Row> {
+pub(crate) fn read(name: &str) -> Vec<Row> {
     let path: PathBuf = [env!("CARGO_MANIFEST_DIR"), "tests", "fixtures", name]
         .iter()
         .collect();
@@ -110,7 +110,7 @@ pub fn read(name: &str) -> Vec<Row> {
 }
 
 /// The rows of `function` in the fixture file of `T`.
-pub fn rows<T: Float>(function: &str) -> Vec<Row> {
+pub(crate) fn rows<T: Float>(function: &str) -> Vec<Row> {
     let file = fixture_file::<T>();
     let rows: Vec<Row> = read(file)
         .into_iter()
@@ -122,7 +122,7 @@ pub fn rows<T: Float>(function: &str) -> Vec<Row> {
 
 /// The fixture tag of an error: `InvalidInput:<name>`, `LengthMismatch:<name>`, `Singular`,
 /// `NoValue`, `NoSolution`.
-pub fn tag(e: &Error) -> String {
+pub(crate) fn tag(e: &Error) -> String {
     match e {
         Error::InvalidInput { name, .. } => format!("InvalidInput:{name}"),
         Error::LengthMismatch { name, .. } => format!("LengthMismatch:{name}"),
@@ -134,7 +134,7 @@ pub fn tag(e: &Error) -> String {
 }
 
 /// A fixture argument that is a `u32` input.
-pub fn int(v: f64) -> u32 {
+pub(crate) fn int(v: f64) -> u32 {
     assert!(
         v >= 0.0 && v.fract() == 0.0 && v <= f64::from(u32::MAX),
         "not a u32: {v}"
@@ -143,18 +143,18 @@ pub fn int(v: f64) -> u32 {
 }
 
 /// A fixture argument that is a `usize` input.
-pub fn size(v: f64) -> usize {
+pub(crate) fn size(v: f64) -> usize {
     int(v) as usize
 }
 
 /// The `When` of a row that has one.
-pub fn when(row: &Row) -> When {
+pub(crate) fn when(row: &Row) -> When {
     row.when.expect("the row has no when value")
 }
 
 /// The result of a replay.
 #[derive(Debug, Default)]
-pub struct Report {
+pub(crate) struct Report {
     /// Rows replayed.
     pub rows: usize,
     /// Error rows.
@@ -166,7 +166,7 @@ pub struct Report {
 }
 
 /// Replays every row of `function` in the fixture file of `T` through `f`.
-pub fn replay<T: Float, F: Fn(&[T], Option<When>) -> Result<Vec<T>, Error>>(
+pub(crate) fn replay<T: Float, F: Fn(&[T], Option<When>) -> Result<Vec<T>, Error>>(
     function: &str,
     f: F,
 ) -> Report {

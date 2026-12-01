@@ -4,7 +4,7 @@ use std::panic::{RefUnwindSafe, UnwindSafe, catch_unwind};
 fn no_panic<R>(name: &str, f: impl FnOnce() -> R + UnwindSafe) -> R {
     catch_unwind(f).unwrap_or_else(|_| panic!("{name} panicked"))
 }
-fn invalid<R: std::fmt::Debug>(r: Result<R, Error>, name: &str) {
+fn invalid<R: core::fmt::Debug>(r: Result<R, Error>, name: &str) {
     assert!(
         matches!(r, Err(Error::InvalidInput { name: n, .. }) if n == name),
         "{name}: {r:?}"
@@ -177,10 +177,10 @@ fn cash<T: Float + UnwindSafe + RefUnwindSafe>(s: [T; 7]) {
                 no_panic("irr entry", || irr(&v)),
                 no_panic("mirr entry", || mirr(&v, T::ZERO, T::ZERO)),
             ] {
-                if !x.is_finite() {
-                    invalid(r, "values");
-                } else {
+                if x.is_finite() {
                     finite(r);
+                } else {
+                    invalid(r, "values");
                 }
             }
         }
@@ -261,7 +261,7 @@ fn dimensions<T: Float + UnwindSafe + RefUnwindSafe>() {
             for n in [0, usize::MAX, huge] {
                 let mut d = [2; 3];
                 d[slot] = n;
-                let detail = format!("{} dimensions={d:?}", label);
+                let detail = format!("{label} dimensions={d:?}");
                 let r = no_panic(&detail, || matrix_call::<T>(op, d, shape, None));
                 let name = match op {
                     0 => ["rows", "cols"][slot],
@@ -309,9 +309,7 @@ fn entries<T: Float + UnwindSafe + RefUnwindSafe>(s: [T; 7]) {
             for x in s {
                 let detail = format!("{} {} entry={x:?}", label, names[slot]);
                 let r = no_panic(&detail, || matrix_call(op, [2; 3], shape, Some((slot, x))));
-                if !x.is_finite() {
-                    invalid(r, names[slot]);
-                } else {
+                if x.is_finite() {
                     assert!(
                         matches!(r, Ok(_) | Err(Error::Singular | Error::NoValue { .. })),
                         "{detail}: {r:?}"
@@ -319,6 +317,8 @@ fn entries<T: Float + UnwindSafe + RefUnwindSafe>(s: [T; 7]) {
                     if let Ok(v) = r {
                         assert!(v.is_finite(), "{label}");
                     }
+                } else {
+                    invalid(r, names[slot]);
                 }
             }
         }

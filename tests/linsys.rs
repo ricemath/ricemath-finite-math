@@ -16,7 +16,7 @@ fn replay_solve<T: Float>() -> common::Report {
         let (x, y) = a[1..].split_at((n * n).min(a.len() - 1));
         let mut out = vec![T::ZERO; n];
         let mut work = vec![T::ZERO; n * n];
-        solve(n, x, y, &mut out, &mut work).map(|_| out)
+        solve(n, x, y, &mut out, &mut work).map(|()| out)
     })
 }
 
@@ -25,7 +25,7 @@ fn replay_inverse<T: Float>() -> common::Report {
         let n = common::size(a[0].to_f64());
         let mut out = vec![T::ZERO; n * n];
         let mut work = vec![T::ZERO; n * n];
-        inverse(n, &a[1..], &mut out, &mut work).map(|_| out)
+        inverse(n, &a[1..], &mut out, &mut work).map(|()| out)
     })
 }
 
@@ -100,10 +100,10 @@ fn residual<T: Float>(inverse_check: bool) {
     } else {
         replay_solve::<T>()
     };
-    assert!(!r.values.is_empty());
+    assert_ne!(r.values, [] as [(common::Row, std::vec::Vec<f64>); 0]);
     for (row, y) in &r.values {
         let n = common::size(row.args[0]);
-        let a = &row.args[1..1 + n * n];
+        let a = &row.args[1..=(n * n)];
         for i in 0..n {
             for j in 0..if inverse_check { n } else { 1 } {
                 let mut sum = 0.0;
