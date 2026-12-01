@@ -19,11 +19,12 @@ static void check(const char *name, int condition)
     check(#name #suffix " status", FN(name, suffix)(__VA_ARGS__, &v) == RM_FINITE_OK); \
     check(#name #suffix " finite", isfinite(v)); }
 #define ARRAY_HELPERS(T, S) \
-static void prepare##S(T *out, size_t length) \
+typedef T scalar##S; \
+static void prepare##S(scalar##S *out, size_t length) \
 { \
     for (size_t i = 0; i < length; ++i) { out[i] = NAN; } \
 } \
-static void verify##S(const char *name, const T *out, size_t length) \
+static void verify##S(const char *name, const scalar##S *out, size_t length) \
 { \
     for (size_t i = 0; i < length; ++i) { check(name, isfinite(out[i])); } \
 }
