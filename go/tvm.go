@@ -9,7 +9,7 @@ func Fv[T Float](rate, nper, pmt, pv T, when When) (T, error) {
 		return value(-(T(pmt*nper) + pv))
 	}
 	c, x := T(rate*T(when))+1, nper*ln1pT(rate)
-	return value(-(T(pv*expT(x)) + pmt*c*(expm1T(x)/rate)))
+	return value(-(T(pv*expT(x)) + T(pmt*c*(expm1T(x)/rate))))
 }
 
 // Pv returns the present value of payments and a future value.
@@ -22,7 +22,7 @@ func Pv[T Float](rate, nper, pmt, fv T, when When) (T, error) {
 	}
 	c, x := T(rate*T(when))+1, nper*ln1pT(rate)
 	if x > 0 {
-		return value(T(-(fv * expT(-x))) + pmt*c*(expm1T(-x)/rate))
+		return value(T(-(fv * expT(-x))) + T(pmt*c*(expm1T(-x)/rate)))
 	}
 	return value(-(T(pmt*c*(expm1T(x)/rate)) + fv) / expT(x))
 }
