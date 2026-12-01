@@ -31,7 +31,7 @@ func wantInvalid(t *testing.T, err error, name, reason string) {
 }
 
 func TestChecks(t *testing.T) {
-	inf, nan := math.Inf(1), math.NaN()
+	inf := math.Inf(1)
 	for _, err := range []error{
 		checkFinite("x", 1.0), checkRate("x", 0.0), checkNonNegative("x", 0.0),
 		checkPositive("x", 1.0), checkCount("x", 2, 1, 3), checkDim("x", 1),
@@ -42,8 +42,8 @@ func TestChecks(t *testing.T) {
 		}
 	}
 	wantInvalid(t, checkFinite("x", inf), "x", "must be finite")
+	wantInvalid(t, checkRate("r", math.NaN()), "r", "must be finite and greater than -1")
 	wantInvalid(t, checkRate("r", -1.0), "r", "must be finite and greater than -1")
-	wantInvalid(t, checkRate("r", nan), "r", "must be finite and greater than -1")
 	wantInvalid(t, checkNonNegative("n", -1.0), "n", "must be finite and at least 0")
 	wantInvalid(t, checkPositive("p", 0.0), "p", "must be finite and greater than 0")
 	wantInvalid(t, checkCount("c", 4, 1, 3), "c", "is outside its range")
@@ -51,8 +51,7 @@ func TestChecks(t *testing.T) {
 	wantInvalid(t, checkValues("v", []float32{}, 1), "v", "has too few values")
 	wantInvalid(t, checkValues("v", []float64{1, inf}, 1), "v", "must hold only finite values")
 	var lm *LengthMismatchError
-	err := checkLen("out", []int{1, 2}, 3)
-	if !errors.As(err, &lm) || lm.Name != "out" || lm.Expected != 3 || lm.Found != 2 {
+	if err := checkLen("out", []int{1, 2}, 3); !errors.As(err, &lm) || lm.Name != "out" || lm.Expected != 3 || lm.Found != 2 {
 		t.Fatalf("got %v", err)
 	}
 }
