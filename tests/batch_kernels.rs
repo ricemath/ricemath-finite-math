@@ -2,20 +2,15 @@
 use ricemath_finite_math::batch::{batch_kernel, simple_interest_batch, straight_line_batch};
 use ricemath_finite_math::{Float, multiply, simple_interest, straight_line};
 fn lanes<T: Float>(a: &[T], b: &[T], c: &[T], life: &[u32]) {
+    let bits = |v: T| v.to_f64().to_bits();
     let mut out = vec![Ok(T::ZERO); a.len()];
     simple_interest_batch(a, b, c, &mut out).unwrap();
     for (((got, &a), &b), &c) in out.iter().zip(a).zip(b).zip(c) {
-        assert_eq!(
-            got.map(|x| x.to_f64().to_bits()),
-            simple_interest(a, b, c).map(|x| x.to_f64().to_bits())
-        );
+        assert_eq!(got.map(bits), simple_interest(a, b, c).map(bits));
     }
     straight_line_batch(a, b, life, &mut out).unwrap();
     for (((got, &a), &b), &n) in out.iter().zip(a).zip(b).zip(life) {
-        assert_eq!(
-            got.map(|x| x.to_f64().to_bits()),
-            straight_line(a, b, n).map(|x| x.to_f64().to_bits())
-        );
+        assert_eq!(got.map(bits), straight_line(a, b, n).map(bits));
     }
 }
 fn fixtures<T: Float>(text: &str) {
@@ -34,12 +29,9 @@ fn fixtures<T: Float>(text: &str) {
         let c: Vec<_> = rows.iter().map(|r| T::from_f64(r[2])).collect();
         let life: Vec<_> = rows
             .iter()
-            .map(|r| {
-                if name == "straight_line" {
-                    r[2].to_string().parse().unwrap()
-                } else {
-                    1
-                }
+            .map(|r| match name {
+                "straight_line" => r[2].to_string().parse().unwrap(),
+                _ => 1,
             })
             .collect();
         lanes(&a, &b, &c, &life);

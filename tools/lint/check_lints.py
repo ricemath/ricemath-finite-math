@@ -302,6 +302,8 @@ def self_test(root: Path) -> list[str]:
             original = target.read_text()
             changed = original.replace(before, after, 1) if before else original + after
             target.write_text(changed)
+            if path == "src/batch.rs" and not check_config(copy):
+                return ["check_lints: self-test: second unsafe exception passed R1"]
             if not check(copy)[0]:
                 return [f"check_lints: self-test: mutation in {path} was accepted"]
             target.write_text(original)
