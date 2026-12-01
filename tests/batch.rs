@@ -1,11 +1,9 @@
 //! Bitwise scalar parity for batch lanes and shared product kernels.
-#[expect(
-    dead_code,
-    reason = "fixture helpers are shared with other integration tests"
-)]
+#[expect(dead_code, reason = "only the fixture reader is needed here")]
 mod common;
 use ricemath_finite_math::batch::{
-    BatchError, batch_kernel, simple_interest_batch, straight_line_batch,
+    BatchError, batch_kernel, simple_interest_batch as interest,
+    straight_line_batch as depreciation,
 };
 use ricemath_finite_math::{
     Error, Float, distribution_after, multiply, power, simple_interest, straight_line,
@@ -63,9 +61,9 @@ fn lanes<T: Float>(asset: bool) {
 fn check_lanes<T: Float>(a: &[T], b: &[T], c: &[T], life: &[u32], asset: bool) {
     let mut out = vec![Ok(T::ZERO); a.len()];
     let result = if asset {
-        straight_line_batch(a, b, life, &mut out)
+        depreciation(a, b, life, &mut out)
     } else {
-        simple_interest_batch(a, b, c, &mut out)
+        interest(a, b, c, &mut out)
     };
     assert_eq!(result, Ok(()));
     for ((((got, &x), &y), &z), &n) in out.into_iter().zip(a).zip(b).zip(c).zip(life) {
@@ -105,30 +103,40 @@ fn chunk_edges() {
 }
 #[test]
 fn length_mismatch() {
-    macro_rules! mismatch {
-        ($f:ident, $name:literal, $a:expr, $b:expr, $c:expr) => {
+    for (asset, names) in [
+        (false, ["principal", "rate", "time"]),
+        (true, ["cost", "salvage", "life"]),
+    ] {
+        for (i, name) in names.into_iter().enumerate() {
             let mut out = [Ok(42.0)];
+            let a = [f64::NAN];
+            let b = [1.0];
+            let c = [1.0];
+            let life = [1];
+            let a = a.split_at(usize::from(i != 0)).0;
+            let b = b.split_at(usize::from(i != 1)).0;
+            let c = c.split_at(usize::from(i != 2)).0;
+            let life = life.split_at(usize::from(i != 2)).0;
+            let result = if asset {
+                depreciation(a, b, life, &mut out)
+            } else {
+                interest(a, b, c, &mut out)
+            };
             let error = BatchError::LengthMismatch {
-                name: $name,
+                name,
                 expected: 1,
                 found: 0,
             };
-            assert_eq!($f($a, $b, $c, &mut out), Err(error));
+            assert_eq!(result, Err(error));
             assert_eq!(out, [Ok(42.0)]);
-        };
+        }
     }
-    mismatch!(simple_interest_batch, "principal", &[], &[], &[]);
-    mismatch!(simple_interest_batch, "rate", &[f64::NAN], &[], &[]);
-    mismatch!(simple_interest_batch, "time", &[f64::NAN], &[1.0], &[]);
-    mismatch!(straight_line_batch, "cost", &[], &[], &[]);
-    mismatch!(straight_line_batch, "salvage", &[f64::NAN], &[], &[]);
-    mismatch!(straight_line_batch, "life", &[f64::NAN], &[1.0], &[]);
     let error = BatchError::LengthMismatch {
         name: "principal",
         expected: 0,
         found: 1,
     };
-    assert_eq!(simple_interest_batch(&[1.0], &[], &[], &mut []), Err(error));
+    assert_eq!(interest(&[1.0], &[], &[], &mut []), Err(error));
     assert_eq!(
         error.to_string(),
         "slice principal has length 1, expected 0"
