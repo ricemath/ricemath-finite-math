@@ -77,10 +77,10 @@ func checkMatrixEdges[T Float](t *testing.T) {
 			t.Errorf("Inverse wrote out: %v", out)
 		}
 	}
-	if err := Add(-1, 1, nil, nil, nil); !errors.As(err, &ie) || ie.Name != "rows" {
+	if err := Add[T](-1, 1, nil, nil, nil); !errors.As(err, &ie) || ie.Name != "rows" {
 		t.Errorf("Add negative: %v", err)
 	}
-	if err := Multiply(1, -2, 1, nil, nil, nil); !errors.As(err, &ie) || ie.Name != "k" {
+	if err := Multiply[T](1, -2, 1, nil, nil, nil); !errors.As(err, &ie) || ie.Name != "k" {
 		t.Errorf("Multiply negative: %v", err)
 	}
 	if err := Power(2, []T{1, 0, 0, 1}, 1, make([]T, 4), make([]T, 7)); !errors.As(err, &le) || le.Name != "work" || le.Expected != 8 {
