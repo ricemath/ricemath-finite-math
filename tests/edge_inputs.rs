@@ -248,10 +248,14 @@ fn dimensions<T: Float + UnwindSafe + RefUnwindSafe>() {
             1
         };
         let r = no_panic(label, || matrix_call::<T>(op, [huge; 3], shape, None));
-        assert!(
-            matches!(r, Err(Error::InvalidInput { .. })),
-            "{} square overflow: {r:?}",
-            label
+        invalid(
+            r,
+            match op {
+                0 => "rows",
+                1 => "m",
+                9..=11 => "t",
+                _ => "n",
+            },
         );
         for slot in 0..dims {
             for n in [0, usize::MAX, huge] {
