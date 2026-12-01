@@ -1731,20 +1731,87 @@ def sha256(path):
         return hashlib.sha256(fh.read()).hexdigest()
 
 
+def dense_cases(base, density):
+    """Refine each coordinate grid and each same-shape sampled tuple set.
+
+    Coordinate grids are refined independently to avoid a Cartesian explosion.
+    Dimensions stay fixed; periods used by recurrence routes stay integral.
+    Non-finite error probes are retained without interpolation.
+    """
+    yield from base
+    if density == 1:
+        return
+    periods = {"fv": (1,), "pv": (1,), "pmt": (1,), "rate": (0,),
+               "ipmt": (2,), "ppmt": (2,), "annuity_pv": (1,),
+               "annuity_fv": (1,), "growing_annuity_pv": (2,),
+               "sinking_fund_payment": (1,)}
+    shapes = {"add": (0, 1), "multiply": (0, 1, 2), "power": (0,),
+              "determinant": (0,), "solve": (0,), "inverse": (0,),
+              "is_row_stochastic": (0,), "distribution_after": (0,),
+              "stationary_distribution": (0,), "fundamental_matrix": (0,),
+              "expected_steps": (0,), "absorption_probabilities": (0, 1)}
+    seen = {(fn, w, tuple(a)) for fn, w, a in base}
+    grids, samples = {}, {}
+    for fn, w, a in base:
+        if not all(isf(v) for v in a):
+            continue
+        fixed = shapes.get(fn, ())
+        shape = (fn, w, len(a), tuple(a[i] for i in fixed if i < len(a)))
+        samples.setdefault(shape, []).append(a)
+        for i in range(len(a)):
+            if i not in fixed:
+                key = (fn, w, i, tuple(a[:i]), tuple(a[i + 1:]))
+                grids.setdefault(key, set()).add(a[i])
+
+    def between(fn, w, a, b, count):
+        integral = set(FUNCS[fn][3]) | set(periods.get(fn, ()))
+        for j in range(1, count + 1):
+            t = j / (count + 1)
+            c = [x if x == y else (1 - t) * x + t * y for x, y in zip(a, b)]
+            c = [int(round(x)) if i in integral else x for i, x in enumerate(c)]
+            key = (fn, w, tuple(c))
+            if key not in seen:
+                seen.add(key)
+                yield fn, w, c
+
+    for (fn, w, i, left, right), values in grids.items():
+        values = sorted(values)
+        if len(values) < 2:
+            continue
+        extra, remainder = divmod((density - 1) * len(values), len(values) - 1)
+        for j, (x, y) in enumerate(zip(values, values[1:])):
+            yield from between(fn, w, [*left, x, *right], [*left, y, *right],
+                               extra + (j < remainder))
+    for (fn, w, _, _), values in samples.items():
+        for a, b in zip(values, values[1:]):
+            yield from between(fn, w, a, b, density - 1)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--date", required=True)
-    ap.add_argument("--out", default="tests/fixtures")
+    ap.add_argument("--out")
+    ap.add_argument("--density", type=int, default=1)
     args = ap.parse_args()
+    if args.density < 1:
+        ap.error("--density must be a positive integer")
+    if args.density > 1 and args.out is None:
+        ap.error("--out is required when --density is greater than 1")
+    args.out = args.out or "tests/fixtures"
     mpmath.mp.dps = DPS
     root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    fixtures = os.path.realpath(os.path.join(root, "tests", "fixtures"))
+    output = os.path.realpath(args.out)
+    if args.density > 1 and os.path.commonpath((fixtures, output)) == fixtures:
+        ap.error("dense output must be outside tests/fixtures/")
+    os.makedirs(args.out, exist_ok=True)
     versions = (f"python {sys.version.split()[0]}; mpmath {mpmath.__version__}; numpy {numpy.__version__}; "
                 f"numpy_financial not installed (no route X for the time-value functions); date {args.date}")
     written = []
     for kind, name in (("f64", "finite.tsv"), ("f32", "finite_f32.tsv")):
         stats = {"overflow": 0, "dropped": 0}
         rows, counters = [], {}
-        for fn, w, a in cases():
+        for fn, w, a in dense_cases(cases(), args.density):
             r = row(fn, w, a, kind, stats)
             if r is None:
                 continue
@@ -1756,6 +1823,8 @@ def main():
         path = os.path.join(args.out, name)
         with open(path, "w", encoding="utf-8", newline="\n") as fh:
             fh.write(f"# generator: tools/oracle/gen_fixtures.py {GENERATOR_VERSION}; {versions}\n")
+            if args.density > 1:
+                fh.write(f"# density: {args.density}\n")
             fh.write(f"# file: {kind} reference values; {len(rows)} rows; route O: mpmath at {DPS} digits; "
                      f"route S agrees within 1e-45 (relative)\n")
             for rule in RULES:
