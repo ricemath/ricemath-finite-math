@@ -19,15 +19,29 @@ fn dimension(n: usize) -> Result<usize, Error> {
 /// Source: Kemeny and Snell, Finite Markov Chains (1960), as cited in
 /// `spec/is_row_stochastic.yaml` (read: none; locator: missing).
 ///
+/// # Usage
+///
+/// Check a transition matrix before using [`distribution_after`] or
+/// [`stationary_distribution`]; those functions do not validate stochasticity.
+/// `n >= 1` counts states; `p` contains exactly `n*n` finite, row-major probabilities.
+/// `tol` is a finite, nonnegative absolute tolerance on each dimensionless row sum.
+/// Negative entries or row sums outside tolerance return `false`, rather than an error.
+/// Do not supply column-major transitions or treat `tol` as a relative tolerance.
+///
 /// # Errors
 /// Returns [`Error::InvalidInput`] for invalid dimensions, entries or tolerance,
 /// and [`Error::LengthMismatch`] for an incorrect matrix length.
 ///
 /// # Examples
 /// ```
-/// use ricemath_finite_math::markov::is_row_stochastic;
+/// use ricemath_finite_math::is_row_stochastic;
 /// assert_eq!(is_row_stochastic(2, &[0.5_f64; 4], 1e-12), Ok(true));
 /// ```
+///
+/// # See also
+///
+/// [`distribution_after`] evolves a starting vector; [`stationary_distribution`]
+/// solves for a stationary vector.
 pub fn is_row_stochastic<T: Float>(n: usize, p: &[T], tol: T) -> Result<bool, Error> {
     let size = dimension(n)?;
     check_len("p", p, size)?;
@@ -55,6 +69,16 @@ pub fn is_row_stochastic<T: Float>(n: usize, p: &[T], tol: T) -> Result<bool, Er
 /// Source: Kemeny and Snell, Finite Markov Chains (1960), as cited in
 /// `spec/distribution_after.yaml` (read: none; locator: missing).
 ///
+/// # Usage
+///
+/// Use this for the state probabilities after `steps` transitions from `start`;
+/// use [`stationary_distribution`] for a stationary vector instead.
+/// `n >= 1` counts states; finite row-major `p` has `n*n` entries and finite `start`
+/// has `n`. Both `out` and scratch `work` must have exactly `n` entries.
+/// `steps` is a nonnegative integer; zero copies `start`. Buffer contents are ignored.
+/// Use [`is_row_stochastic`] to check probabilities: this function also accepts
+/// nonstochastic matrices and unnormalized starting vectors.
+///
 /// # Errors
 /// Returns [`Error::InvalidInput`] for invalid dimensions or nonfinite inputs,
 /// [`Error::LengthMismatch`] for slice lengths, and [`Error::NoValue`] for nonfinite
@@ -62,11 +86,16 @@ pub fn is_row_stochastic<T: Float>(n: usize, p: &[T], tol: T) -> Result<bool, Er
 ///
 /// # Examples
 /// ```
-/// use ricemath_finite_math::markov::distribution_after;
+/// use ricemath_finite_math::distribution_after;
 /// let mut out = [0.0_f64; 2];
 /// distribution_after(2, &[0.5; 4], &[1.0, 0.0], 1, &mut out, &mut [0.0; 2]).unwrap();
 /// assert_eq!(out, [0.5, 0.5]);
 /// ```
+///
+/// # See also
+///
+/// [`is_row_stochastic`] checks transition probabilities; [`stationary_distribution`]
+/// finds a stationary vector; [`crate::power`] forms the full matrix power.
 pub fn distribution_after<T: Float>(
     n: usize,
     p: &[T],
@@ -108,6 +137,16 @@ pub fn distribution_after<T: Float>(
 /// Source: Kemeny and Snell, Finite Markov Chains (1960), as cited in
 /// `spec/stationary_distribution.yaml` (read: none; locator: missing).
 ///
+/// # Usage
+///
+/// Use this for a normalized stationary row vector; use [`distribution_after`]
+/// for a specified starting vector and number of transitions.
+/// `n >= 1` counts states; finite row-major `p` has exactly `n*n` entries,
+/// `out` has `n`, and scratch `work` has `2*n*n + n`; buffer contents are ignored.
+/// Use [`is_row_stochastic`] to check transition probabilities separately.
+/// Regularity is not checked: a periodic irreducible chain still has a solution,
+/// while two closed classes can make the system singular.
+///
 /// # Errors
 /// Returns [`Error::InvalidInput`] for invalid dimensions or nonfinite inputs,
 /// [`Error::LengthMismatch`] for slice lengths, [`Error::Singular`] for a pivot
@@ -116,11 +155,16 @@ pub fn distribution_after<T: Float>(
 ///
 /// # Examples
 /// ```
-/// use ricemath_finite_math::markov::stationary_distribution;
+/// use ricemath_finite_math::stationary_distribution;
 /// let mut out = [0.0_f64; 2];
 /// stationary_distribution(2, &[0.0, 1.0, 1.0, 0.0], &mut out, &mut [0.0; 10]).unwrap();
 /// assert_eq!(out, [0.5, 0.5]);
 /// ```
+///
+/// # See also
+///
+/// [`distribution_after`] evolves a starting vector; [`is_row_stochastic`] checks
+/// transition probabilities; [`crate::solve`] solves a general linear system.
 pub fn stationary_distribution<T: Float>(
     n: usize,
     p: &[T],

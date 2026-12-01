@@ -21,6 +21,15 @@ fn length(name: &'static str, rows: usize, cols: usize) -> Result<usize, Error> 
 /// Dimensions must be positive, all slices must have exactly `rows * cols`
 /// elements, and `a` and `b` must be finite. Checks occur in that order.
 ///
+/// # Usage
+///
+/// Use this for elementwise matrix addition; use [`multiply`] for a matrix product.
+/// `rows, cols >= 1` count rows and columns. Finite `a` and `b`, and output `out`,
+/// each have exactly `rows * cols` entries in row-major order.
+/// The entries of `a` and `b` must use compatible units; `out` has those same units.
+/// Do not confuse elementwise addition with multiplication or pass column-major data.
+/// Initial output values are ignored.
+///
 /// # Errors
 ///
 /// Returns [`Error::InvalidInput`] for invalid dimensions (including an
@@ -30,13 +39,20 @@ fn length(name: &'static str, rows: usize, cols: usize) -> Result<usize, Error> 
 /// Source: standard textbook formula, `spec/add.yaml`; no textbook was read,
 /// locator missing (`read: none`).
 ///
+/// # Examples
+///
 /// ```
-/// use ricemath_finite_math::matrix::add;
+/// use ricemath_finite_math::add;
 /// let mut out = [0.0; 1];
 /// add(1, 1, &[2.0], &[3.0], &mut out)?;
 /// assert_eq!(out, [5.0]);
 /// # Ok::<(), ricemath_finite_math::Error>(())
 /// ```
+///
+/// # See also
+///
+/// [`multiply`] computes a matrix product; [`power`] raises a square matrix
+/// to an integer power.
 pub fn add<T: Float>(
     rows: usize,
     cols: usize,
@@ -64,6 +80,16 @@ pub fn add<T: Float>(
 /// Dimensions must be positive, `a`, `b`, and `out` must have exactly
 /// `m*k`, `k*p`, and `m*p` elements respectively, and inputs must be finite.
 ///
+/// # Usage
+///
+/// Use this for a matrix product; use [`power`] for an integer power of one
+/// square matrix, or [`add`] for elementwise addition.
+/// `m, k, p >= 1` count dimensions: finite `a` is `m` by `k`, finite `b` is
+/// `k` by `p`, and `out` is `m` by `p`, all stored in row-major order.
+/// Slice lengths must be exactly `m*k`, `k*p`, and `m*p`, respectively.
+/// Output units are products of input units; initial output values are ignored.
+/// The inner dimensions must agree; this is not elementwise multiplication.
+///
 /// # Errors
 ///
 /// Returns [`Error::InvalidInput`] for invalid dimensions (including size
@@ -73,13 +99,20 @@ pub fn add<T: Float>(
 /// Source: standard textbook formula, `spec/multiply.yaml`; no textbook was
 /// read, locator missing (`read: none`).
 ///
+/// # Examples
+///
 /// ```
-/// use ricemath_finite_math::matrix::multiply;
+/// use ricemath_finite_math::multiply;
 /// let mut out = [0.0; 1];
 /// multiply(1, 2, 1, &[2.0, 3.0], &[4.0, 5.0], &mut out)?;
 /// assert_eq!(out, [23.0]);
 /// # Ok::<(), ricemath_finite_math::Error>(())
 /// ```
+///
+/// # See also
+///
+/// [`add`] adds entries; [`power`] repeats a square matrix product;
+/// [`crate::distribution_after`] multiplies a starting row vector by transitions.
 pub fn multiply<T: Float>(
     m: usize,
     k: usize,
@@ -133,6 +166,16 @@ fn product<T: Float>(
 /// elements, and `work` must have exactly `2*n*n`. Only `a` must contain
 /// finite values; output and workspace contents are overwritten.
 ///
+/// # Usage
+///
+/// Use this for a nonnegative integer power of a square matrix; use [`multiply`]
+/// for a product of different matrices or [`crate::distribution_after`] to apply
+/// transitions to a starting row vector without forming the full power.
+/// `n >= 1` counts rows and columns; finite row-major `a` and output `out` each
+/// have exactly `n*n` entries; scratch `work` has exactly `2*n*n` entries.
+/// The exponent `e` is dimensionless. Zero gives the identity but still checks `a`.
+/// Initial buffers are ignored. Negative powers are not accepted.
+///
 /// # Errors
 ///
 /// Returns [`Error::InvalidInput`] for invalid dimensions (including size
@@ -143,14 +186,21 @@ fn product<T: Float>(
 /// Source: standard textbook formula, `spec/power.yaml`; no textbook was
 /// read, locator missing (`read: none`).
 ///
+/// # Examples
+///
 /// ```
-/// use ricemath_finite_math::matrix::power;
+/// use ricemath_finite_math::power;
 /// let mut out = [0.0; 4];
 /// let mut work = [0.0; 8];
 /// power(2, &[2.0, 0.0, 0.0, 3.0], 0, &mut out, &mut work)?;
 /// assert_eq!(out, [1.0, 0.0, 0.0, 1.0]);
 /// # Ok::<(), ricemath_finite_math::Error>(())
 /// ```
+///
+/// # See also
+///
+/// [`multiply`] computes a general matrix product; [`crate::inverse`] computes
+/// an inverse; [`crate::distribution_after`] evolves a row vector.
 pub fn power<T: Float>(
     n: usize,
     a: &[T],

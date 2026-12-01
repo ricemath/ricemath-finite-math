@@ -28,6 +28,16 @@ fn check_inputs<T: Float>(rate: T, per: u32, nper: T, pv: T, fv: T) -> Result<()
 /// At zero rate, interest is zero. The TVM functions use the stable `ln_1p`
 /// and `exp_m1` forms.
 ///
+/// # Usage
+///
+/// Use this for one payment's interest; use [`ppmt`] for principal or
+/// [`crate::pmt`] for the whole payment.
+/// All float inputs must be finite: `rate > -1` is a decimal rate per payment period,
+/// `nper > 0` counts periods, and integer `per` is in `1..=nper`, starting at one.
+/// `pv` and `fv` are amounts in the same currency; received cash is positive,
+/// paid cash negative. `when` selects beginning or end of each period.
+/// Match the rate's period to payments. With [`When::Begin`], the first interest is zero.
+///
 /// # Errors
 ///
 /// Returns [`Error::InvalidInput`] if any float input is non-finite, `rate <= -1`,
@@ -38,13 +48,18 @@ fn check_inputs<T: Float>(rate: T, per: u32, nper: T, pv: T, fv: T) -> Result<()
 /// Source: the formula and sign/when conventions of numpy-financial (BSD-3-Clause),
 /// `numpy_financial/_financial.py`, function `ipmt`, as cited in `spec/ipmt.yaml`.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
-/// use ricemath_finite_math::{When, payment_parts::ipmt};
-/// let interest = ipmt(0.01_f64, 1, 12.0, 1000.0, 0.0, When::End).unwrap();
-/// assert!((interest + 10.0).abs() < 1e-12);
+/// use ricemath_finite_math::{When, ipmt};
+/// let interest = ipmt(0.01_f64, 1, 12.0, 1000.0, 0.0, When::Begin).unwrap();
+/// assert_eq!(interest, 0.0);
 /// ```
+///
+/// # See also
+///
+/// [`ppmt`] gives the principal portion; [`crate::pmt`] gives the whole payment;
+/// [`crate::schedule`] iterates loan payments with positive repayment amounts.
 pub fn ipmt<T: Float>(rate: T, per: u32, nper: T, pv: T, fv: T, when: When) -> Result<T, Error> {
     check_inputs(rate, per, nper, pv, fv)?;
     if rate == T::ZERO || (when == When::Begin && per == 1) {
@@ -83,6 +98,16 @@ pub fn ipmt<T: Float>(rate: T, per: u32, nper: T, pv: T, fv: T, when: When) -> R
 /// At zero rate the whole payment is principal. Payment signs follow the
 /// numpy-financial convention, so repayment of a positive loan is negative.
 ///
+/// # Usage
+///
+/// Use this for one payment's principal; use [`ipmt`] for interest or
+/// [`crate::pmt`] for the whole payment.
+/// All float inputs must be finite: `rate > -1` is a decimal rate per payment period,
+/// `nper > 0` counts periods, and integer `per` is in `1..=nper`, starting at one.
+/// `pv` and `fv` are amounts in the same currency; received cash is positive,
+/// paid cash negative. `when` selects beginning or end of each period.
+/// Match the rate's period to payments; at zero rate the entire payment is principal.
+///
 /// # Errors
 ///
 /// Returns [`Error::InvalidInput`] if any float input is non-finite, `rate <= -1`,
@@ -93,13 +118,18 @@ pub fn ipmt<T: Float>(rate: T, per: u32, nper: T, pv: T, fv: T, when: When) -> R
 /// Source: numpy-financial (BSD-3-Clause), `numpy_financial/_financial.py`,
 /// function `ppmt`, as cited in `spec/ppmt.yaml`.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
-/// use ricemath_finite_math::{When, payment_parts::ppmt};
+/// use ricemath_finite_math::{When, ppmt};
 /// let principal = ppmt(0.0_f64, 1, 10.0, 1000.0, 0.0, When::End).unwrap();
 /// assert_eq!(principal, -100.0);
 /// ```
+///
+/// # See also
+///
+/// [`ipmt`] gives the interest portion; [`crate::pmt`] gives the whole payment;
+/// [`crate::balance_after`] gives a loan balance after payments.
 pub fn ppmt<T: Float>(rate: T, per: u32, nper: T, pv: T, fv: T, when: When) -> Result<T, Error> {
     check_inputs(rate, per, nper, pv, fv)?;
     if rate == T::ZERO || (when == When::Begin && per == 1) {
