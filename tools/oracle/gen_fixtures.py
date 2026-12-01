@@ -1802,6 +1802,9 @@ def between(fn, w, a, b, count, seen):
         t = j / (count + 1)
         c = [x if x == y else (1 - t) * x + t * y for x, y in zip(a, b)]
         c = [round(x) if i in integral else x for i, x in enumerate(c)]
+        # A schedule samples an existing payment, so its period must exist.
+        if fn == "schedule" and not 1 <= c[3] <= c[1]:
+            continue
         key = (fn, w, tuple(c))
         if key not in seen:
             seen.add(key)
