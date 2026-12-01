@@ -25,18 +25,31 @@ fn check_asset<T: Float>(cost: T, salvage: T, life: u32) -> Result<(), Error> {
 /// Source: `spec/straight_line.yaml`, standard textbook formula, locator missing,
 /// `read: none` (no textbook was read).
 ///
+/// # Usage
+///
+/// Use for an equal expense each asset-life period; use [`declining_balance`] for a
+/// fixed rate applied to falling book value. Finite `cost > 0` and `0 <= salvage <= cost`
+/// are amounts in the same currency; `life >= 1` counts periods (for example, years).
+/// The result is an amount per period, without currency rounding. Equal cost and salvage
+/// give zero; use the same period length throughout rather than mixing months and years.
+///
 /// # Errors
 ///
 /// [`Error::InvalidInput`] if cost is not finite and positive, salvage is not
 /// finite or outside `0..=cost`, or life is zero. [`Error::NoValue`] if the result
 /// is not finite.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
-/// use ricemath_finite_math::depreciation::straight_line;
+/// use ricemath_finite_math::straight_line;
 /// assert_eq!(straight_line(120.0_f64, 20.0, 5), Ok(20.0));
 /// ```
+///
+/// # See also
+///
+/// [`declining_balance`] uses a fixed declining rate; [`double_declining_balance`] uses `2 / life`;
+/// [`sum_of_years_digits`] weights expenses by remaining life.
 pub fn straight_line<T: Float>(cost: T, salvage: T, life: u32) -> Result<T, Error> {
     check_asset(cost, salvage, life)?;
     value((cost - salvage) / T::from_u32(life))
@@ -50,18 +63,32 @@ pub fn straight_line<T: Float>(cost: T, salvage: T, life: u32) -> Result<T, Erro
 /// Source: `spec/declining_balance.yaml`, standard textbook formula, locator
 /// missing, `read: none` (no textbook was read).
 ///
+/// # Usage
+///
+/// Use a fixed declining rate that reaches salvage over the asset life; use
+/// [`double_declining_balance`] for a rate of `2 / life` instead. Finite `cost > 0` and
+/// `0 <= salvage <= cost` use one currency; `life >= 1` counts periods and
+/// `period` is in `1..=life`. The result is that period's expense, not accumulated expense.
+/// Zero salvage writes off the full cost in period 1; equal cost and salvage give zero.
+/// The rate is not rounded as in Excel DB; periods start at 1, not 0.
+///
 /// # Errors
 ///
 /// [`Error::InvalidInput`] if cost is not finite and positive, salvage is not
 /// finite or outside `0..=cost`, life is zero, or period is outside `1..=life`.
 /// [`Error::NoValue`] if the result is not finite.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
-/// use ricemath_finite_math::depreciation::declining_balance;
+/// use ricemath_finite_math::declining_balance;
 /// assert_eq!(declining_balance(100.0_f64, 0.0, 5, 1), Ok(100.0));
 /// ```
+///
+/// # See also
+///
+/// [`straight_line`] gives equal expenses; [`double_declining_balance`] uses `2 / life`;
+/// [`sum_of_years_digits`] weights expenses by remaining life.
 pub fn declining_balance<T: Float>(
     cost: T,
     salvage: T,
@@ -96,18 +123,32 @@ pub fn declining_balance<T: Float>(
 /// Source: `spec/double_declining_balance.yaml`, standard textbook formula,
 /// locator missing, `read: none` (no textbook was read).
 ///
+/// # Usage
+///
+/// Use accelerated depreciation at `2 / life`, capped to preserve salvage; use
+/// [`declining_balance`] for a rate derived from the salvage-to-cost ratio.
+/// Finite `cost > 0` and `0 <= salvage <= cost` are amounts in one currency;
+/// `life >= 1` counts periods and `period` is in `1..=life`.
+/// The result is only the requested period's expense. There is no switch to straight line,
+/// so do not assume the full depreciable amount is exhausted by the final period.
+///
 /// # Errors
 ///
 /// [`Error::InvalidInput`] if cost is not finite and positive, salvage is not
 /// finite or outside `0..=cost`, life is zero, or period is outside `1..=life`.
 /// [`Error::NoValue`] if the result is not finite.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
-/// use ricemath_finite_math::depreciation::double_declining_balance;
+/// use ricemath_finite_math::double_declining_balance;
 /// assert_eq!(double_declining_balance(100.0_f64, 20.0, 5, 1), Ok(40.0));
 /// ```
+///
+/// # See also
+///
+/// [`declining_balance`] derives its rate from salvage; [`straight_line`] gives equal expenses;
+/// [`sum_of_years_digits`] weights expenses by remaining life.
 pub fn double_declining_balance<T: Float>(
     cost: T,
     salvage: T,
@@ -146,18 +187,31 @@ pub fn double_declining_balance<T: Float>(
 /// Source: `spec/sum_of_years_digits.yaml`, standard textbook formula, locator
 /// missing, `read: none` (no textbook was read).
 ///
+/// # Usage
+///
+/// Use accelerated expenses weighted by remaining life; use [`straight_line`] for
+/// an equal expense each period. Finite `cost > 0` and `0 <= salvage <= cost` are
+/// amounts in one currency; `life >= 1` counts periods and `period` is in `1..=life`.
+/// The result is the requested period's expense, not accumulated depreciation.
+/// Periods start at 1, not 0; equal cost and salvage give zero.
+///
 /// # Errors
 ///
 /// [`Error::InvalidInput`] if cost is not finite and positive, salvage is not
 /// finite or outside `0..=cost`, life is zero, or period is outside `1..=life`.
 /// [`Error::NoValue`] if the result is not finite.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
-/// use ricemath_finite_math::depreciation::sum_of_years_digits;
+/// use ricemath_finite_math::sum_of_years_digits;
 /// assert_eq!(sum_of_years_digits(120.0_f64, 20.0, 4, 1), Ok(40.0));
 /// ```
+///
+/// # See also
+///
+/// [`straight_line`] gives equal expenses; [`declining_balance`] uses a fixed declining rate;
+/// [`double_declining_balance`] uses `2 / life` with a salvage cap.
 pub fn sum_of_years_digits<T: Float>(
     cost: T,
     salvage: T,
