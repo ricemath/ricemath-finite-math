@@ -16,14 +16,30 @@ use crate::input::{
 /// Source: the standard textbook formula cited in `spec/simple_interest.yaml`
 /// (locator missing; read none).
 ///
-/// # Errors
-/// Returns [`Error::InvalidInput`] for invalid inputs, or [`Error::NoValue`] on overflow.
+/// # Usage
 ///
-/// # Example
+/// Use when interest does not itself earn interest; use [`compound_amount`] for
+/// periodic compounding. `principal` is an amount in a chosen currency, `rate` a decimal
+/// per time unit, and `time >= 0` an elapsed number of those units. All must be finite;
+/// principal and rate may have either sign. The result is interest alone, not the balance.
+/// Match rate and time units, and pass a decimal rate rather than a percentage.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] if any input is non-finite or `time < 0`.
+/// [`Error::NoValue`] if the calculation is not finite.
+///
+/// # Examples
+///
 /// ```
-/// use ricemath_finite_math::interest::simple_interest;
+/// use ricemath_finite_math::simple_interest;
 /// assert_eq!(simple_interest(100.0_f64, 0.05, 2.0), Ok(10.0));
 /// ```
+///
+/// # See also
+///
+/// [`compound_amount`] returns a periodically compounded balance;
+/// [`continuous_amount`] returns a continuously compounded balance.
 pub fn simple_interest<T: Float>(principal: T, rate: T, time: T) -> Result<T, Error> {
     check_finite("principal", principal)?;
     check_finite("rate", rate)?;
@@ -38,16 +54,33 @@ pub fn simple_interest<T: Float>(principal: T, rate: T, time: T) -> Result<T, Er
 /// Source: the standard textbook formula cited in `spec/compound_amount.yaml`
 /// (locator missing; read none).
 ///
-/// # Errors
-/// Returns [`Error::InvalidInput`] for invalid inputs (the rate's name is `annual_rate`),
-/// or [`Error::NoValue`] if the result is not finite.
+/// # Usage
 ///
-/// # Example
+/// Use for a balance with periodic compounding; use [`continuous_amount`] for
+/// continuous compounding or [`simple_interest`] for interest without compounding.
+/// `principal` is a finite signed currency amount; `annual_rate` is a finite nominal
+/// annual decimal rate. `periods_per_year = m >= 1`, `annual_rate / m > -1`, and finite
+/// `years >= 0` may be fractional. The result includes principal in the same currency.
+/// Do not supply an effective annual rate as the nominal rate, or months as years.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] if any float input is non-finite, `years < 0`,
+/// `periods_per_year == 0`, or `annual_rate / periods_per_year <= -1`
+/// (the rate error names `annual_rate`). [`Error::NoValue`] if the calculation is not finite.
+///
+/// # Examples
+///
 /// ```
-/// use ricemath_finite_math::interest::compound_amount;
+/// use ricemath_finite_math::compound_amount;
 /// let amount = compound_amount(100.0_f64, 0.1, 1, 2.0).unwrap();
-/// assert!((amount - 121.0).abs() < 1e-12);
+/// assert!((amount - 121.0).abs() <= 16.0 * f64::EPSILON * 121.0);
 /// ```
+///
+/// # See also
+///
+/// [`continuous_amount`] compounds continuously; [`simple_interest`] returns interest alone;
+/// [`effective_rate`] converts the nominal annual rate to an effective annual rate.
 pub fn compound_amount<T: Float>(
     principal: T,
     annual_rate: T,
@@ -69,14 +102,29 @@ pub fn compound_amount<T: Float>(
 /// Source: the standard textbook formula cited in `spec/continuous_amount.yaml`
 /// (locator missing; read none).
 ///
-/// # Errors
-/// Returns [`Error::InvalidInput`] for invalid inputs, or [`Error::NoValue`] on overflow.
+/// # Usage
 ///
-/// # Example
+/// Use for a balance under continuous compounding; use [`compound_amount`] for
+/// periodic compounding. `principal` is a finite signed currency amount, `annual_rate`
+/// is any finite continuous annual decimal rate, and finite `years >= 0` is elapsed time.
+/// The result includes principal in the same currency. A nominal or effective annual
+/// rate is not a continuous rate; do not pass months as years.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] if any input is non-finite or `years < 0`.
+/// [`Error::NoValue`] if the calculation is not finite.
+///
+/// # Examples
+///
 /// ```
-/// use ricemath_finite_math::interest::continuous_amount;
+/// use ricemath_finite_math::continuous_amount;
 /// assert_eq!(continuous_amount(100.0_f64, 0.0, 2.0), Ok(100.0));
 /// ```
+///
+/// # See also
+///
+/// [`compound_amount`] compounds periodically; [`simple_interest`] returns interest alone.
 pub fn continuous_amount<T: Float>(principal: T, annual_rate: T, years: T) -> Result<T, Error> {
     check_finite("principal", principal)?;
     check_finite("annual_rate", annual_rate)?;
@@ -90,15 +138,31 @@ pub fn continuous_amount<T: Float>(principal: T, annual_rate: T, years: T) -> Re
 /// Source: the standard textbook formula cited in `spec/effective_rate.yaml`
 /// (locator missing; read none).
 ///
-/// # Errors
-/// Returns [`Error::InvalidInput`] for invalid inputs, or [`Error::NoValue`] on overflow.
+/// # Usage
 ///
-/// # Example
+/// Use to compare nominal annual rates with different compounding frequencies;
+/// use [`nominal_rate`] for the reverse conversion. `nominal_rate` is a finite annual
+/// decimal rate and `periods_per_year = m >= 1`, with `nominal_rate / m > -1`.
+/// The result is an effective annual decimal rate. Supply the annual nominal rate,
+/// not the per-period rate, and do not pass a percentage as a decimal.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] if `nominal_rate` is non-finite, `periods_per_year == 0`,
+/// or `nominal_rate / periods_per_year <= -1`.
+/// [`Error::NoValue`] if the calculation is not finite.
+///
+/// # Examples
+///
 /// ```
-/// use ricemath_finite_math::interest::effective_rate;
+/// use ricemath_finite_math::effective_rate;
 /// let rate = effective_rate(0.1_f64, 2).unwrap();
-/// assert!((rate - 0.1025).abs() < 1e-15);
+/// assert!((rate - 0.1025).abs() <= 16.0 * f64::EPSILON * 0.1025);
 /// ```
+///
+/// # See also
+///
+/// [`nominal_rate`] reverses this conversion; [`compound_amount`] uses a nominal annual rate.
 pub fn effective_rate<T: Float>(nominal_rate: T, periods_per_year: u32) -> Result<T, Error> {
     check_finite("nominal_rate", nominal_rate)?;
     check_count("periods_per_year", periods_per_year, 1, u32::MAX)?;
@@ -113,15 +177,30 @@ pub fn effective_rate<T: Float>(nominal_rate: T, periods_per_year: u32) -> Resul
 /// Source: the standard textbook formula cited in `spec/nominal_rate.yaml`
 /// (locator missing; read none).
 ///
-/// # Errors
-/// Returns [`Error::InvalidInput`] for invalid inputs, or [`Error::NoValue`] on overflow.
+/// # Usage
 ///
-/// # Example
+/// Use to recover a nominal annual rate for a chosen compounding frequency;
+/// use [`effective_rate`] for the reverse conversion. `effective_rate` is a finite
+/// annual decimal rate greater than -1; `periods_per_year >= 1` counts compounding
+/// periods per year. The result is an annual nominal decimal rate, not a per-period rate.
+/// Do not pass a percentage as a decimal or confuse the result with its effective input.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] if `effective_rate` is non-finite or at most -1,
+/// or `periods_per_year == 0`. [`Error::NoValue`] if the calculation is not finite.
+///
+/// # Examples
+///
 /// ```
-/// use ricemath_finite_math::interest::nominal_rate;
+/// use ricemath_finite_math::nominal_rate;
 /// let rate = nominal_rate(0.1025_f64, 2).unwrap();
-/// assert!((rate - 0.1).abs() < 1e-15);
+/// assert!((rate - 0.1).abs() <= 16.0 * f64::EPSILON * 0.1);
 /// ```
+///
+/// # See also
+///
+/// [`effective_rate`] reverses this conversion; [`compound_amount`] uses the resulting nominal rate.
 pub fn nominal_rate<T: Float>(effective_rate: T, periods_per_year: u32) -> Result<T, Error> {
     check_rate("effective_rate", effective_rate)?;
     check_count("periods_per_year", periods_per_year, 1, u32::MAX)?;
@@ -136,15 +215,32 @@ pub fn nominal_rate<T: Float>(effective_rate: T, periods_per_year: u32) -> Resul
 /// Source: the standard textbook formula cited in `spec/time_to_multiple.yaml`
 /// (locator missing; read none).
 ///
-/// # Errors
-/// Returns [`Error::InvalidInput`] for invalid inputs, or [`Error::NoValue`] when
-/// `rate == 0` or the result is not finite.
+/// # Usage
 ///
-/// # Example
+/// Use to find the time for a compounded balance to reach a target factor; use
+/// [`compound_amount`] when time is known and the balance is wanted. `rate` is a finite
+/// decimal per period greater than -1; `multiple` is a finite positive target-to-start
+/// ratio. The result counts those periods; a multiple of 2 gives doubling time.
+/// A zero rate has no value here, even for multiple 1. A result can be negative:
+/// check the sign before treating it as a future waiting time.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] if `rate` is non-finite or at most -1,
+/// or `multiple` is non-finite or not positive. [`Error::NoValue`] if `rate == 0`
+/// or the calculation is not finite.
+///
+/// # Examples
+///
 /// ```
-/// use ricemath_finite_math::interest::time_to_multiple;
+/// use ricemath_finite_math::time_to_multiple;
 /// assert_eq!(time_to_multiple(1.0_f64, 2.0), Ok(1.0));
 /// ```
+///
+/// # See also
+///
+/// [`compound_amount`] returns a balance for a known time;
+/// [`effective_rate`] converts a nominal annual rate to an annual growth rate.
 pub fn time_to_multiple<T: Float>(rate: T, multiple: T) -> Result<T, Error> {
     check_rate("rate", rate)?;
     check_positive("multiple", multiple)?;
