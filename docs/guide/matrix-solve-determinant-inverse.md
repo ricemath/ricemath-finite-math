@@ -2,7 +2,7 @@
 
 Solve `A x = b` with `solve`, and compute the determinant (`determinant`) and the matrix inverse (`inverse`) by Gaussian elimination with partial pivoting. Add, multiply and raise matrices to a power with `add`, `multiply` and `power`. Matrices are row-major slices; you give the output and scratch slices, so the functions do not allocate.
 
-## Solve a linear system and check the result
+## Compute a solution, determinant and inverse, and check them
 
 ```rust
 use ricemath_finite_math::Error;

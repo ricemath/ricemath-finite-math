@@ -19,9 +19,9 @@ fn main() -> Result<(), Error> {
     // Random walk on 0..3 with absorbing ends: transient states 1 and 2.
     let q = [0.0, 0.5, 0.5, 0.0]; // transient to transient
     let r = [0.5, 0.0, 0.0, 0.5]; // transient to absorbing
-    let mut steps = [0.0; 2];
+    let mut steps = [0.0_f64; 2];
     expected_steps(2, &q, &mut steps, &mut [0.0; 10])?;
-    let mut b = [0.0; 4];
+    let mut b = [0.0_f64; 4];
     absorption_probabilities(2, 2, &q, &r, &mut b, &mut [0.0; 12])?;
     println!("pi: {pi:?}; steps: {steps:?}; absorption: {b:?}");
     assert!((pi[0] - 5.0 / 6.0).abs() <= 64.0 * f64::EPSILON);
