@@ -89,7 +89,8 @@ elif ! command -v aarch64-linux-gnu-gcc >/dev/null 2>&1; then
 elif [ ! -d /usr/aarch64-linux-gnu ]; then
   echo "SKIPPED: sysroot /usr/aarch64-linux-gnu is missing; aarch64 tests under qemu-user"
 else
-  CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUNNER="$QEMU -L /usr/aarch64-linux-gnu" cargo test --offline --locked $J -p ricemath-finite-math --target aarch64-unknown-linux-gnu --lib --test batch --test batch_kernels --test matrix --test markov
+  # Optimize the test profile so existing product tests fit the QEMU time budget.
+  CARGO_PROFILE_TEST_OPT_LEVEL=1 CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUNNER="$QEMU -L /usr/aarch64-linux-gnu" cargo test --offline --locked $J -p ricemath-finite-math --target aarch64-unknown-linux-gnu --lib --test batch --test batch_kernels --test matrix --test markov
 fi
 
 step "C library: release build"
