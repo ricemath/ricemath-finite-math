@@ -7,3 +7,4 @@ Tests written first. Initial run hit the read-only default Go cache; rerunning w
 Implemented Schedule, closed-form balances and totals. Focused race tests are running; fixtures, iterator lifecycle, principal sums, examples and allocation checks are covered.
 Focused race tests passed for both float types: all 210 fixture rows and iterator properties passed. Running formatting, lint and the full repository gate.
 Split the fixture property helper and renamed a shadowed builtin after lint feedback. First gate run passed Rust tests but used an incompatible external Cargo target path; rerunning the unchanged gate with its normal target directory.
+Lint now reports zero issues and the focused race tests pass again, including the explicit twelve-payment criterion. Full gate is progressing through Rust, C and Go checks.
