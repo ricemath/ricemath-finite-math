@@ -22,9 +22,11 @@ Routes (PLAN.md design points M8 to M10):
 import argparse
 import functools
 import hashlib
+import itertools
 import math
 import os
 import sys
+from pathlib import Path
 
 import mpmath
 import numpy
@@ -360,6 +362,7 @@ def sim_parts(args, w):
     total = S_pmt([r, n, pv, fv], w)
     b = pv
     ip = mpf(0)
+    cstart = b
     for k in range(1, per + 1):
         if w:
             if k > 1:
@@ -715,14 +718,14 @@ def S_schedule(args, w):
     r, p = M(r), M(p)
     pay = S_pmt([r, n, p, 0], 0) * -1
     b = p
+    interest = mpf(0)
     for j in range(1, int(k) + 1):
         interest = r * b
         if j == n:
             pay = b + interest
         nb = b + interest - pay
-        out = [pay, interest, pay - interest, nb]
         b = nb
-    return out
+    return [pay, interest, pay - interest, b]
 
 
 def scale_loan(args, w, o):
@@ -857,6 +860,7 @@ def F_double_declining_balance(args, w):
 def S_double_declining_balance(args, w):
     c, s, life, k = args
     book, s = M(c), M(s)
+    dep = mpf(0)
     for _ in range(int(k)):
         dep = min(book * 2 / life, max(book - s, mpf(0)))
         book -= dep
@@ -1615,6 +1619,76 @@ def fmt(v):
     return repr(float(v))
 
 
+def check_route_s(fn, fs, skind, args, ww, o, when):
+    # route S
+    if skind == "value":
+        s = as_list(fs(args, ww))
+        for a, b in zip(o, s):
+            if abs(a - b) > AGREE * (1 + abs(a)):
+                raise SystemExit(f"route O and S differ: {fn} {args} {when}: {a} vs {b}")
+    else:
+        res = fs(args, ww, o if fn in VEC else o[0])
+        if res > AGREE:
+            raise SystemExit(f"route S residual too large: {fn} {args} {when}: {res}")
+
+
+def row_scale(fn, fo, fscale, args, ww, ints, o):
+    if fn == "is_row_stochastic":
+        sc = [mpf(0)]
+    elif fscale is not None:
+        sc = as_list(fscale(args, ww, o if fn in VEC else o[0]))
+    else:
+        sc = [cond_scale(fo, args, ww, ints, o[0])]
+    return sc
+
+
+def reference_tolerance(fn, args, ww, kind, o, sc, kmin, fref):
+    eps = EPS[kind]
+    k = kmin
+    if fn in ("schedule", "balance_after", "total_interest"):
+        k = k_loan(args, kmin)
+    if fn == "npv":
+        k = max(k, 2 * (len(args) + 4))
+    if fn == "power":
+        k = max(k, 8 * args[0] * (int(args[1]).bit_length() + 1))
+    if fn == "distribution_after":
+        k = max(k, 2 * args[0] * (int(args[1]) + 1))
+    x = None
+    if fref == "tvm":
+        y = np_tvm(fn, args, ww, kind)
+        k = max(k, 4 * rel_err(y, o[0], sc[0], eps, fn, args))
+    elif fref == "np":
+        xs = np_matrix(fn, args, kind)
+        if xs is None:
+            raise SystemExit(f"missing numpy matrix reference: {fn}")
+        if fn in ("solve", "inverse") and gepp_singular(args[0], args[1:1 + int(args[0]) ** 2], kind):
+            raise SystemExit(f"float rule I7 says Singular, mpmath does not: {fn} {args}")
+        errs = [rel_err(a, b, c, eps, fn, args) for a, b, c in zip(xs, o, sc * len(o) if len(sc) == 1 else sc)]
+        k = max(k, 4 * max(errs))
+        x = ",".join(fmt(v) for v in xs)
+    k = pow2ceil(k)
+    return k, x
+
+
+def property_tolerance(fn, args, ww, kind, o, sc, k, fref, stats):
+    eps = EPS[kind]
+    ptol = "-"
+    if fref == "tvm":
+        pt = p_tol(fn, args, ww, o[0], sc[0], k, eps)
+        if pt <= MAXV[kind] / NEAR_OVERFLOW:
+            ptol = fmt(pt)
+            if check_p(fn, args, ww, kind, float(ptol)) is False:
+                ptol = "-"
+                stats["no_p"] = stats.get("no_p", 0) + 1
+        else:
+            stats["no_p"] = stats.get("no_p", 0) + 1
+        stats.setdefault(f"naive_fail_{fn}", 0)
+        yn = np_tvm(fn, args, ww, kind, naive=True)
+        if not (abs(float(yn) - float(o[0])) <= k * eps * float(sc[0])):
+            stats[f"naive_fail_{fn}"] += 1
+    return ptol
+
+
 def row(fn, w, args, kind, stats):
     fo, fs, skind, ints, kmin, fscale, fref = FUNCS[fn]
     ints = set(ints)
@@ -1632,26 +1706,11 @@ def row(fn, w, args, kind, stats):
         o = as_list(fo(args, ww))
     except Bad as e:
         tag = str(e)
-        if tag == "Singular" and fn in ("solve", "inverse") and not gepp_singular(args[0], args[1:1 + args[0] ** 2], kind):
+        if tag == "Singular" and fn in ("solve", "inverse") and not gepp_singular(args[0], args[1:1 + int(args[0]) ** 2], kind):
             raise SystemExit(f"mpmath says Singular, float rule I7 does not: {fn} {args} {kind}")
         return [fn, when, ",".join(fmt(a) for a in args), f"err:{tag}", "-", "-", "-", "-"]
-    # route S
-    if skind == "value":
-        s = as_list(fs(args, ww))
-        for a, b in zip(o, s):
-            if abs(a - b) > AGREE * (1 + abs(a)):
-                raise SystemExit(f"route O and S differ: {fn} {args} {when}: {a} vs {b}")
-    else:
-        res = fs(args, ww, o if fn in VEC else o[0])
-        if res > AGREE:
-            raise SystemExit(f"route S residual too large: {fn} {args} {when}: {res}")
-    # scale
-    if fn == "is_row_stochastic":
-        sc = [mpf(0)]
-    elif fscale is not None:
-        sc = as_list(fscale(args, ww, o if fn in VEC else o[0]))
-    else:
-        sc = [cond_scale(fo, args, ww, ints, o[0])]
+    check_route_s(fn, fs, skind, args, ww, o, when)
+    sc = row_scale(fn, fo, fscale, args, ww, ints, o)
     big = max(max(abs(v) for v in o), max(abs(v) for v in sc))
     if max(abs(v) for v in o) > MAXV[kind]:
         stats["overflow"] += 1
@@ -1659,42 +1718,8 @@ def row(fn, w, args, kind, stats):
     if big > MAXV[kind] / NEAR_OVERFLOW or 0 < big < MINV[kind] * NEAR_OVERFLOW:
         stats["dropped"] += 1
         return None
-    eps = EPS[kind]
-    k = kmin
-    if fn in ("schedule", "balance_after", "total_interest"):
-        k = k_loan(args, kmin)
-    if fn == "npv":
-        k = max(k, 2 * (len(args) + 4))
-    if fn == "power":
-        k = max(k, 8 * args[0] * (int(args[1]).bit_length() + 1))
-    if fn == "distribution_after":
-        k = max(k, 2 * args[0] * (int(args[1]) + 1))
-    x = None
-    if fref == "tvm":
-        y = np_tvm(fn, args, ww, kind)
-        k = max(k, 4 * rel_err(y, o[0], sc[0], eps, fn, args))
-    elif fref == "np":
-        xs = np_matrix(fn, args, kind)
-        if fn in ("solve", "inverse") and gepp_singular(args[0], args[1:1 + args[0] ** 2], kind):
-            raise SystemExit(f"float rule I7 says Singular, mpmath does not: {fn} {args}")
-        errs = [rel_err(a, b, c, eps, fn, args) for a, b, c in zip(xs, o, sc * len(o) if len(sc) == 1 else sc)]
-        k = max(k, 4 * max(errs))
-        x = ",".join(fmt(v) for v in xs)
-    k = pow2ceil(k)
-    ptol = "-"
-    if fref == "tvm":
-        pt = p_tol(fn, args, ww, o[0], sc[0], k, eps)
-        if pt <= MAXV[kind] / NEAR_OVERFLOW:
-            ptol = fmt(pt)
-            if check_p(fn, args, ww, kind, float(ptol)) is False:
-                ptol = "-"
-                stats["no_p"] = stats.get("no_p", 0) + 1
-        else:
-            stats["no_p"] = stats.get("no_p", 0) + 1
-        stats.setdefault(f"naive_fail_{fn}", 0)
-        yn = np_tvm(fn, args, ww, kind, naive=True)
-        if not (abs(float(yn) - float(o[0])) <= k * eps * float(sc[0])):
-            stats[f"naive_fail_{fn}"] += 1
+    k, x = reference_tolerance(fn, args, ww, kind, o, sc, kmin, fref)
+    ptol = property_tolerance(fn, args, ww, kind, o, sc, k, fref, stats)
     return [fn, when, ",".join(fmt(a) for a in args), ",".join(fmt(v) for v in o),
             ",".join(fmt(v) for v in sc), str(k), ptol, x if x is not None else "-"]
 
@@ -1743,31 +1768,23 @@ def sha256(path):
         return hashlib.sha256(fh.read()).hexdigest()
 
 
-def dense_cases(base, density):
-    """Refine each coordinate grid and each same-shape sampled tuple set.
+DENSE_PERIODS = {"fv": (1,), "pv": (1,), "pmt": (1,), "rate": (0,),
+           "ipmt": (2,), "ppmt": (2,), "annuity_pv": (1,),
+           "annuity_fv": (1,), "growing_annuity_pv": (2,),
+           "sinking_fund_payment": (1,), "compound_amount": (3,)}
+DENSE_SHAPES = {"add": (0, 1), "multiply": (0, 1, 2), "power": (0,),
+          "determinant": (0,), "solve": (0,), "inverse": (0,),
+          "is_row_stochastic": (0,), "distribution_after": (0,),
+          "stationary_distribution": (0,), "fundamental_matrix": (0,),
+          "expected_steps": (0,), "absorption_probabilities": (0, 1)}
 
-    Coordinate grids are refined independently to avoid a Cartesian explosion.
-    Dimensions stay fixed; periods used by recurrence routes stay integral.
-    Non-finite error probes are retained without interpolation.
-    """
-    yield from base
-    if density == 1:
-        return
-    periods = {"fv": (1,), "pv": (1,), "pmt": (1,), "rate": (0,),
-               "ipmt": (2,), "ppmt": (2,), "annuity_pv": (1,),
-               "annuity_fv": (1,), "growing_annuity_pv": (2,),
-               "sinking_fund_payment": (1,), "compound_amount": (3,)}
-    shapes = {"add": (0, 1), "multiply": (0, 1, 2), "power": (0,),
-              "determinant": (0,), "solve": (0,), "inverse": (0,),
-              "is_row_stochastic": (0,), "distribution_after": (0,),
-              "stationary_distribution": (0,), "fundamental_matrix": (0,),
-              "expected_steps": (0,), "absorption_probabilities": (0, 1)}
-    seen = {(fn, w, tuple(a)) for fn, w, a in base}
+
+def density_groups(base):
     grids, samples = {}, {}
     for fn, w, a in base:
         if not all(isf(v) for v in a):
             continue
-        fixed = shapes.get(fn, ())
+        fixed = DENSE_SHAPES.get(fn, ())
         shape = (fn, w, len(a), tuple(a[i] for i in fixed if i < len(a)))
         samples.setdefault(shape, []).append(a)
         for i in range(len(a)):
@@ -1775,28 +1792,22 @@ def dense_cases(base, density):
                 key = (fn, w, i, tuple(a[:i]), tuple(a[i + 1:]))
                 grids.setdefault(key, set()).add(a[i])
 
-    def between(fn, w, a, b, count):
-        integral = set(FUNCS[fn][3]) | set(periods.get(fn, ()))
-        for j in range(1, count + 1):
-            t = j / (count + 1)
-            c = [x if x == y else (1 - t) * x + t * y for x, y in zip(a, b)]
-            c = [int(round(x)) if i in integral else x for i, x in enumerate(c)]
-            key = (fn, w, tuple(c))
-            if key not in seen:
-                seen.add(key)
-                yield fn, w, c
+    return grids, samples
 
-    for (fn, w, i, left, right), values in grids.items():
-        values = sorted(values)
-        if len(values) < 2:
-            continue
-        extra, remainder = divmod((density - 1) * len(values), len(values) - 1)
-        for j, (x, y) in enumerate(zip(values, values[1:])):
-            yield from between(fn, w, [*left, x, *right], [*left, y, *right],
-                               extra + (j < remainder))
-    for (fn, w, _, _), values in samples.items():
-        for a, b in zip(values, values[1:]):
-            yield from between(fn, w, a, b, density - 1)
+
+def between(fn, w, a, b, count, seen):
+    integral = set(FUNCS[fn][3]) | set(DENSE_PERIODS.get(fn, ()))
+    for j in range(1, count + 1):
+        t = j / (count + 1)
+        c = [x if x == y else (1 - t) * x + t * y for x, y in zip(a, b)]
+        c = [round(x) if i in integral else x for i, x in enumerate(c)]
+        key = (fn, w, tuple(c))
+        if key not in seen:
+            seen.add(key)
+            yield fn, w, c
+
+
+def rotated_matrices(base, density, seen):
     # A rectangular matrix shape can have just one sampled row. Interpolate
     # between its existing entry values rather than repeating that row.
     for fn, w, a in base:
@@ -1809,10 +1820,31 @@ def dense_cases(base, density):
         if min(dims) < 1 or len(a) != offset + expected:
             continue
         entries = a[offset:]
-        yield from between(fn, w, a, [*dims, *entries[1:], entries[0]], density - 1)
+        yield from between(fn, w, a, [*dims, *entries[1:], entries[0]], density - 1, seen)
 
 
-def main():
+def dense_cases(base, density):
+    """Refine coordinate grids and same-shape samples, keeping original probes."""
+    yield from base
+    if density == 1:
+        return
+    seen = {(fn, w, tuple(a)) for fn, w, a in base}
+    grids, samples = density_groups(base)
+    for (fn, w, i, left, right), values in grids.items():
+        values = sorted(values)
+        if len(values) < 2:
+            continue
+        extra, remainder = divmod((density - 1, seen) * len(values), len(values) - 1)
+        for j, (x, y) in enumerate(itertools.pairwise(values)):
+            yield from between(fn, w, [*left, x, *right], [*left, y, *right],
+                               extra + (j < remainder), seen)
+    for (fn, w, _, _), values in samples.items():
+        for a, b in itertools.pairwise(values):
+            yield from between(fn, w, a, b, density - 1, seen)
+    yield from rotated_matrices(base, density, seen)
+
+
+def parse_args():
     ap = argparse.ArgumentParser()
     ap.add_argument("--date", required=True)
     ap.add_argument("--out")
@@ -1823,13 +1855,18 @@ def main():
     if args.density > 1 and args.out is None:
         ap.error("--out is required when --density is greater than 1")
     args.out = args.out or "tests/fixtures"
-    mpmath.mp.dps = DPS
     root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     fixtures = os.path.realpath(os.path.join(root, "tests", "fixtures"))
     output = os.path.realpath(args.out)
     if args.density > 1 and os.path.commonpath((fixtures, output)) == fixtures:
         ap.error("dense output must be outside tests/fixtures/")
-    os.makedirs(args.out, exist_ok=True)
+    return args, root
+
+
+def main():
+    args, root = parse_args()
+    mpmath.mp.dps = DPS
+    Path(args.out).mkdir(parents=True, exist_ok=True)
     versions = (f"python {sys.version.split()[0]}; mpmath {mpmath.__version__}; numpy {numpy.__version__}; "
                 f"numpy_financial not installed (no route X for the time-value functions); date {args.date}")
     written = []
