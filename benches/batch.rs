@@ -50,12 +50,12 @@ macro_rules! bench_type {
         for &lanes in $sizes {
             let principal: Vec<$ty> = (0..lanes).map(|k| (1000 + k) as $ty).collect();
             let rate: Vec<$ty> = (0..lanes)
-                .map(|k| (0.01 + 0.0001 * k as f64 / lanes as f64) as $ty)
+                .map(|k| <$ty as ToBits>::from_f64(0.01 + 0.0001 * k as f64 / lanes as f64))
                 .collect();
             let time: Vec<$ty> = (0..lanes).map(|k| (1 + k % 30) as $ty).collect();
             let mut want: Vec<Result<$ty, Error>> = vec![Ok(0.0); lanes];
             let mut got: Vec<Result<$ty, Error>> = vec![Ok(0.0); lanes];
-            let mut run_loop = |out: &mut Vec<Result<$ty, Error>>| {
+            let run_loop = |out: &mut Vec<Result<$ty, Error>>| {
                 for k in 0..lanes {
                     if let (Some(o), Some(&p), Some(&r), Some(&t)) =
                         (out.get_mut(k), principal.get(k), rate.get(k), time.get(k))
@@ -80,12 +80,18 @@ macro_rules! bench_type {
                     &mut got,
                 );
             });
-            $rows.push(row("simple_interest_batch", $name, lanes.to_string(), looped, batch));
+            $rows.push(row(
+                "simple_interest_batch",
+                $name,
+                lanes.to_string(),
+                looped,
+                batch,
+            ));
 
             let cost: Vec<$ty> = (0..lanes).map(|k| (10000 + k) as $ty).collect();
             let salvage: Vec<$ty> = (0..lanes).map(|k| (k % 1000) as $ty).collect();
             let life: Vec<u32> = (0..lanes).map(|k| 1 + (k % 40) as u32).collect();
-            let mut run_loop = |out: &mut Vec<Result<$ty, Error>>| {
+            let run_loop = |out: &mut Vec<Result<$ty, Error>>| {
                 for k in 0..lanes {
                     if let (Some(o), Some(&c), Some(&s), Some(&l)) =
                         (out.get_mut(k), cost.get(k), salvage.get(k), life.get(k))
@@ -110,11 +116,17 @@ macro_rules! bench_type {
                     &mut got,
                 );
             });
-            $rows.push(row("straight_line_batch", $name, lanes.to_string(), looped, batch));
+            $rows.push(row(
+                "straight_line_batch",
+                $name,
+                lanes.to_string(),
+                looped,
+                batch,
+            ));
         }
         for &n in $mats {
             let a: Vec<$ty> = (0..n * n)
-                .map(|x| (1.0 / (1.0 + (x / n) as f64 + (x % n) as f64)) as $ty)
+                .map(|x| <$ty as ToBits>::from_f64(1.0 / (1.0 + (x / n) as f64 + (x % n) as f64)))
                 .collect();
             let mut want: Vec<$ty> = vec![0.0; n * n];
             let mut got: Vec<$ty> = vec![0.0; n * n];
@@ -158,15 +170,23 @@ fn same<T: Copy + ToBits>(a: &Result<T, Error>, b: &Result<T, Error>) -> bool {
 
 trait ToBits {
     fn bits(&self) -> u64;
+    fn from_f64(v: f64) -> Self;
 }
 impl ToBits for f64 {
     fn bits(&self) -> u64 {
         self.to_bits()
     }
+    fn from_f64(v: f64) -> Self {
+        v
+    }
 }
 impl ToBits for f32 {
     fn bits(&self) -> u64 {
         u64::from(self.to_bits())
+    }
+    #[allow(clippy::cast_possible_truncation, reason = "the f32 problem set rounds on purpose")]
+    fn from_f64(v: f64) -> Self {
+        v as f32
     }
 }
 

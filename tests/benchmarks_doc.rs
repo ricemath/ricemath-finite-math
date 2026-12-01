@@ -1,10 +1,12 @@
 //! Format test of `docs/benchmarks.md` and presence of the harness. No timing.
 use std::fs;
 
-const RERUN: &str = "cargo bench --offline --locked --bench batch -- --write docs/benchmarks.md --note";
+const RERUN: &str =
+    "cargo bench --offline --locked --bench batch -- --write docs/benchmarks.md --note";
 
 fn doc() -> String {
-    fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/docs/benchmarks.md")).unwrap_or_default()
+    fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/docs/benchmarks.md"))
+        .unwrap_or_default()
 }
 
 #[test]
@@ -38,7 +40,11 @@ fn document_has_one_positive_row_per_case() {
             for size in sizes {
                 let found: Vec<_> = rows
                     .iter()
-                    .filter(|r| r.first() == Some(&function) && r.get(1) == Some(&ty) && r.get(2) == Some(&size))
+                    .filter(|r| {
+                        r.first() == Some(&function)
+                            && r.get(1) == Some(&ty)
+                            && r.get(2) == Some(&size)
+                    })
                     .collect();
                 assert_eq!(found.len(), 1, "{function} {ty} {size}");
                 for cell in found.iter().flat_map(|r| r.iter().skip(3)) {
@@ -52,7 +58,8 @@ fn document_has_one_positive_row_per_case() {
 
 #[test]
 fn harness_exists_and_names_the_api() {
-    let b = fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/benches/batch.rs")).unwrap_or_default();
+    let b = fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/benches/batch.rs"))
+        .unwrap_or_default();
     for name in [
         "simple_interest_batch",
         "straight_line_batch",
