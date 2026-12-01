@@ -85,9 +85,12 @@ func illinoisStep[T Float](a, b, fa, fb, x, fx T, side int8, half T) (T, T, T, T
 	return a, b, fa, fb, 1
 }
 
-type rootPick[T Float] struct {
-	set bool
-	v   T
+// pick keeps the root with the smaller magnitude. An equal magnitude keeps best.
+func pick[T Float](best *T, r T) T {
+	if best != nil && absT(*best) <= absT(r) {
+		return *best
+	}
+	return r
 }
 
 // nearestRoot returns the root of f with the smallest magnitude on the log-rate grid.
@@ -96,40 +99,63 @@ func nearestRoot[T Float](f func(T) T) (T, error) {
 	if f0 == 0 {
 		return 0, nil
 	}
-	best := searchSides(f, f0)
-	if !best.set {
+	best, ok := searchSides(f, f0)
+	if !ok {
 		return 0, &NoSolutionError{Reason: "the equation has no sign change on the search grid"}
 	}
-	return best.v, nil
+	return best, nil
 }
 
-func searchSides[T Float](f func(T) T, f0 T) rootPick[T] {
-	var best rootPick[T]
+func searchSides[T Float](f func(T) T, f0 T) (T, bool) {
+	var best T
+	set := false
 	for _, sign := range []float64{1, -1} {
-		best = searchSide(f, f0, sign, best)
+		r, ok := searchSide(f, f0, sign)
+		if !ok {
+			continue
+		}
+		if set {
+			best = pick(&best, r)
+			continue
+		}
+		best, set = r, true
 	}
-	return best
+	return best, set
 }
 
-func searchSide[T Float](f func(T) T, f0 T, sign float64, best rootPick[T]) rootPick[T] {
+func searchSide[T Float](f func(T) T, f0 T, sign float64) (T, bool) {
 	limit := uMaxNeg
 	if sign > 0 {
 		limit = uMaxPos
 	}
 	rPrev, fPrev := T(0), f0
-	u := u0
-	for u <= limit*growth {
-		found, ok := sideStep(f, sign, u, limit, rPrev, fPrev, &best)
-		if found {
-			return best
+	for u := u0; u <= limit*growth; u *= growth {
+		r := expm1T(T(sign * math.Min(u, limit)))
+		if r <= -1 {
+			return 0, false
 		}
-		if !ok {
-			break
+		fr := f(r)
+		if fr == 0 {
+			return r, true
 		}
-		rPrev, fPrev = sideAdvance(sign, u, limit)
-		// sideAdvance reports the rate and the new residual is applied by sideStep.
-		_ = rPrev
-		u *= growth
+		if signChange(fPrev, fr) {
+			return bracketRoot(f, rPrev, r, fPrev, fr), true
+		}
+		if u >= limit {
+			return 0, false
+		}
+		rPrev, fPrev = r, fr
 	}
-	return best
+	return 0, false
+}
+
+func signChange[T Float](prev, next T) bool {
+	return isFinite(prev) && isFinite(next) && (next < 0) != (prev < 0)
+}
+
+func bracketRoot[T Float](f func(T) T, rPrev, r, fPrev, fr T) T {
+	if rPrev < r {
+		return refine(f, rPrev, r, fPrev, fr)
+	}
+	return refine(f, r, rPrev, fr, fPrev)
 }
