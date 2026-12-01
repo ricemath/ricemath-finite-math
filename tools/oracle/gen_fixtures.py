@@ -31,6 +31,7 @@ from pathlib import Path
 import mpmath
 import numpy
 from mpmath import mpf
+from mpmath.libmp import NoConvergence
 
 GENERATOR_VERSION = "1.0"
 DPS = 80
@@ -425,7 +426,7 @@ def F_irr(args, w):
         vs = vs[:-1]
     try:
         roots = mpmath.polyroots(vs, maxsteps=400, extraprec=400)
-    except mpmath.libmp.NoConvergence:
+    except NoConvergence:
         return nearest_root(F)
     cands = []
     for g in roots:
@@ -514,7 +515,7 @@ def F_compound_amount(args, w):
 def S_compound_amount(args, w):
     p, j, m, t = args
     with mpmath.workdps(DPS + 40):
-        return M(p) * (1 + M(j) / m) ** int(round(m * t))
+        return M(p) * (1 + M(j) / m) ** round(m * t)
 
 
 def F_continuous_amount(args, w):
@@ -1769,14 +1770,14 @@ def sha256(path):
 
 
 DENSE_PERIODS = {"fv": (1,), "pv": (1,), "pmt": (1,), "rate": (0,),
-           "ipmt": (2,), "ppmt": (2,), "annuity_pv": (1,),
-           "annuity_fv": (1,), "growing_annuity_pv": (2,),
-           "sinking_fund_payment": (1,), "compound_amount": (3,)}
+                 "ipmt": (2,), "ppmt": (2,), "annuity_pv": (1,),
+                 "annuity_fv": (1,), "growing_annuity_pv": (2,),
+                 "sinking_fund_payment": (1,), "compound_amount": (3,)}
 DENSE_SHAPES = {"add": (0, 1), "multiply": (0, 1, 2), "power": (0,),
-          "determinant": (0,), "solve": (0,), "inverse": (0,),
-          "is_row_stochastic": (0,), "distribution_after": (0,),
-          "stationary_distribution": (0,), "fundamental_matrix": (0,),
-          "expected_steps": (0,), "absorption_probabilities": (0, 1)}
+                "determinant": (0,), "solve": (0,), "inverse": (0,),
+                "is_row_stochastic": (0,), "distribution_after": (0,),
+                "stationary_distribution": (0,), "fundamental_matrix": (0,),
+                "expected_steps": (0,), "absorption_probabilities": (0, 1)}
 
 
 def density_groups(base):
@@ -1834,7 +1835,7 @@ def dense_cases(base, density):
         values = sorted(values)
         if len(values) < 2:
             continue
-        extra, remainder = divmod((density - 1, seen) * len(values), len(values) - 1)
+        extra, remainder = divmod((density - 1) * len(values), len(values) - 1)
         for j, (x, y) in enumerate(itertools.pairwise(values)):
             yield from between(fn, w, [*left, x, *right], [*left, y, *right],
                                extra + (j < remainder), seen)
