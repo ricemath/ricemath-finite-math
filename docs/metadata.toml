@@ -1,0 +1,36 @@
+# Repository metadata, for use when the repository becomes public.
+description = "Rust finite math: loan payment (PMT), future and present value, NPV, IRR, MIRR, amortization schedule, annuities, compound interest, depreciation, linear solve and Markov chains. numpy-financial sign rules, f32 and f64, no_std, no allocation."
+topics = [
+    "rust",
+    "no-std",
+    "finance",
+    "mathematics",
+    "finite-math",
+    "time-value-of-money",
+    "loan-calculator",
+    "amortization",
+    "annuity",
+    "compound-interest",
+    "net-present-value",
+    "internal-rate-of-return",
+    "depreciation",
+    "markov-chain",
+    "linear-algebra",
+    "numpy-financial",
+    "webassembly",
+]
+search_phrases = [
+    "rust loan payment calculator",
+    "calculate monthly mortgage payment in rust",
+    "rust future value and present value",
+    "rust npv irr library",
+    "modified internal rate of return rust",
+    "numpy-financial equivalent in rust",
+    "loan amortization schedule rust",
+    "compound interest effective annual rate rust",
+    "annuity present value rust",
+    "straight line and double declining balance depreciation",
+    "markov chain stationary distribution rust",
+    "absorbing markov chain fundamental matrix",
+    "no_std financial math library",
+]
