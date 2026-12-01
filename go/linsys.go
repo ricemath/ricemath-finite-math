@@ -114,10 +114,7 @@ func Solve[T Float](n int, a, b, x, work []T) error {
 	if err := checkLens(namedLen[T]{"a", a, size}, namedLen[T]{"work", work, size}, namedLen[T]{"b", b, n}, namedLen[T]{"x", x, n}); err != nil {
 		return err
 	}
-	if err := checkValues("a", a, size); err != nil {
-		return err
-	}
-	if err := checkValues("b", b, n); err != nil {
+	if err := checkBoth("a", a, "b", b, size, n); err != nil {
 		return err
 	}
 	copy(work, a)
