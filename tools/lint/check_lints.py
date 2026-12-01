@@ -2,11 +2,13 @@
 
 import argparse
 import collections
+import io
 import json
 import re
 import shutil
 import subprocess
 import tempfile
+import tokenize
 import tomllib
 from pathlib import Path
 
@@ -143,8 +145,15 @@ def check(root):
                     counts[relative] += len([name for name in names.split(",") if name.strip()])
         if path.suffix != ".py":
             counts[relative] += len(MARKER.findall(text))
-        elif re.search("#" + r"\s*noqa\b", text, re.IGNORECASE):
-            fault(relative, "noqa suppression is forbidden")
+        else:
+            comments = [
+                token.string
+                for token in tokenize.generate_tokens(io.StringIO(text).readline)
+                if token.type == tokenize.COMMENT
+            ]
+            counts[relative] += sum(len(MARKER.findall(comment)) for comment in comments)
+            if any(re.search("#" + r"\s*noqa\b", comment, re.IGNORECASE) for comment in comments):
+                fault(relative, "noqa suppression is forbidden")
         if path.suffix == ".py" and path.parts[len(root.parts)] in {"tools", "tests"}:
             python.append(relative)
     baseline = {}
@@ -218,6 +227,15 @@ def self_test(root):
                     text + '\n#[expect(clippy::unwrap_used, reason = "x")]\nfn lint_probe() {}\n'
                 ),
             ),
+            (
+                "src/lib.rs",
+                lambda text: text + "\n#[cfg_attr(test, allow(dead_code))]\nfn probe() {}\n",
+            ),
+            ("src/lib.rs", lambda text: text + "\n#[expect(dead_code)]\nfn probe() {}\n"),
+            ("capi/tests/smoke.c", lambda text: text + "\n// NOLINTNEXTLINE\n"),
+            ("tools/check_specs.py", lambda text: text + "\n# " + "noqa\n"),
+            ("tools/lint/baseline.txt", lambda text: text + "src/lib.rs 999\n"),
+            ("tools/lint/ruff-baseline.toml", lambda text: "unexpected = true\n" + text),
         ]
         for path, mutate in mutations:
             target = copy / path
