@@ -65,6 +65,7 @@ func TestStochasticDistributionStationaryFundamentalExpectedStepsAbsorptionFloat
 	checkMarkovReplays[float64](t)
 	checkMarkovEdges[float64](t)
 }
+
 func TestStochasticDistributionStationaryFundamentalExpectedStepsAbsorptionFloat32(t *testing.T) {
 	checkMarkovReplays[float32](t)
 	checkMarkovEdges[float32](t)
@@ -102,8 +103,8 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 		t.Fatal(err)
 	}
 	names := map[string]bool{}
-	for _, match := range regexp.MustCompile(`(?s)pub use \w+::\{([^}]+)\};`).FindAllStringSubmatch(string(source), -1) {
-		for _, item := range strings.Split(match[1], ",") {
+	for _, match := range regexp.MustCompile(`(?s)pub use \w+::([^;]+);`).FindAllStringSubmatch(string(source), -1) {
+		for _, item := range strings.Split(strings.Trim(match[1], "{} \n\t"), ",") {
 			name := strings.TrimSpace(item)
 			if name == "" || name[0] < 'a' || name[0] > 'z' {
 				continue
@@ -137,6 +138,19 @@ func checkMarkovEdges[T Float](t *testing.T) {
 			if !errors.Is(err, ErrInvalidInput) {
 				t.Errorf("dimension %d: %v", n, err)
 			}
+		}
+	}
+	_, badTol := IsRowStochastic(1, []T{1}, nan)
+	for _, err := range []error{
+		badTol,
+		DistributionAfter(1, []T{1}, []T{nan}, 0, make([]T, 1), make([]T, 1)),
+		StationaryDistribution(1, []T{nan}, make([]T, 1), make([]T, 3)),
+		FundamentalMatrix(1, []T{nan}, make([]T, 1), make([]T, 2)),
+		ExpectedSteps(1, []T{nan}, make([]T, 1), make([]T, 3)),
+		AbsorptionProbabilities(1, 1, []T{0}, []T{nan}, make([]T, 1), make([]T, 3)),
+	} {
+		if !errors.Is(err, ErrInvalidInput) {
+			t.Errorf("nonfinite input: %v", err)
 		}
 	}
 	out := []T{nan}
