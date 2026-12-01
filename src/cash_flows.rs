@@ -1,3 +1,7 @@
+#![expect(
+    clippy::cast_precision_loss,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 //! Net present value and rates of return for cash flows whose first value is at time zero.
 //!
 //! Formulas and sign convention: numpy-financial (BSD-3-Clause), functions `npv`, `irr`,
@@ -53,7 +57,7 @@ pub fn npv<T: Float>(rate: T, values: &[T]) -> Result<T, Error> {
 /// solver's grid in `ln(1 + r)` (from -40 to 14). The solver refines the first sign change
 /// on each side of zero; two roots within one grid cell can be missed.
 /// Unlike numpy-financial, this does not first filter roots by the sign of the larger
-/// cash-flow total, and returns an error rather than NaN. See `spec/irr.yaml` for citations.
+/// cash-flow total, and returns an error rather than `NaN`. See `spec/irr.yaml` for citations.
 ///
 /// # Errors
 ///
@@ -81,8 +85,7 @@ pub fn irr<T: Float>(values: &[T]) -> Result<T, Error> {
 /// Modified internal rate of return, using separate financing and reinvestment rates.
 ///
 /// With `n = values.len()`, the formula is
-/// `(|npv(reinvest_rate, positives)| / |npv(finance_rate, negatives)|)^(1/(n-1))
-/// * (1 + reinvest_rate) - 1`. Zero entries retain their time positions.
+/// `(|npv(reinvest_rate, positives)| / |npv(finance_rate, negatives)|)^(1/(n-1)) * (1 + reinvest_rate) - 1`. Zero entries retain their time positions.
 /// The final power is evaluated with logarithms and `exp_m1`.
 /// See `spec/mirr.yaml` for the numpy-financial formula and its citations.
 ///

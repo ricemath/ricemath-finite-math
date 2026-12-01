@@ -1,3 +1,11 @@
+#![expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::indexing_slicing,
+    clippy::multiple_unsafe_ops_per_block,
+    clippy::unreachable,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 //! Concurrent C calls reproduce a serial fixture replay, including each error record.
 use ricemath_finite_math_capi::{self as capi, RmFiniteError};
 use std::{sync::Barrier, thread};
@@ -45,7 +53,7 @@ fn call(row: &Row) -> Outcome {
         reason: [0; 80],
     };
     // SAFETY: record is exclusive initialized storage for one error record.
-    assert_eq!(unsafe { capi::rm_finite_last_error(&mut record) }, 0);
+    assert_eq!(unsafe { capi::rm_finite_last_error(&raw mut record) }, 0);
     Outcome {
         status,
         bits: out.iter().map(|v| v.to_bits()).collect(),

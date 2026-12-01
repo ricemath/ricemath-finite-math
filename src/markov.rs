@@ -1,3 +1,7 @@
+#![expect(
+    clippy::indexing_slicing,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 //! Markov chains with row-major matrices and caller-owned output and scratch slices.
 use crate::input::{check_dim, check_len, check_non_negative, check_values, value};
 use crate::{Error, Float};

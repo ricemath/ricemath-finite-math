@@ -1,12 +1,22 @@
+#![expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_possible_wrap,
+    clippy::cast_sign_loss,
+    clippy::indexing_slicing,
+    clippy::missing_errors_doc,
+    clippy::too_many_lines,
+    clippy::unreadable_literal,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 //! Plain C ABI for WebAssembly. One instance is for one thread.
 //! A Rust panic traps the instance; JavaScript receives a `WebAssembly.RuntimeError`.
 //! Lists use the standard allocator; the core allocates nothing.
+use core::{cell::RefCell, ffi::CStr};
 use ricemath_finite_math::{Error, Float};
 use ricemath_finite_math_capi::{
     RmFiniteError, error_record, error_status, rm_finite_status_name, rm_finite_version,
     when_from_code,
 };
-use std::{cell::RefCell, ffi::CStr};
 /// A malformed ABI call.
 pub const RM_FINITE_WASM_BAD_CALL: i32 = 100;
 macro_rules! names { ($($name:literal),*) => { [$($name),*] }; }
@@ -268,11 +278,16 @@ export! { rm_finite_wasm_call(function: u32, when: i32) -> i32, "Run an f64 call
 export! { rm_finite_wasm_call_f32(function: u32, when: i32) -> i32, "Run an f32 call and widen its results to f64.", run::<f32>(function, when) }
 export! { rm_finite_wasm_result_ptr() -> u32, "Result address, valid until the next call.", STATE.with(|s| s.borrow().out.as_ptr() as usize as u32) }
 export! { rm_finite_wasm_result_len() -> u32, "Number of f64 results of the last call.", STATE.with(|s| s.borrow().out.len() as u32) }
-export! { rm_finite_wasm_error_ptr() -> u32, "Address of the last call's 128-byte error record.", STATE.with(|s| &s.borrow().error as *const RmFiniteError as usize as u32) }
+export! { rm_finite_wasm_error_ptr() -> u32, "Address of the last call's 128-byte error record.", STATE.with(|s| &raw const s.borrow().error as usize as u32) }
 export! { rm_finite_wasm_function_count() -> u32, "Number of assigned function numbers, including reserved functions.", FUNCTION_NAMES.len() as u32 }
 export! { rm_finite_wasm_function_name(function: u32) -> u32, "Static nul-terminated function name, or zero for an unknown number.", FUNCTION_NAMES .get(function as usize) .map_or(0, |s| s.as_ptr() as usize as u32) }
 export! { rm_finite_wasm_status_name(status: i32) -> u32, "Static nul-terminated status name.", if status == RM_FINITE_WASM_BAD_CALL { c"bad_call".as_ptr() } else { rm_finite_status_name(status) } as usize as u32 }
 export! { rm_finite_wasm_version() -> u32, "Static nul-terminated core version.", rm_finite_version() as usize as u32 }
+#[expect(
+    clippy::cognitive_complexity,
+    trivial_casts,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -284,7 +299,7 @@ mod tests {
         STATE.with(|s| {
             let s = s.borrow();
             assert_eq!(&s.error.name[..5], &[114, 97, 116, 101, 0]);
-            assert!(s.out.is_empty());
+            assert_eq!(s.out, [] as [f64; 0]);
         });
         assert_eq!(run::<f64>(42, 0), 100);
         args_ptr(3);
@@ -549,7 +564,7 @@ mod tests {
         STATE.with(|s| {
             let s = s.borrow();
             assert_eq!(s.error, error_record(&error));
-            assert!(s.out.is_empty());
+            assert_eq!(s.out, [] as [f64; 0]);
         });
         for (id, args, status) in [
             (22, vec![0.01, 12., 2500., 13.], 100),
@@ -566,7 +581,7 @@ mod tests {
             assert_eq!(run::<T>(id, 0), status, "function {id}");
             STATE.with(|s| {
                 let s = s.borrow();
-                assert!(s.out.is_empty());
+                assert_eq!(s.out, [] as [f64; 0]);
                 if id == 22 && status == 1 {
                     assert_eq!(&s.error.name[..5], &[110, 112, 101, 114, 0]);
                 }

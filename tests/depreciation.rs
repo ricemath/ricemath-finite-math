@@ -1,5 +1,12 @@
+#![expect(
+    clippy::needless_pass_by_value,
+    trivial_casts,
+    unused_qualifications,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 //! Depreciation fixture replays (route O and errors) and route P properties.
 
+#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use ricemath_finite_math::{Float, depreciation::*};
@@ -89,7 +96,7 @@ fn sum_of_years_digits_f32() {
 
 fn straight_line_property<T: Float>() {
     let r = replay_straight_line::<T>();
-    assert!(!r.values.is_empty());
+    assert_ne!(r.values, [] as [(common::Row, std::vec::Vec<f64>); 0]);
     for (row, y) in &r.values {
         let error = (row.args[2] * y[0] - (row.args[0] - row.args[1])).abs();
         assert!(error <= 4.0 * row.k * T::EPSILON.to_f64() * row.scale_at(0));
@@ -101,7 +108,7 @@ fn sum_property<T: Float>(
     function: impl Fn(T, T, u32, u32) -> Result<T, ricemath_finite_math::Error>,
     capped: bool,
 ) {
-    assert!(!r.values.is_empty());
+    assert_ne!(r.values, [] as [(common::Row, std::vec::Vec<f64>); 0]);
     for (row, y) in &r.values {
         let cost = T::from_f64(row.args[0]);
         let salvage = T::from_f64(row.args[1]);
