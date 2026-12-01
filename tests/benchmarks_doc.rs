@@ -51,12 +51,7 @@ fn document_has_one_positive_row_per_case() {
 #[test]
 fn harness_exists_and_names_the_api() {
     let b = read("benches/batch.rs");
-    for name in [
-        "simple_interest_batch",
-        "straight_line_batch",
-        "multiply",
-        "RICEMATH_FINITE_MATH_BATCH_KERNEL",
-    ] {
-        assert!(b.contains(name), "{name}");
-    }
+    let names = ["simple_interest_batch", "straight_line_batch", "multiply"];
+    assert!(names.iter().all(|n| b.contains(n)));
+    assert!(b.contains("RICEMATH_FINITE_MATH_BATCH_KERNEL"));
 }

@@ -1,8 +1,7 @@
 //! Benchmark harness for the batch API: standard library only, no timing crate.
 //!
-//! Three ways per row: the scalar function in a loop, the batch API with the scalar kernel and the
-//! batch API with the SIMD kernel. The kernel is chosen once per process, so the two kernel ways run
-//! in a child process of this binary.
+//! Three ways per row: scalar loop, batch with the scalar kernel, batch with the SIMD kernel. The
+//! kernel is chosen once per process, so the kernel ways run in a child process of this binary.
 #![expect(
     clippy::cast_precision_loss,
     clippy::cast_possible_truncation,
@@ -135,14 +134,7 @@ macro_rules! bench_type {
                         *o = simple_interest(black_box(p), black_box(r), black_box(t));
                     }
                 },
-                |o| {
-                    Ok(simple_interest_batch(
-                        black_box(&principal),
-                        black_box(&rate),
-                        black_box(&time),
-                        o,
-                    )?)
-                },
+                |o| Ok(simple_interest_batch(&principal, &rate, &time, o)?),
             )?;
             let cost = mk(&|k| (10000 + k) as f64);
             let salvage = mk(&|k| (k % 1000) as f64);
@@ -157,14 +149,7 @@ macro_rules! bench_type {
                         *o = straight_line(black_box(c), black_box(s), black_box(l));
                     }
                 },
-                |o| {
-                    Ok(straight_line_batch(
-                        black_box(&cost),
-                        black_box(&salvage),
-                        black_box(&life),
-                        o,
-                    )?)
-                },
+                |o| Ok(straight_line_batch(&cost, &salvage, &life, o)?),
             )?;
         }
         for &n in $mats {
@@ -174,11 +159,7 @@ macro_rules! bench_type {
             let (mut want, mut got) = (vec![0.0; n * n], vec![0.0; n * n]);
             naive(n, &a, &mut want);
             multiply(n, n, n, &a, &a, &mut got)?;
-            if let Some(k) = want
-                .iter()
-                .zip(&got)
-                .position(|(w, g)| w.to_bits() != g.to_bits())
-            {
+            if let Some(k) = want.iter().zip(&got).position(|(w, g)| w.bits() != g.bits()) {
                 return Err(mismatch("multiply", $name, k));
             }
             let looped = time_it($runs, n * n, || naive(n, black_box(&a), &mut want));
@@ -313,7 +294,11 @@ fn main() -> Res<()> {
     if args.iter().any(|a| a == "--child") {
         return child(quick);
     }
-    let val = |k: &str| args.iter().position(|a| a == k).and_then(|i| args.get(i + 1));
+    let val = |k: &str| {
+        args.iter()
+            .position(|a| a == k)
+            .and_then(|i| args.get(i + 1))
+    };
     let text = report(quick, val("--note").map_or("", String::as_str))?;
     match val("--write") {
         Some(p) => std::fs::write(p, &text)?,
