@@ -3,10 +3,8 @@ use crate::input::{check_count, check_finite, check_non_negative, check_positive
 use crate::{Error, Float};
 use core::fmt;
 pub(crate) mod kernel;
-
 /// Maximum number of lanes in a stack-resident kernel chunk.
 pub const BATCH_CHUNK: usize = 64;
-
 /// A batch shape error; lane errors are written to the output instead.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
@@ -32,7 +30,6 @@ impl fmt::Display for BatchError {
     }
 }
 impl core::error::Error for BatchError {}
-
 /// Reports the active arithmetic kernel.
 /// ```
 /// assert_eq!(ricemath_finite_math::batch::batch_kernel(), "scalar");
@@ -41,11 +38,9 @@ impl core::error::Error for BatchError {}
 pub fn batch_kernel() -> &'static str {
     "scalar"
 }
-
 /// Computes simple interest per lane, bit for bit as [`crate::simple_interest`].
 /// # Errors
-/// Returns [`BatchError`] for the first mismatched input length. Invalid inputs
-/// and nonfinite results are stored per lane; empty batches succeed.
+/// Length errors leave output unchanged. Scalar errors are stored per lane. Empty batches succeed.
 /// ```
 /// use ricemath_finite_math::batch::simple_interest_batch;
 /// let mut out = [Ok(0.0)];
@@ -71,11 +66,9 @@ pub fn simple_interest_batch<T: Float>(
         kernel::mul3,
     )
 }
-
 /// Computes depreciation per lane, bit for bit as [`crate::straight_line`].
 /// # Errors
-/// Returns [`BatchError`] for the first mismatched input length. Invalid asset
-/// inputs and nonfinite results are stored per lane; empty batches succeed.
+/// Length errors leave output unchanged. Scalar errors are stored per lane. Empty batches succeed.
 /// ```
 /// use ricemath_finite_math::batch::straight_line_batch;
 /// let mut out = [Ok(0.0)];
@@ -107,7 +100,6 @@ pub fn straight_line_batch<T: Float>(
         kernel::sub_div,
     )
 }
-
 type Kernel<T> = fn(&[T], &[T], &[T], &mut [T]);
 fn run<T: Float, U: Copy>(
     inputs: (&[T], &[T], &[U]),
@@ -145,7 +137,10 @@ fn run<T: Float, U: Copy>(
             }
         }
         let (result, _) = result.split_at_mut(dst.len());
-        kernel(&x, &y, &z, result);
+        let x = x.split_at(dst.len()).0;
+        let y = y.split_at(dst.len()).0;
+        let z = z.split_at(dst.len()).0;
+        kernel(x, y, z, result);
         for (status, &v) in dst.iter_mut().zip(result.iter()) {
             if status.is_ok() {
                 *status = value(v);
