@@ -1,0 +1,13 @@
+{
+  "name": "@ricemath/finite-math",
+  "version": "0.1.0",
+  "private": true,
+  "description": "JavaScript wrapper of the ricemath-finite-math WebAssembly module. Not published.",
+  "license": "MIT OR Apache-2.0",
+  "type": "module",
+  "main": "./finite-math.js",
+  "types": "./finite-math.d.ts",
+  "exports": {
+    ".": { "types": "./finite-math.d.ts", "default": "./finite-math.js" }
+  }
+}

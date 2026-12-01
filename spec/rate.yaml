@@ -1,7 +1,7 @@
 # Spec of one public function; checked by tools/check_specs.py.
 name: rate
 module: periods_rate
-status: planned
+status: implemented
 row: NPER-AND-RATE
 signature: "pub fn rate<T: Float>(nper: T, pmt: T, pv: T, fv: T, when: When) -> Result<T, Error>"
 summary: "The number of periods and the rate per period of the time-value equation."

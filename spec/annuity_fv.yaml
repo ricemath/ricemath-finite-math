@@ -1,7 +1,7 @@
 # Spec of one public function; checked by tools/check_specs.py.
 name: annuity_fv
 module: annuity
-status: planned
+status: implemented
 row: ANNUITIES-AND-PERPETUITIES
 signature: "pub fn annuity_fv<T: Float>(rate: T, nper: T, payment: T, when: When) -> Result<T, Error>"
 summary: "Annuities (ordinary and due), the growing annuity, perpetuities and the sinking fund payment (textbook sign convention: amounts are positive)."

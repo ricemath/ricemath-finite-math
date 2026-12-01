@@ -1,0 +1,858 @@
+//! C ABI for finite mathematics, with an independent error record for each calling thread.
+use core::ffi::c_char;
+use ricemath_finite_math::{Error, When};
+use std::{
+    cell::Cell,
+    panic::{AssertUnwindSafe, catch_unwind},
+};
+/// Success.
+pub const RM_FINITE_OK: i32 = 0;
+/// An input is invalid.
+pub const RM_FINITE_INVALID_INPUT: i32 = 1;
+/// A slice has the wrong length.
+pub const RM_FINITE_LENGTH_MISMATCH: i32 = 2;
+/// The matrix is singular.
+pub const RM_FINITE_SINGULAR: i32 = 3;
+/// No finite value exists.
+pub const RM_FINITE_NO_VALUE: i32 = 4;
+/// No solution was found.
+pub const RM_FINITE_NO_SOLUTION: i32 = 5;
+/// An output pointer is null.
+pub const RM_FINITE_NULL_POINTER: i32 = 6;
+/// The core call panicked.
+pub const RM_FINITE_PANIC: i32 = 7;
+/// An unrecognized core error occurred.
+pub const RM_FINITE_UNKNOWN_ERROR: i32 = 8;
+/// Payments occur at period end.
+pub const RM_FINITE_WHEN_END: i32 = 0;
+/// Payments occur at period start.
+pub const RM_FINITE_WHEN_BEGIN: i32 = 1;
+/// Error details: start with all fields zero, then set `status`.
+/// InvalidInput fills name and reason; LengthMismatch fills name, expected and found;
+/// NoValue and NoSolution fill reason. Text is truncated to 27 name bytes or 79
+/// reason bytes and terminated by zero. Layout: size 128, offsets 0, 8, 16, 20, 48.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RmFiniteError {
+    /// Expected length, or zero.
+    pub expected: u64,
+    /// Actual length, or zero.
+    pub found: u64,
+    /// Status code.
+    pub status: i32,
+    /// Nul-terminated argument name.
+    pub name: [c_char; 28],
+    /// Nul-terminated reason.
+    pub reason: [c_char; 80],
+}
+const EMPTY: RmFiniteError = RmFiniteError {
+    expected: 0,
+    found: 0,
+    status: 0,
+    name: [0; 28],
+    reason: [0; 80],
+};
+std::thread_local! { static LAST: Cell<RmFiniteError> = const { Cell::new(EMPTY) }; }
+/// Translate a core error to its stable C status code.
+pub fn error_status(e: &Error) -> i32 {
+    match e {
+        Error::InvalidInput { .. } => RM_FINITE_INVALID_INPUT,
+        Error::LengthMismatch { .. } => RM_FINITE_LENGTH_MISMATCH,
+        Error::Singular => RM_FINITE_SINGULAR,
+        Error::NoValue { .. } => RM_FINITE_NO_VALUE,
+        Error::NoSolution { .. } => RM_FINITE_NO_SOLUTION,
+        _ => RM_FINITE_UNKNOWN_ERROR,
+    }
+}
+fn text<const N: usize>(out: &mut [c_char; N], value: &str) {
+    for (dst, src) in out.iter_mut().take(N - 1).zip(value.bytes()) {
+        *dst = src as c_char;
+    }
+}
+/// Translate a core error using the fill rule of [`RmFiniteError`].
+pub fn error_record(e: &Error) -> RmFiniteError {
+    let mut record = RmFiniteError {
+        status: error_status(e),
+        ..EMPTY
+    };
+    match e {
+        Error::InvalidInput { name, reason } => {
+            text(&mut record.name, name);
+            text(&mut record.reason, reason);
+        }
+        Error::LengthMismatch {
+            name,
+            expected,
+            found,
+        } => {
+            text(&mut record.name, name);
+            record.expected = *expected as u64;
+            record.found = *found as u64;
+        }
+        Error::NoValue { reason } | Error::NoSolution { reason } => {
+            text(&mut record.reason, reason)
+        }
+        _ => {}
+    }
+    record
+}
+/// Decode the C payment timing value.
+pub fn when_from_code(code: i32) -> Option<When> {
+    match code {
+        RM_FINITE_WHEN_END => Some(When::End),
+        RM_FINITE_WHEN_BEGIN => Some(When::Begin),
+        _ => None,
+    }
+}
+enum CallError {
+    Core(Error),
+    Null(&'static str),
+}
+// The C entry point guarantees that a non-null out is valid for one write.
+fn scalar<T>(out: *mut T, code: i32, call: impl FnOnce(When) -> Result<T, Error>) -> i32 {
+    scalar_boundary(out, code, |when| call(when).map_err(CallError::Core))
+}
+// The entry point guarantees out is writable when non-null.
+fn scalar_boundary<T>(
+    out: *mut T,
+    code: i32,
+    call: impl FnOnce(When) -> Result<T, CallError>,
+) -> i32 {
+    let record = if out.is_null() {
+        let mut record = RmFiniteError {
+            status: RM_FINITE_NULL_POINTER,
+            ..EMPTY
+        };
+        text(&mut record.name, "out");
+        record
+    } else if let Some(when) = when_from_code(code) {
+        match catch_unwind(AssertUnwindSafe(|| call(when))) {
+            Ok(Ok(value)) => {
+                // SAFETY: the C caller provides a valid, aligned writable out; null was checked.
+                unsafe {
+                    out.write(value);
+                }
+                EMPTY
+            }
+            Ok(Err(CallError::Core(e))) => error_record(&e),
+            Ok(Err(CallError::Null(name))) => {
+                let mut record = RmFiniteError {
+                    status: RM_FINITE_NULL_POINTER,
+                    ..EMPTY
+                };
+                text(&mut record.name, name);
+                record
+            }
+            Err(_) => RmFiniteError {
+                status: RM_FINITE_PANIC,
+                ..EMPTY
+            },
+        }
+    } else {
+        error_record(&Error::InvalidInput {
+            name: "when",
+            reason: "must be 0 (end) or 1 (begin)",
+        })
+    };
+    LAST.set(record);
+    record.status
+}
+macro_rules! export {
+    ($f64:ident, $f32:ident, $module:ident::$core:ident, $($arg:ident: $kind:ident),+) => {
+        export!(@one $f64, f64, $module::$core, $($arg: $kind),+);
+        export!(@one $f32, f32, $module::$core, $($arg: $kind),+);
+    };
+    (@type $float:ident, float) => { $float };
+    (@type $float:ident, count) => { u32 };
+    (@one $name:ident, $float:ident, $module:ident::$core:ident, $($arg:ident: $kind:ident),+) => {
+        #[doc = concat!("C wrapper for `", stringify!($module), "::", stringify!($core), "`.")]
+        /// Returns a status and updates the calling thread's error record.
+        /// # Safety
+        /// A non-null `out` must be aligned and valid for one write, with exclusive access.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $name($($arg: export!(@type $float, $kind),)+ when: i32, out: *mut $float) -> i32 {
+            scalar(out, when, |when| ricemath_finite_math::$module::$core($($arg,)+ when))
+        }
+    };
+}
+export!(rm_finite_fv, rm_finite_fv_f32, tvm::fv, rate: float, nper: float, pmt: float, pv: float);
+export!(rm_finite_pv, rm_finite_pv_f32, tvm::pv, rate: float, nper: float, pmt: float, fv: float);
+export!(rm_finite_pmt, rm_finite_pmt_f32, tvm::pmt, rate: float, nper: float, pv: float, fv: float);
+export!(rm_finite_nper, rm_finite_nper_f32, periods_rate::nper, rate: float, pmt: float, pv: float, fv: float);
+export!(rm_finite_rate, rm_finite_rate_f32, periods_rate::rate, nper: float, pmt: float, pv: float, fv: float);
+export!(rm_finite_ipmt, rm_finite_ipmt_f32, payment_parts::ipmt, rate: float, per: count, nper: float, pv: float, fv: float);
+export!(rm_finite_ppmt, rm_finite_ppmt_f32, payment_parts::ppmt, rate: float, per: count, nper: float, pv: float, fv: float);
+// The caller guarantees alignment and readable storage for count elements.
+unsafe fn input_slice<'a, T>(
+    values: *const T,
+    count: usize,
+    name: &'static str,
+) -> Result<&'a [T], CallError> {
+    if values.is_null() {
+        return Err(CallError::Null(name));
+    }
+    if count > isize::MAX as usize / core::mem::size_of::<T>() {
+        return Err(CallError::Core(Error::InvalidInput {
+            name,
+            reason: "is too long",
+        }));
+    }
+    // SAFETY: caller guarantees valid aligned storage; null and excessive length were rejected.
+    Ok(unsafe { core::slice::from_raw_parts(values, count) })
+}
+macro_rules! export_scalar {
+    ($f64:ident, $f32:ident, $module:ident::$core:ident, $($arg:ident: $kind:ident),+) => {
+        export_scalar!(@one $f64, f64, $module::$core, $($arg: $kind),+);
+        export_scalar!(@one $f32, f32, $module::$core, $($arg: $kind),+);
+    };
+    (@one $name:ident, $float:ident, $module:ident::$core:ident, $($arg:ident: $kind:ident),+) => {
+        #[doc = concat!("C wrapper for `", stringify!($module), "::", stringify!($core), "`.")]
+        /// Returns a status and updates the calling thread's error record.
+        /// # Safety
+        /// A non-null `out` must be aligned and valid for one write, with exclusive access.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $name($($arg: export!(@type $float, $kind),)+ out: *mut $float) -> i32 {
+            scalar(out, 0, |_| ricemath_finite_math::$module::$core($($arg),+))
+        }
+    };
+}
+export_scalar!(rm_finite_simple_interest, rm_finite_simple_interest_f32, interest::simple_interest, principal: float, rate: float, time: float);
+export_scalar!(rm_finite_compound_amount, rm_finite_compound_amount_f32, interest::compound_amount, principal: float, annual_rate: float, periods_per_year: count, years: float);
+export_scalar!(rm_finite_continuous_amount, rm_finite_continuous_amount_f32, interest::continuous_amount, principal: float, annual_rate: float, years: float);
+export_scalar!(rm_finite_effective_rate, rm_finite_effective_rate_f32, interest::effective_rate, nominal_rate: float, periods_per_year: count);
+export_scalar!(rm_finite_nominal_rate, rm_finite_nominal_rate_f32, interest::nominal_rate, effective_rate: float, periods_per_year: count);
+export_scalar!(rm_finite_time_to_multiple, rm_finite_time_to_multiple_f32, interest::time_to_multiple, rate: float, multiple: float);
+export!(rm_finite_annuity_pv, rm_finite_annuity_pv_f32, annuity::annuity_pv, rate: float, nper: float, payment: float);
+export!(rm_finite_annuity_fv, rm_finite_annuity_fv_f32, annuity::annuity_fv, rate: float, nper: float, payment: float);
+export_scalar!(rm_finite_growing_annuity_pv, rm_finite_growing_annuity_pv_f32, annuity::growing_annuity_pv, rate: float, growth: float, nper: float, payment: float);
+export!(rm_finite_perpetuity, rm_finite_perpetuity_f32, annuity::perpetuity, rate: float, payment: float);
+export_scalar!(rm_finite_growing_perpetuity, rm_finite_growing_perpetuity_f32, annuity::growing_perpetuity, rate: float, growth: float, payment: float);
+export!(rm_finite_sinking_fund_payment, rm_finite_sinking_fund_payment_f32, annuity::sinking_fund_payment, rate: float, nper: float, future_value: float);
+export_scalar!(rm_finite_straight_line, rm_finite_straight_line_f32, depreciation::straight_line, cost: float, salvage: float, life: count);
+export_scalar!(rm_finite_declining_balance, rm_finite_declining_balance_f32, depreciation::declining_balance, cost: float, salvage: float, life: count, period: count);
+export_scalar!(rm_finite_double_declining_balance, rm_finite_double_declining_balance_f32, depreciation::double_declining_balance, cost: float, salvage: float, life: count, period: count);
+export_scalar!(rm_finite_sum_of_years_digits, rm_finite_sum_of_years_digits_f32, depreciation::sum_of_years_digits, cost: float, salvage: float, life: count, period: count);
+export_scalar!(rm_finite_balance_after, rm_finite_balance_after_f32, amortization::balance_after, rate: float, nper: count, principal: float, k: count);
+export_scalar!(rm_finite_total_interest, rm_finite_total_interest_f32, amortization::total_interest, rate: float, nper: count, principal: float);
+export_scalar!(rm_finite_total_paid, rm_finite_total_paid_f32, amortization::total_paid, rate: float, nper: count, principal: float);
+macro_rules! export_cash {
+    ($f64:ident, $f32:ident, $core:ident, ($($before:ident),*), ($($after:ident),*)) => {
+        export_cash!(@one $f64, f64, $core, ($($before),*), ($($after),*));
+        export_cash!(@one $f32, f32, $core, ($($before),*), ($($after),*));
+    };
+    (@one $name:ident, $float:ident, $core:ident, ($($before:ident),*), ($($after:ident),*)) => {
+        #[doc = concat!("C wrapper for `cash_flows::", stringify!($core), "`.")]
+        /// Returns a status and updates the calling thread's error record.
+        /// A null `values` is rejected even for count zero; empty inputs go to the core.
+        /// # Safety
+        /// `values` must point to `count` readable, aligned values in one allocation.
+        /// A non-null `out` must be aligned and valid for one write, with exclusive access,
+        /// and must not overlap the input values. The inputs must remain readable during the call.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $name($($before: $float,)* values: *const $float, count: usize, $($after: $float,)* out: *mut $float) -> i32 {
+            scalar_boundary(out, 0, |_| {
+                // SAFETY: the C caller guarantees readable storage disjoint from out.
+                let values = unsafe { input_slice(values, count, "values") }?;
+                ricemath_finite_math::cash_flows::$core($($before,)* values $(, $after)*).map_err(CallError::Core)
+            })
+        }
+    };
+}
+export_cash!(rm_finite_npv, rm_finite_npv_f32, npv, (rate), ());
+export_cash!(rm_finite_irr, rm_finite_irr_f32, irr, (), ());
+export_cash!(
+    rm_finite_mirr,
+    rm_finite_mirr_f32,
+    mirr,
+    (),
+    (finance_rate, reinvest_rate)
+);
+/// Copy the calling thread's error record without changing it. Null returns 6.
+/// # Safety
+/// A non-null `out` must be aligned and valid for one write, with exclusive access.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_finite_last_error(out: *mut RmFiniteError) -> i32 {
+    if out.is_null() {
+        return RM_FINITE_NULL_POINTER;
+    }
+    // SAFETY: the caller provides writable aligned storage; null was checked.
+    unsafe {
+        out.write(LAST.get());
+    }
+    RM_FINITE_OK
+}
+/// Return a static, nul-terminated status name.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_finite_status_name(status: i32) -> *const c_char {
+    match status {
+        0 => c"ok",
+        1 => c"invalid_input",
+        2 => c"length_mismatch",
+        3 => c"singular",
+        4 => c"no_value",
+        5 => c"no_solution",
+        6 => c"null_pointer",
+        7 => c"panic",
+        8 => c"unknown_error",
+        _ => c"unknown",
+    }
+    .as_ptr()
+}
+static VERSION: [u8; ricemath_finite_math::VERSION.len() + 1] = const {
+    let mut bytes = [0; ricemath_finite_math::VERSION.len() + 1];
+    let mut i = 0;
+    while i < ricemath_finite_math::VERSION.len() {
+        bytes[i] = ricemath_finite_math::VERSION.as_bytes()[i];
+        i += 1;
+    }
+    bytes
+};
+/// Return the core crate version as a static, nul-terminated string.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_finite_version() -> *const c_char {
+    VERSION.as_ptr().cast()
+}
+// Lengths are validated together before any caller memory is borrowed.
+fn array_length<T>(name: &'static str, count: Option<usize>) -> Result<usize, CallError> {
+    count
+        .filter(|&n| n <= isize::MAX as usize / core::mem::size_of::<T>())
+        .ok_or(CallError::Core(Error::InvalidInput {
+            name,
+            reason: "is too large",
+        }))
+}
+// The C entry point guarantees exclusive, aligned storage for count initialized elements.
+unsafe fn output_slice<'a, T>(
+    values: *mut T,
+    count: usize,
+    name: &'static str,
+) -> Result<&'a mut [T], CallError> {
+    if values.is_null() {
+        return Err(CallError::Null(name));
+    }
+    // SAFETY: caller guarantees disjoint writable storage; length was checked by the entry point.
+    Ok(unsafe { core::slice::from_raw_parts_mut(values, count) })
+}
+macro_rules! export_array {
+    ($f64:ident, $f32:ident, $module:ident::$core:ident, $doc:literal, $dim:ident;
+     ($($arg:ident: $kind:ident [$($len:ident)?]),+); ($($size:ident = $expr:expr),+);
+     ($($pass:ident),+); $result:ident $destination:ident) => {
+        export_array!(@one $f64, f64, $module::$core, $doc, $dim; ($($arg: $kind [$($len)?]),+); ($($size = $expr),+); ($($pass),+); $result $destination);
+        export_array!(@one $f32, f32, $module::$core, $doc, $dim; ($($arg: $kind [$($len)?]),+); ($($size = $expr),+); ($($pass),+); $result $destination);
+    };
+    (@type $ty:ident, size) => { usize };
+    (@type $ty:ident, count) => { u32 };
+    (@type $ty:ident, float) => { $ty };
+    (@type $ty:ident, input) => { *const $ty };
+    (@type $ty:ident, output) => { *mut $ty };
+    (@type $ty:ident, scalar) => { *mut $ty };
+    (@type $ty:ident, boolean) => { *mut i32 };
+    (@check $arg:ident, size) => {};
+    (@check $arg:ident, count) => {};
+    (@check $arg:ident, float) => {};
+    (@check $arg:ident, $kind:ident) => {
+        if $arg.is_null() { return Err(CallError::Null(stringify!($arg))); }
+    };
+    (@slice $arg:ident, input, $len:ident) => {
+        // SAFETY: caller supplies readable storage; pointers and all lengths were checked first.
+        let $arg = unsafe { input_slice($arg, $len, stringify!($arg))? };
+    };
+    (@slice $arg:ident, output, $len:ident) => {
+        // SAFETY: caller supplies disjoint writable storage; pointers and lengths were checked first.
+        let $arg = unsafe { output_slice($arg, $len, stringify!($arg))? };
+    };
+    (@slice $arg:ident, $kind:ident) => {};
+    (@finish unit, $value:ident, $out:ident) => { $value };
+    (@finish scalar, $value:expr, $out:ident) => {
+        $value.map(|value| {
+            // SAFETY: out is checked non-null and the caller guarantees one disjoint writable value.
+            unsafe { $out.write(value); }
+        })
+    };
+    (@finish boolean, $value:ident, $out:ident) => {
+        export_array!(@finish scalar, $value.map(i32::from), $out)
+    };
+    (@one $name:ident, $ty:ident, $module:ident::$core:ident, $doc:literal, $dim:ident;
+     ($($arg:ident: $kind:ident [$($len:ident)?]),+); ($($size:ident = $expr:expr),+);
+     ($($pass:ident),+); $result:ident $destination:ident) => {
+        #[doc = concat!("C wrapper for `", stringify!($module), "::", stringify!($core), "`. ", $doc)]
+        /// Arrays use row order. Nonzero status leaves output/work contents unspecified.
+        /// Scalar outputs are written only on success. Updates the thread's error record.
+        /// # Safety
+        /// Every non-null pointer must be aligned and valid for its stated count of initialized values
+        /// in one allocation, even at count zero. Output/work arrays must be writable and must not
+        /// overlap any other array or scalar output of the call.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $name($($arg: export_array!(@type $ty, $kind)),+) -> i32 {
+            scalar_boundary(&mut (), 0, |_| {
+                $(export_array!(@check $arg, $kind);)+
+                $(let $size = array_length::<$ty>(stringify!($dim), $expr)?;)+
+                $(export_array!(@slice $arg, $kind $(, $len)?);)+
+                let value = ricemath_finite_math::$module::$core($($pass),+).map_err(CallError::Core);
+                export_array!(@finish $result, value, $destination)
+            })
+        }
+    };
+}
+export_array!(rm_finite_add, rm_finite_add_f32, matrix::add, "a, b, out: rows*cols.", rows;
+    (rows:size[], cols:size[], a:input[len], b:input[len], out:output[len]); (len = rows.checked_mul(cols)); (rows, cols, a, b, out); unit out);
+export_array!(rm_finite_multiply, rm_finite_multiply_f32, matrix::multiply, "a: m*k; b: k*p; out: m*p.", m;
+    (m:size[], k:size[], p:size[], a:input[al], b:input[bl], out:output[ol]); (al = m.checked_mul(k), bl = k.checked_mul(p), ol = m.checked_mul(p)); (m, k, p, a, b, out); unit out);
+export_array!(rm_finite_power, rm_finite_power_f32, matrix::power, "a, out: n*n; work: 2*n*n.", n;
+    (n:size[], a:input[len], e:count[], out:output[len], work:output[wl]); (len = n.checked_mul(n), wl = len.checked_mul(2)); (n, a, e, out, work); unit out);
+export_array!(rm_finite_determinant, rm_finite_determinant_f32, linsys::determinant, "a, work: n*n; out: one value.", n;
+    (n:size[], a:input[len], work:output[len], out:scalar[]); (len = n.checked_mul(n)); (n, a, work); scalar out);
+export_array!(rm_finite_solve, rm_finite_solve_f32, linsys::solve, "a, work: n*n; b, x: n.", n;
+    (n:size[], a:input[len], b:input[n], x:output[n], work:output[len]); (len = n.checked_mul(n)); (n, a, b, x, work); unit out);
+export_array!(rm_finite_inverse, rm_finite_inverse_f32, linsys::inverse, "a, out, work: n*n.", n;
+    (n:size[], a:input[len], out:output[len], work:output[len]); (len = n.checked_mul(n)); (n, a, out, work); unit out);
+export_array!(rm_finite_is_row_stochastic, rm_finite_is_row_stochastic_f32, markov::is_row_stochastic, "p: n*n; out: one i32 (1 true, 0 false).", n;
+    (n:size[], p:input[len], tol:float[], out:boolean[]); (len = n.checked_mul(n)); (n, p, tol); boolean out);
+export_array!(rm_finite_distribution_after, rm_finite_distribution_after_f32, markov::distribution_after, "p: n*n; start, out, work: n.", n;
+    (n:size[], p:input[len], start:input[n], steps:count[], out:output[n], work:output[n]); (len = n.checked_mul(n)); (n, p, start, steps, out, work); unit out);
+export_array!(rm_finite_stationary_distribution, rm_finite_stationary_distribution_f32, markov::stationary_distribution, "p: n*n; out: n; work: 2*n*n+n.", n;
+    (n:size[], p:input[len], out:output[n], work:output[wl]); (len = n.checked_mul(n), wl = len.checked_mul(2).and_then(|v| v.checked_add(n))); (n, p, out, work); unit out);
+export_array!(rm_finite_fundamental_matrix, rm_finite_fundamental_matrix_f32, absorbing::fundamental_matrix, "q, out: t*t; work: 2*t*t.", t;
+    (t:size[], q:input[len], out:output[len], work:output[wl]); (len = t.checked_mul(t), wl = len.checked_mul(2)); (t, q, out, work); unit out);
+export_array!(rm_finite_expected_steps, rm_finite_expected_steps_f32, absorbing::expected_steps, "q: t*t; out: t; work: 2*t*t+t.", t;
+    (t:size[], q:input[len], out:output[t], work:output[wl]); (len = t.checked_mul(t), wl = len.checked_mul(2).and_then(|v| v.checked_add(t))); (t, q, out, work); unit out);
+export_array!(rm_finite_absorption_probabilities, rm_finite_absorption_probabilities_f32, absorbing::absorption_probabilities, "q: t*t; r, out: t*a; work: 3*t*t.", t;
+    (t:size[], a:size[], q:input[len], r:input[ol], out:output[ol], work:output[wl]); (len = t.checked_mul(t), ol = t.checked_mul(a), wl = len.checked_mul(3)); (t, a, q, r, out, work); unit out);
+/// One C-compatible payment record, with the same fields as the core period.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct RmFinitePeriod<T> {
+    /// Period number, starting at 1.
+    pub number: u32,
+    /// Total payment.
+    pub payment: T,
+    /// Interest charged.
+    pub interest: T,
+    /// Principal repaid.
+    pub principal: T,
+    /// Remaining balance.
+    pub balance: T,
+}
+macro_rules! export_schedule {
+    ($name:ident, $ty:ident) => {
+        /// Write `nper` payment records in iterator order. Core validation errors write nothing.
+        /// # Safety
+        /// Non-null `out` must point to `nper` aligned, writable records in one allocation,
+        /// with exclusive access, including when `nper` is zero.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $name(
+            rate: $ty,
+            nper: u32,
+            principal: $ty,
+            out: *mut RmFinitePeriod<$ty>,
+        ) -> i32 {
+            scalar_boundary(&mut (), 0, |_| {
+                if out.is_null() {
+                    return Err(CallError::Null("out"));
+                }
+                let periods = ricemath_finite_math::amortization::schedule(rate, nper, principal)
+                    .map_err(CallError::Core)?;
+                array_length::<RmFinitePeriod<$ty>>("nper", Some(nper as usize))?;
+                for (i, p) in periods.enumerate() {
+                    // SAFETY: caller provides nper writable records; null and byte length were checked.
+                    unsafe {
+                        out.add(i).write(RmFinitePeriod {
+                            number: p.number,
+                            payment: p.payment,
+                            interest: p.interest,
+                            principal: p.principal,
+                            balance: p.balance,
+                        });
+                    }
+                }
+                Ok(())
+            })
+        }
+    };
+}
+export_schedule!(rm_finite_schedule, f64);
+export_schedule!(rm_finite_schedule_f32, f32);
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use core::{
+        ffi::CStr,
+        mem::{offset_of, size_of},
+    };
+    use ricemath_finite_math::{payment_parts, periods_rate, tvm};
+    macro_rules! same_bits {
+        ($ty:ty; $( $ffi:ident, $core:path, ($($arg:expr),+) );+ $(;)?) => {
+            for (code, when) in [(0, When::End), (1, When::Begin)] {
+                $(let mut out = 0.0 as $ty;
+                // SAFETY: out is a live, aligned value of the required type.
+                assert_eq!(unsafe { $ffi($($arg),+, code, &mut out) }, 0);
+                let expected: $ty = $core($($arg),+, when).unwrap();
+                assert_eq!(out.to_bits(), expected.to_bits());)+
+            }
+        };
+    }
+    #[test]
+    fn time_value_bits() {
+        same_bits!(f64;
+            rm_finite_fv, tvm::fv, (0.05 / 12.0, 120.0, -100.0, -100.0);
+            rm_finite_pv, tvm::pv, (0.05 / 12.0, 120.0, -100.0, -100.0);
+            rm_finite_pmt, tvm::pmt, (0.05 / 12.0, 120.0, -100.0, -100.0);
+            rm_finite_nper, periods_rate::nper, (0.005, -150.0, 8000.0, 0.0);
+            rm_finite_rate, periods_rate::rate, (120.0, -100.0, 8000.0, 0.0);
+            rm_finite_ipmt, payment_parts::ipmt, (0.005, 2, 120.0, 8000.0, 0.0);
+            rm_finite_ppmt, payment_parts::ppmt, (0.005, 2, 120.0, 8000.0, 0.0));
+        same_bits!(f32;
+            rm_finite_fv_f32, tvm::fv, (0.05 / 12.0, 120.0, -100.0, -100.0);
+            rm_finite_pv_f32, tvm::pv, (0.05 / 12.0, 120.0, -100.0, -100.0);
+            rm_finite_pmt_f32, tvm::pmt, (0.05 / 12.0, 120.0, -100.0, -100.0);
+            rm_finite_nper_f32, periods_rate::nper, (0.005, -150.0, 8000.0, 0.0);
+            rm_finite_rate_f32, periods_rate::rate, (120.0, -100.0, 8000.0, 0.0);
+            rm_finite_ipmt_f32, payment_parts::ipmt, (0.005, 2, 120.0, 8000.0, 0.0);
+            rm_finite_ppmt_f32, payment_parts::ppmt, (0.005, 2, 120.0, 8000.0, 0.0));
+    }
+    macro_rules! scalar_cash_bits {
+        ($ty:ident; $( $ffi:ident, $module:ident::$core:ident, ($($args:expr),*), ($($cargs:expr),*) );+ $(;)?) => {
+            $(let mut out: $ty = 123.0;
+            // SAFETY: arrays are readable and out is separate writable storage.
+            assert_eq!(unsafe { $ffi($($cargs,)* &mut out) }, RM_FINITE_OK);
+            let expected: $ty = ricemath_finite_math::$module::$core($($args),*).unwrap();
+            assert_eq!(out.to_bits(), expected.to_bits(), stringify!($ffi));)+
+        };
+    }
+    #[test]
+    fn scalar_and_cash_flow_bits() {
+        scalar_cash_bits!(f64;
+            rm_finite_simple_interest, interest::simple_interest, (1000.0, 0.05, 2.0), (1000.0, 0.05, 2.0);
+            rm_finite_compound_amount, interest::compound_amount, (1000.0, 0.05, 12, 10.0), (1000.0, 0.05, 12, 10.0);
+            rm_finite_continuous_amount, interest::continuous_amount, (1000.0, 0.05, 10.0), (1000.0, 0.05, 10.0);
+            rm_finite_effective_rate, interest::effective_rate, (0.05, 12), (0.05, 12);
+            rm_finite_nominal_rate, interest::nominal_rate, (0.05, 12), (0.05, 12);
+            rm_finite_time_to_multiple, interest::time_to_multiple, (0.05, 2.0), (0.05, 2.0);
+            rm_finite_growing_annuity_pv, annuity::growing_annuity_pv, (0.05, 0.02, 10.0, 100.0), (0.05, 0.02, 10.0, 100.0);
+            rm_finite_growing_perpetuity, annuity::growing_perpetuity, (0.05, 0.02, 100.0), (0.05, 0.02, 100.0);
+            rm_finite_straight_line, depreciation::straight_line, (10000.0, 1000.0, 5), (10000.0, 1000.0, 5);
+            rm_finite_declining_balance, depreciation::declining_balance, (10000.0, 1000.0, 5, 2), (10000.0, 1000.0, 5, 2);
+            rm_finite_double_declining_balance, depreciation::double_declining_balance, (10000.0, 1000.0, 5, 2), (10000.0, 1000.0, 5, 2);
+            rm_finite_sum_of_years_digits, depreciation::sum_of_years_digits, (10000.0, 1000.0, 5, 2), (10000.0, 1000.0, 5, 2);
+            rm_finite_balance_after, amortization::balance_after, (0.01, 12, 2500.0, 3), (0.01, 12, 2500.0, 3);
+            rm_finite_total_interest, amortization::total_interest, (0.01, 12, 2500.0), (0.01, 12, 2500.0);
+            rm_finite_total_paid, amortization::total_paid, (0.01, 12, 2500.0), (0.01, 12, 2500.0);
+            rm_finite_npv, cash_flows::npv, (0.08, &[-40000.0, 5000.0, 8000.0, 12000.0, 30000.0]), (0.08, [-40000.0, 5000.0, 8000.0, 12000.0, 30000.0].as_ptr(), 5);
+            rm_finite_irr, cash_flows::irr, (&[-100.0, 39.0, 59.0, 55.0, 20.0]), ([-100.0, 39.0, 59.0, 55.0, 20.0].as_ptr(), 5);
+            rm_finite_mirr, cash_flows::mirr, (&[-100.0, 50.0, -60.0, 70.0], 0.1, 0.12), ([-100.0, 50.0, -60.0, 70.0].as_ptr(), 4, 0.1, 0.12));
+        same_bits!(f64;
+            rm_finite_annuity_pv, ricemath_finite_math::annuity::annuity_pv, (0.01, 12.0, 100.0);
+            rm_finite_annuity_fv, ricemath_finite_math::annuity::annuity_fv, (0.01, 12.0, 100.0);
+            rm_finite_perpetuity, ricemath_finite_math::annuity::perpetuity, (0.05, 100.0);
+            rm_finite_sinking_fund_payment, ricemath_finite_math::annuity::sinking_fund_payment, (0.01, 12.0, 1000.0));
+        scalar_cash_bits!(f32;
+            rm_finite_simple_interest_f32, interest::simple_interest, (1000.0, 0.05, 2.0), (1000.0, 0.05, 2.0);
+            rm_finite_compound_amount_f32, interest::compound_amount, (1000.0, 0.05, 12, 10.0), (1000.0, 0.05, 12, 10.0);
+            rm_finite_continuous_amount_f32, interest::continuous_amount, (1000.0, 0.05, 10.0), (1000.0, 0.05, 10.0);
+            rm_finite_effective_rate_f32, interest::effective_rate, (0.05, 12), (0.05, 12);
+            rm_finite_nominal_rate_f32, interest::nominal_rate, (0.05, 12), (0.05, 12);
+            rm_finite_time_to_multiple_f32, interest::time_to_multiple, (0.05, 2.0), (0.05, 2.0);
+            rm_finite_growing_annuity_pv_f32, annuity::growing_annuity_pv, (0.05, 0.02, 10.0, 100.0), (0.05, 0.02, 10.0, 100.0);
+            rm_finite_growing_perpetuity_f32, annuity::growing_perpetuity, (0.05, 0.02, 100.0), (0.05, 0.02, 100.0);
+            rm_finite_straight_line_f32, depreciation::straight_line, (10000.0, 1000.0, 5), (10000.0, 1000.0, 5);
+            rm_finite_declining_balance_f32, depreciation::declining_balance, (10000.0, 1000.0, 5, 2), (10000.0, 1000.0, 5, 2);
+            rm_finite_double_declining_balance_f32, depreciation::double_declining_balance, (10000.0, 1000.0, 5, 2), (10000.0, 1000.0, 5, 2);
+            rm_finite_sum_of_years_digits_f32, depreciation::sum_of_years_digits, (10000.0, 1000.0, 5, 2), (10000.0, 1000.0, 5, 2);
+            rm_finite_balance_after_f32, amortization::balance_after, (0.01, 12, 2500.0, 3), (0.01, 12, 2500.0, 3);
+            rm_finite_total_interest_f32, amortization::total_interest, (0.01, 12, 2500.0), (0.01, 12, 2500.0);
+            rm_finite_total_paid_f32, amortization::total_paid, (0.01, 12, 2500.0), (0.01, 12, 2500.0);
+            rm_finite_npv_f32, cash_flows::npv, (0.08, &[-40000.0, 5000.0, 8000.0, 12000.0, 30000.0]), (0.08, [-40000.0, 5000.0, 8000.0, 12000.0, 30000.0].as_ptr(), 5);
+            rm_finite_irr_f32, cash_flows::irr, (&[-100.0, 39.0, 59.0, 55.0, 20.0]), ([-100.0, 39.0, 59.0, 55.0, 20.0].as_ptr(), 5);
+            rm_finite_mirr_f32, cash_flows::mirr, (&[-100.0, 50.0, -60.0, 70.0], 0.1, 0.12), ([-100.0, 50.0, -60.0, 70.0].as_ptr(), 4, 0.1, 0.12));
+        same_bits!(f32;
+            rm_finite_annuity_pv_f32, ricemath_finite_math::annuity::annuity_pv, (0.01, 12.0, 100.0);
+            rm_finite_annuity_fv_f32, ricemath_finite_math::annuity::annuity_fv, (0.01, 12.0, 100.0);
+            rm_finite_perpetuity_f32, ricemath_finite_math::annuity::perpetuity, (0.05, 100.0);
+            rm_finite_sinking_fund_payment_f32, ricemath_finite_math::annuity::sinking_fund_payment, (0.01, 12.0, 1000.0));
+    }
+    macro_rules! scalar_cash_errors {
+        ($test:ident, $ty:ident, $irr:ident, $npv:ident, $mirr:ident, $perpetuity:ident, $effective:ident, $annuity:ident) => {
+            #[test]
+            fn $test() {
+                let mut out: $ty = 123.0;
+                let values: [$ty; 2] = [-100.0, -50.0];
+                // SAFETY: live arrays and separate output; invalid pointers/counts are rejected before access.
+                unsafe {
+                    assert_eq!($irr(values.as_ptr(), 2, &mut out), 5);
+                    assert_eq!(out, 123.0);
+                    assert_eq!(
+                        last(),
+                        error_record(&ricemath_finite_math::cash_flows::irr(&values).unwrap_err())
+                    );
+                    let error =
+                        ricemath_finite_math::annuity::perpetuity(0.0 as $ty, 100.0, When::End)
+                            .unwrap_err();
+                    assert_eq!($perpetuity(0.0, 100.0, 0, &mut out), error_status(&error));
+                    assert_eq!(last(), error_record(&error));
+                    assert_eq!($effective(0.05, 0, &mut out), 1);
+                    assert_eq!(
+                        last(),
+                        error_record(
+                            &ricemath_finite_math::interest::effective_rate(0.05 as $ty, 0)
+                                .unwrap_err()
+                        )
+                    );
+                    for count in [0, 2] {
+                        assert_eq!($npv(0.08, core::ptr::null(), count, &mut out), 6);
+                        assert_eq!(CStr::from_ptr(last().name.as_ptr()), c"values");
+                    }
+                    assert_eq!($irr(core::ptr::null(), 0, &mut out), 6);
+                    assert_eq!($mirr(core::ptr::null(), 0, 0.1, 0.12, &mut out), 6);
+                    let error =
+                        ricemath_finite_math::cash_flows::npv(0.08 as $ty, &[]).unwrap_err();
+                    assert_eq!(
+                        $npv(0.08, values.as_ptr(), 0, &mut out),
+                        error_status(&error)
+                    );
+                    assert_eq!(last(), error_record(&error));
+                    let count = isize::MAX as usize / size_of::<$ty>() + 1;
+                    assert_eq!($npv(0.08, values.as_ptr(), count, &mut out), 1);
+                    assert_eq!(
+                        last(),
+                        error_record(&Error::InvalidInput {
+                            name: "values",
+                            reason: "is too long"
+                        })
+                    );
+                    assert_eq!($npv(0.08, values.as_ptr(), 2, core::ptr::null_mut()), 6);
+                    assert_eq!(CStr::from_ptr(last().name.as_ptr()), c"out");
+                    assert_eq!($annuity(0.01, 12.0, 100.0, 5, &mut out), 1);
+                    assert_eq!(CStr::from_ptr(last().name.as_ptr()), c"when");
+                    assert_eq!(out, 123.0);
+                    assert_eq!($npv(0.08, values.as_ptr(), 2, &mut out), 0);
+                    assert_eq!(last(), EMPTY);
+                }
+            }
+        };
+    }
+    scalar_cash_errors!(
+        scalar_cash_errors_f64,
+        f64,
+        rm_finite_irr,
+        rm_finite_npv,
+        rm_finite_mirr,
+        rm_finite_perpetuity,
+        rm_finite_effective_rate,
+        rm_finite_annuity_pv
+    );
+    scalar_cash_errors!(
+        scalar_cash_errors_f32,
+        f32,
+        rm_finite_irr_f32,
+        rm_finite_npv_f32,
+        rm_finite_mirr_f32,
+        rm_finite_perpetuity_f32,
+        rm_finite_effective_rate_f32,
+        rm_finite_annuity_pv_f32
+    );
+    macro_rules! compare {
+                    ($ty:ident; $len:expr, $work:expr; $ffi:ident($($ca:expr),*); $core:path, ($($arg:expr),*)) => {
+                        let mut actual = [0.0 as $ty; $len];
+                        let mut expected = actual;
+                        let mut cw = [0.0 as $ty; $work];
+                        let mut rw = cw;
+                        // SAFETY: input arrays are live and output/work are separate correctly sized arrays.
+                        assert_eq!(unsafe { $ffi($($ca,)* actual.as_mut_ptr(), cw.as_mut_ptr()) }, 0);
+                        $core($($arg,)* &mut expected, &mut rw).unwrap();
+                        assert_eq!(actual.map($ty::to_bits), expected.map($ty::to_bits));
+                    };
+                }
+    macro_rules! array_tests {
+        ($test:ident, $ty:ident; $add:ident, $multiply:ident, $power:ident, $det:ident, $solve:ident, $inverse:ident, $stochastic:ident, $distribution:ident, $stationary:ident, $fundamental:ident, $steps:ident, $absorption:ident, $schedule:ident) => {
+            #[test]
+            fn $test() {
+                use ricemath_finite_math::{absorbing, amortization, linsys, markov, matrix};
+                let a: [$ty; 4] = [4.0, 3.0, 6.0, 3.0];
+                let b: [$ty; 4] = [1.0, -2.0, 0.5, 7.0];
+                let rhs: [$ty; 2] = [1.0, 2.0];
+                let p: [$ty; 4] = [0.9, 0.1, 0.5, 0.5];
+                let q: [$ty; 9] = [0.0, 0.5, 0.0, 0.5, 0.0, 0.5, 0.0, 0.5, 0.0];
+                let r: [$ty; 6] = [0.5, 0.0, 0.0, 0.0, 0.0, 0.5];
+                let mut actual = [0.0 as $ty; 4];
+                let mut expected = actual;
+                // SAFETY: inputs are live and both output arrays have four separate writable values.
+                unsafe {
+                    assert_eq!($add(2, 2, a.as_ptr(), b.as_ptr(), actual.as_mut_ptr()), 0);
+                    matrix::add(2, 2, &a, &b, &mut expected).unwrap();
+                    assert_eq!(actual.map($ty::to_bits), expected.map($ty::to_bits));
+                    let ma: [$ty; 6] = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0];
+                    let mb: [$ty; 6] = [7.0, 8.0, 9.0, 10.0, 11.0, 12.0];
+                    assert_eq!($multiply(2, 3, 2, ma.as_ptr(), mb.as_ptr(), actual.as_mut_ptr()), 0);
+                    matrix::multiply(2, 3, 2, &ma, &mb, &mut expected).unwrap();
+                    assert_eq!(actual.map($ty::to_bits), expected.map($ty::to_bits));
+                }
+                compare!($ty; 4, 8; $power(2, a.as_ptr(), 3); matrix::power, (2, &a, 3));
+                compare!($ty; 2, 4; $solve(2, a.as_ptr(), rhs.as_ptr()); linsys::solve, (2, &a, &rhs));
+                compare!($ty; 4, 4; $inverse(2, a.as_ptr()); linsys::inverse, (2, &a));
+                compare!($ty; 2, 2; $distribution(2, p.as_ptr(), [1.0 as $ty, 0.0].as_ptr(), 3); markov::distribution_after, (2, &p, &[1.0, 0.0], 3));
+                compare!($ty; 2, 10; $stationary(2, p.as_ptr()); markov::stationary_distribution, (2, &p));
+                compare!($ty; 9, 18; $fundamental(3, q.as_ptr()); absorbing::fundamental_matrix, (3, &q));
+                compare!($ty; 3, 21; $steps(3, q.as_ptr()); absorbing::expected_steps, (3, &q));
+                compare!($ty; 6, 27; $absorption(3, 2, q.as_ptr(), r.as_ptr()); absorbing::absorption_probabilities, (3, 2, &q, &r));
+                let mut work = [0.0 as $ty; 8];
+                let mut value = 123.0 as $ty;
+                let mut periods = [RmFinitePeriod::<$ty>::default(); 12];
+                // SAFETY: arrays are correctly sized and disjoint; null and oversized cases are rejected before access.
+                unsafe {
+                    assert_eq!($det(2, a.as_ptr(), work.as_mut_ptr(), &mut value), 0);
+                    assert_eq!(value.to_bits(), linsys::determinant(2, &a, &mut work[..4]).unwrap().to_bits());
+                    for p in [p, [0.9, 0.2, 0.5, 0.5]] {
+                        let mut result = -1;
+                        assert_eq!($stochastic(2, p.as_ptr(), 0.0001, &mut result), 0);
+                        assert_eq!(result, i32::from(markov::is_row_stochastic(2, &p, 0.0001).unwrap()));
+                    }
+                    assert_eq!($schedule(0.01, 12, 2500.0, periods.as_mut_ptr()), 0);
+                    for (got, want) in periods.iter().zip(amortization::schedule(0.01 as $ty, 12, 2500.0).unwrap()) {
+                        assert_eq!(got.number, want.number);
+                        assert_eq!([got.payment, got.interest, got.principal, got.balance].map($ty::to_bits), [want.payment, want.interest, want.principal, want.balance].map($ty::to_bits));
+                    }
+                    assert_eq!(periods[11].balance, 0.0);
+                    let saved = periods;
+                    assert_eq!($schedule(0.01, 0, 2500.0, periods.as_mut_ptr()), 1);
+                    assert_eq!(CStr::from_ptr(last().name.as_ptr()), c"nper");
+                    assert_eq!(periods, saved);
+                    assert_eq!($schedule(0.01, 12, 2500.0, core::ptr::null_mut()), 6);
+                    assert_eq!(CStr::from_ptr(last().name.as_ptr()), c"out");
+                    assert_eq!($solve(2, [1.0 as $ty, 2.0, 2.0, 4.0].as_ptr(), [1.0 as $ty, 2.0].as_ptr(), actual.as_mut_ptr(), work.as_mut_ptr()), 3);
+                    assert_eq!($add(0, 2, a.as_ptr(), b.as_ptr(), actual.as_mut_ptr()), 1);
+                    assert_eq!(last(), error_record(&matrix::add::<$ty>(0, 2, &[], &[], &mut []).unwrap_err()));
+                    for n in [0, 2] {
+                        assert_eq!($power(n, core::ptr::null(), 3, actual.as_mut_ptr(), work.as_mut_ptr()), 6);
+                        assert_eq!(CStr::from_ptr(last().name.as_ptr()), c"a");
+                        assert_eq!($power(n, a.as_ptr(), 3, core::ptr::null_mut(), work.as_mut_ptr()), 6);
+                        assert_eq!(CStr::from_ptr(last().name.as_ptr()), c"out");
+                        assert_eq!($power(n, a.as_ptr(), 3, actual.as_mut_ptr(), core::ptr::null_mut()), 6);
+                        assert_eq!(CStr::from_ptr(last().name.as_ptr()), c"work");
+                    }
+                    assert_eq!($power(usize::MAX, a.as_ptr(), 3, actual.as_mut_ptr(), work.as_mut_ptr()), 1);
+                    assert_eq!(last(), error_record(&Error::InvalidInput { name: "n", reason: "is too large" }));
+                }
+            }
+        };
+    }
+    array_tests!(array_bits_and_errors_f64, f64; rm_finite_add, rm_finite_multiply, rm_finite_power, rm_finite_determinant, rm_finite_solve, rm_finite_inverse, rm_finite_is_row_stochastic, rm_finite_distribution_after, rm_finite_stationary_distribution, rm_finite_fundamental_matrix, rm_finite_expected_steps, rm_finite_absorption_probabilities, rm_finite_schedule);
+    array_tests!(array_bits_and_errors_f32, f32; rm_finite_add_f32, rm_finite_multiply_f32, rm_finite_power_f32, rm_finite_determinant_f32, rm_finite_solve_f32, rm_finite_inverse_f32, rm_finite_is_row_stochastic_f32, rm_finite_distribution_after_f32, rm_finite_stationary_distribution_f32, rm_finite_fundamental_matrix_f32, rm_finite_expected_steps_f32, rm_finite_absorption_probabilities_f32, rm_finite_schedule_f32);
+    #[test]
+    fn period_layout() {
+        assert_eq!(size_of::<RmFinitePeriod<f64>>(), 40);
+        assert_eq!(offset_of!(RmFinitePeriod<f64>, payment), 8);
+        assert_eq!(offset_of!(RmFinitePeriod<f64>, balance), 32);
+        assert_eq!(size_of::<RmFinitePeriod<f32>>(), 20);
+        assert_eq!(offset_of!(RmFinitePeriod<f32>, payment), 4);
+        assert_eq!(offset_of!(RmFinitePeriod<f32>, balance), 16);
+    }
+    fn last() -> RmFiniteError {
+        let mut record = EMPTY;
+        // SAFETY: record is a writable, aligned error record.
+        assert_eq!(unsafe { rm_finite_last_error(&mut record) }, 0);
+        record
+    }
+    #[test]
+    fn errors_and_reset() {
+        let mut out = 123.0;
+        // SAFETY: out is writable; null pointers are explicitly supported.
+        unsafe {
+            assert_eq!(rm_finite_fv(-1.0, 1.0, 0.0, 1.0, 0, &mut out), 1);
+            assert_eq!(out, 123.0);
+            assert_eq!(
+                last(),
+                error_record(&tvm::fv(-1.0_f64, 1.0, 0.0, 1.0, When::End).unwrap_err())
+            );
+            assert_eq!(rm_finite_fv(0.0, 1.0, 0.0, 1.0, 2, &mut out), 1);
+            assert_eq!(
+                last(),
+                error_record(&Error::InvalidInput {
+                    name: "when",
+                    reason: "must be 0 (end) or 1 (begin)"
+                })
+            );
+            assert_eq!(out, 123.0);
+            assert_eq!(
+                rm_finite_fv(-1.0, 1.0, 0.0, 1.0, 2, core::ptr::null_mut()),
+                6
+            );
+            let record = last();
+            assert_eq!(record.status, 6);
+            assert_eq!(&record.name[..4], &[111, 117, 116, 0]);
+            assert_eq!(rm_finite_last_error(core::ptr::null_mut()), 6);
+            assert_eq!(last(), record);
+            assert_eq!(rm_finite_fv(0.0, 1.0, 0.0, 1.0, 0, &mut out), 0);
+            assert_eq!(last(), EMPTY);
+        }
+        let mut small = 123.0_f32;
+        // SAFETY: small is a writable f32.
+        assert_eq!(
+            unsafe { rm_finite_fv_f32(-1.0, 1.0, 0.0, 1.0, 0, &mut small) },
+            1
+        );
+        assert_eq!(small, 123.0);
+    }
+    #[test]
+    fn layout_and_records() {
+        assert_eq!(size_of::<RmFiniteError>(), 128);
+        assert_eq!(
+            [
+                offset_of!(RmFiniteError, expected),
+                offset_of!(RmFiniteError, found),
+                offset_of!(RmFiniteError, status),
+                offset_of!(RmFiniteError, name),
+                offset_of!(RmFiniteError, reason)
+            ],
+            [0, 8, 16, 20, 48]
+        );
+        for (error, status) in [
+            (Error::Singular, 3),
+            (Error::NoValue { reason: "value" }, 4),
+            (Error::NoSolution { reason: "root" }, 5),
+            (
+                Error::LengthMismatch {
+                    name: "work",
+                    expected: 10,
+                    found: 2,
+                },
+                2,
+            ),
+        ] {
+            assert_eq!(error_status(&error), status);
+            assert_eq!(error_record(&error).status, status);
+        }
+        let mismatch = error_record(&Error::LengthMismatch {
+            name: "work",
+            expected: 10,
+            found: 2,
+        });
+        assert_eq!((mismatch.expected, mismatch.found), (10, 2));
+        let record = error_record(&Error::InvalidInput {
+            name: "abcdefghijklmnopqrstuvwxyz012345",
+            reason: "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz012345",
+        });
+        assert_eq!(record.name[27], 0);
+        assert_eq!(record.reason[79], 0);
+        assert_eq!(when_from_code(-1), None);
+        // SAFETY: both functions return static, nul-terminated strings.
+        unsafe {
+            assert_eq!(
+                CStr::from_ptr(rm_finite_version()).to_bytes(),
+                ricemath_finite_math::VERSION.as_bytes()
+            );
+            assert_eq!(CStr::from_ptr(rm_finite_status_name(8)), c"unknown_error");
+            assert_eq!(CStr::from_ptr(rm_finite_status_name(-1)), c"unknown");
+        }
+    }
+
+    #[test]
+    fn panic_is_caught() {
+        let mut out = 123.0;
+        assert_eq!(
+            scalar(&mut out, 0, |_| -> Result<f64, Error> { panic!("test") }),
+            7
+        );
+        assert_eq!(out, 123.0);
+        assert_eq!(last(), RmFiniteError { status: 7, ..EMPTY });
+    }
+}
