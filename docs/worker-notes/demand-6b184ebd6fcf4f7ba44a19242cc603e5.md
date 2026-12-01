@@ -5,3 +5,4 @@ Do not write git metadata; leave the resolved tree for the launcher.
 Resolved smoke.c with the base refactor, preserving both precisions and all API checks; combined lint-baseline entries from both sides. Next: focused SIMD tests and the gate.
 Focused tests passed: 8 batch tests and 3 kernel tests. Full gate started; no SIMD arithmetic failure reproduced so far.
 Gate found stale Ruff baseline pairs after the merge. Measured current diagnostics and removed four obsolete suppressions; no new suppression added. Next: rerun the lint check and full gate.
+Lint policy, lint self-tests, C analysis/sanitizers, JavaScript, Python and shell checks passed. Workspace tests are running; diff whitespace check passed.
