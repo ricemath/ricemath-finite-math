@@ -20,6 +20,7 @@ Routes (PLAN.md design points M8 to M10):
 """
 
 import argparse
+import functools
 import hashlib
 import math
 import os
@@ -130,6 +131,7 @@ def o_pmt(r, n, pv, fv, w):
     return -(fv + pv * g) / ((1 + r * w) * A)
 
 
+@functools.lru_cache(maxsize=8192)
 def sim_balance(r, n, pmt, pv, w):
     """Period-by-period balance after n periods (route S); fv = -balance."""
     b = pv
@@ -1749,7 +1751,7 @@ def dense_cases(base, density):
     periods = {"fv": (1,), "pv": (1,), "pmt": (1,), "rate": (0,),
                "ipmt": (2,), "ppmt": (2,), "annuity_pv": (1,),
                "annuity_fv": (1,), "growing_annuity_pv": (2,),
-               "sinking_fund_payment": (1,)}
+               "sinking_fund_payment": (1,), "compound_amount": (3,)}
     shapes = {"add": (0, 1), "multiply": (0, 1, 2), "power": (0,),
               "determinant": (0,), "solve": (0,), "inverse": (0,),
               "is_row_stochastic": (0,), "distribution_after": (0,),
