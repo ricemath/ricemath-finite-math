@@ -56,7 +56,11 @@ fn table<'a>(page: &'a str, kind: &str, path: &str) -> Vec<&'a str> {
         .filter(|line| line.starts_with('|'))
         .map(|line| line.trim_matches('|').split('|').map(str::trim).collect())
         .collect();
-    assert_eq!(rows.len(), 4, "{path}: expected header, separator, f64, f32");
+    assert_eq!(
+        rows.len(),
+        4,
+        "{path}: expected header, separator, f64, f32"
+    );
     assert_eq!(
         rows[0],
         ["type", "fixture rows", "error rows", "largest error / tol"],
@@ -73,11 +77,29 @@ fn every_spec_has_a_page() {
     for spec in specs() {
         let path = page_path(&spec);
         let page = read(&path);
-        assert!(page.starts_with(&format!("# {}\n", required(&spec, "name"))), "{path}: title");
+        assert!(
+            page.starts_with(&format!("# {}\n", required(&spec, "name"))),
+            "{path}: title"
+        );
         let signature = format!("Signature: {}", required(&spec, "signature"));
-        assert!(page.lines().any(|line| line == signature), "{path}: signature");
-        let headings: Vec<_> = page.lines().filter(|line| line.starts_with("## ")).collect();
-        assert_eq!(headings, ["## Sources", "## Validation routes", "## Fixture rows", "## Limits"], "{path}: sections");
+        assert!(
+            page.lines().any(|line| line == signature),
+            "{path}: signature"
+        );
+        let headings: Vec<_> = page
+            .lines()
+            .filter(|line| line.starts_with("## "))
+            .collect();
+        assert_eq!(
+            headings,
+            [
+                "## Sources",
+                "## Validation routes",
+                "## Fixture rows",
+                "## Limits"
+            ],
+            "{path}: sections"
+        );
         let limits = field(&spec, "known_limits").unwrap_or("None stated in the spec.");
         assert_eq!(section(&page, "Limits"), limits, "{path}: limits");
     }
@@ -95,7 +117,10 @@ fn every_public_function_has_a_page() {
                 continue;
             }
             let path = format!("docs/validation/{name}.md");
-            assert!(root().join(&path).is_file(), "{path}: missing re-export page");
+            assert!(
+                root().join(&path).is_file(),
+                "{path}: missing re-export page"
+            );
             count += 1;
         }
     }
@@ -107,16 +132,29 @@ fn sources_match_specs() {
     for spec in specs() {
         let path = page_path(&spec);
         let page = read(&path);
-        let citations = spec.split_once("citations:\n").expect("citations").1
-            .split("\nvalidation:").next().expect("citation section");
-        let expected: Vec<_> = citations.split("  - source: ").skip(1).map(|entry| {
-            let source = entry.lines().next().expect("source").trim_matches('"');
-            let mut line = format!("- source: {source}; locator: {}; read: {}", required(entry, "locator"), required(entry, "read"));
-            if let Some(via) = field(entry, "via") {
-                line.push_str(&format!("; via: {via}"));
-            }
-            line
-        }).collect();
+        let citations = spec
+            .split_once("citations:\n")
+            .expect("citations")
+            .1
+            .split("\nvalidation:")
+            .next()
+            .expect("citation section");
+        let expected: Vec<_> = citations
+            .split("  - source: ")
+            .skip(1)
+            .map(|entry| {
+                let source = entry.lines().next().expect("source").trim_matches('"');
+                let mut line = format!(
+                    "- source: {source}; locator: {}; read: {}",
+                    required(entry, "locator"),
+                    required(entry, "read")
+                );
+                if let Some(via) = field(entry, "via") {
+                    line.push_str(&format!("; via: {via}"));
+                }
+                line
+            })
+            .collect();
         let actual: Vec<_> = section(&page, "Sources").lines().collect();
         assert_eq!(actual, expected, "{path}: citations");
     }
@@ -127,10 +165,18 @@ fn routes_match_specs() {
     for spec in specs() {
         let path = page_path(&spec);
         let page = read(&path);
-        let expected: Vec<_> = spec.split("  - route: ").skip(1).map(|entry| {
-            let route = entry.lines().next().expect("route");
-            format!("- Route {route}: {} (test: {})", required(entry, "what"), required(entry, "test"))
-        }).collect();
+        let expected: Vec<_> = spec
+            .split("  - route: ")
+            .skip(1)
+            .map(|entry| {
+                let route = entry.lines().next().expect("route");
+                format!(
+                    "- Route {route}: {} (test: {})",
+                    required(entry, "what"),
+                    required(entry, "test")
+                )
+            })
+            .collect();
         let actual: Vec<_> = section(&page, "Validation routes").lines().collect();
         assert_eq!(actual, expected, "{path}: validation routes");
     }
@@ -164,47 +210,77 @@ fn row_counts_match_fixtures() {
 
 // Scan the flat report objects, keeping numeric tokens verbatim (including exponents).
 fn report_field<'a>(entry: &'a str, key: &str) -> &'a str {
-    entry.split(',').find_map(|pair| {
-        let (name, value) = pair.trim().split_once(':')?;
-        (name.trim_matches('"') == key).then(|| value.trim().trim_matches('"'))
-    }).unwrap_or_else(|| panic!("missing report field {key}: {entry}"))
+    entry
+        .split(',')
+        .find_map(|pair| {
+            let (name, value) = pair.trim().split_once(':')?;
+            (name.trim_matches('"') == key).then(|| value.trim().trim_matches('"'))
+        })
+        .unwrap_or_else(|| panic!("missing report field {key}: {entry}"))
 }
 
 #[test]
 fn report_values_match() {
     let report = read("docs/validation-report.json");
-    let entries: Vec<_> = report.split('{').skip(1)
-        .map(|entry| entry.split_once('}').expect("report object").0).collect();
+    let entries: Vec<_> = report
+        .split('{')
+        .skip(1)
+        .map(|entry| entry.split_once('}').expect("report object").0)
+        .collect();
     for spec in specs() {
         let path = page_path(&spec);
         let page = read(&path);
         let mut counts = Vec::new();
         for kind in ["f64", "f32"] {
-            let matches: Vec<_> = entries.iter().filter(|entry| {
-                report_field(entry, "function") == required(&spec, "fixture")
-                    && report_field(entry, "type") == kind
-            }).collect();
+            let matches: Vec<_> = entries
+                .iter()
+                .filter(|entry| {
+                    report_field(entry, "function") == required(&spec, "fixture")
+                        && report_field(entry, "type") == kind
+                })
+                .collect();
             assert_eq!(matches.len(), 1, "{path} {kind}: report entry count");
             let entry = matches[0];
             let cells = table(&page, kind, &path);
-            assert_eq!(cells[3], report_field(entry, "max_o_err"), "{path} {kind}: largest error / tol");
+            assert_eq!(
+                cells[3],
+                report_field(entry, "max_o_err"),
+                "{path} {kind}: largest error / tol"
+            );
             counts.push((report_field(entry, "rows"), report_field(entry, "errors")));
         }
-        let expected = format!("Report rows: f64 {}, f32 {}; report errors: f64 {}, f32 {}", counts[0].0, counts[1].0, counts[0].1, counts[1].1);
-        let actual: Vec<_> = page.lines().filter(|line| line.starts_with("Report rows:")).collect();
+        let expected = format!(
+            "Report rows: f64 {}, f32 {}; report errors: f64 {}, f32 {}",
+            counts[0].0, counts[1].0, counts[0].1, counts[1].1
+        );
+        let actual: Vec<_> = page
+            .lines()
+            .filter(|line| line.starts_with("Report rows:"))
+            .collect();
         assert_eq!(actual, [expected], "{path} f64/f32: report counts");
     }
 }
 
 #[test]
 fn no_page_without_spec() {
-    let expected: BTreeSet<_> = specs().iter()
-        .map(|spec| format!("{}.md", required(spec, "name"))).collect();
+    let expected: BTreeSet<_> = specs()
+        .iter()
+        .map(|spec| format!("{}.md", required(spec, "name")))
+        .collect();
     let actual: BTreeSet<_> = fs::read_dir(root().join("docs/validation"))
-        .expect("docs/validation directory").map(|entry| {
+        .expect("docs/validation directory")
+        .map(|entry| {
             let entry = entry.expect("page entry");
-            assert!(entry.file_type().expect("page type").is_file(), "unexpected directory: {:?}", entry.path());
+            assert!(
+                entry.file_type().expect("page type").is_file(),
+                "unexpected directory: {:?}",
+                entry.path()
+            );
             entry.file_name().into_string().expect("page filename")
-        }).collect();
-    assert_eq!(actual, expected, "docs/validation: files must correspond exactly to specs");
+        })
+        .collect();
+    assert_eq!(
+        actual, expected,
+        "docs/validation: files must correspond exactly to specs"
+    );
 }
