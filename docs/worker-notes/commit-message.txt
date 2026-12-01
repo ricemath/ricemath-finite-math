@@ -1,6 +1,0 @@
-FINITEMATH-DOCS-README-AND-PACKAGE-METADATA: usable README and search metadata
-
-README.md rewritten in the eight required sections; Cargo.toml description and keywords;
-new docs/metadata.toml; new tests/doc_examples.rs.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
