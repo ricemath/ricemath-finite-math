@@ -1,19 +1,15 @@
 #![doc = "Edge-input contracts for every public function, for both float types."]
-
 use ricemath_finite_math::*;
 use std::panic::{RefUnwindSafe, UnwindSafe, catch_unwind};
-
 fn no_panic<R>(name: &str, f: impl FnOnce() -> R + UnwindSafe) -> R {
     catch_unwind(f).unwrap_or_else(|_| panic!("{name} panicked"))
 }
-
 fn invalid<R: std::fmt::Debug>(r: Result<R, Error>, name: &str) {
     assert!(
         matches!(r, Err(Error::InvalidInput { name: n, .. }) if n == name),
         "{name}: {r:?}"
     );
 }
-
 fn finite<T: Float>(r: Result<T, Error>) {
     match r {
         Ok(v) => assert!(v.is_finite(), "nonfinite success: {v}"),
@@ -21,7 +17,6 @@ fn finite<T: Float>(r: Result<T, Error>) {
         other => panic!("unexpected scalar result: {other:?}"),
     }
 }
-
 fn scalars<T: Float + UnwindSafe + RefUnwindSafe>(s: [T; 7]) {
     let c = T::from_f64;
     for w in [When::End, When::Begin] {
@@ -84,7 +79,6 @@ fn scalars<T: Float + UnwindSafe + RefUnwindSafe>(s: [T; 7]) {
         check! { mirr [finance_rate = 0.05, reinvest_rate = 0.05] => |v: &[T]| mirr(&[-T::ONE, T::ONE], v[0], v[1]) }
     }
 }
-
 fn counts<T: Float + UnwindSafe + RefUnwindSafe>() {
     let z = T::ZERO;
     let o = T::ONE;
@@ -144,7 +138,6 @@ fn counts<T: Float + UnwindSafe + RefUnwindSafe>() {
         }
     }
 }
-
 fn cash<T: Float + UnwindSafe + RefUnwindSafe>(s: [T; 7]) {
     for values in [
         vec![],
@@ -193,7 +186,9 @@ fn cash<T: Float + UnwindSafe + RefUnwindSafe>(s: [T; 7]) {
         }
     }
 }
-
+const P_WORK: [&str; 4] = ["p", "", "out", "work"];
+const QR_WORK: [&str; 4] = ["q", "r", "out", "work"];
+const PS_WORK: [&str; 4] = ["p", "start", "out", "work"];
 const CASES: [(&str, [usize; 4], [&str; 4]); 12] = [
     ("add", [4, 4, 4, 0], ["a", "b", "out", ""]),
     ("multiply", [4, 4, 4, 0], ["a", "b", "out", ""]),
@@ -202,25 +197,12 @@ const CASES: [(&str, [usize; 4], [&str; 4]); 12] = [
     ("solve", [4, 2, 2, 4], ["a", "b", "x", "work"]),
     ("inverse", [4, 0, 4, 4], ["a", "", "out", "work"]),
     ("is_row_stochastic", [4, 0, 0, 0], ["p", "", "", ""]),
-    (
-        "distribution_after",
-        [4, 2, 2, 2],
-        ["p", "start", "out", "work"],
-    ),
-    (
-        "stationary_distribution",
-        [4, 0, 2, 10],
-        ["p", "", "out", "work"],
-    ),
+    ("distribution_after", [4, 2, 2, 2], PS_WORK),
+    ("stationary_distribution", [4, 0, 2, 10], P_WORK),
     ("fundamental_matrix", [4, 0, 4, 8], ["q", "", "out", "work"]),
     ("expected_steps", [4, 0, 2, 10], ["q", "", "out", "work"]),
-    (
-        "absorption_probabilities",
-        [4, 4, 4, 12],
-        ["q", "r", "out", "work"],
-    ),
+    ("absorption_probabilities", [4, 4, 4, 12], QR_WORK),
 ];
-
 fn matrix_call<T: Float>(
     op: usize,
     d: [usize; 3],
@@ -255,10 +237,9 @@ fn matrix_call<T: Float>(
         T::ZERO
     })
 }
-
 fn dimensions<T: Float + UnwindSafe + RefUnwindSafe>() {
     let huge = 1usize << (usize::BITS / 2 + 1);
-    for op in 0..CASES.len() {
+    for (op, &(label, shape, names)) in CASES.iter().enumerate() {
         let dims = if op == 1 {
             3
         } else if op == 0 || op == 11 {
@@ -266,20 +247,18 @@ fn dimensions<T: Float + UnwindSafe + RefUnwindSafe>() {
         } else {
             1
         };
-        let r = no_panic(CASES[op].0, || {
-            matrix_call::<T>(op, [huge; 3], CASES[op].1, None)
-        });
+        let r = no_panic(label, || matrix_call::<T>(op, [huge; 3], shape, None));
         assert!(
             matches!(r, Err(Error::InvalidInput { .. })),
             "{} square overflow: {r:?}",
-            CASES[op].0
+            label
         );
         for slot in 0..dims {
             for n in [0, usize::MAX, huge] {
                 let mut d = [2; 3];
                 d[slot] = n;
-                let label = format!("{} dimensions={d:?}", CASES[op].0);
-                let r = no_panic(&label, || matrix_call::<T>(op, d, CASES[op].1, None));
+                let detail = format!("{} dimensions={d:?}", label);
+                let r = no_panic(&detail, || matrix_call::<T>(op, d, shape, None));
                 let name = match op {
                     0 => ["rows", "cols"][slot],
                     1 => ["m", "k", "p"][slot],
@@ -295,46 +274,43 @@ fn dimensions<T: Float + UnwindSafe + RefUnwindSafe>() {
                             r,
                             Err(Error::InvalidInput { .. } | Error::LengthMismatch { .. })
                         ),
-                        "{label}: {r:?}"
+                        "{detail}: {r:?}"
                     );
                 }
             }
         }
-        for slot in 0..4 {
-            if CASES[op].2[slot].is_empty() {
+        for (slot, name) in names.iter().enumerate() {
+            if name.is_empty() {
                 continue;
             }
-            for len in [0, CASES[op].1[slot] - 1, CASES[op].1[slot] + 1] {
-                let mut lens = CASES[op].1;
+            for len in [0, shape[slot] - 1, shape[slot] + 1] {
+                let mut lens = shape;
                 lens[slot] = len;
-                let label = format!("{} {} length={len}", CASES[op].0, CASES[op].2[slot]);
-                let r = no_panic(&label, || matrix_call::<T>(op, [2; 3], lens, None));
+                let detail = format!("{} {} length={len}", label, names[slot]);
+                let r = no_panic(&detail, || matrix_call::<T>(op, [2; 3], lens, None));
                 assert!(
-                    matches!(r,Err(Error::LengthMismatch {name,expected,found}) if name==CASES[op].2[slot] && expected==CASES[op].1[slot] && found==len),
-                    "{label}: {r:?}"
+                    matches!(r,Err(Error::LengthMismatch {name,expected,found}) if name==names[slot] && expected==shape[slot] && found==len),
+                    "{detail}: {r:?}"
                 );
             }
         }
     }
 }
-
 fn entries<T: Float + UnwindSafe + RefUnwindSafe>(s: [T; 7]) {
-    for op in 0..CASES.len() {
-        for slot in 0..2 {
-            if CASES[op].2[slot].is_empty() {
+    for (op, &(label, shape, names)) in CASES.iter().enumerate() {
+        for (slot, name) in names.iter().enumerate().take(2) {
+            if name.is_empty() {
                 continue;
             }
             for x in s {
-                let label = format!("{} {} entry={x:?}", CASES[op].0, CASES[op].2[slot]);
-                let r = no_panic(&label, || {
-                    matrix_call(op, [2; 3], CASES[op].1, Some((slot, x)))
-                });
+                let detail = format!("{} {} entry={x:?}", label, names[slot]);
+                let r = no_panic(&detail, || matrix_call(op, [2; 3], shape, Some((slot, x))));
                 if !x.is_finite() {
-                    invalid(r, CASES[op].2[slot]);
+                    invalid(r, names[slot]);
                 } else {
                     assert!(
                         matches!(r, Ok(_) | Err(Error::Singular | Error::NoValue { .. })),
-                        "{label}: {r:?}"
+                        "{detail}: {r:?}"
                     );
                     if let Ok(v) = r {
                         assert!(v.is_finite(), "{label}");
@@ -368,7 +344,6 @@ fn entries<T: Float + UnwindSafe + RefUnwindSafe>(s: [T; 7]) {
     equal! { "nonstochastic distribution": distribution_after(1,&[z],&[o],1,&mut [z],&mut [z]) => Ok(()) }
     equal! { "nonstochastic stationary": stationary_distribution(1,&[z],&mut [z],&mut [z;3]) => Ok(()) }
 }
-
 macro_rules! both {
     ($body:ident) => {{
         $body::<f64>([
@@ -391,7 +366,6 @@ macro_rules! both {
         ]);
     }};
 }
-
 #[test]
 fn scalar_functions_special_values() {
     both!(scalars);
