@@ -8,9 +8,7 @@ Compute the present value and future value of an ordinary annuity or annuity due
 use ricemath_finite_math::Error;
 
 fn main() -> Result<(), Error> {
-    use ricemath_finite_math::{
-        annuity_fv, annuity_pv, perpetuity, sinking_fund_payment, When,
-    };
+    use ricemath_finite_math::{When, annuity_fv, annuity_pv, perpetuity, sinking_fund_payment};
     let rate = 0.005_f64; // per month, as a fraction
     let months = 360.0;
     let payment = 1000.0; // currency units per month

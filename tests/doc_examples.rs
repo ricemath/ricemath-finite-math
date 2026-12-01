@@ -177,9 +177,7 @@ fn compound_interest_and_effective_rate_block_1() -> Result<(), Error> {
 
 #[test]
 fn annuity_and_perpetuity_block_1() -> Result<(), Error> {
-    use ricemath_finite_math::{
-        annuity_fv, annuity_pv, perpetuity, sinking_fund_payment, When,
-    };
+    use ricemath_finite_math::{When, annuity_fv, annuity_pv, perpetuity, sinking_fund_payment};
     let rate = 0.005_f64; // per month, as a fraction
     let months = 360.0;
     let payment = 1000.0; // currency units per month
@@ -303,7 +301,11 @@ fn readme_and_guide_links_resolve() {
                 continue;
             }
             let path = target.split('#').next().unwrap();
-            assert!(dir.join(path).exists(), "{}: broken link {target}", file.display());
+            assert!(
+                dir.join(path).exists(),
+                "{}: broken link {target}",
+                file.display()
+            );
             checked += 1;
         }
     }
@@ -320,7 +322,10 @@ fn guide_index_lists_every_page() {
     assert!(index.contains("## Pages still to write"));
     for entry in std::fs::read_dir(&root).unwrap() {
         let name = entry.unwrap().file_name().into_string().unwrap();
-        if name != "index.md" && name.ends_with(".md") {
+        let is_page = std::path::Path::new(&name)
+            .extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("md"));
+        if name != "index.md" && is_page {
             assert!(index.contains(&format!("]({name})")), "index lacks {name}");
         }
     }
