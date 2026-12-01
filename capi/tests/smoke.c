@@ -21,47 +21,47 @@ static int failed;
 #define RUN(T, S, PERIOD, tolerance) do { \
     T v, out[9], work[27] = {0}; size_t i; int32_t flag = -1; \
     rm_finite_error e; PERIOD periods[2]; \
-    const T a[] = {4, 3, 6, 3}, b[] = {1, -2, 0.5, 7}; \
+    const T a[] = {4, 3, 6, 3}, b[] = {1, -2, (T)0.5, 7}; \
     const T ma[] = {1, 2, 3, 4, 5, 6}, mb[] = {7, 8, 9, 10, 11, 12}; \
-    const T p[] = {0.9, 0.1, 0.5, 0.5}, start[] = {1, 0}, rhs[] = {1, 2}; \
-    const T q[] = {0, 0.5, 0, 0.5, 0, 0.5, 0, 0.5, 0}; \
-    const T r[] = {0.5, 0, 0, 0, 0, 0.5}, singular[] = {1, 2, 2, 4}; \
+    const T p[] = {(T)0.9, (T)0.1, (T)0.5, (T)0.5}, start[] = {1, 0}, rhs[] = {1, 2}; \
+    const T q[] = {0, (T)0.5, 0, (T)0.5, 0, (T)0.5, 0, (T)0.5, 0}; \
+    const T r[] = {(T)0.5, 0, 0, 0, 0, (T)0.5}, singular[] = {1, 2, 2, 4}; \
     const T cash[] = {-40000, 5000, 8000, 12000, 30000}; \
     const T irr[] = {-100, 39, 59, 55, 20}, mirr[] = {-100, 50, -60, 70}; \
     const T negative[] = {-100, -50}; \
     VALUE(fv, S, 0, 12, -100, -100, RM_FINITE_WHEN_END); \
     CHECK("fv" #S " exact", v == 1300); \
-    VALUE(pv, S, 0.05 / 12, 120, -100, -100, RM_FINITE_WHEN_END); \
-    VALUE(pmt, S, 0.05 / 12, 120, -100, -100, RM_FINITE_WHEN_END); \
-    VALUE(nper, S, 0.005, -150, 8000, 0, RM_FINITE_WHEN_END); \
+    VALUE(pv, S, (T)(0.05 / 12), 120, -100, -100, RM_FINITE_WHEN_END); \
+    VALUE(pmt, S, (T)(0.05 / 12), 120, -100, -100, RM_FINITE_WHEN_END); \
+    VALUE(nper, S, (T)0.005, -150, 8000, 0, RM_FINITE_WHEN_END); \
     VALUE(rate, S, 120, -100, 8000, 0, RM_FINITE_WHEN_END); \
-    VALUE(ipmt, S, 0.005, 2, 120, 8000, 0, RM_FINITE_WHEN_END); \
-    VALUE(ppmt, S, 0.005, 2, 120, 8000, 0, RM_FINITE_WHEN_END); \
-    VALUE(simple_interest, S, 1000, 0.05, 2); \
-    VALUE(compound_amount, S, 1000, 0.05, 12, 10); \
-    VALUE(continuous_amount, S, 1000, 0.05, 10); \
-    VALUE(effective_rate, S, 0.05, 12); \
-    VALUE(nominal_rate, S, 0.05, 12); \
-    VALUE(time_to_multiple, S, 0.05, 2); \
-    VALUE(annuity_pv, S, 0.01, 12, 100, RM_FINITE_WHEN_END); \
-    VALUE(annuity_fv, S, 0.01, 12, 100, RM_FINITE_WHEN_BEGIN); \
-    VALUE(growing_annuity_pv, S, 0.05, 0.02, 10, 100); \
-    VALUE(perpetuity, S, 0.05, 100, RM_FINITE_WHEN_END); \
-    VALUE(growing_perpetuity, S, 0.05, 0.02, 100); \
-    VALUE(sinking_fund_payment, S, 0.01, 12, 1000, RM_FINITE_WHEN_END); \
+    VALUE(ipmt, S, (T)0.005, 2, 120, 8000, 0, RM_FINITE_WHEN_END); \
+    VALUE(ppmt, S, (T)0.005, 2, 120, 8000, 0, RM_FINITE_WHEN_END); \
+    VALUE(simple_interest, S, 1000, (T)0.05, 2); \
+    VALUE(compound_amount, S, 1000, (T)0.05, 12, 10); \
+    VALUE(continuous_amount, S, 1000, (T)0.05, 10); \
+    VALUE(effective_rate, S, (T)0.05, 12); \
+    VALUE(nominal_rate, S, (T)0.05, 12); \
+    VALUE(time_to_multiple, S, (T)0.05, 2); \
+    VALUE(annuity_pv, S, (T)0.01, 12, 100, RM_FINITE_WHEN_END); \
+    VALUE(annuity_fv, S, (T)0.01, 12, 100, RM_FINITE_WHEN_BEGIN); \
+    VALUE(growing_annuity_pv, S, (T)0.05, (T)0.02, 10, 100); \
+    VALUE(perpetuity, S, (T)0.05, 100, RM_FINITE_WHEN_END); \
+    VALUE(growing_perpetuity, S, (T)0.05, (T)0.02, 100); \
+    VALUE(sinking_fund_payment, S, (T)0.01, 12, 1000, RM_FINITE_WHEN_END); \
     VALUE(straight_line, S, 10000, 1000, 5); \
     CHECK("straight_line" #S " exact", v == 1800); \
     VALUE(declining_balance, S, 10000, 1000, 5, 2); \
     VALUE(double_declining_balance, S, 10000, 1000, 5, 2); \
     VALUE(sum_of_years_digits, S, 10000, 1000, 5, 2); \
-    VALUE(balance_after, S, 0.01, 12, 2500, 3); \
-    VALUE(total_interest, S, 0.01, 12, 2500); \
-    VALUE(total_paid, S, 0.01, 12, 2500); \
-    VALUE(npv, S, 0.08, cash, 5); \
+    VALUE(balance_after, S, (T)0.01, 12, 2500, 3); \
+    VALUE(total_interest, S, (T)0.01, 12, 2500); \
+    VALUE(total_paid, S, (T)0.01, 12, 2500); \
+    VALUE(npv, S, (T)0.08, cash, 5); \
     VALUE(irr, S, irr, 5); \
-    VALUE(mirr, S, mirr, 4, 0.1, 0.12); \
+    VALUE(mirr, S, mirr, 4, (T)0.1, (T)0.12); \
     ARRAY(add, S, 4, 2, 2, a, b, out); \
-    CHECK("add" #S " exact", out[0] == 5 && out[1] == 1 && out[2] == 6.5 && out[3] == 10); \
+    CHECK("add" #S " exact", out[0] == 5 && out[1] == 1 && out[2] == (T)6.5 && out[3] == 10); \
     ARRAY(multiply, S, 4, 2, 3, 2, ma, mb, out); \
     CHECK("multiply" #S " exact", out[0] == 58 && out[1] == 64 && out[2] == 139 && out[3] == 154); \
     ARRAY(power, S, 4, 2, a, 0, out, work); \
@@ -70,7 +70,7 @@ static int failed;
     CHECK("determinant" #S " tolerance", fabs((double)v + 6) <= (tolerance)); \
     ARRAY(solve, S, 2, 2, a, rhs, out, work); \
     ARRAY(inverse, S, 4, 2, a, out, work); \
-    CHECK("is_row_stochastic" #S " status", FN(is_row_stochastic, S)(2, p, 0.0001, &flag) == RM_FINITE_OK); \
+    CHECK("is_row_stochastic" #S " status", FN(is_row_stochastic, S)(2, p, (T)0.0001, &flag) == RM_FINITE_OK); \
     CHECK("is_row_stochastic" #S " true", flag == 1); \
     ARRAY(distribution_after, S, 2, 2, p, start, 3, out, work); \
     ARRAY(stationary_distribution, S, 2, 2, p, out, work); \

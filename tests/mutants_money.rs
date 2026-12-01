@@ -1,3 +1,8 @@
+#![expect(
+    clippy::cast_possible_truncation,
+    clippy::unreadable_literal,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 //! Exact cash-flow and boundary regressions for mutation testing.
 use ricemath_finite_math::{Error, When};
 use ricemath_finite_math::{amortization::*, annuity::sinking_fund_payment};

@@ -1,3 +1,9 @@
+#![expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_precision_loss,
+    clippy::unreadable_literal,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 #![doc = "Fixed-seed algebraic laws for money, matrices and Markov chains, in both float types."]
 use ricemath_finite_math::*;
 struct XorShift64(u64);

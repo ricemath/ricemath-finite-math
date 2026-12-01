@@ -142,7 +142,7 @@ pub fn schedule<T: Float>(rate: T, nper: u32, principal: T) -> Result<Schedule<T
 /// Balance `principal * (1+r)^k * ((1+r)^(nper-k)-1) / ((1+r)^nper-1)`.
 ///
 /// At rate 0 this is `principal * (nper-k) / nper`; at k = nper it is exactly 0.
-/// Source: standard textbook formula, spec/balance_after.yaml (read: none, locator missing).
+/// Source: standard textbook formula, `spec/balance_after.yaml` (read: none, locator missing).
 ///
 /// # Errors
 /// The input rules of [`schedule`] apply; k > nper gives [`Error::InvalidInput`]
@@ -159,7 +159,7 @@ pub fn balance_after<T: Float>(rate: T, nper: u32, principal: T, k: u32) -> Resu
 }
 
 /// Total interest: `nper * payment - principal`.
-/// Source: standard textbook formula, spec/total_interest.yaml (read: none, locator missing).
+/// Source: standard textbook formula, `spec/total_interest.yaml` (read: none, locator missing).
 ///
 /// # Errors
 /// The input rules of [`schedule`] apply. A nonfinite result gives [`Error::NoValue`].
@@ -174,7 +174,7 @@ pub fn total_interest<T: Float>(rate: T, nper: u32, principal: T) -> Result<T, E
 }
 
 /// Total paid: `nper * payment`.
-/// Source: standard textbook formula, spec/total_paid.yaml (read: none, locator missing).
+/// Source: standard textbook formula, `spec/total_paid.yaml` (read: none, locator missing).
 ///
 /// # Errors
 /// The input rules of [`schedule`] apply. A nonfinite result gives [`Error::NoValue`].
