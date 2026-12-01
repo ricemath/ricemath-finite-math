@@ -1,6 +1,5 @@
 #![doc = "Fixed-seed algebraic laws for money, matrices and Markov chains, in both float types."]
 use ricemath_finite_math::*;
-
 struct XorShift64(u64);
 impl XorShift64 {
     fn next_u64(&mut self) -> u64 {
@@ -73,15 +72,12 @@ macro_rules! property {
         }
     };
 }
-
 property!(tvm_inverse_pairs, 0x725ee441, |T, rng, case| {
     // TVM inverses solve the same equation. Same-sign deposits give a unique rate.
     let (r, count, _) = loan::<T>(&mut rng, case);
     let n = T::from_u32(count);
-    let p = -rng.range::<T>(1.0, 1e6);
-    let v = -rng.range::<T>(1.0, 1e6);
-    let rf = real(r);
-    let nf = real(n);
+    let (p, v) = (-rng.range::<T>(1.0, 1e6), -rng.range::<T>(1.0, 1e6));
+    let (rf, nf) = (real(r), real(n));
     let g = libm::exp(nf * libm::log1p(rf));
     let a = if rf == 0.0 {
         nf
@@ -97,11 +93,9 @@ property!(tvm_inverse_pairs, 0x725ee441, |T, rng, case| {
         scaled(pv(r, n, p, f, w).unwrap(), v, pv_scale);
         let target = rng.range::<T>(-1e6, 1e6);
         let pay = pmt(r, n, v, target, w).unwrap();
-        scaled(
-            fv(r, n, pay, v, w).unwrap(),
-            target,
-            real(target.abs()) + real(v.abs()) * g + real(pay.abs()) * (1.0 + rf * wf) * a,
-        );
+        let f_scale =
+            real(target.abs()) + real(v.abs()) * g + real(pay.abs()) * (1.0 + rf * wf) * a;
+        scaled(fv(r, n, pay, v, w).unwrap(), target, f_scale);
         let dn = if rf == 0.0 {
             real(p)
         } else {
@@ -160,14 +154,11 @@ property!(schedule_conservation, 0xad9317f3, |T, rng, case| {
     let (r, n, v) = loan::<T>(&mut rng, case);
     let rows: Vec<_> = schedule(r, n, v).unwrap().collect();
     assert_eq!(rows.len(), n as usize);
-    let mut totals = [0.0; 3];
-    let mut scales = [0.0; 3];
+    let (mut totals, mut scales) = ([0.0; 3], [0.0; 3]);
     for row in &rows {
         equal(row.balance, balance_after(r, n, v, row.number).unwrap());
-        for (i, value) in [row.principal, row.interest, row.payment]
-            .into_iter()
-            .enumerate()
-        {
+        let parts = [row.principal, row.interest, row.payment];
+        for (i, value) in parts.into_iter().enumerate() {
             totals[i] += real(value);
             scales[i] += real(value.abs());
         }
@@ -186,8 +177,7 @@ property!(rate_conversions, 0x19f327ad, |T, rng, case| {
     } else {
         rng.range::<T>(-0.5, 0.5)
     };
-    let m = rng.count(365);
-    let years = rng.range::<T>(0.0, 20.0);
+    let (m, years) = (rng.count(365), rng.range::<T>(0.0, 20.0));
     let v = rng.range::<T>(-1e6, 1e6);
     let e = effective_rate(r, m).unwrap();
     equal(nominal_rate(e, m).unwrap(), r);
@@ -309,8 +299,7 @@ property!(matrix_identities, 0x71a4e369, |T, rng, _case| {
     for i in 0..n {
         id[i * n + i] = T::ONE;
     }
-    let mut out = id.clone();
-    let mut other = id.clone();
+    let (mut out, mut other) = (id.clone(), id.clone());
     let mut work = vec![T::ZERO; 2 * n * n];
     add(n, n, a, b, &mut out).unwrap();
     add(n, n, b, a, &mut other).unwrap();
