@@ -4,7 +4,6 @@
 //! dependency on another ricemath crate, so this small solver lives here. Until those rows
 //! exist it is unused in the library, so this module allows dead code (the report row
 //! removes that line).
-#![allow(dead_code)]
 
 use crate::float::Float;
 use crate::input::Error;
@@ -133,7 +132,7 @@ fn pick<T: Float>(best: Option<T>, r: T) -> Option<T> {
 
 #[cfg(test)]
 mod tests {
-    use super::{nearest_root, refine};
+    use super::{nearest_root, pick, refine};
     use crate::input::Error;
 
     #[test]
@@ -159,5 +158,261 @@ mod tests {
         let f = |r: f64| 1.0 + r * r;
         assert!(matches!(nearest_root(f), Err(Error::NoSolution { .. })));
         assert_eq!(nearest_root(|r: f64| r * 3.0), Ok(0.0));
+    }
+
+    #[test]
+    fn refine_illinois_and_third_step_trace() {
+        // A flat negative residual followed by a zero plateau; the upper end is positive.
+        // The first two intersections are 2 and 11/4; slow progress forces 31/8 next, followed by 253/56.
+        let mut seen = [0.0_f64; 4];
+        let mut calls = 0;
+        let mut f = |x: f64| {
+            assert!(calls < seen.len());
+            seen[calls] = x;
+            calls += 1;
+            if x < 4.0 { -1.0 } else { 0.0 }
+        };
+        let r = refine(&mut f, 1.0, 5.0, -1.0, 3.0);
+        assert_eq!(r.to_bits(), (253.0_f64 / 56.0).to_bits());
+        assert_eq!(calls, 4);
+        assert_eq!(seen, [2.0, 11.0 / 4.0, 31.0 / 8.0, 253.0 / 56.0]);
+    }
+
+    #[test]
+    fn refine_nan_and_exact_zero_stop_at_the_intersection() {
+        for residual in [f64::NAN, 0.0] {
+            let mut calls = 0;
+            let r = refine(
+                &mut |x: f64| {
+                    calls += 1;
+                    assert_eq!(x.to_bits(), 2.0_f64.to_bits());
+                    residual
+                },
+                1.0,
+                5.0,
+                -1.0,
+                3.0,
+            );
+            assert_eq!(r.to_bits(), 2.0_f64.to_bits());
+            assert_eq!(calls, 1);
+        }
+    }
+
+    #[test]
+    fn refine_tolerance_and_endpoint_ties() {
+        // Exactly four epsilons at the end with greatest magnitude: no evaluation.
+        for (a, b) in [
+            (1.0 - 4.0 * f64::EPSILON, 1.0),
+            (-1.0, -1.0 + 4.0 * f64::EPSILON),
+        ] {
+            for (fa, fb, expected) in [
+                (-1.0, 1.0, a),
+                (-2.0, 1.0, b),
+                (0.0, 1.0, a),
+                (-1.0, 0.0, b),
+            ] {
+                let r = refine(&mut |_| panic!("tolerance already reached"), a, b, fa, fb);
+                assert_eq!(r.to_bits(), expected.to_bits());
+            }
+        }
+    }
+
+    #[test]
+    fn refine_cubic_and_line_have_exact_roots() {
+        for (lo, hi, root) in [(-4.0_f64, 2.0, -2.0), (1.0, 4.0, 2.0)] {
+            let mut calls = 0;
+            let mut f = |x: f64| {
+                calls += 1;
+                x - root
+            };
+            let r = refine(&mut f, lo, hi, lo - root, hi - root);
+            assert_eq!(r.to_bits(), root.to_bits());
+            assert_eq!(calls, 1);
+        }
+        let mut f = |x: f64| (x - 2.0) * (x - 2.0) * (x - 2.0);
+        assert_eq!(
+            refine(&mut f, 1.0, 3.0, -1.0, 1.0).to_bits(),
+            2.0_f64.to_bits()
+        );
+    }
+
+    #[test]
+    fn pick_compares_both_signs_and_keeps_the_first_tie() {
+        for (best, candidate, expected) in [
+            (None, -2.0_f64, -2.0_f64),
+            (Some(2.0), -1.0, -1.0),
+            (Some(-1.0), 2.0, -1.0),
+            (Some(1.0), -1.0, 1.0),
+        ] {
+            assert_eq!(pick(best, candidate).unwrap().to_bits(), expected.to_bits());
+        }
+    }
+
+    #[test]
+    fn nearest_root_grid_endpoints_and_nonfinite_values() {
+        // The positive endpoint must be visited, and larger rates must never be tried.
+        let end = libm::expm1(14.0);
+        let mut calls = 0;
+        let r = nearest_root(|x: f64| {
+            calls += 1;
+            assert!(calls <= 100, "grid must make progress");
+            assert!(x <= end && x > -1.0);
+            if x == end { 0.0 } else { 1.0 }
+        })
+        .unwrap();
+        assert_eq!(r.to_bits(), end.to_bits());
+        for residual in [1.0, f64::NAN, f64::INFINITY] {
+            let mut calls = 0;
+            assert_eq!(
+                nearest_root(|_: f64| {
+                    calls += 1;
+                    assert!(calls <= 100, "grid must make progress");
+                    residual
+                }),
+                Err(Error::NoSolution {
+                    reason: "the equation has no sign change on the search grid",
+                })
+            );
+        }
+    }
+
+    #[test]
+    fn refine_rounded_midpoints_and_secant_endpoints() {
+        let tiny = f64::from_bits(1);
+        for (a, b) in [(tiny, tiny * 2.0), (tiny * 2.0, tiny * 3.0)] {
+            let r = refine(&mut |_| panic!("midpoint is an endpoint"), a, b, -1.0, 2.0);
+            assert_eq!(r.to_bits(), a.to_bits());
+        }
+        // An endpoint intersection is rejected in favor of an interior evaluation.
+        for (fa, fb) in [(0.0, 1.0), (-1.0, 0.0)] {
+            let mut calls = 0;
+            let r = refine(
+                &mut |x: f64| {
+                    calls += 1;
+                    assert_eq!(x.to_bits(), 0.5_f64.to_bits());
+                    f64::NAN
+                },
+                0.0,
+                1.0,
+                fa,
+                fb,
+            );
+            assert_eq!(r.to_bits(), 0.5_f64.to_bits());
+            assert_eq!(calls, 1);
+        }
+    }
+
+    #[test]
+    fn refine_halves_the_lower_residual_after_repeated_upper_updates() {
+        // Reflected flat residual: intersections 4, 13/4, midpoint 17/8, then 83/56.
+        let mut seen = [0.0_f64; 4];
+        let mut calls = 0;
+        let r = refine(
+            &mut |x: f64| {
+                assert!(calls < seen.len());
+                seen[calls] = x;
+                calls += 1;
+                if x > 2.0 { 1.0 } else { 0.0 }
+            },
+            1.0,
+            5.0,
+            -3.0,
+            1.0,
+        );
+        assert_eq!(r.to_bits(), (83.0_f64 / 56.0).to_bits());
+        assert_eq!(calls, 4);
+        assert_eq!(seen, [4.0, 13.0 / 4.0, 17.0 / 8.0, 83.0 / 56.0]);
+    }
+
+    #[test]
+    fn refine_half_width_equality_does_not_force_bisection() {
+        let mut calls = 0;
+        let r = refine(
+            &mut |x: f64| {
+                calls += 1;
+                match calls {
+                    1 => {
+                        assert_eq!(x, 2.0);
+                        -1.5
+                    }
+                    2 => {
+                        assert_eq!(x, 3.0);
+                        -3.0
+                    }
+                    3 => {
+                        assert_eq!(x.to_bits(), (13.0_f64 / 3.0).to_bits());
+                        0.0
+                    }
+                    _ => panic!("root already found"),
+                }
+            },
+            1.0,
+            5.0,
+            -1.0,
+            3.0,
+        );
+        assert_eq!(r.to_bits(), (13.0_f64 / 3.0).to_bits());
+        assert_eq!(calls, 3);
+    }
+
+    #[test]
+    fn refine_checks_progress_after_later_third_steps() {
+        // A shallow negative plateau forces repeated progress checks;
+        // a non-finite ninth evaluation makes its location observable.
+        let mut calls = 0;
+        let mut previous = 0.0;
+        let r = refine(
+            &mut |x: f64| {
+                calls += 1;
+                assert!(calls <= 9);
+                if calls == 9 {
+                    assert_eq!(x.to_bits(), ((previous + 5.0_f64) / 2.0).to_bits());
+                    return f64::NAN;
+                }
+                previous = x;
+                if x < 3.0 { -1.0 } else { -1.0 / 1024.0 }
+            },
+            1.0,
+            5.0,
+            -1.0,
+            3.0,
+        );
+        assert!(r > 4.0 && r < 5.0);
+        assert_eq!(calls, 9);
+    }
+
+    #[test]
+    fn refine_preserves_the_sign_comparison_after_halving_underflows() {
+        let mut calls = 0;
+        let r = refine(
+            &mut |x: f64| {
+                calls += 1;
+                match calls {
+                    1 => {
+                        assert_eq!(x, 3.0);
+                        1.0
+                    }
+                    2 => {
+                        assert_eq!(x, 2.0);
+                        1.0
+                    }
+                    3 => {
+                        assert_eq!(x, 1.5);
+                        1.0
+                    }
+                    4 => {
+                        assert_eq!(x, 1.75);
+                        f64::NAN
+                    }
+                    _ => panic!("non-finite residual already reached"),
+                }
+            },
+            1.0,
+            5.0,
+            -f64::from_bits(1),
+            1.0,
+        );
+        assert_eq!(r.to_bits(), 1.75_f64.to_bits());
+        assert_eq!(calls, 4);
     }
 }

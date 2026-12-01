@@ -1,9 +1,7 @@
 # PLAN: ricemath-finite-math
 
-Status 2026-11-30: repository seeded (shared API, `tvm` with `fv`, `pv`, `pmt`, the private root solver,
-oracle and fixtures of every planned function, stubs and specs, gate). The rows below are drafted for the
-SkyBuild project of this repository; a row key is written here by its tail (the service adds the project
-prefix). Nothing is published. Plan source: the owner's `ricemathplan` directory (domains/disc-discrete-esoteric.md
+Status 2026-11-30: all rows of release 0.1 are done; release 0.1.0 is ready for the owner to publish.
+Nothing is published; `publish = false` remains in place. Plan source: the owner's `ricemathplan` directory (domains/disc-discrete-esoteric.md
 row DISC-10, 08-owner-decisions.md, 04-licensing-and-provenance.md, 14-citations-and-validation.md,
 17-quick-wins.md).
 
@@ -45,7 +43,7 @@ Later, not in 0.1: linear programming (exact rational simplex, deferred); bonds 
 day-count rules and calendars; a decimal money type; counting and probability functions (they belong to the
 crate `combinatorics` of the discrete shelf and to the statistics shelf); larger linear algebra (the shelf
 module `linalg-small`); the Python package (its own repository, `ricemath-disc` per D25 and the roadmap);
-calculator pages; C ABI and other languages; the platform matrix of the owner decision of 2026-11-28 (a row of
+calculator pages; other languages; the platform matrix of the owner decision of 2026-11-28 (a row of
 its own after 0.1).
 
 ## Design points
@@ -98,6 +96,8 @@ A valid input where the formula has no finite value (an overflow, `rate = 0` in 
 | MARKOV-ABSORBING-CHAINS | `absorbing`: fundamental_matrix, expected_steps, absorption_probabilities | linear systems row |
 | ROOT-RE-EXPORTS-AND-VALIDATION-REPORT | Root re-exports, the two dead-code lines, `examples/validation_report.rs`, `docs/validation-report.json`, gate step | the eleven rows above |
 | RELEASE-0-1-DRY-RUN | README function table, CHANGELOG, PLAN status, version 0.1.0, `docs/release-checklist-0.1.md` (the owner publishes) | report row |
+| C-LIBRARY-1 to -7 | C library `capi/`: C functions for all 42 functions in f64 and f32, header, C test, fixture replay through C, thread test, docs/c-api.md | RELEASE-0-1-DRY-RUN |
+| WASM-1 to -5 | WebAssembly module `wasm/` with a plain C ABI, JavaScript wrapper `wasm/js/` with `.d.ts`, types check, fixture replay under Node with equal bits, docs/wasm.md | C-LIBRARY-1 to -7 |
 
 Each function row edits only its own module file and spec files and creates its own test file, so the nine
 rows with no dependency run in parallel without conflicts. A row may not change a fixture: see `AGENTS.md`

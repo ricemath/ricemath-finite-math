@@ -1,7 +1,7 @@
 # Spec of one public function; checked by tools/check_specs.py.
 name: fundamental_matrix
 module: absorbing
-status: planned
+status: implemented
 row: MARKOV-ABSORBING-CHAINS
 signature: "pub fn fundamental_matrix<T: Float>(t: usize, q: &[T], out: &mut [T], work: &mut [T]) -> Result<(), Error>"
 summary: "Absorbing Markov chains in canonical form: the fundamental matrix, the expected steps to absorption and the absorption probabilities."
