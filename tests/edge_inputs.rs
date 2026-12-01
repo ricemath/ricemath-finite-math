@@ -186,6 +186,9 @@ fn cash<T: Float + UnwindSafe + RefUnwindSafe>(s: [T; 7]) {
         }
     }
 }
+const P_WORK: [&str; 4] = ["p", "", "out", "work"];
+const QR_WORK: [&str; 4] = ["q", "r", "out", "work"];
+const PS_WORK: [&str; 4] = ["p", "start", "out", "work"];
 const CASES: [(&str, [usize; 4], [&str; 4]); 12] = [
     ("add", [4, 4, 4, 0], ["a", "b", "out", ""]),
     ("multiply", [4, 4, 4, 0], ["a", "b", "out", ""]),
@@ -194,23 +197,11 @@ const CASES: [(&str, [usize; 4], [&str; 4]); 12] = [
     ("solve", [4, 2, 2, 4], ["a", "b", "x", "work"]),
     ("inverse", [4, 0, 4, 4], ["a", "", "out", "work"]),
     ("is_row_stochastic", [4, 0, 0, 0], ["p", "", "", ""]),
-    (
-        "distribution_after",
-        [4, 2, 2, 2],
-        ["p", "start", "out", "work"],
-    ),
-    (
-        "stationary_distribution",
-        [4, 0, 2, 10],
-        ["p", "", "out", "work"],
-    ),
+    ("distribution_after", [4, 2, 2, 2], PS_WORK),
+    ("stationary_distribution", [4, 0, 2, 10], P_WORK),
     ("fundamental_matrix", [4, 0, 4, 8], ["q", "", "out", "work"]),
     ("expected_steps", [4, 0, 2, 10], ["q", "", "out", "work"]),
-    (
-        "absorption_probabilities",
-        [4, 4, 4, 12],
-        ["q", "r", "out", "work"],
-    ),
+    ("absorption_probabilities", [4, 4, 4, 12], QR_WORK),
 ];
 fn matrix_call<T: Float>(
     op: usize,
@@ -357,26 +348,21 @@ fn entries<T: Float + UnwindSafe + RefUnwindSafe>(s: [T; 7]) {
     equal! { "nonstochastic distribution": distribution_after(1,&[z],&[o],1,&mut [z],&mut [z]) => Ok(()) }
     equal! { "nonstochastic stationary": stationary_distribution(1,&[z],&mut [z],&mut [z;3]) => Ok(()) }
 }
+fn specials<T: Float>(tiny: T) -> [T; 7] {
+    [
+        T::from_f64(f64::NAN),
+        T::from_f64(f64::INFINITY),
+        T::from_f64(f64::NEG_INFINITY),
+        -T::ZERO,
+        tiny,
+        T::MAX,
+        -T::MAX,
+    ]
+}
 macro_rules! both {
     ($body:ident) => {{
-        $body::<f64>([
-            f64::NAN,
-            f64::INFINITY,
-            f64::NEG_INFINITY,
-            -0.0,
-            f64::from_bits(1),
-            f64::MAX,
-            -f64::MAX,
-        ]);
-        $body::<f32>([
-            f32::NAN,
-            f32::INFINITY,
-            f32::NEG_INFINITY,
-            -0.0,
-            f32::from_bits(1),
-            f32::MAX,
-            -f32::MAX,
-        ]);
+        $body::<f64>(specials(f64::from_bits(1)));
+        $body::<f32>(specials(f32::from_bits(1)));
     }};
 }
 #[test]
