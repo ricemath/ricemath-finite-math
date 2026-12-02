@@ -967,20 +967,6 @@ mod tests {
             assert_eq!(CStr::from_ptr(rm_finite_status_name(-1)), c"unknown");
         }
     }
-    #[test]
-    fn panic_is_caught() {
-        let mut out = 123.0;
-        assert_eq!(
-            finish(
-                scalar_boundary(&raw mut out, 0, &["out"], |_| -> Result<f64, CallError> {
-                    panic!("test")
-                }),
-                null_mut()
-            ),
-            7
-        );
-        assert_eq!(out, 123.0);
-    }
     fn dirty_detail() -> RmFiniteErrorDetail {
         RmFiniteErrorDetail {
             code: -1,
@@ -1045,7 +1031,7 @@ mod tests {
     detail_cases!(call_details_f64, f64; rm_finite_fv, rm_finite_declining_balance, rm_finite_irr, rm_finite_perpetuity, rm_finite_npv, rm_finite_power, rm_finite_solve);
     detail_cases!(call_details_f32, f32; rm_finite_fv_f32, rm_finite_declining_balance_f32, rm_finite_irr_f32, rm_finite_perpetuity_f32, rm_finite_npv_f32, rm_finite_power_f32, rm_finite_solve_f32);
     #[test]
-    fn panic_detail() {
+    fn panic_is_caught() {
         let mut out = 123.0;
         let mut detail = dirty_detail();
         let result = scalar_boundary(&raw mut out, 0, &["out"], |_| -> Result<f64, CallError> {
@@ -1057,32 +1043,33 @@ mod tests {
         assert_eq!(text(&detail.reason), "the library had an internal error");
         assert_eq!(out, 123.0);
     }
-    #[test]
-    fn concurrent_details() {
-        let barrier = std::sync::Barrier::new(4);
-        std::thread::scope(|scope| {
-            for (rate, nper, when, null_out, code, field) in [
-                (-1.0, 120.0, 0, false, 257, "rate"),
-                (0.01, 120.0, 9, false, 1281, "when"),
-                (0.01, -1.0, 0, false, 513, "nper"),
-                (0.01, 120.0, 0, true, 1542, "out"),
-            ] {
-                let barrier = &barrier;
-                scope.spawn(move || {
-                    let mut detail = dirty_detail();
-                    let mut out = 123.0;
-                    let ptr = if null_out { null_mut() } else { &mut out };
-                    // SAFETY: each thread owns separate output and detail; null out is supported.
-                    let actual = unsafe {
-                        rm_finite_fv(rate, nper, -100.0, -100.0, when, ptr, &raw mut detail)
-                    };
-                    barrier.wait();
-                    assert_eq!((actual, detail.code), (code, code));
-                    assert_eq!(text(&detail.field), field);
-                    assert_eq!(out, 123.0);
+    macro_rules! thread_details {
+        ($($rate:expr, $nper:expr, $when:expr, $null:expr => $code:expr, $field:expr);+ $(;)?) => {
+            #[test]
+            fn concurrent_details() {
+                let barrier = std::sync::Barrier::new(4);
+                std::thread::scope(|scope| {
+                    $(let barrier = &barrier;
+                    scope.spawn(move || {
+                        let mut detail = dirty_detail();
+                        let mut out = 123.0;
+                        let ptr = if $null { null_mut() } else { &raw mut out };
+                        // SAFETY: each thread owns separate output and detail; null out is supported.
+                        let actual = unsafe { rm_finite_fv($rate, $nper, -100.0, -100.0, $when, ptr, &raw mut detail) };
+                        barrier.wait();
+                        assert_eq!((actual, detail.code), ($code, $code));
+                        assert_eq!(text(&detail.field), $field);
+                        assert_eq!(out, 123.0);
+                    });)+
                 });
             }
-        });
+        };
+    }
+    thread_details! {
+        -1.0, 120.0, 0, false => 257, "rate";
+        0.01, 120.0, 9, false => 1281, "when";
+        0.01, -1.0, 0, false => 513, "nper";
+        0.01, 120.0, 0, true => 1542, "out";
     }
     fn bytes<const N: usize>(a: &[c_char; N]) -> Vec<u8> {
         a.iter().map(|c| c.to_ne_bytes()[0]).collect()
