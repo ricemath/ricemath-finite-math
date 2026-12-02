@@ -22,6 +22,7 @@ struct Row {
 struct Outcome {
     status: i32,
     bits: Vec<u64>,
+    detail: capi::RmFiniteErrorDetail,
 }
 
 fn call(row: &Row) -> Outcome {
@@ -33,8 +34,9 @@ fn call(row: &Row) -> Outcome {
     };
     let mut out = vec![-12345.25; (n * n).max(1)];
     let mut work = vec![0.0; (n * n).max(1)];
+    let mut detail = capi::fault_of(&ricemath_finite_math::Error::Singular, &[]).detail();
     // SAFETY: fixture inputs stay alive, inverse input length was checked by the reader,
-    // and out/work are initialized, disjoint and large enough for the C length rules.
+    // and out/work/detail are initialized, disjoint and large enough for the C length rules.
     let status = unsafe {
         match row.function.as_str() {
             "fv" => capi::rm_finite_fv(
@@ -44,23 +46,22 @@ fn call(row: &Row) -> Outcome {
                 a[3],
                 row.when,
                 out.as_mut_ptr(),
-                core::ptr::null_mut(),
+                &raw mut detail,
             ),
-            "irr" => {
-                capi::rm_finite_irr(a.as_ptr(), a.len(), out.as_mut_ptr(), core::ptr::null_mut())
-            }
+            "irr" => capi::rm_finite_irr(a.as_ptr(), a.len(), out.as_mut_ptr(), &raw mut detail),
             "inverse" => capi::rm_finite_inverse(
                 n,
                 a[1..].as_ptr(),
                 out.as_mut_ptr(),
                 work.as_mut_ptr(),
-                core::ptr::null_mut(),
+                &raw mut detail,
             ),
             _ => unreachable!(),
         }
     };
     Outcome {
         status,
+        detail,
         bits: out.iter().map(|v| v.to_bits()).collect(),
     }
 }
