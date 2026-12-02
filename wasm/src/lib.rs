@@ -310,7 +310,7 @@ fn run<T: Float>(function: u32, when: i32) -> i32 {
                     ..EMPTY
                 };
                 for (dst, src) in record.reason.iter_mut().take(79).zip(reason.bytes()) {
-                    *dst = src as _;
+                    *dst = c_char::from_ne_bytes([src]);
                 }
                 record
             }

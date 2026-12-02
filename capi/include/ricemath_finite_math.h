@@ -11,7 +11,7 @@
  * RM_FINITE_WHEN_BEGIN (1) pays at period start.
  * Status 0 writes *out; a scalar *out is unchanged for any other status.
  * Output and work arrays are unspecified after any other status.
- * A null pointer gives 6, including for a zero-length array.
+ * A null pointer gives kind 6, including for a zero-length array.
  * Dimensions specify each array length below; matrices use row order.
  * Non-null pointers must be aligned and valid for their stated lengths in one
  * allocation. Output/work storage must be writable and must not overlap any
@@ -26,7 +26,8 @@
  * gives 6 + 256 * (position + 1). The core error name is matched to the C
  * argument names of the function; there is no alias, and a name with no match
  * gives position part 0. Decode: kind = code & 255, position = (code >> 8) - 1
- * when code >= 256. rm_finite_error_kind and rm_finite_error_kind_name do this.
+ * when code >= 256. rm_finite_error_kind returns the kind;
+ * rm_finite_error_kind_name returns its name.
  * The library has no state: a code can be decoded on any thread, and no call
  * reads or changes a stored error. Returned strings are static and must not be
  * freed. A code does not carry the reason text or the expected and found counts.
