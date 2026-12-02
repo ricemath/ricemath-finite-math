@@ -20,10 +20,10 @@ static void check(const char *name, int condition)
 /* The helpers read the result after the call, which is an earlier argument. */
 #define VALUE(name, suffix, ...) \
     check_value##suffix(#name #suffix " status", #name #suffix " finite", \
-                        (v = NAN, FN(name, suffix)(__VA_ARGS__, &v)), &v)
+                        (v = NAN, FN(name, suffix)(__VA_ARGS__, &v, NULL)), &v)
 #define ARRAY(name, suffix, length, ...) \
     check_array##suffix(#name #suffix " status", #name #suffix " finite", \
-                        (fill##suffix(out, (length)), FN(name, suffix)(__VA_ARGS__)), out, (length))
+                        (fill##suffix(out, (length)), FN(name, suffix)(__VA_ARGS__, NULL)), out, (length))
 
 /* Both precisions use identical calls and checks. */
 #define DEFINE_TESTS(T, S, PERIOD, tolerance) \
@@ -131,7 +131,7 @@ static void check(const char *name, int condition)
         const T start[] = {1, 0}; \
         const T q[] = {0, (T)0.5, 0, (T)0.5, 0, (T)0.5, 0, (T)0.5, 0}; \
         const T r[] = {(T)0.5, 0, 0, 0, 0, (T)0.5}; \
-        check("is_row_stochastic" #S " status", FN(is_row_stochastic, S)(2, p, (T)0.0001, &flag) == RM_FINITE_OK); \
+        check("is_row_stochastic" #S " status", FN(is_row_stochastic, S)(2, p, (T)0.0001, &flag, NULL) == RM_FINITE_OK); \
         check("is_row_stochastic" #S " true", flag == 1); \
         ARRAY(distribution_after, S, 2, 2, p, start, 3, out, work); \
         ARRAY(stationary_distribution, S, 2, 2, p, out, work); \
@@ -144,7 +144,7 @@ static void check(const char *name, int condition)
         PERIOD periods[2]; \
         size_t i; \
         memset(periods, 0, sizeof periods); \
-        check("schedule" #S " status", FN(schedule, S)(0, 2, 100, periods) == RM_FINITE_OK); \
+        check("schedule" #S " status", FN(schedule, S)(0, 2, 100, periods, NULL) == RM_FINITE_OK); \
         check("schedule" #S " exact", periods[1].number == 2 && periods[1].payment == 50 && periods[1].balance == 0); \
         for (i = 0; i < 2; ++i) { \
             check("schedule" #S " finite", isfinite(periods[i].payment) && isfinite(periods[i].interest) && isfinite(periods[i].principal) && isfinite(periods[i].balance)); \
@@ -158,24 +158,24 @@ static void check(const char *name, int condition)
         const T singular[] = {1, 2, 2, 4}; \
         const T rhs[] = {1, 2}; \
         const T negative[] = {-100, -50}; \
-        check("invalid rate" #S, FN(fv, S)(-1, 12, -100, -100, 0, &v) == 257); \
+        check("invalid rate" #S, FN(fv, S)(-1, 12, -100, -100, 0, &v, NULL) == 257); \
         check("scalar unchanged" #S, v == 123); \
-        check("rate code" #S, FN(fv, S)(-1, 120, -100, -100, 0, &v) == 257); \
-        check("when code" #S, FN(fv, S)((T)0.01, 120, -100, -100, 9, &v) == 1281); \
-        check("out code" #S, FN(fv, S)((T)0.01, 120, -100, -100, 0, NULL) == 1542); \
-        check("npv code" #S, FN(npv, S)((T)0.1, NULL, 0, &v) == 518); \
-        check("irr code" #S, FN(irr, S)(NULL, 0, &v) == 262); \
-        check("declining code" #S, FN(declining_balance, S)(10000, 1000, 5, 6, &v) == 1025); \
-        check("singular code" #S, FN(solve, S)(2, singular, rhs, out, work) == 3); \
-        check("schedule code" #S, FN(schedule, S)((T)0.01, 3, 1000, NULL) == 1030); \
+        check("rate code" #S, FN(fv, S)(-1, 120, -100, -100, 0, &v, NULL) == 257); \
+        check("when code" #S, FN(fv, S)((T)0.01, 120, -100, -100, 9, &v, NULL) == 1281); \
+        check("out code" #S, FN(fv, S)((T)0.01, 120, -100, -100, 0, NULL, NULL) == 1542); \
+        check("npv code" #S, FN(npv, S)((T)0.1, NULL, 0, &v, NULL) == 518); \
+        check("irr code" #S, FN(irr, S)(NULL, 0, &v, NULL) == 262); \
+        check("declining code" #S, FN(declining_balance, S)(10000, 1000, 5, 6, &v, NULL) == 1025); \
+        check("singular code" #S, FN(solve, S)(2, singular, rhs, out, work, NULL) == 3); \
+        check("schedule code" #S, FN(schedule, S)((T)0.01, 3, 1000, NULL, NULL) == 1030); \
         check("code kind" #S, rm_finite_error_kind(1281) == RM_FINITE_INVALID_INPUT && ((1281 >> 8) - 1) == 4); \
         check("code unchanged" #S, v == 123); \
-        check("no root" #S, FN(irr, S)(negative, 2, &v) == RM_FINITE_NO_SOLUTION); \
-        check("singular" #S, FN(solve, S)(2, singular, rhs, out, work) == RM_FINITE_SINGULAR); \
-        check("null out" #S, FN(fv, S)(0, 12, -100, -100, 0, NULL) == 1542); \
-        check("invalid when" #S, FN(fv, S)(0, 12, -100, -100, 2, &v) == 1281); \
+        check("no root" #S, FN(irr, S)(negative, 2, &v, NULL) == RM_FINITE_NO_SOLUTION); \
+        check("singular" #S, FN(solve, S)(2, singular, rhs, out, work, NULL) == RM_FINITE_SINGULAR); \
+        check("null out" #S, FN(fv, S)(0, 12, -100, -100, 0, NULL, NULL) == 1542); \
+        check("invalid when" #S, FN(fv, S)(0, 12, -100, -100, 2, &v, NULL) == 1281); \
         VALUE(fv, S, 0, 12, -100, -100, RM_FINITE_WHEN_END); \
-        check("ok code" #S, FN(fv, S)(0, 12, -100, -100, 0, &v) == 0); \
+        check("ok code" #S, FN(fv, S)(0, 12, -100, -100, 0, &v, NULL) == 0); \
     } \
     static void run##S(void) \
     { \
