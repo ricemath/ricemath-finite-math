@@ -548,31 +548,28 @@ macro_rules! export_schedule {
             out: *mut RmFinitePeriod<$ty>,
             detail: *mut RmFiniteErrorDetail,
         ) -> i32 {
-            finish(
-                scalar_boundary(&mut (), 0, &["rate", "nper", "principal", "out"], |_| {
-                    if out.is_null() {
-                        return Err(CallError::Null("out"));
+            let result = scalar_boundary(&mut (), 0, &["rate", "nper", "principal", "out"], |_| {
+                if out.is_null() {
+                    return Err(CallError::Null("out"));
+                }
+                let periods = ricemath_finite_math::amortization::schedule(rate, nper, principal)
+                    .map_err(CallError::Core)?;
+                array_length::<RmFinitePeriod<$ty>>("nper", Some(nper as usize))?;
+                for (i, p) in periods.enumerate() {
+                    // SAFETY: caller provides nper writable records; null and byte length were checked.
+                    unsafe {
+                        out.add(i).write(RmFinitePeriod {
+                            number: p.number,
+                            payment: p.payment,
+                            interest: p.interest,
+                            principal: p.principal,
+                            balance: p.balance,
+                        });
                     }
-                    let periods =
-                        ricemath_finite_math::amortization::schedule(rate, nper, principal)
-                            .map_err(CallError::Core)?;
-                    array_length::<RmFinitePeriod<$ty>>("nper", Some(nper as usize))?;
-                    for (i, p) in periods.enumerate() {
-                        // SAFETY: caller provides nper writable records; null and byte length were checked.
-                        unsafe {
-                            out.add(i).write(RmFinitePeriod {
-                                number: p.number,
-                                payment: p.payment,
-                                interest: p.interest,
-                                principal: p.principal,
-                                balance: p.balance,
-                            });
-                        }
-                    }
-                    Ok(())
-                }),
-                detail,
-            )
+                }
+                Ok(())
+            });
+            finish(result, detail)
         }
     };
 }
@@ -1100,7 +1097,7 @@ mod tests {
         }};
     }
     macro_rules! detail_cases {
-        ($test:ident, $ty:ident, $fv:ident, $db:ident, $irr:ident, $perp:ident,
+        ($test:ident, $ty:ident; $fv:ident, $db:ident, $irr:ident, $perp:ident,
          $npv:ident, $power:ident, $solve:ident) => {
             #[test]
             fn $test() {
@@ -1131,36 +1128,16 @@ mod tests {
             }
         };
     }
-    detail_cases!(
-        call_details_f64,
-        f64,
-        rm_finite_fv,
-        rm_finite_declining_balance,
-        rm_finite_irr,
-        rm_finite_perpetuity,
-        rm_finite_npv,
-        rm_finite_power,
-        rm_finite_solve
-    );
-    detail_cases!(
-        call_details_f32,
-        f32,
-        rm_finite_fv_f32,
-        rm_finite_declining_balance_f32,
-        rm_finite_irr_f32,
-        rm_finite_perpetuity_f32,
-        rm_finite_npv_f32,
-        rm_finite_power_f32,
-        rm_finite_solve_f32
-    );
+    detail_cases!(call_details_f64, f64; rm_finite_fv, rm_finite_declining_balance, rm_finite_irr, rm_finite_perpetuity, rm_finite_npv, rm_finite_power, rm_finite_solve);
+    detail_cases!(call_details_f32, f32; rm_finite_fv_f32, rm_finite_declining_balance_f32, rm_finite_irr_f32, rm_finite_perpetuity_f32, rm_finite_npv_f32, rm_finite_power_f32, rm_finite_solve_f32);
     #[test]
     fn panic_detail() {
         let mut out = 123.0;
         let mut detail = dirty_detail();
-        let result = scalar_boundary(&mut out, 0, &["out"], |_| -> Result<f64, CallError> {
+        let result = scalar_boundary(&raw mut out, 0, &["out"], |_| -> Result<f64, CallError> {
             panic!("test")
         });
-        assert_eq!(finish(result, &mut detail), 7);
+        assert_eq!(finish(result, &raw mut detail), 7);
         assert_eq!((detail.code, detail.set), (7, 0));
         assert_eq!(text(&detail.field), "");
         assert_eq!(text(&detail.reason), "the library had an internal error");
@@ -1186,8 +1163,9 @@ mod tests {
                         &mut out
                     };
                     // SAFETY: each thread owns separate output and detail; null out is supported.
-                    let actual =
-                        unsafe { rm_finite_fv(rate, nper, -100.0, -100.0, when, ptr, &mut detail) };
+                    let actual = unsafe {
+                        rm_finite_fv(rate, nper, -100.0, -100.0, when, ptr, &raw mut detail)
+                    };
                     barrier.wait();
                     assert_eq!((actual, detail.code), (code, code));
                     assert_eq!(text(&detail.field), field);
