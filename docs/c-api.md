@@ -34,10 +34,11 @@ build of the C library for microcontrollers is not made yet.
 
 The name is `rm_finite_<function>` for f64 and ends in `_f32` for f32.
 Arguments follow the Rust function's order, with slices represented by pointers
-and dimensions or a count. A scalar result becomes a final `out` pointer. Array
+and dimensions or a count. A scalar result becomes an `out` pointer. Array
 functions keep their output and work arguments in the order shown below; in
 particular, `determinant` takes `work` before `out`.
 All 42 functions below return an `int32_t` status, not the mathematical result.
+Both precisions append `rm_finite_error_detail *detail` after the listed arguments.
 The table describes both precisions: `T` means `double` for the listed name,
 `float` for its `_f32` form. `period` means `rm_finite_period` or
 `rm_finite_period_f32`, respectively. Include the header for the exact prototypes.
@@ -125,7 +126,7 @@ writes `nper` records in period order. Each record has `number` (starting at 1),
 balance exactly. The f64 record has `double` fields; the f32 record has `float`
 fields, with `number` a `uint32_t` in both.
 
-A null pointer is rejected with kind 6 and its argument position, including for a zero-length array.
+A null required pointer is rejected with kind 6 and its argument position, including for a zero-length array.
 A non-null pointer must be aligned and valid for the stated number of elements
 in one allocation, with writable output and work storage. Initialize numeric
 output and work arrays before the call (zero initialization is sufficient).
@@ -166,8 +167,9 @@ of absorbing states; `q` and `r` are the blocks of the canonical transition matr
 
 ## Error codes, panics and threads
 
-Each computing function returns an `int32_t` that alone carries the error. The
-library stores no error: there is no second call to read details.
+Each computing function returns an `int32_t` that carries the error kind and
+argument position. Details are written to caller storage in the same call;
+the library stores no error.
 
 - 0 is ok. Any other code is `kind + 256 * (position + 1)`.
 - `kind` is the status number of the table above (1 to 8).
@@ -193,8 +195,11 @@ singular matrix returns 3.
 | `rm_finite_npv` | `rate`, `values`, `count`, `out` |
 | `rm_finite_irr` | `values`, `count`, `out` |
 | `rm_finite_mirr` | `values`, `count`, `finance_rate`, `reinvest_rate`, `out` |
-| Matrix, linear, Markov and absorbing functions | Exactly the argument list in the header, for example `rm_finite_add`: `rows`, `cols`, `a`, `b`, `out` |
+| Matrix, linear, Markov and absorbing functions | The header arguments before `detail`, for example `rm_finite_add`: `rows`, `cols`, `a`, `b`, `out` |
 | `rm_finite_schedule` | `rate`, `nper`, `principal`, `out` |
+
+Each argument list above is followed by `detail`, which is optional and never
+contributes a null-pointer error.
 
 To decode a code on any thread, call `int32_t rm_finite_error_kind(int32_t code)`
 (`code & 255`), `const char *rm_finite_error_kind_name(int32_t code)` (the static
@@ -203,7 +208,8 @@ compute the position as `(code >> 8) - 1` when `code >= 256`. A code can pass
 from one thread to another, so .NET async code and Java virtual threads cannot
 read the wrong error.
 
-A code does not carry the reason text, nor the `expected` and `found` counts.
+The reason text is in the detail struct; the code alone carries kind and position.
+The detail struct also has fields for `expected` and `found` counts.
 The C boundary makes every array length itself, so a length mismatch does not
 occur.
 
@@ -217,6 +223,78 @@ crosses into C. An aborting panic or invalid pointer access cannot be recovered
 by this mechanism. Output and work arrays remain unspecified after a panic.
 The library has no state, so no mutable library state is shared between
 threads. Callers must synchronize their own arrays if shared between threads.
+
+## Error details
+
+All 84 fallible functions take `rm_finite_error_detail *detail` last. Null is
+allowed and never causes a null-pointer error. The four functions without this
+argument are `rm_finite_error_kind`, `rm_finite_error_kind_name`,
+`rm_finite_status_name` and `rm_finite_version`.
+
+```c
+typedef struct rm_finite_error_detail {
+    int32_t code;
+    uint32_t set;
+    uint64_t expected;
+    uint64_t found;
+    uint64_t index;
+    double expected_value;
+    double found_value;
+    char field[32];
+    char reason[128];
+} rm_finite_error_detail;
+```
+
+The size is 208 bytes. Offsets in bytes are:
+
+| Member | Offset |
+|---|---:|
+| `code` | 0 |
+| `set` | 4 |
+| `expected` | 8 |
+| `found` | 16 |
+| `index` | 24 |
+| `expected_value` | 32 |
+| `found_value` | 40 |
+| `field` | 48 |
+| `reason` | 80 |
+
+`code` is the full return code. A numeric detail is valid only when its bit in
+`set` is set; otherwise its value is zero. The bits are:
+
+| Constant | Bit value | Valid member |
+|---|---:|---|
+| `RM_FINITE_DETAIL_EXPECTED` | 1 | `expected` |
+| `RM_FINITE_DETAIL_FOUND` | 2 | `found` |
+| `RM_FINITE_DETAIL_INDEX` | 4 | `index` |
+| `RM_FINITE_DETAIL_EXPECTED_VALUE` | 8 | `expected_value` |
+| `RM_FINITE_DETAIL_FOUND_VALUE` | 16 | `found_value` |
+
+`field` and `reason` are nul-terminated UTF-8 strings. Text that exceeds a field
+is truncated at a character boundary, leaving room for the terminator. The code
+identifies the C argument position; `field` gives the name from the core error,
+the argument name for a null pointer, or `when` for an invalid timing code.
+A core name absent from the C argument list has no position part in the code.
+
+| Error | Details supplied beyond `code` |
+|---|---|
+| `InvalidInput` | `field` and `reason` |
+| `NoValue`, `NoSolution` | `reason` |
+| `Singular` | None |
+| `LengthMismatch` | `field`, `expected` and `found`, with their bits set |
+| Null pointer | Argument name in `field`; `reason` is `the pointer is null` |
+| Panic | `reason` is `the library had an internal error` |
+
+`LengthMismatch` does not occur through C: the C layer makes each array length
+from the dimensions (or count). Index and value bits are reserved for future
+errors and are currently unset.
+
+For every outcome with non-null `detail`, the library writes the whole struct
+once and never reads its previous contents. Success writes all zero bytes,
+clearing any previous failure. The caller need not initialize the struct.
+Supply aligned, writable storage for one struct, with no overlap with another
+argument. Use one struct per call in progress, including concurrent calls;
+the library stores no error state and does not check overlap.
 
 ## Example
 

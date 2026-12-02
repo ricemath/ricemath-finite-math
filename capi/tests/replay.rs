@@ -290,8 +290,15 @@ macro_rules! array_replays {
             let mut expected = vec![0.0 as $ty; p];
             let mut actual = vec![0.0 as $ty; p.max(1)];
             let core = core_math::matrix::multiply(1, k, p, &$x[..k], $y, &mut expected);
-            // SAFETY: the first row has k values, B has k*p, and actual has p writable values.
-            let status = unsafe { capi::$c(1, k, p, $x.as_ptr(), $y.as_ptr(), actual.as_mut_ptr(), core::ptr::null_mut()) };
+            let mut detail = filled_detail(0x5a);
+            // SAFETY: A has k values, B has k*p; actual has p writable values, disjoint from detail.
+            let status = unsafe { capi::$c(1, k, p, $x.as_ptr(), $y.as_ptr(), actual.as_mut_ptr(), &raw mut detail) };
+            if core.is_err() {
+                // SAFETY: the same storage remains valid; null detail is allowed.
+                let without_detail = unsafe { capi::$c(1, k, p, $x.as_ptr(), $y.as_ptr(), actual.as_mut_ptr(), core::ptr::null_mut()) };
+                assert_eq!(status, without_detail);
+            }
+            check_detail("multiply", core.as_ref().err(), &detail);
             let matches = match core {
                 Ok(()) => status == 0 && expected.iter().zip(&actual).all(|(a, b)| a.to_bits() == b.to_bits()),
                 Err(e) => status == expected_code("multiply", &e),
