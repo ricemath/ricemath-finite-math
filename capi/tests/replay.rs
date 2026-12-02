@@ -79,6 +79,34 @@ fn expected_code(function: &str, error: &Error) -> i32 {
     kind + 256 * position
 }
 
+// Initialize every field with repeated bytes without inspecting raw struct storage.
+fn filled_detail(byte: u8) -> capi::RmFiniteErrorDetail {
+    capi::RmFiniteErrorDetail {
+        code: i32::from_ne_bytes([byte; 4]),
+        set: u32::from_ne_bytes([byte; 4]),
+        expected: u64::from_ne_bytes([byte; 8]),
+        found: u64::from_ne_bytes([byte; 8]),
+        index: u64::from_ne_bytes([byte; 8]),
+        expected_value: f64::from_ne_bytes([byte; 8]),
+        found_value: f64::from_ne_bytes([byte; 8]),
+        field: [core::ffi::c_char::from_ne_bytes([byte]); 32],
+        reason: [core::ffi::c_char::from_ne_bytes([byte]); 128],
+    }
+}
+
+fn check_detail(function: &str, error: Option<&Error>, detail: &capi::RmFiniteErrorDetail) {
+    let expected = error.map_or_else(
+        || filled_detail(0),
+        |e| capi::fault_of(e, arg_list(function)).detail(),
+    );
+    assert_eq!(*detail, expected, "{function}: detail");
+    assert_eq!(
+        detail.expected_value.to_bits(),
+        expected.expected_value.to_bits()
+    );
+    assert_eq!(detail.found_value.to_bits(), expected.found_value.to_bits());
+}
+
 fn count(value: f64) -> u32 {
     assert!(value >= 0.0 && value.fract() == 0.0 && value <= f64::from(u32::MAX));
     value as u32
@@ -125,7 +153,7 @@ macro_rules! scalar_replays {
                 let a: Vec<$ty> = raw.iter().map(|&v| v as $ty).collect();
                 let marker: $ty = -12345.25;
                 let mut out = marker;
-                let (core, status) = match function {
+                let (core, status, detail) = match function {
                     $(stringify!($name) => scalar_replays!(@call
                         core_math::$module::$name, capi::$c, a, raw, when, out;
                         []; []; $($args)*),)+
@@ -134,6 +162,7 @@ macro_rules! scalar_replays {
                 rows += 1;
                 *counts.entry(function).or_insert(0usize) += 1;
                 let at = format!("{}: {function} case {case}", $file);
+                check_detail(function, core.as_ref().err(), &detail);
                 match core {
                     Ok(value) => {
                         if status != 0 {
@@ -197,9 +226,15 @@ macro_rules! scalar_replays {
     (@call $core:path, $c:path, $a:ident, $raw:ident, $when:ident, $out:ident;
         [$($ca:expr,)*]; [$($cc:expr,)*];) => {{
         let core = $core($($ca),*);
-        // SAFETY: slices stay alive for the call; out is disjoint, aligned writable storage.
-        let status = unsafe { $c($($cc,)* &mut $out, core::ptr::null_mut()) };
-        (core, status)
+        let mut detail = filled_detail(0x5a);
+        // SAFETY: slices stay alive; out and detail are disjoint, aligned writable storage.
+        let status = unsafe { $c($($cc,)* &mut $out, &raw mut detail) };
+        if core.is_err() {
+            // SAFETY: the same inputs and output remain valid; null detail is allowed.
+            let without_detail = unsafe { $c($($cc,)* &mut $out, core::ptr::null_mut()) };
+            assert_eq!(status, without_detail);
+        }
+        (core, status, detail)
     }};
 }
 
@@ -255,8 +290,15 @@ macro_rules! array_replays {
             let mut expected = vec![0.0 as $ty; p];
             let mut actual = vec![0.0 as $ty; p.max(1)];
             let core = core_math::matrix::multiply(1, k, p, &$x[..k], $y, &mut expected);
-            // SAFETY: the first row has k values, B has k*p, and actual has p writable values.
-            let status = unsafe { capi::$c(1, k, p, $x.as_ptr(), $y.as_ptr(), actual.as_mut_ptr(), core::ptr::null_mut()) };
+            let mut detail = filled_detail(0x5a);
+            // SAFETY: A has k values, B has k*p; actual has p writable values, disjoint from detail.
+            let status = unsafe { capi::$c(1, k, p, $x.as_ptr(), $y.as_ptr(), actual.as_mut_ptr(), &raw mut detail) };
+            if core.is_err() {
+                // SAFETY: the same storage remains valid; null detail is allowed.
+                let without_detail = unsafe { capi::$c(1, k, p, $x.as_ptr(), $y.as_ptr(), actual.as_mut_ptr(), core::ptr::null_mut()) };
+                assert_eq!(status, without_detail);
+            }
+            check_detail("multiply", core.as_ref().err(), &detail);
             let matches = match core {
                 Ok(()) => status == 0 && expected.iter().zip(&actual).all(|(a, b)| a.to_bits() == b.to_bits()),
                 Err(e) => status == expected_code("multiply", &e),
@@ -287,12 +329,18 @@ macro_rules! array_replays {
                 assert!(matches!(fields[2], "end" | "begin" | "-"));
                 let $raw: Vec<f64> = fields[3].split(',').map(|s| s.parse().expect("fixture argument")).collect();
                 let $a: Vec<$ty> = $raw.iter().map(|&v| v as $ty).collect();
+                let mut detail = filled_detail(0x5a);
                 let (result, status, expected, actual) = if function == "schedule" {
                     let nper = count($raw[1]);
                     let mut periods = vec![capi::RmFinitePeriod::default(); (nper as usize).max(1)];
                     let core = core_math::amortization::schedule($a[0], nper, $a[2]);
-                    // SAFETY: periods contains at least nper exclusive initialized records.
-                    let status = unsafe { capi::$schedule($a[0], nper, $a[2], periods.as_mut_ptr(), core::ptr::null_mut()) };
+                    // SAFETY: periods holds nper exclusive initialized records; detail is disjoint.
+                    let status = unsafe { capi::$schedule($a[0], nper, $a[2], periods.as_mut_ptr(), &raw mut detail) };
+                    if core.is_err() {
+                        // SAFETY: the same storage remains valid; null detail is allowed.
+                        let without_detail = unsafe { capi::$schedule($a[0], nper, $a[2], periods.as_mut_ptr(), core::ptr::null_mut()) };
+                        assert_eq!(status, without_detail);
+                    }
                     let mut expected = Vec::new();
                     let result = core.map(|iter| {
                         for p in iter {
@@ -319,8 +367,13 @@ macro_rules! array_replays {
                             array_replays!(@rectangular $name, $c, $ty, $n, $raw, $x, $y, failures, case, $file);
                             let result: Result<(), core_math::Error> = $core;
                             // SAFETY: input lengths equal dimension-derived lengths; outputs and
-                            // scratch are initialized, non-null, disjoint and large enough.
-                            let status = unsafe { capi::$c($($args),+, core::ptr::null_mut()) };
+                            // scratch and detail are initialized, non-null, disjoint and large enough.
+                            let status = unsafe { capi::$c($($args),+, &raw mut detail) };
+                            if result.is_err() {
+                                // SAFETY: the same storage remains valid; null detail is allowed.
+                                let without_detail = unsafe { capi::$c($($args),+, core::ptr::null_mut()) };
+                                assert_eq!(status, without_detail);
+                            }
                             let _ = (&$x, &$y, &mut $work, &mut $actual, &mut $scratch, &mut $flag);
                             let expected = $out.iter().map(|v| v.to_bits() as u64).collect::<Vec<_>>();
                             let actual = if function == "is_row_stochastic" { vec![($flag as $ty).to_bits() as u64] }
@@ -330,6 +383,7 @@ macro_rules! array_replays {
                         _ => unreachable!(),
                     }
                 };
+                check_detail(function, result.as_ref().err(), &detail);
                 replayed += 1;
                 *counts.entry(function).or_insert(0usize) += 1;
                 let matches = match result {
