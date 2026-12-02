@@ -23,140 +23,11 @@ func TestInvalidRate(t *testing.T) {
 	}
 }
 
-type backend struct {
-	Fv                      func(rate float64, nper float64, pmt float64, pv float64, when fm.When) (float64, error)
-	Pv                      func(rate float64, nper float64, pmt float64, fv float64, when fm.When) (float64, error)
-	Pmt                     func(rate float64, nper float64, pv float64, fv float64, when fm.When) (float64, error)
-	Nper                    func(rate float64, pmt float64, pv float64, fv float64, when fm.When) (float64, error)
-	Rate                    func(nper float64, pmt float64, pv float64, fv float64, when fm.When) (float64, error)
-	Ipmt                    func(rate float64, per uint32, nper float64, pv float64, fv float64, when fm.When) (float64, error)
-	Ppmt                    func(rate float64, per uint32, nper float64, pv float64, fv float64, when fm.When) (float64, error)
-	SimpleInterest          func(principal float64, rate float64, time float64) (float64, error)
-	CompoundAmount          func(principal float64, annual_rate float64, periods_per_year uint32, years float64) (float64, error)
-	ContinuousAmount        func(principal float64, annual_rate float64, years float64) (float64, error)
-	EffectiveRate           func(nominal_rate float64, periods_per_year uint32) (float64, error)
-	NominalRate             func(effective_rate float64, periods_per_year uint32) (float64, error)
-	TimeToMultiple          func(rate float64, multiple float64) (float64, error)
-	AnnuityPv               func(rate float64, nper float64, payment float64, when fm.When) (float64, error)
-	AnnuityFv               func(rate float64, nper float64, payment float64, when fm.When) (float64, error)
-	GrowingAnnuityPv        func(rate float64, growth float64, nper float64, payment float64) (float64, error)
-	Perpetuity              func(rate float64, payment float64, when fm.When) (float64, error)
-	GrowingPerpetuity       func(rate float64, growth float64, payment float64) (float64, error)
-	SinkingFundPayment      func(rate float64, nper float64, future_value float64, when fm.When) (float64, error)
-	StraightLine            func(cost float64, salvage float64, life uint32) (float64, error)
-	DecliningBalance        func(cost float64, salvage float64, life uint32, period uint32) (float64, error)
-	DoubleDecliningBalance  func(cost float64, salvage float64, life uint32, period uint32) (float64, error)
-	SumOfYearsDigits        func(cost float64, salvage float64, life uint32, period uint32) (float64, error)
-	BalanceAfter            func(rate float64, nper uint32, principal float64, k uint32) (float64, error)
-	TotalInterest           func(rate float64, nper uint32, principal float64) (float64, error)
-	TotalPaid               func(rate float64, nper uint32, principal float64) (float64, error)
-	Npv                     func(rate float64, values []float64) (float64, error)
-	Irr                     func(values []float64) (float64, error)
-	Mirr                    func(values []float64, finance_rate float64, reinvest_rate float64) (float64, error)
-	Add                     func(rows int, cols int, a []float64, b []float64, out []float64) error
-	Multiply                func(m int, k int, p int, a []float64, b []float64, out []float64) error
-	Power                   func(n int, a []float64, e uint32, out []float64, work []float64) error
-	Determinant             func(n int, a []float64, work []float64) (float64, error)
-	Solve                   func(n int, a []float64, b []float64, x []float64, work []float64) error
-	Inverse                 func(n int, a []float64, out []float64, work []float64) error
-	IsRowStochastic         func(n int, p []float64, tol float64) (bool, error)
-	DistributionAfter       func(n int, p []float64, start []float64, steps uint32, out []float64, work []float64) error
-	StationaryDistribution  func(n int, p []float64, out []float64, work []float64) error
-	FundamentalMatrix       func(t int, q []float64, out []float64, work []float64) error
-	ExpectedSteps           func(t int, q []float64, out []float64, work []float64) error
-	AbsorptionProbabilities func(t int, a int, q []float64, r []float64, out []float64, work []float64) error
-	Schedule                func(rate float64, nper uint32, principal float64) ([]fm.Period[float64], error)
-}
-
-var implementations = []backend{
-	{
-		Fv:                      fm.Fv[float64],
-		Pv:                      fm.Pv[float64],
-		Pmt:                     fm.Pmt[float64],
-		Nper:                    fm.Nper[float64],
-		Rate:                    fm.Rate[float64],
-		Ipmt:                    fm.Ipmt[float64],
-		Ppmt:                    fm.Ppmt[float64],
-		SimpleInterest:          fm.SimpleInterest[float64],
-		CompoundAmount:          fm.CompoundAmount[float64],
-		ContinuousAmount:        fm.ContinuousAmount[float64],
-		EffectiveRate:           fm.EffectiveRate[float64],
-		NominalRate:             fm.NominalRate[float64],
-		TimeToMultiple:          fm.TimeToMultiple[float64],
-		AnnuityPv:               fm.AnnuityPv[float64],
-		AnnuityFv:               fm.AnnuityFv[float64],
-		GrowingAnnuityPv:        fm.GrowingAnnuityPv[float64],
-		Perpetuity:              fm.Perpetuity[float64],
-		GrowingPerpetuity:       fm.GrowingPerpetuity[float64],
-		SinkingFundPayment:      fm.SinkingFundPayment[float64],
-		StraightLine:            fm.StraightLine[float64],
-		DecliningBalance:        fm.DecliningBalance[float64],
-		DoubleDecliningBalance:  fm.DoubleDecliningBalance[float64],
-		SumOfYearsDigits:        fm.SumOfYearsDigits[float64],
-		BalanceAfter:            fm.BalanceAfter[float64],
-		TotalInterest:           fm.TotalInterest[float64],
-		TotalPaid:               fm.TotalPaid[float64],
-		Npv:                     fm.Npv[float64],
-		Irr:                     fm.Irr[float64],
-		Mirr:                    fm.Mirr[float64],
-		Add:                     fm.Add[float64],
-		Multiply:                fm.Multiply[float64],
-		Power:                   fm.Power[float64],
-		Determinant:             fm.Determinant[float64],
-		Solve:                   fm.Solve[float64],
-		Inverse:                 fm.Inverse[float64],
-		IsRowStochastic:         fm.IsRowStochastic[float64],
-		DistributionAfter:       fm.DistributionAfter[float64],
-		StationaryDistribution:  fm.StationaryDistribution[float64],
-		FundamentalMatrix:       fm.FundamentalMatrix[float64],
-		ExpectedSteps:           fm.ExpectedSteps[float64],
-		AbsorptionProbabilities: fm.AbsorptionProbabilities[float64],
-		Schedule:                pureSchedule,
-	},
-	{
-		Fv:                      Fv,
-		Pv:                      Pv,
-		Pmt:                     Pmt,
-		Nper:                    Nper,
-		Rate:                    Rate,
-		Ipmt:                    Ipmt,
-		Ppmt:                    Ppmt,
-		SimpleInterest:          SimpleInterest,
-		CompoundAmount:          CompoundAmount,
-		ContinuousAmount:        ContinuousAmount,
-		EffectiveRate:           EffectiveRate,
-		NominalRate:             NominalRate,
-		TimeToMultiple:          TimeToMultiple,
-		AnnuityPv:               AnnuityPv,
-		AnnuityFv:               AnnuityFv,
-		GrowingAnnuityPv:        GrowingAnnuityPv,
-		Perpetuity:              Perpetuity,
-		GrowingPerpetuity:       GrowingPerpetuity,
-		SinkingFundPayment:      SinkingFundPayment,
-		StraightLine:            StraightLine,
-		DecliningBalance:        DecliningBalance,
-		DoubleDecliningBalance:  DoubleDecliningBalance,
-		SumOfYearsDigits:        SumOfYearsDigits,
-		BalanceAfter:            BalanceAfter,
-		TotalInterest:           TotalInterest,
-		TotalPaid:               TotalPaid,
-		Npv:                     Npv,
-		Irr:                     Irr,
-		Mirr:                    Mirr,
-		Add:                     Add,
-		Multiply:                Multiply,
-		Power:                   Power,
-		Determinant:             Determinant,
-		Solve:                   Solve,
-		Inverse:                 Inverse,
-		IsRowStochastic:         IsRowStochastic,
-		DistributionAfter:       DistributionAfter,
-		StationaryDistribution:  StationaryDistribution,
-		FundamentalMatrix:       FundamentalMatrix,
-		ExpectedSteps:           ExpectedSteps,
-		AbsorptionProbabilities: AbsorptionProbabilities,
-		Schedule:                Schedule,
-	},
+func choose[F any](native, pure F, useCgo bool) F {
+	if useCgo {
+		return native
+	}
+	return pure
 }
 
 func pureSchedule(rate float64, n uint32, principal float64) ([]fm.Period[float64], error) {
@@ -171,84 +42,80 @@ func pureSchedule(rate float64, n uint32, principal float64) ([]fm.Period[float6
 	return out, nil
 }
 func scalar(v float64, err error) ([]float64, error)  { return []float64{v}, err }
-func u32arg(v float64) uint32                         { return uint32(v) }
-func intArg(v float64) uint32                         { return uint32(v) }
-func sizeArg(v float64) int                           { return int(v) }
-func whenArg(w *fm.When) fm.When                      { return *w }
 func split(a []float64, n int) ([]float64, []float64) { n = min(n, len(a)); return a[:n], a[n:] }
 
-func call(api backend, name string, a []float64, w *fm.When) ([]float64, error) {
+func call(useCgo bool, name string, a []float64, w *fm.When) ([]float64, error) {
 	switch name {
 	case "simple_interest":
-		return scalar(api.SimpleInterest(a[0], a[1], a[2]))
+		return scalar(choose(SimpleInterest, fm.SimpleInterest[float64], useCgo)(a[0], a[1], a[2]))
 	case "compound_amount":
-		return scalar(api.CompoundAmount(a[0], a[1], u32arg(a[2]), a[3]))
+		return scalar(choose(CompoundAmount, fm.CompoundAmount[float64], useCgo)(a[0], a[1], uint32(a[2]), a[3]))
 	case "continuous_amount":
-		return scalar(api.ContinuousAmount(a[0], a[1], a[2]))
+		return scalar(choose(ContinuousAmount, fm.ContinuousAmount[float64], useCgo)(a[0], a[1], a[2]))
 	case "effective_rate":
-		return scalar(api.EffectiveRate(a[0], u32arg(a[1])))
+		return scalar(choose(EffectiveRate, fm.EffectiveRate[float64], useCgo)(a[0], uint32(a[1])))
 	case "nominal_rate":
-		return scalar(api.NominalRate(a[0], u32arg(a[1])))
+		return scalar(choose(NominalRate, fm.NominalRate[float64], useCgo)(a[0], uint32(a[1])))
 	case "time_to_multiple":
-		return scalar(api.TimeToMultiple(a[0], a[1]))
+		return scalar(choose(TimeToMultiple, fm.TimeToMultiple[float64], useCgo)(a[0], a[1]))
 	case "annuity_pv":
-		return scalar(api.AnnuityPv(a[0], a[1], a[2], whenArg(w)))
+		return scalar(choose(AnnuityPv, fm.AnnuityPv[float64], useCgo)(a[0], a[1], a[2], *w))
 	case "annuity_fv":
-		return scalar(api.AnnuityFv(a[0], a[1], a[2], whenArg(w)))
+		return scalar(choose(AnnuityFv, fm.AnnuityFv[float64], useCgo)(a[0], a[1], a[2], *w))
 	case "growing_annuity_pv":
-		return scalar(api.GrowingAnnuityPv(a[0], a[1], a[2], a[3]))
+		return scalar(choose(GrowingAnnuityPv, fm.GrowingAnnuityPv[float64], useCgo)(a[0], a[1], a[2], a[3]))
 	case "perpetuity":
-		return scalar(api.Perpetuity(a[0], a[1], whenArg(w)))
+		return scalar(choose(Perpetuity, fm.Perpetuity[float64], useCgo)(a[0], a[1], *w))
 	case "growing_perpetuity":
-		return scalar(api.GrowingPerpetuity(a[0], a[1], a[2]))
+		return scalar(choose(GrowingPerpetuity, fm.GrowingPerpetuity[float64], useCgo)(a[0], a[1], a[2]))
 	case "sinking_fund_payment":
-		return scalar(api.SinkingFundPayment(a[0], a[1], a[2], whenArg(w)))
+		return scalar(choose(SinkingFundPayment, fm.SinkingFundPayment[float64], useCgo)(a[0], a[1], a[2], *w))
 	case "straight_line":
-		return scalar(api.StraightLine(a[0], a[1], u32arg(a[2])))
+		return scalar(choose(StraightLine, fm.StraightLine[float64], useCgo)(a[0], a[1], uint32(a[2])))
 	case "declining_balance":
-		return scalar(api.DecliningBalance(a[0], a[1], u32arg(a[2]), u32arg(a[3])))
+		return scalar(choose(DecliningBalance, fm.DecliningBalance[float64], useCgo)(a[0], a[1], uint32(a[2]), uint32(a[3])))
 
 	case "double_declining_balance":
-		return scalar(api.DoubleDecliningBalance(a[0], a[1], u32arg(a[2]), u32arg(a[3])))
+		return scalar(choose(DoubleDecliningBalance, fm.DoubleDecliningBalance[float64], useCgo)(a[0], a[1], uint32(a[2]), uint32(a[3])))
 
 	case "sum_of_years_digits":
-		return scalar(api.SumOfYearsDigits(a[0], a[1], u32arg(a[2]), u32arg(a[3])))
+		return scalar(choose(SumOfYearsDigits, fm.SumOfYearsDigits[float64], useCgo)(a[0], a[1], uint32(a[2]), uint32(a[3])))
 
 	case "add":
-		r, c := sizeArg(float64(a[0])), sizeArg(float64(a[1]))
+		r, c := int(float64(a[0])), int(float64(a[1]))
 		x, y := split(a[2:], r*c)
 		out := make([]float64, r*c)
-		return out, api.Add(r, c, x, y, out)
+		return out, choose(Add, fm.Add[float64], useCgo)(r, c, x, y, out)
 
 	case "multiply":
-		m, k, p := sizeArg(float64(a[0])), sizeArg(float64(a[1])), sizeArg(float64(a[2]))
+		m, k, p := int(float64(a[0])), int(float64(a[1])), int(float64(a[2]))
 		x, y := split(a[3:], m*k)
 		out := make([]float64, m*p)
-		return out, api.Multiply(m, k, p, x, y, out)
+		return out, choose(Multiply, fm.Multiply[float64], useCgo)(m, k, p, x, y, out)
 
 	case "power":
-		n := sizeArg(float64(a[0]))
+		n := int(float64(a[0]))
 		out, work := make([]float64, n*n), make([]float64, 2*n*n)
-		return out, api.Power(n, a[2:], intArg(float64(a[1])), out, work)
+		return out, choose(Power, fm.Power[float64], useCgo)(n, a[2:], uint32(float64(a[1])), out, work)
 
 	case "determinant":
-		n := sizeArg(float64(a[0]))
-		d, err := api.Determinant(n, a[1:], make([]float64, n*n))
+		n := int(float64(a[0]))
+		d, err := choose(Determinant, fm.Determinant[float64], useCgo)(n, a[1:], make([]float64, n*n))
 		return []float64{d}, err
 
 	case "solve":
-		n := sizeArg(float64(a[0]))
+		n := int(float64(a[0]))
 		x, y := split(a[1:], n*n)
 		out := make([]float64, n)
-		return out, api.Solve(n, x, y, out, make([]float64, n*n))
+		return out, choose(Solve, fm.Solve[float64], useCgo)(n, x, y, out, make([]float64, n*n))
 
 	case "inverse":
-		n := sizeArg(float64(a[0]))
+		n := int(float64(a[0]))
 		out := make([]float64, n*n)
-		return out, api.Inverse(n, a[1:], out, make([]float64, n*n))
+		return out, choose(Inverse, fm.Inverse[float64], useCgo)(n, a[1:], out, make([]float64, n*n))
 
 	case "is_row_stochastic":
-		b, err := api.IsRowStochastic(sizeArg(float64(a[0])), a[2:], a[1])
+		b, err := choose(IsRowStochastic, fm.IsRowStochastic[float64], useCgo)(int(float64(a[0])), a[2:], a[1])
 		v := float64(0)
 		if b {
 			v = 1
@@ -256,63 +123,63 @@ func call(api backend, name string, a []float64, w *fm.When) ([]float64, error) 
 		return []float64{v}, err
 
 	case "distribution_after":
-		n := sizeArg(float64(a[0]))
+		n := int(float64(a[0]))
 		p, start := split(a[2:], n*n)
 		out := make([]float64, n)
-		return out, api.DistributionAfter(n, p, start, intArg(float64(a[1])), out, make([]float64, n))
+		return out, choose(DistributionAfter, fm.DistributionAfter[float64], useCgo)(n, p, start, uint32(float64(a[1])), out, make([]float64, n))
 
 	case "stationary_distribution":
-		n := sizeArg(float64(a[0]))
+		n := int(float64(a[0]))
 		out := make([]float64, n)
-		return out, api.StationaryDistribution(n, a[1:], out, make([]float64, 2*n*n+n))
+		return out, choose(StationaryDistribution, fm.StationaryDistribution[float64], useCgo)(n, a[1:], out, make([]float64, 2*n*n+n))
 
 	case "fundamental_matrix":
-		n := sizeArg(float64(a[0]))
+		n := int(float64(a[0]))
 		out := make([]float64, n*n)
-		return out, api.FundamentalMatrix(n, a[1:], out, make([]float64, 2*n*n))
+		return out, choose(FundamentalMatrix, fm.FundamentalMatrix[float64], useCgo)(n, a[1:], out, make([]float64, 2*n*n))
 
 	case "expected_steps":
-		n := sizeArg(float64(a[0]))
+		n := int(float64(a[0]))
 		out := make([]float64, n)
-		return out, api.ExpectedSteps(n, a[1:], out, make([]float64, 2*n*n+n))
+		return out, choose(ExpectedSteps, fm.ExpectedSteps[float64], useCgo)(n, a[1:], out, make([]float64, 2*n*n+n))
 
 	case "absorption_probabilities":
-		n, m := sizeArg(float64(a[0])), sizeArg(float64(a[1]))
+		n, m := int(float64(a[0])), int(float64(a[1]))
 		q, r := split(a[2:], n*n)
 		out := make([]float64, n*m)
-		return out, api.AbsorptionProbabilities(n, m, q, r, out, make([]float64, 3*n*n))
+		return out, choose(AbsorptionProbabilities, fm.AbsorptionProbabilities[float64], useCgo)(n, m, q, r, out, make([]float64, 3*n*n))
 
 	case "balance_after":
-		return scalar(api.BalanceAfter(a[0], u32arg(a[1]), a[2], u32arg(a[3])))
+		return scalar(choose(BalanceAfter, fm.BalanceAfter[float64], useCgo)(a[0], uint32(a[1]), a[2], uint32(a[3])))
 
 	case "total_interest":
-		return scalar(api.TotalInterest(a[0], u32arg(a[1]), a[2]))
+		return scalar(choose(TotalInterest, fm.TotalInterest[float64], useCgo)(a[0], uint32(a[1]), a[2]))
 
 	case "total_paid":
-		return scalar(api.TotalPaid(a[0], u32arg(a[1]), a[2]))
+		return scalar(choose(TotalPaid, fm.TotalPaid[float64], useCgo)(a[0], uint32(a[1]), a[2]))
 
 	case "fv":
-		return scalar(api.Fv(a[0], a[1], a[2], a[3], whenArg(w)))
+		return scalar(choose(Fv, fm.Fv[float64], useCgo)(a[0], a[1], a[2], a[3], *w))
 	case "pv":
-		return scalar(api.Pv(a[0], a[1], a[2], a[3], whenArg(w)))
+		return scalar(choose(Pv, fm.Pv[float64], useCgo)(a[0], a[1], a[2], a[3], *w))
 	case "pmt":
-		return scalar(api.Pmt(a[0], a[1], a[2], a[3], whenArg(w)))
+		return scalar(choose(Pmt, fm.Pmt[float64], useCgo)(a[0], a[1], a[2], a[3], *w))
 	case "nper":
-		return scalar(api.Nper(a[0], a[1], a[2], a[3], whenArg(w)))
+		return scalar(choose(Nper, fm.Nper[float64], useCgo)(a[0], a[1], a[2], a[3], *w))
 	case "rate":
-		return scalar(api.Rate(a[0], a[1], a[2], a[3], whenArg(w)))
+		return scalar(choose(Rate, fm.Rate[float64], useCgo)(a[0], a[1], a[2], a[3], *w))
 	case "ipmt":
-		return scalar(api.Ipmt(a[0], u32arg(a[1]), a[2], a[3], a[4], whenArg(w)))
+		return scalar(choose(Ipmt, fm.Ipmt[float64], useCgo)(a[0], uint32(a[1]), a[2], a[3], a[4], *w))
 	case "ppmt":
-		return scalar(api.Ppmt(a[0], u32arg(a[1]), a[2], a[3], a[4], whenArg(w)))
+		return scalar(choose(Ppmt, fm.Ppmt[float64], useCgo)(a[0], uint32(a[1]), a[2], a[3], a[4], *w))
 	case "npv":
-		return scalar(api.Npv(a[0], a[1:]))
+		return scalar(choose(Npv, fm.Npv[float64], useCgo)(a[0], a[1:]))
 	case "irr":
-		return scalar(api.Irr(a))
+		return scalar(choose(Irr, fm.Irr[float64], useCgo)(a))
 	case "mirr":
-		return scalar(api.Mirr(a[2:], a[0], a[1]))
+		return scalar(choose(Mirr, fm.Mirr[float64], useCgo)(a[2:], a[0], a[1]))
 	case "schedule":
-		periods, err := api.Schedule(a[0], u32arg(a[1]), a[2])
+		periods, err := choose(Schedule, pureSchedule, useCgo)(a[0], uint32(a[1]), a[2])
 		if err != nil {
 			return nil, err
 		}
@@ -364,8 +231,8 @@ func TestFixtureAgreement(t *testing.T) {
 			if r[2] == "begin" {
 				w = fm.WhenBegin
 			}
-			x, ex := call(implementations[0], r[0], a, &w)
-			y, ey := call(implementations[1], r[0], a, &w)
+			x, ex := call(false, r[0], a, &w)
+			y, ey := call(true, r[0], a, &w)
 			if tag(ex) != tag(ey) {
 				t.Fatalf("Go %v; C %v", ex, ey)
 			}
