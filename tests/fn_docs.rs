@@ -59,6 +59,35 @@ fn public_function_sections_are_required() {
     ));
     assert!(output.status.success(), "{:?}", output);
 
+    // Given a callback returning Result, when the outer return is bool, then Errors is optional.
+    let output = check(&format!(
+        "{docs}pub fn callback<F: Fn() -> Result<(), Error>>(f: F) -> bool {{ f().is_ok() }}\n"
+    ));
+    assert!(output.status.success(), "{:?}", output);
+
+    // Given each absent section, when checked, then that section is rejected individually.
+    for section in ["Usage", "Examples", "See also"] {
+        let incomplete = docs.replace(&format!("/// # {section}\n"), "");
+        let output = check(&format!("{incomplete}pub fn incomplete() {{}}\n"));
+        assert_eq!(output.status.code(), Some(1), "{:?}", output);
+        let diagnostic = String::from_utf8(output.stderr).expect("UTF-8 diagnostic");
+        assert!(diagnostic.contains(&format!("# {section}")), "{diagnostic}");
+    }
+
+    // Given headings only inside an example fence, when checked, then they do not count.
+    let output = check(
+        "/// ```text\n/// # Usage\n/// # Examples\n/// # See also\n/// ```\npub fn fenced() {}\n",
+    );
+    assert_eq!(output.status.code(), Some(1));
+
+    // Given a documented neighbor, when the next function lacks docs, then it still fails.
+    let output = check(&format!(
+        "{docs}pub fn first() {{}}\npub fn second() {{}}\n"
+    ));
+    assert_eq!(output.status.code(), Some(1));
+    let diagnostic = String::from_utf8(output.stderr).expect("UTF-8 diagnostic");
+    assert!(diagnostic.contains("second"), "{diagnostic}");
+
     // Given private functions and function-like text in comments/strings, then these are ignored.
     let output = check(
         "fn private() {}\npub(crate) fn internal() {}\n// pub fn comment() {}\n/* outer /* nested */ pub fn comment() {} */\nconst TEXT: &str = r#\"pub fn string() {}\"#;\n",

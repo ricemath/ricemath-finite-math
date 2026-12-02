@@ -61,10 +61,28 @@ def headings(docs: str) -> set[str]:
     for line in docs.splitlines():
         if line.startswith(("~~~", "```")):
             marker = line[:3]
-            fence = "" if fence == marker else marker if not fence else fence
+            fence = "" if fence == marker else fence if fence else marker
         elif not fence and line.startswith("# "):
             found.add(line[2:].strip())
     return found
+
+
+def return_type(signature: str) -> str:
+    """Skip generic parameters and balanced arguments before inspecting a return."""
+    angles = 0
+    parentheses = 0
+    for index, char in enumerate(signature):
+        if char == "<" and not parentheses:
+            angles += 1
+        elif char == ">" and not parentheses and signature[index - 1] != "-":
+            angles -= 1
+        elif char == "(" and not angles:
+            parentheses += 1
+        elif char == ")" and not angles:
+            parentheses -= 1
+            if not parentheses:
+                return signature[index + 1 :]
+    return ""
 
 
 def check(source: str) -> list[tuple[int, str, list[str]]]:
@@ -75,7 +93,7 @@ def check(source: str) -> list[tuple[int, str, list[str]]]:
         end = code.find("{", match.end())
         signature = code[match.end() : end]
         # Only inspect the return type, not a Result in the parameter list.
-        returns = re.split(r"\)\s*(?=->)", signature, maxsplit=1)[-1]
+        returns = return_type(signature)
         required = (*SECTIONS, "Errors") if RESULT.search(returns) else SECTIONS
         present = headings(documentation(source, code, match.start()))
         missing = [f"# {section}" for section in required if section not in present]
