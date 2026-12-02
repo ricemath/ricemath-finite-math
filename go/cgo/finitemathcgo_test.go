@@ -4,7 +4,6 @@ package finitemathcgo
 
 import (
 	"errors"
-	"fmt"
 	"math"
 	"strings"
 	"sync"
@@ -44,150 +43,172 @@ func pureSchedule(rate float64, n uint32, principal float64) ([]fm.Period[float6
 func scalar(v float64, err error) ([]float64, error)  { return []float64{v}, err }
 func split(a []float64, n int) ([]float64, []float64) { n = min(n, len(a)); return a[:n], a[n:] }
 
-func call(useCgo bool, name string, a []float64, w *fm.When) ([]float64, error) {
-	switch name {
-	case "simple_interest":
+type replay func(bool, []float64, *fm.When) ([]float64, error)
+
+var replays = map[string]replay{
+	"simple_interest": func(useCgo bool, a []float64, w *fm.When) ([]float64, error) {
 		return scalar(choose(SimpleInterest, fm.SimpleInterest[float64], useCgo)(a[0], a[1], a[2]))
-	case "compound_amount":
+	},
+	"compound_amount": func(useCgo bool, a []float64, w *fm.When) ([]float64, error) {
 		return scalar(choose(CompoundAmount, fm.CompoundAmount[float64], useCgo)(a[0], a[1], uint32(a[2]), a[3]))
-	case "continuous_amount":
+	},
+	"continuous_amount": func(useCgo bool, a []float64, w *fm.When) ([]float64, error) {
 		return scalar(choose(ContinuousAmount, fm.ContinuousAmount[float64], useCgo)(a[0], a[1], a[2]))
-	case "effective_rate":
+	},
+	"effective_rate": func(useCgo bool, a []float64, w *fm.When) ([]float64, error) {
 		return scalar(choose(EffectiveRate, fm.EffectiveRate[float64], useCgo)(a[0], uint32(a[1])))
-	case "nominal_rate":
+	},
+	"nominal_rate": func(useCgo bool, a []float64, w *fm.When) ([]float64, error) {
 		return scalar(choose(NominalRate, fm.NominalRate[float64], useCgo)(a[0], uint32(a[1])))
-	case "time_to_multiple":
+	},
+	"time_to_multiple": func(useCgo bool, a []float64, w *fm.When) ([]float64, error) {
 		return scalar(choose(TimeToMultiple, fm.TimeToMultiple[float64], useCgo)(a[0], a[1]))
-	case "annuity_pv":
+	},
+	"annuity_pv": func(useCgo bool, a []float64, w *fm.When) ([]float64, error) {
 		return scalar(choose(AnnuityPv, fm.AnnuityPv[float64], useCgo)(a[0], a[1], a[2], *w))
-	case "annuity_fv":
+	},
+	"annuity_fv": func(useCgo bool, a []float64, w *fm.When) ([]float64, error) {
 		return scalar(choose(AnnuityFv, fm.AnnuityFv[float64], useCgo)(a[0], a[1], a[2], *w))
-	case "growing_annuity_pv":
+	},
+	"growing_annuity_pv": func(useCgo bool, a []float64, w *fm.When) ([]float64, error) {
 		return scalar(choose(GrowingAnnuityPv, fm.GrowingAnnuityPv[float64], useCgo)(a[0], a[1], a[2], a[3]))
-	case "perpetuity":
+	},
+	"perpetuity": func(useCgo bool, a []float64, w *fm.When) ([]float64, error) {
 		return scalar(choose(Perpetuity, fm.Perpetuity[float64], useCgo)(a[0], a[1], *w))
-	case "growing_perpetuity":
+	},
+	"growing_perpetuity": func(useCgo bool, a []float64, w *fm.When) ([]float64, error) {
 		return scalar(choose(GrowingPerpetuity, fm.GrowingPerpetuity[float64], useCgo)(a[0], a[1], a[2]))
-	case "sinking_fund_payment":
+	},
+	"sinking_fund_payment": func(useCgo bool, a []float64, w *fm.When) ([]float64, error) {
 		return scalar(choose(SinkingFundPayment, fm.SinkingFundPayment[float64], useCgo)(a[0], a[1], a[2], *w))
-	case "straight_line":
+	},
+	"straight_line": func(useCgo bool, a []float64, w *fm.When) ([]float64, error) {
 		return scalar(choose(StraightLine, fm.StraightLine[float64], useCgo)(a[0], a[1], uint32(a[2])))
-	case "declining_balance":
+	},
+	"declining_balance": func(useCgo bool, a []float64, w *fm.When) ([]float64, error) {
 		return scalar(choose(DecliningBalance, fm.DecliningBalance[float64], useCgo)(a[0], a[1], uint32(a[2]), uint32(a[3])))
-
-	case "double_declining_balance":
+	},
+	"double_declining_balance": func(useCgo bool, a []float64, w *fm.When) ([]float64, error) {
 		return scalar(choose(DoubleDecliningBalance, fm.DoubleDecliningBalance[float64], useCgo)(a[0], a[1], uint32(a[2]), uint32(a[3])))
-
-	case "sum_of_years_digits":
+	},
+	"sum_of_years_digits": func(useCgo bool, a []float64, w *fm.When) ([]float64, error) {
 		return scalar(choose(SumOfYearsDigits, fm.SumOfYearsDigits[float64], useCgo)(a[0], a[1], uint32(a[2]), uint32(a[3])))
-
-	case "add":
-		r, c := int(float64(a[0])), int(float64(a[1]))
+	},
+	"add": func(useCgo bool, a []float64, w *fm.When) ([]float64, error) {
+		r, c := int(a[0]), int(a[1])
 		x, y := split(a[2:], r*c)
 		out := make([]float64, r*c)
 		return out, choose(Add, fm.Add[float64], useCgo)(r, c, x, y, out)
-
-	case "multiply":
-		m, k, p := int(float64(a[0])), int(float64(a[1])), int(float64(a[2]))
+	},
+	"multiply": func(useCgo bool, a []float64, w *fm.When) ([]float64, error) {
+		m, k, p := int(a[0]), int(a[1]), int(a[2])
 		x, y := split(a[3:], m*k)
 		out := make([]float64, m*p)
 		return out, choose(Multiply, fm.Multiply[float64], useCgo)(m, k, p, x, y, out)
-
-	case "power":
-		n := int(float64(a[0]))
+	},
+	"power": func(useCgo bool, a []float64, w *fm.When) ([]float64, error) {
+		n := int(a[0])
 		out, work := make([]float64, n*n), make([]float64, 2*n*n)
-		return out, choose(Power, fm.Power[float64], useCgo)(n, a[2:], uint32(float64(a[1])), out, work)
-
-	case "determinant":
-		n := int(float64(a[0]))
+		return out, choose(Power, fm.Power[float64], useCgo)(n, a[2:], uint32(a[1]), out, work)
+	},
+	"determinant": func(useCgo bool, a []float64, w *fm.When) ([]float64, error) {
+		n := int(a[0])
 		d, err := choose(Determinant, fm.Determinant[float64], useCgo)(n, a[1:], make([]float64, n*n))
 		return []float64{d}, err
-
-	case "solve":
-		n := int(float64(a[0]))
+	},
+	"solve": func(useCgo bool, a []float64, w *fm.When) ([]float64, error) {
+		n := int(a[0])
 		x, y := split(a[1:], n*n)
 		out := make([]float64, n)
 		return out, choose(Solve, fm.Solve[float64], useCgo)(n, x, y, out, make([]float64, n*n))
-
-	case "inverse":
-		n := int(float64(a[0]))
+	},
+	"inverse": func(useCgo bool, a []float64, w *fm.When) ([]float64, error) {
+		n := int(a[0])
 		out := make([]float64, n*n)
 		return out, choose(Inverse, fm.Inverse[float64], useCgo)(n, a[1:], out, make([]float64, n*n))
-
-	case "is_row_stochastic":
-		b, err := choose(IsRowStochastic, fm.IsRowStochastic[float64], useCgo)(int(float64(a[0])), a[2:], a[1])
+	},
+	"is_row_stochastic": func(useCgo bool, a []float64, w *fm.When) ([]float64, error) {
+		b, err := choose(IsRowStochastic, fm.IsRowStochastic[float64], useCgo)(int(a[0]), a[2:], a[1])
 		v := float64(0)
 		if b {
 			v = 1
 		}
 		return []float64{v}, err
-
-	case "distribution_after":
-		n := int(float64(a[0]))
+	},
+	"distribution_after": func(useCgo bool, a []float64, w *fm.When) ([]float64, error) {
+		n := int(a[0])
 		p, start := split(a[2:], n*n)
 		out := make([]float64, n)
-		return out, choose(DistributionAfter, fm.DistributionAfter[float64], useCgo)(n, p, start, uint32(float64(a[1])), out, make([]float64, n))
-
-	case "stationary_distribution":
-		n := int(float64(a[0]))
+		return out, choose(DistributionAfter, fm.DistributionAfter[float64], useCgo)(n, p, start, uint32(a[1]), out, make([]float64, n))
+	},
+	"stationary_distribution": func(useCgo bool, a []float64, w *fm.When) ([]float64, error) {
+		n := int(a[0])
 		out := make([]float64, n)
 		return out, choose(StationaryDistribution, fm.StationaryDistribution[float64], useCgo)(n, a[1:], out, make([]float64, 2*n*n+n))
-
-	case "fundamental_matrix":
-		n := int(float64(a[0]))
+	},
+	"fundamental_matrix": func(useCgo bool, a []float64, w *fm.When) ([]float64, error) {
+		n := int(a[0])
 		out := make([]float64, n*n)
 		return out, choose(FundamentalMatrix, fm.FundamentalMatrix[float64], useCgo)(n, a[1:], out, make([]float64, 2*n*n))
-
-	case "expected_steps":
-		n := int(float64(a[0]))
+	},
+	"expected_steps": func(useCgo bool, a []float64, w *fm.When) ([]float64, error) {
+		n := int(a[0])
 		out := make([]float64, n)
 		return out, choose(ExpectedSteps, fm.ExpectedSteps[float64], useCgo)(n, a[1:], out, make([]float64, 2*n*n+n))
-
-	case "absorption_probabilities":
-		n, m := int(float64(a[0])), int(float64(a[1]))
+	},
+	"absorption_probabilities": func(useCgo bool, a []float64, w *fm.When) ([]float64, error) {
+		n, m := int(a[0]), int(a[1])
 		q, r := split(a[2:], n*n)
 		out := make([]float64, n*m)
 		return out, choose(AbsorptionProbabilities, fm.AbsorptionProbabilities[float64], useCgo)(n, m, q, r, out, make([]float64, 3*n*n))
-
-	case "balance_after":
+	},
+	"balance_after": func(useCgo bool, a []float64, w *fm.When) ([]float64, error) {
 		return scalar(choose(BalanceAfter, fm.BalanceAfter[float64], useCgo)(a[0], uint32(a[1]), a[2], uint32(a[3])))
-
-	case "total_interest":
+	},
+	"total_interest": func(useCgo bool, a []float64, w *fm.When) ([]float64, error) {
 		return scalar(choose(TotalInterest, fm.TotalInterest[float64], useCgo)(a[0], uint32(a[1]), a[2]))
-
-	case "total_paid":
+	},
+	"total_paid": func(useCgo bool, a []float64, w *fm.When) ([]float64, error) {
 		return scalar(choose(TotalPaid, fm.TotalPaid[float64], useCgo)(a[0], uint32(a[1]), a[2]))
-
-	case "fv":
+	},
+	"fv": func(useCgo bool, a []float64, w *fm.When) ([]float64, error) {
 		return scalar(choose(Fv, fm.Fv[float64], useCgo)(a[0], a[1], a[2], a[3], *w))
-	case "pv":
+	},
+	"pv": func(useCgo bool, a []float64, w *fm.When) ([]float64, error) {
 		return scalar(choose(Pv, fm.Pv[float64], useCgo)(a[0], a[1], a[2], a[3], *w))
-	case "pmt":
+	},
+	"pmt": func(useCgo bool, a []float64, w *fm.When) ([]float64, error) {
 		return scalar(choose(Pmt, fm.Pmt[float64], useCgo)(a[0], a[1], a[2], a[3], *w))
-	case "nper":
+	},
+	"nper": func(useCgo bool, a []float64, w *fm.When) ([]float64, error) {
 		return scalar(choose(Nper, fm.Nper[float64], useCgo)(a[0], a[1], a[2], a[3], *w))
-	case "rate":
+	},
+	"rate": func(useCgo bool, a []float64, w *fm.When) ([]float64, error) {
 		return scalar(choose(Rate, fm.Rate[float64], useCgo)(a[0], a[1], a[2], a[3], *w))
-	case "ipmt":
+	},
+	"ipmt": func(useCgo bool, a []float64, w *fm.When) ([]float64, error) {
 		return scalar(choose(Ipmt, fm.Ipmt[float64], useCgo)(a[0], uint32(a[1]), a[2], a[3], a[4], *w))
-	case "ppmt":
+	},
+	"ppmt": func(useCgo bool, a []float64, w *fm.When) ([]float64, error) {
 		return scalar(choose(Ppmt, fm.Ppmt[float64], useCgo)(a[0], uint32(a[1]), a[2], a[3], a[4], *w))
-	case "npv":
+	},
+	"npv": func(useCgo bool, a []float64, w *fm.When) ([]float64, error) {
 		return scalar(choose(Npv, fm.Npv[float64], useCgo)(a[0], a[1:]))
-	case "irr":
+	},
+	"irr": func(useCgo bool, a []float64, w *fm.When) ([]float64, error) {
 		return scalar(choose(Irr, fm.Irr[float64], useCgo)(a))
-	case "mirr":
+	},
+	"mirr": func(useCgo bool, a []float64, w *fm.When) ([]float64, error) {
 		return scalar(choose(Mirr, fm.Mirr[float64], useCgo)(a[2:], a[0], a[1]))
-	case "schedule":
+	},
+	"schedule": func(useCgo bool, a []float64, w *fm.When) ([]float64, error) {
 		periods, err := choose(Schedule, pureSchedule, useCgo)(a[0], uint32(a[1]), a[2])
 		if err != nil {
 			return nil, err
 		}
 		p := periods[int(a[3])-1]
 		return []float64{p.Payment, p.Interest, p.Principal, p.Balance}, nil
-	default:
-		return nil, fmt.Errorf("unmapped function %s", name)
-	}
+	},
 }
 
 func tag(err error) string {
@@ -221,6 +242,9 @@ func TestFixtureAgreement(t *testing.T) {
 	equal, valid := 0, 0
 	seen := map[string]bool{}
 	for _, r := range tab.Rows {
+		if replays[r[0]] == nil {
+			t.Fatalf("unmapped function %s", r[0])
+		}
 		seen[r[0]] = true
 		t.Run(r[0]+"/"+r[1], func(t *testing.T) {
 			a, err := fixture.Floats(r[3])
@@ -231,8 +255,8 @@ func TestFixtureAgreement(t *testing.T) {
 			if r[2] == "begin" {
 				w = fm.WhenBegin
 			}
-			x, ex := call(false, r[0], a, &w)
-			y, ey := call(true, r[0], a, &w)
+			x, ex := replays[r[0]](false, a, &w)
+			y, ey := replays[r[0]](true, a, &w)
 			if tag(ex) != tag(ey) {
 				t.Fatalf("Go %v; C %v", ex, ey)
 			}

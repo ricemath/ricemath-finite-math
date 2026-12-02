@@ -83,88 +83,67 @@ func validate(dims []dimension, buffers ...buffer) error {
 	return nil
 }
 
-// timing prevents a wide Go When from truncating to a valid C timing.
-func timing(w fm.When) error {
-	if w != fm.WhenEnd && w != fm.WhenBegin {
-		return &fm.InvalidInputError{Name: "when", Reason: "must be end or begin"}
+// timing preserves invalid Go values without narrowing them into a valid C code.
+func timing(w fm.When) C.int32_t {
+	if w == fm.WhenEnd || w == fm.WhenBegin {
+		return C.int32_t(w)
 	}
-	return nil
+	return -1
 }
 
 // Fv calls the float64 C implementation of fv.
 func Fv(rate float64, nper float64, pmt float64, pv float64, when fm.When) (float64, error) {
-	if err := timing(when); err != nil {
-		return 0, err
-	}
 	var out C.double
 	var d C.rm_finite_error_detail
-	code := C.rm_finite_fv(C.double(rate), C.double(nper), C.double(pmt), C.double(pv), C.int32_t(when), &out, &d)
+	code := C.rm_finite_fv(C.double(rate), C.double(nper), C.double(pmt), C.double(pv), timing(when), &out, &d)
 	return float64(out), decode(code, &d)
 }
 
 // Pv calls the float64 C implementation of pv.
 func Pv(rate float64, nper float64, pmt float64, fv float64, when fm.When) (float64, error) {
-	if err := timing(when); err != nil {
-		return 0, err
-	}
 	var out C.double
 	var d C.rm_finite_error_detail
-	code := C.rm_finite_pv(C.double(rate), C.double(nper), C.double(pmt), C.double(fv), C.int32_t(when), &out, &d)
+	code := C.rm_finite_pv(C.double(rate), C.double(nper), C.double(pmt), C.double(fv), timing(when), &out, &d)
 	return float64(out), decode(code, &d)
 }
 
 // Pmt calls the float64 C implementation of pmt.
 func Pmt(rate float64, nper float64, pv float64, fv float64, when fm.When) (float64, error) {
-	if err := timing(when); err != nil {
-		return 0, err
-	}
 	var out C.double
 	var d C.rm_finite_error_detail
-	code := C.rm_finite_pmt(C.double(rate), C.double(nper), C.double(pv), C.double(fv), C.int32_t(when), &out, &d)
+	code := C.rm_finite_pmt(C.double(rate), C.double(nper), C.double(pv), C.double(fv), timing(when), &out, &d)
 	return float64(out), decode(code, &d)
 }
 
 // Nper calls the float64 C implementation of nper.
 func Nper(rate float64, pmt float64, pv float64, fv float64, when fm.When) (float64, error) {
-	if err := timing(when); err != nil {
-		return 0, err
-	}
 	var out C.double
 	var d C.rm_finite_error_detail
-	code := C.rm_finite_nper(C.double(rate), C.double(pmt), C.double(pv), C.double(fv), C.int32_t(when), &out, &d)
+	code := C.rm_finite_nper(C.double(rate), C.double(pmt), C.double(pv), C.double(fv), timing(when), &out, &d)
 	return float64(out), decode(code, &d)
 }
 
 // Rate calls the float64 C implementation of rate.
 func Rate(nper float64, pmt float64, pv float64, fv float64, when fm.When) (float64, error) {
-	if err := timing(when); err != nil {
-		return 0, err
-	}
 	var out C.double
 	var d C.rm_finite_error_detail
-	code := C.rm_finite_rate(C.double(nper), C.double(pmt), C.double(pv), C.double(fv), C.int32_t(when), &out, &d)
+	code := C.rm_finite_rate(C.double(nper), C.double(pmt), C.double(pv), C.double(fv), timing(when), &out, &d)
 	return float64(out), decode(code, &d)
 }
 
 // Ipmt calls the float64 C implementation of ipmt.
 func Ipmt(rate float64, per uint32, nper float64, pv float64, fv float64, when fm.When) (float64, error) {
-	if err := timing(when); err != nil {
-		return 0, err
-	}
 	var out C.double
 	var d C.rm_finite_error_detail
-	code := C.rm_finite_ipmt(C.double(rate), C.uint32_t(per), C.double(nper), C.double(pv), C.double(fv), C.int32_t(when), &out, &d)
+	code := C.rm_finite_ipmt(C.double(rate), C.uint32_t(per), C.double(nper), C.double(pv), C.double(fv), timing(when), &out, &d)
 	return float64(out), decode(code, &d)
 }
 
 // Ppmt calls the float64 C implementation of ppmt.
 func Ppmt(rate float64, per uint32, nper float64, pv float64, fv float64, when fm.When) (float64, error) {
-	if err := timing(when); err != nil {
-		return 0, err
-	}
 	var out C.double
 	var d C.rm_finite_error_detail
-	code := C.rm_finite_ppmt(C.double(rate), C.uint32_t(per), C.double(nper), C.double(pv), C.double(fv), C.int32_t(when), &out, &d)
+	code := C.rm_finite_ppmt(C.double(rate), C.uint32_t(per), C.double(nper), C.double(pv), C.double(fv), timing(when), &out, &d)
 	return float64(out), decode(code, &d)
 }
 
@@ -218,23 +197,17 @@ func TimeToMultiple(rate float64, multiple float64) (float64, error) {
 
 // AnnuityPv calls the float64 C implementation of annuity_pv.
 func AnnuityPv(rate float64, nper float64, payment float64, when fm.When) (float64, error) {
-	if err := timing(when); err != nil {
-		return 0, err
-	}
 	var out C.double
 	var d C.rm_finite_error_detail
-	code := C.rm_finite_annuity_pv(C.double(rate), C.double(nper), C.double(payment), C.int32_t(when), &out, &d)
+	code := C.rm_finite_annuity_pv(C.double(rate), C.double(nper), C.double(payment), timing(when), &out, &d)
 	return float64(out), decode(code, &d)
 }
 
 // AnnuityFv calls the float64 C implementation of annuity_fv.
 func AnnuityFv(rate float64, nper float64, payment float64, when fm.When) (float64, error) {
-	if err := timing(when); err != nil {
-		return 0, err
-	}
 	var out C.double
 	var d C.rm_finite_error_detail
-	code := C.rm_finite_annuity_fv(C.double(rate), C.double(nper), C.double(payment), C.int32_t(when), &out, &d)
+	code := C.rm_finite_annuity_fv(C.double(rate), C.double(nper), C.double(payment), timing(when), &out, &d)
 	return float64(out), decode(code, &d)
 }
 
@@ -248,12 +221,9 @@ func GrowingAnnuityPv(rate float64, growth float64, nper float64, payment float6
 
 // Perpetuity calls the float64 C implementation of perpetuity.
 func Perpetuity(rate float64, payment float64, when fm.When) (float64, error) {
-	if err := timing(when); err != nil {
-		return 0, err
-	}
 	var out C.double
 	var d C.rm_finite_error_detail
-	code := C.rm_finite_perpetuity(C.double(rate), C.double(payment), C.int32_t(when), &out, &d)
+	code := C.rm_finite_perpetuity(C.double(rate), C.double(payment), timing(when), &out, &d)
 	return float64(out), decode(code, &d)
 }
 
@@ -267,12 +237,9 @@ func GrowingPerpetuity(rate float64, growth float64, payment float64) (float64, 
 
 // SinkingFundPayment calls the float64 C implementation of sinking_fund_payment.
 func SinkingFundPayment(rate float64, nper float64, future_value float64, when fm.When) (float64, error) {
-	if err := timing(when); err != nil {
-		return 0, err
-	}
 	var out C.double
 	var d C.rm_finite_error_detail
-	code := C.rm_finite_sinking_fund_payment(C.double(rate), C.double(nper), C.double(future_value), C.int32_t(when), &out, &d)
+	code := C.rm_finite_sinking_fund_payment(C.double(rate), C.double(nper), C.double(future_value), timing(when), &out, &d)
 	return float64(out), decode(code, &d)
 }
 
