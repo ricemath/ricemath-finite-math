@@ -699,93 +699,65 @@ mod tests {
         assert_eq!(offset_of!(RmFinitePeriod<f32>, payment), 4);
         assert_eq!(offset_of!(RmFinitePeriod<f32>, balance), 16);
     }
-    fn last() -> RmFiniteError {
-        let mut record = EMPTY;
-        // SAFETY: record is a writable, aligned error record.
-        assert_eq!(unsafe { rm_finite_last_error(&raw mut record) }, 0);
-        record
+    macro_rules! code_tests {
+        ($ty:ident, $fv:ident, $npv:ident, $irr:ident, $db:ident, $solve:ident, $sched:ident) => {{
+            let mut v: $ty = 123.0;
+            let np = core::ptr::null_mut::<$ty>();
+            // SAFETY: v is writable; null pointers are explicitly supported.
+            unsafe {
+                assert_eq!($fv(-1.0, 120.0, -100.0, -100.0, 0, &raw mut v), 257);
+                assert_eq!(v, 123.0);
+                assert_eq!($fv(0.01, 120.0, -100.0, -100.0, 9, &raw mut v), 1281);
+                assert_eq!(v, 123.0);
+                assert_eq!($fv(0.01, 120.0, -100.0, -100.0, 0, np), 1542);
+                assert_eq!($npv(0.1, core::ptr::null(), 0, &raw mut v), 518);
+                assert_eq!($irr(core::ptr::null(), 0, &raw mut v), 262);
+                assert_eq!($db(10000.0, 1000.0, 5, 6, &raw mut v), 1025);
+                assert_eq!(v, 123.0);
+                let a: [$ty; 4] = [0.0; 4];
+                let b: [$ty; 2] = [0.0; 2];
+                let mut x: [$ty; 2] = [0.0; 2];
+                let mut w: [$ty; 4] = [0.0; 4];
+                assert_eq!($solve(2, a.as_ptr(), b.as_ptr(), x.as_mut_ptr(), w.as_mut_ptr()), 3);
+                assert_eq!($sched(0.01, 3, 1000.0, core::ptr::null_mut()), 1030);
+                assert_eq!($fv(0.01, 120.0, -100.0, -100.0, 0, &raw mut v), 0);
+            }
+        }};
     }
     #[test]
-    fn errors_and_reset() {
-        let mut out = 123.0;
-        // SAFETY: out is writable; null pointers are explicitly supported.
-        unsafe {
-            assert_eq!(rm_finite_fv(-1.0, 1.0, 0.0, 1.0, 0, &raw mut out), 1);
-            assert_eq!(out, 123.0);
-            assert_eq!(
-                last(),
-                error_record(&tvm::fv(-1.0_f64, 1.0, 0.0, 1.0, When::End).unwrap_err())
-            );
-            assert_eq!(rm_finite_fv(0.0, 1.0, 0.0, 1.0, 2, &raw mut out), 1);
-            assert_eq!(
-                last(),
-                error_record(&Error::InvalidInput {
-                    name: "when",
-                    reason: "must be 0 (end) or 1 (begin)"
-                })
-            );
-            assert_eq!(out, 123.0);
-            assert_eq!(
-                rm_finite_fv(-1.0, 1.0, 0.0, 1.0, 2, core::ptr::null_mut()),
-                6
-            );
-            let record = last();
-            assert_eq!(record.status, 6);
-            assert_eq!(&record.name[..4], &[111, 117, 116, 0]);
-            assert_eq!(rm_finite_last_error(core::ptr::null_mut()), 6);
-            assert_eq!(last(), record);
-            assert_eq!(rm_finite_fv(0.0, 1.0, 0.0, 1.0, 0, &raw mut out), 0);
-            assert_eq!(last(), EMPTY);
+    fn exact_codes() {
+        code_tests!(f64, rm_finite_fv, rm_finite_npv, rm_finite_irr, rm_finite_declining_balance, rm_finite_solve, rm_finite_schedule);
+        code_tests!(f32, rm_finite_fv_f32, rm_finite_npv_f32, rm_finite_irr_f32, rm_finite_declining_balance_f32, rm_finite_solve_f32, rm_finite_schedule_f32);
+    }
+    #[test]
+    fn kinds_and_names() {
+        assert_eq!(rm_finite_error_kind(513), 1);
+        let names = [
+            c"ok", c"invalid_input", c"length_mismatch", c"singular", c"no_value",
+            c"no_solution", c"null_pointer", c"panic", c"unknown_error",
+        ];
+        for (kind, name) in (0..).zip(names) {
+            // SAFETY: both functions return static, nul-terminated strings.
+            unsafe {
+                assert_eq!(CStr::from_ptr(rm_finite_error_kind_name(kind)), name);
+                assert_eq!(CStr::from_ptr(rm_finite_error_kind_name(kind + 256)), name);
+            }
         }
-        let mut small = 123.0_f32;
-        // SAFETY: small is a writable f32.
-        assert_eq!(
-            unsafe { rm_finite_fv_f32(-1.0, 1.0, 0.0, 1.0, 0, &raw mut small) },
-            1
-        );
-        assert_eq!(small, 123.0);
+        // SAFETY: static, nul-terminated string.
+        assert_eq!(unsafe { CStr::from_ptr(rm_finite_error_kind_name(99)) }, c"unknown");
     }
     #[test]
-    fn layout_and_records() {
-        assert_eq!(size_of::<RmFiniteError>(), 128);
-        assert_eq!(
-            [
-                offset_of!(RmFiniteError, expected),
-                offset_of!(RmFiniteError, found),
-                offset_of!(RmFiniteError, status),
-                offset_of!(RmFiniteError, name),
-                offset_of!(RmFiniteError, reason)
-            ],
-            [0, 8, 16, 20, 48]
-        );
+    fn status_and_version() {
         for (error, status) in [
             (Error::Singular, 3),
             (Error::NoValue { reason: "value" }, 4),
             (Error::NoSolution { reason: "root" }, 5),
-            (
-                Error::LengthMismatch {
-                    name: "work",
-                    expected: 10,
-                    found: 2,
-                },
-                2,
-            ),
+            (Error::LengthMismatch { name: "work", expected: 10, found: 2 }, 2),
         ] {
             assert_eq!(error_status(&error), status);
-            assert_eq!(error_record(&error).status, status);
         }
-        let mismatch = error_record(&Error::LengthMismatch {
-            name: "work",
-            expected: 10,
-            found: 2,
-        });
-        assert_eq!((mismatch.expected, mismatch.found), (10, 2));
-        let record = error_record(&Error::InvalidInput {
-            name: "abcdefghijklmnopqrstuvwxyz012345",
-            reason: "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz012345",
-        });
-        assert_eq!(record.name[27], 0);
-        assert_eq!(record.reason[79], 0);
+        assert_eq!(core_code(&Error::Singular, &["a"]), 3);
+        assert_eq!(core_code(&Error::InvalidInput { name: "zz", reason: "r" }, &["a"]), 1);
         assert_eq!(when_from_code(-1), None);
         // SAFETY: both functions return static, nul-terminated strings.
         unsafe {
@@ -797,17 +769,15 @@ mod tests {
             assert_eq!(CStr::from_ptr(rm_finite_status_name(-1)), c"unknown");
         }
     }
-
     #[test]
     fn panic_is_caught() {
         let mut out = 123.0;
         assert_eq!(
-            scalar(&raw mut out, 0, |_| -> Result<f64, Error> {
+            scalar(&raw mut out, 0, &["out"], |_| -> Result<f64, Error> {
                 panic!("test")
             }),
             7
         );
         assert_eq!(out, 123.0);
-        assert_eq!(last(), RmFiniteError { status: 7, ..EMPTY });
     }
 }
