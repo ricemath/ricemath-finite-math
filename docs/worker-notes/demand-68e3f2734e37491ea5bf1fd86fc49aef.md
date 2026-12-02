@@ -14,3 +14,4 @@ Workspace tests, no_std tests, rustdoc and microcontroller build passed; waiting
 ARM tests, C smoke (328 checks), static/shared example output checks, and WebAssembly replay passed; gate reached Go checks.
 Gate reached Go staticcheck but its default cache is read-only in this sandbox; rerunning unchanged gate with XDG_CACHE_HOME under target/.
 - 2026-12-02T20:05:47Z launcher: no commit for 60 s; 451 s elapsed. Files changed so far: AGENTS.md, capi/examples/example.c, capi/tests/replay.rs, capi/tests/smoke.c, capi/tests/threads.rs, docs/c-api.md, docs/worker-notes/demand-68e3f2734e37491ea5bf1fd86fc49aef.md.
+Full rerun passed C/ARM/WebAssembly again; writable cache resolved Go staticcheck (0 issues), now running Go race tests and benchmarks.
