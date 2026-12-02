@@ -11,7 +11,7 @@ TOKEN = re.compile(
     r'|(?:b|c)?"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\\n])\''
 )
 FUNCTION = re.compile(r"\bpub\s+(?:(?:const|async|unsafe)\s+)*fn\s+(\w+)\b")
-RESULT = re.compile(r"->\s*(?:\w+::)*Result\s*<")
+RESULT = re.compile(r"^\s*->\s*(?:\w+::)*Result\s*<")
 SECTIONS = ("Usage", "Examples", "See also")
 
 
@@ -61,7 +61,7 @@ def headings(docs: str) -> set[str]:
     for line in docs.splitlines():
         if line.startswith(("~~~", "```")):
             marker = line[:3]
-            fence = "" if fence == marker else fence if fence else marker
+            fence = "" if fence == marker else fence or marker
         elif not fence and line.startswith("# "):
             found.add(line[2:].strip())
     return found
