@@ -2,7 +2,6 @@
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
     clippy::indexing_slicing,
-    clippy::multiple_unsafe_ops_per_block,
     clippy::unreachable,
     reason = "lint standard v1 baseline: refactory clears it"
 )]
