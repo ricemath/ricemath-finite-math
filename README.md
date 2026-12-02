@@ -1,5 +1,26 @@
 # ricemath-finite-math: loan payment, NPV, IRR, annuity, amortization and Markov chains in Rust
 
+<!-- factory-progress:start -->
+## Factory progress
+
+Updated: 2026-12-02 08:09:14 UTC
+Development branch: `dev-002`
+Commits main..dev-002: 27
+Commits to the 500 close: 473
+
+| Done | Ready | Blocked | In work |
+| ---: | ---: | ---: | ---: |
+| 53 | 10 | 1 | 1 |
+
+Last 10 merged tasks:
+- None recorded.
+
+In work now:
+- `FINITEMATH-C-LIBRARY-STATELESS-ERROR-CODES`
+
+Last cycle close: none recorded.
+<!-- factory-progress:end -->
+
 Compute the time value of money (loan payment, future value, present value, interest rate, NPV, IRR, MIRR),
 compound interest, annuities, amortization schedules, depreciation, small matrices and Markov chains, for
 engineers, scientists, students and developers, with the sign and `when` rules of numpy-financial and with
