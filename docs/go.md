@@ -169,3 +169,21 @@ Output and work slices must not overlap any other slice in the call.
 The agreement test replays every generated `finite.tsv` row against both
 packages. It requires the same error tags or a difference at most
 `2 * k * eps * scale`; the six matrix functions must have equal result bits.
+
+One run of the command above on an Intel(R) Xeon(R) CPU @ 2.80GHz gave:
+
+| Benchmark | ns/op |
+|---|---:|
+| BenchmarkIrrGo (24 cash flows) | 74656 |
+| BenchmarkIrrCgo (24 cash flows) | 100801 |
+| BenchmarkSolveGo (8 by 8) | 4323 |
+| BenchmarkSolveCgo (8 by 8) | 53471 |
+| BenchmarkFvGo | 3983 |
+| BenchmarkFvCgo | 23693 |
+
+These are single-iteration smoke measurements, including cold-call costs, rather
+than steady-state performance estimates. The pure Go package was faster in this
+run and is the default for easy builds and cross compilation. Choose cgo when
+using the Rust implementation through its C ABI matters; benchmark your workload.
+In the agreement run, 2720 of 2770 successful rows had equal bits; all 3118 rows
+passed, including the error rows and bit equality for the six matrix functions.
