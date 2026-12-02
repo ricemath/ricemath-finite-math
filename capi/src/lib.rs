@@ -69,6 +69,117 @@ fn core_code(e: &Error, args: &[&str]) -> i32 {
     };
     make_code(error_status(e), name, args)
 }
+/// Bit of `set`: `expected` is valid.
+pub const RM_FINITE_DETAIL_EXPECTED: u32 = 1;
+/// Bit of `set`: `found` is valid.
+pub const RM_FINITE_DETAIL_FOUND: u32 = 2;
+/// Bit of `set`: `index` is valid.
+pub const RM_FINITE_DETAIL_INDEX: u32 = 4;
+/// Bit of `set`: `expected_value` is valid.
+pub const RM_FINITE_DETAIL_EXPECTED_VALUE: u32 = 8;
+/// Bit of `set`: `found_value` is valid.
+pub const RM_FINITE_DETAIL_FOUND_VALUE: u32 = 16;
+/// Error details that the caller owns. A number field is valid only if its bit in `set` is set;
+/// otherwise it is 0.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RmFiniteErrorDetail {
+    /// The full returned code.
+    pub code: i32,
+    /// Bits `RM_FINITE_DETAIL_*` of the valid number fields.
+    pub set: u32,
+    /// The expected length or count.
+    pub expected: u64,
+    /// The length or count that was found.
+    pub found: u64,
+    /// The index of the bad element.
+    pub index: u64,
+    /// The expected value.
+    pub expected_value: f64,
+    /// The value that was found.
+    pub found_value: f64,
+    /// The name of the input, a UTF-8 text with a 0 at the end.
+    pub field: [c_char; 32],
+    /// The reason, a UTF-8 text with a 0 at the end.
+    pub reason: [c_char; 128],
+}
+/// The data of one failure, before the copy to the caller struct.
+#[derive(Clone, Copy, Debug)]
+pub struct Fault {
+    code: i32,
+    field: &'static str,
+    reason: &'static str,
+    expected: Option<u64>,
+    found: Option<u64>,
+}
+/// Make the fault of a core error. `inputs` are the C argument names of the function.
+#[must_use]
+pub fn fault_of(e: &Error, inputs: &[&str]) -> Fault {
+    let mut fault = Fault {
+        code: core_code(e, inputs),
+        field: "",
+        reason: "",
+        expected: None,
+        found: None,
+    };
+    match e {
+        Error::InvalidInput { name, reason } => {
+            fault.field = name;
+            fault.reason = reason;
+        }
+        Error::LengthMismatch {
+            name,
+            expected,
+            found,
+        } => {
+            fault.field = name;
+            fault.expected = u64::try_from(*expected).ok();
+            fault.found = u64::try_from(*found).ok();
+        }
+        Error::NoValue { reason } | Error::NoSolution { reason } => fault.reason = reason,
+        _ => {}
+    }
+    fault
+}
+// Copy a text, cut at a character boundary to fit `dest` with a 0 at the end.
+fn copy_text(dest: &mut [c_char], text: &str) {
+    let mut end = text.len().min(dest.len().saturating_sub(1));
+    while !text.is_char_boundary(end) {
+        end = end.saturating_sub(1);
+    }
+    let kept = text.get(..end).unwrap_or("");
+    for (d, b) in dest.iter_mut().zip(kept.bytes()) {
+        *d = c_char::from_ne_bytes([b]);
+    }
+}
+impl Fault {
+    /// Make the struct for the caller.
+    #[must_use]
+    pub fn detail(&self) -> RmFiniteErrorDetail {
+        let mut d = RmFiniteErrorDetail {
+            code: self.code,
+            set: 0,
+            expected: 0,
+            found: 0,
+            index: 0,
+            expected_value: 0.0,
+            found_value: 0.0,
+            field: [0; 32],
+            reason: [0; 128],
+        };
+        if let Some(v) = self.expected {
+            d.expected = v;
+            d.set |= RM_FINITE_DETAIL_EXPECTED;
+        }
+        if let Some(v) = self.found {
+            d.found = v;
+            d.set |= RM_FINITE_DETAIL_FOUND;
+        }
+        copy_text(&mut d.field, self.field);
+        copy_text(&mut d.reason, self.reason);
+        d
+    }
+}
 // The C entry point guarantees that a non-null out is valid for one write.
 fn scalar<T>(
     out: *mut T,
@@ -796,5 +907,123 @@ mod tests {
             7
         );
         assert_eq!(out, 123.0);
+    }
+    fn bytes<const N: usize>(a: &[c_char; N]) -> Vec<u8> {
+        a.iter().map(|c| c.to_ne_bytes()[0]).collect()
+    }
+    fn text<const N: usize>(a: &[c_char; N]) -> String {
+        let b = bytes(a);
+        let n = b.iter().position(|x| *x == 0).unwrap();
+        assert!(b[n..].iter().all(|x| *x == 0));
+        String::from_utf8(b[..n].to_vec()).unwrap()
+    }
+    fn leak(s: String) -> &'static str {
+        Box::leak(s.into_boxed_str())
+    }
+    #[test]
+    fn detail_layout() {
+        assert_eq!(size_of::<RmFiniteErrorDetail>(), 208);
+        assert_eq!(offset_of!(RmFiniteErrorDetail, code), 0);
+        assert_eq!(offset_of!(RmFiniteErrorDetail, set), 4);
+        assert_eq!(offset_of!(RmFiniteErrorDetail, expected), 8);
+        assert_eq!(offset_of!(RmFiniteErrorDetail, found), 16);
+        assert_eq!(offset_of!(RmFiniteErrorDetail, index), 24);
+        assert_eq!(offset_of!(RmFiniteErrorDetail, expected_value), 32);
+        assert_eq!(offset_of!(RmFiniteErrorDetail, found_value), 40);
+        assert_eq!(offset_of!(RmFiniteErrorDetail, field), 48);
+        assert_eq!(offset_of!(RmFiniteErrorDetail, reason), 80);
+    }
+    #[test]
+    fn detail_of_core_errors() {
+        let solve = ["n", "a", "b", "x", "work"];
+        let d = fault_of(
+            &Error::LengthMismatch {
+                name: "work",
+                expected: 10,
+                found: 2,
+            },
+            &solve,
+        )
+        .detail();
+        assert_eq!((d.code, d.expected, d.found, d.set), (1282, 10, 2, 3));
+        assert_eq!(text(&d.field), "work");
+        assert_eq!(text(&d.reason), "");
+        let d = fault_of(
+            &Error::LengthMismatch {
+                name: "b",
+                expected: 2,
+                found: 0,
+            },
+            &solve,
+        )
+        .detail();
+        assert_eq!((d.code, d.expected, d.found, d.set), (770, 2, 0, 3));
+        let d = fault_of(
+            &Error::InvalidInput {
+                name: "n",
+                reason: "must be at least 1",
+            },
+            &solve,
+        )
+        .detail();
+        assert_eq!((d.code, d.set), (257, 0));
+        assert_eq!(text(&d.field), "n");
+        assert_eq!(text(&d.reason), "must be at least 1");
+        let d = fault_of(
+            &Error::InvalidInput {
+                name: "rate",
+                reason: "must be finite",
+            },
+            &solve,
+        )
+        .detail();
+        assert_eq!(d.code, 1);
+        assert_eq!(text(&d.field), "rate");
+        let d = fault_of(&Error::Singular, &solve).detail();
+        assert_eq!((d.code, d.set), (3, 0));
+        assert_eq!(text(&d.field), "");
+        assert_eq!(text(&d.reason), "");
+        let tvm = ["rate", "nper", "pmt", "pv", "when", "out"];
+        let r = "the formula gives no finite value for these inputs";
+        let d = fault_of(&Error::NoValue { reason: r }, &tvm).detail();
+        assert_eq!((d.code, d.set), (4, 0));
+        assert_eq!(text(&d.field), "");
+        assert_eq!(text(&d.reason), r);
+        let r = "the equation has no sign change on the search grid";
+        let d = fault_of(&Error::NoSolution { reason: r }, &tvm).detail();
+        assert_eq!(d.code, 5);
+        assert_eq!(text(&d.reason), r);
+    }
+    #[test]
+    fn detail_text_copy() {
+        let long = leak("x".repeat(130));
+        for len in [31_usize, 32, 40] {
+            let name = leak("a".repeat(len));
+            let d = fault_of(&Error::InvalidInput { name, reason: long }, &[]).detail();
+            assert_eq!(text(&d.field).len(), 31);
+            assert_eq!(bytes(&d.field)[31], 0);
+            assert_eq!(text(&d.reason).len(), 127);
+            assert_eq!(bytes(&d.reason)[127], 0);
+        }
+        let wide = leak(format!("{}\u{e9}", "a".repeat(30)));
+        let d = fault_of(
+            &Error::InvalidInput {
+                name: wide,
+                reason: "",
+            },
+            &[],
+        )
+        .detail();
+        assert_eq!(text(&d.field), "a".repeat(30));
+        let wide = leak(format!("{}\u{e9}", "a".repeat(29)));
+        let d = fault_of(
+            &Error::InvalidInput {
+                name: wide,
+                reason: "",
+            },
+            &[],
+        )
+        .detail();
+        assert_eq!(text(&d.field).len(), 31);
     }
 }
