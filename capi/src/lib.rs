@@ -533,52 +533,31 @@ mod tests {
                 unsafe {
                     assert_eq!($irr(values.as_ptr(), 2, &mut out), 5);
                     assert_eq!(out, 123.0);
-                    assert_eq!(
-                        last(),
-                        error_record(&ricemath_finite_math::cash_flows::irr(&values).unwrap_err())
-                    );
                     let error =
                         ricemath_finite_math::annuity::perpetuity(0.0 as $ty, 100.0, When::End)
                             .unwrap_err();
-                    assert_eq!($perpetuity(0.0, 100.0, 0, &mut out), error_status(&error));
-                    assert_eq!(last(), error_record(&error));
-                    assert_eq!($effective(0.05, 0, &mut out), 1);
                     assert_eq!(
-                        last(),
-                        error_record(
-                            &ricemath_finite_math::interest::effective_rate(0.05 as $ty, 0)
-                                .unwrap_err()
-                        )
+                        $perpetuity(0.0, 100.0, 0, &mut out),
+                        core_code(&error, &["rate", "payment", "when", "out"])
                     );
+                    assert_eq!($effective(0.05, 0, &mut out), 513);
                     for count in [0, 2] {
-                        assert_eq!($npv(0.08, core::ptr::null(), count, &mut out), 6);
-                        assert_eq!(CStr::from_ptr(last().name.as_ptr()), c"values");
+                        assert_eq!($npv(0.08, core::ptr::null(), count, &mut out), 518);
                     }
-                    assert_eq!($irr(core::ptr::null(), 0, &mut out), 6);
-                    assert_eq!($mirr(core::ptr::null(), 0, 0.1, 0.12, &mut out), 6);
+                    assert_eq!($irr(core::ptr::null(), 0, &mut out), 262);
+                    assert_eq!($mirr(core::ptr::null(), 0, 0.1, 0.12, &mut out), 262);
                     let error =
                         ricemath_finite_math::cash_flows::npv(0.08 as $ty, &[]).unwrap_err();
                     assert_eq!(
                         $npv(0.08, values.as_ptr(), 0, &mut out),
-                        error_status(&error)
+                        core_code(&error, &["rate", "values", "count", "out"])
                     );
-                    assert_eq!(last(), error_record(&error));
                     let count = isize::MAX as usize / size_of::<$ty>() + 1;
-                    assert_eq!($npv(0.08, values.as_ptr(), count, &mut out), 1);
-                    assert_eq!(
-                        last(),
-                        error_record(&Error::InvalidInput {
-                            name: "values",
-                            reason: "is too long"
-                        })
-                    );
-                    assert_eq!($npv(0.08, values.as_ptr(), 2, core::ptr::null_mut()), 6);
-                    assert_eq!(CStr::from_ptr(last().name.as_ptr()), c"out");
-                    assert_eq!($annuity(0.01, 12.0, 100.0, 5, &mut out), 1);
-                    assert_eq!(CStr::from_ptr(last().name.as_ptr()), c"when");
+                    assert_eq!($npv(0.08, values.as_ptr(), count, &mut out), 513);
+                    assert_eq!($npv(0.08, values.as_ptr(), 2, core::ptr::null_mut()), 1030);
+                    assert_eq!($annuity(0.01, 12.0, 100.0, 5, &mut out), 1025);
                     assert_eq!(out, 123.0);
                     assert_eq!($npv(0.08, values.as_ptr(), 2, &mut out), 0);
-                    assert_eq!(last(), EMPTY);
                 }
             }
         };
@@ -666,24 +645,20 @@ mod tests {
                     }
                     assert_eq!(periods[11].balance, 0.0);
                     let saved = periods;
-                    assert_eq!($schedule(0.01, 0, 2500.0, periods.as_mut_ptr()), 1);
-                    assert_eq!(CStr::from_ptr(last().name.as_ptr()), c"nper");
+                    assert_eq!($schedule(0.01, 0, 2500.0, periods.as_mut_ptr()), 513);
                     assert_eq!(periods, saved);
-                    assert_eq!($schedule(0.01, 12, 2500.0, core::ptr::null_mut()), 6);
-                    assert_eq!(CStr::from_ptr(last().name.as_ptr()), c"out");
+                    assert_eq!($schedule(0.01, 12, 2500.0, core::ptr::null_mut()), 1030);
                     assert_eq!($solve(2, [1.0 as $ty, 2.0, 2.0, 4.0].as_ptr(), [1.0 as $ty, 2.0].as_ptr(), actual.as_mut_ptr(), work.as_mut_ptr()), 3);
-                    assert_eq!($add(0, 2, a.as_ptr(), b.as_ptr(), actual.as_mut_ptr()), 1);
-                    assert_eq!(last(), error_record(&matrix::add::<$ty>(0, 2, &[], &[], &mut []).unwrap_err()));
+                    assert_eq!(
+                        $add(0, 2, a.as_ptr(), b.as_ptr(), actual.as_mut_ptr()),
+                        core_code(&matrix::add::<$ty>(0, 2, &[], &[], &mut []).unwrap_err(), &["rows", "cols", "a", "b", "out"])
+                    );
                     for n in [0, 2] {
-                        assert_eq!($power(n, core::ptr::null(), 3, actual.as_mut_ptr(), work.as_mut_ptr()), 6);
-                        assert_eq!(CStr::from_ptr(last().name.as_ptr()), c"a");
-                        assert_eq!($power(n, a.as_ptr(), 3, core::ptr::null_mut(), work.as_mut_ptr()), 6);
-                        assert_eq!(CStr::from_ptr(last().name.as_ptr()), c"out");
-                        assert_eq!($power(n, a.as_ptr(), 3, actual.as_mut_ptr(), core::ptr::null_mut()), 6);
-                        assert_eq!(CStr::from_ptr(last().name.as_ptr()), c"work");
+                        assert_eq!($power(n, core::ptr::null(), 3, actual.as_mut_ptr(), work.as_mut_ptr()), 518);
+                        assert_eq!($power(n, a.as_ptr(), 3, core::ptr::null_mut(), work.as_mut_ptr()), 1030);
+                        assert_eq!($power(n, a.as_ptr(), 3, actual.as_mut_ptr(), core::ptr::null_mut()), 1286);
                     }
-                    assert_eq!($power(usize::MAX, a.as_ptr(), 3, actual.as_mut_ptr(), work.as_mut_ptr()), 1);
-                    assert_eq!(last(), error_record(&Error::InvalidInput { name: "n", reason: "is too large" }));
+                    assert_eq!($power(usize::MAX, a.as_ptr(), 3, actual.as_mut_ptr(), work.as_mut_ptr()), 257);
                 }
             }
         };
