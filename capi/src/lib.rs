@@ -1,11 +1,10 @@
 #![expect(
-    clippy::cast_possible_wrap,
     clippy::indexing_slicing,
     reason = "lint standard v1 baseline: refactory clears it"
 )]
-//! C ABI for finite mathematics, with an independent error record for each calling thread.
+//! C ABI for finite mathematics. The library keeps no state: the returned code alone carries the error.
 use core::ffi::c_char;
-use core::{cell::Cell, panic::AssertUnwindSafe};
+use core::panic::AssertUnwindSafe;
 use ricemath_finite_math::{Error, When};
 use std::panic::catch_unwind;
 /// Success.
@@ -30,32 +29,6 @@ pub const RM_FINITE_UNKNOWN_ERROR: i32 = 8;
 pub const RM_FINITE_WHEN_END: i32 = 0;
 /// Payments occur at period start.
 pub const RM_FINITE_WHEN_BEGIN: i32 = 1;
-/// Error details: start with all fields zero, then set `status`.
-/// `InvalidInput` fills name and reason; `LengthMismatch` fills name, expected and found;
-/// `NoValue` and `NoSolution` fill reason. Text is truncated to 27 name bytes or 79
-/// reason bytes and terminated by zero. Layout: size 128, offsets 0, 8, 16, 20, 48.
-#[repr(C)]
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct RmFiniteError {
-    /// Expected length, or zero.
-    pub expected: u64,
-    /// Actual length, or zero.
-    pub found: u64,
-    /// Status code.
-    pub status: i32,
-    /// Nul-terminated argument name.
-    pub name: [c_char; 28],
-    /// Nul-terminated reason.
-    pub reason: [c_char; 80],
-}
-const EMPTY: RmFiniteError = RmFiniteError {
-    expected: 0,
-    found: 0,
-    status: 0,
-    name: [0; 28],
-    reason: [0; 80],
-};
-std::thread_local! { static LAST: Cell<RmFiniteError> = const { Cell::new(EMPTY) }; }
 /// Translate a core error to its stable C status code.
 #[must_use]
 pub fn error_status(e: &Error) -> i32 {
@@ -67,39 +40,6 @@ pub fn error_status(e: &Error) -> i32 {
         Error::NoSolution { .. } => RM_FINITE_NO_SOLUTION,
         _ => RM_FINITE_UNKNOWN_ERROR,
     }
-}
-fn text<const N: usize>(out: &mut [c_char; N], value: &str) {
-    for (dst, src) in out.iter_mut().take(N - 1).zip(value.bytes()) {
-        *dst = src as c_char;
-    }
-}
-/// Translate a core error using the fill rule of [`RmFiniteError`].
-#[must_use]
-pub fn error_record(e: &Error) -> RmFiniteError {
-    let mut record = RmFiniteError {
-        status: error_status(e),
-        ..EMPTY
-    };
-    match e {
-        Error::InvalidInput { name, reason } => {
-            text(&mut record.name, name);
-            text(&mut record.reason, reason);
-        }
-        Error::LengthMismatch {
-            name,
-            expected,
-            found,
-        } => {
-            text(&mut record.name, name);
-            record.expected = *expected as u64;
-            record.found = *found as u64;
-        }
-        Error::NoValue { reason } | Error::NoSolution { reason } => {
-            text(&mut record.reason, reason);
-        }
-        _ => {}
-    }
-    record
 }
 /// Decode the C payment timing value.
 #[must_use]
@@ -114,23 +54,39 @@ enum CallError {
     Core(Error),
     Null(&'static str),
 }
+// Make the code from the kind, the core name and the C argument names of the function.
+fn make_code(kind: i32, name: Option<&str>, args: &[&str]) -> i32 {
+    let position = name
+        .and_then(|n| args.iter().position(|a| *a == n))
+        .and_then(|i| i32::try_from(i + 1).ok())
+        .unwrap_or(0);
+    kind.saturating_add(position.saturating_mul(256))
+}
+fn core_code(e: &Error, args: &[&str]) -> i32 {
+    let name = match e {
+        Error::InvalidInput { name, .. } | Error::LengthMismatch { name, .. } => Some(*name),
+        _ => None,
+    };
+    make_code(error_status(e), name, args)
+}
 // The C entry point guarantees that a non-null out is valid for one write.
-fn scalar<T>(out: *mut T, code: i32, call: impl FnOnce(When) -> Result<T, Error>) -> i32 {
-    scalar_boundary(out, code, |when| call(when).map_err(CallError::Core))
+fn scalar<T>(
+    out: *mut T,
+    code: i32,
+    args: &[&str],
+    call: impl FnOnce(When) -> Result<T, Error>,
+) -> i32 {
+    scalar_boundary(out, code, args, |when| call(when).map_err(CallError::Core))
 }
 // The entry point guarantees out is writable when non-null.
 fn scalar_boundary<T>(
     out: *mut T,
     code: i32,
+    args: &[&str],
     call: impl FnOnce(When) -> Result<T, CallError>,
 ) -> i32 {
-    let record = if out.is_null() {
-        let mut record = RmFiniteError {
-            status: RM_FINITE_NULL_POINTER,
-            ..EMPTY
-        };
-        text(&mut record.name, "out");
-        record
+    if out.is_null() {
+        make_code(RM_FINITE_NULL_POINTER, Some("out"), args)
     } else if let Some(when) = when_from_code(code) {
         match catch_unwind(AssertUnwindSafe(|| call(when))) {
             Ok(Ok(value)) => {
@@ -138,30 +94,15 @@ fn scalar_boundary<T>(
                 unsafe {
                     out.write(value);
                 }
-                EMPTY
+                RM_FINITE_OK
             }
-            Ok(Err(CallError::Core(e))) => error_record(&e),
-            Ok(Err(CallError::Null(name))) => {
-                let mut record = RmFiniteError {
-                    status: RM_FINITE_NULL_POINTER,
-                    ..EMPTY
-                };
-                text(&mut record.name, name);
-                record
-            }
-            Err(_) => RmFiniteError {
-                status: RM_FINITE_PANIC,
-                ..EMPTY
-            },
+            Ok(Err(CallError::Core(e))) => core_code(&e, args),
+            Ok(Err(CallError::Null(name))) => make_code(RM_FINITE_NULL_POINTER, Some(name), args),
+            Err(_) => RM_FINITE_PANIC,
         }
     } else {
-        error_record(&Error::InvalidInput {
-            name: "when",
-            reason: "must be 0 (end) or 1 (begin)",
-        })
-    };
-    LAST.set(record);
-    record.status
+        make_code(RM_FINITE_INVALID_INPUT, Some("when"), args)
+    }
 }
 macro_rules! export {
     ($f64:ident, $f32:ident, $module:ident::$core:ident, $($arg:ident: $kind:ident),+) => {
@@ -172,12 +113,12 @@ macro_rules! export {
     (@type $float:ident, count) => { u32 };
     (@one $name:ident, $float:ident, $module:ident::$core:ident, $($arg:ident: $kind:ident),+) => {
         #[doc = concat!("C wrapper for `", stringify!($module), "::", stringify!($core), "`.")]
-        /// Returns a status and updates the calling thread's error record.
+        /// Returns 0, or the error code: kind + 256 * (argument position + 1).
         /// # Safety
         /// A non-null `out` must be aligned and valid for one write, with exclusive access.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $name($($arg: export!(@type $float, $kind),)+ when: i32, out: *mut $float) -> i32 {
-            scalar(out, when, |when| ricemath_finite_math::$module::$core($($arg,)+ when))
+            scalar(out, when, &[$(stringify!($arg),)+ "when", "out"], |when| ricemath_finite_math::$module::$core($($arg,)+ when))
         }
     };
 }
@@ -213,12 +154,12 @@ macro_rules! export_scalar {
     };
     (@one $name:ident, $float:ident, $module:ident::$core:ident, $($arg:ident: $kind:ident),+) => {
         #[doc = concat!("C wrapper for `", stringify!($module), "::", stringify!($core), "`.")]
-        /// Returns a status and updates the calling thread's error record.
+        /// Returns 0, or the error code: kind + 256 * (argument position + 1).
         /// # Safety
         /// A non-null `out` must be aligned and valid for one write, with exclusive access.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $name($($arg: export!(@type $float, $kind),)+ out: *mut $float) -> i32 {
-            scalar(out, 0, |_| ricemath_finite_math::$module::$core($($arg),+))
+            scalar(out, 0, &[$(stringify!($arg),)+ "out"], |_| ricemath_finite_math::$module::$core($($arg),+))
         }
     };
 }
@@ -248,7 +189,7 @@ macro_rules! export_cash {
     };
     (@one $name:ident, $float:ident, $core:ident, ($($before:ident),*), ($($after:ident),*)) => {
         #[doc = concat!("C wrapper for `cash_flows::", stringify!($core), "`.")]
-        /// Returns a status and updates the calling thread's error record.
+        /// Returns 0, or the error code: kind + 256 * (argument position + 1).
         /// A null `values` is rejected even for count zero; empty inputs go to the core.
         /// # Safety
         /// `values` must point to `count` readable, aligned values in one allocation.
@@ -256,7 +197,7 @@ macro_rules! export_cash {
         /// and must not overlap the input values. The inputs must remain readable during the call.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $name($($before: $float,)* values: *const $float, count: usize, $($after: $float,)* out: *mut $float) -> i32 {
-            scalar_boundary(out, 0, |_| {
+            scalar_boundary(out, 0, &[$(stringify!($before),)* "values", "count", $(stringify!($after),)* "out"], |_| {
                 // SAFETY: the C caller guarantees readable storage disjoint from out.
                 let values = unsafe { input_slice(values, count, "values") }?;
                 ricemath_finite_math::cash_flows::$core($($before,)* values $(, $after)*).map_err(CallError::Core)
@@ -273,19 +214,15 @@ export_cash!(
     (),
     (finance_rate, reinvest_rate)
 );
-/// Copy the calling thread's error record without changing it. Null returns 6.
-/// # Safety
-/// A non-null `out` must be aligned and valid for one write, with exclusive access.
+/// Return the kind of an error code (`code & 255`).
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_finite_last_error(out: *mut RmFiniteError) -> i32 {
-    if out.is_null() {
-        return RM_FINITE_NULL_POINTER;
-    }
-    // SAFETY: the caller provides writable aligned storage; null was checked.
-    unsafe {
-        out.write(LAST.get());
-    }
-    RM_FINITE_OK
+pub extern "C" fn rm_finite_error_kind(code: i32) -> i32 {
+    code & 255
+}
+/// Return the static, nul-terminated name of the kind of an error code.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_finite_error_kind_name(code: i32) -> *const c_char {
+    rm_finite_status_name(code & 255)
 }
 /// Return a static, nul-terminated status name.
 #[unsafe(no_mangle)]
@@ -383,14 +320,14 @@ macro_rules! export_array {
      ($($pass:ident),+); $result:ident $destination:ident) => {
         #[doc = concat!("C wrapper for `", stringify!($module), "::", stringify!($core), "`. ", $doc)]
         /// Arrays use row order. Nonzero status leaves output/work contents unspecified.
-        /// Scalar outputs are written only on success. Updates the thread's error record.
+        /// Scalar outputs are written only on success. Returns 0, or the error code.
         /// # Safety
         /// Every non-null pointer must be aligned and valid for its stated count of initialized values
         /// in one allocation, even at count zero. Output/work arrays must be writable and must not
         /// overlap any other array or scalar output of the call.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $name($($arg: export_array!(@type $ty, $kind)),+) -> i32 {
-            scalar_boundary(&mut (), 0, |_| {
+            scalar_boundary(&mut (), 0, &[$(stringify!($arg)),+], |_| {
                 $(export_array!(@check $arg, $kind);)+
                 $(let $size = array_length::<$ty>(stringify!($dim), $expr)?;)+
                 $(export_array!(@slice $arg, $kind $(, $len)?);)+
@@ -452,7 +389,7 @@ macro_rules! export_schedule {
             principal: $ty,
             out: *mut RmFinitePeriod<$ty>,
         ) -> i32 {
-            scalar_boundary(&mut (), 0, |_| {
+            scalar_boundary(&mut (), 0, &["rate", "nper", "principal", "out"], |_| {
                 if out.is_null() {
                     return Err(CallError::Null("out"));
                 }
@@ -593,52 +530,31 @@ mod tests {
                 unsafe {
                     assert_eq!($irr(values.as_ptr(), 2, &mut out), 5);
                     assert_eq!(out, 123.0);
-                    assert_eq!(
-                        last(),
-                        error_record(&ricemath_finite_math::cash_flows::irr(&values).unwrap_err())
-                    );
                     let error =
                         ricemath_finite_math::annuity::perpetuity(0.0 as $ty, 100.0, When::End)
                             .unwrap_err();
-                    assert_eq!($perpetuity(0.0, 100.0, 0, &mut out), error_status(&error));
-                    assert_eq!(last(), error_record(&error));
-                    assert_eq!($effective(0.05, 0, &mut out), 1);
                     assert_eq!(
-                        last(),
-                        error_record(
-                            &ricemath_finite_math::interest::effective_rate(0.05 as $ty, 0)
-                                .unwrap_err()
-                        )
+                        $perpetuity(0.0, 100.0, 0, &mut out),
+                        core_code(&error, &["rate", "payment", "when", "out"])
                     );
+                    assert_eq!($effective(0.05, 0, &mut out), 513);
                     for count in [0, 2] {
-                        assert_eq!($npv(0.08, core::ptr::null(), count, &mut out), 6);
-                        assert_eq!(CStr::from_ptr(last().name.as_ptr()), c"values");
+                        assert_eq!($npv(0.08, core::ptr::null(), count, &mut out), 518);
                     }
-                    assert_eq!($irr(core::ptr::null(), 0, &mut out), 6);
-                    assert_eq!($mirr(core::ptr::null(), 0, 0.1, 0.12, &mut out), 6);
+                    assert_eq!($irr(core::ptr::null(), 0, &mut out), 262);
+                    assert_eq!($mirr(core::ptr::null(), 0, 0.1, 0.12, &mut out), 262);
                     let error =
                         ricemath_finite_math::cash_flows::npv(0.08 as $ty, &[]).unwrap_err();
                     assert_eq!(
                         $npv(0.08, values.as_ptr(), 0, &mut out),
-                        error_status(&error)
+                        core_code(&error, &["rate", "values", "count", "out"])
                     );
-                    assert_eq!(last(), error_record(&error));
                     let count = isize::MAX as usize / size_of::<$ty>() + 1;
-                    assert_eq!($npv(0.08, values.as_ptr(), count, &mut out), 1);
-                    assert_eq!(
-                        last(),
-                        error_record(&Error::InvalidInput {
-                            name: "values",
-                            reason: "is too long"
-                        })
-                    );
-                    assert_eq!($npv(0.08, values.as_ptr(), 2, core::ptr::null_mut()), 6);
-                    assert_eq!(CStr::from_ptr(last().name.as_ptr()), c"out");
-                    assert_eq!($annuity(0.01, 12.0, 100.0, 5, &mut out), 1);
-                    assert_eq!(CStr::from_ptr(last().name.as_ptr()), c"when");
+                    assert_eq!($npv(0.08, values.as_ptr(), count, &mut out), 513);
+                    assert_eq!($npv(0.08, values.as_ptr(), 2, core::ptr::null_mut()), 1030);
+                    assert_eq!($annuity(0.01, 12.0, 100.0, 5, &mut out), 1025);
                     assert_eq!(out, 123.0);
                     assert_eq!($npv(0.08, values.as_ptr(), 2, &mut out), 0);
-                    assert_eq!(last(), EMPTY);
                 }
             }
         };
@@ -726,24 +642,20 @@ mod tests {
                     }
                     assert_eq!(periods[11].balance, 0.0);
                     let saved = periods;
-                    assert_eq!($schedule(0.01, 0, 2500.0, periods.as_mut_ptr()), 1);
-                    assert_eq!(CStr::from_ptr(last().name.as_ptr()), c"nper");
+                    assert_eq!($schedule(0.01, 0, 2500.0, periods.as_mut_ptr()), 513);
                     assert_eq!(periods, saved);
-                    assert_eq!($schedule(0.01, 12, 2500.0, core::ptr::null_mut()), 6);
-                    assert_eq!(CStr::from_ptr(last().name.as_ptr()), c"out");
+                    assert_eq!($schedule(0.01, 12, 2500.0, core::ptr::null_mut()), 1030);
                     assert_eq!($solve(2, [1.0 as $ty, 2.0, 2.0, 4.0].as_ptr(), [1.0 as $ty, 2.0].as_ptr(), actual.as_mut_ptr(), work.as_mut_ptr()), 3);
-                    assert_eq!($add(0, 2, a.as_ptr(), b.as_ptr(), actual.as_mut_ptr()), 1);
-                    assert_eq!(last(), error_record(&matrix::add::<$ty>(0, 2, &[], &[], &mut []).unwrap_err()));
+                    assert_eq!(
+                        $add(0, 2, a.as_ptr(), b.as_ptr(), actual.as_mut_ptr()),
+                        core_code(&matrix::add::<$ty>(0, 2, &[], &[], &mut []).unwrap_err(), &["rows", "cols", "a", "b", "out"])
+                    );
                     for n in [0, 2] {
-                        assert_eq!($power(n, core::ptr::null(), 3, actual.as_mut_ptr(), work.as_mut_ptr()), 6);
-                        assert_eq!(CStr::from_ptr(last().name.as_ptr()), c"a");
-                        assert_eq!($power(n, a.as_ptr(), 3, core::ptr::null_mut(), work.as_mut_ptr()), 6);
-                        assert_eq!(CStr::from_ptr(last().name.as_ptr()), c"out");
-                        assert_eq!($power(n, a.as_ptr(), 3, actual.as_mut_ptr(), core::ptr::null_mut()), 6);
-                        assert_eq!(CStr::from_ptr(last().name.as_ptr()), c"work");
+                        assert_eq!($power(n, core::ptr::null(), 3, actual.as_mut_ptr(), work.as_mut_ptr()), 518);
+                        assert_eq!($power(n, a.as_ptr(), 3, core::ptr::null_mut(), work.as_mut_ptr()), 1030);
+                        assert_eq!($power(n, a.as_ptr(), 3, actual.as_mut_ptr(), core::ptr::null_mut()), 1286);
                     }
-                    assert_eq!($power(usize::MAX, a.as_ptr(), 3, actual.as_mut_ptr(), work.as_mut_ptr()), 1);
-                    assert_eq!(last(), error_record(&Error::InvalidInput { name: "n", reason: "is too large" }));
+                    assert_eq!($power(usize::MAX, a.as_ptr(), 3, actual.as_mut_ptr(), work.as_mut_ptr()), 257);
                 }
             }
         };
@@ -759,65 +671,84 @@ mod tests {
         assert_eq!(offset_of!(RmFinitePeriod<f32>, payment), 4);
         assert_eq!(offset_of!(RmFinitePeriod<f32>, balance), 16);
     }
-    fn last() -> RmFiniteError {
-        let mut record = EMPTY;
-        // SAFETY: record is a writable, aligned error record.
-        assert_eq!(unsafe { rm_finite_last_error(&raw mut record) }, 0);
-        record
+    macro_rules! code_tests {
+        ($ty:ident, $fv:ident, $npv:ident, $irr:ident, $db:ident, $solve:ident, $sched:ident) => {{
+            let mut v: $ty = 123.0;
+            let np = core::ptr::null_mut::<$ty>();
+            // SAFETY: v is writable; null pointers are explicitly supported.
+            unsafe {
+                assert_eq!($fv(-1.0, 120.0, -100.0, -100.0, 0, &raw mut v), 257);
+                assert_eq!(v, 123.0);
+                assert_eq!($fv(0.01, 120.0, -100.0, -100.0, 9, &raw mut v), 1281);
+                assert_eq!(v, 123.0);
+                assert_eq!($fv(0.01, 120.0, -100.0, -100.0, 0, np), 1542);
+                assert_eq!($npv(0.1, core::ptr::null(), 0, &raw mut v), 518);
+                assert_eq!($irr(core::ptr::null(), 0, &raw mut v), 262);
+                assert_eq!($db(10000.0, 1000.0, 5, 6, &raw mut v), 1025);
+                assert_eq!(v, 123.0);
+                let a: [$ty; 4] = [0.0; 4];
+                let b: [$ty; 2] = [0.0; 2];
+                let mut x: [$ty; 2] = [0.0; 2];
+                let mut w: [$ty; 4] = [0.0; 4];
+                assert_eq!(
+                    $solve(2, a.as_ptr(), b.as_ptr(), x.as_mut_ptr(), w.as_mut_ptr()),
+                    3
+                );
+                assert_eq!($sched(0.01, 3, 1000.0, core::ptr::null_mut()), 1030);
+                assert_eq!($fv(0.01, 120.0, -100.0, -100.0, 0, &raw mut v), 0);
+            }
+        }};
     }
     #[test]
-    fn errors_and_reset() {
-        let mut out = 123.0;
-        // SAFETY: out is writable; null pointers are explicitly supported.
-        unsafe {
-            assert_eq!(rm_finite_fv(-1.0, 1.0, 0.0, 1.0, 0, &raw mut out), 1);
-            assert_eq!(out, 123.0);
-            assert_eq!(
-                last(),
-                error_record(&tvm::fv(-1.0_f64, 1.0, 0.0, 1.0, When::End).unwrap_err())
-            );
-            assert_eq!(rm_finite_fv(0.0, 1.0, 0.0, 1.0, 2, &raw mut out), 1);
-            assert_eq!(
-                last(),
-                error_record(&Error::InvalidInput {
-                    name: "when",
-                    reason: "must be 0 (end) or 1 (begin)"
-                })
-            );
-            assert_eq!(out, 123.0);
-            assert_eq!(
-                rm_finite_fv(-1.0, 1.0, 0.0, 1.0, 2, core::ptr::null_mut()),
-                6
-            );
-            let record = last();
-            assert_eq!(record.status, 6);
-            assert_eq!(&record.name[..4], &[111, 117, 116, 0]);
-            assert_eq!(rm_finite_last_error(core::ptr::null_mut()), 6);
-            assert_eq!(last(), record);
-            assert_eq!(rm_finite_fv(0.0, 1.0, 0.0, 1.0, 0, &raw mut out), 0);
-            assert_eq!(last(), EMPTY);
+    fn exact_codes() {
+        code_tests!(
+            f64,
+            rm_finite_fv,
+            rm_finite_npv,
+            rm_finite_irr,
+            rm_finite_declining_balance,
+            rm_finite_solve,
+            rm_finite_schedule
+        );
+        code_tests!(
+            f32,
+            rm_finite_fv_f32,
+            rm_finite_npv_f32,
+            rm_finite_irr_f32,
+            rm_finite_declining_balance_f32,
+            rm_finite_solve_f32,
+            rm_finite_schedule_f32
+        );
+    }
+    #[test]
+    fn kinds_and_names() {
+        assert_eq!(rm_finite_error_kind(513), 1);
+        let names = [
+            c"ok",
+            c"invalid_input",
+            c"length_mismatch",
+            c"singular",
+            c"no_value",
+            c"no_solution",
+            c"null_pointer",
+            c"panic",
+            c"unknown_error",
+        ];
+        for (kind, name) in (0..).zip(names) {
+            // SAFETY: both functions return static, nul-terminated strings.
+            unsafe {
+                assert_eq!(CStr::from_ptr(rm_finite_error_kind_name(kind)), name);
+                assert_eq!(CStr::from_ptr(rm_finite_error_kind_name(kind + 256)), name);
+            }
         }
-        let mut small = 123.0_f32;
-        // SAFETY: small is a writable f32.
+        // SAFETY: static, nul-terminated string.
         assert_eq!(
-            unsafe { rm_finite_fv_f32(-1.0, 1.0, 0.0, 1.0, 0, &raw mut small) },
-            1
+            unsafe { CStr::from_ptr(rm_finite_error_kind_name(99)) },
+            c"unknown"
         );
-        assert_eq!(small, 123.0);
     }
     #[test]
-    fn layout_and_records() {
-        assert_eq!(size_of::<RmFiniteError>(), 128);
-        assert_eq!(
-            [
-                offset_of!(RmFiniteError, expected),
-                offset_of!(RmFiniteError, found),
-                offset_of!(RmFiniteError, status),
-                offset_of!(RmFiniteError, name),
-                offset_of!(RmFiniteError, reason)
-            ],
-            [0, 8, 16, 20, 48]
-        );
+    fn status_and_version() {
         for (error, status) in [
             (Error::Singular, 3),
             (Error::NoValue { reason: "value" }, 4),
@@ -832,20 +763,18 @@ mod tests {
             ),
         ] {
             assert_eq!(error_status(&error), status);
-            assert_eq!(error_record(&error).status, status);
         }
-        let mismatch = error_record(&Error::LengthMismatch {
-            name: "work",
-            expected: 10,
-            found: 2,
-        });
-        assert_eq!((mismatch.expected, mismatch.found), (10, 2));
-        let record = error_record(&Error::InvalidInput {
-            name: "abcdefghijklmnopqrstuvwxyz012345",
-            reason: "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz012345",
-        });
-        assert_eq!(record.name[27], 0);
-        assert_eq!(record.reason[79], 0);
+        assert_eq!(core_code(&Error::Singular, &["a"]), 3);
+        assert_eq!(
+            core_code(
+                &Error::InvalidInput {
+                    name: "zz",
+                    reason: "r"
+                },
+                &["a"]
+            ),
+            1
+        );
         assert_eq!(when_from_code(-1), None);
         // SAFETY: both functions return static, nul-terminated strings.
         unsafe {
@@ -857,17 +786,15 @@ mod tests {
             assert_eq!(CStr::from_ptr(rm_finite_status_name(-1)), c"unknown");
         }
     }
-
     #[test]
     fn panic_is_caught() {
         let mut out = 123.0;
         assert_eq!(
-            scalar(&raw mut out, 0, |_| -> Result<f64, Error> {
+            scalar(&raw mut out, 0, &["out"], |_| -> Result<f64, Error> {
                 panic!("test")
             }),
             7
         );
         assert_eq!(out, 123.0);
-        assert_eq!(last(), RmFiniteError { status: 7, ..EMPTY });
     }
 }

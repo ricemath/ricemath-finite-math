@@ -11,15 +11,26 @@
  * RM_FINITE_WHEN_BEGIN (1) pays at period start.
  * Status 0 writes *out; a scalar *out is unchanged for any other status.
  * Output and work arrays are unspecified after any other status.
- * A null pointer gives 6, including for a zero-length array.
+ * A null pointer gives kind 6, including for a zero-length array.
  * Dimensions specify each array length below; matrices use row order.
  * Non-null pointers must be aligned and valid for their stated lengths in one
  * allocation. Output/work storage must be writable and must not overlap any
  * other array or scalar output of the call; work arrays must be initialized.
- * rm_finite_last_error copies the record of the last call of the calling thread
- * without changing it. Status/name/version queries do not reset the record.
- * No mutable state is shared between threads. Returned strings are static and
- * must not be freed. Error name/reason fields are nul-terminated strings.
+ * Error code rule: every computing function returns an int32_t that alone
+ * carries the error. 0 is ok, else code = kind + 256 * (position + 1). kind is
+ * one of the RM_FINITE_* numbers above. position is the 0-based place of the
+ * argument among ALL C arguments of that function, output pointers included
+ * (the order of this header, with `when` before `out` where a function has it).
+ * When no argument applies, the position part is 0 and the code is the kind
+ * alone (singular, no_value, no_solution, panic, unknown_error). A null pointer
+ * gives 6 + 256 * (position + 1). The core error name is matched to the C
+ * argument names of the function; there is no alias, and a name with no match
+ * gives position part 0. Decode: kind = code & 255, position = (code >> 8) - 1
+ * when code >= 256. rm_finite_error_kind returns the kind;
+ * rm_finite_error_kind_name returns its name.
+ * The library has no state: a code can be decoded on any thread, and no call
+ * reads or changes a stored error. Returned strings are static and must not be
+ * freed. A code does not carry the reason text or the expected and found counts.
  */
 #ifndef RICEMATH_FINITE_MATH_H
 #define RICEMATH_FINITE_MATH_H
@@ -38,7 +49,6 @@
 #define RM_FINITE_WHEN_END 0
 #define RM_FINITE_WHEN_BEGIN 1
 
-typedef struct rm_finite_error { uint64_t expected; uint64_t found; int32_t status; char name[28]; char reason[80]; } rm_finite_error;
 typedef struct rm_finite_period { uint32_t number; double payment; double interest; double principal; double balance; } rm_finite_period;
 typedef struct rm_finite_period_f32 { uint32_t number; float payment; float interest; float principal; float balance; } rm_finite_period_f32;
 
@@ -116,7 +126,8 @@ int32_t rm_finite_irr_f32(const float *values, size_t count, float *out);
 int32_t rm_finite_mirr(const double *values, size_t count, double finance_rate, double reinvest_rate, double *out);
 /* values: count; out: one value. */
 int32_t rm_finite_mirr_f32(const float *values, size_t count, float finance_rate, float reinvest_rate, float *out);
-int32_t rm_finite_last_error(rm_finite_error *out);
+int32_t rm_finite_error_kind(int32_t code);
+const char *rm_finite_error_kind_name(int32_t code);
 const char *rm_finite_status_name(int32_t status);
 const char *rm_finite_version(void);
 /* Matrices. */

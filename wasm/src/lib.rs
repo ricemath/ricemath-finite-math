@@ -1,6 +1,5 @@
 #![expect(
     clippy::cast_possible_truncation,
-    clippy::cast_possible_wrap,
     clippy::cast_sign_loss,
     clippy::indexing_slicing,
     clippy::missing_errors_doc,
@@ -11,11 +10,13 @@
 //! Plain C ABI for WebAssembly. One instance is for one thread.
 //! A Rust panic traps the instance; JavaScript receives a `WebAssembly.RuntimeError`.
 //! Lists use the standard allocator; the core allocates nothing.
-use core::{cell::RefCell, ffi::CStr};
+use core::{
+    cell::RefCell,
+    ffi::{CStr, c_char},
+};
 use ricemath_finite_math::{Error, Float};
 use ricemath_finite_math_capi::{
-    RmFiniteError, error_record, error_status, rm_finite_status_name, rm_finite_version,
-    when_from_code,
+    error_status, rm_finite_status_name, rm_finite_version, when_from_code,
 };
 /// A malformed ABI call.
 pub const RM_FINITE_WASM_BAD_CALL: i32 = 100;
@@ -218,6 +219,24 @@ pub fn call<T: Float>(
     out.push(value.to_f64());
     Ok(())
 }
+/// Error details: start with all fields zero, then set `status`.
+/// `InvalidInput` fills name and reason; `LengthMismatch` fills name, expected and found;
+/// `NoValue` and `NoSolution` fill reason. Text is truncated to 27 name bytes or 79
+/// reason bytes and terminated by zero. Layout: size 128, offsets 0, 8, 16, 20, 48.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RmFiniteError {
+    /// Expected length, or zero.
+    pub expected: u64,
+    /// Actual length, or zero.
+    pub found: u64,
+    /// Status code.
+    pub status: i32,
+    /// Nul-terminated argument name.
+    pub name: [c_char; 28],
+    /// Nul-terminated reason.
+    pub reason: [c_char; 80],
+}
 const EMPTY: RmFiniteError = RmFiniteError {
     expected: 0,
     found: 0,
@@ -225,6 +244,39 @@ const EMPTY: RmFiniteError = RmFiniteError {
     name: [0; 28],
     reason: [0; 80],
 };
+fn text<const N: usize>(out: &mut [c_char; N], value: &str) {
+    for (dst, src) in out.iter_mut().take(N - 1).zip(value.bytes()) {
+        *dst = c_char::from_ne_bytes([src]);
+    }
+}
+/// Translate a core error using the fill rule of [`RmFiniteError`].
+#[must_use]
+pub fn error_record(e: &Error) -> RmFiniteError {
+    let mut record = RmFiniteError {
+        status: error_status(e),
+        ..EMPTY
+    };
+    match e {
+        Error::InvalidInput { name, reason } => {
+            text(&mut record.name, name);
+            text(&mut record.reason, reason);
+        }
+        Error::LengthMismatch {
+            name,
+            expected,
+            found,
+        } => {
+            text(&mut record.name, name);
+            record.expected = *expected as u64;
+            record.found = *found as u64;
+        }
+        Error::NoValue { reason } | Error::NoSolution { reason } => {
+            text(&mut record.reason, reason);
+        }
+        _ => {}
+    }
+    record
+}
 struct State {
     args: Vec<f64>,
     out: Vec<f64>,
@@ -257,7 +309,7 @@ fn run<T: Float>(function: u32, when: i32) -> i32 {
                     ..EMPTY
                 };
                 for (dst, src) in record.reason.iter_mut().take(79).zip(reason.bytes()) {
-                    *dst = src as _;
+                    *dst = c_char::from_ne_bytes([src]);
                 }
                 record
             }
@@ -290,6 +342,19 @@ export! { rm_finite_wasm_version() -> u32, "Static nul-terminated core version."
 )]
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn error_record_layout() {
+        use super::RmFiniteError;
+        use core::mem::{offset_of, size_of};
+
+        assert_eq!(size_of::<RmFiniteError>(), 128);
+        assert_eq!(offset_of!(RmFiniteError, expected), 0);
+        assert_eq!(offset_of!(RmFiniteError, found), 8);
+        assert_eq!(offset_of!(RmFiniteError, status), 16);
+        assert_eq!(offset_of!(RmFiniteError, name), 20);
+        assert_eq!(offset_of!(RmFiniteError, reason), 48);
+    }
+
     use super::*;
     #[test]
     fn errors_and_reset() {

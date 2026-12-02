@@ -3,14 +3,81 @@
     clippy::cast_possible_truncation,
     clippy::cast_precision_loss,
     clippy::cast_sign_loss,
-    clippy::too_many_lines,
     trivial_numeric_casts,
     reason = "lint standard v1 baseline: refactory clears it"
 )]
 //! Replay fixture inputs through the core and the exported C boundary.
-use ricemath_finite_math::{self as core_math, When};
-use ricemath_finite_math_capi::{self as capi, error_record, error_status, rm_finite_last_error};
+use ricemath_finite_math::{self as core_math, Error, When};
+use ricemath_finite_math_capi as capi;
 use std::{collections::BTreeMap, time::Instant};
+
+// The C argument names of each function in header order, written here and not taken from the crate.
+#[cfg(test)]
+fn arg_list(function: &str) -> &'static [&'static str] {
+    match function {
+        "fv" => &["rate", "nper", "pmt", "pv", "when", "out"],
+        "pv" => &["rate", "nper", "pmt", "fv", "when", "out"],
+        "pmt" => &["rate", "nper", "pv", "fv", "when", "out"],
+        "nper" => &["rate", "pmt", "pv", "fv", "when", "out"],
+        "rate" => &["nper", "pmt", "pv", "fv", "when", "out"],
+        "ipmt" | "ppmt" => &["rate", "per", "nper", "pv", "fv", "when", "out"],
+        "npv" => &["rate", "values", "count", "out"],
+        "irr" => &["values", "count", "out"],
+        "mirr" => &["values", "count", "finance_rate", "reinvest_rate", "out"],
+        "simple_interest" => &["principal", "rate", "time", "out"],
+        "compound_amount" => &[
+            "principal",
+            "annual_rate",
+            "periods_per_year",
+            "years",
+            "out",
+        ],
+        "continuous_amount" => &["principal", "annual_rate", "years", "out"],
+        "effective_rate" => &["nominal_rate", "periods_per_year", "out"],
+        "nominal_rate" => &["effective_rate", "periods_per_year", "out"],
+        "time_to_multiple" => &["rate", "multiple", "out"],
+        "annuity_pv" | "annuity_fv" => &["rate", "nper", "payment", "when", "out"],
+        "growing_annuity_pv" => &["rate", "growth", "nper", "payment", "out"],
+        "perpetuity" => &["rate", "payment", "when", "out"],
+        "growing_perpetuity" => &["rate", "growth", "payment", "out"],
+        "sinking_fund_payment" => &["rate", "nper", "future_value", "when", "out"],
+        "straight_line" => &["cost", "salvage", "life", "out"],
+        "declining_balance" | "double_declining_balance" | "sum_of_years_digits" => {
+            &["cost", "salvage", "life", "period", "out"]
+        }
+        "balance_after" => &["rate", "nper", "principal", "k", "out"],
+        "total_interest" | "total_paid" | "schedule" => &["rate", "nper", "principal", "out"],
+        "add" => &["rows", "cols", "a", "b", "out"],
+        "multiply" => &["m", "k", "p", "a", "b", "out"],
+        "power" => &["n", "a", "e", "out", "work"],
+        "determinant" => &["n", "a", "work", "out"],
+        "solve" => &["n", "a", "b", "x", "work"],
+        "inverse" => &["n", "a", "out", "work"],
+        "is_row_stochastic" => &["n", "p", "tol", "out"],
+        "distribution_after" => &["n", "p", "start", "steps", "out", "work"],
+        "stationary_distribution" => &["n", "p", "out", "work"],
+        "fundamental_matrix" | "expected_steps" => &["t", "q", "out", "work"],
+        "absorption_probabilities" => &["t", "a", "q", "r", "out", "work"],
+        other => panic!("no argument list for {other}"),
+    }
+}
+
+// The expected code: kind + 256 * (position + 1), from the core error and the list above.
+#[cfg(test)]
+fn expected_code(function: &str, error: &Error) -> i32 {
+    let (kind, name) = match error {
+        Error::InvalidInput { name, .. } => (1, Some(*name)),
+        Error::LengthMismatch { name, .. } => (2, Some(*name)),
+        Error::Singular => (3, None),
+        Error::NoValue { .. } => (4, None),
+        Error::NoSolution { .. } => (5, None),
+        _ => (8, None),
+    };
+    let position = name
+        .and_then(|n| arg_list(function).iter().position(|a| *a == n))
+        .map_or(0, |i| i32::try_from(i + 1).unwrap());
+    kind + 256 * position
+}
 
 fn count(value: f64) -> u32 {
     assert!(value >= 0.0 && value.fract() == 0.0 && value <= f64::from(u32::MAX));
@@ -79,23 +146,12 @@ macro_rules! scalar_replays {
                     }
                     Err(error) => {
                         errors += 1;
-                        if status != error_status(&error) {
-                            failures.push(format!("{at}: status {status}, expected {}",
-                                error_status(&error)));
+                        let want = expected_code(function, &error);
+                        if status != want {
+                            failures.push(format!("{at}: code {status}, expected {want}"));
                         }
                         if out.to_bits() != marker.to_bits() {
                             failures.push(format!("{at}: error overwrote output"));
-                        }
-                        let expected = error_record(&error);
-                        let mut record = capi::RmFiniteError {
-                            expected: u64::MAX, found: u64::MAX, status: -1,
-                            name: [1; 28], reason: [1; 80],
-                        };
-                        // SAFETY: record is aligned, initialized, exclusive writable storage.
-                        let read_status = unsafe { rm_finite_last_error(&mut record) };
-                        if read_status != 0 || record != expected {
-                            failures.push(format!("{at}: last_error status {read_status}, \
-                                record {record:?}, expected {expected:?}"));
                         }
                     }
                 }
@@ -179,19 +235,6 @@ scalar_replays! {
     depreciation::sum_of_years_digits, rm_finite_sum_of_years_digits, rm_finite_sum_of_years_digits_f32 => [float(0) float(1) count(2) count(3)];
 }
 
-fn last_error() -> capi::RmFiniteError {
-    let mut record = capi::RmFiniteError {
-        expected: 0,
-        found: 0,
-        status: -1,
-        name: [0; 28],
-        reason: [0; 80],
-    };
-    // SAFETY: record is exclusive initialized storage for one error record.
-    assert_eq!(unsafe { rm_finite_last_error(&raw mut record) }, 0);
-    record
-}
-
 macro_rules! array_replays {
     (|$a:ident, $raw:ident, $n:ident, $x:ident, $y:ident, $out:ident, $work:ident,
       $actual:ident, $scratch:ident, $flag:ident|;
@@ -216,7 +259,7 @@ macro_rules! array_replays {
             let status = unsafe { capi::$c(1, k, p, $x.as_ptr(), $y.as_ptr(), actual.as_mut_ptr()) };
             let matches = match core {
                 Ok(()) => status == 0 && expected.iter().zip(&actual).all(|(a, b)| a.to_bits() == b.to_bits()),
-                Err(e) => status == error_status(&e) && last_error() == error_record(&e),
+                Err(e) => status == expected_code("multiply", &e),
             };
             if !matches { $failures.push(format!("{}: multiply case {} first-row rectangle: status {status}", $file, $case)); }
         }
@@ -291,7 +334,7 @@ macro_rules! array_replays {
                 *counts.entry(function).or_insert(0usize) += 1;
                 let matches = match result {
                     Ok(()) => status == 0 && expected == actual,
-                    Err(e) => status == error_status(&e) && last_error() == error_record(&e),
+                    Err(e) => status == expected_code(function, &e),
                 };
                 if !matches { failures.push(format!("{}: {function} case {case}: status {status}, expected {expected:?}, actual {actual:?}", $file)); }
             }
