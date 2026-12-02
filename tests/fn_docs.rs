@@ -51,25 +51,25 @@ fn public_function_sections_are_required() {
     let output = check(&format!(
         "{docs}/// # Errors\n/// Invalid input.\n#[cfg_attr(\n feature = \"std\",\n inline\n)]\npub fn complete() -> Result<(), Error> {{ Ok(()) }}\n"
     ));
-    assert!(output.status.success(), "{:?}", output);
+    assert!(output.status.success(), "{output:?}");
 
     // Given an infallible function with a Result argument, when checked, then Errors is optional.
     let output = check(&format!(
         "{docs}pub fn infallible(arg: Result<(), Error>) -> bool {{ arg.is_ok() }}\n"
     ));
-    assert!(output.status.success(), "{:?}", output);
+    assert!(output.status.success(), "{output:?}");
 
     // Given a callback returning Result, when the outer return is bool, then Errors is optional.
     let output = check(&format!(
         "{docs}pub fn callback<F: Fn() -> Result<(), Error>>(f: F) -> bool {{ f().is_ok() }}\n"
     ));
-    assert!(output.status.success(), "{:?}", output);
+    assert!(output.status.success(), "{output:?}");
 
     // Given each absent section, when checked, then that section is rejected individually.
     for section in ["Usage", "Examples", "See also"] {
         let incomplete = docs.replace(&format!("/// # {section}\n"), "");
         let output = check(&format!("{incomplete}pub fn incomplete() {{}}\n"));
-        assert_eq!(output.status.code(), Some(1), "{:?}", output);
+        assert_eq!(output.status.code(), Some(1), "{output:?}");
         let diagnostic = String::from_utf8(output.stderr).expect("UTF-8 diagnostic");
         assert!(diagnostic.contains(&format!("# {section}")), "{diagnostic}");
     }
@@ -92,7 +92,7 @@ fn public_function_sections_are_required() {
     let output = check(
         "fn private() {}\npub(crate) fn internal() {}\n// pub fn comment() {}\n/* outer /* nested */ pub fn comment() {} */\nconst TEXT: &str = r#\"pub fn string() {}\"#;\n",
     );
-    assert!(output.status.success(), "{:?}", output);
+    assert!(output.status.success(), "{output:?}");
 }
 
 #[test]
@@ -106,5 +106,5 @@ fn crate_public_function_docs_pass() {
         ))
         .output()
         .expect("run documentation checker");
-    assert!(output.status.success(), "{:?}", output);
+    assert!(output.status.success(), "{output:?}");
 }
