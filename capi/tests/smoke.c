@@ -161,13 +161,13 @@ static void check(const char *name, int condition)
         check("invalid rate" #S, FN(fv, S)(-1, 12, -100, -100, 0, &v) == 257); \
         check("scalar unchanged" #S, v == 123); \
         check("rate code" #S, FN(fv, S)(-1, 120, -100, -100, 0, &v) == 257); \
-        check("when code" #S, FN(fv, S)(0.01, 120, -100, -100, 9, &v) == 1281); \
-        check("out code" #S, FN(fv, S)(0.01, 120, -100, -100, 0, NULL) == 1542); \
-        check("npv code" #S, FN(npv, S)(0.1, NULL, 0, &v) == 518); \
+        check("when code" #S, FN(fv, S)((T)0.01, 120, -100, -100, 9, &v) == 1281); \
+        check("out code" #S, FN(fv, S)((T)0.01, 120, -100, -100, 0, NULL) == 1542); \
+        check("npv code" #S, FN(npv, S)((T)0.1, NULL, 0, &v) == 518); \
         check("irr code" #S, FN(irr, S)(NULL, 0, &v) == 262); \
         check("declining code" #S, FN(declining_balance, S)(10000, 1000, 5, 6, &v) == 1025); \
         check("singular code" #S, FN(solve, S)(2, singular, rhs, out, work) == 3); \
-        check("schedule code" #S, FN(schedule, S)(0.01, 3, 1000, NULL) == 1030); \
+        check("schedule code" #S, FN(schedule, S)((T)0.01, 3, 1000, NULL) == 1030); \
         check("code kind" #S, rm_finite_error_kind(1281) == RM_FINITE_INVALID_INPUT && ((1281 >> 8) - 1) == 4); \
         check("code unchanged" #S, v == 123); \
         check("no root" #S, FN(irr, S)(negative, 2, &v) == RM_FINITE_NO_SOLUTION); \
