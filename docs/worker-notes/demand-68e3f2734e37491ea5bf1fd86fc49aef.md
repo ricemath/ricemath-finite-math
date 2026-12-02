@@ -1,0 +1,4 @@
+Add C error-detail checks in smoke, fixture replay, and concurrent replay.
+Update the example and document the ABI and caller rules.
+Keep core, header, fixtures, dependencies, and gate unchanged.
+Run focused checks, then the declared gate; launcher handles commits.
