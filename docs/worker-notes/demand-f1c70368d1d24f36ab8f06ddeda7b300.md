@@ -8,3 +8,4 @@ Regression coverage now includes each required heading separately, headings insi
 The first full gate stopped on Clippy's inline-format rule in the new Rust assertions; fixed without lint exceptions. The restarted gate has passed source checks, Clippy, and the lint-policy self-test and is building the C checks.
 - 2026-12-02T07:11:11Z launcher: no commit for 60 s; 273 s elapsed. Files changed so far: docs/worker-notes/demand-f1c70368d1d24f36ab8f06ddeda7b300.md, src/input.rs, tests/fn_docs.rs, tools/gate.sh, tools/lint/check_fn_docs.py.
 Workspace Rust tests and all 48 doctests passed, including the new When::factor example. The validation report matches; the gate is now checking no_std mode before rustdoc and platform checks.
+The no_std test suite, all doctests, rustdoc with -D warnings, and the microcontroller build passed. The gate continues with scalar SIMD parity and remaining platform/C/WebAssembly/Go checks.
