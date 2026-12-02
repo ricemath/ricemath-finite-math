@@ -144,9 +144,8 @@ fn code_decodes_on_another_thread() {
         let mut out = 0.0;
         // A different failing call on this thread: null out, argument 5.
         // SAFETY: a null out is rejected before any write.
-        let other = unsafe {
-            capi::rm_finite_fv(0.01, 120.0, -100.0, -100.0, 0, core::ptr::null_mut())
-        };
+        let other =
+            unsafe { capi::rm_finite_fv(0.01, 120.0, -100.0, -100.0, 0, core::ptr::null_mut()) };
         assert_eq!(other, 1542);
         // SAFETY: out is a live, writable f64.
         let bad_when = unsafe { capi::rm_finite_fv(0.01, 1.0, 0.0, 1.0, 9, &raw mut out) };
