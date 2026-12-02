@@ -215,7 +215,8 @@ static void check_details(void)
     check("detail field", strcmp(d.field, "rate") == 0);
     check("detail reason", strcmp(d.reason, "must be finite and greater than -1") == 0);
     check("detail success", rm_finite_fv(0, 12, -100, -100, RM_FINITE_WHEN_END, &v, &d) == 0);
-    check("detail cleared", memcmp(&d, &zero, sizeof d) == 0);
+    /* Compare bytes deliberately: success must clear the complete ABI record. */
+    check("detail cleared", memcmp((const unsigned char *)&d, (const unsigned char *)&zero, sizeof d) == 0);
 }
 
 static void check_layout(void)
