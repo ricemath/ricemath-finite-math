@@ -34,7 +34,7 @@ func decode(code C.int32_t, d *C.rm_finite_error_detail) error {
 	case C.RM_FINITE_NO_SOLUTION:
 		return &fm.NoSolutionError{Reason: reason}
 	default:
-		return fmt.Errorf("C status %s (%d): %s", C.GoString(C.rm_finite_status_name(code&255)), int32(code), reason)
+		return fmt.Errorf("c status %s (%d): %s", C.GoString(C.rm_finite_status_name(code&255)), int32(code), reason)
 	}
 }
 
@@ -156,34 +156,34 @@ func SimpleInterest(principal float64, rate float64, time float64) (float64, err
 }
 
 // CompoundAmount calls the float64 C implementation of compound_amount.
-func CompoundAmount(principal float64, annual_rate float64, periods_per_year uint32, years float64) (float64, error) {
+func CompoundAmount(principal float64, annualRate float64, periodsPerYear uint32, years float64) (float64, error) {
 	var out C.double
 	var d C.rm_finite_error_detail
-	code := C.rm_finite_compound_amount(C.double(principal), C.double(annual_rate), C.uint32_t(periods_per_year), C.double(years), &out, &d)
+	code := C.rm_finite_compound_amount(C.double(principal), C.double(annualRate), C.uint32_t(periodsPerYear), C.double(years), &out, &d)
 	return float64(out), decode(code, &d)
 }
 
 // ContinuousAmount calls the float64 C implementation of continuous_amount.
-func ContinuousAmount(principal float64, annual_rate float64, years float64) (float64, error) {
+func ContinuousAmount(principal float64, annualRate float64, years float64) (float64, error) {
 	var out C.double
 	var d C.rm_finite_error_detail
-	code := C.rm_finite_continuous_amount(C.double(principal), C.double(annual_rate), C.double(years), &out, &d)
+	code := C.rm_finite_continuous_amount(C.double(principal), C.double(annualRate), C.double(years), &out, &d)
 	return float64(out), decode(code, &d)
 }
 
-// EffectiveRate calls the float64 C implementation of effective_rate.
-func EffectiveRate(nominal_rate float64, periods_per_year uint32) (float64, error) {
+// EffectiveRate calls the float64 C implementation of effectiveRate.
+func EffectiveRate(nominalRate float64, periodsPerYear uint32) (float64, error) {
 	var out C.double
 	var d C.rm_finite_error_detail
-	code := C.rm_finite_effective_rate(C.double(nominal_rate), C.uint32_t(periods_per_year), &out, &d)
+	code := C.rm_finite_effective_rate(C.double(nominalRate), C.uint32_t(periodsPerYear), &out, &d)
 	return float64(out), decode(code, &d)
 }
 
-// NominalRate calls the float64 C implementation of nominal_rate.
-func NominalRate(effective_rate float64, periods_per_year uint32) (float64, error) {
+// NominalRate calls the float64 C implementation of nominalRate.
+func NominalRate(effectiveRate float64, periodsPerYear uint32) (float64, error) {
 	var out C.double
 	var d C.rm_finite_error_detail
-	code := C.rm_finite_nominal_rate(C.double(effective_rate), C.uint32_t(periods_per_year), &out, &d)
+	code := C.rm_finite_nominal_rate(C.double(effectiveRate), C.uint32_t(periodsPerYear), &out, &d)
 	return float64(out), decode(code, &d)
 }
 
@@ -236,10 +236,10 @@ func GrowingPerpetuity(rate float64, growth float64, payment float64) (float64, 
 }
 
 // SinkingFundPayment calls the float64 C implementation of sinking_fund_payment.
-func SinkingFundPayment(rate float64, nper float64, future_value float64, when fm.When) (float64, error) {
+func SinkingFundPayment(rate float64, nper float64, futureValue float64, when fm.When) (float64, error) {
 	var out C.double
 	var d C.rm_finite_error_detail
-	code := C.rm_finite_sinking_fund_payment(C.double(rate), C.double(nper), C.double(future_value), timing(when), &out, &d)
+	code := C.rm_finite_sinking_fund_payment(C.double(rate), C.double(nper), C.double(futureValue), timing(when), &out, &d)
 	return float64(out), decode(code, &d)
 }
 
@@ -322,13 +322,13 @@ func Irr(values []float64) (float64, error) {
 }
 
 // Mirr calls the float64 C implementation of mirr.
-func Mirr(values []float64, finance_rate float64, reinvest_rate float64) (float64, error) {
+func Mirr(values []float64, financeRate float64, reinvestRate float64) (float64, error) {
 	if len(values) < 2 {
-		return fm.Mirr(values, finance_rate, reinvest_rate)
+		return fm.Mirr(values, financeRate, reinvestRate)
 	}
 	var out C.double
 	var d C.rm_finite_error_detail
-	code := C.rm_finite_mirr(pointer(values), C.size_t(len(values)), C.double(finance_rate), C.double(reinvest_rate), &out, &d)
+	code := C.rm_finite_mirr(pointer(values), C.size_t(len(values)), C.double(financeRate), C.double(reinvestRate), &out, &d)
 	return float64(out), decode(code, &d)
 }
 
