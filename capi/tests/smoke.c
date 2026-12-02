@@ -193,6 +193,31 @@ static void check(const char *name, int condition)
 DEFINE_TESTS(double, , rm_finite_period, 1e-12)
 DEFINE_TESTS(float, _f32, rm_finite_period_f32, 1e-4)
 
+static void check_details(void)
+{
+    double v;
+    rm_finite_error_detail d;
+    const rm_finite_error_detail zero = {0};
+    check("detail size", sizeof(rm_finite_error_detail) == 208);
+    check("detail code offset", offsetof(rm_finite_error_detail, code) == 0);
+    check("detail set offset", offsetof(rm_finite_error_detail, set) == 4);
+    check("detail expected offset", offsetof(rm_finite_error_detail, expected) == 8);
+    check("detail found offset", offsetof(rm_finite_error_detail, found) == 16);
+    check("detail index offset", offsetof(rm_finite_error_detail, index) == 24);
+    check("detail expected_value offset", offsetof(rm_finite_error_detail, expected_value) == 32);
+    check("detail found_value offset", offsetof(rm_finite_error_detail, found_value) == 40);
+    check("detail field offset", offsetof(rm_finite_error_detail, field) == 48);
+    check("detail reason offset", offsetof(rm_finite_error_detail, reason) == 80);
+    memset(&d, 0x5a, sizeof d);
+    check("detail error", rm_finite_fv(-1, 120, -100, -100, RM_FINITE_WHEN_END, &v, &d) == 257);
+    check("detail code", d.code == 257);
+    check("detail set", d.set == 0);
+    check("detail field", strcmp(d.field, "rate") == 0);
+    check("detail reason", strcmp(d.reason, "must be finite and greater than -1") == 0);
+    check("detail success", rm_finite_fv(0, 12, -100, -100, RM_FINITE_WHEN_END, &v, &d) == 0);
+    check("detail cleared", memcmp(&d, &zero, sizeof d) == 0);
+}
+
 static void check_layout(void)
 {
     check("kind of 513", rm_finite_error_kind(513) == 1);
@@ -220,6 +245,7 @@ int main(void)
     int32_t status;
     const char *names[] = {"ok", "invalid_input", "length_mismatch", "singular", "no_value", "no_solution", "null_pointer", "panic", "unknown_error"};
     check_layout();
+    check_details();
     run();
     run_f32();
     for (status = 0; status <= 8; ++status) {
