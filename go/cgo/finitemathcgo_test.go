@@ -280,22 +280,13 @@ func TestFixtureAgreement(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			same := true
-			for i := range x {
-				unit := scale[0]
-				if len(scale) > 1 {
-					unit = scale[i]
-				}
-				if math.IsNaN(y[i]) || math.IsInf(y[i], 0) || math.Abs(x[i]-y[i]) > 2*k*0x1p-52*unit {
-					t.Errorf("element %d: Go %g C %g", i, x[i], y[i])
-				}
-				same = same && math.Float64bits(x[i]) == math.Float64bits(y[i])
-			}
+			same := compareValues(t, x, y, scale, k)
 			valid++
 			if same {
 				equal++
 			}
-			if strings.Contains(" add multiply power determinant solve inverse ", " "+r[0]+" ") && !same {
+			matrix := map[string]bool{"add": true, "multiply": true, "power": true, "determinant": true, "solve": true, "inverse": true}
+			if matrix[r[0]] && !same {
 				t.Error("matrix bits differ")
 			}
 		})
@@ -304,6 +295,22 @@ func TestFixtureAgreement(t *testing.T) {
 		t.Fatalf("covered %d functions", len(seen))
 	}
 	t.Logf("equal-bit rows: %d/%d successful rows; total rows: %d", equal, valid, len(tab.Rows))
+}
+
+func compareValues(t *testing.T, x, y, scale []float64, k float64) bool {
+	t.Helper()
+	same := true
+	for i := range x {
+		unit := scale[0]
+		if len(scale) > 1 {
+			unit = scale[i]
+		}
+		if math.IsNaN(y[i]) || math.IsInf(y[i], 0) || math.Abs(x[i]-y[i]) > 2*k*0x1p-52*unit {
+			t.Errorf("element %d: Go %g C %g", i, x[i], y[i])
+		}
+		same = same && math.Float64bits(x[i]) == math.Float64bits(y[i])
+	}
+	return same
 }
 
 // Given concurrent errors and invalid buffers, when wrappers run, then details
