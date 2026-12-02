@@ -3,3 +3,4 @@ I will read the repository plan and lint conventions before implementing the std
 I will verify missing-section failures, run the check against the crate, and run the full gate.
 The task permits the lint script and gate changes; any missing API documentation will be completed in place.
 The gate already checks rustdoc links with -D warnings; regression tests now exercise missing sections, Result returns, attributes, recursive source discovery, and ignored comments/strings. When::factor needs the three mandatory sections.
+The initial Rust tests failed before the checker existed. The first checker run correctly found When::factor; testing also caught tuple returns confusing Result detection, now corrected. The checker and gate step are written, and the helper documentation is completed.
