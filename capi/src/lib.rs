@@ -252,9 +252,8 @@ macro_rules! export {
         /// Returns 0, or the error code: kind + 256 * (argument position + 1).
         /// # Safety
         /// A non-null `out` must be aligned and valid for one write, with exclusive access.
-        /// `detail` is null, or aligned and valid for a write of one struct, and does not
-        /// overlap another argument; the library does not check overlap. A thread or task
-        /// uses its own struct for each call in progress.
+        /// `detail` is null, or aligned and valid for a write of one struct, and does not overlap another argument.
+        /// The library does not check overlap. A thread or task uses its own struct for each call in progress.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $name($($arg: export!(@type $float, $kind),)+ when: i32, out: *mut $float, detail: *mut RmFiniteErrorDetail) -> i32 {
             finish(scalar_boundary(out, when, &[$(stringify!($arg),)+ "when", "out"], |when| ricemath_finite_math::$module::$core($($arg,)+ when).map_err(CallError::Core)), detail)
@@ -296,9 +295,8 @@ macro_rules! export_scalar {
         /// Returns 0, or the error code: kind + 256 * (argument position + 1).
         /// # Safety
         /// A non-null `out` must be aligned and valid for one write, with exclusive access.
-        /// `detail` is null, or aligned and valid for a write of one struct, and does not
-        /// overlap another argument; the library does not check overlap. A thread or task
-        /// uses its own struct for each call in progress.
+        /// `detail` is null, or aligned and valid for a write of one struct, and does not overlap another argument.
+        /// The library does not check overlap. A thread or task uses its own struct for each call in progress.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $name($($arg: export!(@type $float, $kind),)+ out: *mut $float, detail: *mut RmFiniteErrorDetail) -> i32 {
             finish(scalar_boundary(out, 0, &[$(stringify!($arg),)+ "out"], |_| ricemath_finite_math::$module::$core($($arg),+).map_err(CallError::Core)), detail)
@@ -337,9 +335,8 @@ macro_rules! export_cash {
         /// `values` must point to `count` readable, aligned values in one allocation.
         /// A non-null `out` must be aligned and valid for one write, with exclusive access,
         /// and must not overlap the input values. The inputs must remain readable during the call.
-        /// `detail` is null, or aligned and valid for a write of one struct, and does not
-        /// overlap another argument; the library does not check overlap. A thread or task
-        /// uses its own struct for each call in progress.
+        /// `detail` is null, or aligned and valid for a write of one struct, and does not overlap another argument.
+        /// The library does not check overlap. A thread or task uses its own struct for each call in progress.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $name($($before: $float,)* values: *const $float, count: usize, $($after: $float,)* out: *mut $float, detail: *mut RmFiniteErrorDetail) -> i32 {
             finish(scalar_boundary(out, 0, &[$(stringify!($before),)* "values", "count", $(stringify!($after),)* "out"], |_| {
@@ -470,9 +467,8 @@ macro_rules! export_array {
         /// Every non-null pointer must be aligned and valid for its stated count of initialized values
         /// in one allocation, even at count zero. Output/work arrays must be writable and must not
         /// overlap any other array or scalar output of the call.
-        /// `detail` is null, or aligned and valid for a write of one struct, and does not
-        /// overlap another argument; the library does not check overlap. A thread or task
-        /// uses its own struct for each call in progress.
+        /// `detail` is null, or aligned and valid for a write of one struct, and does not overlap another argument.
+        /// The library does not check overlap. A thread or task uses its own struct for each call in progress.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $name($($arg: export_array!(@type $ty, $kind),)+ detail: *mut RmFiniteErrorDetail) -> i32 {
             finish(scalar_boundary(&mut (), 0, &[$(stringify!($arg)),+], |_| {
@@ -530,9 +526,8 @@ macro_rules! export_schedule {
         /// # Safety
         /// Non-null `out` must point to `nper` aligned, writable records in one allocation,
         /// with exclusive access, including when `nper` is zero.
-        /// `detail` is null, or aligned and valid for a write of one struct, and does not
-        /// overlap another argument; the library does not check overlap. A thread or task
-        /// uses its own struct for each call in progress.
+        /// `detail` is null, or aligned and valid for a write of one struct, and does not overlap another argument.
+        /// The library does not check overlap. A thread or task uses its own struct for each call in progress.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $name(
             rate: $ty,
@@ -998,8 +993,7 @@ mod tests {
             let code = unsafe { $func($($arg,)* &mut $detail) };
             assert_eq!(code, $code);
             assert_eq!(($detail.code, $detail.set), (code, 0));
-            assert_eq!(text(&$detail.field), $field);
-            assert_eq!(text(&$detail.reason), $reason);
+            assert_eq!((text(&$detail.field), text(&$detail.reason)), ($field.into(), $reason.into()));
             assert_eq!(($detail.expected, $detail.found, $detail.index), (0, 0, 0));
             assert_eq!(($detail.expected_value, $detail.found_value), (0.0, 0.0));
             // SAFETY: the same valid arguments are used with the supported null detail.
@@ -1017,21 +1011,15 @@ mod tests {
                 let mut x = [0.0; 4];
                 let mut work = [0.0; 8];
                 let mut detail;
-                check_detail!(detail, out; 257, "rate", "must be finite and greater than -1",
-                    $fv(-1.0, 120.0, -100.0, -100.0, 0, &mut out));
-                check_detail!(detail, out; 1281, "when", "must be 0 (end) or 1 (begin)",
-                    $fv(0.01, 120.0, -100.0, -100.0, 9, &mut out));
+                check_detail!(detail, out; 257, "rate", "must be finite and greater than -1", $fv(-1.0, 120.0, -100.0, -100.0, 0, &mut out));
+                check_detail!(detail, out; 1281, "when", "must be 0 (end) or 1 (begin)", $fv(0.01, 120.0, -100.0, -100.0, 9, &mut out));
                 check_detail!(detail, out; 1025, "period", "is outside its range", $db(10000.0, 1000.0, 5, 6, &mut out));
-                check_detail!(detail, out; 5, "", "cash flows must contain both positive and negative values",
-                    $irr([-100.0, -50.0].as_ptr(), 2, &mut out));
+                check_detail!(detail, out; 5, "", "cash flows must contain both positive and negative values", $irr([-100.0, -50.0].as_ptr(), 2, &mut out));
                 check_detail!(detail, out; 4, "", "perpetuity requires a positive rate", $perp(0.0, 100.0, 0, &mut out));
-                check_detail!(detail, out; 257, "n", "is too large",
-                    $power(usize::MAX, a.as_ptr(), 3, x.as_mut_ptr(), work.as_mut_ptr()));
-                check_detail!(detail, out; 1542, "out", "the pointer is null",
-                    $fv(0.01, 120.0, -100.0, -100.0, 0, null_mut()));
+                check_detail!(detail, out; 257, "n", "is too large", $power(usize::MAX, a.as_ptr(), 3, x.as_mut_ptr(), work.as_mut_ptr()));
+                check_detail!(detail, out; 1542, "out", "the pointer is null", $fv(0.01, 120.0, -100.0, -100.0, 0, null_mut()));
                 check_detail!(detail, out; 518, "values", "the pointer is null", $npv(0.1, core::ptr::null(), 2, &mut out));
-                check_detail!(detail, out; 1286, "work", "the pointer is null",
-                    $power(2, a.as_ptr(), 3, x.as_mut_ptr(), null_mut()));
+                check_detail!(detail, out; 1286, "work", "the pointer is null", $power(2, a.as_ptr(), 3, x.as_mut_ptr(), null_mut()));
                 check_detail!(detail, out; 3, "", "", $solve(2, a.as_ptr(), [1.0, 2.0].as_ptr(), x.as_mut_ptr(), work.as_mut_ptr()));
                 // SAFETY: out and detail are separate writable values.
                 assert_eq!(unsafe { $fv(0.01, 120.0, -100.0, -100.0, 0, &mut out, &mut detail) }, 0);
