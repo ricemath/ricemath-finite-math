@@ -3,9 +3,9 @@
     clippy::indexing_slicing,
     reason = "lint standard v1 baseline: refactory clears it"
 )]
-//! C ABI for finite mathematics, with an independent error record for each calling thread.
+//! C ABI for finite mathematics. The library keeps no state: the returned code alone carries the error.
 use core::ffi::c_char;
-use core::{cell::Cell, panic::AssertUnwindSafe};
+use core::panic::AssertUnwindSafe;
 use ricemath_finite_math::{Error, When};
 use std::panic::catch_unwind;
 /// Success.
@@ -30,32 +30,6 @@ pub const RM_FINITE_UNKNOWN_ERROR: i32 = 8;
 pub const RM_FINITE_WHEN_END: i32 = 0;
 /// Payments occur at period start.
 pub const RM_FINITE_WHEN_BEGIN: i32 = 1;
-/// Error details: start with all fields zero, then set `status`.
-/// `InvalidInput` fills name and reason; `LengthMismatch` fills name, expected and found;
-/// `NoValue` and `NoSolution` fill reason. Text is truncated to 27 name bytes or 79
-/// reason bytes and terminated by zero. Layout: size 128, offsets 0, 8, 16, 20, 48.
-#[repr(C)]
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct RmFiniteError {
-    /// Expected length, or zero.
-    pub expected: u64,
-    /// Actual length, or zero.
-    pub found: u64,
-    /// Status code.
-    pub status: i32,
-    /// Nul-terminated argument name.
-    pub name: [c_char; 28],
-    /// Nul-terminated reason.
-    pub reason: [c_char; 80],
-}
-const EMPTY: RmFiniteError = RmFiniteError {
-    expected: 0,
-    found: 0,
-    status: 0,
-    name: [0; 28],
-    reason: [0; 80],
-};
-std::thread_local! { static LAST: Cell<RmFiniteError> = const { Cell::new(EMPTY) }; }
 /// Translate a core error to its stable C status code.
 #[must_use]
 pub fn error_status(e: &Error) -> i32 {
@@ -67,39 +41,6 @@ pub fn error_status(e: &Error) -> i32 {
         Error::NoSolution { .. } => RM_FINITE_NO_SOLUTION,
         _ => RM_FINITE_UNKNOWN_ERROR,
     }
-}
-fn text<const N: usize>(out: &mut [c_char; N], value: &str) {
-    for (dst, src) in out.iter_mut().take(N - 1).zip(value.bytes()) {
-        *dst = src as c_char;
-    }
-}
-/// Translate a core error using the fill rule of [`RmFiniteError`].
-#[must_use]
-pub fn error_record(e: &Error) -> RmFiniteError {
-    let mut record = RmFiniteError {
-        status: error_status(e),
-        ..EMPTY
-    };
-    match e {
-        Error::InvalidInput { name, reason } => {
-            text(&mut record.name, name);
-            text(&mut record.reason, reason);
-        }
-        Error::LengthMismatch {
-            name,
-            expected,
-            found,
-        } => {
-            text(&mut record.name, name);
-            record.expected = *expected as u64;
-            record.found = *found as u64;
-        }
-        Error::NoValue { reason } | Error::NoSolution { reason } => {
-            text(&mut record.reason, reason);
-        }
-        _ => {}
-    }
-    record
 }
 /// Decode the C payment timing value.
 #[must_use]
@@ -114,23 +55,39 @@ enum CallError {
     Core(Error),
     Null(&'static str),
 }
+// Make the code from the kind, the core name and the C argument names of the function.
+fn make_code(kind: i32, name: Option<&str>, args: &[&str]) -> i32 {
+    let position = name
+        .and_then(|n| args.iter().position(|a| *a == n))
+        .and_then(|i| i32::try_from(i + 1).ok())
+        .unwrap_or(0);
+    kind.saturating_add(position.saturating_mul(256))
+}
+fn core_code(e: &Error, args: &[&str]) -> i32 {
+    let name = match e {
+        Error::InvalidInput { name, .. } | Error::LengthMismatch { name, .. } => Some(*name),
+        _ => None,
+    };
+    make_code(error_status(e), name, args)
+}
 // The C entry point guarantees that a non-null out is valid for one write.
-fn scalar<T>(out: *mut T, code: i32, call: impl FnOnce(When) -> Result<T, Error>) -> i32 {
-    scalar_boundary(out, code, |when| call(when).map_err(CallError::Core))
+fn scalar<T>(
+    out: *mut T,
+    code: i32,
+    args: &[&str],
+    call: impl FnOnce(When) -> Result<T, Error>,
+) -> i32 {
+    scalar_boundary(out, code, args, |when| call(when).map_err(CallError::Core))
 }
 // The entry point guarantees out is writable when non-null.
 fn scalar_boundary<T>(
     out: *mut T,
     code: i32,
+    args: &[&str],
     call: impl FnOnce(When) -> Result<T, CallError>,
 ) -> i32 {
-    let record = if out.is_null() {
-        let mut record = RmFiniteError {
-            status: RM_FINITE_NULL_POINTER,
-            ..EMPTY
-        };
-        text(&mut record.name, "out");
-        record
+    if out.is_null() {
+        make_code(RM_FINITE_NULL_POINTER, Some("out"), args)
     } else if let Some(when) = when_from_code(code) {
         match catch_unwind(AssertUnwindSafe(|| call(when))) {
             Ok(Ok(value)) => {
@@ -138,30 +95,17 @@ fn scalar_boundary<T>(
                 unsafe {
                     out.write(value);
                 }
-                EMPTY
+                RM_FINITE_OK
             }
-            Ok(Err(CallError::Core(e))) => error_record(&e),
+            Ok(Err(CallError::Core(e))) => core_code(&e, args),
             Ok(Err(CallError::Null(name))) => {
-                let mut record = RmFiniteError {
-                    status: RM_FINITE_NULL_POINTER,
-                    ..EMPTY
-                };
-                text(&mut record.name, name);
-                record
+                make_code(RM_FINITE_NULL_POINTER, Some(name), args)
             }
-            Err(_) => RmFiniteError {
-                status: RM_FINITE_PANIC,
-                ..EMPTY
-            },
+            Err(_) => RM_FINITE_PANIC,
         }
     } else {
-        error_record(&Error::InvalidInput {
-            name: "when",
-            reason: "must be 0 (end) or 1 (begin)",
-        })
-    };
-    LAST.set(record);
-    record.status
+        make_code(RM_FINITE_INVALID_INPUT, Some("when"), args)
+    }
 }
 macro_rules! export {
     ($f64:ident, $f32:ident, $module:ident::$core:ident, $($arg:ident: $kind:ident),+) => {
@@ -172,12 +116,12 @@ macro_rules! export {
     (@type $float:ident, count) => { u32 };
     (@one $name:ident, $float:ident, $module:ident::$core:ident, $($arg:ident: $kind:ident),+) => {
         #[doc = concat!("C wrapper for `", stringify!($module), "::", stringify!($core), "`.")]
-        /// Returns a status and updates the calling thread's error record.
+        /// Returns 0, or the error code: kind + 256 * (argument position + 1).
         /// # Safety
         /// A non-null `out` must be aligned and valid for one write, with exclusive access.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $name($($arg: export!(@type $float, $kind),)+ when: i32, out: *mut $float) -> i32 {
-            scalar(out, when, |when| ricemath_finite_math::$module::$core($($arg,)+ when))
+            scalar(out, when, &[$(stringify!($arg),)+ "when", "out"], |when| ricemath_finite_math::$module::$core($($arg,)+ when))
         }
     };
 }
@@ -213,12 +157,12 @@ macro_rules! export_scalar {
     };
     (@one $name:ident, $float:ident, $module:ident::$core:ident, $($arg:ident: $kind:ident),+) => {
         #[doc = concat!("C wrapper for `", stringify!($module), "::", stringify!($core), "`.")]
-        /// Returns a status and updates the calling thread's error record.
+        /// Returns 0, or the error code: kind + 256 * (argument position + 1).
         /// # Safety
         /// A non-null `out` must be aligned and valid for one write, with exclusive access.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $name($($arg: export!(@type $float, $kind),)+ out: *mut $float) -> i32 {
-            scalar(out, 0, |_| ricemath_finite_math::$module::$core($($arg),+))
+            scalar(out, 0, &[$(stringify!($arg),)+ "out"], |_| ricemath_finite_math::$module::$core($($arg),+))
         }
     };
 }
@@ -248,7 +192,7 @@ macro_rules! export_cash {
     };
     (@one $name:ident, $float:ident, $core:ident, ($($before:ident),*), ($($after:ident),*)) => {
         #[doc = concat!("C wrapper for `cash_flows::", stringify!($core), "`.")]
-        /// Returns a status and updates the calling thread's error record.
+        /// Returns 0, or the error code: kind + 256 * (argument position + 1).
         /// A null `values` is rejected even for count zero; empty inputs go to the core.
         /// # Safety
         /// `values` must point to `count` readable, aligned values in one allocation.
@@ -256,7 +200,7 @@ macro_rules! export_cash {
         /// and must not overlap the input values. The inputs must remain readable during the call.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $name($($before: $float,)* values: *const $float, count: usize, $($after: $float,)* out: *mut $float) -> i32 {
-            scalar_boundary(out, 0, |_| {
+            scalar_boundary(out, 0, &[$(stringify!($before),)* "values", "count", $(stringify!($after),)* "out"], |_| {
                 // SAFETY: the C caller guarantees readable storage disjoint from out.
                 let values = unsafe { input_slice(values, count, "values") }?;
                 ricemath_finite_math::cash_flows::$core($($before,)* values $(, $after)*).map_err(CallError::Core)
@@ -273,19 +217,15 @@ export_cash!(
     (),
     (finance_rate, reinvest_rate)
 );
-/// Copy the calling thread's error record without changing it. Null returns 6.
-/// # Safety
-/// A non-null `out` must be aligned and valid for one write, with exclusive access.
+/// Return the kind of an error code (`code & 255`).
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_finite_last_error(out: *mut RmFiniteError) -> i32 {
-    if out.is_null() {
-        return RM_FINITE_NULL_POINTER;
-    }
-    // SAFETY: the caller provides writable aligned storage; null was checked.
-    unsafe {
-        out.write(LAST.get());
-    }
-    RM_FINITE_OK
+pub extern "C" fn rm_finite_error_kind(code: i32) -> i32 {
+    code & 255
+}
+/// Return the static, nul-terminated name of the kind of an error code.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_finite_error_kind_name(code: i32) -> *const c_char {
+    rm_finite_status_name(code & 255)
 }
 /// Return a static, nul-terminated status name.
 #[unsafe(no_mangle)]
@@ -383,14 +323,14 @@ macro_rules! export_array {
      ($($pass:ident),+); $result:ident $destination:ident) => {
         #[doc = concat!("C wrapper for `", stringify!($module), "::", stringify!($core), "`. ", $doc)]
         /// Arrays use row order. Nonzero status leaves output/work contents unspecified.
-        /// Scalar outputs are written only on success. Updates the thread's error record.
+        /// Scalar outputs are written only on success. Returns 0, or the error code.
         /// # Safety
         /// Every non-null pointer must be aligned and valid for its stated count of initialized values
         /// in one allocation, even at count zero. Output/work arrays must be writable and must not
         /// overlap any other array or scalar output of the call.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $name($($arg: export_array!(@type $ty, $kind)),+) -> i32 {
-            scalar_boundary(&mut (), 0, |_| {
+            scalar_boundary(&mut (), 0, &[$(stringify!($arg)),+], |_| {
                 $(export_array!(@check $arg, $kind);)+
                 $(let $size = array_length::<$ty>(stringify!($dim), $expr)?;)+
                 $(export_array!(@slice $arg, $kind $(, $len)?);)+
@@ -452,7 +392,7 @@ macro_rules! export_schedule {
             principal: $ty,
             out: *mut RmFinitePeriod<$ty>,
         ) -> i32 {
-            scalar_boundary(&mut (), 0, |_| {
+            scalar_boundary(&mut (), 0, &["rate", "nper", "principal", "out"], |_| {
                 if out.is_null() {
                     return Err(CallError::Null("out"));
                 }
