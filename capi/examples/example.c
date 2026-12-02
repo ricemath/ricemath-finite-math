@@ -13,6 +13,7 @@ int main(void)
     double out[2] = {0};
     double work[10] = {0};
     rm_finite_period periods[3];
+    rm_finite_error_detail d;
     int32_t status;
     int32_t kind;
     size_t i;
@@ -31,9 +32,10 @@ int main(void)
     }
     CHECK(rm_finite_stationary_distribution(2, p, out, work, NULL));
     printf("stationary_distribution: %.15g %.15g\n", out[0], out[1]);
-    status = rm_finite_fv(-1, 120, -100, -100, RM_FINITE_WHEN_END, &v, NULL);
+    status = rm_finite_fv(-1, 120, -100, -100, RM_FINITE_WHEN_END, &v, &d);
     kind = rm_finite_error_kind(status);
     printf("fv error: code %" PRId32 " kind %s position %" PRId32 "\n", status,
            rm_finite_error_kind_name(kind), (status >> 8) - 1);
+    printf("fv detail: %s: %s\n", d.field, d.reason);
     return 0;
 }
