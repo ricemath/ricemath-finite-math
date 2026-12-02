@@ -8,7 +8,10 @@ fn check(source: &str) -> Output {
     fs::write(root.join("src/nested/probe.rs"), source).expect("write probe source");
     let output = Command::new("python3")
         .arg("-I")
-        .arg(concat!(env!("CARGO_MANIFEST_DIR"), "/tools/lint/check_fn_docs.py"))
+        .arg(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/tools/lint/check_fn_docs.py"
+        ))
         .arg(&root)
         .output()
         .expect("run documentation checker");
@@ -22,11 +25,19 @@ fn public_function_sections_are_required() {
     let output = check("pub fn missing() -> Result<(), Error> { Ok(()) }\n");
     assert_eq!(output.status.code(), Some(1));
     let diagnostic = String::from_utf8(output.stderr).expect("UTF-8 diagnostic");
-    for text in ["src/nested/probe.rs:1", "missing", "# Usage", "# Examples", "# See also", "# Errors"] {
+    for text in [
+        "src/nested/probe.rs:1",
+        "missing",
+        "# Usage",
+        "# Examples",
+        "# See also",
+        "# Errors",
+    ] {
         assert!(diagnostic.contains(text), "{diagnostic}");
     }
 
-    let docs = "/// # Usage\n/// Call it.\n/// # Examples\n/// Example.\n/// # See also\n/// Related.\n";
+    let docs =
+        "/// # Usage\n/// Call it.\n/// # Examples\n/// Example.\n/// # See also\n/// Related.\n";
     // Given three sections, when a multiline Result function is checked, then Errors is required.
     let output = check(&format!(
         "{docs}#[inline]\npub fn fallible<T>(\n arg: Result<T, Error>,\n) -> core::result::Result<T, Error> {{ arg }}\n"
@@ -60,7 +71,10 @@ fn crate_public_function_docs_pass() {
     // Given the crate source, when the gate checker runs, then every public function passes.
     let output = Command::new("python3")
         .arg("-I")
-        .arg(concat!(env!("CARGO_MANIFEST_DIR"), "/tools/lint/check_fn_docs.py"))
+        .arg(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/tools/lint/check_fn_docs.py"
+        ))
         .output()
         .expect("run documentation checker");
     assert!(output.status.success(), "{:?}", output);
