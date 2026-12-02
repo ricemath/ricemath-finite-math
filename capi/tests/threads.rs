@@ -2,6 +2,7 @@
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
     clippy::indexing_slicing,
+    clippy::multiple_unsafe_ops_per_block,
     clippy::unreachable,
     reason = "lint standard v1 baseline: refactory clears it"
 )]
@@ -34,38 +35,29 @@ fn call(row: &Row) -> Outcome {
     let mut out = vec![-12345.25; (n * n).max(1)];
     let mut work = vec![0.0; (n * n).max(1)];
     let mut detail = capi::fault_of(&ricemath_finite_math::Error::Singular, &[]).detail();
-    let status = match row.function.as_str() {
-        "fv" => {
-            // SAFETY: out and detail are initialized, aligned and disjoint writable storage.
-            unsafe {
-                capi::rm_finite_fv(
-                    a[0],
-                    a[1],
-                    a[2],
-                    a[3],
-                    row.when,
-                    out.as_mut_ptr(),
-                    &raw mut detail,
-                )
-            }
+    // SAFETY: fixture inputs stay alive, inverse input length was checked by the reader,
+    // and out/work/detail are initialized, disjoint and large enough for the C length rules.
+    let status = unsafe {
+        match row.function.as_str() {
+            "fv" => capi::rm_finite_fv(
+                a[0],
+                a[1],
+                a[2],
+                a[3],
+                row.when,
+                out.as_mut_ptr(),
+                &raw mut detail,
+            ),
+            "irr" => capi::rm_finite_irr(a.as_ptr(), a.len(), out.as_mut_ptr(), &raw mut detail),
+            "inverse" => capi::rm_finite_inverse(
+                n,
+                a[1..].as_ptr(),
+                out.as_mut_ptr(),
+                work.as_mut_ptr(),
+                &raw mut detail,
+            ),
+            _ => unreachable!(),
         }
-        "irr" => {
-            // SAFETY: inputs stay alive; out and detail are initialized and disjoint.
-            unsafe { capi::rm_finite_irr(a.as_ptr(), a.len(), out.as_mut_ptr(), &raw mut detail) }
-        }
-        "inverse" => {
-            // SAFETY: the reader checked input length; out/work/detail are disjoint and large enough.
-            unsafe {
-                capi::rm_finite_inverse(
-                    n,
-                    a[1..].as_ptr(),
-                    out.as_mut_ptr(),
-                    work.as_mut_ptr(),
-                    &raw mut detail,
-                )
-            }
-        }
-        _ => unreachable!(),
     };
     Outcome {
         status,
