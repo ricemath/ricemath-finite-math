@@ -69,6 +69,117 @@ fn core_code(e: &Error, args: &[&str]) -> i32 {
     };
     make_code(error_status(e), name, args)
 }
+/// Bit of `set`: `expected` is valid.
+pub const RM_FINITE_DETAIL_EXPECTED: u32 = 1;
+/// Bit of `set`: `found` is valid.
+pub const RM_FINITE_DETAIL_FOUND: u32 = 2;
+/// Bit of `set`: `index` is valid.
+pub const RM_FINITE_DETAIL_INDEX: u32 = 4;
+/// Bit of `set`: `expected_value` is valid.
+pub const RM_FINITE_DETAIL_EXPECTED_VALUE: u32 = 8;
+/// Bit of `set`: `found_value` is valid.
+pub const RM_FINITE_DETAIL_FOUND_VALUE: u32 = 16;
+/// Error details that the caller owns. A number field is valid only if its bit in `set` is set;
+/// otherwise it is 0.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RmFiniteErrorDetail {
+    /// The full returned code.
+    pub code: i32,
+    /// Bits `RM_FINITE_DETAIL_*` of the valid number fields.
+    pub set: u32,
+    /// The expected length or count.
+    pub expected: u64,
+    /// The length or count that was found.
+    pub found: u64,
+    /// The index of the bad element.
+    pub index: u64,
+    /// The expected value.
+    pub expected_value: f64,
+    /// The value that was found.
+    pub found_value: f64,
+    /// The name of the input, a UTF-8 text with a 0 at the end.
+    pub field: [c_char; 32],
+    /// The reason, a UTF-8 text with a 0 at the end.
+    pub reason: [c_char; 128],
+}
+/// The data of one failure, before the copy to the caller struct.
+#[derive(Clone, Copy, Debug)]
+pub struct Fault {
+    code: i32,
+    field: &'static str,
+    reason: &'static str,
+    expected: Option<u64>,
+    found: Option<u64>,
+}
+/// Make the fault of a core error. `inputs` are the C argument names of the function.
+#[must_use]
+pub fn fault_of(e: &Error, inputs: &[&str]) -> Fault {
+    let mut fault = Fault {
+        code: core_code(e, inputs),
+        field: "",
+        reason: "",
+        expected: None,
+        found: None,
+    };
+    match e {
+        Error::InvalidInput { name, reason } => {
+            fault.field = name;
+            fault.reason = reason;
+        }
+        Error::LengthMismatch {
+            name,
+            expected,
+            found,
+        } => {
+            fault.field = name;
+            fault.expected = u64::try_from(*expected).ok();
+            fault.found = u64::try_from(*found).ok();
+        }
+        Error::NoValue { reason } | Error::NoSolution { reason } => fault.reason = reason,
+        _ => {}
+    }
+    fault
+}
+// Copy a text, cut at a character boundary to fit `dest` with a 0 at the end.
+fn copy_text(dest: &mut [c_char], text: &str) {
+    let mut end = text.len().min(dest.len().saturating_sub(1));
+    while !text.is_char_boundary(end) {
+        end = end.saturating_sub(1);
+    }
+    let kept = text.get(..end).unwrap_or("");
+    for (d, b) in dest.iter_mut().zip(kept.bytes()) {
+        *d = c_char::from_ne_bytes([b]);
+    }
+}
+impl Fault {
+    /// Make the struct for the caller.
+    #[must_use]
+    pub fn detail(&self) -> RmFiniteErrorDetail {
+        let mut d = RmFiniteErrorDetail {
+            code: self.code,
+            set: 0,
+            expected: 0,
+            found: 0,
+            index: 0,
+            expected_value: 0.0,
+            found_value: 0.0,
+            field: [0; 32],
+            reason: [0; 128],
+        };
+        if let Some(v) = self.expected {
+            d.expected = v;
+            d.set |= RM_FINITE_DETAIL_EXPECTED;
+        }
+        if let Some(v) = self.found {
+            d.found = v;
+            d.set |= RM_FINITE_DETAIL_FOUND;
+        }
+        copy_text(&mut d.field, self.field);
+        copy_text(&mut d.reason, self.reason);
+        d
+    }
+}
 // The C entry point guarantees that a non-null out is valid for one write.
 fn scalar<T>(
     out: *mut T,
