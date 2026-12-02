@@ -31,6 +31,13 @@ impl fmt::Display for BatchError {
 }
 impl core::error::Error for BatchError {}
 /// Reports the active arithmetic kernel.
+///
+/// # Usage
+/// Use this to identify the implementation used by the batch functions.
+/// It takes no inputs and returns the name of the kernel in use (`"scalar"` or `"x86-64-v3 avx2"`).
+/// Use [`simple_interest_batch`] or [`straight_line_batch`] to calculate values.
+///
+/// # Examples
 /// ```
 /// use ricemath_finite_math::batch::batch_kernel;
 /// #[cfg(all(feature = "std", target_arch = "x86_64"))]
@@ -46,19 +53,39 @@ impl core::error::Error for BatchError {}
 /// let expected = if neon { "aarch64 neon" } else if avx2 { "x86-64-v3 avx2" } else { "scalar" };
 /// assert_eq!(batch_kernel(), expected);
 /// ```
+///
+/// # See also
+/// [`simple_interest_batch`] computes interest; [`straight_line_batch`] computes depreciation.
 #[must_use]
 pub fn batch_kernel() -> &'static str {
     crate::simd::kernel_name()
 }
 /// Computes simple interest per lane, bit for bit as [`crate::simple_interest`].
+///
+/// # Usage
+/// Use this for many independent interest calculations; use [`crate::simple_interest`]
+/// for one. All input slices must have exactly `out.len()` entries; empty batches succeed.
+/// Each finite `principal` is a currency amount, each finite `rate` a decimal rate,
+/// and each finite `time >= 0` a duration in the rate's time unit (years for annual rates).
+/// Negative principal and rates are accepted. Output is interest, not principal plus interest.
+/// Match rate and time units, and inspect each output lane for scalar errors.
+///
 /// # Errors
-/// Length errors leave output unchanged. Scalar errors are stored per lane. Empty batches succeed.
+/// Returns [`BatchError::LengthMismatch`] for the first input length that differs
+/// from `out.len()`, leaving output unchanged. Otherwise returns `Ok(())` and stores
+/// [`Error::InvalidInput`] in lanes with nonfinite inputs or `time < 0`, or
+/// [`Error::NoValue`] in lanes whose arithmetic result is nonfinite.
+///
+/// # Examples
 /// ```
 /// use ricemath_finite_math::batch::simple_interest_batch;
 /// let mut out = [Ok(0.0)];
-/// assert_eq!(simple_interest_batch(&[100.0], &[0.05], &[2.0], &mut out), Ok(()));
+/// simple_interest_batch(&[100.0], &[0.05], &[2.0], &mut out).unwrap();
 /// assert_eq!(out, [Ok(10.0)]);
 /// ```
+///
+/// # See also
+/// [`crate::simple_interest`] computes one value; [`batch_kernel`] identifies the active kernel.
 pub fn simple_interest_batch<T: Float>(
     principal: &[T],
     rate: &[T],
@@ -79,14 +106,32 @@ pub fn simple_interest_batch<T: Float>(
     )
 }
 /// Computes depreciation per lane, bit for bit as [`crate::straight_line`].
+///
+/// # Usage
+/// Use this for many assets; use [`crate::straight_line`] for a single asset.
+/// All input slices must have exactly `out.len()` entries; empty batches succeed.
+/// Each finite `cost > 0` and finite `0 <= salvage <= cost` are currency amounts;
+/// each `life >= 1` counts depreciation periods. Output is depreciation per period.
+/// Use the same currency for cost and salvage; life is a period count, not a rate.
+/// Inspect each output lane for scalar errors even when the batch returns `Ok(())`.
+///
 /// # Errors
-/// Length errors leave output unchanged. Scalar errors are stored per lane. Empty batches succeed.
+/// Returns [`BatchError::LengthMismatch`] for the first input length that differs
+/// from `out.len()`, leaving output unchanged. Otherwise returns `Ok(())` and stores
+/// [`Error::InvalidInput`] in lanes with nonfinite amounts, `cost <= 0`,
+/// `salvage < 0`, `salvage > cost`, or `life = 0`; [`Error::NoValue`] marks
+/// lanes whose arithmetic result is nonfinite.
+///
+/// # Examples
 /// ```
 /// use ricemath_finite_math::batch::straight_line_batch;
 /// let mut out = [Ok(0.0)];
-/// assert_eq!(straight_line_batch(&[120.0], &[20.0], &[5], &mut out), Ok(()));
+/// straight_line_batch(&[120.0], &[20.0], &[5], &mut out).unwrap();
 /// assert_eq!(out, [Ok(20.0)]);
 /// ```
+///
+/// # See also
+/// [`crate::straight_line`] computes one value; [`batch_kernel`] identifies the active kernel.
 pub fn straight_line_batch<T: Float>(
     cost: &[T],
     salvage: &[T],

@@ -116,16 +116,29 @@ impl<T: Float> Iterator for Schedule<T> {
 /// the final principal part is the previous balance and the final balance is 0.
 /// Source: standard textbook formula, spec/schedule.yaml (read: none, locator missing).
 ///
-/// # Errors
-/// Returns [`Error::InvalidInput`] for a nonfinite principal, a nonfinite rate
-/// or rate <= -1, or nper = 0; [`Error::NoValue`] for nonfinite payment or interest.
+/// # Usage
+/// Use this to inspect each loan payment; use [`balance_after`] for one balance
+/// or [`total_paid`] for the total without iterating. Payments occur at period end.
+/// `rate` is a finite decimal rate per payment period, greater than -1;
+/// `nper >= 1` counts payments, and `principal` is a finite currency amount.
+/// Positive principal gives positive payments; zero and negative principal are accepted.
+/// Match the rate period to the payment period, not the annual rate by default.
+/// Amounts are not rounded to currency units; the final balance is exactly zero.
 ///
+/// # Errors
+/// [`Error::InvalidInput`] for nonfinite `rate` or `principal`, `rate <= -1`,
+/// or `nper = 0`. [`Error::NoValue`] if the payment or initial `rate * principal` is nonfinite.
+///
+/// # Examples
 /// ```
-/// use ricemath_finite_math::amortization::schedule;
+/// use ricemath_finite_math::schedule;
 /// let last = schedule(0.0_f64, 2, 100.0).unwrap().last().unwrap();
 /// assert_eq!(last.balance, 0.0);
 /// assert_eq!(last.payment, 50.0);
 /// ```
+///
+/// # See also
+/// [`balance_after`] computes one balance; [`total_interest`] and [`total_paid`] compute totals.
 pub fn schedule<T: Float>(rate: T, nper: u32, principal: T) -> Result<Schedule<T>, Error> {
     check_loan(rate, nper, principal)?;
     let payment = value(payment(rate, nper, principal))?;
@@ -144,14 +157,27 @@ pub fn schedule<T: Float>(rate: T, nper: u32, principal: T) -> Result<Schedule<T
 /// At rate 0 this is `principal * (nper-k) / nper`; at k = nper it is exactly 0.
 /// Source: standard textbook formula, `spec/balance_after.yaml` (read: none, locator missing).
 ///
-/// # Errors
-/// The input rules of [`schedule`] apply; k > nper gives [`Error::InvalidInput`]
-/// with name `k`. A nonfinite result gives [`Error::NoValue`].
+/// # Usage
+/// Use this for a loan balance after `k` payments without building a schedule;
+/// use [`schedule`] when you need each payment's interest and principal parts.
+/// `rate` is a finite decimal rate per payment period, greater than -1;
+/// `nper >= 1` is the payment count and `principal` is a finite currency amount.
+/// Positive principal uses the positive loan-amount convention; either sign is accepted.
+/// `0 <= k <= nper`: zero returns the initial principal, `nper` returns zero.
+/// Match rate and payment periods; `k` counts completed payments, not elapsed years.
 ///
+/// # Errors
+/// [`Error::InvalidInput`] for nonfinite `rate` or `principal`, `rate <= -1`,
+/// or `nper = 0`. `k > nper` also gives [`Error::InvalidInput`]. A nonfinite result gives [`Error::NoValue`].
+///
+/// # Examples
 /// ```
-/// use ricemath_finite_math::amortization::balance_after;
+/// use ricemath_finite_math::balance_after;
 /// assert_eq!(balance_after(0.0_f64, 2, 100.0, 1).unwrap(), 50.0);
 /// ```
+///
+/// # See also
+/// [`schedule`] gives payment details; [`total_paid`] gives the lifetime payment sum.
 pub fn balance_after<T: Float>(rate: T, nper: u32, principal: T, k: u32) -> Result<T, Error> {
     check_loan(rate, nper, principal)?;
     check_count("k", k, 0, nper)?;
@@ -161,13 +187,26 @@ pub fn balance_after<T: Float>(rate: T, nper: u32, principal: T, k: u32) -> Resu
 /// Total interest: `nper * payment - principal`.
 /// Source: standard textbook formula, `spec/total_interest.yaml` (read: none, locator missing).
 ///
-/// # Errors
-/// The input rules of [`schedule`] apply. A nonfinite result gives [`Error::NoValue`].
+/// # Usage
+/// Use this for a loan's lifetime interest in the same currency units as the
+/// principal; use [`total_paid`] to include principal or [`schedule`] for details.
+/// `rate` is a finite decimal rate per payment period, greater than -1;
+/// `nper >= 1` counts payments and `principal` is finite (either sign is accepted).
+/// Use positive principal for positive loan amounts and match rate to payment periods.
+/// A zero rate gives zero interest; no currency rounding is applied.
 ///
+/// # Errors
+/// [`Error::InvalidInput`] for nonfinite `rate` or `principal`, `rate <= -1`,
+/// or `nper = 0`. A nonfinite result gives [`Error::NoValue`].
+///
+/// # Examples
 /// ```
-/// use ricemath_finite_math::amortization::total_interest;
+/// use ricemath_finite_math::total_interest;
 /// assert_eq!(total_interest(0.0_f64, 2, 100.0).unwrap(), 0.0);
 /// ```
+///
+/// # See also
+/// [`total_paid`] includes principal; [`schedule`] gives the interest for each payment.
 pub fn total_interest<T: Float>(rate: T, nper: u32, principal: T) -> Result<T, Error> {
     check_loan(rate, nper, principal)?;
     value(T::from_u32(nper) * payment(rate, nper, principal) - principal)
@@ -176,13 +215,26 @@ pub fn total_interest<T: Float>(rate: T, nper: u32, principal: T) -> Result<T, E
 /// Total paid: `nper * payment`.
 /// Source: standard textbook formula, `spec/total_paid.yaml` (read: none, locator missing).
 ///
-/// # Errors
-/// The input rules of [`schedule`] apply. A nonfinite result gives [`Error::NoValue`].
+/// # Usage
+/// Use this for the sum of loan payments, including principal; use
+/// [`total_interest`] for interest alone or [`schedule`] for payment details.
+/// `rate` is a finite decimal rate per payment period, greater than -1;
+/// `nper >= 1` counts payments and `principal` is a finite currency amount.
+/// Use positive principal for positive payments; either sign is accepted.
+/// Match rate and payment periods. Zero rate returns principal, not zero.
 ///
+/// # Errors
+/// [`Error::InvalidInput`] for nonfinite `rate` or `principal`, `rate <= -1`,
+/// or `nper = 0`. A nonfinite result gives [`Error::NoValue`].
+///
+/// # Examples
 /// ```
-/// use ricemath_finite_math::amortization::total_paid;
+/// use ricemath_finite_math::total_paid;
 /// assert_eq!(total_paid(0.0_f64, 2, 100.0).unwrap(), 100.0);
 /// ```
+///
+/// # See also
+/// [`total_interest`] excludes principal; [`schedule`] gives individual payments.
 pub fn total_paid<T: Float>(rate: T, nper: u32, principal: T) -> Result<T, Error> {
     check_loan(rate, nper, principal)?;
     value(T::from_u32(nper) * payment(rate, nper, principal))

@@ -16,14 +16,27 @@ use crate::input::{
 /// At zero rate the value is `payment * nper`; `w` is 1 for Begin, 0 for End.
 /// Source: `spec/annuity_pv.yaml`, textbook formula (not read; locator missing).
 ///
-/// # Errors
-/// `InvalidInput` for nonfinite inputs, `rate <= -1`, or `nper < 0`;
-/// `NoValue` for a nonfinite result.
+/// # Usage
+/// Use this to value level payments today; use [`annuity_fv`] for their final
+/// value or [`growing_annuity_pv`] when payments grow each period.
+/// `rate > -1` is a finite decimal discount rate per payment period; finite
+/// `nper >= 0` counts periods and finite `payment` is an amount per period.
+/// Positive payments give positive values; negative payments are also accepted.
+/// [`When::End`] means period-end payments; [`When::Begin`] means period-start.
+/// Match rate and payment periods; unlike [`crate::pv`], no cash-flow sign reversal occurs.
 ///
+/// # Errors
+/// [`Error::InvalidInput`] for nonfinite inputs, `rate <= -1`, or `nper < 0`;
+/// [`Error::NoValue`] for a nonfinite result.
+///
+/// # Examples
 /// ```
-/// use ricemath_finite_math::{annuity::annuity_pv, When};
-/// assert_eq!(annuity_pv(0.0_f64, 10.0, 5.0, When::End), Ok(50.0));
+/// use ricemath_finite_math::{annuity_pv, When};
+/// assert_eq!(annuity_pv(0.0_f64, 10.0, 5.0, When::End).unwrap(), 50.0);
 /// ```
+///
+/// # See also
+/// [`annuity_fv`] values payments at the end; [`growing_annuity_pv`] allows payment growth.
 pub fn annuity_pv<T: Float>(rate: T, nper: T, payment: T, when: When) -> Result<T, Error> {
     check_rate("rate", rate)?;
     check_non_negative("nper", nper)?;
@@ -39,14 +52,27 @@ pub fn annuity_pv<T: Float>(rate: T, nper: T, payment: T, when: When) -> Result<
 /// At zero rate the value is `payment * nper`; `w` is 1 for Begin, 0 for End.
 /// Source: `spec/annuity_fv.yaml`, textbook formula (not read; locator missing).
 ///
-/// # Errors
-/// `InvalidInput` for nonfinite inputs, `rate <= -1`, or `nper < 0`;
-/// `NoValue` for a nonfinite result, including overflow.
+/// # Usage
+/// Use this for the accumulated value of level payments; use [`annuity_pv`]
+/// for today's value or [`sinking_fund_payment`] to find the required payment.
+/// `rate > -1` is a finite decimal rate per payment period; finite `nper >= 0`
+/// counts periods and finite `payment` is an amount per period.
+/// Positive payments give positive values; negative payments are also accepted.
+/// [`When::End`] means period-end payments; [`When::Begin`] means period-start.
+/// Match rate and payment periods; large rates or terms can overflow.
 ///
+/// # Errors
+/// [`Error::InvalidInput`] for nonfinite inputs, `rate <= -1`, or `nper < 0`;
+/// [`Error::NoValue`] for a nonfinite result, including overflow.
+///
+/// # Examples
 /// ```
-/// use ricemath_finite_math::{annuity::annuity_fv, When};
-/// assert_eq!(annuity_fv(0.0_f32, 10.0, 5.0, When::Begin), Ok(50.0));
+/// use ricemath_finite_math::{annuity_fv, When};
+/// assert_eq!(annuity_fv(0.0_f32, 10.0, 5.0, When::Begin).unwrap(), 50.0);
 /// ```
+///
+/// # See also
+/// [`annuity_pv`] discounts to today; [`sinking_fund_payment`] solves for the payment.
 pub fn annuity_fv<T: Float>(rate: T, nper: T, payment: T, when: When) -> Result<T, Error> {
     check_rate("rate", rate)?;
     check_non_negative("nper", nper)?;
@@ -63,14 +89,26 @@ pub fn annuity_fv<T: Float>(rate: T, nper: T, payment: T, when: When) -> Result<
 /// `payment * nper / (1+rate)`.
 /// Source: `spec/growing_annuity_pv.yaml`, textbook formula (not read; locator missing).
 ///
-/// # Errors
-/// `InvalidInput` for nonfinite inputs, either rate at or below -1, or `nper < 0`;
-/// `NoValue` for a nonfinite result.
+/// # Usage
+/// Use this for a finite stream of growing payments; use [`annuity_pv`] for
+/// level payments or [`growing_perpetuity`] for payments continuing forever.
+/// Finite decimal `rate, growth > -1` apply per payment period; finite `nper >= 0`
+/// counts periods. Finite `payment` is the first period-end amount, not a value at time zero.
+/// Amounts use the payment's sign. Growth and discount rates must use the same period.
+/// Equal rates are supported; they do not cause division by zero.
 ///
+/// # Errors
+/// [`Error::InvalidInput`] for nonfinite inputs, either rate at or below -1, or `nper < 0`;
+/// [`Error::NoValue`] for a nonfinite result.
+///
+/// # Examples
 /// ```
-/// use ricemath_finite_math::annuity::growing_annuity_pv;
-/// assert_eq!(growing_annuity_pv(0.0_f64, 0.0, 10.0, 5.0), Ok(50.0));
+/// use ricemath_finite_math::growing_annuity_pv;
+/// assert_eq!(growing_annuity_pv(0.0_f64, 0.0, 10.0, 5.0).unwrap(), 50.0);
 /// ```
+///
+/// # See also
+/// [`annuity_pv`] uses level payments; [`growing_perpetuity`] has no finite term.
 pub fn growing_annuity_pv<T: Float>(rate: T, growth: T, nper: T, payment: T) -> Result<T, Error> {
     check_rate("rate", rate)?;
     check_rate("growth", growth)?;
@@ -87,14 +125,27 @@ pub fn growing_annuity_pv<T: Float>(rate: T, growth: T, nper: T, payment: T) -> 
 /// `w` is 1 for Begin, 0 for End.
 /// Source: `spec/perpetuity.yaml`, textbook formula (not read; locator missing).
 ///
-/// # Errors
-/// `InvalidInput` for nonfinite inputs or `rate <= -1`;
-/// `NoValue` for `rate <= 0` or a nonfinite result.
+/// # Usage
+/// Use this for the present value of level payments continuing forever; use
+/// [`annuity_pv`] for a finite term or [`growing_perpetuity`] for growing payments.
+/// `rate` is a finite decimal discount rate per payment period, greater than -1;
+/// a finite value requires `rate > 0`. Finite `payment` is an amount per period.
+/// The result has the payment's sign. [`When::End`] starts payments at period 1;
+/// [`When::Begin`] starts at time zero. Match rate and payment periods.
+/// A zero rate has no finite perpetuity value, even for a zero payment.
 ///
+/// # Errors
+/// [`Error::InvalidInput`] for nonfinite inputs or `rate <= -1`;
+/// [`Error::NoValue`] for `rate <= 0` or a nonfinite result.
+///
+/// # Examples
 /// ```
-/// use ricemath_finite_math::{annuity::perpetuity, When};
-/// assert_eq!(perpetuity(0.5_f64, 10.0, When::End), Ok(20.0));
+/// use ricemath_finite_math::{perpetuity, When};
+/// assert_eq!(perpetuity(0.5_f64, 10.0, When::End).unwrap(), 20.0);
 /// ```
+///
+/// # See also
+/// [`annuity_pv`] has a finite term; [`growing_perpetuity`] allows payment growth.
 pub fn perpetuity<T: Float>(rate: T, payment: T, when: When) -> Result<T, Error> {
     check_rate("rate", rate)?;
     check_finite("payment", payment)?;
@@ -110,14 +161,26 @@ pub fn perpetuity<T: Float>(rate: T, payment: T, when: When) -> Result<T, Error>
 /// The first payment is at the end of period 1.
 /// Source: `spec/growing_perpetuity.yaml`, textbook formula (not read; locator missing).
 ///
-/// # Errors
-/// `InvalidInput` for nonfinite inputs or either rate at or below -1;
-/// `NoValue` for `rate <= growth` or a nonfinite result.
+/// # Usage
+/// Use this for the present value of payments growing forever; use [`perpetuity`]
+/// for level payments or [`growing_annuity_pv`] for a finite term.
+/// Finite decimal `rate, growth > -1` apply per payment period; a finite value
+/// requires `rate > growth`. Finite `payment` is the first period-end amount.
+/// The result has the payment's sign. Do not grow the first payment before passing it;
+/// match growth and discount periods, and avoid `rate <= growth`.
 ///
+/// # Errors
+/// [`Error::InvalidInput`] for nonfinite inputs or either rate at or below -1;
+/// [`Error::NoValue`] for `rate <= growth` or a nonfinite result.
+///
+/// # Examples
 /// ```
-/// use ricemath_finite_math::annuity::growing_perpetuity;
-/// assert_eq!(growing_perpetuity(0.5_f64, 0.25, 10.0), Ok(40.0));
+/// use ricemath_finite_math::growing_perpetuity;
+/// assert_eq!(growing_perpetuity(0.5_f64, 0.25, 10.0).unwrap(), 40.0);
 /// ```
+///
+/// # See also
+/// [`perpetuity`] uses level payments; [`growing_annuity_pv`] has a finite term.
 pub fn growing_perpetuity<T: Float>(rate: T, growth: T, payment: T) -> Result<T, Error> {
     check_rate("rate", rate)?;
     check_rate("growth", growth)?;
@@ -135,14 +198,27 @@ pub fn growing_perpetuity<T: Float>(rate: T, growth: T, payment: T) -> Result<T,
 /// At zero rate this is `future_value / nper`; `w` is 1 for Begin, 0 for End.
 /// Source: `spec/sinking_fund_payment.yaml`, textbook formula (not read; locator missing).
 ///
-/// # Errors
-/// `InvalidInput` for nonfinite inputs, `rate <= -1`, or `nper <= 0`;
-/// `NoValue` for a nonfinite result.
+/// # Usage
+/// Use this to find a level deposit for a savings target; use [`annuity_fv`]
+/// to compute the target reached by a known payment.
+/// `rate > -1` is a finite decimal rate per deposit period; finite `nper > 0`
+/// counts periods and finite `future_value` is the target currency amount.
+/// The payment has the target's sign. [`When::End`] deposits at period end;
+/// [`When::Begin`] deposits at period start. Match rate and deposit periods.
+/// Zero rate is supported, but a zero term is not.
 ///
+/// # Errors
+/// [`Error::InvalidInput`] for nonfinite inputs, `rate <= -1`, or `nper <= 0`;
+/// [`Error::NoValue`] for a nonfinite result.
+///
+/// # Examples
 /// ```
-/// use ricemath_finite_math::{annuity::sinking_fund_payment, When};
-/// assert_eq!(sinking_fund_payment(0.0_f64, 10.0, 50.0, When::End), Ok(5.0));
+/// use ricemath_finite_math::{sinking_fund_payment, When};
+/// assert_eq!(sinking_fund_payment(0.0_f64, 10.0, 50.0, When::End).unwrap(), 5.0);
 /// ```
+///
+/// # See also
+/// [`annuity_fv`] computes the target from a payment; [`crate::pmt`] uses cash-flow signs.
 pub fn sinking_fund_payment<T: Float>(
     rate: T,
     nper: T,
