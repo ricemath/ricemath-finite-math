@@ -908,6 +908,99 @@ mod tests {
         );
         assert_eq!(out, 123.0);
     }
+    fn dirty_detail() -> RmFiniteErrorDetail {
+        RmFiniteErrorDetail {
+            code: -1, set: u32::MAX, expected: 1, found: 1, index: 1,
+            expected_value: 1.0, found_value: 1.0, field: [1; 32], reason: [1; 128],
+        }
+    }
+                macro_rules! check_detail {
+                    ($detail:ident, $out:ident; $code:expr, $field:expr, $reason:expr, $func:ident($($arg:expr),* )) => {{
+                        $detail = dirty_detail();
+                        // SAFETY: all non-null pointers have disjoint valid storage of the stated size.
+                        let code = unsafe { $func($($arg,)* &mut $detail) };
+                        assert_eq!(code, $code);
+                        assert_eq!(($detail.code, $detail.set), (code, 0));
+                        assert_eq!(text(&$detail.field), $field);
+                        assert_eq!(text(&$detail.reason), $reason);
+                        assert_eq!(($detail.expected, $detail.found, $detail.index), (0, 0, 0));
+                        assert_eq!(($detail.expected_value, $detail.found_value), (0.0, 0.0));
+                        // SAFETY: the same valid arguments are used with the supported null $detail.
+                        assert_eq!(unsafe { $func($($arg,)* core::ptr::null_mut()) }, code);
+                        assert_eq!($out, 123.0);
+                    }};
+                }
+    macro_rules! detail_cases {
+        ($test:ident, $ty:ident, $fv:ident, $db:ident, $irr:ident, $perp:ident,
+         $npv:ident, $power:ident, $solve:ident) => {
+            #[test]
+            fn $test() {
+                let mut out: $ty = 123.0;
+                let a: [$ty; 4] = [1.0, 2.0, 2.0, 4.0];
+                let mut x = [0.0; 4];
+                let mut work = [0.0; 8];
+                let mut detail;
+                check_detail!(detail, out; 257, "rate", "must be finite and greater than -1",
+                    $fv(-1.0, 120.0, -100.0, -100.0, 0, &mut out));
+                check_detail!(detail, out; 1281, "when", "must be 0 (end) or 1 (begin)",
+                    $fv(0.01, 120.0, -100.0, -100.0, 9, &mut out));
+                check_detail!(detail, out; 1025, "period", "is outside its range", $db(10000.0, 1000.0, 5, 6, &mut out));
+                check_detail!(detail, out; 5, "", "cash flows must contain both positive and negative values",
+                    $irr([-100.0, -50.0].as_ptr(), 2, &mut out));
+                check_detail!(detail, out; 4, "", "perpetuity requires a positive rate", $perp(0.0, 100.0, 0, &mut out));
+                check_detail!(detail, out; 257, "n", "is too large",
+                    $power(usize::MAX, a.as_ptr(), 3, x.as_mut_ptr(), work.as_mut_ptr()));
+                check_detail!(detail, out; 1542, "out", "the pointer is null",
+                    $fv(0.01, 120.0, -100.0, -100.0, 0, core::ptr::null_mut()));
+                check_detail!(detail, out; 518, "values", "the pointer is null", $npv(0.1, core::ptr::null(), 2, &mut out));
+                check_detail!(detail, out; 1286, "work", "the pointer is null",
+                    $power(2, a.as_ptr(), 3, x.as_mut_ptr(), core::ptr::null_mut()));
+                check_detail!(detail, out; 3, "", "", $solve(2, a.as_ptr(), [1.0, 2.0].as_ptr(), x.as_mut_ptr(), work.as_mut_ptr()));
+                // SAFETY: out and detail are separate writable values.
+                assert_eq!(unsafe { $fv(0.01, 120.0, -100.0, -100.0, 0, &mut out, &mut detail) }, 0);
+                assert_eq!(detail, fault_of(&Error::Singular, &[]).detail());
+            }
+        };
+    }
+    detail_cases!(call_details_f64, f64, rm_finite_fv, rm_finite_declining_balance,
+        rm_finite_irr, rm_finite_perpetuity, rm_finite_npv, rm_finite_power, rm_finite_solve);
+    detail_cases!(call_details_f32, f32, rm_finite_fv_f32, rm_finite_declining_balance_f32,
+        rm_finite_irr_f32, rm_finite_perpetuity_f32, rm_finite_npv_f32, rm_finite_power_f32, rm_finite_solve_f32);
+    #[test]
+    fn panic_detail() {
+        let mut out = 123.0;
+        let mut detail = dirty_detail();
+        let result = scalar_boundary(&mut out, 0, &["out"], |_| -> Result<f64, CallError> { panic!("test") });
+        assert_eq!(finish(result, &mut detail), 7);
+        assert_eq!((detail.code, detail.set), (7, 0));
+        assert_eq!(text(&detail.field), "");
+        assert_eq!(text(&detail.reason), "the library had an internal error");
+        assert_eq!(out, 123.0);
+    }
+    #[test]
+    fn concurrent_details() {
+        let barrier = std::sync::Barrier::new(4);
+        std::thread::scope(|scope| {
+            for (which, code, field) in [(0, 257, "rate"), (1, 1281, "when"), (2, 1025, "period"), (3, 1542, "out")] {
+                let barrier = &barrier;
+                scope.spawn(move || {
+                    let mut detail = dirty_detail();
+                    let mut out = 123.0;
+                    // SAFETY: each thread owns separate output and detail; null out is supported.
+                    let actual = unsafe { match which {
+                        0 => rm_finite_fv(-1.0, 120.0, -100.0, -100.0, 0, &mut out, &mut detail),
+                        1 => rm_finite_fv(0.01, 120.0, -100.0, -100.0, 9, &mut out, &mut detail),
+                        2 => rm_finite_declining_balance(10000.0, 1000.0, 5, 6, &mut out, &mut detail),
+                        _ => rm_finite_fv(0.01, 120.0, -100.0, -100.0, 0, core::ptr::null_mut(), &mut detail),
+                    }};
+                    barrier.wait();
+                    assert_eq!((actual, detail.code), (code, code));
+                    assert_eq!(text(&detail.field), field);
+                    assert_eq!(out, 123.0);
+                });
+            }
+        });
+    }
     fn bytes<const N: usize>(a: &[c_char; N]) -> Vec<u8> {
         a.iter().map(|c| c.to_ne_bytes()[0]).collect()
     }
