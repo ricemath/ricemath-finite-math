@@ -180,15 +180,6 @@ impl Fault {
         d
     }
 }
-// The C entry point guarantees that a non-null out is valid for one write.
-fn scalar<T>(
-    out: *mut T,
-    code: i32,
-    args: &[&str],
-    call: impl FnOnce(When) -> Result<T, Error>,
-) -> Result<(), Fault> {
-    scalar_boundary(out, code, args, |when| call(when).map_err(CallError::Core))
-}
 // The entry point guarantees out is writable when non-null.
 fn scalar_boundary<T>(
     out: *mut T,
@@ -273,7 +264,7 @@ macro_rules! export {
         /// uses its own struct for each call in progress.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $name($($arg: export!(@type $float, $kind),)+ when: i32, out: *mut $float, detail: *mut RmFiniteErrorDetail) -> i32 {
-            finish(scalar(out, when, &[$(stringify!($arg),)+ "when", "out"], |when| ricemath_finite_math::$module::$core($($arg,)+ when)), detail)
+            finish(scalar_boundary(out, when, &[$(stringify!($arg),)+ "when", "out"], |when| ricemath_finite_math::$module::$core($($arg,)+ when).map_err(CallError::Core)), detail)
         }
     };
 }
@@ -317,7 +308,7 @@ macro_rules! export_scalar {
         /// uses its own struct for each call in progress.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $name($($arg: export!(@type $float, $kind),)+ out: *mut $float, detail: *mut RmFiniteErrorDetail) -> i32 {
-            finish(scalar(out, 0, &[$(stringify!($arg),)+ "out"], |_| ricemath_finite_math::$module::$core($($arg),+)), detail)
+            finish(scalar_boundary(out, 0, &[$(stringify!($arg),)+ "out"], |_| ricemath_finite_math::$module::$core($($arg),+).map_err(CallError::Core)), detail)
         }
     };
 }
@@ -706,10 +697,10 @@ mod tests {
                         ricemath_finite_math::annuity::perpetuity(0.0 as $ty, 100.0, When::End)
                             .unwrap_err();
                     assert_eq!(
-                        $perpetuity(0.0, 100.0, 0, &mut out),
+                        $perpetuity(0.0, 100.0, 0, &mut out, core::ptr::null_mut()),
                         core_code(&error, &["rate", "payment", "when", "out"])
                     );
-                    assert_eq!($effective(0.05, 0, &mut out), 513);
+                    assert_eq!($effective(0.05, 0, &mut out, core::ptr::null_mut()), 513);
                     for count in [0, 2] {
                         assert_eq!(
                             $npv(
@@ -726,7 +717,17 @@ mod tests {
                         $irr(core::ptr::null(), 0, &mut out, core::ptr::null_mut()),
                         262
                     );
-                    assert_eq!($mirr(core::ptr::null(), 0, 0.1, 0.12, &mut out), 262);
+                    assert_eq!(
+                        $mirr(
+                            core::ptr::null(),
+                            0,
+                            0.1,
+                            0.12,
+                            &mut out,
+                            core::ptr::null_mut()
+                        ),
+                        262
+                    );
                     let error =
                         ricemath_finite_math::cash_flows::npv(0.08 as $ty, &[]).unwrap_err();
                     assert_eq!(
@@ -754,7 +755,10 @@ mod tests {
                         ),
                         1030
                     );
-                    assert_eq!($annuity(0.01, 12.0, 100.0, 5, &mut out), 1025);
+                    assert_eq!(
+                        $annuity(0.01, 12.0, 100.0, 5, &mut out, core::ptr::null_mut()),
+                        1025
+                    );
                     assert_eq!(out, 123.0);
                     assert_eq!(
                         $npv(0.08, values.as_ptr(), 2, &mut out, core::ptr::null_mut()),
@@ -820,20 +824,20 @@ mod tests {
                     matrix::multiply(2, 3, 2, &ma, &mb, &mut expected).unwrap();
                     assert_eq!(actual.map($ty::to_bits), expected.map($ty::to_bits));
                 }
-                compare!($ty; 4, 8; $power(2, a.as_ptr(), 3, core::ptr::null_mut()); matrix::power, (2, &a, 3));
-                compare!($ty; 2, 4; $solve(2, a.as_ptr(), rhs.as_ptr(), core::ptr::null_mut()); linsys::solve, (2, &a, &rhs));
-                compare!($ty; 4, 4; $inverse(2, a.as_ptr(), core::ptr::null_mut()); linsys::inverse, (2, &a));
-                compare!($ty; 2, 2; $distribution(2, p.as_ptr(), [1.0 as $ty, 0.0].as_ptr(), 3, core::ptr::null_mut()); markov::distribution_after, (2, &p, &[1.0, 0.0], 3));
-                compare!($ty; 2, 10; $stationary(2, p.as_ptr(), core::ptr::null_mut()); markov::stationary_distribution, (2, &p));
-                compare!($ty; 9, 18; $fundamental(3, q.as_ptr(), core::ptr::null_mut()); absorbing::fundamental_matrix, (3, &q));
-                compare!($ty; 3, 21; $steps(3, q.as_ptr(), core::ptr::null_mut()); absorbing::expected_steps, (3, &q));
-                compare!($ty; 6, 27; $absorption(3, 2, q.as_ptr(), r.as_ptr(), core::ptr::null_mut()); absorbing::absorption_probabilities, (3, 2, &q, &r));
+                compare!($ty; 4, 8; $power(2, a.as_ptr(), 3); matrix::power, (2, &a, 3));
+                compare!($ty; 2, 4; $solve(2, a.as_ptr(), rhs.as_ptr()); linsys::solve, (2, &a, &rhs));
+                compare!($ty; 4, 4; $inverse(2, a.as_ptr()); linsys::inverse, (2, &a));
+                compare!($ty; 2, 2; $distribution(2, p.as_ptr(), [1.0 as $ty, 0.0].as_ptr(), 3); markov::distribution_after, (2, &p, &[1.0, 0.0], 3));
+                compare!($ty; 2, 10; $stationary(2, p.as_ptr()); markov::stationary_distribution, (2, &p));
+                compare!($ty; 9, 18; $fundamental(3, q.as_ptr()); absorbing::fundamental_matrix, (3, &q));
+                compare!($ty; 3, 21; $steps(3, q.as_ptr()); absorbing::expected_steps, (3, &q));
+                compare!($ty; 6, 27; $absorption(3, 2, q.as_ptr(), r.as_ptr()); absorbing::absorption_probabilities, (3, 2, &q, &r));
                 let mut work = [0.0 as $ty; 8];
                 let mut value = 123.0 as $ty;
                 let mut periods = [RmFinitePeriod::<$ty>::default(); 12];
                 // SAFETY: arrays are correctly sized and disjoint; null and oversized cases are rejected before access.
                 unsafe {
-                    assert_eq!($det(2, a.as_ptr(), work.as_mut_ptr(), &mut value), 0);
+                    assert_eq!($det(2, a.as_ptr(), work.as_mut_ptr(), &mut value, core::ptr::null_mut()), 0);
                     assert_eq!(value.to_bits(), linsys::determinant(2, &a, &mut work[..4]).unwrap().to_bits());
                     for p in [p, [0.9, 0.2, 0.5, 0.5]] {
                         let mut result = -1;
@@ -1057,7 +1061,7 @@ mod tests {
         let mut out = 123.0;
         assert_eq!(
             finish(
-                scalar(&raw mut out, 0, &["out"], |_| -> Result<f64, Error> {
+                scalar_boundary(&raw mut out, 0, &["out"], |_| -> Result<f64, CallError> {
                     panic!("test")
                 }),
                 core::ptr::null_mut()
