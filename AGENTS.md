@@ -89,7 +89,6 @@
 
 Every fallible C function takes `rm_finite_error_detail *detail` last; null is allowed.
 Only `rm_finite_error_kind`, `rm_finite_error_kind_name`, `rm_finite_status_name` and `rm_finite_version` omit it.
-Represent failures with `Fault`, use `fault_of` for core errors, and return through `finish`.
-Keep the write order: null checks, conversions, core call, outputs, `detail`, return.
+Use `Fault`, `fault_of` for core errors and `finish` to return. Keep the write order: null checks, conversions, core call, outputs, `detail`, return.
 The code identifies the C argument; `field` is the core error name, the argument name for null, or `when` for bad timing.
 Keep no stored state; use one disjoint detail struct per call in progress.
