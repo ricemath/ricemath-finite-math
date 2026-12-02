@@ -6,7 +6,7 @@ call into Rust. It is not published.
 ## Status
 
 The Go library is planned in nine parts. Parts 1 to 7 (the functions and types) and part 8 (this document and
-its checked examples) are done. Part 9, a cgo package, is planned.
+its checked examples) are done. Part 9, the optional cgo package, is done.
 
 ## Use
 
@@ -138,3 +138,34 @@ bad input: rate
 true
 invalid input rate: must be finite and greater than -1
 ```
+
+## cgo package
+
+Import `github.com/ricemath/ricemath-finite-math-rust/go/cgo` as `finitemathcgo`.
+It exposes all 42 functions for `float64`, with the same arguments and errors as
+the pure Go package. It uses `finitemath.When` and `finitemath.Period[float64]`.
+Its `Schedule(rate, nper, principal)` returns a slice of periods and an error.
+
+Build the static library from the repository root before building with cgo:
+
+```sh
+cargo build --release -p ricemath-finite-math-capi
+cd go
+go test -race ./cgo/
+go test -run '^$' -bench . -benchtime 1x ./cgo/
+```
+
+The package requires cgo and a C compiler. It links the release static library
+with `dl`, `pthread` and `m`; these link settings target Unix hosts with those
+libraries. With `CGO_ENABLED=0`, only the package documentation builds.
+Use the pure Go package for `float32` and the gate's five cross targets.
+
+The current C ABI returns a status and writes a caller-owned error detail for
+each call. It has no thread-local error record. Each wrapper owns its detail,
+so decoding needs no OS-thread lock. Slice dimensions and lengths are checked
+in Go before C reads them; short or empty inputs never pass null pointers.
+Output and work slices must not overlap any other slice in the call.
+
+The agreement test replays every generated `finite.tsv` row against both
+packages. It requires the same error tags or a difference at most
+`2 * k * eps * scale`; the six matrix functions must have equal result bits.
