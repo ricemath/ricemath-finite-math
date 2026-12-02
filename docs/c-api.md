@@ -125,7 +125,7 @@ writes `nper` records in period order. Each record has `number` (starting at 1),
 balance exactly. The f64 record has `double` fields; the f32 record has `float`
 fields, with `number` a `uint32_t` in both.
 
-A null pointer is rejected with status 6, including for a zero-length array.
+A null pointer is rejected with kind 6 and its argument position, including for a zero-length array.
 A non-null pointer must be aligned and valid for the stated number of elements
 in one allocation, with writable output and work storage. Initialize numeric
 output and work arrays before the call (zero initialization is sufficient).
