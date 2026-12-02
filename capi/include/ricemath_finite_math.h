@@ -11,7 +11,7 @@
  * RM_FINITE_WHEN_BEGIN (1) pays at period start.
  * Status 0 writes *out; a scalar *out is unchanged for any other status.
  * Output and work arrays are unspecified after any other status.
- * A null input/output pointer gives kind 6, including for a zero-length array.
+ * A null pointer gives kind 6, including for a zero-length array.
  * Dimensions specify each array length below; matrices use row order.
  * Non-null pointers must be aligned and valid for their stated lengths in one
  * allocation. Output/work storage must be writable and must not overlap any

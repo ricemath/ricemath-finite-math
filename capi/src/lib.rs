@@ -192,8 +192,7 @@ fn scalar_boundary<T>(
             code: make_code(RM_FINITE_NULL_POINTER, Some("out"), args),
             field: "out",
             reason: "the pointer is null",
-            expected: None,
-            found: None,
+            ..fault_of(&Error::Singular, args)
         })
     } else if let Some(when) = when_from_code(code) {
         match catch_unwind(AssertUnwindSafe(|| call(when))) {
@@ -209,8 +208,7 @@ fn scalar_boundary<T>(
                 code: make_code(RM_FINITE_NULL_POINTER, Some(name), args),
                 field: name,
                 reason: "the pointer is null",
-                expected: None,
-                found: None,
+                ..fault_of(&Error::Singular, args)
             }),
             Err(_) => Err(Fault {
                 code: RM_FINITE_PANIC,
@@ -967,6 +965,19 @@ mod tests {
             assert_eq!(CStr::from_ptr(rm_finite_status_name(-1)), c"unknown");
         }
     }
+    #[test]
+    fn panic_is_caught() {
+        let mut out = 123.0;
+        let mut detail = dirty_detail();
+        let result = scalar_boundary(&raw mut out, 0, &["out"], |_| -> Result<f64, CallError> {
+            panic!("test")
+        });
+        assert_eq!(finish(result, &raw mut detail), 7);
+        assert_eq!((detail.code, detail.set), (7, 0));
+        assert_eq!(text(&detail.field), "");
+        assert_eq!(text(&detail.reason), "the library had an internal error");
+        assert_eq!(out, 123.0);
+    }
     fn dirty_detail() -> RmFiniteErrorDetail {
         RmFiniteErrorDetail {
             code: -1,
@@ -1030,27 +1041,13 @@ mod tests {
     }
     detail_cases!(call_details_f64, f64; rm_finite_fv, rm_finite_declining_balance, rm_finite_irr, rm_finite_perpetuity, rm_finite_npv, rm_finite_power, rm_finite_solve);
     detail_cases!(call_details_f32, f32; rm_finite_fv_f32, rm_finite_declining_balance_f32, rm_finite_irr_f32, rm_finite_perpetuity_f32, rm_finite_npv_f32, rm_finite_power_f32, rm_finite_solve_f32);
-    #[test]
-    fn panic_is_caught() {
-        let mut out = 123.0;
-        let mut detail = dirty_detail();
-        let result = scalar_boundary(&raw mut out, 0, &["out"], |_| -> Result<f64, CallError> {
-            panic!("test")
-        });
-        assert_eq!(finish(result, &raw mut detail), 7);
-        assert_eq!((detail.code, detail.set), (7, 0));
-        assert_eq!(text(&detail.field), "");
-        assert_eq!(text(&detail.reason), "the library had an internal error");
-        assert_eq!(out, 123.0);
-    }
     macro_rules! thread_details {
         ($($rate:expr, $nper:expr, $when:expr, $null:expr => $code:expr, $field:expr);+ $(;)?) => {
             #[test]
             fn concurrent_details() {
                 let barrier = std::sync::Barrier::new(4);
                 std::thread::scope(|scope| {
-                    $(let barrier = &barrier;
-                    scope.spawn(move || {
+                    $(scope.spawn(|| {
                         let mut detail = dirty_detail();
                         let mut out = 123.0;
                         let ptr = if $null { null_mut() } else { &raw mut out };
