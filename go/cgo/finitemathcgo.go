@@ -6,6 +6,35 @@ package finitemathcgo
 #cgo CFLAGS: -I${SRCDIR}/../../capi/include
 #cgo LDFLAGS: ${SRCDIR}/../../target/release/libricemath_finite_math_capi.a -ldl -lpthread -lm
 #include "ricemath_finite_math.h"
+typedef struct { double value; int32_t code; rm_finite_error_detail detail; } scalar_result;
+#define SCALAR(name, args, ...) static scalar_result call_##name args { scalar_result r = {0}; r.code = rm_finite_##name(__VA_ARGS__, &r.value, &r.detail); return r; }
+SCALAR(fv, (double rate, double nper, double pmt, double pv, int32_t when), rate, nper, pmt, pv, when)
+SCALAR(pv, (double rate, double nper, double pmt, double fv, int32_t when), rate, nper, pmt, fv, when)
+SCALAR(pmt, (double rate, double nper, double pv, double fv, int32_t when), rate, nper, pv, fv, when)
+SCALAR(nper, (double rate, double pmt, double pv, double fv, int32_t when), rate, pmt, pv, fv, when)
+SCALAR(rate, (double nper, double pmt, double pv, double fv, int32_t when), nper, pmt, pv, fv, when)
+SCALAR(ipmt, (double rate, uint32_t per, double nper, double pv, double fv, int32_t when), rate, per, nper, pv, fv, when)
+SCALAR(ppmt, (double rate, uint32_t per, double nper, double pv, double fv, int32_t when), rate, per, nper, pv, fv, when)
+SCALAR(simple_interest, (double principal, double rate, double time), principal, rate, time)
+SCALAR(compound_amount, (double principal, double annual_rate, uint32_t periods_per_year, double years), principal, annual_rate, periods_per_year, years)
+SCALAR(continuous_amount, (double principal, double annual_rate, double years), principal, annual_rate, years)
+SCALAR(effective_rate, (double nominal_rate, uint32_t periods_per_year), nominal_rate, periods_per_year)
+SCALAR(nominal_rate, (double effective_rate, uint32_t periods_per_year), effective_rate, periods_per_year)
+SCALAR(time_to_multiple, (double rate, double multiple), rate, multiple)
+SCALAR(annuity_pv, (double rate, double nper, double payment, int32_t when), rate, nper, payment, when)
+SCALAR(annuity_fv, (double rate, double nper, double payment, int32_t when), rate, nper, payment, when)
+SCALAR(growing_annuity_pv, (double rate, double growth, double nper, double payment), rate, growth, nper, payment)
+SCALAR(perpetuity, (double rate, double payment, int32_t when), rate, payment, when)
+SCALAR(growing_perpetuity, (double rate, double growth, double payment), rate, growth, payment)
+SCALAR(sinking_fund_payment, (double rate, double nper, double future_value, int32_t when), rate, nper, future_value, when)
+SCALAR(straight_line, (double cost, double salvage, uint32_t life), cost, salvage, life)
+SCALAR(declining_balance, (double cost, double salvage, uint32_t life, uint32_t period), cost, salvage, life, period)
+SCALAR(double_declining_balance, (double cost, double salvage, uint32_t life, uint32_t period), cost, salvage, life, period)
+SCALAR(sum_of_years_digits, (double cost, double salvage, uint32_t life, uint32_t period), cost, salvage, life, period)
+SCALAR(balance_after, (double rate, uint32_t nper, double principal, uint32_t k), rate, nper, principal, k)
+SCALAR(total_interest, (double rate, uint32_t nper, double principal), rate, nper, principal)
+SCALAR(total_paid, (double rate, uint32_t nper, double principal), rate, nper, principal)
+
 */
 import "C"
 
@@ -36,6 +65,10 @@ func decode(code C.int32_t, d *C.rm_finite_error_detail) error {
 	default:
 		return fmt.Errorf("c status %s (%d): %s", C.GoString(C.rm_finite_status_name(code&255)), int32(code), reason)
 	}
+}
+
+func scalarResult(r C.scalar_result) (float64, error) {
+	return float64(r.value), decode(r.code, &r.detail)
 }
 
 // pointer is used only at the C boundary, after lengths have been checked.
@@ -93,210 +126,132 @@ func timing(w fm.When) C.int32_t {
 
 // Fv calls the float64 C implementation of fv.
 func Fv(rate float64, nper float64, pmt float64, pv float64, when fm.When) (float64, error) {
-	var out C.double
-	var d C.rm_finite_error_detail
-	code := C.rm_finite_fv(C.double(rate), C.double(nper), C.double(pmt), C.double(pv), timing(when), &out, &d)
-	return float64(out), decode(code, &d)
+	return scalarResult(C.call_fv(C.double(rate), C.double(nper), C.double(pmt), C.double(pv), timing(when)))
 }
 
 // Pv calls the float64 C implementation of pv.
 func Pv(rate float64, nper float64, pmt float64, fv float64, when fm.When) (float64, error) {
-	var out C.double
-	var d C.rm_finite_error_detail
-	code := C.rm_finite_pv(C.double(rate), C.double(nper), C.double(pmt), C.double(fv), timing(when), &out, &d)
-	return float64(out), decode(code, &d)
+	return scalarResult(C.call_pv(C.double(rate), C.double(nper), C.double(pmt), C.double(fv), timing(when)))
 }
 
 // Pmt calls the float64 C implementation of pmt.
 func Pmt(rate float64, nper float64, pv float64, fv float64, when fm.When) (float64, error) {
-	var out C.double
-	var d C.rm_finite_error_detail
-	code := C.rm_finite_pmt(C.double(rate), C.double(nper), C.double(pv), C.double(fv), timing(when), &out, &d)
-	return float64(out), decode(code, &d)
+	return scalarResult(C.call_pmt(C.double(rate), C.double(nper), C.double(pv), C.double(fv), timing(when)))
 }
 
 // Nper calls the float64 C implementation of nper.
 func Nper(rate float64, pmt float64, pv float64, fv float64, when fm.When) (float64, error) {
-	var out C.double
-	var d C.rm_finite_error_detail
-	code := C.rm_finite_nper(C.double(rate), C.double(pmt), C.double(pv), C.double(fv), timing(when), &out, &d)
-	return float64(out), decode(code, &d)
+	return scalarResult(C.call_nper(C.double(rate), C.double(pmt), C.double(pv), C.double(fv), timing(when)))
 }
 
 // Rate calls the float64 C implementation of rate.
 func Rate(nper float64, pmt float64, pv float64, fv float64, when fm.When) (float64, error) {
-	var out C.double
-	var d C.rm_finite_error_detail
-	code := C.rm_finite_rate(C.double(nper), C.double(pmt), C.double(pv), C.double(fv), timing(when), &out, &d)
-	return float64(out), decode(code, &d)
+	return scalarResult(C.call_rate(C.double(nper), C.double(pmt), C.double(pv), C.double(fv), timing(when)))
 }
 
 // Ipmt calls the float64 C implementation of ipmt.
 func Ipmt(rate float64, per uint32, nper float64, pv float64, fv float64, when fm.When) (float64, error) {
-	var out C.double
-	var d C.rm_finite_error_detail
-	code := C.rm_finite_ipmt(C.double(rate), C.uint32_t(per), C.double(nper), C.double(pv), C.double(fv), timing(when), &out, &d)
-	return float64(out), decode(code, &d)
+	return scalarResult(C.call_ipmt(C.double(rate), C.uint32_t(per), C.double(nper), C.double(pv), C.double(fv), timing(when)))
 }
 
 // Ppmt calls the float64 C implementation of ppmt.
 func Ppmt(rate float64, per uint32, nper float64, pv float64, fv float64, when fm.When) (float64, error) {
-	var out C.double
-	var d C.rm_finite_error_detail
-	code := C.rm_finite_ppmt(C.double(rate), C.uint32_t(per), C.double(nper), C.double(pv), C.double(fv), timing(when), &out, &d)
-	return float64(out), decode(code, &d)
+	return scalarResult(C.call_ppmt(C.double(rate), C.uint32_t(per), C.double(nper), C.double(pv), C.double(fv), timing(when)))
 }
 
 // SimpleInterest calls the float64 C implementation of simple_interest.
 func SimpleInterest(principal float64, rate float64, time float64) (float64, error) {
-	var out C.double
-	var d C.rm_finite_error_detail
-	code := C.rm_finite_simple_interest(C.double(principal), C.double(rate), C.double(time), &out, &d)
-	return float64(out), decode(code, &d)
+	return scalarResult(C.call_simple_interest(C.double(principal), C.double(rate), C.double(time)))
 }
 
 // CompoundAmount calls the float64 C implementation of compound_amount.
 func CompoundAmount(principal float64, annualRate float64, periodsPerYear uint32, years float64) (float64, error) {
-	var out C.double
-	var d C.rm_finite_error_detail
-	code := C.rm_finite_compound_amount(C.double(principal), C.double(annualRate), C.uint32_t(periodsPerYear), C.double(years), &out, &d)
-	return float64(out), decode(code, &d)
+	return scalarResult(C.call_compound_amount(C.double(principal), C.double(annualRate), C.uint32_t(periodsPerYear), C.double(years)))
 }
 
 // ContinuousAmount calls the float64 C implementation of continuous_amount.
 func ContinuousAmount(principal float64, annualRate float64, years float64) (float64, error) {
-	var out C.double
-	var d C.rm_finite_error_detail
-	code := C.rm_finite_continuous_amount(C.double(principal), C.double(annualRate), C.double(years), &out, &d)
-	return float64(out), decode(code, &d)
+	return scalarResult(C.call_continuous_amount(C.double(principal), C.double(annualRate), C.double(years)))
 }
 
 // EffectiveRate calls the float64 C implementation of effectiveRate.
 func EffectiveRate(nominalRate float64, periodsPerYear uint32) (float64, error) {
-	var out C.double
-	var d C.rm_finite_error_detail
-	code := C.rm_finite_effective_rate(C.double(nominalRate), C.uint32_t(periodsPerYear), &out, &d)
-	return float64(out), decode(code, &d)
+	return scalarResult(C.call_effective_rate(C.double(nominalRate), C.uint32_t(periodsPerYear)))
 }
 
 // NominalRate calls the float64 C implementation of nominalRate.
 func NominalRate(effectiveRate float64, periodsPerYear uint32) (float64, error) {
-	var out C.double
-	var d C.rm_finite_error_detail
-	code := C.rm_finite_nominal_rate(C.double(effectiveRate), C.uint32_t(periodsPerYear), &out, &d)
-	return float64(out), decode(code, &d)
+	return scalarResult(C.call_nominal_rate(C.double(effectiveRate), C.uint32_t(periodsPerYear)))
 }
 
 // TimeToMultiple calls the float64 C implementation of time_to_multiple.
 func TimeToMultiple(rate float64, multiple float64) (float64, error) {
-	var out C.double
-	var d C.rm_finite_error_detail
-	code := C.rm_finite_time_to_multiple(C.double(rate), C.double(multiple), &out, &d)
-	return float64(out), decode(code, &d)
+	return scalarResult(C.call_time_to_multiple(C.double(rate), C.double(multiple)))
 }
 
 // AnnuityPv calls the float64 C implementation of annuity_pv.
 func AnnuityPv(rate float64, nper float64, payment float64, when fm.When) (float64, error) {
-	var out C.double
-	var d C.rm_finite_error_detail
-	code := C.rm_finite_annuity_pv(C.double(rate), C.double(nper), C.double(payment), timing(when), &out, &d)
-	return float64(out), decode(code, &d)
+	return scalarResult(C.call_annuity_pv(C.double(rate), C.double(nper), C.double(payment), timing(when)))
 }
 
 // AnnuityFv calls the float64 C implementation of annuity_fv.
 func AnnuityFv(rate float64, nper float64, payment float64, when fm.When) (float64, error) {
-	var out C.double
-	var d C.rm_finite_error_detail
-	code := C.rm_finite_annuity_fv(C.double(rate), C.double(nper), C.double(payment), timing(when), &out, &d)
-	return float64(out), decode(code, &d)
+	return scalarResult(C.call_annuity_fv(C.double(rate), C.double(nper), C.double(payment), timing(when)))
 }
 
 // GrowingAnnuityPv calls the float64 C implementation of growing_annuity_pv.
 func GrowingAnnuityPv(rate float64, growth float64, nper float64, payment float64) (float64, error) {
-	var out C.double
-	var d C.rm_finite_error_detail
-	code := C.rm_finite_growing_annuity_pv(C.double(rate), C.double(growth), C.double(nper), C.double(payment), &out, &d)
-	return float64(out), decode(code, &d)
+	return scalarResult(C.call_growing_annuity_pv(C.double(rate), C.double(growth), C.double(nper), C.double(payment)))
 }
 
 // Perpetuity calls the float64 C implementation of perpetuity.
 func Perpetuity(rate float64, payment float64, when fm.When) (float64, error) {
-	var out C.double
-	var d C.rm_finite_error_detail
-	code := C.rm_finite_perpetuity(C.double(rate), C.double(payment), timing(when), &out, &d)
-	return float64(out), decode(code, &d)
+	return scalarResult(C.call_perpetuity(C.double(rate), C.double(payment), timing(when)))
 }
 
 // GrowingPerpetuity calls the float64 C implementation of growing_perpetuity.
 func GrowingPerpetuity(rate float64, growth float64, payment float64) (float64, error) {
-	var out C.double
-	var d C.rm_finite_error_detail
-	code := C.rm_finite_growing_perpetuity(C.double(rate), C.double(growth), C.double(payment), &out, &d)
-	return float64(out), decode(code, &d)
+	return scalarResult(C.call_growing_perpetuity(C.double(rate), C.double(growth), C.double(payment)))
 }
 
 // SinkingFundPayment calls the float64 C implementation of sinking_fund_payment.
 func SinkingFundPayment(rate float64, nper float64, futureValue float64, when fm.When) (float64, error) {
-	var out C.double
-	var d C.rm_finite_error_detail
-	code := C.rm_finite_sinking_fund_payment(C.double(rate), C.double(nper), C.double(futureValue), timing(when), &out, &d)
-	return float64(out), decode(code, &d)
+	return scalarResult(C.call_sinking_fund_payment(C.double(rate), C.double(nper), C.double(futureValue), timing(when)))
 }
 
 // StraightLine calls the float64 C implementation of straight_line.
 func StraightLine(cost float64, salvage float64, life uint32) (float64, error) {
-	var out C.double
-	var d C.rm_finite_error_detail
-	code := C.rm_finite_straight_line(C.double(cost), C.double(salvage), C.uint32_t(life), &out, &d)
-	return float64(out), decode(code, &d)
+	return scalarResult(C.call_straight_line(C.double(cost), C.double(salvage), C.uint32_t(life)))
 }
 
 // DecliningBalance calls the float64 C implementation of declining_balance.
 func DecliningBalance(cost float64, salvage float64, life uint32, period uint32) (float64, error) {
-	var out C.double
-	var d C.rm_finite_error_detail
-	code := C.rm_finite_declining_balance(C.double(cost), C.double(salvage), C.uint32_t(life), C.uint32_t(period), &out, &d)
-	return float64(out), decode(code, &d)
+	return scalarResult(C.call_declining_balance(C.double(cost), C.double(salvage), C.uint32_t(life), C.uint32_t(period)))
 }
 
 // DoubleDecliningBalance calls the float64 C implementation of double_declining_balance.
 func DoubleDecliningBalance(cost float64, salvage float64, life uint32, period uint32) (float64, error) {
-	var out C.double
-	var d C.rm_finite_error_detail
-	code := C.rm_finite_double_declining_balance(C.double(cost), C.double(salvage), C.uint32_t(life), C.uint32_t(period), &out, &d)
-	return float64(out), decode(code, &d)
+	return scalarResult(C.call_double_declining_balance(C.double(cost), C.double(salvage), C.uint32_t(life), C.uint32_t(period)))
 }
 
 // SumOfYearsDigits calls the float64 C implementation of sum_of_years_digits.
 func SumOfYearsDigits(cost float64, salvage float64, life uint32, period uint32) (float64, error) {
-	var out C.double
-	var d C.rm_finite_error_detail
-	code := C.rm_finite_sum_of_years_digits(C.double(cost), C.double(salvage), C.uint32_t(life), C.uint32_t(period), &out, &d)
-	return float64(out), decode(code, &d)
+	return scalarResult(C.call_sum_of_years_digits(C.double(cost), C.double(salvage), C.uint32_t(life), C.uint32_t(period)))
 }
 
 // BalanceAfter calls the float64 C implementation of balance_after.
 func BalanceAfter(rate float64, nper uint32, principal float64, k uint32) (float64, error) {
-	var out C.double
-	var d C.rm_finite_error_detail
-	code := C.rm_finite_balance_after(C.double(rate), C.uint32_t(nper), C.double(principal), C.uint32_t(k), &out, &d)
-	return float64(out), decode(code, &d)
+	return scalarResult(C.call_balance_after(C.double(rate), C.uint32_t(nper), C.double(principal), C.uint32_t(k)))
 }
 
 // TotalInterest calls the float64 C implementation of total_interest.
 func TotalInterest(rate float64, nper uint32, principal float64) (float64, error) {
-	var out C.double
-	var d C.rm_finite_error_detail
-	code := C.rm_finite_total_interest(C.double(rate), C.uint32_t(nper), C.double(principal), &out, &d)
-	return float64(out), decode(code, &d)
+	return scalarResult(C.call_total_interest(C.double(rate), C.uint32_t(nper), C.double(principal)))
 }
 
 // TotalPaid calls the float64 C implementation of total_paid.
 func TotalPaid(rate float64, nper uint32, principal float64) (float64, error) {
-	var out C.double
-	var d C.rm_finite_error_detail
-	code := C.rm_finite_total_paid(C.double(rate), C.uint32_t(nper), C.double(principal), &out, &d)
-	return float64(out), decode(code, &d)
+	return scalarResult(C.call_total_paid(C.double(rate), C.uint32_t(nper), C.double(principal)))
 }
 
 // Npv calls the float64 C implementation of npv.
