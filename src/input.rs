@@ -21,6 +21,20 @@ pub enum When {
 
 impl When {
     /// 0 for [`When::End`], 1 for [`When::Begin`].
+    ///
+    /// # Usage
+    /// Convert payment timing to a numeric factor of the chosen float type.
+    /// This takes no amount or rate and always returns either zero or one.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_finite_math::When;
+    /// assert_eq!(When::End.factor::<f64>(), 0.0);
+    /// assert_eq!(When::Begin.factor::<f32>(), 1.0);
+    /// ```
+    ///
+    /// # See also
+    /// [`crate::fv`], [`crate::pv`] and [`crate::pmt`] accept payment timing.
     #[inline]
     #[must_use]
     pub fn factor<T: Float>(self) -> T {
