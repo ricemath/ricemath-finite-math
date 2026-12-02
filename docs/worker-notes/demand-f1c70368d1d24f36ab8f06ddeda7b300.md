@@ -14,3 +14,5 @@ All Rust, ARM/QEMU, C, and WebAssembly checks passed. The gate stopped at Go Sta
 - 2026-12-02T07:14:43Z launcher: no commit for 60 s; 485 s elapsed. Files changed so far: docs/worker-notes/demand-f1c70368d1d24f36ab8f06ddeda7b300.md, src/input.rs, tests/fn_docs.rs, tools/gate.sh, tools/lint/check_fn_docs.py.
 The gate rerun with a writable cache again passed Rust tests, doctests, rustdoc, and the microcontroller build. It is repeating the existing platform checks before retrying Go lint.
 The writable cache resolved Go lint: Staticcheck and golangci-lint passed with zero issues. The full gate is now running Go race tests and cross builds; all earlier checks passed again.
+Go race tests and benchmark checks passed. The final cross-platform builds are still running with the fresh writable cache; no failures have been reported.
+Completed: the full declared gate exited successfully with GATE GREEN using XDG_CACHE_HOME under target/. The stdlib-only checker, Rust regression tests, gate integration, and missing When::factor documentation are complete; no fixture, dependency, or lint-baseline changes were needed.
