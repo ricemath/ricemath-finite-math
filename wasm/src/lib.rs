@@ -1,6 +1,5 @@
 #![expect(
     clippy::cast_possible_truncation,
-    clippy::cast_possible_wrap,
     clippy::cast_sign_loss,
     clippy::indexing_slicing,
     clippy::missing_errors_doc,
@@ -343,6 +342,19 @@ export! { rm_finite_wasm_version() -> u32, "Static nul-terminated core version."
 )]
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn error_record_layout() {
+        use super::RmFiniteError;
+        use core::mem::{offset_of, size_of};
+
+        assert_eq!(size_of::<RmFiniteError>(), 128);
+        assert_eq!(offset_of!(RmFiniteError, expected), 0);
+        assert_eq!(offset_of!(RmFiniteError, found), 8);
+        assert_eq!(offset_of!(RmFiniteError, status), 16);
+        assert_eq!(offset_of!(RmFiniteError, name), 20);
+        assert_eq!(offset_of!(RmFiniteError, reason), 48);
+    }
+
     use super::*;
     #[test]
     fn errors_and_reset() {

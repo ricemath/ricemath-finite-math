@@ -32,4 +32,4 @@ tests/replay_guard.rs 1
 tests/tvm.rs 1
 tests/validation_pages.rs 1
 wasm/examples/fixture_results.rs 6
-wasm/src/lib.rs 9
+wasm/src/lib.rs 8
