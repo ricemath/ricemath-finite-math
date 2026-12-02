@@ -9,3 +9,5 @@ Gate caught an unfulfilled existing unsafe-block lint expectation after splittin
 Gate requires exact baseline exception counts, so retained the existing thread unsafe-block structure and expectation; no baseline or production code changed.
 C lint flagged struct memcmp; made the required whole-record byte comparison explicit with unsigned-char pointers, without suppressions.
 - 2026-12-02T20:03:16Z launcher: no commit for 60 s; 301 s elapsed. Files changed so far: AGENTS.md, capi/examples/example.c, capi/tests/replay.rs, capi/tests/smoke.c, capi/tests/threads.rs, docs/c-api.md, docs/worker-notes/demand-68e3f2734e37491ea5bf1fd86fc49aef.md.
+C lint and workspace tests passed; verified the append-only eight-line AGENTS diff and line limits directly, baseline unchanged. Gate continues in no_std mode.
+Workspace tests, no_std tests, rustdoc and microcontroller build passed; waiting for remaining gate platform and language steps.
