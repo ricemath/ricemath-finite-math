@@ -27,7 +27,7 @@ cc -std=c99 -I capi/include prog.c -L target/release -lricemath_finite_math_capi
 LD_LIBRARY_PATH=target/release ./a.out
 ```
 
-The C library uses `std` for the thread error record and panic boundary. A `no_std`
+The C library uses `std` for the panic boundary. A `no_std`
 build of the C library for microcontrollers is not made yet.
 
 ## Names, arguments and results
@@ -125,7 +125,7 @@ writes `nper` records in period order. Each record has `number` (starting at 1),
 balance exactly. The f64 record has `double` fields; the f32 record has `float`
 fields, with `number` a `uint32_t` in both.
 
-A null pointer is rejected with status 6, including for a zero-length array.
+A null pointer is rejected with kind 6 and its argument position, including for a zero-length array.
 A non-null pointer must be aligned and valid for the stated number of elements
 in one allocation, with writable output and work storage. Initialize numeric
 output and work arrays before the call (zero initialization is sufficient).
@@ -164,41 +164,65 @@ The 12 matrix and Markov functions, three cash-flow functions and schedule need:
 For absorbing chains, `t` is the number of transient states and `a` is the number
 of absorbing states; `q` and `r` are the blocks of the canonical transition matrix.
 
-## Error record, panics and threads
+## Error codes, panics and threads
 
-`int32_t rm_finite_last_error(rm_finite_error *out)` copies the record of the
-last mathematical call of the calling thread. It returns 0 on a successful copy,
-or 6 for a null `out`, without changing the record. Read it before the next
-mathematical call. A successful mathematical call resets the record to zero.
+Each computing function returns an `int32_t` that alone carries the error. The
+library stores no error: there is no second call to read details.
 
-| `rm_finite_error` field | Type | Content |
-|---|---|---|
-| `expected` | `uint64_t` | Expected length for a length mismatch, otherwise 0 |
-| `found` | `uint64_t` | Found length for a length mismatch, otherwise 0 |
-| `status` | `int32_t` | Status of the last mathematical call |
-| `name` | `char[28]` | Argument name, cut at 27 bytes and nul-terminated |
-| `reason` | `char[80]` | Reason, cut at 79 bytes and nul-terminated |
+- 0 is ok. Any other code is `kind + 256 * (position + 1)`.
+- `kind` is the status number of the table above (1 to 8).
+- `position` is the 0-based place of the argument among all C arguments of the
+  function, output pointers included. When no argument applies, the position
+  part is 0 and the code is the kind alone (singular, no value, no solution,
+  panic, unknown error).
+- A null pointer gives `6 + 256 * (position + 1)`; the null checks keep their order.
+- There is no alias: the name that the core error (or the null or boundary check)
+  gives is looked up in the argument list of the function. A name with no match
+  gives position part 0.
 
-Unused fields are zero. Invalid input fills `name` and `reason`; no value and
-no solution fill `reason`; a null pointer fills `name`. Length mismatch would
-fill `name`, `expected` and `found`. Truncation is by bytes, not characters.
+Examples: `rm_finite_fv(-1, ...)` returns 257 (kind 1, `rate` is argument 0);
+`rm_finite_fv` with `when` 9 returns 1281; with a null `out` it returns 1542;
+`rm_finite_npv` with a null `values` returns 518; `rm_finite_solve` with a
+singular matrix returns 3.
+
+| Functions | Argument list (position 0, 1, 2, ...) |
+|---|---|
+| `rm_finite_fv`, `_pv`, `_pmt`, `_nper`, `_rate`, `_annuity_pv`, `_annuity_fv`, `_perpetuity`, `_sinking_fund_payment` | The named arguments in header order, then `when`, then `out` |
+| `rm_finite_ipmt`, `rm_finite_ppmt` | `rate`, `per`, `nper`, `pv`, `fv`, `when`, `out` |
+| Scalar functions without `when` (interest, depreciation, amortization scalars, growing annuity and perpetuity) | The named arguments in header order, then `out` |
+| `rm_finite_npv` | `rate`, `values`, `count`, `out` |
+| `rm_finite_irr` | `values`, `count`, `out` |
+| `rm_finite_mirr` | `values`, `count`, `finance_rate`, `reinvest_rate`, `out` |
+| Matrix, linear, Markov and absorbing functions | Exactly the argument list in the header, for example `rm_finite_add`: `rows`, `cols`, `a`, `b`, `out` |
+| `rm_finite_schedule` | `rate`, `nper`, `principal`, `out` |
+
+To decode a code on any thread, call `int32_t rm_finite_error_kind(int32_t code)`
+(`code & 255`), `const char *rm_finite_error_kind_name(int32_t code)` (the static
+name of the kind, the same texts as `rm_finite_status_name`, else `unknown`) and
+compute the position as `(code >> 8) - 1` when `code >= 256`. A code can pass
+from one thread to another, so .NET async code and Java virtual threads cannot
+read the wrong error.
+
+A code does not carry the reason text, nor the `expected` and `found` counts.
+The C boundary makes every array length itself, so a length mismatch does not
+occur.
 
 `const char *rm_finite_status_name(int32_t status)` returns the name in the status
 table, or `unknown` for an unrecognized code. `const char *rm_finite_version(void)`
 returns the Rust crate's version. Both return static nul-terminated strings;
-do not free them. Neither query changes the calling thread's error record.
+do not free them.
 
 The boundary catches unwinding Rust panics and returns status 7; no Rust unwind
 crosses into C. An aborting panic or invalid pointer access cannot be recovered
 by this mechanism. Output and work arrays remain unspecified after a panic.
-Each thread has its own error record; no mutable library state is shared between
+The library has no state, so no mutable library state is shared between
 threads. Callers must synchronize their own arrays if shared between threads.
 
 ## Example
 
 The C99 program [capi/examples/example.c](../capi/examples/example.c) demonstrates
 a monthly loan payment, an f32 future value, an internal rate of return, each
-period of a loan, a stationary distribution and an invalid-rate error.
+period of a loan, a stationary distribution and an invalid-rate error code.
 The gate compiles and runs it with both the static and shared libraries and
 compares their output with the block below.
 
@@ -211,5 +235,5 @@ period 1: 340.022111481469 10 330.022111481469 669.977888518531
 period 2: 340.022111481469 6.69977888518531 333.322332596284 336.655555922247
 period 3: 340.022111481469 3.36655555922247 336.655555922247 0
 stationary_distribution: 0.833333333333333 0.166666666666667
-fv error: 1 invalid_input rate: must be finite and greater than -1
+fv error: code 257 kind invalid_input position 0
 ```
