@@ -155,20 +155,27 @@ static void check(const char *name, int condition)
         T v = 123; \
         T out[2]; \
         T work[27] = {0}; \
-        rm_finite_error e; \
         const T singular[] = {1, 2, 2, 4}; \
         const T rhs[] = {1, 2}; \
         const T negative[] = {-100, -50}; \
-        check("invalid rate" #S, FN(fv, S)(-1, 12, -100, -100, 0, &v) == RM_FINITE_INVALID_INPUT); \
+        check("invalid rate" #S, FN(fv, S)(-1, 12, -100, -100, 0, &v) == 257); \
         check("scalar unchanged" #S, v == 123); \
-        check("rate record" #S, rm_finite_last_error(&e) == 0 && e.status == 1 && strcmp(e.name, "rate") == 0); \
+        check("rate code" #S, FN(fv, S)(-1, 120, -100, -100, 0, &v) == 257); \
+        check("when code" #S, FN(fv, S)(0.01, 120, -100, -100, 9, &v) == 1281); \
+        check("out code" #S, FN(fv, S)(0.01, 120, -100, -100, 0, NULL) == 1542); \
+        check("npv code" #S, FN(npv, S)(0.1, NULL, 0, &v) == 518); \
+        check("irr code" #S, FN(irr, S)(NULL, 0, &v) == 262); \
+        check("declining code" #S, FN(declining_balance, S)(10000, 1000, 5, 6, &v) == 1025); \
+        check("singular code" #S, FN(solve, S)(2, singular, rhs, out, work) == 3); \
+        check("schedule code" #S, FN(schedule, S)(0.01, 3, 1000, NULL) == 1030); \
+        check("code kind" #S, rm_finite_error_kind(1281) == RM_FINITE_INVALID_INPUT && ((1281 >> 8) - 1) == 4); \
+        check("code unchanged" #S, v == 123); \
         check("no root" #S, FN(irr, S)(negative, 2, &v) == RM_FINITE_NO_SOLUTION); \
         check("singular" #S, FN(solve, S)(2, singular, rhs, out, work) == RM_FINITE_SINGULAR); \
-        check("null out" #S, FN(fv, S)(0, 12, -100, -100, 0, NULL) == RM_FINITE_NULL_POINTER); \
-        check("invalid when" #S, FN(fv, S)(0, 12, -100, -100, 2, &v) == RM_FINITE_INVALID_INPUT); \
-        check("when record" #S, rm_finite_last_error(&e) == 0 && e.status == 1 && strcmp(e.name, "when") == 0); \
+        check("null out" #S, FN(fv, S)(0, 12, -100, -100, 0, NULL) == 1542); \
+        check("invalid when" #S, FN(fv, S)(0, 12, -100, -100, 2, &v) == 1281); \
         VALUE(fv, S, 0, 12, -100, -100, RM_FINITE_WHEN_END); \
-        check("record reset" #S, rm_finite_last_error(&e) == 0 && e.status == 0); \
+        check("ok code" #S, FN(fv, S)(0, 12, -100, -100, 0, &v) == 0); \
     } \
     static void run##S(void) \
     { \
@@ -188,12 +195,18 @@ DEFINE_TESTS(float, _f32, rm_finite_period_f32, 1e-4)
 
 static void check_layout(void)
 {
-    check("error size", sizeof(rm_finite_error) == 128);
-    check("error expected offset", offsetof(rm_finite_error, expected) == 0);
-    check("error found offset", offsetof(rm_finite_error, found) == 8);
-    check("error status offset", offsetof(rm_finite_error, status) == 16);
-    check("error name offset", offsetof(rm_finite_error, name) == 20);
-    check("error reason offset", offsetof(rm_finite_error, reason) == 48);
+    check("kind of 513", rm_finite_error_kind(513) == 1);
+    check("kind name 0", strcmp(rm_finite_error_kind_name(0), "ok") == 0);
+    check("kind name 1", strcmp(rm_finite_error_kind_name(1), "invalid_input") == 0);
+    check("kind name 2", strcmp(rm_finite_error_kind_name(2), "length_mismatch") == 0);
+    check("kind name 3", strcmp(rm_finite_error_kind_name(3), "singular") == 0);
+    check("kind name 4", strcmp(rm_finite_error_kind_name(4), "no_value") == 0);
+    check("kind name 5", strcmp(rm_finite_error_kind_name(5), "no_solution") == 0);
+    check("kind name 6", strcmp(rm_finite_error_kind_name(6), "null_pointer") == 0);
+    check("kind name 7", strcmp(rm_finite_error_kind_name(7), "panic") == 0);
+    check("kind name 8", strcmp(rm_finite_error_kind_name(8), "unknown_error") == 0);
+    check("kind name plus 256", strcmp(rm_finite_error_kind_name(6 + 256), "null_pointer") == 0);
+    check("kind name 99", strcmp(rm_finite_error_kind_name(99), "unknown") == 0);
     check("period size", sizeof(rm_finite_period) == 40);
     check("period payment offset", offsetof(rm_finite_period, payment) == 8);
     check("period balance offset", offsetof(rm_finite_period, balance) == 32);
