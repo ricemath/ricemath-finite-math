@@ -17,8 +17,7 @@ use core::{
 };
 use ricemath_finite_math::{Error, Float};
 use ricemath_finite_math_capi::{
-    error_status, rm_finite_status_name, rm_finite_version,
-    when_from_code,
+    error_status, rm_finite_status_name, rm_finite_version, when_from_code,
 };
 /// A malformed ABI call.
 pub const RM_FINITE_WASM_BAD_CALL: i32 = 100;

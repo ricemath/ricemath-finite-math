@@ -1,5 +1,4 @@
 #![expect(
-    clippy::cast_possible_wrap,
     clippy::indexing_slicing,
     reason = "lint standard v1 baseline: refactory clears it"
 )]
@@ -98,9 +97,7 @@ fn scalar_boundary<T>(
                 RM_FINITE_OK
             }
             Ok(Err(CallError::Core(e))) => core_code(&e, args),
-            Ok(Err(CallError::Null(name))) => {
-                make_code(RM_FINITE_NULL_POINTER, Some(name), args)
-            }
+            Ok(Err(CallError::Null(name))) => make_code(RM_FINITE_NULL_POINTER, Some(name), args),
             Err(_) => RM_FINITE_PANIC,
         }
     } else {
@@ -693,7 +690,10 @@ mod tests {
                 let b: [$ty; 2] = [0.0; 2];
                 let mut x: [$ty; 2] = [0.0; 2];
                 let mut w: [$ty; 4] = [0.0; 4];
-                assert_eq!($solve(2, a.as_ptr(), b.as_ptr(), x.as_mut_ptr(), w.as_mut_ptr()), 3);
+                assert_eq!(
+                    $solve(2, a.as_ptr(), b.as_ptr(), x.as_mut_ptr(), w.as_mut_ptr()),
+                    3
+                );
                 assert_eq!($sched(0.01, 3, 1000.0, core::ptr::null_mut()), 1030);
                 assert_eq!($fv(0.01, 120.0, -100.0, -100.0, 0, &raw mut v), 0);
             }
@@ -701,15 +701,38 @@ mod tests {
     }
     #[test]
     fn exact_codes() {
-        code_tests!(f64, rm_finite_fv, rm_finite_npv, rm_finite_irr, rm_finite_declining_balance, rm_finite_solve, rm_finite_schedule);
-        code_tests!(f32, rm_finite_fv_f32, rm_finite_npv_f32, rm_finite_irr_f32, rm_finite_declining_balance_f32, rm_finite_solve_f32, rm_finite_schedule_f32);
+        code_tests!(
+            f64,
+            rm_finite_fv,
+            rm_finite_npv,
+            rm_finite_irr,
+            rm_finite_declining_balance,
+            rm_finite_solve,
+            rm_finite_schedule
+        );
+        code_tests!(
+            f32,
+            rm_finite_fv_f32,
+            rm_finite_npv_f32,
+            rm_finite_irr_f32,
+            rm_finite_declining_balance_f32,
+            rm_finite_solve_f32,
+            rm_finite_schedule_f32
+        );
     }
     #[test]
     fn kinds_and_names() {
         assert_eq!(rm_finite_error_kind(513), 1);
         let names = [
-            c"ok", c"invalid_input", c"length_mismatch", c"singular", c"no_value",
-            c"no_solution", c"null_pointer", c"panic", c"unknown_error",
+            c"ok",
+            c"invalid_input",
+            c"length_mismatch",
+            c"singular",
+            c"no_value",
+            c"no_solution",
+            c"null_pointer",
+            c"panic",
+            c"unknown_error",
         ];
         for (kind, name) in (0..).zip(names) {
             // SAFETY: both functions return static, nul-terminated strings.
@@ -719,7 +742,10 @@ mod tests {
             }
         }
         // SAFETY: static, nul-terminated string.
-        assert_eq!(unsafe { CStr::from_ptr(rm_finite_error_kind_name(99)) }, c"unknown");
+        assert_eq!(
+            unsafe { CStr::from_ptr(rm_finite_error_kind_name(99)) },
+            c"unknown"
+        );
     }
     #[test]
     fn status_and_version() {
@@ -727,12 +753,28 @@ mod tests {
             (Error::Singular, 3),
             (Error::NoValue { reason: "value" }, 4),
             (Error::NoSolution { reason: "root" }, 5),
-            (Error::LengthMismatch { name: "work", expected: 10, found: 2 }, 2),
+            (
+                Error::LengthMismatch {
+                    name: "work",
+                    expected: 10,
+                    found: 2,
+                },
+                2,
+            ),
         ] {
             assert_eq!(error_status(&error), status);
         }
         assert_eq!(core_code(&Error::Singular, &["a"]), 3);
-        assert_eq!(core_code(&Error::InvalidInput { name: "zz", reason: "r" }, &["a"]), 1);
+        assert_eq!(
+            core_code(
+                &Error::InvalidInput {
+                    name: "zz",
+                    reason: "r"
+                },
+                &["a"]
+            ),
+            1
+        );
         assert_eq!(when_from_code(-1), None);
         // SAFETY: both functions return static, nul-terminated strings.
         unsafe {
