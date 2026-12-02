@@ -198,7 +198,7 @@ macro_rules! scalar_replays {
         [$($ca:expr,)*]; [$($cc:expr,)*];) => {{
         let core = $core($($ca),*);
         // SAFETY: slices stay alive for the call; out is disjoint, aligned writable storage.
-        let status = unsafe { $c($($cc,)* &mut $out) };
+        let status = unsafe { $c($($cc,)* &mut $out, core::ptr::null_mut()) };
         (core, status)
     }};
 }
@@ -256,7 +256,7 @@ macro_rules! array_replays {
             let mut actual = vec![0.0 as $ty; p.max(1)];
             let core = core_math::matrix::multiply(1, k, p, &$x[..k], $y, &mut expected);
             // SAFETY: the first row has k values, B has k*p, and actual has p writable values.
-            let status = unsafe { capi::$c(1, k, p, $x.as_ptr(), $y.as_ptr(), actual.as_mut_ptr()) };
+            let status = unsafe { capi::$c(1, k, p, $x.as_ptr(), $y.as_ptr(), actual.as_mut_ptr(), core::ptr::null_mut()) };
             let matches = match core {
                 Ok(()) => status == 0 && expected.iter().zip(&actual).all(|(a, b)| a.to_bits() == b.to_bits()),
                 Err(e) => status == expected_code("multiply", &e),
@@ -292,7 +292,7 @@ macro_rules! array_replays {
                     let mut periods = vec![capi::RmFinitePeriod::default(); (nper as usize).max(1)];
                     let core = core_math::amortization::schedule($a[0], nper, $a[2]);
                     // SAFETY: periods contains at least nper exclusive initialized records.
-                    let status = unsafe { capi::$schedule($a[0], nper, $a[2], periods.as_mut_ptr()) };
+                    let status = unsafe { capi::$schedule($a[0], nper, $a[2], periods.as_mut_ptr(), core::ptr::null_mut()) };
                     let mut expected = Vec::new();
                     let result = core.map(|iter| {
                         for p in iter {
@@ -320,7 +320,7 @@ macro_rules! array_replays {
                             let result: Result<(), core_math::Error> = $core;
                             // SAFETY: input lengths equal dimension-derived lengths; outputs and
                             // scratch are initialized, non-null, disjoint and large enough.
-                            let status = unsafe { capi::$c($($args),+) };
+                            let status = unsafe { capi::$c($($args),+, core::ptr::null_mut()) };
                             let _ = (&$x, &$y, &mut $work, &mut $actual, &mut $scratch, &mut $flag);
                             let expected = $out.iter().map(|v| v.to_bits() as u64).collect::<Vec<_>>();
                             let actual = if function == "is_row_stochastic" { vec![($flag as $ty).to_bits() as u64] }

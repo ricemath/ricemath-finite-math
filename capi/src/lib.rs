@@ -186,7 +186,7 @@ fn scalar<T>(
     code: i32,
     args: &[&str],
     call: impl FnOnce(When) -> Result<T, Error>,
-) -> i32 {
+) -> Result<(), Fault> {
     scalar_boundary(out, code, args, |when| call(when).map_err(CallError::Core))
 }
 // The entry point guarantees out is writable when non-null.
@@ -195,9 +195,15 @@ fn scalar_boundary<T>(
     code: i32,
     args: &[&str],
     call: impl FnOnce(When) -> Result<T, CallError>,
-) -> i32 {
+) -> Result<(), Fault> {
     if out.is_null() {
-        make_code(RM_FINITE_NULL_POINTER, Some("out"), args)
+        Err(Fault {
+            code: make_code(RM_FINITE_NULL_POINTER, Some("out"), args),
+            field: "out",
+            reason: "the pointer is null",
+            expected: None,
+            found: None,
+        })
     } else if let Some(when) = when_from_code(code) {
         match catch_unwind(AssertUnwindSafe(|| call(when))) {
             Ok(Ok(value)) => {
@@ -205,15 +211,50 @@ fn scalar_boundary<T>(
                 unsafe {
                     out.write(value);
                 }
-                RM_FINITE_OK
+                Ok(())
             }
-            Ok(Err(CallError::Core(e))) => core_code(&e, args),
-            Ok(Err(CallError::Null(name))) => make_code(RM_FINITE_NULL_POINTER, Some(name), args),
-            Err(_) => RM_FINITE_PANIC,
+            Ok(Err(CallError::Core(e))) => Err(fault_of(&e, args)),
+            Ok(Err(CallError::Null(name))) => Err(Fault {
+                code: make_code(RM_FINITE_NULL_POINTER, Some(name), args),
+                field: name,
+                reason: "the pointer is null",
+                expected: None,
+                found: None,
+            }),
+            Err(_) => Err(Fault {
+                code: RM_FINITE_PANIC,
+                field: "",
+                reason: "the library had an internal error",
+                expected: None,
+                found: None,
+            }),
         }
     } else {
-        make_code(RM_FINITE_INVALID_INPUT, Some("when"), args)
+        Err(fault_of(
+            &Error::InvalidInput {
+                name: "when",
+                reason: "must be 0 (end) or 1 (begin)",
+            },
+            args,
+        ))
     }
+}
+// The C entry point guarantees non-null detail is aligned, writable and disjoint.
+fn finish(result: Result<(), Fault>, detail: *mut RmFiniteErrorDetail) -> i32 {
+    let fault = result.err().unwrap_or(Fault {
+        code: 0,
+        field: "",
+        reason: "",
+        expected: None,
+        found: None,
+    });
+    if !detail.is_null() {
+        // SAFETY: the entry point requires one writable struct; null was checked.
+        unsafe {
+            detail.write(fault.detail());
+        }
+    }
+    fault.code
 }
 macro_rules! export {
     ($f64:ident, $f32:ident, $module:ident::$core:ident, $($arg:ident: $kind:ident),+) => {
@@ -227,9 +268,12 @@ macro_rules! export {
         /// Returns 0, or the error code: kind + 256 * (argument position + 1).
         /// # Safety
         /// A non-null `out` must be aligned and valid for one write, with exclusive access.
+        /// `detail` is null, or aligned and valid for a write of one struct, and does not
+        /// overlap another argument; the library does not check overlap. A thread or task
+        /// uses its own struct for each call in progress.
         #[unsafe(no_mangle)]
-        pub unsafe extern "C" fn $name($($arg: export!(@type $float, $kind),)+ when: i32, out: *mut $float) -> i32 {
-            scalar(out, when, &[$(stringify!($arg),)+ "when", "out"], |when| ricemath_finite_math::$module::$core($($arg,)+ when))
+        pub unsafe extern "C" fn $name($($arg: export!(@type $float, $kind),)+ when: i32, out: *mut $float, detail: *mut RmFiniteErrorDetail) -> i32 {
+            finish(scalar(out, when, &[$(stringify!($arg),)+ "when", "out"], |when| ricemath_finite_math::$module::$core($($arg,)+ when)), detail)
         }
     };
 }
@@ -268,9 +312,12 @@ macro_rules! export_scalar {
         /// Returns 0, or the error code: kind + 256 * (argument position + 1).
         /// # Safety
         /// A non-null `out` must be aligned and valid for one write, with exclusive access.
+        /// `detail` is null, or aligned and valid for a write of one struct, and does not
+        /// overlap another argument; the library does not check overlap. A thread or task
+        /// uses its own struct for each call in progress.
         #[unsafe(no_mangle)]
-        pub unsafe extern "C" fn $name($($arg: export!(@type $float, $kind),)+ out: *mut $float) -> i32 {
-            scalar(out, 0, &[$(stringify!($arg),)+ "out"], |_| ricemath_finite_math::$module::$core($($arg),+))
+        pub unsafe extern "C" fn $name($($arg: export!(@type $float, $kind),)+ out: *mut $float, detail: *mut RmFiniteErrorDetail) -> i32 {
+            finish(scalar(out, 0, &[$(stringify!($arg),)+ "out"], |_| ricemath_finite_math::$module::$core($($arg),+)), detail)
         }
     };
 }
@@ -306,13 +353,16 @@ macro_rules! export_cash {
         /// `values` must point to `count` readable, aligned values in one allocation.
         /// A non-null `out` must be aligned and valid for one write, with exclusive access,
         /// and must not overlap the input values. The inputs must remain readable during the call.
+        /// `detail` is null, or aligned and valid for a write of one struct, and does not
+        /// overlap another argument; the library does not check overlap. A thread or task
+        /// uses its own struct for each call in progress.
         #[unsafe(no_mangle)]
-        pub unsafe extern "C" fn $name($($before: $float,)* values: *const $float, count: usize, $($after: $float,)* out: *mut $float) -> i32 {
-            scalar_boundary(out, 0, &[$(stringify!($before),)* "values", "count", $(stringify!($after),)* "out"], |_| {
+        pub unsafe extern "C" fn $name($($before: $float,)* values: *const $float, count: usize, $($after: $float,)* out: *mut $float, detail: *mut RmFiniteErrorDetail) -> i32 {
+            finish(scalar_boundary(out, 0, &[$(stringify!($before),)* "values", "count", $(stringify!($after),)* "out"], |_| {
                 // SAFETY: the C caller guarantees readable storage disjoint from out.
                 let values = unsafe { input_slice(values, count, "values") }?;
                 ricemath_finite_math::cash_flows::$core($($before,)* values $(, $after)*).map_err(CallError::Core)
-            })
+            }), detail)
         }
     };
 }
@@ -436,15 +486,18 @@ macro_rules! export_array {
         /// Every non-null pointer must be aligned and valid for its stated count of initialized values
         /// in one allocation, even at count zero. Output/work arrays must be writable and must not
         /// overlap any other array or scalar output of the call.
+        /// `detail` is null, or aligned and valid for a write of one struct, and does not
+        /// overlap another argument; the library does not check overlap. A thread or task
+        /// uses its own struct for each call in progress.
         #[unsafe(no_mangle)]
-        pub unsafe extern "C" fn $name($($arg: export_array!(@type $ty, $kind)),+) -> i32 {
-            scalar_boundary(&mut (), 0, &[$(stringify!($arg)),+], |_| {
+        pub unsafe extern "C" fn $name($($arg: export_array!(@type $ty, $kind),)+ detail: *mut RmFiniteErrorDetail) -> i32 {
+            finish(scalar_boundary(&mut (), 0, &[$(stringify!($arg)),+], |_| {
                 $(export_array!(@check $arg, $kind);)+
                 $(let $size = array_length::<$ty>(stringify!($dim), $expr)?;)+
                 $(export_array!(@slice $arg, $kind $(, $len)?);)+
                 let value = ricemath_finite_math::$module::$core($($pass),+).map_err(CallError::Core);
                 export_array!(@finish $result, value, $destination)
-            })
+            }), detail)
         }
     };
 }
@@ -493,34 +546,42 @@ macro_rules! export_schedule {
         /// # Safety
         /// Non-null `out` must point to `nper` aligned, writable records in one allocation,
         /// with exclusive access, including when `nper` is zero.
+        /// `detail` is null, or aligned and valid for a write of one struct, and does not
+        /// overlap another argument; the library does not check overlap. A thread or task
+        /// uses its own struct for each call in progress.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $name(
             rate: $ty,
             nper: u32,
             principal: $ty,
             out: *mut RmFinitePeriod<$ty>,
+            detail: *mut RmFiniteErrorDetail,
         ) -> i32 {
-            scalar_boundary(&mut (), 0, &["rate", "nper", "principal", "out"], |_| {
-                if out.is_null() {
-                    return Err(CallError::Null("out"));
-                }
-                let periods = ricemath_finite_math::amortization::schedule(rate, nper, principal)
-                    .map_err(CallError::Core)?;
-                array_length::<RmFinitePeriod<$ty>>("nper", Some(nper as usize))?;
-                for (i, p) in periods.enumerate() {
-                    // SAFETY: caller provides nper writable records; null and byte length were checked.
-                    unsafe {
-                        out.add(i).write(RmFinitePeriod {
-                            number: p.number,
-                            payment: p.payment,
-                            interest: p.interest,
-                            principal: p.principal,
-                            balance: p.balance,
-                        });
+            finish(
+                scalar_boundary(&mut (), 0, &["rate", "nper", "principal", "out"], |_| {
+                    if out.is_null() {
+                        return Err(CallError::Null("out"));
                     }
-                }
-                Ok(())
-            })
+                    let periods =
+                        ricemath_finite_math::amortization::schedule(rate, nper, principal)
+                            .map_err(CallError::Core)?;
+                    array_length::<RmFinitePeriod<$ty>>("nper", Some(nper as usize))?;
+                    for (i, p) in periods.enumerate() {
+                        // SAFETY: caller provides nper writable records; null and byte length were checked.
+                        unsafe {
+                            out.add(i).write(RmFinitePeriod {
+                                number: p.number,
+                                payment: p.payment,
+                                interest: p.interest,
+                                principal: p.principal,
+                                balance: p.balance,
+                            });
+                        }
+                    }
+                    Ok(())
+                }),
+                detail,
+            )
         }
     };
 }
@@ -546,7 +607,7 @@ mod tests {
             for (code, when) in [(0, When::End), (1, When::Begin)] {
                 $(let mut out = 0.0 as $ty;
                 // SAFETY: out is a live, aligned value of the required type.
-                assert_eq!(unsafe { $ffi($($arg),+, code, &mut out) }, 0);
+                assert_eq!(unsafe { $ffi($($arg),+, code, &mut out, core::ptr::null_mut()) }, 0);
                 let expected: $ty = $core($($arg),+, when).unwrap();
                 assert_eq!(out.to_bits(), expected.to_bits());)+
             }
@@ -575,7 +636,7 @@ mod tests {
         ($ty:ident; $( $ffi:ident, $module:ident::$core:ident, ($($args:expr),*), ($($cargs:expr),*) );+ $(;)?) => {
             $(let mut out: $ty = 123.0;
             // SAFETY: arrays are readable and out is separate writable storage.
-            assert_eq!(unsafe { $ffi($($cargs,)* &mut out) }, RM_FINITE_OK);
+            assert_eq!(unsafe { $ffi($($cargs,)* &mut out, core::ptr::null_mut()) }, RM_FINITE_OK);
             let expected: $ty = ricemath_finite_math::$module::$core($($args),*).unwrap();
             assert_eq!(out.to_bits(), expected.to_bits(), stringify!($ffi));)+
         };
@@ -639,7 +700,7 @@ mod tests {
                 let values: [$ty; 2] = [-100.0, -50.0];
                 // SAFETY: live arrays and separate output; invalid pointers/counts are rejected before access.
                 unsafe {
-                    assert_eq!($irr(values.as_ptr(), 2, &mut out), 5);
+                    assert_eq!($irr(values.as_ptr(), 2, &mut out, core::ptr::null_mut()), 5);
                     assert_eq!(out, 123.0);
                     let error =
                         ricemath_finite_math::annuity::perpetuity(0.0 as $ty, 100.0, When::End)
@@ -650,22 +711,55 @@ mod tests {
                     );
                     assert_eq!($effective(0.05, 0, &mut out), 513);
                     for count in [0, 2] {
-                        assert_eq!($npv(0.08, core::ptr::null(), count, &mut out), 518);
+                        assert_eq!(
+                            $npv(
+                                0.08,
+                                core::ptr::null(),
+                                count,
+                                &mut out,
+                                core::ptr::null_mut()
+                            ),
+                            518
+                        );
                     }
-                    assert_eq!($irr(core::ptr::null(), 0, &mut out), 262);
+                    assert_eq!(
+                        $irr(core::ptr::null(), 0, &mut out, core::ptr::null_mut()),
+                        262
+                    );
                     assert_eq!($mirr(core::ptr::null(), 0, 0.1, 0.12, &mut out), 262);
                     let error =
                         ricemath_finite_math::cash_flows::npv(0.08 as $ty, &[]).unwrap_err();
                     assert_eq!(
-                        $npv(0.08, values.as_ptr(), 0, &mut out),
+                        $npv(0.08, values.as_ptr(), 0, &mut out, core::ptr::null_mut()),
                         core_code(&error, &["rate", "values", "count", "out"])
                     );
                     let count = isize::MAX as usize / size_of::<$ty>() + 1;
-                    assert_eq!($npv(0.08, values.as_ptr(), count, &mut out), 513);
-                    assert_eq!($npv(0.08, values.as_ptr(), 2, core::ptr::null_mut()), 1030);
+                    assert_eq!(
+                        $npv(
+                            0.08,
+                            values.as_ptr(),
+                            count,
+                            &mut out,
+                            core::ptr::null_mut()
+                        ),
+                        513
+                    );
+                    assert_eq!(
+                        $npv(
+                            0.08,
+                            values.as_ptr(),
+                            2,
+                            core::ptr::null_mut(),
+                            core::ptr::null_mut()
+                        ),
+                        1030
+                    );
                     assert_eq!($annuity(0.01, 12.0, 100.0, 5, &mut out), 1025);
                     assert_eq!(out, 123.0);
-                    assert_eq!($npv(0.08, values.as_ptr(), 2, &mut out), 0);
+                    assert_eq!(
+                        $npv(0.08, values.as_ptr(), 2, &mut out, core::ptr::null_mut()),
+                        0
+                    );
                 }
             }
         };
@@ -697,7 +791,7 @@ mod tests {
                         let mut cw = [0.0 as $ty; $work];
                         let mut rw = cw;
                         // SAFETY: input arrays are live and output/work are separate correctly sized arrays.
-                        assert_eq!(unsafe { $ffi($($ca,)* actual.as_mut_ptr(), cw.as_mut_ptr()) }, 0);
+                        assert_eq!(unsafe { $ffi($($ca,)* actual.as_mut_ptr(), cw.as_mut_ptr(), core::ptr::null_mut()) }, 0);
                         $core($($arg,)* &mut expected, &mut rw).unwrap();
                         assert_eq!(actual.map($ty::to_bits), expected.map($ty::to_bits));
                     };
@@ -717,23 +811,23 @@ mod tests {
                 let mut expected = actual;
                 // SAFETY: inputs are live and both output arrays have four separate writable values.
                 unsafe {
-                    assert_eq!($add(2, 2, a.as_ptr(), b.as_ptr(), actual.as_mut_ptr()), 0);
+                    assert_eq!($add(2, 2, a.as_ptr(), b.as_ptr(), actual.as_mut_ptr(), core::ptr::null_mut()), 0);
                     matrix::add(2, 2, &a, &b, &mut expected).unwrap();
                     assert_eq!(actual.map($ty::to_bits), expected.map($ty::to_bits));
                     let ma: [$ty; 6] = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0];
                     let mb: [$ty; 6] = [7.0, 8.0, 9.0, 10.0, 11.0, 12.0];
-                    assert_eq!($multiply(2, 3, 2, ma.as_ptr(), mb.as_ptr(), actual.as_mut_ptr()), 0);
+                    assert_eq!($multiply(2, 3, 2, ma.as_ptr(), mb.as_ptr(), actual.as_mut_ptr(), core::ptr::null_mut()), 0);
                     matrix::multiply(2, 3, 2, &ma, &mb, &mut expected).unwrap();
                     assert_eq!(actual.map($ty::to_bits), expected.map($ty::to_bits));
                 }
-                compare!($ty; 4, 8; $power(2, a.as_ptr(), 3); matrix::power, (2, &a, 3));
-                compare!($ty; 2, 4; $solve(2, a.as_ptr(), rhs.as_ptr()); linsys::solve, (2, &a, &rhs));
-                compare!($ty; 4, 4; $inverse(2, a.as_ptr()); linsys::inverse, (2, &a));
-                compare!($ty; 2, 2; $distribution(2, p.as_ptr(), [1.0 as $ty, 0.0].as_ptr(), 3); markov::distribution_after, (2, &p, &[1.0, 0.0], 3));
-                compare!($ty; 2, 10; $stationary(2, p.as_ptr()); markov::stationary_distribution, (2, &p));
-                compare!($ty; 9, 18; $fundamental(3, q.as_ptr()); absorbing::fundamental_matrix, (3, &q));
-                compare!($ty; 3, 21; $steps(3, q.as_ptr()); absorbing::expected_steps, (3, &q));
-                compare!($ty; 6, 27; $absorption(3, 2, q.as_ptr(), r.as_ptr()); absorbing::absorption_probabilities, (3, 2, &q, &r));
+                compare!($ty; 4, 8; $power(2, a.as_ptr(), 3, core::ptr::null_mut()); matrix::power, (2, &a, 3));
+                compare!($ty; 2, 4; $solve(2, a.as_ptr(), rhs.as_ptr(), core::ptr::null_mut()); linsys::solve, (2, &a, &rhs));
+                compare!($ty; 4, 4; $inverse(2, a.as_ptr(), core::ptr::null_mut()); linsys::inverse, (2, &a));
+                compare!($ty; 2, 2; $distribution(2, p.as_ptr(), [1.0 as $ty, 0.0].as_ptr(), 3, core::ptr::null_mut()); markov::distribution_after, (2, &p, &[1.0, 0.0], 3));
+                compare!($ty; 2, 10; $stationary(2, p.as_ptr(), core::ptr::null_mut()); markov::stationary_distribution, (2, &p));
+                compare!($ty; 9, 18; $fundamental(3, q.as_ptr(), core::ptr::null_mut()); absorbing::fundamental_matrix, (3, &q));
+                compare!($ty; 3, 21; $steps(3, q.as_ptr(), core::ptr::null_mut()); absorbing::expected_steps, (3, &q));
+                compare!($ty; 6, 27; $absorption(3, 2, q.as_ptr(), r.as_ptr(), core::ptr::null_mut()); absorbing::absorption_probabilities, (3, 2, &q, &r));
                 let mut work = [0.0 as $ty; 8];
                 let mut value = 123.0 as $ty;
                 let mut periods = [RmFinitePeriod::<$ty>::default(); 12];
@@ -743,30 +837,30 @@ mod tests {
                     assert_eq!(value.to_bits(), linsys::determinant(2, &a, &mut work[..4]).unwrap().to_bits());
                     for p in [p, [0.9, 0.2, 0.5, 0.5]] {
                         let mut result = -1;
-                        assert_eq!($stochastic(2, p.as_ptr(), 0.0001, &mut result), 0);
+                        assert_eq!($stochastic(2, p.as_ptr(), 0.0001, &mut result, core::ptr::null_mut()), 0);
                         assert_eq!(result, i32::from(markov::is_row_stochastic(2, &p, 0.0001).unwrap()));
                     }
-                    assert_eq!($schedule(0.01, 12, 2500.0, periods.as_mut_ptr()), 0);
+                    assert_eq!($schedule(0.01, 12, 2500.0, periods.as_mut_ptr(), core::ptr::null_mut()), 0);
                     for (got, want) in periods.iter().zip(amortization::schedule(0.01 as $ty, 12, 2500.0).unwrap()) {
                         assert_eq!(got.number, want.number);
                         assert_eq!([got.payment, got.interest, got.principal, got.balance].map($ty::to_bits), [want.payment, want.interest, want.principal, want.balance].map($ty::to_bits));
                     }
                     assert_eq!(periods[11].balance, 0.0);
                     let saved = periods;
-                    assert_eq!($schedule(0.01, 0, 2500.0, periods.as_mut_ptr()), 513);
+                    assert_eq!($schedule(0.01, 0, 2500.0, periods.as_mut_ptr(), core::ptr::null_mut()), 513);
                     assert_eq!(periods, saved);
-                    assert_eq!($schedule(0.01, 12, 2500.0, core::ptr::null_mut()), 1030);
-                    assert_eq!($solve(2, [1.0 as $ty, 2.0, 2.0, 4.0].as_ptr(), [1.0 as $ty, 2.0].as_ptr(), actual.as_mut_ptr(), work.as_mut_ptr()), 3);
+                    assert_eq!($schedule(0.01, 12, 2500.0, core::ptr::null_mut(), core::ptr::null_mut()), 1030);
+                    assert_eq!($solve(2, [1.0 as $ty, 2.0, 2.0, 4.0].as_ptr(), [1.0 as $ty, 2.0].as_ptr(), actual.as_mut_ptr(), work.as_mut_ptr(), core::ptr::null_mut()), 3);
                     assert_eq!(
-                        $add(0, 2, a.as_ptr(), b.as_ptr(), actual.as_mut_ptr()),
+                        $add(0, 2, a.as_ptr(), b.as_ptr(), actual.as_mut_ptr(), core::ptr::null_mut()),
                         core_code(&matrix::add::<$ty>(0, 2, &[], &[], &mut []).unwrap_err(), &["rows", "cols", "a", "b", "out"])
                     );
                     for n in [0, 2] {
-                        assert_eq!($power(n, core::ptr::null(), 3, actual.as_mut_ptr(), work.as_mut_ptr()), 518);
-                        assert_eq!($power(n, a.as_ptr(), 3, core::ptr::null_mut(), work.as_mut_ptr()), 1030);
-                        assert_eq!($power(n, a.as_ptr(), 3, actual.as_mut_ptr(), core::ptr::null_mut()), 1286);
+                        assert_eq!($power(n, core::ptr::null(), 3, actual.as_mut_ptr(), work.as_mut_ptr(), core::ptr::null_mut()), 518);
+                        assert_eq!($power(n, a.as_ptr(), 3, core::ptr::null_mut(), work.as_mut_ptr(), core::ptr::null_mut()), 1030);
+                        assert_eq!($power(n, a.as_ptr(), 3, actual.as_mut_ptr(), core::ptr::null_mut(), core::ptr::null_mut()), 1286);
                     }
-                    assert_eq!($power(usize::MAX, a.as_ptr(), 3, actual.as_mut_ptr(), work.as_mut_ptr()), 257);
+                    assert_eq!($power(usize::MAX, a.as_ptr(), 3, actual.as_mut_ptr(), work.as_mut_ptr(), core::ptr::null_mut()), 257);
                 }
             }
         };
@@ -788,25 +882,86 @@ mod tests {
             let np = core::ptr::null_mut::<$ty>();
             // SAFETY: v is writable; null pointers are explicitly supported.
             unsafe {
-                assert_eq!($fv(-1.0, 120.0, -100.0, -100.0, 0, &raw mut v), 257);
+                assert_eq!(
+                    $fv(
+                        -1.0,
+                        120.0,
+                        -100.0,
+                        -100.0,
+                        0,
+                        &raw mut v,
+                        core::ptr::null_mut()
+                    ),
+                    257
+                );
                 assert_eq!(v, 123.0);
-                assert_eq!($fv(0.01, 120.0, -100.0, -100.0, 9, &raw mut v), 1281);
+                assert_eq!(
+                    $fv(
+                        0.01,
+                        120.0,
+                        -100.0,
+                        -100.0,
+                        9,
+                        &raw mut v,
+                        core::ptr::null_mut()
+                    ),
+                    1281
+                );
                 assert_eq!(v, 123.0);
-                assert_eq!($fv(0.01, 120.0, -100.0, -100.0, 0, np), 1542);
-                assert_eq!($npv(0.1, core::ptr::null(), 0, &raw mut v), 518);
-                assert_eq!($irr(core::ptr::null(), 0, &raw mut v), 262);
-                assert_eq!($db(10000.0, 1000.0, 5, 6, &raw mut v), 1025);
+                assert_eq!(
+                    $fv(0.01, 120.0, -100.0, -100.0, 0, np, core::ptr::null_mut()),
+                    1542
+                );
+                assert_eq!(
+                    $npv(0.1, core::ptr::null(), 0, &raw mut v, core::ptr::null_mut()),
+                    518
+                );
+                assert_eq!(
+                    $irr(core::ptr::null(), 0, &raw mut v, core::ptr::null_mut()),
+                    262
+                );
+                assert_eq!(
+                    $db(10000.0, 1000.0, 5, 6, &raw mut v, core::ptr::null_mut()),
+                    1025
+                );
                 assert_eq!(v, 123.0);
                 let a: [$ty; 4] = [0.0; 4];
                 let b: [$ty; 2] = [0.0; 2];
                 let mut x: [$ty; 2] = [0.0; 2];
                 let mut w: [$ty; 4] = [0.0; 4];
                 assert_eq!(
-                    $solve(2, a.as_ptr(), b.as_ptr(), x.as_mut_ptr(), w.as_mut_ptr()),
+                    $solve(
+                        2,
+                        a.as_ptr(),
+                        b.as_ptr(),
+                        x.as_mut_ptr(),
+                        w.as_mut_ptr(),
+                        core::ptr::null_mut()
+                    ),
                     3
                 );
-                assert_eq!($sched(0.01, 3, 1000.0, core::ptr::null_mut()), 1030);
-                assert_eq!($fv(0.01, 120.0, -100.0, -100.0, 0, &raw mut v), 0);
+                assert_eq!(
+                    $sched(
+                        0.01,
+                        3,
+                        1000.0,
+                        core::ptr::null_mut(),
+                        core::ptr::null_mut()
+                    ),
+                    1030
+                );
+                assert_eq!(
+                    $fv(
+                        0.01,
+                        120.0,
+                        -100.0,
+                        -100.0,
+                        0,
+                        &raw mut v,
+                        core::ptr::null_mut()
+                    ),
+                    0
+                );
             }
         }};
     }
@@ -901,20 +1056,30 @@ mod tests {
     fn panic_is_caught() {
         let mut out = 123.0;
         assert_eq!(
-            scalar(&raw mut out, 0, &["out"], |_| -> Result<f64, Error> {
-                panic!("test")
-            }),
+            finish(
+                scalar(&raw mut out, 0, &["out"], |_| -> Result<f64, Error> {
+                    panic!("test")
+                }),
+                core::ptr::null_mut()
+            ),
             7
         );
         assert_eq!(out, 123.0);
     }
     fn dirty_detail() -> RmFiniteErrorDetail {
         RmFiniteErrorDetail {
-            code: -1, set: u32::MAX, expected: 1, found: 1, index: 1,
-            expected_value: 1.0, found_value: 1.0, field: [1; 32], reason: [1; 128],
+            code: -1,
+            set: u32::MAX,
+            expected: 1,
+            found: 1,
+            index: 1,
+            expected_value: 1.0,
+            found_value: 1.0,
+            field: [1; 32],
+            reason: [1; 128],
         }
     }
-                macro_rules! check_detail {
+    macro_rules! check_detail {
                     ($detail:ident, $out:ident; $code:expr, $field:expr, $reason:expr, $func:ident($($arg:expr),* )) => {{
                         $detail = dirty_detail();
                         // SAFETY: all non-null pointers have disjoint valid storage of the stated size.
@@ -962,15 +1127,35 @@ mod tests {
             }
         };
     }
-    detail_cases!(call_details_f64, f64, rm_finite_fv, rm_finite_declining_balance,
-        rm_finite_irr, rm_finite_perpetuity, rm_finite_npv, rm_finite_power, rm_finite_solve);
-    detail_cases!(call_details_f32, f32, rm_finite_fv_f32, rm_finite_declining_balance_f32,
-        rm_finite_irr_f32, rm_finite_perpetuity_f32, rm_finite_npv_f32, rm_finite_power_f32, rm_finite_solve_f32);
+    detail_cases!(
+        call_details_f64,
+        f64,
+        rm_finite_fv,
+        rm_finite_declining_balance,
+        rm_finite_irr,
+        rm_finite_perpetuity,
+        rm_finite_npv,
+        rm_finite_power,
+        rm_finite_solve
+    );
+    detail_cases!(
+        call_details_f32,
+        f32,
+        rm_finite_fv_f32,
+        rm_finite_declining_balance_f32,
+        rm_finite_irr_f32,
+        rm_finite_perpetuity_f32,
+        rm_finite_npv_f32,
+        rm_finite_power_f32,
+        rm_finite_solve_f32
+    );
     #[test]
     fn panic_detail() {
         let mut out = 123.0;
         let mut detail = dirty_detail();
-        let result = scalar_boundary(&mut out, 0, &["out"], |_| -> Result<f64, CallError> { panic!("test") });
+        let result = scalar_boundary(&mut out, 0, &["out"], |_| -> Result<f64, CallError> {
+            panic!("test")
+        });
         assert_eq!(finish(result, &mut detail), 7);
         assert_eq!((detail.code, detail.set), (7, 0));
         assert_eq!(text(&detail.field), "");
@@ -981,18 +1166,44 @@ mod tests {
     fn concurrent_details() {
         let barrier = std::sync::Barrier::new(4);
         std::thread::scope(|scope| {
-            for (which, code, field) in [(0, 257, "rate"), (1, 1281, "when"), (2, 1025, "period"), (3, 1542, "out")] {
+            for (which, code, field) in [
+                (0, 257, "rate"),
+                (1, 1281, "when"),
+                (2, 1025, "period"),
+                (3, 1542, "out"),
+            ] {
                 let barrier = &barrier;
                 scope.spawn(move || {
                     let mut detail = dirty_detail();
                     let mut out = 123.0;
                     // SAFETY: each thread owns separate output and detail; null out is supported.
-                    let actual = unsafe { match which {
-                        0 => rm_finite_fv(-1.0, 120.0, -100.0, -100.0, 0, &mut out, &mut detail),
-                        1 => rm_finite_fv(0.01, 120.0, -100.0, -100.0, 9, &mut out, &mut detail),
-                        2 => rm_finite_declining_balance(10000.0, 1000.0, 5, 6, &mut out, &mut detail),
-                        _ => rm_finite_fv(0.01, 120.0, -100.0, -100.0, 0, core::ptr::null_mut(), &mut detail),
-                    }};
+                    let actual = unsafe {
+                        match which {
+                            0 => {
+                                rm_finite_fv(-1.0, 120.0, -100.0, -100.0, 0, &mut out, &mut detail)
+                            }
+                            1 => {
+                                rm_finite_fv(0.01, 120.0, -100.0, -100.0, 9, &mut out, &mut detail)
+                            }
+                            2 => rm_finite_declining_balance(
+                                10000.0,
+                                1000.0,
+                                5,
+                                6,
+                                &mut out,
+                                &mut detail,
+                            ),
+                            _ => rm_finite_fv(
+                                0.01,
+                                120.0,
+                                -100.0,
+                                -100.0,
+                                0,
+                                core::ptr::null_mut(),
+                                &mut detail,
+                            ),
+                        }
+                    };
                     barrier.wait();
                     assert_eq!((actual, detail.code), (code, code));
                     assert_eq!(text(&detail.field), field);
