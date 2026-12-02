@@ -908,4 +908,122 @@ mod tests {
         );
         assert_eq!(out, 123.0);
     }
+    fn bytes<const N: usize>(a: &[c_char; N]) -> Vec<u8> {
+        a.iter().map(|c| c.to_ne_bytes()[0]).collect()
+    }
+    fn text<const N: usize>(a: &[c_char; N]) -> String {
+        let b = bytes(a);
+        let n = b.iter().position(|x| *x == 0).unwrap();
+        assert!(b[n..].iter().all(|x| *x == 0));
+        String::from_utf8(b[..n].to_vec()).unwrap()
+    }
+    fn leak(s: String) -> &'static str {
+        Box::leak(s.into_boxed_str())
+    }
+    #[test]
+    fn detail_layout() {
+        assert_eq!(size_of::<RmFiniteErrorDetail>(), 208);
+        assert_eq!(offset_of!(RmFiniteErrorDetail, code), 0);
+        assert_eq!(offset_of!(RmFiniteErrorDetail, set), 4);
+        assert_eq!(offset_of!(RmFiniteErrorDetail, expected), 8);
+        assert_eq!(offset_of!(RmFiniteErrorDetail, found), 16);
+        assert_eq!(offset_of!(RmFiniteErrorDetail, index), 24);
+        assert_eq!(offset_of!(RmFiniteErrorDetail, expected_value), 32);
+        assert_eq!(offset_of!(RmFiniteErrorDetail, found_value), 40);
+        assert_eq!(offset_of!(RmFiniteErrorDetail, field), 48);
+        assert_eq!(offset_of!(RmFiniteErrorDetail, reason), 80);
+    }
+    #[test]
+    fn detail_of_core_errors() {
+        let solve = ["n", "a", "b", "x", "work"];
+        let d = fault_of(
+            &Error::LengthMismatch {
+                name: "work",
+                expected: 10,
+                found: 2,
+            },
+            &solve,
+        )
+        .detail();
+        assert_eq!((d.code, d.expected, d.found, d.set), (1282, 10, 2, 3));
+        assert_eq!(text(&d.field), "work");
+        assert_eq!(text(&d.reason), "");
+        let d = fault_of(
+            &Error::LengthMismatch {
+                name: "b",
+                expected: 2,
+                found: 0,
+            },
+            &solve,
+        )
+        .detail();
+        assert_eq!((d.code, d.expected, d.found, d.set), (770, 2, 0, 3));
+        let d = fault_of(
+            &Error::InvalidInput {
+                name: "n",
+                reason: "must be at least 1",
+            },
+            &solve,
+        )
+        .detail();
+        assert_eq!((d.code, d.set), (257, 0));
+        assert_eq!(text(&d.field), "n");
+        assert_eq!(text(&d.reason), "must be at least 1");
+        let d = fault_of(
+            &Error::InvalidInput {
+                name: "rate",
+                reason: "must be finite",
+            },
+            &solve,
+        )
+        .detail();
+        assert_eq!(d.code, 1);
+        assert_eq!(text(&d.field), "rate");
+        let d = fault_of(&Error::Singular, &solve).detail();
+        assert_eq!((d.code, d.set), (3, 0));
+        assert_eq!(text(&d.field), "");
+        assert_eq!(text(&d.reason), "");
+        let tvm = ["rate", "nper", "pmt", "pv", "when", "out"];
+        let r = "the formula gives no finite value for these inputs";
+        let d = fault_of(&Error::NoValue { reason: r }, &tvm).detail();
+        assert_eq!((d.code, d.set), (4, 0));
+        assert_eq!(text(&d.field), "");
+        assert_eq!(text(&d.reason), r);
+        let r = "the equation has no sign change on the search grid";
+        let d = fault_of(&Error::NoSolution { reason: r }, &tvm).detail();
+        assert_eq!(d.code, 5);
+        assert_eq!(text(&d.reason), r);
+    }
+    #[test]
+    fn detail_text_copy() {
+        let long = leak("x".repeat(130));
+        for len in [31_usize, 32, 40] {
+            let name = leak("a".repeat(len));
+            let d = fault_of(&Error::InvalidInput { name, reason: long }, &[]).detail();
+            assert_eq!(text(&d.field).len(), 31);
+            assert_eq!(bytes(&d.field)[31], 0);
+            assert_eq!(text(&d.reason).len(), 127);
+            assert_eq!(bytes(&d.reason)[127], 0);
+        }
+        let wide = leak(format!("{}\u{e9}", "a".repeat(30)));
+        let d = fault_of(
+            &Error::InvalidInput {
+                name: wide,
+                reason: "",
+            },
+            &[],
+        )
+        .detail();
+        assert_eq!(text(&d.field), "a".repeat(30));
+        let wide = leak(format!("{}\u{e9}", "a".repeat(29)));
+        let d = fault_of(
+            &Error::InvalidInput {
+                name: wide,
+                reason: "",
+            },
+            &[],
+        )
+        .detail();
+        assert_eq!(text(&d.field).len(), 31);
+    }
 }
