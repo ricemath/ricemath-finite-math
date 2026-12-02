@@ -3,7 +3,6 @@
     clippy::cast_possible_truncation,
     clippy::cast_precision_loss,
     clippy::cast_sign_loss,
-    clippy::too_many_lines,
     trivial_numeric_casts,
     reason = "lint standard v1 baseline: refactory clears it"
 )]
@@ -13,6 +12,7 @@ use ricemath_finite_math_capi as capi;
 use std::{collections::BTreeMap, time::Instant};
 
 // The C argument names of each function in header order, written here and not taken from the crate.
+#[cfg(test)]
 fn arg_list(function: &str) -> &'static [&'static str] {
     match function {
         "fv" => &["rate", "nper", "pmt", "pv", "when", "out"],
@@ -46,7 +46,7 @@ fn arg_list(function: &str) -> &'static [&'static str] {
             &["cost", "salvage", "life", "period", "out"]
         }
         "balance_after" => &["rate", "nper", "principal", "k", "out"],
-        "total_interest" | "total_paid" => &["rate", "nper", "principal", "out"],
+        "total_interest" | "total_paid" | "schedule" => &["rate", "nper", "principal", "out"],
         "add" => &["rows", "cols", "a", "b", "out"],
         "multiply" => &["m", "k", "p", "a", "b", "out"],
         "power" => &["n", "a", "e", "out", "work"],
@@ -56,15 +56,14 @@ fn arg_list(function: &str) -> &'static [&'static str] {
         "is_row_stochastic" => &["n", "p", "tol", "out"],
         "distribution_after" => &["n", "p", "start", "steps", "out", "work"],
         "stationary_distribution" => &["n", "p", "out", "work"],
-        "fundamental_matrix" => &["t", "q", "out", "work"],
-        "expected_steps" => &["t", "q", "out", "work"],
+        "fundamental_matrix" | "expected_steps" => &["t", "q", "out", "work"],
         "absorption_probabilities" => &["t", "a", "q", "r", "out", "work"],
-        "schedule" => &["rate", "nper", "principal", "out"],
         other => panic!("no argument list for {other}"),
     }
 }
 
 // The expected code: kind + 256 * (position + 1), from the core error and the list above.
+#[cfg(test)]
 fn expected_code(function: &str, error: &Error) -> i32 {
     let (kind, name) = match error {
         Error::InvalidInput { name, .. } => (1, Some(*name)),
