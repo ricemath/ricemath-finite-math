@@ -6,8 +6,9 @@
     clippy::unreachable,
     reason = "lint standard v1 baseline: refactory clears it"
 )]
-//! Concurrent C calls reproduce a serial fixture replay, including each error record.
-use ricemath_finite_math_capi::{self as capi, RmFiniteError};
+//! Concurrent C calls reproduce a serial fixture replay, including each error code.
+use core::ffi::CStr;
+use ricemath_finite_math_capi as capi;
 use std::{sync::Barrier, thread};
 
 struct Row {
@@ -21,7 +22,6 @@ struct Row {
 struct Outcome {
     status: i32,
     bits: Vec<u64>,
-    record: RmFiniteError,
 }
 
 fn call(row: &Row) -> Outcome {
@@ -45,19 +45,9 @@ fn call(row: &Row) -> Outcome {
             _ => unreachable!(),
         }
     };
-    let mut record = RmFiniteError {
-        expected: 0,
-        found: 0,
-        status: -1,
-        name: [0; 28],
-        reason: [0; 80],
-    };
-    // SAFETY: record is exclusive initialized storage for one error record.
-    assert_eq!(unsafe { capi::rm_finite_last_error(&raw mut record) }, 0);
     Outcome {
         status,
         bits: out.iter().map(|v| v.to_bits()).collect(),
-        record,
     }
 }
 
@@ -137,4 +127,36 @@ fn concurrent_fixture_replay() {
         "threads: {} rows, {skipped} skipped, 4 threads x 5 repeats",
         rows.len()
     );
+}
+
+#[test]
+fn code_decodes_on_another_thread() {
+    // First thread: a failing call with a position part (rate is argument 0), then it ends.
+    let code = thread::spawn(|| {
+        let mut out = 0.0;
+        // SAFETY: out is a live, writable f64.
+        unsafe { capi::rm_finite_fv(-1.0, 120.0, -100.0, -100.0, 0, &raw mut out) }
+    })
+    .join()
+    .unwrap();
+    assert_eq!(code, 257);
+    thread::spawn(move || {
+        let mut out = 0.0;
+        // A different failing call on this thread: null out, argument 5.
+        // SAFETY: a null out is rejected before any write.
+        let other = unsafe {
+            capi::rm_finite_fv(0.01, 120.0, -100.0, -100.0, 0, core::ptr::null_mut())
+        };
+        assert_eq!(other, 1542);
+        // SAFETY: out is a live, writable f64.
+        let bad_when = unsafe { capi::rm_finite_fv(0.01, 1.0, 0.0, 1.0, 9, &raw mut out) };
+        assert_eq!(bad_when, 1281);
+        assert_eq!(capi::rm_finite_error_kind(code), 1);
+        // SAFETY: the function returns a static, nul-terminated string.
+        let name = unsafe { CStr::from_ptr(capi::rm_finite_error_kind_name(code)) };
+        assert_eq!(name, c"invalid_input");
+        assert_eq!((code >> 8) - 1, 0);
+    })
+    .join()
+    .unwrap();
 }
