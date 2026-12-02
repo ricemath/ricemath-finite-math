@@ -37,11 +37,25 @@ fn call(row: &Row) -> Outcome {
     // and out/work are initialized, disjoint and large enough for the C length rules.
     let status = unsafe {
         match row.function.as_str() {
-            "fv" => capi::rm_finite_fv(a[0], a[1], a[2], a[3], row.when, out.as_mut_ptr()),
-            "irr" => capi::rm_finite_irr(a.as_ptr(), a.len(), out.as_mut_ptr()),
-            "inverse" => {
-                capi::rm_finite_inverse(n, a[1..].as_ptr(), out.as_mut_ptr(), work.as_mut_ptr())
+            "fv" => capi::rm_finite_fv(
+                a[0],
+                a[1],
+                a[2],
+                a[3],
+                row.when,
+                out.as_mut_ptr(),
+                core::ptr::null_mut(),
+            ),
+            "irr" => {
+                capi::rm_finite_irr(a.as_ptr(), a.len(), out.as_mut_ptr(), core::ptr::null_mut())
             }
+            "inverse" => capi::rm_finite_inverse(
+                n,
+                a[1..].as_ptr(),
+                out.as_mut_ptr(),
+                work.as_mut_ptr(),
+                core::ptr::null_mut(),
+            ),
             _ => unreachable!(),
         }
     };
@@ -135,7 +149,17 @@ fn code_decodes_on_another_thread() {
     let code = thread::spawn(|| {
         let mut out = 0.0;
         // SAFETY: out is a live, writable f64.
-        unsafe { capi::rm_finite_fv(-1.0, 120.0, -100.0, -100.0, 0, &raw mut out) }
+        unsafe {
+            capi::rm_finite_fv(
+                -1.0,
+                120.0,
+                -100.0,
+                -100.0,
+                0,
+                &raw mut out,
+                core::ptr::null_mut(),
+            )
+        }
     })
     .join()
     .unwrap();
@@ -144,11 +168,22 @@ fn code_decodes_on_another_thread() {
         let mut out = 0.0;
         // A different failing call on this thread: null out, argument 5.
         // SAFETY: a null out is rejected before any write.
-        let other =
-            unsafe { capi::rm_finite_fv(0.01, 120.0, -100.0, -100.0, 0, core::ptr::null_mut()) };
+        let other = unsafe {
+            capi::rm_finite_fv(
+                0.01,
+                120.0,
+                -100.0,
+                -100.0,
+                0,
+                core::ptr::null_mut(),
+                core::ptr::null_mut(),
+            )
+        };
         assert_eq!(other, 1542);
         // SAFETY: out is a live, writable f64.
-        let bad_when = unsafe { capi::rm_finite_fv(0.01, 1.0, 0.0, 1.0, 9, &raw mut out) };
+        let bad_when = unsafe {
+            capi::rm_finite_fv(0.01, 1.0, 0.0, 1.0, 9, &raw mut out, core::ptr::null_mut())
+        };
         assert_eq!(bad_when, 1281);
         assert_eq!(capi::rm_finite_error_kind(code), 1);
         // SAFETY: the function returns a static, nul-terminated string.
