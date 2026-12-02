@@ -10,3 +10,4 @@ The first full gate stopped on Clippy's inline-format rule in the new Rust asser
 Workspace Rust tests and all 48 doctests passed, including the new When::factor example. The validation report matches; the gate is now checking no_std mode before rustdoc and platform checks.
 The no_std test suite, all doctests, rustdoc with -D warnings, and the microcontroller build passed. The gate continues with scalar SIMD parity and remaining platform/C/WebAssembly/Go checks.
 Scalar parity checks and ARM Clippy/no_std builds passed; ARM tests are running under QEMU. No additional implementation changes are needed while the remaining gate checks run.
+All Rust, ARM/QEMU, C, and WebAssembly checks passed. The gate stopped at Go Staticcheck because its default cache is read-only; rerunning with XDG_CACHE_HOME under target/ keeps cache writes inside the checkout without changing project code.
