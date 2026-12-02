@@ -43,18 +43,29 @@ fn identity_minus<T: Float>(t: usize, q: &[T], matrix: &mut [T]) -> Result<(), E
 /// Source: Kemeny and Snell, *Finite Markov Chains* (1960), as cited in
 /// `spec/fundamental_matrix.yaml` (read: none; locator: missing).
 ///
+/// # Usage
+/// Use this for expected visits to each transient state; use [`expected_steps`]
+/// if you only need the time to absorption. `t >= 1` is the transient-state count.
+/// `q` and `out` are row-major `t*t` matrices; `work` has exactly `2*t*t` entries.
+/// Supply finite transition probabilities in `Q`, not the full transition matrix.
+/// The caller must supply a valid transient block; stochasticity is not checked.
+///
 /// # Errors
-/// Returns [`Error::InvalidInput`] for invalid or overflowing dimensions or nonfinite
-/// inputs, [`Error::LengthMismatch`] for lengths, [`Error::Singular`] under the I7
-/// pivot threshold for `I - Q`, and [`Error::NoValue`] for nonfinite arithmetic.
+/// Returns [`Error::InvalidInput`] for zero dimensions, size overflow, or nonfinite
+/// inputs; [`Error::LengthMismatch`] for any slice length differing from Usage;
+/// [`Error::Singular`] for a pivot `|p| <= t * EPSILON * max |(I - Q)_ij|`;
+/// and [`Error::NoValue`] for nonfinite arithmetic.
 ///
 /// # Examples
 /// ```
-/// use ricemath_finite_math::absorbing::fundamental_matrix;
+/// use ricemath_finite_math::fundamental_matrix;
 /// let mut n = [0.0_f64];
 /// fundamental_matrix(1, &[0.5], &mut n, &mut [0.0; 2]).unwrap();
 /// assert_eq!(n, [2.0]);
 /// ```
+///
+/// # See also
+/// [`expected_steps`] gives absorption times; [`absorption_probabilities`] gives destinations.
 pub fn fundamental_matrix<T: Float>(
     t: usize,
     q: &[T],
@@ -78,18 +89,30 @@ pub fn fundamental_matrix<T: Float>(
 /// Source: Kemeny and Snell, *Finite Markov Chains* (1960), as cited in
 /// `spec/expected_steps.yaml` (read: none; locator: missing).
 ///
+/// # Usage
+/// Use this for the expected number of transitions before absorption from each
+/// transient state; use [`fundamental_matrix`] for visits to individual states.
+/// `t >= 1`; finite `q` is the row-major transient block with `t*t` entries.
+/// `out` has `t` entries (in steps); `work` has exactly `2*t*t + t` entries.
+/// Do not pass the full transition matrix; validity of the transient block is the
+/// caller's responsibility.
+///
 /// # Errors
-/// Returns [`Error::InvalidInput`] for invalid or overflowing dimensions or nonfinite
-/// inputs, [`Error::LengthMismatch`] for lengths, [`Error::Singular`] under the I7
-/// pivot threshold for `I - Q`, and [`Error::NoValue`] for nonfinite arithmetic.
+/// Returns [`Error::InvalidInput`] for zero dimensions, size overflow, or nonfinite
+/// inputs; [`Error::LengthMismatch`] for any slice length differing from Usage;
+/// [`Error::Singular`] for a pivot `|p| <= t * EPSILON * max |(I - Q)_ij|`;
+/// and [`Error::NoValue`] for nonfinite arithmetic.
 ///
 /// # Examples
 /// ```
-/// use ricemath_finite_math::absorbing::expected_steps;
+/// use ricemath_finite_math::expected_steps;
 /// let mut steps = [0.0_f64];
 /// expected_steps(1, &[0.5], &mut steps, &mut [0.0; 3]).unwrap();
 /// assert_eq!(steps, [2.0]);
 /// ```
+///
+/// # See also
+/// [`fundamental_matrix`] gives expected visits; [`absorption_probabilities`] gives destinations.
 pub fn expected_steps<T: Float>(
     t: usize,
     q: &[T],
@@ -116,19 +139,31 @@ pub fn expected_steps<T: Float>(
 /// Source: Kemeny and Snell, *Finite Markov Chains* (1960), as cited in
 /// `spec/absorption_probabilities.yaml` (read: none; locator: missing).
 ///
+/// # Usage
+/// Use this for the probability of ending in each absorbing state; use
+/// [`expected_steps`] for the time until absorption. State counts `t, a >= 1`.
+/// Finite row-major `q` has `t*t` entries; finite `r` and `out` have `t*a`.
+/// `work` has exactly `3*t*t` entries. Output probabilities are dimensionless.
+/// Pass the transient blocks `Q` and `R`, not the full transition matrix.
+/// The caller must ensure these blocks describe a valid absorbing chain.
+///
 /// # Errors
-/// Returns [`Error::InvalidInput`] for invalid or overflowing dimensions or nonfinite
-/// inputs, [`Error::LengthMismatch`] for lengths, [`Error::Singular`] under the I7
-/// pivot threshold for `I - Q`, and [`Error::NoValue`] for nonfinite arithmetic.
+/// Returns [`Error::InvalidInput`] for zero dimensions, size overflow, or nonfinite
+/// inputs; [`Error::LengthMismatch`] for any slice length differing from Usage;
+/// [`Error::Singular`] for a pivot `|p| <= t * EPSILON * max |(I - Q)_ij|`;
+/// and [`Error::NoValue`] for nonfinite arithmetic.
 ///
 /// # Examples
 /// ```
-/// use ricemath_finite_math::absorbing::absorption_probabilities;
+/// use ricemath_finite_math::absorption_probabilities;
 /// let mut b = [0.0_f64; 2];
 /// absorption_probabilities(1, 2, &[0.5], &[0.25, 0.25], &mut b,
 ///     &mut [0.0; 3]).unwrap();
 /// assert_eq!(b, [0.5, 0.5]);
 /// ```
+///
+/// # See also
+/// [`fundamental_matrix`] gives expected visits; [`expected_steps`] gives absorption times.
 pub fn absorption_probabilities<T: Float>(
     t: usize,
     a: usize,
