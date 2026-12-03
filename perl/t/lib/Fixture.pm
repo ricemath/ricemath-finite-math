@@ -57,3 +57,43 @@ sub within_x {
 }
 
 1;
+
+__END__
+
+=head1 NAME
+
+Fixture - reader of the fixture files and the tolerance checks of the tests
+
+=head1 SYNOPSIS
+
+    use Fixture qw(read_fixture within_o);
+    my $rows = read_fixture('tests/fixtures/finite.tsv');
+
+=head1 DESCRIPTION
+
+Skips C<#> lines, takes the first other line as the column names, splits
+tab fields and gives each row as a hash ref. A C<-> field is undef.
+
+=head1 FUNCTIONS
+
+=head2 read_fixture
+
+Reads a file and gives an array ref of rows.
+
+=head2 parse_num
+
+Parses one number; C<nan> and C<inf> parse.
+
+=head2 parse_list
+
+Parses a comma list into an array ref.
+
+=head2 within_o
+
+The route O check.
+
+=head2 within_x
+
+The route X check.
+
+=cut
