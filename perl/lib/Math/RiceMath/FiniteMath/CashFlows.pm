@@ -133,8 +133,7 @@ Invalid inputs throw C<InvalidInput>; nonfinite results throw C<NoValue>.
 
 =head2 npv(rate, values)
 
-Discounts at a finite rate greater than -1; requires at least one flow.
-Compensated summation skips zero flows.
+Discounts at a finite rate greater than -1; compensated summation skips zeros. Needs one flow.
 
 =head2 irr(values)
 
