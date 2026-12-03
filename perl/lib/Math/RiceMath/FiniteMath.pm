@@ -14,6 +14,10 @@ use Math::RiceMath::FiniteMath::Depreciation ();
 use Math::RiceMath::FiniteMath::Interest     ();
 use Math::RiceMath::FiniteMath::Linsys       ();
 
+use Math::RiceMath::FiniteMath::Matrix       ();
+use Math::RiceMath::FiniteMath::Markov       ();
+use Math::RiceMath::FiniteMath::Absorbing    ();
+
 use Exporter 'import';
 our @EXPORT_OK = qw(
     check_finite check_rate check_non_negative check_positive check_count
@@ -34,7 +38,7 @@ Math::RiceMath::FiniteMath::Annuity->import(@Math::RiceMath::FiniteMath::Annuity
 push @EXPORT_OK, @Math::RiceMath::FiniteMath::Annuity::EXPORT_OK;
 Math::RiceMath::FiniteMath::CashFlows->import(@Math::RiceMath::FiniteMath::CashFlows::EXPORT_OK);
 push @EXPORT_OK, @Math::RiceMath::FiniteMath::CashFlows::EXPORT_OK;
-for my $module (qw(Depreciation Interest Linsys)) {
+for my $module (qw(Depreciation Interest Linsys Matrix Markov Absorbing)) {
     my $pkg = "Math::RiceMath::FiniteMath::$module";
     no strict 'refs';    ## no critic (TestingAndDebugging::ProhibitNoStrict) -- re-export
     for my $name ( @{"${pkg}::EXPORT_OK"} ) {
@@ -81,6 +85,14 @@ C<npv>, C<irr>, C<mirr>: see L<Math::RiceMath::FiniteMath::CashFlows> for timing
 
 See L<Math::RiceMath::FiniteMath::Depreciation>, L<Math::RiceMath::FiniteMath::Interest>
 and L<Math::RiceMath::FiniteMath::Linsys>.
+
+=head1 MATRICES AND MARKOV CHAINS
+
+C<add>, C<multiply>, C<power>: see L<Math::RiceMath::FiniteMath::Matrix>.
+C<is_row_stochastic>, C<distribution_after>, C<stationary_distribution>:
+see L<Math::RiceMath::FiniteMath::Markov>. C<fundamental_matrix>,
+C<expected_steps>, C<absorption_probabilities>: see
+L<Math::RiceMath::FiniteMath::Absorbing> for signatures and buffer sizes.
 
 =head1 LICENSE
 
