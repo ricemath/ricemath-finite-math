@@ -35,7 +35,8 @@ shrinks u toward a subnormal fixed point, so a constant nonzero residual can
 loop indefinitely without reaching either limit. The separate `refine` loop
 has a 4000-step limit; that limit does not protect the grid loop. Production
 code is unchanged. The new grid test asserts at most 100 residual evaluations,
-so this mutation fails promptly instead of waiting for a process timeout.
+so an isolated run of this test fails promptly. The full mutation suite can
+still time out because other tests enter the unbounded loop independently.
 Existing grid tests also contain evaluation bounds.
 
 Given / When / Then evidence:
