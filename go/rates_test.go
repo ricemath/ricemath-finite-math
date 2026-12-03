@@ -15,8 +15,8 @@ func nperReplay[T Float](t *testing.T) {
 	r := replay(t, "nper", func(a []T, w *When) ([]T, error) {
 		return scalar(Nper(a[0], a[1], a[2], a[3], whenArg(w)))
 	})
-	if r.rows != 67 || r.errors != 11 {
-		t.Fatalf("nper rows %d errors %d, want 67 and 11", r.rows, r.errors)
+	if r.rows != 75 || r.errors != 11 {
+		t.Fatalf("nper rows %d errors %d, want 75 and 11", r.rows, r.errors)
 	}
 }
 
@@ -90,15 +90,30 @@ func nperProperty[T Float](t *testing.T) {
 	r := replay(t, "nper", func(a []T, w *When) ([]T, error) {
 		return scalar(Nper(a[0], a[1], a[2], a[3], whenArg(w)))
 	})
-	if len(r.values) != 56 {
+	if len(r.values) != 64 {
 		t.Fatalf("nper values %d", len(r.values))
 	}
 	eps := float64(epsilon[T]())
 	for _, item := range r.values {
 		a, y := item.row.args, item.y[0]
-		back, err := Fv(T(a[0]), T(y), T(a[1]), T(a[2]), whenArg(item.row.when))
-		if err != nil {
-			t.Fatalf("case %d: %v", item.row.caseID, err)
+		var back T
+		if y >= 0 {
+			var err error
+			back, err = Fv(T(a[0]), T(y), T(a[1]), T(a[2]), whenArg(item.row.when))
+			if err != nil {
+				t.Fatalf("case %d: %v", item.row.caseID, err)
+			}
+		} else {
+			// Negative solutions satisfy the equation outside Fv's input domain.
+			rate, periods := T(a[0]), T(y)
+			x := T(periods * ln1pT(rate))
+			annuity := periods
+			if rate != 0 {
+				annuity = expm1T(x) / rate
+			}
+			c := T(1) + T(rate*T(whenFactor(whenArg(item.row.when))))
+			payments := T(T(a[1])*c) * annuity
+			back = -(T(T(a[2])*expT(x)) + payments)
 		}
 		bound := 4 * item.row.k * eps * nperScale(a[0], a[1], a[2], a[3], y, whenArg(item.row.when))
 		if math.Abs(float64(back)-a[3]) > bound {

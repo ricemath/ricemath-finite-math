@@ -1635,6 +1635,9 @@ def _cases_2(out: list[Case]) -> None:
             out.extend(("nper", w, [r, *c]) for w in BOTH)
     out += [("nper", 0, [0.0, 0.0, 100.0, 0.0]), ("nper", 0, [-1.0, -150.0, 8000.0, 0.0]),
             ("nper", 0, [0.01, math.nan, 8000.0, 0.0])]
+    # Negative solutions from density-10 probes exercise nper beyond fv's domain.
+    for r in [0.0, 1e-9, 1e-4, -0.01]:
+        out.extend(("nper", w, [r, 20.0, -640.0, 6277.1720000000005]) for w in BOTH)
     for c in [(120, -100.0, -100.0, 15692.93), (180, -1854.0247200054619, 200000.0, 0.0),
               (12, -100.0, 1200.0, 0.0), (10, 0.0, -100.0, 200.0), (5, -10.0, 100.0, 0.0),
               (360, -500.0, 100000.0, 0.0), (1, 0.0, -100.0, 50.0), (24, -50.0, 1000.0, 0.0),
@@ -2321,7 +2324,7 @@ def main() -> None:
             "rows (0 for a source "
             "file). Written by tools/oracle/gen_fixtures.py; checked by tools/check_fixtures.py.\n"
         )
-        for path, n in [*written, (Path(__file__).absolute(), 0)]:
+        for path, n in (*written, (Path(__file__).absolute(), 0)):
             fh.write(f"{sha256(path)}  {n}  {os.path.relpath(path.absolute(), root)}\n")
 
 
