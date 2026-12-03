@@ -73,3 +73,9 @@ because its runtime exceeded the available session budget; no claim is made
 that all other mutations were checked. Both runs used two workers to obey the
 repository CPU limit. The new focused tests pass in the normal and no_std
 configurations and under aarch64 emulation.
+
+The project gate exited 0 and ended with `GATE GREEN`. Its successful rerun
+used `XDG_CACHE_HOME="$PWD/target/verification-cache"` and
+`GOLANGCI_LINT_CACHE="$PWD/target/verification-cache/golangci-lint"` because
+the default staticcheck cache location was read-only. No repository
+configuration was changed.
