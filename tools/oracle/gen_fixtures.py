@@ -247,7 +247,7 @@ def S_pmt(args: Args, w: int) -> Number:
     return -(fv + pv * g) / s1
 
 
-def np_tvm(fn: str, args: Args, w: int, kind: str, naive: bool = False) -> Number:
+def np_tvm(fn: str, args: Args, w: int, kind: str, *, naive: bool = False) -> Number:
     """Evaluate the time-value formula in the requested binary type."""
     t = NP[kind]
     with numpy.errstate(all="ignore"):
@@ -260,24 +260,37 @@ def np_tvm(fn: str, args: Args, w: int, kind: str, naive: bool = False) -> Numbe
             if fn == "pv":
                 return -(b + a * n)
             return -(b + a) / n
+        inputs = (r, n, a, b, c, one)
         if naive:
-            g = (one + r) ** n
-            A = (g - one) / r
-            if fn == "fv":
-                return -(b * g + a * c * A)
-            if fn == "pv":
-                return -(b + a * c * A) / g
-            return -(b + a * g) / (c * A)
-        x = n * numpy.log1p(r)
-        if fn == "fv":
-            return -(b * numpy.exp(x) + a * c * (numpy.expm1(x) / r))
-        if fn == "pv":
-            if x > 0:
-                return -(b * numpy.exp(-x)) + a * c * (numpy.expm1(-x) / r)
-            return -(b + a * c * (numpy.expm1(x) / r)) / numpy.exp(x)
+            return _np_tvm_naive(fn, inputs)
+        return _np_tvm_stable(fn, inputs)
+
+
+def _np_tvm_naive(fn: str, inputs: tuple[Number, ...]) -> Number:
+    """Evaluate the naive nonzero-rate formula."""
+    r, n, a, b, c, one = inputs
+    g = (one + r) ** n
+    A = (g - one) / r
+    if fn == "fv":
+        return -(b * g + a * c * A)
+    if fn == "pv":
+        return -(b + a * c * A) / g
+    return -(b + a * g) / (c * A)
+
+
+def _np_tvm_stable(fn: str, inputs: tuple[Number, ...]) -> Number:
+    """Evaluate the stable nonzero-rate formula."""
+    r, n, a, b, c, _one = inputs
+    x = n * numpy.log1p(r)
+    if fn == "fv":
+        return -(b * numpy.exp(x) + a * c * (numpy.expm1(x) / r))
+    if fn == "pv":
         if x > 0:
-            return -(b * numpy.exp(-x) + a) * r / (c * -numpy.expm1(-x))
-        return -(b + a * numpy.exp(x)) * r / (c * numpy.expm1(x))
+            return -(b * numpy.exp(-x)) + a * c * (numpy.expm1(-x) / r)
+        return -(b + a * c * (numpy.expm1(x) / r)) / numpy.exp(x)
+    if x > 0:
+        return -(b * numpy.exp(-x) + a) * r / (c * -numpy.expm1(-x))
+    return -(b + a * numpy.exp(x)) * r / (c * numpy.expm1(x))
 
 
 # ---------------------------------------------------------------- nper and rate
@@ -511,8 +524,8 @@ def F_irr(args: Args, _w: int) -> Number:
     except NoConvergence:
         return nearest_root(F)
     cands = []
-    for g in roots:
-        g = mpmath.mpc(g)
+    for root in roots:
+        g = mpmath.mpc(root)
         if abs(g.imag) > mpf(10) ** -40 or g.real <= 0:
             continue
         r = g.real - 1
@@ -1106,7 +1119,7 @@ def S_multiply(args: Args, _w: int) -> list[Number]:
     m, k, p = (int(v) for v in args[:3])
     a, b = args[3 : 3 + m * k], args[3 + m * k :]
     return [
-        mpmath.fsum(M(a[i * k + l]) * M(b[l * p + j]) for l in range(k))
+        mpmath.fsum(M(a[i * k + inner]) * M(b[inner * p + j]) for inner in range(k))
         for i in range(m)
         for j in range(p)
     ]
@@ -1171,7 +1184,7 @@ def laplace(A: Matrix) -> Number:
         return A[0, 0]
     tot = mpf(0)
     for j in range(n):
-        minor = mpmath.matrix([[A[i, l] for l in range(n) if l != j] for i in range(1, n)])
+        minor = mpmath.matrix([[A[i, col] for col in range(n) if col != j] for i in range(1, n)])
         tot += (-1) ** j * A[0, j] * laplace(minor)
     return tot
 
@@ -1450,30 +1463,10 @@ def np_matrix(fn: str, args: Args, kind: str) -> list[Number] | None:
     """Evaluate a matrix reference with NumPy."""
     t = NP[kind]
     with numpy.errstate(all="ignore"):
-        if fn == "add":
-            r, c = int(args[0]), int(args[1])
-            a = numpy.array(args[2 : 2 + r * c], dtype=t)
-            b = numpy.array(args[2 + r * c :], dtype=t)
-            return list(a + b)
-        if fn == "multiply":
-            m, k, p = (int(v) for v in args[:3])
-            a = numpy.array(args[3 : 3 + m * k], dtype=t).reshape(m, k)
-            b = numpy.array(args[3 + m * k :], dtype=t).reshape(k, p)
-            return list((a @ b).ravel())
-        if fn == "power":
-            n, e = int(args[0]), int(args[1])
-            a = numpy.array(args[2:], dtype=t).reshape(n, n)
-            return list(numpy.linalg.matrix_power(a, e).ravel())
-        if fn == "determinant":
-            n = int(args[0])
-            return [numpy.linalg.det(numpy.array(args[1:], dtype=t).reshape(n, n))]
-        if fn == "solve":
-            n = int(args[0])
-            a = numpy.array(args[1 : 1 + n * n], dtype=t).reshape(n, n)
-            return list(numpy.linalg.solve(a, numpy.array(args[1 + n * n :], dtype=t)))
-        if fn == "inverse":
-            n = int(args[0])
-            return list(numpy.linalg.inv(numpy.array(args[1:], dtype=t).reshape(n, n)).ravel())
+        if fn in ("add", "multiply", "power"):
+            return _np_products(fn, args, kind)
+        if fn in ("determinant", "solve", "inverse"):
+            return _np_linsys(fn, args, kind)
         if fn == "distribution_after":
             n, steps = int(args[0]), int(args[1])
             p = numpy.array(args[2 : 2 + n * n], dtype=t).reshape(n, n)
@@ -1501,9 +1494,46 @@ def np_matrix(fn: str, args: Args, kind: str) -> list[Number] | None:
     return None
 
 
+def _np_products(fn: str, args: Args, kind: str) -> list[Number] | None:
+    """Evaluate NumPy matrix addition, multiplication or power."""
+    t = NP[kind]
+    if fn == "add":
+        r, c = int(args[0]), int(args[1])
+        a = numpy.array(args[2 : 2 + r * c], dtype=t)
+        b = numpy.array(args[2 + r * c :], dtype=t)
+        return list(a + b)
+    if fn == "multiply":
+        m, k, p = (int(v) for v in args[:3])
+        a = numpy.array(args[3 : 3 + m * k], dtype=t).reshape(m, k)
+        b = numpy.array(args[3 + m * k :], dtype=t).reshape(k, p)
+        return list((a @ b).ravel())
+    if fn == "power":
+        n, e = int(args[0]), int(args[1])
+        a = numpy.array(args[2:], dtype=t).reshape(n, n)
+        return list(numpy.linalg.matrix_power(a, e).ravel())
+    return None
+
+
+def _np_linsys(fn: str, args: Args, kind: str) -> list[Number] | None:
+    """Evaluate a NumPy determinant, solve or inverse."""
+    t = NP[kind]
+    if fn == "determinant":
+        n = int(args[0])
+        return [numpy.linalg.det(numpy.array(args[1:], dtype=t).reshape(n, n))]
+    if fn == "solve":
+        n = int(args[0])
+        a = numpy.array(args[1 : 1 + n * n], dtype=t).reshape(n, n)
+        return list(numpy.linalg.solve(a, numpy.array(args[1 + n * n :], dtype=t)))
+    if fn == "inverse":
+        n = int(args[0])
+        return list(numpy.linalg.inv(numpy.array(args[1:], dtype=t).reshape(n, n)).ravel())
+    return None
+
+
 def gepp_singular(n: int, vals: Args, kind: str) -> bool:
-    """The input rule of PLAN.md I7 in float arithmetic of the type: a pivot of partial pivoting
-    with |pivot| <= n * eps * max |a_ij| means Singular.
+    """Apply input rule I7 in the requested floating-point type.
+
+    A partial-pivoting pivot with |pivot| <= n * eps * max |a_ij| means Singular.
     """
     t = NP[kind]
     a = numpy.array(vals, dtype=t).reshape(n, n).copy()
@@ -1573,8 +1603,22 @@ R2 = [0.5, 0.0, 0.1, 0.4]
 
 
 def cases() -> list[Case]:
-    """(function, when, args) for every row, in file order."""
-    out = []
+    """Return every case in fixture file order."""
+    out: list[Case] = []
+    _cases_1(out)
+    _cases_2(out)
+    _cases_3(out)
+    _cases_4(out)
+    _cases_5(out)
+    _cases_6(out)
+    _cases_7(out)
+    _cases_8(out)
+    _cases_9(out)
+    return out
+
+
+def _cases_1(out: list[Case]) -> None:
+    """Append the next case family in the original order."""
     for fn in ("fv", "pv", "pmt"):
         for r in R_TVM:
             for n in N_TVM:
@@ -1592,6 +1636,10 @@ def cases() -> list[Case]:
         ("pmt", 0, [0.0, 10, 100.0, -20.0]),
         ("pv", 0, [0.05 / 12, 120, -100.0, 15692.93]),
     ]
+
+
+def _cases_2(out: list[Case]) -> None:
+    """Append the next case family in the original order."""
     for r in [0.0, 1e-9, 1e-4, 0.05 / 12, 0.07 / 12, 0.05, -0.01, 0.5]:
         for c in [
             (-150.0, 8000.0, 0.0),
@@ -1621,6 +1669,10 @@ def cases() -> list[Case]:
         for w in BOTH:
             out.append(("rate", w, list(c)))
     out += [("rate", 0, [0, -100.0, 1000.0, 0.0]), ("rate", 0, [12, math.nan, 1000.0, 0.0])]
+
+
+def _cases_3(out: list[Case]) -> None:
+    """Append the next case family in the original order."""
     for fn in ("ipmt", "ppmt"):
         for per in range(1, 13):
             out.append((fn, 0, [0.0824 / 12, per, 12, 2500.0, 0.0]))
@@ -1652,6 +1704,10 @@ def cases() -> list[Case]:
         ("npv", -1, [0.1]),
         ("npv", -1, [0.1, 1.0, math.inf]),
     ]
+
+
+def _cases_4(out: list[Case]) -> None:
+    """Append the next case family in the original order."""
     for vs in [
         [-100.0, 39.0, 59.0, 55.0, 20.0],
         [-100.0, 0.0, 0.0, 74.0],
@@ -1703,6 +1759,10 @@ def cases() -> list[Case]:
         ("compound_amount", -1, [1000.0, -12.0, 12, 1.0]),
         ("compound_amount", -1, [1000.0, 0.05, 12, -1.0]),
     ]
+
+
+def _cases_5(out: list[Case]) -> None:
+    """Append the next case family in the original order."""
     for j in [0.0, 1e-10, 0.05, -0.05, 1.0]:
         for t in [0.0, 1.0, 30.0, 100.0]:
             out.append(("continuous_amount", -1, [1000.0, j, t]))
@@ -1728,6 +1788,10 @@ def cases() -> list[Case]:
         ("time_to_multiple", -1, [0.05, 0.0]),
         ("time_to_multiple", -1, [-1.0, 2.0]),
     ]
+
+
+def _cases_6(out: list[Case]) -> None:
+    """Append the next case family in the original order."""
     for fn in ("annuity_pv", "annuity_fv"):
         for r in [0.0, 1e-10, 0.004, 0.05, 0.5, -0.02]:
             for n in [1, 12, 360]:
@@ -1756,6 +1820,10 @@ def cases() -> list[Case]:
         for w in BOTH:
             out.append(("perpetuity", w, [r, 100.0]))
     out += [("perpetuity", 0, [-1.0, 100.0])]
+
+
+def _cases_7(out: list[Case]) -> None:
+    """Append the next case family in the original order."""
     for r, g in [(0.08, 0.03), (0.05, 0.0499), (0.05, -0.02), (0.03, 0.05), (0.05, 0.05)]:
         out.append(("growing_perpetuity", -1, [r, g, 100.0]))
     out += [("growing_perpetuity", -1, [0.05, -1.0, 100.0])]
@@ -1799,6 +1867,10 @@ def cases() -> list[Case]:
         ("straight_line", -1, [1000.0, 2000.0, 5]),
         ("straight_line", -1, [math.nan, 0.0, 5]),
     ]
+
+
+def _cases_8(out: list[Case]) -> None:
+    """Append the next case family in the original order."""
     for fn, sets in [
         ("declining_balance", [(10000.0, 1000.0, 5), (10000.0, 0.0, 5), (1e6, 999999.0, 10)]),
         (
@@ -1895,6 +1967,10 @@ def cases() -> list[Case]:
         ("stationary_distribution", -1, [2, 1.0, 0.0, 0.0]),
         ("stationary_distribution", -1, [0]),
     ]
+
+
+def _cases_9(out: list[Case]) -> None:
+    """Append the next case family in the original order."""
     for fn in ("fundamental_matrix", "expected_steps"):
         for t, q in [(3, QDRUNK), (1, [0.5]), (2, Q2), (1, [1.0])]:
             out.append((fn, -1, [t, *q]))
@@ -1910,7 +1986,6 @@ def cases() -> list[Case]:
         ("absorption_probabilities", -1, [2, 2, *Q2, 0.5]),
         ("absorption_probabilities", -1, [0, 1]),
     ]
-    return out
 
 
 # function: (route O, route S, S kind, integer argument positions, k_min, scale, float ref)
@@ -2114,14 +2189,14 @@ def check_route_s(
     skind: str,
     args: Args,
     ww: int,
-    o: list[Number],
+    *, o: list[Number],
     when: str,
 ) -> None:
     # route S
     """Check the independent route S value or residual."""
     if skind == "value":
         s = as_list(fs(args, ww))
-        for a, b in zip(o, s):
+        for a, b in zip(o, s, strict=False):
             if abs(a - b) > AGREE * (1 + abs(a)):
                 msg = f"route O and S differ: {fn} {args} {when}: {a} vs {b}"
                 raise SystemExit(msg)
@@ -2138,7 +2213,7 @@ def row_scale(
     fscale: ScaleOracle | None,
     args: Args,
     ww: int,
-    ints: set[int],
+    *, ints: set[int],
     o: list[Number],
 ) -> list[Number]:
     """Select the function-specific or derivative-based scale."""
@@ -2157,7 +2232,7 @@ def reference_tolerance(
     ww: int,
     kind: str,
     o: list[Number],
-    sc: list[Number],
+    *, sc: list[Number],
     kmin: Number,
     fref: str | None,
 ) -> tuple[int, str | None]:
@@ -2175,7 +2250,7 @@ def reference_tolerance(
     x = None
     if fref == "tvm":
         y = np_tvm(fn, args, ww, kind)
-        k = max(k, 4 * rel_err(y, o[0], sc[0], eps, fn, args))
+        k = max(k, 4 * rel_err(y, o[0], sc[0], eps, fn, args=args))
     elif fref == "np":
         xs = np_matrix(fn, args, kind)
         if xs is None:
@@ -2187,8 +2262,8 @@ def reference_tolerance(
             msg = f"float rule I7 says Singular, mpmath does not: {fn} {args}"
             raise SystemExit(msg)
         errs = [
-            rel_err(a, b, c, eps, fn, args)
-            for a, b, c in zip(xs, o, sc * len(o) if len(sc) == 1 else sc)
+            rel_err(a, b, c, eps, fn, args=args)
+            for a, b, c in zip(xs, o, sc * len(o) if len(sc) == 1 else sc, strict=False)
         ]
         k = max(k, 4 * max(errs))
         x = ",".join(fmt(v) for v in xs)
@@ -2202,7 +2277,7 @@ def property_tolerance(
     ww: int,
     kind: str,
     o: list[Number],
-    sc: list[Number],
+    *, sc: list[Number],
     k: Number,
     fref: str | None,
     stats: dict[str, int],
@@ -2211,7 +2286,7 @@ def property_tolerance(
     eps = EPS[kind]
     ptol = "-"
     if fref == "tvm":
-        pt = p_tol(fn, args, ww, o[0], sc[0], k, eps)
+        pt = p_tol(fn, args, ww, o[0], sc[0], k=k, eps=eps)
         if pt <= MAXV[kind] / NEAR_OVERFLOW:
             ptol = fmt(pt)
             if check_p(fn, args, ww, kind, float(ptol)) is False:
@@ -2261,19 +2336,19 @@ def row(fn: str, w: int, args: Args, kind: str, stats: dict[str, int]) -> list[s
             and not gepp_singular(args[0], args[1 : 1 + int(args[0]) ** 2], kind)
         ):
             msg = f"mpmath says Singular, float rule I7 does not: {fn} {args} {kind}"
-            raise SystemExit(msg)
+            raise SystemExit(msg) from e
         return [fn, when, ",".join(fmt(a) for a in args), f"err:{tag}", "-", "-", "-", "-"]
-    check_route_s(fn, fs, skind, args, ww, o, when)
-    sc = row_scale(fn, fo, fscale, args, ww, ints, o)
-    big = max(max(abs(v) for v in o), max(abs(v) for v in sc))
+    check_route_s(fn, fs, skind, args, ww, o=o, when=when)
+    sc = row_scale(fn, fo, fscale, args, ww, ints=ints, o=o)
+    big = max(*(abs(v) for v in o), *(abs(v) for v in sc))
     if max(abs(v) for v in o) > MAXV[kind]:
         stats["overflow"] += 1
         return [fn, when, ",".join(fmt(a) for a in args), "err:NoValue", "-", "-", "-", "-"]
     if big > MAXV[kind] / NEAR_OVERFLOW or 0 < big < MINV[kind] * NEAR_OVERFLOW:
         stats["dropped"] += 1
         return None
-    k, x = reference_tolerance(fn, args, ww, kind, o, sc, kmin, fref)
-    ptol = property_tolerance(fn, args, ww, kind, o, sc, k, fref, stats)
+    k, x = reference_tolerance(fn, args, ww, kind, o, sc=sc, kmin=kmin, fref=fref)
+    ptol = property_tolerance(fn, args, ww, kind, o, sc=sc, k=k, fref=fref, stats=stats)
     return [
         fn,
         when,
@@ -2286,7 +2361,7 @@ def row(fn: str, w: int, args: Args, kind: str, stats: dict[str, int]) -> list[s
     ]
 
 
-def rel_err(y: Number, o: Number, sc: Number, eps: Number, fn: str, args: Args) -> Number:
+def rel_err(y: Number, o: Number, sc: Number, eps: Number, fn: str, *, args: Args) -> Number:
     """Compute rel err for the oracle."""
     y = float(y)
     if not math.isfinite(y):
@@ -2297,7 +2372,7 @@ def rel_err(y: Number, o: Number, sc: Number, eps: Number, fn: str, args: Args) 
     return float(abs(M(y) - o) / (M(eps) * sc))
 
 
-def p_tol(fn: str, args: Args, w: int, o: Number, sc: Number, k: Number, eps: Number) -> Number:
+def p_tol(fn: str, args: Args, w: int, o: Number, sc: Number, *, k: Number, eps: Number) -> Number:
     """Propagate forward and inverse scales into a property tolerance."""
     r, n, a, _b = (M(v) for v in args)
     g, A = tvm_gA(r, n)
@@ -2333,7 +2408,7 @@ def check_p(fn: str, args: Args, w: int, kind: str, tol: Number) -> bool | None:
 
 def sha256(path: Path) -> str:
     """Return the SHA-256 digest of a file."""
-    with open(path, "rb") as fh:
+    with path.open("rb") as fh:
         return hashlib.sha256(fh.read()).hexdigest()
 
 
@@ -2366,12 +2441,12 @@ DENSE_SHAPES = {
 }
 
 
-def between(fn: str, w: int, a: Args, b: Args, count: int, seen: Seen) -> Iterator[Case]:
+def between(fn: str, w: int, a: Args, b: Args, count: int, *, seen: Seen) -> Iterator[Case]:
     """Compute between for the oracle."""
     integral = set(FUNCS[fn][3]) | set(DENSE_PERIODS.get(fn, ()))
     for j in range(1, count + 1):
         t = j / (count + 1)
-        c = [x if x == y else (1 - t) * x + t * y for x, y in zip(a, b)]
+        c = [x if x == y else (1 - t) * x + t * y for x, y in zip(a, b, strict=False)]
         c = [round(x) if i in integral else x for i, x in enumerate(c)]
         # A schedule samples an existing payment, so its period must exist.
         if fn == "schedule" and not 1 <= c[3] <= c[1]:
@@ -2399,20 +2474,25 @@ def dense_cases(base: Sequence[Case], density: int) -> Iterator[Case]:
             if i not in fixed:
                 key = (fn, w, i, tuple(a[:i]), tuple(a[i + 1 :]))
                 grids.setdefault(key, set()).add(a[i])
-    for (fn, w, i, left, right), values in grids.items():
-        values = sorted(values)
+    for (fn, w, _i, left, right), grid_values in grids.items():
+        values = sorted(grid_values)
         if len(values) < 2:
             continue
         extra, remainder = divmod((density - 1) * len(values), len(values) - 1)
         for j, (x, y) in enumerate(itertools.pairwise(values)):
             yield from between(
-                fn, w, [*left, x, *right], [*left, y, *right], extra + (j < remainder), seen
+                fn, w, [*left, x, *right], [*left, y, *right], extra + (j < remainder), seen=seen
             )
     for (fn, w, _, _), values in samples.items():
         for a, b in itertools.pairwise(values):
-            yield from between(fn, w, a, b, density - 1, seen)
+            yield from between(fn, w, a, b, density - 1, seen=seen)
     # A rectangular matrix shape can have just one sampled row. Interpolate
     # between its existing entry values rather than repeating that row.
+    yield from _dense_rectangles(base, density, seen)
+
+
+def _dense_rectangles(base: Sequence[Case], density: int, seen: Seen) -> Iterator[Case]:
+    """Interpolate matrix entries when a shape has a single sample."""
     for fn, w, a in base:
         if fn not in ("add", "multiply") or not all(isf(v) for v in a):
             continue
@@ -2422,7 +2502,7 @@ def dense_cases(base: Sequence[Case], density: int) -> Iterator[Case]:
         if min(dims) < 1 or len(a) != offset + expected:
             continue
         entries = a[offset:]
-        yield from between(fn, w, a, [*dims, *entries[1:], entries[0]], density - 1, seen)
+        yield from between(fn, w, a, [*dims, *entries[1:], entries[0]], density - 1, seen=seen)
 
 
 def main() -> None:
@@ -2437,10 +2517,10 @@ def main() -> None:
     if args.density > 1 and args.out is None:
         ap.error("--out is required when --density is greater than 1")
     args.out = args.out or "tests/fixtures"
-    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    fixtures = os.path.realpath(os.path.join(root, "tests", "fixtures"))
-    output = os.path.realpath(args.out)
-    if args.density > 1 and os.path.commonpath((fixtures, output)) == fixtures:
+    root = Path(__file__).absolute().parents[2]
+    fixtures = (root / "tests" / "fixtures").resolve()
+    output = Path(args.out).resolve()
+    if args.density > 1 and output.is_relative_to(fixtures):
         ap.error("dense output must be outside tests/fixtures/")
     mpmath.mp.dps = DPS
     Path(args.out).mkdir(parents=True, exist_ok=True)
@@ -2462,8 +2542,8 @@ def main() -> None:
             if stats.get(f"naive_fail_{fn}", 0) == 0:
                 msg = f"the naive form passes every {fn} row of the {kind} file"
                 raise SystemExit(msg)
-        path = os.path.join(args.out, name)
-        with open(path, "w", encoding="utf-8", newline="\n") as fh:
+        path = Path(args.out) / name
+        with path.open("w", encoding="utf-8", newline="\n") as fh:
             fh.write(f"# generator: tools/oracle/gen_fixtures.py {GENERATOR_VERSION}; {versions}\n")
             if args.density > 1:
                 fh.write(f"# density: {args.density}\n")
@@ -2486,13 +2566,13 @@ def main() -> None:
                 fh.write("\t".join(r) + "\n")
         written.append((path, len(rows)))
         print(f"{path}: {len(rows)} rows; {stats}")
-    with open(os.path.join(args.out, "MANIFEST"), "w", encoding="utf-8", newline="\n") as fh:
+    with (Path(args.out) / "MANIFEST").open("w", encoding="utf-8", newline="\n") as fh:
         fh.write(
             "# sha256 of each fixture file and of the generator source; rows = data rows (0 for a source "
             "file). Written by tools/oracle/gen_fixtures.py; checked by tools/check_fixtures.py.\n"
         )
-        for path, n in [*written, (os.path.abspath(__file__), 0)]:
-            fh.write(f"{sha256(path)}  {n}  {os.path.relpath(os.path.abspath(path), root)}\n")
+        for path, n in [*written, (Path(__file__).absolute(), 0)]:
+            fh.write(f"{sha256(path)}  {n}  {os.path.relpath(path.absolute(), root)}\n")
 
 
 if __name__ == "__main__":
