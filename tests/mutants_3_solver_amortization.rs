@@ -21,10 +21,10 @@ fn zero_rate_loan_preserves_exact_balances_and_parts() {
 }
 
 #[test]
-fn later_pivot_search_excludes_previously_eliminated_rows() {
+fn pivot_search_starting_at_the_current_row_keeps_the_diagonal() {
     // Given this upper triangular matrix, when elimination chooses later pivots,
     // then it leaves the rows in place and returns the exact diagonal product.
-    // Scanning from k * 1 instead of k + 1 can select the earlier row's entry.
+    // Including row k itself cannot win the strict magnitude comparison.
     let a = [4.0_f64, 0.0, 0.0, 0.0, 1.0, 3.0, 0.0, 0.0, 2.0];
     let mut work = [0.0; 9];
     assert_eq!(determinant(3, &a, &mut work), Ok(8.0));
