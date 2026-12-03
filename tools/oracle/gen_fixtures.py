@@ -85,8 +85,8 @@ RULES = [
     ),
     "route X check (where x is given): |y - x| <= k * eps * scale + |x - o|",
     (
-        'k: a power of two, at least 4 times the largest error of the numpy float '
-        'evaluation of the '
+        "k: a power of two, at least 4 times the largest error of the numpy float "
+        "evaluation of the "
         "stable form where the generator has one, and at least the minimum of the function (spec "
         "field `k_min`)"
     ),
@@ -95,9 +95,9 @@ RULES = [
         "fv row: pv(rate, nper, pmt, y) = pv input; pv row: fv(rate, nper, pmt, y) = fv input; pmt "
         "row: fv(rate, nper, y, pv) = fv input; p_tol = 4 * k * eps * (scale of the inverse at the "
         "row + scale of the row times |d inverse / d o|); '-' also where that "
-        'tolerance is above max / 2^20 '
-        'of the type (the inverse is not computable in the type, for example (1 + '
-        'rate)^nper underflows)'
+        "tolerance is above max / 2^20 "
+        "of the type (the inverse is not computable in the type, for example (1 + "
+        "rate)^nper underflows)"
     ),
     (
         "rows near overflow or underflow (max(|o|, scale) above max / 2^20 or below 2^20 times the "
@@ -1709,38 +1709,44 @@ def _cases_3(out: list[Case]) -> None:
 
 def _cases_4(out: list[Case]) -> None:
     """Append the next case family in the original order."""
-    out.extend(("irr", -1, vs) for vs in [
-        [-100.0, 39.0, 59.0, 55.0, 20.0],
-        [-100.0, 0.0, 0.0, 74.0],
-        [-100.0, 100.0, 0.0, -7.0],
-        [-100.0, 100.0, 0.0, 7.0],
-        [-5.0, 10.5, 1.0, -8.0, 1.0],
-        [-1000.0] + [100.0] * 12,
-        [-100.0, 110.0],
-        [100.0, -110.0],
-        [-100.0, 100.0],
-        [-100.0, 50.0, 40.0],
-        [-100.0, 230.0, -132.0],
-        [-5000.0] + [100.0] * 59,
-        [-100.0, -50.0],
-        [100.0, 50.0],
-        [1.0, -2.0, 2.0],
-        [-100.0],
-        [-100.0, math.nan],
-    ])
-    out.extend(("mirr", -1, [fr, rr, *vs]) for (fr, rr, vs) in [
-        (0.10, 0.12, [-100.0, 50.0, -60.0, 70.0]),
-        (0.05, 0.08, [-4500.0, -800.0, 800.0, 800.0, 600.0]),
-        (0.08, 0.10, [-120000.0, 39000.0, 30000.0, 21000.0, 37000.0]),
-        (0.10, 0.12, [100.0, 200.0, -50.0, 300.0, -200.0]),
-        (0.05, 0.05, [-1000.0, 300.0, 300.0, 300.0, 300.0]),
-        (0.0, 0.0, [-1000.0, 300.0, 300.0, 300.0, 300.0]),
-        (1e-9, 1e-9, [-1000.0, 300.0, 300.0, 300.0, 300.0]),
-        (0.10, 0.12, [-100.0, -50.0, -60.0, -70.0]),
-        (0.10, 0.12, [100.0, 50.0, 60.0, 70.0]),
-        (-1.0, 0.12, [-100.0, 50.0]),
-        (0.1, 0.12, [-100.0]),
-    ])
+    out.extend(
+        ("irr", -1, vs)
+        for vs in [
+            [-100.0, 39.0, 59.0, 55.0, 20.0],
+            [-100.0, 0.0, 0.0, 74.0],
+            [-100.0, 100.0, 0.0, -7.0],
+            [-100.0, 100.0, 0.0, 7.0],
+            [-5.0, 10.5, 1.0, -8.0, 1.0],
+            [-1000.0] + [100.0] * 12,
+            [-100.0, 110.0],
+            [100.0, -110.0],
+            [-100.0, 100.0],
+            [-100.0, 50.0, 40.0],
+            [-100.0, 230.0, -132.0],
+            [-5000.0] + [100.0] * 59,
+            [-100.0, -50.0],
+            [100.0, 50.0],
+            [1.0, -2.0, 2.0],
+            [-100.0],
+            [-100.0, math.nan],
+        ]
+    )
+    out.extend(
+        ("mirr", -1, [fr, rr, *vs])
+        for (fr, rr, vs) in [
+            (0.10, 0.12, [-100.0, 50.0, -60.0, 70.0]),
+            (0.05, 0.08, [-4500.0, -800.0, 800.0, 800.0, 600.0]),
+            (0.08, 0.10, [-120000.0, 39000.0, 30000.0, 21000.0, 37000.0]),
+            (0.10, 0.12, [100.0, 200.0, -50.0, 300.0, -200.0]),
+            (0.05, 0.05, [-1000.0, 300.0, 300.0, 300.0, 300.0]),
+            (0.0, 0.0, [-1000.0, 300.0, 300.0, 300.0, 300.0]),
+            (1e-9, 1e-9, [-1000.0, 300.0, 300.0, 300.0, 300.0]),
+            (0.10, 0.12, [-100.0, -50.0, -60.0, -70.0]),
+            (0.10, 0.12, [100.0, 50.0, 60.0, 70.0]),
+            (-1.0, 0.12, [-100.0, 50.0]),
+            (0.1, 0.12, [-100.0]),
+        ]
+    )
     for p in [1000.0, -500.0]:
         for r in [0.0, 0.05, -0.02, 1e-9]:
             out.extend(("simple_interest", -1, [p, r, t]) for t in [0.0, 0.5, 10.0])
@@ -1816,7 +1822,10 @@ def _cases_6(out: list[Case]) -> None:
 
 def _cases_7(out: list[Case]) -> None:
     """Append the next case family in the original order."""
-    out.extend(("growing_perpetuity", -1, [r, g, 100.0]) for (r, g) in [(0.08, 0.03), (0.05, 0.0499), (0.05, -0.02), (0.03, 0.05), (0.05, 0.05)])
+    out.extend(
+        ("growing_perpetuity", -1, [r, g, 100.0])
+        for (r, g) in [(0.08, 0.03), (0.05, 0.0499), (0.05, -0.02), (0.03, 0.05), (0.05, 0.05)]
+    )
     out += [("growing_perpetuity", -1, [0.05, -1.0, 100.0])]
     for r in [0.0, 1e-10, 0.004, 0.05, -0.02]:
         for n in [1, 12, 360]:
@@ -1848,7 +1857,10 @@ def _cases_7(out: list[Case]) -> None:
         ("total_interest", -1, [0.01, 0, 1000.0]),
         ("total_paid", -1, [math.nan, 12, 1000.0]),
     ]
-    out.extend(("straight_line", -1, [c, s, life]) for (c, s, life) in [(10000.0, 1000.0, 5), (1.0, 0.0, 3), (1e6, 1e5, 30)])
+    out.extend(
+        ("straight_line", -1, [c, s, life])
+        for (c, s, life) in [(10000.0, 1000.0, 5), (1.0, 0.0, 3), (1e6, 1e5, 30)]
+    )
     out += [
         ("straight_line", -1, [10000.0, 1000.0, 0]),
         ("straight_line", -1, [1000.0, 2000.0, 5]),
@@ -1904,24 +1916,33 @@ def _cases_8(out: list[Case]) -> None:
         ("power", -1, [0, 2]),
         ("power", -1, [2, 2, 1.0, 2.0, 3.0]),
     ]
-    out.extend(("determinant", -1, [n, *a]) for (n, a) in [(1, [5.0]), (2, A2), (3, A3), (3, A3P), (4, HILBERT4), (2, S2), (3, S3)])
+    out.extend(
+        ("determinant", -1, [n, *a])
+        for (n, a) in [(1, [5.0]), (2, A2), (3, A3), (3, A3P), (4, HILBERT4), (2, S2), (3, S3)]
+    )
     out += [
         ("determinant", -1, [0]),
         ("determinant", -1, [2, 1.0, 2.0, 3.0]),
         ("determinant", -1, [2, 1.0, 2.0, math.inf, 4.0]),
     ]
-    out.extend(("solve", -1, [n, *a, *b]) for (n, a, b) in [
-        (1, [5.0], [2.0]),
-        (2, A2, [1.0, 2.0]),
-        (3, A3, [1.0, 0.0, 1.0]),
-        (3, A3P, [3.0, 3.0, 3.0]),
-        (4, HILBERT4, [1.0, 1.0, 1.0, 1.0]),
-        (2, S2, [1.0, 2.0]),
-        (3, S3, [1.0, 2.0, 3.0]),
-        (1, [0.0], [1.0]),
-    ])
+    out.extend(
+        ("solve", -1, [n, *a, *b])
+        for (n, a, b) in [
+            (1, [5.0], [2.0]),
+            (2, A2, [1.0, 2.0]),
+            (3, A3, [1.0, 0.0, 1.0]),
+            (3, A3P, [3.0, 3.0, 3.0]),
+            (4, HILBERT4, [1.0, 1.0, 1.0, 1.0]),
+            (2, S2, [1.0, 2.0]),
+            (3, S3, [1.0, 2.0, 3.0]),
+            (1, [0.0], [1.0]),
+        ]
+    )
     out += [("solve", -1, [2, *A2, 1.0]), ("solve", -1, [0])]
-    out.extend(("inverse", -1, [n, *a]) for (n, a) in [(1, [2.0]), (2, A2), (3, A3), (3, A3P), (4, HILBERT4), (2, S2), (3, S3)])
+    out.extend(
+        ("inverse", -1, [n, *a])
+        for (n, a) in [(1, [2.0]), (2, A2), (3, A3), (3, A3P), (4, HILBERT4), (2, S2), (3, S3)]
+    )
     out += [("inverse", -1, [2, 1.0, 2.0, 3.0]), ("inverse", -1, [0])]
     out += [
         ("is_row_stochastic", -1, [2, 1e-4, *P2]),
@@ -1933,17 +1954,23 @@ def _cases_8(out: list[Case]) -> None:
         ("is_row_stochastic", -1, [2, -1.0, *P2]),
         ("is_row_stochastic", -1, [2, 1e-4, 1.0, 2.0, 3.0]),
     ]
-    out.extend(("distribution_after", -1, [n, steps, *p, *s]) for (n, p, s, steps) in [
-        (2, P2, [1.0, 0.0], 0),
-        (2, P2, [1.0, 0.0], 1),
-        (2, P2, [1.0, 0.0], 10),
-        (2, P2, [0.5, 0.5], 100),
-        (3, P3, [0.0, 1.0, 0.0], 3),
-        (3, P3, [0.0, 1.0, 0.0], 50),
-        (4, P4, [0.25, 0.25, 0.25, 0.25], 20),
-    ])
+    out.extend(
+        ("distribution_after", -1, [n, steps, *p, *s])
+        for (n, p, s, steps) in [
+            (2, P2, [1.0, 0.0], 0),
+            (2, P2, [1.0, 0.0], 1),
+            (2, P2, [1.0, 0.0], 10),
+            (2, P2, [0.5, 0.5], 100),
+            (3, P3, [0.0, 1.0, 0.0], 3),
+            (3, P3, [0.0, 1.0, 0.0], 50),
+            (4, P4, [0.25, 0.25, 0.25, 0.25], 20),
+        ]
+    )
     out += [("distribution_after", -1, [2, 1, *P2, 1.0]), ("distribution_after", -1, [0, 1])]
-    out.extend(("stationary_distribution", -1, [n, *p]) for (n, p) in [(2, P2), (3, P3), (4, P4), (2, FLIP), (2, [1.0, 0.0, 0.0, 1.0])])
+    out.extend(
+        ("stationary_distribution", -1, [n, *p])
+        for (n, p) in [(2, P2), (3, P3), (4, P4), (2, FLIP), (2, [1.0, 0.0, 0.0, 1.0])]
+    )
     out += [
         ("stationary_distribution", -1, [2, 1.0, 0.0, 0.0]),
         ("stationary_distribution", -1, [0]),
@@ -1955,12 +1982,15 @@ def _cases_9(out: list[Case]) -> None:
     for fn in ("fundamental_matrix", "expected_steps"):
         out.extend((fn, -1, [t, *q]) for (t, q) in [(3, QDRUNK), (1, [0.5]), (2, Q2), (1, [1.0])])
         out += [(fn, -1, [2, 0.1, 0.2, 0.3]), (fn, -1, [0])]
-    out.extend(("absorption_probabilities", -1, [t, a, *q, *r]) for (t, a, q, r) in [
-        (3, 2, QDRUNK, RDRUNK),
-        (1, 1, [0.5], [0.5]),
-        (2, 2, Q2, R2),
-        (1, 1, [1.0], [0.0]),
-    ])
+    out.extend(
+        ("absorption_probabilities", -1, [t, a, *q, *r])
+        for (t, a, q, r) in [
+            (3, 2, QDRUNK, RDRUNK),
+            (1, 1, [0.5], [0.5]),
+            (2, 2, Q2, R2),
+            (1, 1, [1.0], [0.0]),
+        ]
+    )
     out += [
         ("absorption_probabilities", -1, [2, 2, *Q2, 0.5]),
         ("absorption_probabilities", -1, [0, 1]),
@@ -2529,12 +2559,14 @@ def main() -> None:
             if args.density > 1:
                 fh.write(f"# density: {args.density}\n")
             fh.write(
-                f"# file: {kind} reference values; {len(rows)} rows; route O: mpmath at {DPS} digits; "
+                f"# file: {kind} reference values; {len(rows)} rows; "
+                f"route O: mpmath at {DPS} digits; "
                 f"route S agrees within 1e-45 (relative)\n"
             )
             fh.writelines(f"# {rule}\n" for rule in RULES)
             fh.write(
-                f"# rows with err:NoValue from overflow of the type: {stats['overflow']}; rows left out near "
+                f"# rows with err:NoValue from overflow of the type: {stats['overflow']}; "
+                "rows left out near "
                 f"overflow: {stats['dropped']}\n"
             )
             fh.write(
@@ -2549,8 +2581,8 @@ def main() -> None:
         print(f"{path}: {len(rows)} rows; {stats}")
     with (Path(args.out) / "MANIFEST").open("w", encoding="utf-8", newline="\n") as fh:
         fh.write(
-            '# sha256 of each fixture file and of the generator source; rows = data '
-            'rows (0 for a source '
+            "# sha256 of each fixture file and of the generator source; rows = data "
+            "rows (0 for a source "
             "file). Written by tools/oracle/gen_fixtures.py; checked by tools/check_fixtures.py.\n"
         )
         for path, n in [*written, (Path(__file__).absolute(), 0)]:
