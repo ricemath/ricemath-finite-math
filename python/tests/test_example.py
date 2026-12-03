@@ -44,5 +44,5 @@ def test_documented_api() -> None:
     ):
         ok(f"## {section}\n" in document, section)
     api = document.split("## API\n", 1)[1].split("## Arrays\n", 1)[0]
-    for name in fm.__all__:
+    for name in vars(fm)["__all__"]:
         ok(f"`{name}`" in api, name)
