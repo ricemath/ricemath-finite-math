@@ -12,3 +12,4 @@ Workspace tests and the committed validation-report comparison passed. The gate 
 Verified executable source in src/absorbing.rs is identical to the declared base after removing comments, which preserves numerical output bits. no_std absorbing tests also passed; the gate continues through the remaining checks.
 The no_std host suite, rustdoc, microcontroller build and scalar SIMD checks passed. ARM clippy and no_std build passed; qemu tests are compiling next. All runtime source remains unchanged.
 ARM emulated unit tests passed, including NEON parity. The gate is running emulated batch/product integration tests before the C and WebAssembly checks.
+The gate passed Rust, no_std, ARM emulation, C and WebAssembly (6218 equal-bit fixture rows), but failed at Go build with no space left on device. I am checking permitted build paths for an environment-only way to complete validation.
