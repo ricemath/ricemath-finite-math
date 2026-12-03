@@ -20,15 +20,6 @@ sub _dimension {
     return $n * $n;
 }
 
-sub _pivot_row {
-    my ( $n, $w, $m, $k ) = @_;
-    my $pivot = $k;
-    for my $i ( $k + 1 .. $n - 1 ) {
-        $pivot = $i if abs( $m->[ $i * $w + $k ] ) > abs( $m->[ $pivot * $w + $k ] );
-    }
-    return $pivot;
-}
-
 # Row operations act on the augmented rows [matrix | right-hand sides] of width w.
 sub _eliminate {
     my ( $n, $w, $m, $singular_check ) = @_;
@@ -39,8 +30,11 @@ sub _eliminate {
     my $threshold = ( $n * $EPSILON ) * $max;
     my $det       = 1;
     for my $k ( 0 .. $n - 1 ) {
-        my $pivot = _pivot_row( $n, $w, $m, $k );
-        my $p     = $m->[ $pivot * $w + $k ];
+        my $pivot = $k;
+        for my $i ( $k + 1 .. $n - 1 ) {
+            $pivot = $i if abs( $m->[ $i * $w + $k ] ) > abs( $m->[ $pivot * $w + $k ] );
+        }
+        my $p = $m->[ $pivot * $w + $k ];
         Math::RiceMath::FiniteMath::Error::Singular->throw if $singular_check && abs $p <= $threshold;
         return 0 if $p == 0;
         if ( $pivot != $k ) {
@@ -86,8 +80,7 @@ sub _augment {
 sub determinant {
     my ( $n, $a, $work ) = @_;
     my $size = _dimension($n);
-    check_len( "a",    $a,    $size );
-    check_len( "work", $work, $size );
+    check_len( @{$_} ) for [ "a", $a, $size ], [ "work", $work, $size ];
     check_values( "a", $a, $size );
     @{$work} = @{$a};
     return value( _eliminate( $n, $n, $work, 0 ) );
@@ -96,10 +89,7 @@ sub determinant {
 sub solve {
     my ( $n, $a, $b, $x, $work ) = @_;
     my $size = _dimension($n);
-    check_len( "a",    $a,    $size );
-    check_len( "work", $work, $size );
-    check_len( "b",    $b,    $n );
-    check_len( "x",    $x,    $n );
+    check_len( @{$_} ) for [ "a", $a, $size ], [ "work", $work, $size ], [ "b", $b, $n ], [ "x", $x, $n ];
     check_values( "a", $a, $size );
     check_values( "b", $b, $n );
     @{$work} = @{$a};
@@ -113,9 +103,7 @@ sub solve {
 sub inverse {
     my ( $n, $a, $out, $work ) = @_;
     my $size = _dimension($n);
-    check_len( "a",    $a,    $size );
-    check_len( "out",  $out,  $size );
-    check_len( "work", $work, $size );
+    check_len( @{$_} ) for [ "a", $a, $size ], [ "out", $out, $size ], [ "work", $work, $size ];
     check_values( "a", $a, $size );
     @{$work} = @{$a};
     my @id = (0) x $size;
