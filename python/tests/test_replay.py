@@ -53,20 +53,14 @@ def invoke(record: list[str]) -> list[float]:
     function = getattr(fm, name + ("_f32" if precision == "f32" else ""))
     if name in MATRICES:
         n = int(args[0])
-        prefix = (
-            3
-            if name == "multiply"
-            else 2
-            if name
-            in (
-                "add",
-                "power",
-                "is_row_stochastic",
-                "distribution_after",
-                "absorption_probabilities",
-            )
-            else 1
-        )
+        two_prefix = {
+            "add",
+            "power",
+            "is_row_stochastic",
+            "distribution_after",
+            "absorption_probabilities",
+        }
+        prefix = 3 if name == "multiply" else 2 if name in two_prefix else 1
         count = n * (int(args[1]) if name in ("add", "multiply") else n)
         data = args[prefix:]
         inputs = {
@@ -85,6 +79,14 @@ def invoke(record: list[str]) -> list[float]:
             "irr": lambda: [args],
             "mirr": lambda: [args[2:], *args[:2]],
         }[name]()
+    elif name == "schedule":
+        periods = function(args[0], int(args[1]), args[2])
+        k = int(args[3])
+        return [
+            value
+            for period in (periods if k == 0 else periods[k - 1 : k])
+            for value in astuple(period)[1:]
+        ]
     else:
         parameters = inspect.signature(function).parameters
         args = [
@@ -93,10 +95,6 @@ def invoke(record: list[str]) -> list[float]:
         ]
         if "when" in parameters:
             args.append(int(when))
-    if name == "schedule":
-        periods = function(*args[:3])
-        selected = periods if args[3] == 0 else periods[args[3] - 1 : args[3]]
-        return [value for period in selected for value in astuple(period)[1:]]
     result = function(*args)
     return result if isinstance(result, list) else [float(result)]
 
