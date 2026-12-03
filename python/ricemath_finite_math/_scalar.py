@@ -28,15 +28,10 @@ def _function(name: str, arguments: tuple[str, ...], *, f32: bool) -> Callable:
         arg: int if typ is ctypes.c_uint32 else When if arg == "when" else float
         for arg, typ in zip(arguments[:-1], native.argtypes, strict=False)
     }
-    parameters = [
-        Parameter(
-            arg,
-            Parameter.POSITIONAL_OR_KEYWORD,
-            annotation=annotation,
-            default=When.END if arg == "when" else Parameter.empty,
-        )
-        for arg, annotation in annotations.items()
-    ]
+    kind = Parameter.POSITIONAL_OR_KEYWORD
+    parameters = [Parameter(arg, kind, annotation=typ) for arg, typ in annotations.items()]
+    if "when" in annotations:
+        parameters[-1] = parameters[-1].replace(default=When.END)
     is_schedule = name.removesuffix("_f32") == "schedule"
     result_type = list[Period] if is_schedule else float
     signature = Signature(parameters, return_annotation=result_type)
@@ -59,7 +54,9 @@ def _function(name: str, arguments: tuple[str, ...], *, f32: bool) -> Callable:
         out = (record * bound.arguments["nper"])() if is_schedule else scalar()
         detail = c.ErrorDetail()
         code = getattr(c.LIB, "rm_finite_" + name)(
-            *bound.args, out if is_schedule else ctypes.byref(out), ctypes.byref(detail)
+            *bound.args,
+            out if is_schedule else ctypes.byref(out),
+            ctypes.byref(detail),
         )
         check(code, arguments, detail)
         if is_schedule:
