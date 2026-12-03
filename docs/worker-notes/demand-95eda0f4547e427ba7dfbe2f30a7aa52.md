@@ -11,3 +11,4 @@ The gate passed no_std host tests, rustdoc, the microcontroller build, and scala
 The aarch64 build and unit tests under QEMU passed; emulated batch tests are running next. Verification continues without code changes.
 The gate passed all Rust, cross-target, C, and WebAssembly checks (6234 fixture rows with identical bits), then failed during Go compilation because /tmp ran out of space. I will check alternate writable temporary storage before deciding whether the gate is blocked by the environment.
 The checkout filesystem has ample free space. I will rerun the declared gate with TMPDIR set to target/gate-tmp, keeping all temporary artifacts inside the checkout and leaving project configuration unchanged.
+The gate rerun with checkout-backed temporary storage passed workspace tests and validation-report comparison again and is progressing through no_std. A cargo cache-lock warning was nonfatal; no test failure has occurred.
