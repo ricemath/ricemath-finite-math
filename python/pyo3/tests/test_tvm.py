@@ -2,6 +2,7 @@
 """Given both bindings, compare time-value results and error details."""
 
 import struct
+from collections.abc import Sequence
 from pathlib import Path
 from unittest import TestCase
 
@@ -14,7 +15,7 @@ FUNCTIONS = ("fv", "pv", "pmt", "nper", "rate", "ipmt", "ppmt")
 ROOT = Path(__file__).resolve().parents[3]
 
 
-def compare(name: str, args: list[float | int], when: int) -> None:
+def compare(name: str, args: Sequence[float], when: int) -> None:
     """Compare widened result bits or the complete applicable error details."""
     timing = fm.When.BEGIN if when else fm.When.END
     try:

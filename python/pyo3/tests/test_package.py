@@ -20,7 +20,7 @@ def test_public_contract() -> None:
     names = {node.name for node in tree.body if isinstance(node, ast.ClassDef)}
     names.update(functions)
     names.update(node.id for node in ast.walk(tree) if isinstance(node, ast.Name))
-    for name in getattr(fm, "__all__"):
+    for name in fm.__all__:
         ok(name in names)
         value = getattr(fm, name)
         if inspect.isbuiltin(value):

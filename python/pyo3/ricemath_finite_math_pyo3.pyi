@@ -2,6 +2,7 @@
 
 from typing import ClassVar
 
+__all__: list[str]
 __version__: str
 
 class FiniteMathError(Exception):
