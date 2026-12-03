@@ -31,6 +31,11 @@ sub _signs {
         reason => "cash flows must contain both positive and negative values" );
 }
 
+sub _log {
+    my ($v) = @_;
+    return $v == 0 ? -POSIX::HUGE_VAL() : log($v);
+}
+
 sub mirr {
     my ( $values, $finance_rate, $reinvest_rate ) = @_;
     check_values( "values", $values, 2 );
@@ -44,38 +49,38 @@ sub mirr {
         $positive += $v * exp( -$t * $rl ) if $v > 0;
         $negative -= $v * exp( -$t * $fl ) if $v < 0;
     }
-    return value( expm1( ( POSIX::log($positive) - POSIX::log($negative) ) / $#{$values} + $rl ) );
+    return value( expm1( ( _log($positive) - _log($negative) ) / $#{$values} + $rl ) );
 }
 
 # Illinois refinement and the same every-third-step bisection as src/solver.rs.
 sub _refine {    ## no critic (Subroutines::ProhibitManyArgs) -- callback plus bracket and endpoint residuals
-    my ( $f, $a, $b, $fa, $fb ) = @_;
-    my ( $side, $last ) = ( 0, $b - $a );
+    my ( $f, $lo, $hi, $fa, $fb ) = @_;
+    my ( $side, $previous_width ) = ( 0, $hi - $lo );
     for my $step ( 1 .. 4000 ) {
-        my $big = abs($a) > abs($b) ? abs($a) : abs($b);
-        last if $b - $a <= 4 * 2**-52 * $big;
-        my $mid = $a + ( $b - $a ) * 0.5;
-        last if $mid <= $a || $mid >= $b;
-        my $secant = ( $a * $fb - $b * $fa ) / ( $fb - $fa );
-        my $x      = $secant > $a && $secant < $b ? $secant : $mid;
+        my $hiig = abs($lo) > abs($hi) ? abs($lo) : abs($hi);
+        last if $hi - $lo <= 4 * 2**-52 * $hiig;
+        my $mid = $lo + ( $hi - $lo ) * 0.5;
+        last if $mid <= $lo || $mid >= $hi;
+        my $secant = ( $lo * $fb - $hi * $fa ) / ( $fb - $fa );
+        my $x      = $secant > $lo && $secant < $hi ? $secant : $mid;
         if ( $step % 3 == 0 ) {
-            $x    = $mid if $b - $a > $last * 0.5;
-            $last = $b - $a;
+            $x              = $mid if $hi - $lo > $previous_width * 0.5;
+            $previous_width = $hi - $lo;
         }
         my $fx = $f->($x);
         return $x if $fx == 0 || $fx != $fx;
         if ( ( $fx < 0 ) == ( $fa < 0 ) ) {
-            ( $a, $fa ) = ( $x, $fx );
+            ( $lo, $fa ) = ( $x, $fx );
             $fb *= 0.5 if $side == -1;
             $side = -1;
         }
         else {
-            ( $b, $fb ) = ( $x, $fx );
+            ( $hi, $fb ) = ( $x, $fx );
             $fa *= 0.5 if $side == 1;
             $side = 1;
         }
     }
-    return abs($fa) <= abs($fb) ? $a : $b;
+    return abs($fa) <= abs($fb) ? $lo : $hi;
 }
 
 sub _search {
@@ -104,7 +109,7 @@ sub irr {
     my $f = sub {
         my ($r) = @_;
         my $v = eval { npv( $r, $values ) };
-        return defined $v ? $v : POSIX::nan(q{});
+        return defined $v ? $v : POSIX::nan(0);
     };
     my $f0 = $f->(0);
     return 0 if $f0 == 0;

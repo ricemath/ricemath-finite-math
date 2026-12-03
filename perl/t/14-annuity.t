@@ -6,7 +6,7 @@ use FindBin qw($Bin);
 use lib "$Bin/lib";
 use Fixture qw(read_fixture parse_list within_o);
 use Math::RiceMath::FiniteMath
-    qw(annuity_pv annuity_fv growing_annuity_pv perpetuity growing_perpetuity sinking_fund_payment npv irr mirr);
+    qw(value annuity_pv annuity_fv growing_annuity_pv perpetuity growing_perpetuity sinking_fund_payment npv irr mirr);
 my %call = (
     annuity_pv           => \&annuity_pv,
     annuity_fv           => \&annuity_fv,
@@ -27,16 +27,23 @@ for my $file (qw(finite.tsv finite_f32.tsv)) {
         my $fn = $call{ $row->{function} } or next;
         $counts{ $row->{function} }++;
         my $label = "$file $row->{function} $row->{case}";
-        my @a     = @{ parse_list( $row->{args} ) };
-        push @a, Math::RiceMath::FiniteMath::When->new( ucfirst $row->{when} ) if $row->{when};
+        my @args     = @{ parse_list( $row->{args} ) };
+        @args = map { unpack q{f}, pack q{f}, $_ } @args if $eps == 2**-23;
+        push @args, Math::RiceMath::FiniteMath::When->new( ucfirst $row->{when} ) if $row->{when};
+
+        # Perl computes doubles; the f32 replay also checks result representability.
+        my $run = sub {
+            my $y = $fn->(@args);
+            return $eps == 2**-23 ? value( unpack q{f}, pack q{f}, $y ) : $y;
+        };
         if ( $row->{o} =~ m{\Aerr:([^:]+)(?::(.+))?\z}msx ) {
             my ( $kind, $name ) = ( $1, $2 );
-            my $error = dies { $fn->(@a) };
+            my $error = dies { $run->() };
             isa_ok( $error, ["Math::RiceMath::FiniteMath::Error::$kind"], $label );
             is( $error->{name}, $name, "$label input" ) if defined $name;
             next;
         }
-        my $y = $fn->(@a);
+        my $y = $run->();
         ok( within_o( $y, $row->{o}, $row->{k}, $eps, $row->{scale} ), "$label O" );
     }
     is( \%counts,
