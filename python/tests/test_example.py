@@ -18,7 +18,8 @@ def test_example() -> None:
     marker = "<!-- expected output of python/examples/example.py -->"
     expected = document.split(marker, 1)[1].split("```text\n", 1)[1].split("```", 1)[0]
     result = subprocess.run(
-        [sys.executable, str(ROOT / "python/examples/example.py")],
+        [sys.executable, "python/examples/example.py"],
+        cwd=ROOT,
         check=True,
         capture_output=True,
         text=True,

@@ -11,7 +11,7 @@ sys.stdout.write(f"irr: {fm.irr([-100, 39, 59, 55, 20]):.15g}\n")
 for period in fm.schedule(0.01, 3, 1000):
     sys.stdout.write(
         f"period {period.number}: {period.payment:.15g} {period.interest:.15g} "
-        f"{period.principal:.15g} {period.balance:.15g}\n"
+        f"{period.principal:.15g} {period.balance:.15g}\n",
     )
 stationary = fm.stationary_distribution(2, [0.9, 0.1, 0.5, 0.5])
 sys.stdout.write(f"stationary_distribution: {stationary[0]:.15g} {stationary[1]:.15g}\n")
