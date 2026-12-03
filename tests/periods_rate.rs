@@ -179,7 +179,7 @@ fn negative_nper_property<T: Float>() {
     // nper is evaluated, then the time-value residual meets the existing bound.
     for rate in [0.0, 1e-9, 1e-4, -0.01] {
         for when in [When::End, When::Begin] {
-            let args = [rate, 20.0, -640.0, 6277.1720000000005].map(T::from_f64);
+            let args = [rate, 20.0, -640.0, 6_277.172_000_000_000_5].map(T::from_f64);
             let periods = nper(args[0], args[1], args[2], args[3], when).unwrap();
             assert!(periods < T::ZERO);
             check_nper_residual(&args, when, periods, 32.0);
