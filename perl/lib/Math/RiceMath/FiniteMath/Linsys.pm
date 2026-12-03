@@ -8,6 +8,7 @@ our $VERSION   = "0.1.0";
 our @EXPORT_OK = qw(determinant solve inverse);
 
 my $EPSILON = 2**-52;
+
 # Returns n*n; n*n must fit in the 64-bit usize of the Rust code.
 sub _dimension {
     my ($n) = @_;
@@ -34,7 +35,8 @@ sub _eliminate {
             $pivot = $i if abs( $m->[ $i * $w + $k ] ) > abs( $m->[ $pivot * $w + $k ] );
         }
         my $p = $m->[ $pivot * $w + $k ];
-        Math::RiceMath::FiniteMath::Error::Singular->throw if $singular_check && abs $p <= $threshold;
+        Math::RiceMath::FiniteMath::Error::Singular->throw
+            if $singular_check && abs $p <= $threshold;
         return 0 if $p == 0;
         if ( $pivot != $k ) {
             @{$m}[ $k * $w .. $k * $w + $w - 1, $pivot * $w .. $pivot * $w + $w - 1 ]
@@ -46,7 +48,8 @@ sub _eliminate {
             my $factor = $m->[ $i * $w + $k ] / $p;
             $m->[ $i * $w + $k ] = 0;
             for my $j ( $k + 1 .. $w - 1 ) {
-                $m->[ $i * $w + $j ] = value( $m->[ $i * $w + $j ] - $factor * $m->[ $k * $w + $j ] );
+                $m->[ $i * $w + $j ]
+                    = value( $m->[ $i * $w + $j ] - $factor * $m->[ $k * $w + $j ] );
             }
         }
     }
@@ -70,8 +73,13 @@ sub _back_substitute {
 sub _augment {
     my ( $n, $a, $rhs ) = @_;
     my $cols = $n ? @{$rhs} / $n : 0;
-    return [ map { ( @{$a}[ $_ * $n .. $_ * $n + $n - 1 ], @{$rhs}[ $_ * $cols .. $_ * $cols + $cols - 1 ] ) }
-            0 .. $n - 1 ];
+    return [
+        map {
+            (   @{$a}[ $_ * $n .. $_ * $n + $n - 1 ],
+                @{$rhs}[ $_ * $cols .. $_ * $cols + $cols - 1 ]
+            )
+        } 0 .. $n - 1
+    ];
 }
 
 sub determinant {
@@ -86,7 +94,8 @@ sub determinant {
 sub solve {
     my ( $n, $a, $b, $x, $work ) = @_;
     my $size = _dimension($n);
-    check_len( @{$_} ) for [ "a", $a, $size ], [ "work", $work, $size ], [ "b", $b, $n ], [ "x", $x, $n ];
+    check_len( @{$_} )
+        for [ "a", $a, $size ], [ "work", $work, $size ], [ "b", $b, $n ], [ "x", $x, $n ];
     check_values( "a", $a, $size );
     check_values( "b", $b, $n );
     @{$work} = @{$a};
