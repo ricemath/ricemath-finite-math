@@ -38,5 +38,8 @@ fn finite_large_loan_and_overflowing_initial_interest() {
     let half = f64::MAX / 2.0;
     let row = schedule(1.0, 1, half).unwrap().next().unwrap();
     assert_eq!(row.payment.to_bits(), f64::MAX.to_bits());
-    assert!(matches!(schedule(2.0, 1, f64::MAX), Err(Error::NoValue { .. })));
+    assert!(matches!(
+        schedule(2.0, 1, f64::MAX),
+        Err(Error::NoValue { .. })
+    ));
 }
