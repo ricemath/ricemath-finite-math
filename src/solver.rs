@@ -1,7 +1,3 @@
-#![expect(
-    clippy::unnecessary_wraps,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! The private bracketing root solver of the crate (design point M6 of `PLAN.md`).
 //!
 //! `rate` (row `NPER-AND-RATE`) and `irr` (row `NPV-IRR-AND-MIRR`) use it. The crate has no
@@ -102,7 +98,7 @@ pub(crate) fn nearest_root<T: Float, F: FnMut(T) -> T>(mut f: F) -> Result<T, Er
             }
             let fr = f(r);
             if fr == T::ZERO {
-                best = pick(best, r);
+                best = Some(pick(best, r));
                 break;
             }
             if fr.is_finite() && f_prev.is_finite() && (fr < T::ZERO) != (f_prev < T::ZERO) {
@@ -111,7 +107,7 @@ pub(crate) fn nearest_root<T: Float, F: FnMut(T) -> T>(mut f: F) -> Result<T, Er
                 } else {
                     (r, r_prev, fr, f_prev)
                 };
-                best = pick(best, refine(&mut f, lo, hi, flo, fhi));
+                best = Some(pick(best, refine(&mut f, lo, hi, flo, fhi)));
                 break;
             }
             if u >= limit {
@@ -127,17 +123,13 @@ pub(crate) fn nearest_root<T: Float, F: FnMut(T) -> T>(mut f: F) -> Result<T, Er
     })
 }
 
-fn pick<T: Float>(best: Option<T>, r: T) -> Option<T> {
+fn pick<T: Float>(best: Option<T>, r: T) -> T {
     match best {
-        Some(b) if b.abs() <= r.abs() => Some(b),
-        _ => Some(r),
+        Some(b) if b.abs() <= r.abs() => b,
+        _ => r,
     }
 }
 
-#[expect(
-    clippy::float_cmp,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 #[cfg(test)]
 mod tests {
     use super::{nearest_root, pick, refine};
@@ -252,7 +244,7 @@ mod tests {
             (Some(-1.0), 2.0, -1.0),
             (Some(1.0), -1.0, 1.0),
         ] {
-            assert_eq!(pick(best, candidate).unwrap().to_bits(), expected.to_bits());
+            assert_eq!(pick(best, candidate).to_bits(), expected.to_bits());
         }
     }
 
@@ -265,7 +257,11 @@ mod tests {
             calls += 1;
             assert!(calls <= 100, "grid must make progress");
             assert!(x <= end && x > -1.0);
-            if x == end { 0.0 } else { 1.0 }
+            if x.to_bits() == end.to_bits() {
+                0.0
+            } else {
+                1.0
+            }
         })
         .unwrap();
         assert_eq!(r.to_bits(), end.to_bits());
@@ -422,5 +418,66 @@ mod tests {
         );
         assert_eq!(r.to_bits(), 1.75_f64.to_bits());
         assert_eq!(calls, 4);
+    }
+}
+
+#[cfg(test)]
+mod mutants_3_tests {
+    use super::{nearest_root, refine};
+    use crate::Error;
+
+    #[test]
+    fn grid_visits_the_positive_limit_and_stops_before_minus_one() {
+        // Given a constant residual, when the entire grid is searched, then
+        // both precisions have bounded evaluations and reach the positive limit.
+        let end = libm::expm1(14.0);
+        let mut calls = 0;
+        let mut positive_end_calls = 0;
+        let result = nearest_root(|r: f64| {
+            calls += 1;
+            assert!(calls <= 100, "grid must make progress");
+            assert!(r > -1.0 && r <= end);
+            if r.to_bits() == end.to_bits() {
+                positive_end_calls += 1;
+            }
+            1.0
+        });
+        assert!(matches!(result, Err(Error::NoSolution { .. })));
+        assert_eq!(positive_end_calls, 1);
+        // Origin + 44 positive points + 48 negative points (j = 0..47).
+        assert_eq!(calls, 1 + 44 + 48);
+
+        let mut calls = 0;
+        let result = nearest_root(|r: f32| {
+            calls += 1;
+            assert!(calls <= 100, "grid must make progress");
+            assert!(r > -1.0);
+            1.0
+        });
+        assert!(matches!(result, Err(Error::NoSolution { .. })));
+        // In f32, exp_m1 rounds to -1 before negative grid index 44.
+        assert_eq!(calls, 1 + 44 + 44);
+    }
+
+    #[test]
+    fn equal_endpoint_magnitudes_refine_to_the_exact_midpoint() {
+        // Given opposite unit residuals on symmetric endpoints, when refined,
+        // then the exact zero is found in one evaluation for either orientation.
+        for (fa, fb) in [(-1.0, 1.0), (1.0, -1.0)] {
+            let mut calls = 0;
+            let root = refine(
+                &mut |x: f64| {
+                    calls += 1;
+                    assert_eq!(x, 0.0);
+                    0.0
+                },
+                -1.0,
+                1.0,
+                fa,
+                fb,
+            );
+            assert_eq!(root, 0.0);
+            assert_eq!(calls, 1);
+        }
     }
 }

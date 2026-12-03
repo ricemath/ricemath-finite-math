@@ -1,7 +1,3 @@
-#![expect(
-    clippy::cast_precision_loss,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! Net present value and rates of return for cash flows whose first value is at time zero.
 //!
 //! Formulas and sign convention: numpy-financial (BSD-3-Clause), functions `npv`, `irr`,
@@ -9,6 +5,7 @@
 //! `spec/irr.yaml`, and `spec/mirr.yaml`. The implementation is written from those formulas.
 
 use crate::Float;
+use crate::float::count_to_f64;
 use crate::input::{Error, check_rate, check_values, value};
 
 /// Net present value: `sum values[t] * exp(-t * ln_1p(rate))`.
@@ -49,7 +46,7 @@ pub fn npv<T: Float>(rate: T, values: &[T]) -> Result<T, Error> {
         if v == T::ZERO {
             continue;
         }
-        let term = v * (-T::from_f64(t as f64) * log_rate).exp();
+        let term = v * (-T::from_f64(count_to_f64(t)) * log_rate).exp();
         // Compensate rounding when cash flows of different magnitudes cancel.
         let next = sum + term;
         correction = correction
@@ -149,14 +146,14 @@ pub fn mirr<T: Float>(values: &[T], finance_rate: T, reinvest_rate: T) -> Result
     let mut positive = T::ZERO;
     let mut negative = T::ZERO;
     for (t, &v) in values.iter().enumerate() {
-        let time = T::from_f64(t as f64);
+        let time = T::from_f64(count_to_f64(t));
         if v > T::ZERO {
             positive = positive + v * (-time * reinvest_log).exp();
         } else if v < T::ZERO {
             negative = negative - v * (-time * finance_log).exp();
         }
     }
-    let periods = T::from_f64((values.len() - 1) as f64);
+    let periods = T::from_f64(count_to_f64(values.len() - 1));
     value(((positive.ln() - negative.ln()) / periods + reinvest_log).exp_m1())
 }
 

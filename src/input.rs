@@ -202,6 +202,19 @@ pub(crate) fn value<T: Float>(v: T) -> Result<T, Error> {
     }
 }
 
+/// Reads `s[i]`, or gives [`Error::InvalidInput`] when `i` is out of range.
+pub(crate) fn at<T: Copy>(s: &[T], i: usize) -> Result<T, Error> {
+    s.get(i)
+        .copied()
+        .ok_or(invalid("index", "index is out of range"))
+}
+
+/// Gives `&mut s[i]`, or [`Error::InvalidInput`] when `i` is out of range.
+pub(crate) fn at_mut<T>(s: &mut [T], i: usize) -> Result<&mut T, Error> {
+    s.get_mut(i)
+        .ok_or(invalid("index", "index is out of range"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::{Error, When, check_count, check_len, check_rate, check_values, value};
