@@ -61,6 +61,36 @@ fn argument(args: &[f64], index: usize) -> Result<f64, Fault> {
 fn dimension(value: u32) -> Result<usize, Fault> {
     usize::try_from(value).map_err(|_| Fault::BadCall("buffer size exceeds limit"))
 }
+fn array_sizes(
+    function: u32,
+    args: &[f64],
+    n: usize,
+    second: usize,
+    count: usize,
+) -> Result<(usize, usize), Fault> {
+    Ok(match function {
+        30 => (count, 0),
+        31 => {
+            let p = dimension(integer(argument(args, 2)?)?)?;
+            bounded(second.checked_mul(p))?;
+            (bounded(n.checked_mul(p))?, 0)
+        }
+        32 | 39 => (count, bounded(count.checked_mul(2))?),
+        33 => (1, count),
+        34 => (n, count),
+        35 => (count, count),
+        36 => (1, 0),
+        37 => (n, n),
+        38 | 40 => (
+            n,
+            bounded(count.checked_mul(2).and_then(|v| v.checked_add(n)))?,
+        ),
+        _ => (
+            bounded(n.checked_mul(second))?,
+            bounded(count.checked_mul(3))?,
+        ),
+    })
+}
 fn array_call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
     use ricemath_finite_math::{absorbing, linsys, markov, matrix};
     let prefix = match function {
@@ -82,28 +112,7 @@ fn array_call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Resu
     } else {
         n
     }))?;
-    let (output, workspace) = match function {
-        30 => (count, 0),
-        31 => {
-            let p = dimension(integer(argument(args, 2)?)?)?;
-            bounded(second.checked_mul(p))?;
-            (bounded(n.checked_mul(p))?, 0)
-        }
-        32 | 39 => (count, bounded(count.checked_mul(2))?),
-        33 => (1, count),
-        34 => (n, count),
-        35 => (count, count),
-        36 => (1, 0),
-        37 => (n, n),
-        38 | 40 => (
-            n,
-            bounded(count.checked_mul(2).and_then(|v| v.checked_add(n)))?,
-        ),
-        _ => (
-            bounded(n.checked_mul(second))?,
-            bounded(count.checked_mul(3))?,
-        ),
-    };
+    let (output, workspace) = array_sizes(function, args, n, second, count)?;
     bounded(Some(output))?;
     bounded(Some(workspace))?;
     bounded(Some(args.len() - prefix))?;
@@ -213,20 +222,25 @@ pub fn call<T: Float>(
 ) -> Result<(), Fault> {
     out.clear();
     macro_rules! input {
-        (f $i:literal) => {
-            T::from_f64(argument(args, $i)?)
+        ($ty:ident, $args:ident, f $i:literal) => {
+            $ty::from_f64(argument($args, $i)?)
         };
-        (i $i:literal) => {
-            integer(argument(args, $i)?)?
+        ($ty:ident, $args:ident, i $i:literal) => {
+            integer(argument($args, $i)?)?
         };
     }
     macro_rules! fixed {
         ($module:ident::$name:ident, $($kind:ident $i:literal),*; $($w:ident)?) => {{
-            if args.len() != [$(stringify!($i)),*].len() {
-                return Err(Fault::BadCall("wrong argument count"));
+            fn invoke<T: Float>(args: &[f64], when: i32) -> Result<T, Fault> {
+                let _ = when;
+                if args.len() != [$(stringify!($i)),*].len() {
+                    return Err(Fault::BadCall("wrong argument count"));
+                }
+                $(let $w = when_from_code(when).ok_or(Fault::BadCall("when must be 0 or 1"))?;)?
+                ricemath_finite_math::$module::$name($(input!(T, args, $kind $i),)* $($w)?)
+                    .map_err(Fault::Core)
             }
-            $(let $w = when_from_code(when).ok_or(Fault::BadCall("when must be 0 or 1"))?;)?
-            ricemath_finite_math::$module::$name($(input!($kind $i),)* $($w)?)
+            invoke::<T>(args, when)
         }};
     }
     let value = match function {
@@ -263,8 +277,7 @@ pub fn call<T: Float>(
         29 => fixed!(depreciation::sum_of_years_digits, f 0, f 1, i 2, i 3;),
         30..=41 => return array_call::<T>(function, args, out),
         _ => return Err(Fault::BadCall("unknown or unavailable function")),
-    }
-    .map_err(Fault::Core)?;
+    }?;
     out.push(value.to_f64());
     Ok(())
 }
@@ -413,7 +426,7 @@ mod tests {
         STATE.with(|s| {
             let s = s.borrow();
             assert_eq!(&s.error.name[..5], &[114, 97, 116, 101, 0]);
-            assert!(s.out.is_empty());
+            assert_eq!(s.out.as_slice(), &[]);
         });
         assert_eq!(run::<f64>(42, 0), 100);
         args_ptr(3);
@@ -422,6 +435,19 @@ mod tests {
         assert_eq!(run::<f64>(0, 2), 100);
         assert_eq!(run::<f64>(0, 0), 0);
         STATE.with(|s| assert_eq!(s.borrow().error, EMPTY));
+    }
+    fn assert_scalar_bits<T: Float>(id: u32, code: i32, args: &[f64], expected: f64) {
+        let mut out = vec![123.0, 456.0];
+        call::<T>(id, code, args, &mut out).unwrap();
+        assert_eq!(out.len(), 1);
+        assert_eq!(out[0].to_bits(), expected.to_bits(), "function {id}");
+        for bad in [&args[..args.len() - 1], &[args, &[0.0]].concat()] {
+            assert!(matches!(
+                call::<T>(id, code, bad, &mut out),
+                Err(Fault::BadCall(_))
+            ));
+            assert!(out.is_empty());
+        }
     }
     fn scalar_bits<T: Float>() {
         macro_rules! arg {
@@ -440,14 +466,7 @@ mod tests {
                 ($id:literal, $m:ident::$f:ident, $($k:ident $v:expr),*; $($wh:ident)?) => {{
                     let a = [$($v),*];
                     let expected = ricemath_finite_math::$m::$f($(arg!($k $v),)* $($wh)?).unwrap().to_f64();
-                    let mut out = vec![123.0, 456.0];
-                    call::<T>($id, code, &a, &mut out).unwrap();
-                    assert_eq!(out.len(), 1);
-                    assert_eq!(out[0].to_bits(), expected.to_bits(), "function {}", $id);
-                    for bad in [&a[..a.len()-1], &[a.as_slice(), &[0.0]].concat()] {
-                        assert!(matches!(call::<T>($id, code, bad, &mut out), Err(Fault::BadCall(_))));
-                        assert!(out.is_empty());
-                    }
+                    assert_scalar_bits::<T>($id, code, &a, expected);
                 }};
             }
             bits!(0, tvm::fv, f 0.0041, f 120.0, f -100.0, f -200.0; w);
@@ -551,28 +570,31 @@ mod tests {
             ));
         }
     }
-    fn array_bits<T: Float>() {
-        use ricemath_finite_math::{absorbing, linsys, markov, matrix};
-        macro_rules! check {
-            ($id:literal, $args:expr, $len:expr, $work:expr, |$a:ident, $o:ident, $w:ident| $core:expr) => {{
-                let args = $args;
-                let $a: Vec<T> = args.iter().map(|&v| T::from_f64(v)).collect();
-                let mut $o = vec![T::ZERO; $len];
-                let mut $w = vec![T::ZERO; $work];
-                $core.unwrap();
-                let mut out = vec![123.0];
-                call::<T>($id, 99, &args, &mut out).unwrap();
-                assert_eq!(out.len(), $o.len());
-                for (actual, expected) in out.iter().zip(&$o) {
-                    assert_eq!(
-                        actual.to_bits(),
-                        expected.to_f64().to_bits(),
-                        "function {}",
-                        $id
-                    );
-                }
-            }};
+    fn assert_array_bits<T: Float>(id: u32, args: &[f64], expected: &[T]) {
+        let mut out = vec![123.0];
+        call::<T>(id, 99, args, &mut out).unwrap();
+        assert_eq!(out.len(), expected.len());
+        for (actual, expected) in out.iter().zip(expected) {
+            assert_eq!(
+                actual.to_bits(),
+                expected.to_f64().to_bits(),
+                "function {id}"
+            );
         }
+    }
+    macro_rules! check {
+        ($id:literal, $args:expr, $len:expr, $work:expr, |$a:ident, $o:ident, $w:ident| $core:expr) => {{
+            let args = $args;
+            let $a: Vec<T> = args.iter().map(|&v| T::from_f64(v)).collect();
+            let mut $o = vec![T::ZERO; $len];
+            let mut $w = vec![T::ZERO; $work];
+            $core.unwrap();
+            assert_array_bits::<T>($id, &args, &$o);
+        }};
+    }
+    fn array_bits<T: Float>() {
+        use ricemath_finite_math::{linsys, matrix};
+
         check!(
             30,
             [2., 2., 4., 3., 6., 3., 1., -2., 0.5, 7.],
@@ -608,6 +630,10 @@ mod tests {
             &mut o,
             &mut w
         ));
+        markov_bits::<T>();
+    }
+    fn markov_bits<T: Float>() {
+        use ricemath_finite_math::{absorbing, markov};
         check!(36, [2., 0.0001, 0.9, 0.1, 0.5, 0.5], 1, 0, |a, o, _w| {
             markov::is_row_stochastic(2, &a[2..], a[1])
                 .map(|v| o[0] = if v { T::ONE } else { T::ZERO })
@@ -678,7 +704,7 @@ mod tests {
         STATE.with(|s| {
             let s = s.borrow();
             assert_eq!(s.error, error_record(&error));
-            assert!(s.out.is_empty());
+            assert_eq!(s.out.as_slice(), &[]);
         });
         for (id, args, status) in [
             (22, vec![0.01, 12., 2500., 13.], 100),
@@ -695,7 +721,7 @@ mod tests {
             assert_eq!(run::<T>(id, 0), status, "function {id}");
             STATE.with(|s| {
                 let s = s.borrow();
-                assert!(s.out.is_empty());
+                assert_eq!(s.out.as_slice(), &[]);
                 if id == 22 && status == 1 {
                     assert_eq!(&s.error.name[..5], &[110, 112, 101, 114, 0]);
                 }
