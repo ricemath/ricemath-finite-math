@@ -143,20 +143,9 @@ Math::RiceMath::FiniteMath::Linsys - determinant, linear solve and inverse
 
 =head1 FUNCTIONS
 
-Matrices are array refs in row-major order. The caller gives the output and work
-array refs with the exact length; they are overwritten. Elimination uses partial
-pivoting. Throws C<InvalidInput>, C<LengthMismatch>, C<Singular> or C<NoValue>.
-
-=head2 determinant(n, a, work)
-
-Returns the determinant of the C<n * n> matrix C<a>. C<work> has C<n * n> values.
-
-=head2 solve(n, a, b, x, work)
-
-Solves C<a x = b>; the solution goes into C<x> (C<n> values).
-
-=head2 inverse(n, a, out, work)
-
-Writes the inverse of C<a> into C<out>. A singular matrix throws C<Singular>.
+Matrices are row-major array refs; output and work refs have the exact length and
+are overwritten. Throws C<InvalidInput>, C<LengthMismatch>, C<Singular> or C<NoValue>.
+C<determinant(n, a, work)> returns the determinant, C<solve(n, a, b, x, work)> puts
+the solution of C<a x = b> into C<x>, and C<inverse(n, a, out, work)> writes the inverse.
 
 =cut
