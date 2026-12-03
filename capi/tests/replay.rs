@@ -116,10 +116,10 @@ fn count(value: f64) -> u32 {
 macro_rules! scalar_replays {
     ($($module:ident::$name:ident, $c64:ident, $c32:ident => [$($args:tt)*];)+) => {
         scalar_replays!(@test scalar_f64, f64, "finite.tsv",
-            include_str!("../../tests/fixtures/finite.tsv"), 2982;
+            include_str!("../../tests/fixtures/finite.tsv"), 2985;
             $($module::$name, $c64 => [$($args)*];)+);
         scalar_replays!(@test scalar_f32, f32, "finite_f32.tsv",
-            include_str!("../../tests/fixtures/finite_f32.tsv"), 2958;
+            include_str!("../../tests/fixtures/finite_f32.tsv"), 2961;
             $($module::$name, $c32 => [$($args)*];)+);
     };
     (@test $test:ident, $ty:ident, $file:literal, $text:expr, $expected:literal;
