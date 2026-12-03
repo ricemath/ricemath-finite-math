@@ -131,6 +131,30 @@ fn sinking_fund_payment_f32() {
     assert_replay_coverage(&r, 32, 2);
 }
 
+fn annuity_fv_from_pv<T: Float>(rate: T, nper: T, payment: T, when: When) -> T {
+    annuity_pv(rate, nper, payment, when).unwrap() * (nper * rate.ln_1p()).exp()
+}
+
+#[test]
+fn annuity_fv_property_with_overflowing_pv() {
+    fn check<T: Float>() {
+        let rate = T::from_f64(-0.5);
+        let nper = T::from_u32(2048);
+        for when in [When::End, When::Begin] {
+            assert!(matches!(
+                annuity_pv(rate, nper, T::ONE, when),
+                Err(ricemath_finite_math::Error::NoValue { .. })
+            ));
+            let actual = annuity_fv(rate, nper, T::ONE, when).unwrap();
+            let expected = annuity_fv_from_pv(rate, nper, T::ONE, when);
+            assert!(expected.is_finite());
+            assert!((actual - expected).abs() <= T::from_u32(16) * T::EPSILON * actual.abs());
+        }
+    }
+    check::<f32>();
+    check::<f64>();
+}
+
 // Each property uses successful replay rows; replay checks all error rows as well.
 fn properties<T: Float>(name: &str, report: common::Report) {
     let mut checked = 0;
@@ -141,7 +165,7 @@ fn properties<T: Float>(name: &str, report: common::Report) {
         let bound = 4.0 * row.k * T::EPSILON.to_f64() * row.scale_at(0);
         let expected = match name {
             "annuity_pv" => -tvm::pv(a[0], a[1], a[2], T::ZERO, wh).unwrap(),
-            "annuity_fv" => annuity_pv(a[0], a[1], a[2], wh).unwrap() * (a[1] * a[0].ln_1p()).exp(),
+            "annuity_fv" => annuity_fv_from_pv(a[0], a[1], a[2], wh),
             "growing_annuity_pv" if a[1] == T::ZERO => {
                 annuity_pv(a[0], a[2], a[3], When::End).unwrap()
             }
