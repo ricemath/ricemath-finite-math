@@ -21,13 +21,13 @@ fn replay_rate<T: Float>() -> common::Report {
 #[test]
 fn nper_replays_f64() {
     let r = replay_nper::<f64>();
-    assert_eq!((r.rows, r.errors), (67, 11));
+    assert_eq!((r.rows, r.errors), (75, 11));
 }
 
 #[test]
 fn nper_replays_f32() {
     let r = replay_nper::<f32>();
-    assert_eq!((r.rows, r.errors), (67, 11));
+    assert_eq!((r.rows, r.errors), (75, 11));
 }
 
 #[test]
@@ -73,7 +73,7 @@ fn nper_property<T: Float>() {
         let args: Vec<T> = row.args.iter().map(|&v| T::from_f64(v)).collect();
         check_nper_residual(&args, common::when(row), T::from_f64(y[0]), row.k);
     }
-    assert_eq!(r.values.len(), 56);
+    assert_eq!(r.values.len(), 64);
 }
 
 // Differentiate pmt = -(fv + pv*g)/(c*A) to propagate the rate row's bound.
