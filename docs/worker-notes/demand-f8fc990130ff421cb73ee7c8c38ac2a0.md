@@ -10,3 +10,4 @@ Gate is passing through native tests after lint checks. The initial merge parent
 API comparison needed unabridged git blob output: git show was truncated by the command wrapper. Native workspace and doc tests pass; no-default-feature checks are running.
 Verified untouched public root, C header, and JavaScript API files with git diff; baseline has exactly one deletion (wasm/src/lib.rs 8). All native and no-default-feature fixture replays remain passing.
 Native/no_std tests, documentation, scalar kernels, and C smoke tests pass. Gate skips Node WebAssembly replay because wasm32-unknown-unknown is absent; Go and Python gate steps remain. Earlier API comparison trouble was truncated command output, not a source difference.
+Gate stopped at Go staticcheck because its default cache directory is read-only. Rerunning the unchanged gate with XDG_CACHE_HOME, STATICCHECK_CACHE, and GOLANGCI_LINT_CACHE pointed into writable target/ directories.
