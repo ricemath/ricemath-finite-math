@@ -16,15 +16,17 @@ PACKAGE = Path(__file__).resolve().parents[1]
 def test_public_contract() -> None:
     """Given public names, when inspected, then stubs match and version agrees."""
     tree = ast.parse((PACKAGE / "ricemath_finite_math_pyo3.pyi").read_text())
-    names = {node.name: node for node in tree.body if hasattr(node, "name")}
-    names.update({node.id: node for node in ast.walk(tree) if isinstance(node, ast.Name)})
-    for name in fm.__all__:
+    functions = {node.name: node for node in tree.body if isinstance(node, ast.FunctionDef)}
+    names = {node.name for node in tree.body if isinstance(node, ast.ClassDef)}
+    names.update(functions)
+    names.update(node.id for node in ast.walk(tree) if isinstance(node, ast.Name))
+    for name in getattr(fm, "__all__"):
         ok(name in names)
         value = getattr(fm, name)
         if inspect.isbuiltin(value):
             ok(
                 list(inspect.signature(value).parameters)
-                == [arg.arg for arg in names[name].args.args],
+                == [arg.arg for arg in functions[name].args.args],
             )
     cargo = tomllib.loads((PACKAGE / "Cargo.toml").read_text())
     ok(fm.__version__ == cargo["package"]["version"])

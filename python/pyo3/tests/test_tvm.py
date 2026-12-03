@@ -48,7 +48,7 @@ def test_fixtures(suffix: str) -> None:
 @pytest.mark.parametrize("suffix", ["", "_f32"])
 def test_documented_cases(suffix: str) -> None:
     """Given examples and invalid inputs, when both run, then bits or errors agree."""
-    for name, args in [
+    for name, args in (
         ("fv", [0.05 / 12, 120, -100, -100]),
         ("pmt", [0.075 / 12, 180, 200000, 0]),
         ("pv", [0.01, 12, -100, 0]),
@@ -65,7 +65,7 @@ def test_documented_cases(suffix: str) -> None:
         ("fv", [float("nan"), 12, -100, -100]),
         ("pv", [0, float("inf"), -100, 0]),
         ("fv", [0, 1, 0, 1e39]),
-    ]:
+    ):
         for when in (0, 1):
             compare(name + suffix, args, when)
 
