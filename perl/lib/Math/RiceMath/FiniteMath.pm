@@ -64,8 +64,8 @@ See L<Math::RiceMath::FiniteMath::Amortization> for fields and errors.
 C<annuity_pv>, C<annuity_fv>, C<growing_annuity_pv>, C<perpetuity>,
 C<growing_perpetuity> and C<sinking_fund_payment> use positive-payment signs.
 See L<Math::RiceMath::FiniteMath::Annuity> for signatures and input rules.
-C<npv>, C<irr> and C<mirr> use cash-flow signs and time-zero first entries.
-See L<Math::RiceMath::FiniteMath::CashFlows> for signatures and input rules.
+C<npv>, C<irr> and C<mirr> use cash-flow signs, starting at time zero;
+see L<Math::RiceMath::FiniteMath::CashFlows> for signatures and input rules.
 
 =head1 LICENSE
 

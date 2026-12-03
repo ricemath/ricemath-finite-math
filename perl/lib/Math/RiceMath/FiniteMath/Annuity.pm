@@ -84,9 +84,9 @@ Math::RiceMath::FiniteMath::Annuity - annuities and perpetuities
 
 =head1 FUNCTIONS
 
-Amounts retain the payment or target sign. Rates must be finite and greater
-than -1; payments must be finite. C<when> is a C<FiniteMath::When> object.
-Invalid inputs throw C<InvalidInput>; nonfinite results throw C<NoValue>.
+Amounts retain the payment or target sign. Rates are finite and greater than -1; payments
+are finite. C<when> is a C<Math::RiceMath::FiniteMath::When> object. Invalid inputs throw
+C<InvalidInput>; nonfinite results throw C<NoValue>.
 
 =head2 annuity_pv(rate, nper, payment, when)
 
@@ -98,8 +98,8 @@ Accumulated value of level payments, with finite C<nper E<gt>= 0>.
 
 =head2 growing_annuity_pv(rate, growth, nper, payment)
 
-Present value of growing payments, starting at period 1. Equal rates are
-supported; C<nper> must be finite and nonnegative.
+Present value of growing payments from period 1; equal rates are supported.
+C<nper> must be finite and nonnegative.
 
 =head2 perpetuity(rate, payment, when)
 
