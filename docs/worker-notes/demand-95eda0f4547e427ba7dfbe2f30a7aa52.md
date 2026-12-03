@@ -19,3 +19,4 @@ The third run, with temporary storage and caches inside target, passed workspace
 The third run passed no_std, rustdoc, scalar tests, and cross builds; QEMU tests are running again before binding checks. The retained annuity regressions continue to pass.
 Redirecting caches resolved staticcheck: Go lint passed with 0 issues. The gate is running Go race tests and benchmarks; C and WebAssembly checks passed again.
 Go race tests and benchmarks passed; Go cross builds are in progress. The full gate has not yet completed, and no additional source edit is warranted.
+Go cross builds continue without output or a reported failure. I am waiting for the declared gate rather than substituting partial verification.
