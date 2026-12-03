@@ -55,10 +55,9 @@ class PeriodF32(ctypes.Structure):
 
 def load() -> ctypes.CDLL:
     """Load an explicit library path, or the repository release library."""
-    filename = {
-        "darwin": "libricemath_finite_math_capi.dylib",
-        "win32": "ricemath_finite_math_capi.dll",
-    }.get(sys.platform, "libricemath_finite_math_capi.so")
+    extension = {"darwin": "dylib", "win32": "dll"}.get(sys.platform, "so")
+    prefix = "" if sys.platform == "win32" else "lib"
+    filename = f"{prefix}ricemath_finite_math_capi.{extension}"
     default = Path(__file__).resolve().parents[2] / "target" / "release" / filename
     selected = os.environ.get("RICEMATH_FINITE_MATH_LIB", str(default))
     try:

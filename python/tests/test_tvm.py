@@ -72,9 +72,10 @@ def test_details_and_threads() -> None:
         second.submit(consume, first.submit(produce).result()).result()
 
 
-@pytest.mark.parametrize(
-    ("name", "args", "bits64", "bits32"),
-    [
+def test_native_bits() -> None:
+    """Given documented cases, when computed, then return the Rust core bits."""
+    # Expected bytes recorded from one run through the Rust core C interface.
+    for name, args, bits64, bits32 in [
         ("fv", (0.05 / 12, 120, -100, -100), "e67402e676a6ce40", "b8337546"),
         ("pmt", (0.075 / 12, 180, 200000, 0), "517c335019f89cc0", "cbc0e7c4"),
         ("pv", (0.01, 12, -100, 0), "1ec1ebee07969140", "3fb08c44"),
@@ -82,12 +83,8 @@ def test_details_and_threads() -> None:
         ("rate", (120, -100, 8000, 0), "a548ba8ac2a87d3f", "1346ed3b"),
         ("ipmt", (0.005, 2, 120, 8000, 0), "db8cb7ebc1e043c0", "0e061fc2"),
         ("ppmt", (0.005, 2, 120, 8000, 0), "c567e2ecbd8748c0", "f03d44c2"),
-    ],
-)
-def test_native_bits(name: str, args: tuple[float, ...], bits64: str, bits32: str) -> None:
-    """Given documented cases, when computed, then return the Rust core bits."""
-    # Expected bytes recorded from one run through the Rust core C interface.
-    for suffix, fmt, expected in (("", "<d", bits64), ("_f32", "<f", bits32)):
-        value = getattr(fm, name + suffix)(*args)
-        eq(struct.pack(fmt, value).hex(), expected)
-        eq(struct.unpack(fmt, struct.pack(fmt, value))[0], value)
+    ]:
+        for suffix, fmt, expected in (("", "<d", bits64), ("_f32", "<f", bits32)):
+            value = getattr(fm, name + suffix)(*args)
+            eq(struct.pack(fmt, value).hex(), expected)
+            eq(struct.unpack(fmt, struct.pack(fmt, value))[0], value)
