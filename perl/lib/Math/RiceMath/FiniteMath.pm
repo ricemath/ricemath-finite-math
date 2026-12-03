@@ -79,12 +79,8 @@ C<npv>, C<irr>, C<mirr>: see L<Math::RiceMath::FiniteMath::CashFlows> for timing
 
 =head1 DEPRECIATION, INTEREST AND LINEAR SYSTEMS
 
-C<straight_line>, C<declining_balance>, C<double_declining_balance> and
-C<sum_of_years_digits>: see L<Math::RiceMath::FiniteMath::Depreciation>.
-C<simple_interest>, C<compound_amount>, C<continuous_amount>, C<effective_rate>,
-C<nominal_rate> and C<time_to_multiple>: see L<Math::RiceMath::FiniteMath::Interest>.
-C<determinant>, C<solve> and C<inverse> work on caller-owned array refs:
-see L<Math::RiceMath::FiniteMath::Linsys>.
+See L<Math::RiceMath::FiniteMath::Depreciation>, L<Math::RiceMath::FiniteMath::Interest>
+and L<Math::RiceMath::FiniteMath::Linsys>.
 
 =head1 LICENSE
 
