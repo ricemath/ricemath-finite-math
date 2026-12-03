@@ -4,7 +4,7 @@ use warnings;
 use Test2::V0;
 use FindBin qw($Bin);
 use lib "$Bin/lib";
-use Fixture qw(read_fixture parse_list within_o);
+use Fixture                    qw(read_fixture parse_list within_o);
 use Math::RiceMath::FiniteMath qw(value
     straight_line declining_balance double_declining_balance sum_of_years_digits
     simple_interest compound_amount continuous_amount effective_rate nominal_rate time_to_multiple
@@ -19,17 +19,20 @@ sub linsys_call {
     my @a    = splice @rest, 0, $size;
     my @out  = (0) x ( $fn eq 'inverse' ? $size : $n );
     my @work = (0) x $size;
-    return determinant( $n, \@a, \@work ) if $fn eq 'determinant';
-    inverse( $n, \@a, \@out, \@work ) if $fn eq 'inverse';
+    return determinant( $n, \@a, \@work )    if $fn eq 'determinant';
+    inverse( $n, \@a, \@out, \@work )        if $fn eq 'inverse';
     solve( $n, \@a, [@rest], \@out, \@work ) if $fn eq 'solve';
     return \@out;
 }
 
 my @linsys = qw(determinant solve inverse);
-my %call   = map { ( $_ => Math::RiceMath::FiniteMath->can($_) ) } qw(straight_line declining_balance double_declining_balance
+my %call   = map { ( $_ => Math::RiceMath::FiniteMath->can($_) ) }
+    qw(straight_line declining_balance double_declining_balance
     sum_of_years_digits simple_interest compound_amount continuous_amount effective_rate
     nominal_rate time_to_multiple);
-for my $name (@linsys) { $call{$name} = sub { linsys_call( $name, @_ ) } }
+for my $name (@linsys) {
+    $call{$name} = sub { linsys_call( $name, @_ ) }
+}
 
 sub as_f32 { my ($value) = @_; return unpack q{f}, pack q{f}, $value }
 
@@ -70,19 +73,20 @@ for my $file (qw(finite.tsv finite_f32.tsv)) {
     is( [ sort keys %counts ], [ sort keys %call ], "$file has rows of all 13 functions" );
 }
 note "replayed $replayed rows";
+
 # Given edge inputs of the Rust unit tests, when evaluated, then results and errors match Rust.
-is( straight_line( 120, 20, 5 ),                  20,  'straight line example' );
-is( declining_balance( 100, 0, 5, 1 ),            100, 'zero salvage in period 1' );
-is( declining_balance( 100, 0, 5, 2 ),            0,   'zero salvage after period 1' );
-is( double_declining_balance( 100, 20, 5, 1 ),    40,  'double declining example' );
-is( double_declining_balance( 100, 20, 1, 1 ),    80,  'life 1 takes the remaining amount' );
-is( sum_of_years_digits( 120, 20, 4, 1 ),         40,  'sum of years example' );
-is( simple_interest( 100, 0.05, 2 ),              10,  'simple interest example' );
-is( continuous_amount( 100, 0, 2 ),               100, 'continuous zero rate' );
-is( time_to_multiple( 1, 2 ),                     1,   'doubling at 100 percent' );
-isa_ok( dies { time_to_multiple( 0, 1 ) }, ["${E}::NoValue"], 'zero rate has no value' );
+is( straight_line( 120, 20, 5 ),               20,  'straight line example' );
+is( declining_balance( 100, 0, 5, 1 ),         100, 'zero salvage in period 1' );
+is( declining_balance( 100, 0, 5, 2 ),         0,   'zero salvage after period 1' );
+is( double_declining_balance( 100, 20, 5, 1 ), 40,  'double declining example' );
+is( double_declining_balance( 100, 20, 1, 1 ), 80,  'life 1 takes the remaining amount' );
+is( sum_of_years_digits( 120, 20, 4, 1 ),      40,  'sum of years example' );
+is( simple_interest( 100, 0.05, 2 ),           10,  'simple interest example' );
+is( continuous_amount( 100, 0, 2 ),            100, 'continuous zero rate' );
+is( time_to_multiple( 1, 2 ),                  1,   'doubling at 100 percent' );
+isa_ok( dies { time_to_multiple( 0, 1 ) }, ["${E}::NoValue"],      'zero rate has no value' );
 isa_ok( dies { effective_rate( 0.1, 0 ) }, ["${E}::InvalidInput"], 'zero periods' );
-ok( abs( nominal_rate( 0.1025, 2 ) - 0.1 ) <= 16 * 2**-52 * 0.1, 'nominal rate example' );
+ok( abs( nominal_rate( 0.1025, 2 ) - 0.1 ) <= 16 * 2**-52 * 0.1,         'nominal rate example' );
 ok( abs( compound_amount( 100, 0.1, 1, 2 ) - 121 ) <= 16 * 2**-52 * 121, 'compound example' );
 isa_ok( dies { simple_interest( 1, 1, 9**9**9 ) }, ["${E}::InvalidInput"], 'infinite time' );
 my @w = (0) x 4;
