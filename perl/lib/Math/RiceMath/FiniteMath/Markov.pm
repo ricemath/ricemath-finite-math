@@ -76,12 +76,11 @@ Math::RiceMath::FiniteMath::Markov - finite Markov chains
 
 =head1 FUNCTIONS
 
-C<is_row_stochastic(n, p, tol)> returns 1 or 0 for nonnegative rows summing to one within finite
-C<tol E<gt>= 0>. C<distribution_after(n, p, start, steps, out, work)> computes C<start * p^steps>,
-with C<steps> a nonnegative u32. C<stationary_distribution(n, p, out, work)> solves the normalized
-stationary equations. It does not require regularity or check stochasticity. C<n> is positive;
-finite C<p> has C<n*n> entries. Distribution buffers have C<n> entries; stationary scratch has
-C<2*n*n+n>. All are array refs. Throws C<InvalidInput>, C<LengthMismatch>, C<Singular> or
-C<NoValue>.
+C<is_row_stochastic(n, p, tol)> checks nonnegative rows sum to one within finite C<tol E<gt>= 0>.
+C<distribution_after(n, p, start, steps, out, work)> computes C<start * p^steps> for u32 C<steps>.
+C<stationary_distribution(n, p, out, work)> solves normalized stationary equations.
+Positive C<n>; finite row-major C<p> of length C<n*n>. Other buffers have length C<n>,
+except stationary scratch C<2*n*n+n>. Array refs have exact lengths; output/scratch ignored.
+Throws C<InvalidInput>, C<LengthMismatch>, C<Singular> or C<NoValue>; regularity is not checked.
 
 =cut
