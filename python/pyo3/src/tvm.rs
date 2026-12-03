@@ -7,26 +7,28 @@ use ricemath_finite_math::{Float, payment_parts, periods_rate, tvm};
 #[pyclass(eq, eq_int, from_py_object, module = "ricemath_finite_math_pyo3")]
 pub(crate) enum When {
     /// Payments at the end of the period.
-    END = 0,
+    #[pyo3(name = "END")]
+    End = 0,
     /// Payments at the beginning of the period.
-    BEGIN = 1,
+    #[pyo3(name = "BEGIN")]
+    Begin = 1,
 }
 impl From<When> for ricemath_finite_math::When {
     fn from(when: When) -> Self {
         match when {
-            When::END => Self::End,
-            When::BEGIN => Self::Begin,
+            When::End => Self::End,
+            When::Begin => Self::Begin,
         }
     }
 }
 macro_rules! functions {
     ($($wide:ident, $single:ident, $module:ident::$core:ident, ($($arg:ident),*) $(, $per:ident, ($($tail:ident),*))?;)+) => {
         $(
-            #[pyfunction(signature = ($($arg,)* $($per, $($tail,)*)? when=When::END))]
+            #[pyfunction(signature = ($($arg,)* $($per, $($tail,)*)? when=When::End))]
             fn $wide($($arg: f64,)* $($per: u32, $($tail: f64,)*)? when: When) -> PyResult<f64> {
                 $module::$core($($arg,)* $($per, $($tail,)*)? when.into()).map_err(crate::errors::convert)
             }
-            #[pyfunction(signature = ($($arg,)* $($per, $($tail,)*)? when=When::END))]
+            #[pyfunction(signature = ($($arg,)* $($per, $($tail,)*)? when=When::End))]
             fn $single($($arg: f64,)* $($per: u32, $($tail: f64,)*)? when: When) -> PyResult<f64> {
                 $module::$core($(f32::from_f64($arg),)* $($per, $(f32::from_f64($tail),)*)? when.into())
                     .map(f64::from).map_err(crate::errors::convert)

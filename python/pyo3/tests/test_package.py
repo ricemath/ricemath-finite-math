@@ -25,7 +25,7 @@ def test_public_contract() -> None:
         if inspect.isbuiltin(value):
             ok(
                 list(inspect.signature(value).parameters)
-                == [arg.arg for arg in names[name].args.args]
+                == [arg.arg for arg in names[name].args.args],
             )
     cargo = tomllib.loads((PACKAGE / "Cargo.toml").read_text())
     ok(fm.__version__ == cargo["package"]["version"])
