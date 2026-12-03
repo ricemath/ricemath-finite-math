@@ -134,48 +134,10 @@ C<variant> field and the C<factor> method.
 
 =head1 FUNCTIONS
 
-=head2 is_finite
-
-True when the value is a number that is not NaN and not infinite.
-
-=head2 check_finite
-
-Rule I1.
-
-=head2 check_rate
-
-Rule I2.
-
-=head2 check_non_negative
-
-Rule I3, at least 0.
-
-=head2 check_positive
-
-Rule I3, greater than 0.
-
-=head2 check_count
-
-Rule I4, an integer in a range.
-
-=head2 check_dim
-
-Rule I4, a dimension of at least 1.
-
-=head2 check_len
-
-Rule I6, the length of an array ref.
-
-=head2 check_values
-
-Rules I5 and I1.
-
-=head2 value
-
-The value, or a C<NoValue> error.
-
-=head1 When
-
-C<new>, C<end>, C<begin>, C<variant> and C<factor>.
+C<is_finite>, C<check_finite> (I1), C<check_rate> (I2), C<check_non_negative>
+and C<check_positive> (I3), C<check_count> and C<check_dim> (I4),
+C<check_len> (I6), C<check_values> (I5, I1) and C<value> (a C<NoValue> error
+for a non-finite result). C<When> has C<new>, C<end>, C<begin>, C<variant>
+and C<factor>.
 
 =cut

@@ -92,24 +92,7 @@ C<Error> has one subclass: C<InvalidInput> (C<name>, C<reason>), C<LengthMismatc
 
 =head1 METHODS
 
-=head2 new
-
-Builds an error object from field pairs.
-
-=head2 throw
-
-Builds the object and dies with it.
-
-=head2 kind
-
-The name of the variant.
-
-=head2 message
-
-The C<Display> text.
-
-=head2 tag
-
-The fixture tag of the error.
+C<new> builds an object from field pairs, C<throw> builds it and dies, C<kind>
+gives the variant name, C<message> the C<Display> text and C<tag> the fixture tag.
 
 =cut
