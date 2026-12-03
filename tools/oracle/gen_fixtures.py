@@ -1093,21 +1093,21 @@ def F_add(args: Args, _w: int) -> list[Number]:
     dims_ok("cols", c)
     rest = args[2:]
     need_len("a", rest[: r * c], r * c)
-    need_len("b", rest[r * c :], r * c)
-    return flat(mat(rest[: r * c], r, c) + mat(rest[r * c :], r, c))
+    need_len("b", rest[r * c:], r * c)
+    return flat(mat(rest[: r * c], r, c) + mat(rest[r * c:], r, c))
 
 
 def S_add(args: Args, _w: int) -> list[Number]:
     """Compute the independent route S check for add."""
     r, c = int(args[0]), int(args[1])
-    a, b = args[2 : 2 + r * c], args[2 + r * c :]
+    a, b = args[2: 2 + r * c], args[2 + r * c:]
     return [M(b[i]) + M(a[i]) for i in range(r * c)]
 
 
 def scale_add(args: Args, _w: int, _o: Values) -> list[Number]:
     """Compute the condition scale for add."""
     r, c = int(args[0]), int(args[1])
-    a, b = args[2 : 2 + r * c], args[2 + r * c :]
+    a, b = args[2: 2 + r * c], args[2 + r * c:]
     return [abs(M(a[i])) + abs(M(b[i])) for i in range(r * c)]
 
 
@@ -1118,14 +1118,14 @@ def F_multiply(args: Args, _w: int) -> list[Number]:
         dims_ok(nm, v)
     rest = args[3:]
     need_len("a", rest[: m * k], m * k)
-    need_len("b", rest[m * k :], k * p)
-    return flat(mat(rest[: m * k], m, k) * mat(rest[m * k :], k, p))
+    need_len("b", rest[m * k:], k * p)
+    return flat(mat(rest[: m * k], m, k) * mat(rest[m * k:], k, p))
 
 
 def S_multiply(args: Args, _w: int) -> list[Number]:
     """Compute the independent route S check for multiply."""
     m, k, p = (int(v) for v in args[:3])
-    a, b = args[3 : 3 + m * k], args[3 + m * k :]
+    a, b = args[3: 3 + m * k], args[3 + m * k:]
     return [
         mpmath.fsum(M(a[i * k + inner]) * M(b[inner * p + j]) for inner in range(k))
         for i in range(m)
@@ -1136,7 +1136,7 @@ def S_multiply(args: Args, _w: int) -> list[Number]:
 def scale_multiply(args: Args, _w: int, _o: Values) -> list[Number]:
     """Compute the condition scale for multiply."""
     m, k, p = (int(v) for v in args[:3])
-    a, b = args[3 : 3 + m * k], args[3 + m * k :]
+    a, b = args[3: 3 + m * k], args[3 + m * k:]
     return flat(absm(mat(a, m, k)) * absm(mat(b, k, p)))
 
 
@@ -1217,20 +1217,20 @@ def F_solve(args: Args, _w: int) -> list[Number]:
     """Compute route O for solve after validating inputs."""
     n = int(args[0])
     dims_ok("n", n)
-    need_len("a", args[1 : 1 + n * n], n * n)
-    need_len("b", args[1 + n * n :], n)
-    A = mat(args[1 : 1 + n * n], n, n)
+    need_len("a", args[1: 1 + n * n], n * n)
+    need_len("b", args[1 + n * n:], n)
+    A = mat(args[1: 1 + n * n], n, n)
     if singular(A):
         msg = "Singular"
         raise FixtureError(msg)
-    return list(mpmath.lu_solve(A, mpmath.matrix([M(v) for v in args[1 + n * n :]])))
+    return list(mpmath.lu_solve(A, mpmath.matrix([M(v) for v in args[1 + n * n:]])))
 
 
 def S_solve(args: Args, _w: int, o: Values) -> Number:
     """Compute the independent route S check for solve."""
     n = int(args[0])
-    A = mat(args[1 : 1 + n * n], n, n)
-    b = mpmath.matrix([M(v) for v in args[1 + n * n :]])
+    A = mat(args[1: 1 + n * n], n, n)
+    b = mpmath.matrix([M(v) for v in args[1 + n * n:]])
     res = A * mpmath.matrix(o) - b
     return max(abs(v) for v in res) / (1 + max(abs(v) for v in b))
 
@@ -1238,10 +1238,10 @@ def S_solve(args: Args, _w: int, o: Values) -> Number:
 def scale_solve(args: Args, _w: int, o: Values) -> list[Number]:
     """Compute the condition scale for solve."""
     n = int(args[0])
-    A = mat(args[1 : 1 + n * n], n, n)
-    b = mpmath.matrix([abs(M(v)) for v in args[1 + n * n :]])
+    A = mat(args[1: 1 + n * n], n, n)
+    b = mpmath.matrix([abs(M(v)) for v in args[1 + n * n:]])
     x = mpmath.matrix([abs(v) for v in o])
-    return list(absm(A**-1) * (absm(A) * x + b))
+    return list(absm(A ** -1) * (absm(A) * x + b))
 
 
 def F_inverse(args: Args, _w: int) -> list[Number]:
@@ -1253,7 +1253,7 @@ def F_inverse(args: Args, _w: int) -> list[Number]:
     if singular(A):
         msg = "Singular"
         raise FixtureError(msg)
-    return flat(A**-1)
+    return flat(A ** -1)
 
 
 def S_inverse(args: Args, _w: int, o: Values) -> Number:
@@ -1269,7 +1269,7 @@ def scale_inverse(args: Args, _w: int, _o: Values) -> list[Number]:
     """Compute the condition scale for inverse."""
     n = int(args[0])
     A = mat(args[1:], n, n)
-    Ai = absm(A**-1)
+    Ai = absm(A ** -1)
     return flat(Ai * absm(A) * Ai)
 
 
@@ -1293,7 +1293,7 @@ def S_is_row_stochastic(args: Args, _w: int) -> Number:
     n, tol = int(args[0]), M(args[1])
     vals = [M(v) for v in args[2:]]
     for i in range(n):
-        row = vals[i * n : (i + 1) * n]
+        row = vals[i * n:(i + 1) * n]
         if min(row) < 0 or abs(sum(row) - 1) > tol:
             return mpf(0)
     return mpf(1)
@@ -1303,18 +1303,18 @@ def F_distribution_after(args: Args, _w: int) -> list[Number]:
     """Compute route O for distribution_after after validating inputs."""
     n, steps = int(args[0]), args[1]
     dims_ok("n", n)
-    need_len("p", args[2 : 2 + n * n], n * n)
-    need_len("start", args[2 + n * n :], n)
-    P = mat(args[2 : 2 + n * n], n, n)
-    s = mat(args[2 + n * n :], 1, n)
+    need_len("p", args[2: 2 + n * n], n * n)
+    need_len("start", args[2 + n * n:], n)
+    P = mat(args[2: 2 + n * n], n, n)
+    s = mat(args[2 + n * n:], 1, n)
     return flat(s * mpow_sq(P, int(steps)))
 
 
 def S_distribution_after(args: Args, _w: int) -> list[Number]:
     """Compute the independent route S check for distribution_after."""
     n, steps = int(args[0]), int(args[1])
-    P = mat(args[2 : 2 + n * n], n, n)
-    s = mat(args[2 + n * n :], 1, n)
+    P = mat(args[2: 2 + n * n], n, n)
+    s = mat(args[2 + n * n:], 1, n)
     for _ in range(steps):
         s = s * P
     return flat(s)
@@ -1323,8 +1323,8 @@ def S_distribution_after(args: Args, _w: int) -> list[Number]:
 def scale_distribution_after(args: Args, _w: int, _o: Values) -> list[Number]:
     """Compute the condition scale for distribution_after."""
     n, steps = int(args[0]), int(args[1])
-    P = absm(mat(args[2 : 2 + n * n], n, n))
-    s = absm(mat(args[2 + n * n :], 1, n))
+    P = absm(mat(args[2: 2 + n * n], n, n))
+    s = absm(mat(args[2 + n * n:], 1, n))
     return flat(s * mpow_sq(P, steps))
 
 
@@ -1363,7 +1363,7 @@ def scale_stationary_distribution(args: Args, _w: int, o: Values) -> list[Number
     n = int(args[0])
     A, b = stationary_system(n, mat(args[1:], n, n))
     x = mpmath.matrix([abs(v) for v in o])
-    return list(absm(A**-1) * (absm(A) * x + absm(b)))
+    return list(absm(A ** -1) * (absm(A) * x + absm(b)))
 
 
 def absorbing_q(args: Args, t: int) -> Matrix:
@@ -1381,7 +1381,7 @@ def F_fundamental_matrix(args: Args, _w: int) -> list[Number]:
     if singular(A):
         msg = "Singular"
         raise FixtureError(msg)
-    return flat(A**-1)
+    return flat(A ** -1)
 
 
 def S_fundamental_matrix(args: Args, _w: int, o: Values) -> Number:
@@ -1401,7 +1401,7 @@ def scale_fundamental_matrix(args: Args, _w: int, _o: Values) -> list[Number]:
     """Compute the condition scale for fundamental_matrix."""
     t = int(args[0])
     A = mpmath.eye(t) - mat(args[1:], t, t)
-    Ni = absm(A**-1)
+    Ni = absm(A ** -1)
     return flat(Ni * iq_abs(t, args[1:]) * Ni)
 
 
@@ -1414,7 +1414,7 @@ def F_expected_steps(args: Args, _w: int) -> list[Number]:
     if singular(A):
         msg = "Singular"
         raise FixtureError(msg)
-    return list(A**-1 * mpmath.matrix([1] * t))
+    return list(A ** -1 * mpmath.matrix([1] * t))
 
 
 def S_expected_steps(args: Args, _w: int, o: Values) -> Number:
@@ -1429,7 +1429,7 @@ def scale_expected_steps(args: Args, _w: int, o: Values) -> list[Number]:
     t = int(args[0])
     A = mpmath.eye(t) - mat(args[1:], t, t)
     x = mpmath.matrix([abs(v) for v in o])
-    return list(absm(A**-1) * (iq_abs(t, args[1:]) * x + mpmath.matrix([1] * t)))
+    return list(absm(A ** -1) * (iq_abs(t, args[1:]) * x + mpmath.matrix([1] * t)))
 
 
 def F_absorption_probabilities(args: Args, _w: int) -> list[Number]:
@@ -1437,20 +1437,20 @@ def F_absorption_probabilities(args: Args, _w: int) -> list[Number]:
     t, a = int(args[0]), int(args[1])
     dims_ok("t", t)
     dims_ok("a", a)
-    need_len("q", args[2 : 2 + t * t], t * t)
-    need_len("r", args[2 + t * t :], t * a)
-    A = mpmath.eye(t) - mat(args[2 : 2 + t * t], t, t)
+    need_len("q", args[2: 2 + t * t], t * t)
+    need_len("r", args[2 + t * t:], t * a)
+    A = mpmath.eye(t) - mat(args[2: 2 + t * t], t, t)
     if singular(A):
         msg = "Singular"
         raise FixtureError(msg)
-    return flat(A**-1 * mat(args[2 + t * t :], t, a))
+    return flat(A ** -1 * mat(args[2 + t * t:], t, a))
 
 
 def S_absorption_probabilities(args: Args, _w: int, o: Values) -> Number:
     """Compute the independent route S check for absorption_probabilities."""
     t, a = int(args[0]), int(args[1])
-    A = mpmath.eye(t) - mat(args[2 : 2 + t * t], t, t)
-    R = mat(args[2 + t * t :], t, a)
+    A = mpmath.eye(t) - mat(args[2: 2 + t * t], t, t)
+    R = mat(args[2 + t * t:], t, a)
     B = mpmath.matrix([[o[i * a + j] for j in range(a)] for i in range(t)])
     return max(abs(v) for v in flat(A * B - R))
 
@@ -1458,10 +1458,10 @@ def S_absorption_probabilities(args: Args, _w: int, o: Values) -> Number:
 def scale_absorption_probabilities(args: Args, _w: int, o: Values) -> list[Number]:
     """Compute the condition scale for absorption_probabilities."""
     t, a = int(args[0]), int(args[1])
-    A = mpmath.eye(t) - mat(args[2 : 2 + t * t], t, t)
-    R = absm(mat(args[2 + t * t :], t, a))
+    A = mpmath.eye(t) - mat(args[2: 2 + t * t], t, t)
+    R = absm(mat(args[2 + t * t:], t, a))
     B = mpmath.matrix([[abs(o[i * a + j]) for j in range(a)] for i in range(t)])
-    return flat(absm(A**-1) * (iq_abs(t, args[2 : 2 + t * t]) * B + R))
+    return flat(absm(A ** -1) * (iq_abs(t, args[2: 2 + t * t]) * B + R))
 
 
 # ---------------------------------------------------------------- numpy references (route X)
@@ -1482,8 +1482,8 @@ def _np_chains(fn: str, args: Args, kind: str) -> list[Number] | None:
     t = NP[kind]
     if fn == "distribution_after":
         n, steps = int(args[0]), int(args[1])
-        p = numpy.array(args[2 : 2 + n * n], dtype=t).reshape(n, n)
-        s = numpy.array(args[2 + n * n :], dtype=t)
+        p = numpy.array(args[2: 2 + n * n], dtype=t).reshape(n, n)
+        s = numpy.array(args[2 + n * n:], dtype=t)
         return list(s @ numpy.linalg.matrix_power(p, steps))
     if fn == "stationary_distribution":
         n = int(args[0])
@@ -1495,14 +1495,14 @@ def _np_chains(fn: str, args: Args, kind: str) -> list[Number] | None:
     if fn in ("fundamental_matrix", "expected_steps", "absorption_probabilities"):
         tt = int(args[0])
         off = 2 if fn == "absorption_probabilities" else 1
-        q = numpy.array(args[off : off + tt * tt], dtype=t).reshape(tt, tt)
+        q = numpy.array(args[off: off + tt * tt], dtype=t).reshape(tt, tt)
         a = numpy.eye(tt, dtype=t) - q
         if fn == "fundamental_matrix":
             return list(numpy.linalg.inv(a).ravel())
         if fn == "expected_steps":
             return list(numpy.linalg.solve(a, numpy.ones(tt, dtype=t)))
         na = int(args[1])
-        r = numpy.array(args[off + tt * tt :], dtype=t).reshape(tt, na)
+        r = numpy.array(args[off + tt * tt:], dtype=t).reshape(tt, na)
         return list(numpy.linalg.solve(a, r).ravel())
     return None
 
@@ -1512,13 +1512,13 @@ def _np_products(fn: str, args: Args, kind: str) -> list[Number] | None:
     t = NP[kind]
     if fn == "add":
         r, c = int(args[0]), int(args[1])
-        a = numpy.array(args[2 : 2 + r * c], dtype=t)
-        b = numpy.array(args[2 + r * c :], dtype=t)
+        a = numpy.array(args[2: 2 + r * c], dtype=t)
+        b = numpy.array(args[2 + r * c:], dtype=t)
         return list(a + b)
     if fn == "multiply":
         m, k, p = (int(v) for v in args[:3])
-        a = numpy.array(args[3 : 3 + m * k], dtype=t).reshape(m, k)
-        b = numpy.array(args[3 + m * k :], dtype=t).reshape(k, p)
+        a = numpy.array(args[3: 3 + m * k], dtype=t).reshape(m, k)
+        b = numpy.array(args[3 + m * k:], dtype=t).reshape(k, p)
         return list((a @ b).ravel())
     if fn == "power":
         n, e = int(args[0]), int(args[1])
@@ -1535,8 +1535,8 @@ def _np_linsys(fn: str, args: Args, kind: str) -> list[Number] | None:
         return [numpy.linalg.det(numpy.array(args[1:], dtype=t).reshape(n, n))]
     if fn == "solve":
         n = int(args[0])
-        a = numpy.array(args[1 : 1 + n * n], dtype=t).reshape(n, n)
-        return list(numpy.linalg.solve(a, numpy.array(args[1 + n * n :], dtype=t)))
+        a = numpy.array(args[1: 1 + n * n], dtype=t).reshape(n, n)
+        return list(numpy.linalg.solve(a, numpy.array(args[1 + n * n:], dtype=t)))
     if fn == "inverse":
         n = int(args[0])
         return list(numpy.linalg.inv(numpy.array(args[1:], dtype=t).reshape(n, n)).ravel())
@@ -1616,9 +1616,10 @@ def _cases_1(out: list[Case]) -> None:
         out.append((fn, 0, [1e-6, 10000, -1854.0247200054619, 200000.0]))
         out.append((fn, 1, [1.0, 2000, -1.0, -1.0]))
         out.extend((fn, 0, list(bad)) for bad in BAD_TVM)
-    out += [("fv", 0, [0.05 / 12, 120, -100.0, -100.0]), ("pmt", 0, [0.075 / 12, 180,
-               200000.0, 0.0]), ("pmt", 0, [0.0, 10, 100.0, -20.0]), ("pv", 0, [0.05 / 12,
-               120, -100.0, 15692.93])]
+    out += [("fv", 0, [0.05 / 12, 120, -100.0, -100.0]),
+            ("pmt", 0, [0.075 / 12, 180, 200000.0, 0.0]),
+            ("pmt", 0, [0.0, 10, 100.0, -20.0]),
+            ("pv", 0, [0.05 / 12, 120, -100.0, 15692.93])]
 
 
 def _cases_2(out: list[Case]) -> None:
@@ -2211,7 +2212,7 @@ def _dense_grids(base: Sequence[Case]) -> tuple[dict, dict]:
         samples.setdefault(shape, []).append(a)
         for i in range(len(a)):
             if i not in fixed:
-                key = (fn, w, i, tuple(a[:i]), tuple(a[i + 1 :]))
+                key = (fn, w, i, tuple(a[:i]), tuple(a[i + 1:]))
                 grids.setdefault(key, set()).add(a[i])
     return grids, samples
 
@@ -2223,7 +2224,8 @@ def _dense_rectangles(base: Sequence[Case], density: int, seen: Seen) -> Iterato
             continue
         offset = 2 if fn == "add" else 3
         dims = a[:offset]
-        expected = 2 * dims[0] * dims[1] if fn == "add" else dims[0] * dims[1] + dims[1] * dims[2]
+        expected = (2 * dims[0] * dims[1] if fn == "add"
+                    else dims[0] * dims[1] + dims[1] * dims[2])
         if min(dims) < 1 or len(a) != offset + expected:
             continue
         entries = a[offset:]
