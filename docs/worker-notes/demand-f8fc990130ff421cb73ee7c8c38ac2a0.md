@@ -5,3 +5,4 @@ I will run focused Rust checks and the declared project gate before handing in.
 Initial workspace clippy passed with eight WebAssembly exceptions; removing them exposed the expected failures. Refactoring checked decoding and extracting dispatch helpers now.
 Focused WebAssembly tests pass (six tests). Checked decoding preserves integer and pointer values; shared assertion helpers retain bit comparisons while reducing macro-expanded complexity. Finishing strict clippy before the gate.
 All exception attributes are removed and the WebAssembly baseline entry is gone (8 to 0). Added exponent-boundary checks for integer decoding; resolving their small test-helper complexity before running the full gate.
+Strict workspace clippy, lint-baseline validation, and all six focused tests pass. Compared with the initial base: public signatures unchanged; only the WebAssembly baseline count drops, from eight to zero. Full gate is running.
