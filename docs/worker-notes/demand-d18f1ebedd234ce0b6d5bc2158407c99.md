@@ -17,3 +17,4 @@ The full device is /tmp (tmpfs); the checkout filesystem has ample capacity. Res
 The restarted gate is passing its cached Rust and binding test stages with workspace-backed temporary directories. No additional source changes are needed; waiting for the remaining platform and language checks.
 The gate rerun passed host std/no_std suites and validation report again and has reached ARM emulated integration tests. The temporary-directory workaround has introduced no repository configuration changes.
 The rerun passed ARM emulation, C smoke checks and all 6218 WebAssembly equal-bit replays; Go build is now running with its temporary files on the checkout filesystem.
+Go build/vet passed with workspace temporary storage. Staticcheck then failed because its default cache is read-only; restarted the unchanged gate with XDG_CACHE_HOME, STATICCHECK_CACHE and GOLANGCI_LINT_CACHE also directed into target/.
