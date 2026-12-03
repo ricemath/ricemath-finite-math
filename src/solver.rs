@@ -257,7 +257,11 @@ mod tests {
             calls += 1;
             assert!(calls <= 100, "grid must make progress");
             assert!(x <= end && x > -1.0);
-            if x.to_bits() == end.to_bits() { 0.0 } else { 1.0 }
+            if x.to_bits() == end.to_bits() {
+                0.0
+            } else {
+                1.0
+            }
         })
         .unwrap();
         assert_eq!(r.to_bits(), end.to_bits());

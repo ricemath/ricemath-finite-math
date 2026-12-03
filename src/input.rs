@@ -204,21 +204,15 @@ pub(crate) fn value<T: Float>(v: T) -> Result<T, Error> {
 
 /// Reads `s[i]`, or gives [`Error::InvalidInput`] when `i` is out of range.
 pub(crate) fn at<T: Copy>(s: &[T], i: usize) -> Result<T, Error> {
-    s.get(i).copied().ok_or(invalid("index", "index is out of range"))
+    s.get(i)
+        .copied()
+        .ok_or(invalid("index", "index is out of range"))
 }
 
 /// Gives `&mut s[i]`, or [`Error::InvalidInput`] when `i` is out of range.
 pub(crate) fn at_mut<T>(s: &mut [T], i: usize) -> Result<&mut T, Error> {
-    s.get_mut(i).ok_or(invalid("index", "index is out of range"))
-}
-
-/// Converts a count or an index to a float; a slice length is below 2^53, so it is exact.
-#[expect(
-    clippy::cast_precision_loss,
-    reason = "a slice length or an index is below 2^53, so the conversion is exact"
-)]
-pub(crate) fn count_to_f64(n: usize) -> f64 {
-    n as f64
+    s.get_mut(i)
+        .ok_or(invalid("index", "index is out of range"))
 }
 
 #[cfg(test)]
