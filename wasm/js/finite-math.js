@@ -51,6 +51,7 @@ export async function load(source) {
   const instance = loaded instanceof WebAssembly.Instance ? loaded : loaded.instance;
   const exports = instance.exports;
   const decoder = new TextDecoder();
+  /** @param {number} address @param {number} [limit] @returns {string} */
   function text(address, limit) {
     const bytes = new Uint8Array(exports.memory.buffer);
     const end = Math.min(bytes.length, limit === undefined ? bytes.length : address + limit);
@@ -63,11 +64,15 @@ export async function load(source) {
     { length: exports.rm_finite_wasm_function_count() },
     (_, i) => text(exports.rm_finite_wasm_function_name(i)),
   ));
+  /** @param {string} input @param {string} reason @returns {FiniteMathError} */
   function badCall(input, reason) {
     return new FiniteMathError(STATUS.BAD_CALL,
       text(exports.rm_finite_wasm_status_name(STATUS.BAD_CALL)), input, reason);
   }
+  /** @param {Function} run @returns {Record<string, Function>} */
   function functions(run) {
+    /** @param {string} name @param {ArrayLike<number>} args @param {string | number} [when]
+     * @returns {Float64Array} */
     function call(name, args, when = "end") {
       const id = functionNames.indexOf(name);
       if (id < 0) throw badCall("name", "unknown function");
