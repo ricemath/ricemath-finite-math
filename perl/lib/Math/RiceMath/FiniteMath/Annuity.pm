@@ -98,8 +98,7 @@ Accumulated value of level payments, with finite C<nper E<gt>= 0>.
 
 =head2 growing_annuity_pv(rate, growth, nper, payment)
 
-Present value of growing payments from period 1; equal rates are supported.
-C<nper> must be finite and nonnegative.
+Discounts growing payments from period 1. Equal rates and finite C<nper E<gt>= 0> work.
 
 =head2 perpetuity(rate, payment, when)
 
