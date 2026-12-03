@@ -150,6 +150,47 @@ fn principal_sum<T: Float>(rate: T, n: u32, pv: T, when: When) -> T {
 }
 
 #[test]
+fn exact_growth_principal_matches_payment_decomposition() {
+    // Given exact growth factors and fractional terms, when principal is
+    // evaluated, then both timings preserve payment decomposition.
+    check_exact_growth::<f64>();
+    check_exact_growth::<f32>();
+}
+
+fn check_exact_growth<T: Float>() {
+    let row = common::read(common::fixture_file::<T>())
+        .into_iter()
+        .find(|row| row.function == "ppmt" && row.o.is_ok())
+        .unwrap();
+    for rate in [-0.25, -0.394, -0.5, -0.75] {
+        let rate = T::from_f64(rate);
+        for nper in [1.0, 2.0, 3.0, 12.5, 33.0] {
+            let nper = T::from_f64(nper);
+            for per in [1, 2, 3, 12, 33] {
+                if f64::from(per) > nper.to_f64() {
+                    continue;
+                }
+                for when in [When::Begin, When::End] {
+                    for (pv, fv) in [(1000.0, 0.0), (-1000.0, 200.0), (0.0, 1000.0)] {
+                        let pv = T::from_f64(pv);
+                        let fv = T::from_f64(fv);
+                        let principal = ppmt(rate, per, nper, pv, fv, when).unwrap();
+                        let interest = ipmt(rate, per, nper, pv, fv, when).unwrap();
+                        let payment = tvm::pmt(rate, nper, pv, fv, when).unwrap();
+                        let scale = principal.abs() + interest.abs() + payment.abs();
+                        let bound = 4.0 * row.k * T::EPSILON.to_f64() * scale.to_f64();
+                        assert!(
+                            (principal + interest - payment).abs().to_f64() <= bound,
+                            "rate {rate}, per {per}, nper {nper}, {when:?}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
 fn inputs_are_checked_before_beginning_payment_shortcut() {
     for function in [ipmt::<f64>, ppmt::<f64>] {
         for (rate, per, nper, pv, fv, name) in [
