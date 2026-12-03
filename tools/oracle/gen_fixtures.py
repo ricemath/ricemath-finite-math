@@ -119,35 +119,35 @@ def isf(v: Number) -> bool:
 
 
 def need_finite(name: str, v: Number) -> None:
-    """Compute need finite for the oracle."""
+    """Reject a non-finite scalar input."""
     if not isf(v):
         msg = f"InvalidInput:{name}"
         raise FixtureError(msg)
 
 
 def need_rate(name: str, v: Number) -> None:
-    """Compute need rate for the oracle."""
+    """Reject a non-finite rate or a rate at or below minus one."""
     if not isf(v) or v <= -1:
         msg = f"InvalidInput:{name}"
         raise FixtureError(msg)
 
 
 def need_ge(name: str, v: Number, lo: Number) -> None:
-    """Compute need ge for the oracle."""
+    """Require a finite input at or above its lower bound."""
     if not isf(v) or v < lo:
         msg = f"InvalidInput:{name}"
         raise FixtureError(msg)
 
 
 def need_gt(name: str, v: Number, lo: Number) -> None:
-    """Compute need gt for the oracle."""
+    """Require a finite input strictly above its lower bound."""
     if not isf(v) or v <= lo:
         msg = f"InvalidInput:{name}"
         raise FixtureError(msg)
 
 
 def need_values(name: str, vs: Args, least: int = 1) -> None:
-    """Compute need values for the oracle."""
+    """Require enough finite values for a cash-flow or matrix input."""
     if len(vs) < least or not all(isf(v) for v in vs):
         msg = f"InvalidInput:{name}"
         raise FixtureError(msg)
@@ -197,7 +197,7 @@ def sim_balance(r: Number, n: Number, pmt: Number, pv: Number, w: int) -> Number
 
 
 def check_tvm(r: Number, n: Number, a: Number, b: Number, _w: int, fn: str) -> None:
-    """Compute check tvm for the oracle."""
+    """Validate scalar time-value inputs before evaluating route O."""
     need_rate("rate", r)
     need_ge("nper", n, 0)
     if fn == "pmt" and n <= 0:
@@ -817,7 +817,7 @@ def S_sinking_fund_payment(args: Args, w: int) -> Number:
 
 
 def loan_check(r: Number, n: Number, p: Number) -> None:
-    """Compute loan check for the oracle."""
+    """Validate a loan rate, period count and principal."""
     need_rate("rate", r)
     if n < 1:
         msg = "InvalidInput:nper"
@@ -826,14 +826,14 @@ def loan_check(r: Number, n: Number, p: Number) -> None:
 
 
 def loan_pay(r: Number, n: Number, p: Number) -> Number:
-    """Compute loan pay for the oracle."""
+    """Compute the stable ordinary loan payment."""
     if r == 0:
         return p / n
     return p * r / -mpmath.expm1(-n * mpmath.log1p(r))
 
 
 def loan_balance(r: Number, n: Number, p: Number, k: Number) -> Number:
-    """Compute loan balance for the oracle."""
+    """Compute the stable loan balance after a given payment."""
     if r == 0:
         return p * (n - k) / n
     l_ = mpmath.log1p(r)
@@ -877,7 +877,7 @@ def scale_loan(args: Args, _w: int, _o: Values) -> Number:
 
 
 def k_loan(args: Args, kmin: Number) -> Number:
-    """Compute k loan for the oracle."""
+    """Bound loan rounding error using its growth exponent."""
     r, n = args[0], args[1]
     x = abs(n * math.log1p(r)) if r > -1 else 0
     return max(kmin, 4 * (8 + 2 * x))
@@ -921,7 +921,7 @@ def scale_total_interest(args: Args, _w: int, _o: Values) -> Number:
 
 
 def sum_interest(r: Number, n: Number, p: Number) -> Number:
-    """Compute sum interest for the oracle."""
+    """Accumulate loan interest period by period for route S."""
     r, p = M(r), M(p)
     pay = -S_pmt([r, n, p, 0], 0)
     b, tot = p, mpf(0)
@@ -949,7 +949,7 @@ def S_total_paid(args: Args, _w: int) -> Number:
 
 
 def dep_check(c: Number, s: Number, life: int, period: int | None = None) -> None:
-    """Compute dep check for the oracle."""
+    """Validate depreciation cost, salvage, life and period."""
     need_gt("cost", c, 0)
     need_ge("salvage", s, 0)
     if s > c:
@@ -999,7 +999,7 @@ def S_declining_balance(args: Args, _w: int) -> Number:
 
 
 def ddb_closed(c: Number, s: Number, life: int, k: Number) -> Number | None:
-    """Compute ddb closed for the oracle."""
+    """Evaluate double-declining depreciation with a salvage cap."""
     rate = mpf(2) / life
     j = 1
     while True:
@@ -1048,29 +1048,29 @@ def S_sum_of_years_digits(args: Args, _w: int) -> Number:
 
 
 def mat(vals: Args, r: int, c: int) -> Matrix:
-    """Compute mat for the oracle."""
+    """Build an arbitrary-precision matrix from row-major inputs."""
     return mpmath.matrix([[M(vals[i * c + j]) for j in range(c)] for i in range(r)])
 
 
 def flat(A: Matrix) -> list[Number]:
-    """Compute flat for the oracle."""
+    """Flatten an arbitrary-precision matrix in row-major order."""
     return [A[i, j] for i in range(A.rows) for j in range(A.cols)]
 
 
 def absm(A: Matrix) -> Matrix:
-    """Compute absm for the oracle."""
+    """Take the absolute value of each matrix entry."""
     return mpmath.matrix([[abs(A[i, j]) for j in range(A.cols)] for i in range(A.rows)])
 
 
 def dims_ok(name: str, v: Number) -> None:
-    """Compute dims ok for the oracle."""
+    """Require a positive integer matrix dimension."""
     if not isinstance(v, int) or v < 1:
         msg = f"InvalidInput:{name}"
         raise FixtureError(msg)
 
 
 def need_len(name: str, vals: Args, n: int) -> None:
-    """Compute need len for the oracle."""
+    """Require the exact number of finite matrix entries."""
     if len(vals) != n:
         msg = f"LengthMismatch:{name}"
         raise FixtureError(msg)
@@ -1078,7 +1078,7 @@ def need_len(name: str, vals: Args, n: int) -> None:
 
 
 def singular(A: Matrix) -> bool:
-    """Compute singular for the oracle."""
+    """Check exact singularity using the Laplace determinant."""
     return laplace(A) == 0
 
 
@@ -1137,7 +1137,7 @@ def scale_multiply(args: Args, _w: int, _o: Values) -> list[Number]:
 
 
 def mpow_sq(A: Matrix, e: int) -> Matrix:
-    """Compute mpow sq for the oracle."""
+    """Raise a matrix to an integer power by repeated squaring."""
     n = A.rows
     R = mpmath.eye(n)
     B = A
@@ -1182,7 +1182,7 @@ def F_determinant(args: Args, _w: int) -> Number:
 
 
 def laplace(A: Matrix) -> Number:
-    """Compute laplace for the oracle."""
+    """Evaluate a determinant by its Laplace expansion."""
     n = A.rows
     if n == 1:
         return A[0, 0]
@@ -1325,7 +1325,7 @@ def scale_distribution_after(args: Args, _w: int, _o: Values) -> list[Number]:
 
 
 def stationary_system(n: int, P: Matrix) -> tuple[Matrix, Matrix]:
-    """Compute stationary system for the oracle."""
+    """Build the normalized stationary-distribution linear system."""
     A = P.T - mpmath.eye(n)
     for j in range(n):
         A[n - 1, j] = 1
@@ -1363,7 +1363,7 @@ def scale_stationary_distribution(args: Args, _w: int, o: Values) -> list[Number
 
 
 def absorbing_q(args: Args, t: int) -> Matrix:
-    """Compute absorbing q for the oracle."""
+    """Build the transient-state matrix after validating its dimension."""
     dims_ok("t", t)
     return mat(args, t, t)
 
@@ -1389,7 +1389,7 @@ def S_fundamental_matrix(args: Args, _w: int, o: Values) -> Number:
 
 
 def iq_abs(t: int, q: Args) -> Matrix:
-    """Compute iq abs for the oracle."""
+    """Build the componentwise bound for the absorbing-chain system."""
     return mpmath.eye(t) + absm(mat(q, t, t))
 
 
@@ -1560,38 +1560,13 @@ def gepp_singular(n: int, vals: Args, kind: str) -> bool:
 
 # ---------------------------------------------------------------- cases
 
-R_TVM = [
-    0.0,
-    1e-12,
-    1e-9,
-    1e-6,
-    1e-4,
-    0.05 / 12,
-    0.01,
-    0.05,
-    0.1,
-    0.5,
-    1.0,
-    10.0,
-    -1e-9,
-    -1e-4,
-    -0.01,
-    -0.05,
-    -0.5,
-    -0.9,
-]
+R_TVM = [0.0, 1e-12, 1e-9, 1e-6, 1e-4, 0.05 / 12, 0.01, 0.05, 0.1, 0.5, 1.0, 10.0,
+         -1e-9, -1e-4, -0.01, -0.05, -0.5, -0.9]
 N_TVM = [0, 1, 12, 360, 1200]
 AB_TVM = [(-100.0, -100.0), (-1854.0247200054619, 200000.0), (0.0, 1000.0), (50.0, 0.0)]
-BAD_TVM = [
-    (-1.0, 12, 1.0, 1.0),
-    (-2.0, 12, 1.0, 1.0),
-    (math.nan, 12, 1.0, 1.0),
-    (math.inf, 12, 1.0, 1.0),
-    (0.01, -1, 1.0, 1.0),
-    (0.01, math.nan, 1.0, 1.0),
-    (0.01, 12, math.inf, 1.0),
-    (0.01, 12, 1.0, math.nan),
-]
+BAD_TVM = [(-1.0, 12, 1.0, 1.0), (-2.0, 12, 1.0, 1.0), (math.nan, 12, 1.0, 1.0),
+           (math.inf, 12, 1.0, 1.0), (0.01, -1, 1.0, 1.0), (0.01, math.nan, 1.0, 1.0),
+           (0.01, 12, math.inf, 1.0), (0.01, 12, 1.0, math.nan)]
 BOTH = (0, 1)
 
 HILBERT4 = [1 / (i + j + 1) for i in range(4) for j in range(4)]
@@ -1637,12 +1612,10 @@ def _cases_1(out: list[Case]) -> None:
         out.append((fn, 0, [1e-6, 10000, -1854.0247200054619, 200000.0]))
         out.append((fn, 1, [1.0, 2000, -1.0, -1.0]))
         out.extend((fn, 0, list(bad)) for bad in BAD_TVM)
-    out += [
-        ("fv", 0, [0.05 / 12, 120, -100.0, -100.0]),
-        ("pmt", 0, [0.075 / 12, 180, 200000.0, 0.0]),
-        ("pmt", 0, [0.0, 10, 100.0, -20.0]),
-        ("pv", 0, [0.05 / 12, 120, -100.0, 15692.93]),
-    ]
+    out += [("fv", 0, [0.05 / 12, 120, -100.0, -100.0]),
+            ("pmt", 0, [0.075 / 12, 180, 200000.0, 0.0]),
+            ("pmt", 0, [0.0, 10, 100.0, -20.0]),
+            ("pv", 0, [0.05 / 12, 120, -100.0, 15692.93])]
 
 
 def _cases_2(out: list[Case]) -> None:
@@ -1655,11 +1628,8 @@ def _cases_2(out: list[Case]) -> None:
             (-1000.0, 0.0, 50000.0),
         ]:
             out.extend(("nper", w, [r, *c]) for w in BOTH)
-    out += [
-        ("nper", 0, [0.0, 0.0, 100.0, 0.0]),
-        ("nper", 0, [-1.0, -150.0, 8000.0, 0.0]),
-        ("nper", 0, [0.01, math.nan, 8000.0, 0.0]),
-    ]
+    out += [("nper", 0, [0.0, 0.0, 100.0, 0.0]), ("nper", 0, [-1.0, -150.0, 8000.0, 0.0]),
+            ("nper", 0, [0.01, math.nan, 8000.0, 0.0])]
     for c in [
         (120, -100.0, -100.0, 15692.93),
         (180, -1854.0247200054619, 200000.0, 0.0),
@@ -1684,27 +1654,14 @@ def _cases_3(out: list[Case]) -> None:
             for per in [1, 2, 180, 359, 360]:
                 out.extend((fn, w, [r, per, 360, 200000.0, 0.0]) for w in BOTH)
         out.extend((fn, w, [0.05 / 12, 60, 120, -100.0, 15692.93]) for w in BOTH)
-        out += [
-            (fn, 0, [0.01, 0, 12, 1000.0, 0.0]),
-            (fn, 0, [0.01, 13, 12, 1000.0, 0.0]),
-            (fn, 0, [-1.0, 1, 12, 1000.0, 0.0]),
-            (fn, 0, [0.01, 1, 12, math.nan, 0.0]),
-        ]
-    flows = [
-        [-40000.0, 5000.0, 8000.0, 12000.0, 30000.0],
-        [-4000.0, 500.0, 800.0],
-        [-5000.0] + [100.0] * 59,
-        [-100.0, 39.0, 59.0, 55.0, 20.0],
-        [1000.0],
-    ]
+        out += [(fn, 0, [0.01, 0, 12, 1000.0, 0.0]), (fn, 0, [0.01, 13, 12, 1000.0, 0.0]),
+                (fn, 0, [-1.0, 1, 12, 1000.0, 0.0]), (fn, 0, [0.01, 1, 12, math.nan, 0.0])]
+    flows = [[-40000.0, 5000.0, 8000.0, 12000.0, 30000.0], [-4000.0, 500.0, 800.0],
+             [-5000.0] + [100.0] * 59, [-100.0, 39.0, 59.0, 55.0, 20.0], [1000.0]]
     for vs in flows:
         out.extend(("npv", -1, [r, *vs]) for r in [0.08, 0.0, 1e-10, 0.05, -0.5, 2.0])
-    out += [
-        ("npv", -1, [-1.0, 1.0, 2.0]),
-        ("npv", -1, [math.nan, 1.0]),
-        ("npv", -1, [0.1]),
-        ("npv", -1, [0.1, 1.0, math.inf]),
-    ]
+    out += [("npv", -1, [-1.0, 1.0, 2.0]), ("npv", -1, [math.nan, 1.0]), ("npv", -1, [0.1]),
+            ("npv", -1, [0.1, 1.0, math.inf])]
 
 
 def _cases_4(out: list[Case]) -> None:
@@ -1776,19 +1733,12 @@ def _cases_5(out: list[Case]) -> None:
         for m in [1, 2, 12, 365, 8760]:
             out.append(("effective_rate", -1, [j, m]))
             out.append(("nominal_rate", -1, [j, m]))
-    out += [
-        ("effective_rate", -1, [0.05, 0]),
-        ("effective_rate", -1, [-12.0, 12]),
-        ("nominal_rate", -1, [0.05, 0]),
-        ("nominal_rate", -1, [-1.0, 12]),
-    ]
+    out += [("effective_rate", -1, [0.05, 0]), ("effective_rate", -1, [-12.0, 12]),
+            ("nominal_rate", -1, [0.05, 0]), ("nominal_rate", -1, [-1.0, 12])]
     for r in [0.01, 0.05, 0.07, 1e-9, -0.05]:
         out.extend(("time_to_multiple", -1, [r, mult]) for mult in [2.0, 3.0, 0.5, 1.0])
-    out += [
-        ("time_to_multiple", -1, [0.0, 2.0]),
-        ("time_to_multiple", -1, [0.05, 0.0]),
-        ("time_to_multiple", -1, [-1.0, 2.0]),
-    ]
+    out += [("time_to_multiple", -1, [0.0, 2.0]), ("time_to_multiple", -1, [0.05, 0.0]),
+            ("time_to_multiple", -1, [-1.0, 2.0])]
 
 
 def _cases_6(out: list[Case]) -> None:
@@ -1834,14 +1784,8 @@ def _cases_7(out: list[Case]) -> None:
         ("sinking_fund_payment", 0, [0.05, 0, 10000.0]),
         ("sinking_fund_payment", 0, [-1.0, 12, 10000.0]),
     ]
-    loans = [
-        (0.0824 / 12, 12, 2500.0),
-        (0.075 / 12, 180, 200000.0),
-        (0.0, 10, 1000.0),
-        (1e-9, 360, 100000.0),
-        (0.02, 3, 100.0),
-        (0.5, 40, 1000.0),
-    ]
+    loans = [(0.0824 / 12, 12, 2500.0), (0.075 / 12, 180, 200000.0), (0.0, 10, 1000.0),
+             (1e-9, 360, 100000.0), (0.02, 3, 100.0), (0.5, 40, 1000.0)]
     for r, n, p in loans:
         ks = range(1, n + 1) if n <= 12 else [1, 2, n // 2, n - 1, n]
         out.extend(("schedule", -1, [r, n, p, k]) for k in ks)
@@ -1861,11 +1805,8 @@ def _cases_7(out: list[Case]) -> None:
         ("straight_line", -1, [c, s, life])
         for (c, s, life) in [(10000.0, 1000.0, 5), (1.0, 0.0, 3), (1e6, 1e5, 30)]
     )
-    out += [
-        ("straight_line", -1, [10000.0, 1000.0, 0]),
-        ("straight_line", -1, [1000.0, 2000.0, 5]),
-        ("straight_line", -1, [math.nan, 0.0, 5]),
-    ]
+    out += [("straight_line", -1, [10000.0, 1000.0, 0]), ("straight_line", -1, [1000.0, 2000.0, 5]),
+            ("straight_line", -1, [math.nan, 0.0, 5])]
 
 
 def _cases_8(out: list[Case]) -> None:
@@ -1881,13 +1822,9 @@ def _cases_8(out: list[Case]) -> None:
         for c, s, life in sets:
             ks = range(1, life + 1) if life <= 10 else [1, 15, 30]
             out.extend((fn, -1, [c, s, life, k]) for k in ks)
-        out += [
-            (fn, -1, [10000.0, 1000.0, 0, 1]),
-            (fn, -1, [10000.0, 1000.0, 5, 0]),
-            (fn, -1, [10000.0, 1000.0, 5, 6]),
-            (fn, -1, [1000.0, 2000.0, 5, 1]),
-            (fn, -1, [-1.0, 0.0, 5, 1]),
-        ]
+        out += [(fn, -1, [10000.0, 1000.0, 0, 1]), (fn, -1, [10000.0, 1000.0, 5, 0]),
+                (fn, -1, [10000.0, 1000.0, 5, 6]), (fn, -1, [1000.0, 2000.0, 5, 1]),
+                (fn, -1, [-1.0, 0.0, 5, 1])]
     out += [
         ("add", -1, [2, 2, *A2, *B2]),
         ("add", -1, [2, 3, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 0.1, 0.2, 0.3, -4.0, -5.0, -6.0]),
@@ -2180,7 +2117,7 @@ def cond_scale(fo: ValueOracle, args: Args, w: int, ints: set[int], o: Number) -
     return s
 
 
-def as_list(v: Number) -> list[Number]:
+def as_list(v: Number | Sequence[Number]) -> list[Number]:
     """Normalize a scalar or sequence result to a list."""
     return list(v) if isinstance(v, (list, tuple)) else [v]
 
@@ -2301,20 +2238,9 @@ def row(fn: str, w: int, args: Args, kind: str, stats: dict[str, int]) -> list[s
     """Build one fixture row, or omit a value near the type limits."""
     fo, fs, skind, ints, kmin, fscale, fref = FUNCS[fn]
     ints = set(ints)
-    if fn in (
-        "add",
-        "multiply",
-        "power",
-        "determinant",
-        "solve",
-        "inverse",
-        "is_row_stochastic",
-        "distribution_after",
-        "stationary_distribution",
-        "fundamental_matrix",
-        "expected_steps",
-        "absorption_probabilities",
-    ):
+    if fn in ("add", "multiply", "power", "determinant", "solve", "inverse", "is_row_stochastic",
+              "distribution_after", "stationary_distribution", "fundamental_matrix",
+              "expected_steps", "absorption_probabilities"):
         ints = set(ints)
         args = [int(a) if i in ints else a for i, a in enumerate(args)]
     else:
@@ -2345,20 +2271,12 @@ def row(fn: str, w: int, args: Args, kind: str, stats: dict[str, int]) -> list[s
         return None
     k, x = reference_tolerance((fn, args, ww), kind, (o, sc), kmin, fref)
     ptol = property_tolerance((fn, args, ww), kind, (o, sc), (k, fref), stats)
-    return [
-        fn,
-        when,
-        ",".join(fmt(a) for a in args),
-        ",".join(fmt(v) for v in o),
-        ",".join(fmt(v) for v in sc),
-        str(k),
-        ptol,
-        x if x is not None else "-",
-    ]
+    return [fn, when, ",".join(fmt(a) for a in args), ",".join(fmt(v) for v in o),
+            ",".join(fmt(v) for v in sc), str(k), ptol, x if x is not None else "-"]
 
 
 def rel_err(y: Number, o: Number, sc: Number, eps: Number, context: tuple[str, Args]) -> Number:
-    """Compute rel err for the oracle."""
+    """Measure reference error in units of epsilon times scale."""
     fn, args = context
     y = float(y)
     if not math.isfinite(y):
@@ -2410,37 +2328,19 @@ def sha256(path: Path) -> str:
         return hashlib.sha256(fh.read()).hexdigest()
 
 
-DENSE_PERIODS = {
-    "fv": (1,),
-    "pv": (1,),
-    "pmt": (1,),
-    "rate": (0,),
-    "ipmt": (2,),
-    "ppmt": (2,),
-    "annuity_pv": (1,),
-    "annuity_fv": (1,),
-    "growing_annuity_pv": (2,),
-    "sinking_fund_payment": (1,),
-    "compound_amount": (3,),
-}
-DENSE_SHAPES = {
-    "add": (0, 1),
-    "multiply": (0, 1, 2),
-    "power": (0,),
-    "determinant": (0,),
-    "solve": (0,),
-    "inverse": (0,),
-    "is_row_stochastic": (0,),
-    "distribution_after": (0,),
-    "stationary_distribution": (0,),
-    "fundamental_matrix": (0,),
-    "expected_steps": (0,),
-    "absorption_probabilities": (0, 1),
-}
+DENSE_PERIODS = {"fv": (1,), "pv": (1,), "pmt": (1,), "rate": (0,),
+                 "ipmt": (2,), "ppmt": (2,), "annuity_pv": (1,),
+                 "annuity_fv": (1,), "growing_annuity_pv": (2,),
+                 "sinking_fund_payment": (1,), "compound_amount": (3,)}
+DENSE_SHAPES = {"add": (0, 1), "multiply": (0, 1, 2), "power": (0,),
+                "determinant": (0,), "solve": (0,), "inverse": (0,),
+                "is_row_stochastic": (0,), "distribution_after": (0,),
+                "stationary_distribution": (0,), "fundamental_matrix": (0,),
+                "expected_steps": (0,), "absorption_probabilities": (0, 1)}
 
 
 def between(timing: tuple[str, int], a: Args, b: Args, count: int, seen: Seen) -> Iterator[Case]:
-    """Compute between for the oracle."""
+    """Interpolate distinct probes while preserving integer coordinates."""
     fn, w = timing
     integral = set(FUNCS[fn][3]) | set(DENSE_PERIODS.get(fn, ()))
     for j in range(1, count + 1):
