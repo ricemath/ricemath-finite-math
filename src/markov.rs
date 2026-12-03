@@ -1,5 +1,5 @@
 //! Markov chains with row-major matrices and caller-owned output and scratch slices.
-use crate::input::{check_dim, check_len, check_non_negative, check_values, value};
+use crate::input::{at, at_mut, check_dim, check_len, check_non_negative, check_values, value};
 use crate::{Error, Float};
 
 fn dimension(n: usize) -> Result<usize, Error> {
@@ -183,14 +183,14 @@ pub fn stationary_distribution<T: Float>(
     let (rhs, scratch) = rest.split_at_mut(n);
     for i in 0..n {
         for j in 0..n {
-            a[i * n + j] = if i == n - 1 {
+            *at_mut(a, i * n + j)? = if i == n - 1 {
                 T::ONE
             } else {
-                value(p[j * n + i] - if i == j { T::ONE } else { T::ZERO })?
+                value(at(p, j * n + i)? - if i == j { T::ONE } else { T::ZERO })?
             };
         }
     }
     rhs.fill(T::ZERO);
-    rhs[n - 1] = T::ONE;
+    *at_mut(rhs, n - 1)? = T::ONE;
     crate::linsys::solve(n, a, rhs, out, scratch)
 }
