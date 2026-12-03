@@ -102,9 +102,8 @@ def load() -> ctypes.CDLL:
             function = getattr(lib, "rm_finite_" + name + suffix)
             types = dict.fromkeys(("values", "out"), ctypes.POINTER(scalar))
             types.update(when=ctypes.c_int32, count=ctypes.c_size_t)
-            types.update(
-                dict.fromkeys(("per", "periods_per_year", "life", "period", "k"), ctypes.c_uint32),
-            )
+            integers = ("per", "periods_per_year", "life", "period", "k")
+            types.update(dict.fromkeys(integers, ctypes.c_uint32))
             if name in ("balance_after", "total_interest", "total_paid", "schedule"):
                 types["nper"] = ctypes.c_uint32
             if name == "schedule":

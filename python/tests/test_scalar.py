@@ -102,7 +102,6 @@ def test_schedule() -> None:
     eq(actual, expected)
     with pytest.raises(FrozenInstanceError):
         periods[0].balance = 0
-    # Expected bytes recorded from the Rust core C interface, as for CASES.
     eq(
         [struct.pack("<Iffff", *astuple(p)).hex() for p in fm.schedule_f32(0.01, 3, 1000)],
         [
