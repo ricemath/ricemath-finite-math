@@ -141,16 +141,10 @@ fn check_dense_negative_rate<T: Float>() {
 }
 
 fn principal_sum<T: Float>(rate: T, n: u32, pv: T, when: When) -> T {
-    // Compensate addition roundoff: at negative rates, n * |pmt| can be
-    // much smaller than |pv|, which makes the route P bound tight.
     let mut sum = T::ZERO;
-    let mut correction = T::ZERO;
     for per in 1..=n {
         let principal = ppmt(rate, per, T::from_u32(n), pv, T::ZERO, when).unwrap();
-        let adjusted = principal - correction;
-        let next = sum + adjusted;
-        correction = (next - sum) - adjusted;
-        sum = next;
+        sum = sum + principal;
     }
     sum
 }
