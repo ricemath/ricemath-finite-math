@@ -132,7 +132,18 @@ fn sinking_fund_payment_f32() {
 }
 
 fn annuity_fv_from_pv<T: Float>(rate: T, nper: T, payment: T, when: When) -> T {
-    annuity_pv(rate, nper, payment, when).unwrap() * (nper * rate.ln_1p()).exp()
+    if rate < T::ZERO {
+        // Reverse the payments: 1 + reverse_rate = 1 / (1 + rate).
+        // This values the same cash flows without an overflowing present value.
+        let reverse_rate = -rate / (T::ONE + rate);
+        let reverse_when = match when {
+            When::End => When::Begin,
+            When::Begin => When::End,
+        };
+        annuity_pv(reverse_rate, nper, payment, reverse_when).unwrap()
+    } else {
+        annuity_pv(rate, nper, payment, when).unwrap() * (nper * rate.ln_1p()).exp()
+    }
 }
 
 #[test]
