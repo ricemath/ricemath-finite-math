@@ -23,6 +23,29 @@ fn replay_coverage_accepts_additional_rows_and_errors() {
     assert_replay_coverage(&report, report.rows, report.errors - 1);
 }
 
+#[test]
+fn replay_coverage_accepts_dense_fixture_counts() {
+    // Given the reported dense replay counts, expanded coverage must pass
+    // the original coverage floors without requiring a fixture-size match.
+    for (rows, errors, min_rows, min_errors) in [
+        (843, 39, 39, 5), // annuity_fv f32
+        (853, 3, 39, 3),  // annuity_fv f64
+        (852, 10, 39, 3), // annuity_pv f32
+        (853, 3, 39, 3),  // annuity_pv f64
+        (395, 2, 20, 2),  // growing_annuity_pv f32 and f64
+        (105, 32, 6, 3),  // growing_perpetuity f32 and f64
+        (187, 64, 11, 5), // perpetuity f32 and f64
+        (710, 2, 32, 2),  // sinking_fund_payment f32
+    ] {
+        let report = common::Report {
+            rows,
+            errors,
+            ..common::Report::default()
+        };
+        assert_replay_coverage(&report, min_rows, min_errors);
+    }
+}
+
 fn replay_annuity_pv<T: Float>() -> common::Report {
     common::replay::<T, _>("annuity_pv", |a, w| {
         annuity_pv(a[0], a[1], a[2], w.unwrap()).map(|v| vec![v])
