@@ -111,11 +111,18 @@ fn properties<T: Float>(name: &str, r: common::Report) {
                     (a[1] * a[1] * a[2]).abs().to_f64() / (2.0 * 8760.0) * y.abs().to_f64() + bound,
                 )
             }
-            "effective_rate" => (
-                nominal_rate(y, common::int(a[1].to_f64())).unwrap(),
-                a[0].to_f64(),
-                4.0 * bound,
-            ),
+            "effective_rate" => {
+                // Rounding to -1 loses the information needed by the inverse.
+                if y == -T::ONE {
+                    assert_eq!(T::from_f64(row.o.as_ref().unwrap()[0]), -T::ONE);
+                    continue;
+                }
+                (
+                    nominal_rate(y, common::int(a[1].to_f64())).unwrap(),
+                    a[0].to_f64(),
+                    row.p_tol.unwrap_or(4.0 * bound),
+                )
+            }
             "nominal_rate" => (
                 effective_rate(y, common::int(a[1].to_f64())).unwrap(),
                 a[0].to_f64(),
@@ -219,9 +226,12 @@ fn input_boundaries_both_types() {
 
 #[test]
 fn effective_inverse_near_minus_one() {
-    // Given the dense-grid input, when converted back, then route P accounts for conditioning.
-    let j = -11.004166666666666_f64;
-    let y = effective_rate(j, 12).unwrap();
-    let got = nominal_rate(y, 12).unwrap();
-    assert!((got - j).abs() <= 64.0 * f64::EPSILON);
+    // Given the dense input, when replayed, then the conditioned inverse passes for both types.
+    let r = replay_effective_rate::<f64>();
+    assert!(r.values.iter().any(|(row, _)| row.args == [-11.004166666666666, 12.0]));
+    properties::<f64>("effective_rate", r);
+    let y = effective_rate(-11.004_167_f32, 12).unwrap();
+    assert_eq!(y, -1.0);
+    assert!(nominal_rate(y, 12).is_err());
+    properties::<f32>("effective_rate", replay_effective_rate::<f32>());
 }
