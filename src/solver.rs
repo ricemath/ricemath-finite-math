@@ -444,7 +444,8 @@ mod mutants_3_tests {
         });
         assert!(matches!(result, Err(Error::NoSolution { .. })));
         assert_eq!(positive_end_calls, 1);
-        assert_eq!(calls, 93);
+        // Origin + 44 positive points + 48 negative points (j = 0..47).
+        assert_eq!(calls, 1 + 44 + 48);
 
         let mut calls = 0;
         let result = nearest_root(|r: f32| {
@@ -454,7 +455,8 @@ mod mutants_3_tests {
             1.0
         });
         assert!(matches!(result, Err(Error::NoSolution { .. })));
-        assert_eq!(calls, 89);
+        // In f32, exp_m1 rounds to -1 before negative grid index 44.
+        assert_eq!(calls, 1 + 44 + 44);
     }
 
     #[test]
