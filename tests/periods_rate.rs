@@ -47,7 +47,7 @@ fn nper_property<T: Float>() {
     for (row, y) in &r.values {
         let a: Vec<T> = row.args.iter().map(|&v| T::from_f64(v)).collect();
         let back = tvm::fv(a[0], T::from_f64(y[0]), a[1], a[2], common::when(row))
-            .unwrap()
+            .unwrap_or_else(|err| panic!("nper P case {} {:?} {:?}: {err}", row.case, row.when, row.args))
             .to_f64();
         let rate = row.args[0];
         let x = y[0] * libm::log1p(rate);
@@ -166,5 +166,16 @@ fn nonfinite_inputs_are_rejected_before_evaluation() {
             rate(bad, -100.0, 1200.0, 0.0, When::End),
             Err(Error::InvalidInput { name: "nper", .. })
         ));
+    }
+}
+
+#[test]
+fn negative_nper_has_a_valid_time_value_residual() {
+    // Given the first negative solution from density-10 interpolation, when
+    // nper is evaluated, then its time-value residual meets the property bound.
+    for when in [When::End, When::Begin] {
+        let periods = nper(0.0_f64, 20.0, -640.0, 6277.1720000000005, when).unwrap();
+        assert!(periods < 0.0);
+        tvm::fv(0.0, periods, 20.0, -640.0, when).unwrap();
     }
 }
