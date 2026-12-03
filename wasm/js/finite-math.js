@@ -22,6 +22,7 @@ export class FiniteMathError extends Error {
 }
 
 // Member name, module name, numeric argument count, payment timing parameter.
+/** @type {ReadonlyArray<readonly [string, string, number, boolean]>} */
 const scalars = [
   ["fv", "fv", 4, true], ["pv", "pv", 4, true], ["pmt", "pmt", 4, true],
   ["nper", "nper", 4, true], ["rate", "rate", 4, true],
@@ -51,6 +52,7 @@ export async function load(source) {
   const instance = loaded instanceof WebAssembly.Instance ? loaded : loaded.instance;
   const exports = instance.exports;
   const decoder = new TextDecoder();
+  /** @param {number} address @param {number} [limit] @returns {string} */
   function text(address, limit) {
     const bytes = new Uint8Array(exports.memory.buffer);
     const end = Math.min(bytes.length, limit === undefined ? bytes.length : address + limit);
@@ -63,11 +65,15 @@ export async function load(source) {
     { length: exports.rm_finite_wasm_function_count() },
     (_, i) => text(exports.rm_finite_wasm_function_name(i)),
   ));
+  /** @param {string} input @param {string} reason @returns {FiniteMathError} */
   function badCall(input, reason) {
     return new FiniteMathError(STATUS.BAD_CALL,
       text(exports.rm_finite_wasm_status_name(STATUS.BAD_CALL)), input, reason);
   }
+  /** @param {Function} run @returns {Record<string, Function>} */
   function functions(run) {
+    /** @param {string} name @param {ArrayLike<number>} args @param {string | number} [when]
+     * @returns {Float64Array} */
     function call(name, args, when = "end") {
       const id = functionNames.indexOf(name);
       if (id < 0) throw badCall("name", "unknown function");
@@ -91,11 +97,13 @@ export async function load(source) {
       const pointer = exports.rm_finite_wasm_result_ptr();
       return new Float64Array(new Float64Array(exports.memory.buffer, pointer, length));
     }
+    /** @type {Record<string, (...args: any[]) => any>} */
     const api = { call };
     for (const [member, name, count, hasWhen] of scalars) {
-      api[member] = (...args) => call(name, args.slice(0, count), hasWhen ? args[count] : "end")[0];
+      api[member] = (/** @type {number[]} */ ...args) => call(name, args.slice(0, count), hasWhen ? args[count] : "end")[0];
     }
-    Object.assign(api, {
+    /** @type {Record<string, (...args: any[]) => any>} */
+    const methods = {
       npv: (rate, values) => call("npv", [rate, ...Array.from(values)])[0],
       irr: (values) => call("irr", values)[0],
       mirr: (values, financeRate, reinvestRate) => call("mirr", [financeRate, reinvestRate, ...Array.from(values)])[0],
@@ -118,7 +126,8 @@ export async function load(source) {
           principal: result[i * 4 + 2], balance: result[i * 4 + 3],
         }));
       },
-    });
+    };
+    Object.assign(api, methods);
     return api;
   }
   return { version, exports, functionNames,
