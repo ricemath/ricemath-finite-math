@@ -13,3 +13,4 @@ The gate passed all Rust, cross-target, C, and WebAssembly checks (6234 fixture 
 The checkout filesystem has ample free space. I will rerun the declared gate with TMPDIR set to target/gate-tmp, keeping all temporary artifacts inside the checkout and leaving project configuration unchanged.
 The gate rerun with checkout-backed temporary storage passed workspace tests and validation-report comparison again and is progressing through no_std. A cargo cache-lock warning was nonfatal; no test failure has occurred.
 The rerun passed no_std, docs, scalar tests, and cross-target builds again; QEMU tests are in progress. The alternate TMPDIR is ready for the previously blocked Go stage.
+Checkout-backed TMPDIR resolved the Go compilation failure: Go build and vet now pass. C smoke (328 checks) and WebAssembly equal-bit replay passed again; Go lint and tests are next.
