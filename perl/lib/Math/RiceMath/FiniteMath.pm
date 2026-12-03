@@ -5,8 +5,21 @@ use warnings;
 
 our $VERSION = '0.1.0';
 
+use Math::RiceMath::FiniteMath::Error ();
+use Math::RiceMath::FiniteMath::Input ();
+
 use Exporter 'import';
-our @EXPORT_OK = ();
+our @EXPORT_OK = qw(
+    check_finite check_rate check_non_negative check_positive check_count
+    check_dim check_len check_values value is_finite
+);
+
+{
+    no strict 'refs';    ## no critic (TestingAndDebugging::ProhibitNoStrict) -- re-export
+    for my $name (@EXPORT_OK) {
+        *{$name} = \&{"Math::RiceMath::FiniteMath::Input::$name"};
+    }
+}
 
 1;
 
