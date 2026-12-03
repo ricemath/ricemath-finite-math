@@ -231,7 +231,7 @@ fn effective_inverse_near_minus_one() {
     assert!(
         r.values
             .iter()
-            .any(|(row, _)| row.args == [-11.004166666666666, 12.0])
+            .any(|(row, _)| row.args == [-11.004_166_666_666_666, 12.0])
     );
     properties::<f64>("effective_rate", r);
     let y = effective_rate(-11.004_167_f32, 12).unwrap();
