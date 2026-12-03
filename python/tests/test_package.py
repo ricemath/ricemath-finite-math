@@ -23,14 +23,10 @@ def test_public_contract() -> None:
     for name in fm.__all__:
         ok(name in names)
         if inspect.isfunction(getattr(fm, name)):
-            eq(
-                list(inspect.signature(getattr(fm, name)).parameters),
-                [arg.arg for arg in names[name].args.args],
-            )
-    eq(
-        fm.__version__,
-        re.search('^version = "([^"]+)"', (root / "Cargo.toml").read_text(), re.MULTILINE)[1],
-    )
+            signature = inspect.signature(getattr(fm, name))
+            eq(list(signature.parameters), [arg.arg for arg in names[name].args.args])
+    cargo = (root / "Cargo.toml").read_text()
+    eq(fm.__version__, re.search('^version = "([^"]+)"', cargo, re.MULTILINE)[1])
     ok((root / "python/ricemath_finite_math/py.typed").is_file())
 
 
