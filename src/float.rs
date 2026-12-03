@@ -92,8 +92,26 @@ pub trait Float:
     fn is_finite(self) -> bool;
 }
 
+/// Rounds to the nearest `f32`; this is the definition of `Float::from_f64` for `f32`.
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "rounding an f64 to the nearest f32 is the intended conversion"
+)]
+fn f64_to_f32(v: f64) -> f32 {
+    v as f32
+}
+
+/// Rounds to the nearest `f32`; this is the definition of `Float::from_u32` for `f32`.
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "rounding a u32 to the nearest f32 is the intended conversion"
+)]
+fn u32_to_f32(v: u32) -> f32 {
+    v as f32
+}
+
 macro_rules! impl_float {
-    ($t:ty, $bits:ty, $sqrt:path, $ln:path, $ln1p:path, $exp:path, $expm1:path, $pow:path) => {
+    ($t:ty, $bits:ty, $from_f64:path, $from_u32:path, $to_f64:path, $sqrt:path, $ln:path, $ln1p:path, $exp:path, $expm1:path, $pow:path) => {
         impl Float for $t {
             const ZERO: Self = 0.0;
             const ONE: Self = 1.0;
@@ -103,15 +121,15 @@ macro_rules! impl_float {
 
             #[inline]
             fn from_f64(v: f64) -> Self {
-                v as $t
+                $from_f64(v)
             }
             #[inline]
             fn from_u32(v: u32) -> Self {
-                v as $t
+                $from_u32(v)
             }
             #[inline]
             fn to_f64(self) -> f64 {
-                self as f64
+                $to_f64(self)
             }
             #[inline]
             fn abs(self) -> Self {
@@ -156,6 +174,9 @@ macro_rules! impl_float {
 impl_float!(
     f32,
     u32,
+    f64_to_f32,
+    u32_to_f32,
+    f64::from,
     libm::sqrtf,
     libm::logf,
     libm::log1pf,
@@ -166,6 +187,9 @@ impl_float!(
 impl_float!(
     f64,
     u64,
+    core::convert::identity::<f64>,
+    f64::from,
+    core::convert::identity::<f64>,
     libm::sqrt,
     libm::log,
     libm::log1p,
@@ -199,6 +223,6 @@ mod tests {
         assert!(Float::is_nan(f64::NAN));
         assert!(!Float::is_finite(f32::INFINITY));
         assert_eq!(<f64 as Float>::MANTISSA_DIGITS, 53);
-        assert_eq!(<f32 as Float>::MAX, f32::MAX);
+        assert_eq!(<f32 as Float>::MAX.to_bits(), f32::MAX.to_bits());
     }
 }

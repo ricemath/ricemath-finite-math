@@ -1,7 +1,7 @@
 //! Determinant, linear solve and inverse by elimination with partial pivoting.
 //! Caller-owned slices hold row-major matrices; no allocation is performed.
 
-use crate::input::{check_dim, check_len, check_values, value};
+use crate::input::{at, at_mut, check_dim, check_len, check_values, count_to_f64, value};
 use crate::{Error, Float};
 
 fn dimension(n: usize) -> Result<usize, Error> {
@@ -10,6 +10,40 @@ fn dimension(n: usize) -> Result<usize, Error> {
         name: "n",
         reason: "matrix size overflows usize",
     })
+}
+
+fn pivot_row<T: Float>(n: usize, a: &[T], k: usize) -> Result<usize, Error> {
+    let mut pivot = k;
+    for i in k + 1..n {
+        if at(a, i * n + k)?.abs() > at(a, pivot * n + k)?.abs() {
+            pivot = i;
+        }
+    }
+    Ok(pivot)
+}
+
+// Subtract multiples of row `k` from the rows below it, on the matrix and every right-hand side.
+fn clear_below<T: Float>(
+    n: usize,
+    a: &mut [T],
+    rhs: &mut [T],
+    cols: usize,
+    k: usize,
+    p: T,
+) -> Result<(), Error> {
+    for i in k + 1..n {
+        let factor = at(a, i * n + k)? / p;
+        *at_mut(a, i * n + k)? = T::ZERO;
+        for j in k + 1..n {
+            let next = value(at(a, i * n + j)? - factor * at(a, k * n + j)?)?;
+            *at_mut(a, i * n + j)? = next;
+        }
+        for j in 0..cols {
+            let next = value(at(rhs, i * cols + j)? - factor * at(rhs, k * cols + j)?)?;
+            *at_mut(rhs, i * cols + j)? = next;
+        }
+    }
+    Ok(())
 }
 
 // Apply each row operation to all right-hand sides as well as the matrix.
@@ -23,16 +57,11 @@ fn eliminate<T: Float>(
     let max = a
         .iter()
         .fold(T::ZERO, |m, v| if v.abs() > m { v.abs() } else { m });
-    let threshold = (T::from_f64(n as f64) * T::EPSILON) * max;
+    let threshold = (T::from_f64(count_to_f64(n)) * T::EPSILON) * max;
     let mut det = T::ONE;
     for k in 0..n {
-        let mut pivot = k;
-        for i in k + 1..n {
-            if a[i * n + k].abs() > a[pivot * n + k].abs() {
-                pivot = i;
-            }
-        }
-        let p = a[pivot * n + k];
+        let pivot = pivot_row(n, a, k)?;
+        let p = at(a, pivot * n + k)?;
         if singular_check && p.abs() <= threshold {
             return Err(Error::Singular);
         }
@@ -52,16 +81,7 @@ fn eliminate<T: Float>(
         if !singular_check {
             det = det * p;
         }
-        for i in k + 1..n {
-            let factor = a[i * n + k] / p;
-            a[i * n + k] = T::ZERO;
-            for j in k + 1..n {
-                a[i * n + j] = value(a[i * n + j] - factor * a[k * n + j])?;
-            }
-            for j in 0..cols {
-                rhs[i * cols + j] = value(rhs[i * cols + j] - factor * rhs[k * cols + j])?;
-            }
-        }
+        clear_below(n, a, rhs, cols, k, p)?;
     }
     Ok(det)
 }
@@ -69,11 +89,12 @@ fn eliminate<T: Float>(
 fn back_substitute<T: Float>(n: usize, a: &[T], rhs: &mut [T], cols: usize) -> Result<(), Error> {
     for i in (0..n).rev() {
         for j in 0..cols {
-            let mut v = rhs[i * cols + j];
+            let mut v = at(rhs, i * cols + j)?;
             for k in i + 1..n {
-                v = v - a[i * n + k] * rhs[k * cols + j];
+                v = v - at(a, i * n + k)? * at(rhs, k * cols + j)?;
             }
-            rhs[i * cols + j] = value(v / a[i * n + i])?;
+            let next = value(v / at(a, i * n + i)?)?;
+            *at_mut(rhs, i * cols + j)? = next;
         }
     }
     Ok(())
@@ -214,7 +235,7 @@ pub fn inverse<T: Float>(n: usize, a: &[T], out: &mut [T], work: &mut [T]) -> Re
     work.copy_from_slice(a);
     out.fill(T::ZERO);
     for i in 0..n {
-        out[i * n + i] = T::ONE;
+        *at_mut(out, i * n + i)? = T::ONE;
     }
     eliminate(n, work, out, n, true)?;
     back_substitute(n, work, out, n)

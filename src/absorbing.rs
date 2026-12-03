@@ -2,7 +2,7 @@
 //! Scratch and output initial values are ignored; errors during computation may leave
 //! them partially written. The caller supplies the transient blocks of the chain.
 
-use crate::input::{check_dim, check_len, check_values, value};
+use crate::input::{at, at_mut, check_dim, check_len, check_values, value};
 use crate::{Error, Float};
 
 fn size_error(name: &'static str) -> Error {
@@ -26,7 +26,7 @@ fn identity_minus<T: Float>(t: usize, q: &[T], matrix: &mut [T]) -> Result<(), E
     for i in 0..t {
         for j in 0..t {
             let identity = if i == j { T::ONE } else { T::ZERO };
-            matrix[i * t + j] = value(identity - q[i * t + j])?;
+            *at_mut(matrix, i * t + j)? = value(identity - at(q, i * t + j)?)?;
         }
     }
     Ok(())
@@ -184,9 +184,9 @@ pub fn absorption_probabilities<T: Float>(
         for j in 0..a {
             let mut sum = T::ZERO;
             for k in 0..t {
-                sum = sum + inverse[i * t + k] * r[k * a + j];
+                sum = sum + at(inverse, i * t + k)? * at(r, k * a + j)?;
             }
-            out[i * a + j] = value(sum)?;
+            *at_mut(out, i * a + j)? = value(sum)?;
         }
     }
     Ok(())
