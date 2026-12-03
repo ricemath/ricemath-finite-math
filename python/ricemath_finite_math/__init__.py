@@ -8,7 +8,8 @@ _error_types = (_errors.FiniteMathError, *_errors.FiniteMathError.__subclasses__
 __all__ = [cls.__name__ for cls in _error_types] + ["LibraryNotFoundError", "When", "__version__"]
 __all__ += [name + suffix for name in _native.ARGUMENTS for suffix in ("", "_f32")]
 __all__ += ["Period"] + [
-    name + suffix for name in (_native.SCALAR_ARGUMENTS | _native.CASH_ARGUMENTS)
+    name + suffix
+    for name in (_native.SCALAR_ARGUMENTS | _native.CASH_ARGUMENTS)
     for suffix in ("", "_f32")
 ]
 for _module in (_errors, _native, _tvm, _scalar, _cash_flows):
