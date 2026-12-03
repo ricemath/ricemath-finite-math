@@ -2,3 +2,5 @@ I will inspect the repository rules and the retained annuity implementation.
 I will check whether fixture-size assertions and the annuity property cover denser inputs safely.
 I will preserve fixtures and product results, make only justified changes, and run the declared gate.
 I will report the cause, changed functions, and evidence for the retained review criteria.
+The retained tests already use minimum coverage counts and reverse-rate present value for negative-rate FV properties; no product change is justified. Focused tests are running; next run the full gate and record the tests-only waiver against repeated mechanical findings.
+Focused validation passed: all 21 annuity tests in 0.22 seconds, including dense-count and overflowing-PV regressions. The diff against 11f978fb confirms src/annuity.rs, fixtures, tools, and tests/common are unchanged. Full gate has passed fixture checks, specs, formatting, and clippy and is running C checks.
