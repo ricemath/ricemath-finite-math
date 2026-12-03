@@ -420,3 +420,62 @@ mod tests {
         assert_eq!(calls, 4);
     }
 }
+
+#[cfg(test)]
+mod mutants_3_tests {
+    use super::{nearest_root, refine};
+    use crate::Error;
+
+    #[test]
+    fn grid_visits_the_positive_limit_and_stops_before_minus_one() {
+        // Given a constant residual, when the entire grid is searched, then
+        // both precisions have bounded evaluations and reach the positive limit.
+        let end = libm::expm1(14.0);
+        let mut calls = 0;
+        let mut positive_end_calls = 0;
+        let result = nearest_root(|r: f64| {
+            calls += 1;
+            assert!(calls <= 100, "grid must make progress");
+            assert!(r > -1.0 && r <= end);
+            if r.to_bits() == end.to_bits() {
+                positive_end_calls += 1;
+            }
+            1.0
+        });
+        assert!(matches!(result, Err(Error::NoSolution { .. })));
+        assert_eq!(positive_end_calls, 1);
+        assert_eq!(calls, 92);
+
+        let mut calls = 0;
+        let result = nearest_root(|r: f32| {
+            calls += 1;
+            assert!(calls <= 100, "grid must make progress");
+            assert!(r > -1.0);
+            1.0
+        });
+        assert!(matches!(result, Err(Error::NoSolution { .. })));
+        assert_eq!(calls, 88);
+    }
+
+    #[test]
+    fn equal_endpoint_magnitudes_refine_to_the_exact_midpoint() {
+        // Given opposite unit residuals on symmetric endpoints, when refined,
+        // then the exact zero is found in one evaluation for either orientation.
+        for (fa, fb) in [(-1.0, 1.0), (1.0, -1.0)] {
+            let mut calls = 0;
+            let root = refine(
+                &mut |x: f64| {
+                    calls += 1;
+                    assert_eq!(x, 0.0);
+                    0.0
+                },
+                -1.0,
+                1.0,
+                fa,
+                fb,
+            );
+            assert_eq!(root, 0.0);
+            assert_eq!(calls, 1);
+        }
+    }
+}
