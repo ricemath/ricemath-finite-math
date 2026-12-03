@@ -157,7 +157,10 @@ pub fn ppmt<T: Float>(rate: T, per: u32, nper: T, pv: T, fv: T, when: When) -> R
                 base = base * base;
             }
         }
-        let principal = ((-pv * rate) * growth - (fv * rate) * growth) / x.exp_m1();
+        // Divide the rate first so tiny amounts are not multiplied by a
+        // tiny rate before its cancellation with the denominator.
+        let initial = rate / x.exp_m1();
+        let principal = (-pv * initial) * growth - (fv * initial) * growth;
         return value(if when == When::Begin {
             principal / (T::ONE + rate)
         } else {

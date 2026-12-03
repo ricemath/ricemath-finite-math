@@ -157,6 +157,21 @@ fn exact_growth_principal_matches_payment_decomposition() {
     check_exact_growth::<f32>();
 }
 
+#[test]
+fn exact_growth_preserves_small_principal() {
+    // Given a tiny loan and an exact growth factor near one, when principal
+    // is calculated, then intermediate underflow does not erase repayment.
+    check_small_principal(f64::MIN_POSITIVE);
+    check_small_principal(f32::MIN_POSITIVE);
+}
+
+fn check_small_principal<T: Float>(pv: T) {
+    let rate = -T::EPSILON / T::from_u32(2);
+    let principal = ppmt(rate, 1, T::from_u32(2), pv, T::ZERO, When::End).unwrap();
+    assert!(principal < T::ZERO);
+    assert!((principal + pv / T::from_u32(2)).abs() <= pv * T::EPSILON);
+}
+
 fn check_exact_growth<T: Float>() {
     let row = common::read(common::fixture_file::<T>())
         .into_iter()
