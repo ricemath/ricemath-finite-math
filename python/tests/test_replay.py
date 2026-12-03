@@ -12,10 +12,20 @@ import pytest
 import ricemath_finite_math as fm
 
 eq, ok = TestCase().assertEqual, TestCase().assertTrue
-MATRICES = (
-    "add multiply power determinant solve inverse is_row_stochastic distribution_after "
-    "stationary_distribution fundamental_matrix expected_steps absorption_probabilities"
-).split()
+MATRICES = [
+    "add",
+    "multiply",
+    "power",
+    "determinant",
+    "solve",
+    "inverse",
+    "is_row_stochastic",
+    "distribution_after",
+    "stationary_distribution",
+    "fundamental_matrix",
+    "expected_steps",
+    "absorption_probabilities",
+]
 
 
 def rows() -> list[list[str]]:
