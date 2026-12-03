@@ -36,6 +36,20 @@ fn replay_absorption_probabilities<T: Float>() -> common::Report {
     })
 }
 
+// Given extra successful fixture rows, coverage must still accept the replay.
+fn assert_fixture_coverage(r: &common::Report) {
+    assert_eq!((r.rows, r.errors), (6, 3));
+}
+
+#[test]
+fn fixture_coverage_accepts_additional_rows() {
+    let mut r = replay_fundamental_matrix::<f64>();
+    let extra = r.values.clone();
+    r.rows += extra.len();
+    r.values.extend(extra);
+    assert_fixture_coverage(&r);
+}
+
 #[test]
 fn fundamental_matrix_f64() {
     let r = replay_fundamental_matrix::<f64>();
