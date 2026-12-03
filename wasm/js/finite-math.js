@@ -6,6 +6,7 @@ export const STATUS = Object.freeze({
 
 /** A module error, including the last call's input and length details. */
 export class FiniteMathError extends Error {
+  /** @override */
   name = "FiniteMathError";
   /** @param {number} status @param {string} code @param {string} [input]
    * @param {string} [reason] @param {number} [expected] @param {number} [found] */
@@ -48,9 +49,23 @@ const scalars = [
  * @returns {Promise<{version: string, exports: WebAssembly.Exports, functionNames: ReadonlyArray<string>, f64: Object<string, Function>, f32: Object<string, Function>}>}
  */
 export async function load(source) {
-  const loaded = await WebAssembly.instantiate(source, {});
+  const loaded = /** @type {WebAssembly.Instance | WebAssembly.WebAssemblyInstantiatedSource} */ (
+    await WebAssembly.instantiate(source, {})
+  );
   const instance = loaded instanceof WebAssembly.Instance ? loaded : loaded.instance;
-  const exports = instance.exports;
+  const exports = /** @type {WebAssembly.Exports & {
+   * memory: WebAssembly.Memory,
+   * rm_finite_wasm_version: () => number,
+   * rm_finite_wasm_function_count: () => number,
+   * rm_finite_wasm_function_name: (index: number) => number,
+   * rm_finite_wasm_status_name: (status: number) => number,
+   * rm_finite_wasm_args: (length: number) => number,
+   * rm_finite_wasm_error_ptr: () => number,
+   * rm_finite_wasm_result_len: () => number,
+   * rm_finite_wasm_result_ptr: () => number,
+   * rm_finite_wasm_call: (id: number, when: number) => number,
+   * rm_finite_wasm_call_f32: (id: number, when: number) => number
+   * }} */ (instance.exports);
   const decoder = new TextDecoder();
   /** @param {number} address @param {number} [limit] @returns {string} */
   function text(address, limit) {

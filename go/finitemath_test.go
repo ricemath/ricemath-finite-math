@@ -99,7 +99,7 @@ func TestErrorTexts(t *testing.T) {
 }
 
 func TestFixtureReader(t *testing.T) {
-	for file, n := range map[string]int{"finite.tsv": 3118, "finite_f32.tsv": 3094} {
+	for file, n := range map[string]int{"finite.tsv": 3121, "finite_f32.tsv": 3097} {
 		tab, err := fixture.Read("../tests/fixtures/" + file)
 		if err != nil {
 			t.Fatal(err)

@@ -23,7 +23,7 @@ func closedFormItems[T Float]() []closedForm[T] {
 		{"simple_interest", 26, [2]int{2, 2}, func(a []T, _ *When) ([]T, error) { return scalar(SimpleInterest(a[0], a[1], a[2])) }},
 		{"compound_amount", 99, [2]int{3, 7}, func(a []T, _ *When) ([]T, error) { return scalar(CompoundAmount(a[0], a[1], u32arg(a[2]), a[3])) }},
 		{"continuous_amount", 22, [2]int{2, 3}, func(a []T, _ *When) ([]T, error) { return scalar(ContinuousAmount(a[0], a[1], a[2])) }},
-		{"effective_rate", 37, [2]int{2, 2}, func(a []T, _ *When) ([]T, error) { return scalar(EffectiveRate(a[0], u32arg(a[1]))) }},
+		{"effective_rate", 40, [2]int{2, 2}, func(a []T, _ *When) ([]T, error) { return scalar(EffectiveRate(a[0], u32arg(a[1]))) }},
 		{"nominal_rate", 37, [2]int{2, 2}, func(a []T, _ *When) ([]T, error) { return scalar(NominalRate(a[0], u32arg(a[1]))) }},
 		{"time_to_multiple", 23, [2]int{3, 3}, func(a []T, _ *When) ([]T, error) { return scalar(TimeToMultiple(a[0], a[1])) }},
 		{"annuity_pv", 39, [2]int{3, 3}, func(a []T, w *When) ([]T, error) { return scalar(AnnuityPv(a[0], a[1], a[2], whenArg(w))) }},
