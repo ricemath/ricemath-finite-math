@@ -100,12 +100,8 @@ def load() -> ctypes.CDLL:
     for name, arguments in (ARGUMENTS | SCALAR_ARGUMENTS | CASH_ARGUMENTS).items():
         for suffix, scalar in (("", ctypes.c_double), ("_f32", ctypes.c_float)):
             function = getattr(lib, "rm_finite_" + name + suffix)
-            types = {
-                "when": ctypes.c_int32,
-                "count": ctypes.c_size_t,
-                "values": ctypes.POINTER(scalar),
-                "out": ctypes.POINTER(scalar),
-            }
+            types = dict.fromkeys(("values", "out"), ctypes.POINTER(scalar))
+            types.update(when=ctypes.c_int32, count=ctypes.c_size_t)
             types.update(
                 dict.fromkeys(("per", "periods_per_year", "life", "period", "k"), ctypes.c_uint32),
             )

@@ -10,7 +10,7 @@ import pytest
 import ricemath_finite_math as fm
 from ricemath_finite_math import _native as c
 
-eq, ok = TestCase().assertEqual, TestCase().assertTrue
+eq = TestCase().assertEqual
 
 # Expected bytes recorded from one run through the Rust core C interface,
 # using documented fixture inputs from tests/fixtures/finite.tsv.
@@ -41,7 +41,12 @@ def test_native_bits() -> None:
     """Given documented inputs, when scalar twins run, then match Rust bits."""
     for name, args, bits64, bits32 in CASES:
         for suffix, fmt, expected in (("", "<d", bits64), ("_f32", "<f", bits32)):
-            eq(struct.pack(fmt, getattr(fm, name + suffix)(*args)).hex(), expected)
+            function = getattr(fm, name + suffix)
+            eq(struct.pack(fmt, function(*args)).hex(), expected)
+            if "when" in c.SCALAR_ARGUMENTS[name]:
+                eq(function(*args[:-1]), function(*args[:-1], when=fm.When.END))
+                with pytest.raises(ValueError, match="when"):
+                    function(*args[:-1], when=2)
 
 
 @pytest.mark.parametrize("suffix", ["", "_f32"])
@@ -85,17 +90,16 @@ def test_integer_validation(suffix: str, monkeypatch: pytest.MonkeyPatch) -> Non
 def test_schedule() -> None:
     """Given a three-period loan, when scheduled, then match the C example."""
     periods = fm.schedule(0.01, 3, 1000)
-    eq(
-        [
-            f"{p.number}: {p.payment:.15g} {p.interest:.15g} {p.principal:.15g} {p.balance:.15g}"
-            for p in periods
-        ],
-        [
-            "1: 340.022111481469 10 330.022111481469 669.977888518531",
-            "2: 340.022111481469 6.69977888518531 333.322332596284 336.655555922247",
-            "3: 340.022111481469 3.36655555922247 336.655555922247 0",
-        ],
-    )
+    actual = [
+        f"{p.number}: {p.payment:.15g} {p.interest:.15g} {p.principal:.15g} {p.balance:.15g}"
+        for p in periods
+    ]
+    expected = [
+        "1: 340.022111481469 10 330.022111481469 669.977888518531",
+        "2: 340.022111481469 6.69977888518531 333.322332596284 336.655555922247",
+        "3: 340.022111481469 3.36655555922247 336.655555922247 0",
+    ]
+    eq(actual, expected)
     with pytest.raises(FrozenInstanceError):
         periods[0].balance = 0
     # Expected bytes recorded from the Rust core C interface, as for CASES.
