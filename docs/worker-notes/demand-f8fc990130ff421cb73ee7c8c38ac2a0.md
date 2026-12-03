@@ -12,3 +12,4 @@ Verified untouched public root, C header, and JavaScript API files with git diff
 Native/no_std tests, documentation, scalar kernels, and C smoke tests pass. Gate skips Node WebAssembly replay because wasm32-unknown-unknown is absent; Go and Python gate steps remain. Earlier API comparison trouble was truncated command output, not a source difference.
 Gate stopped at Go staticcheck because its default cache directory is read-only. Rerunning the unchanged gate with XDG_CACHE_HOME, STATICCHECK_CACHE, and GOLANGCI_LINT_CACHE pointed into writable target/ directories.
 Cache-adjusted gate rerun again passes Rust and lint checks; waiting for the unchanged cross-language checks. No further source edits are needed.
+Gate rerun has again passed native and no_std fixture replays and documentation. Continuing through scalar-kernel and language-binding steps with writable lint caches.
