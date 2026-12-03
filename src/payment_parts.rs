@@ -141,6 +141,28 @@ pub fn ppmt<T: Float>(rate: T, per: u32, nper: T, pv: T, fv: T, when: When) -> R
     let x = nper * log_rate;
     let factor = if rate > T::ZERO {
         rate * ((T::from_u32(per - 1) - nper) * log_rate).exp() / -(-x).exp_m1()
+    } else if (T::ONE + rate) - T::ONE == rate {
+        // If 1 + rate is exact, integer powers avoid the log/exp round trip
+        // in the principal's geometric progression. Keep exp_m1 for the
+        // denominator, including fractional nper and rates near zero.
+        let mut base = T::ONE + rate;
+        let mut exponent = per - 1;
+        let mut growth = T::ONE;
+        while exponent != 0 {
+            if exponent & 1 != 0 {
+                growth = growth * base;
+            }
+            exponent >>= 1;
+            if exponent != 0 {
+                base = base * base;
+            }
+        }
+        let principal = ((-pv * rate) * growth - (fv * rate) * growth) / x.exp_m1();
+        return value(if when == When::Begin {
+            principal / (T::ONE + rate)
+        } else {
+            principal
+        });
     } else {
         rate * (T::from_u32(per - 1) * log_rate).exp() / x.exp_m1()
     };
