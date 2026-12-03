@@ -1,4 +1,5 @@
 """Exceptions decoded from a code and its optional per-call details."""
+
 from ._native import LIB, RM_FINITE_DETAIL_EXPECTED, RM_FINITE_DETAIL_FOUND, ErrorDetail
 
 
@@ -59,7 +60,9 @@ def check(code: int, argument_names: tuple[str, ...], detail: ErrorDetail | None
     reason = detail.reason.decode() if detail is not None else ""
     classes = {1: InvalidInputError, 3: SingularError, 4: NoValueError, 5: NoSolutionError}
     if kind == 2:
-        expected = detail.expected if detail is not None and detail.set & RM_FINITE_DETAIL_EXPECTED else 0
+        expected = (
+            detail.expected if detail is not None and detail.set & RM_FINITE_DETAIL_EXPECTED else 0
+        )
         found = detail.found if detail is not None and detail.set & RM_FINITE_DETAIL_FOUND else 0
         error = LengthMismatchError(name, expected, found, reason)
     else:

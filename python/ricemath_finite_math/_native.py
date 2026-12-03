@@ -1,4 +1,5 @@
 """Load and describe the stateless C ABI using only ctypes."""
+
 import ctypes
 import os
 import sys
@@ -27,11 +28,17 @@ class LibraryNotFoundError(OSError):
 class ErrorDetail(ctypes.Structure):
     """Caller-owned rm_finite_error_detail, in header order."""
 
-    _fields_ = [("code", ctypes.c_int32), ("set", ctypes.c_uint32),
-                ("expected", ctypes.c_uint64), ("found", ctypes.c_uint64),
-                ("index", ctypes.c_uint64), ("expected_value", ctypes.c_double),
-                ("found_value", ctypes.c_double), ("field", ctypes.c_char * 32),
-                ("reason", ctypes.c_char * 128)]
+    _fields_ = [
+        ("code", ctypes.c_int32),
+        ("set", ctypes.c_uint32),
+        ("expected", ctypes.c_uint64),
+        ("found", ctypes.c_uint64),
+        ("index", ctypes.c_uint64),
+        ("expected_value", ctypes.c_double),
+        ("found_value", ctypes.c_double),
+        ("field", ctypes.c_char * 32),
+        ("reason", ctypes.c_char * 128),
+    ]
 
 
 class Period(ctypes.Structure):
@@ -52,9 +59,10 @@ class PeriodF32(ctypes.Structure):
 
 def load() -> ctypes.CDLL:
     """Load an explicit library path, or the repository release library."""
-    filename = {"darwin": "libricemath_finite_math_capi.dylib",
-                "win32": "ricemath_finite_math_capi.dll"}.get(
-                    sys.platform, "libricemath_finite_math_capi.so")
+    filename = {
+        "darwin": "libricemath_finite_math_capi.dylib",
+        "win32": "ricemath_finite_math_capi.dll",
+    }.get(sys.platform, "libricemath_finite_math_capi.so")
     default = Path(__file__).resolve().parents[2] / "target" / "release" / filename
     selected = os.environ.get("RICEMATH_FINITE_MATH_LIB", str(default))
     try:
@@ -62,17 +70,21 @@ def load() -> ctypes.CDLL:
     except OSError as exc:
         message = f"RICEMATH_FINITE_MATH_LIB={selected}; repository default={default}: {exc}"
         raise LibraryNotFoundError(message) from exc
-    for name in ("rm_finite_error_kind", "rm_finite_error_kind_name", "rm_finite_status_name",
-                 "rm_finite_version"):
+    for name in (
+        "rm_finite_error_kind",
+        "rm_finite_error_kind_name",
+        "rm_finite_status_name",
+        "rm_finite_version",
+    ):
         function = getattr(lib, name)
         function.argtypes = [] if name == "rm_finite_version" else [ctypes.c_int32]
         function.restype = ctypes.c_int32 if name == "rm_finite_error_kind" else ctypes.c_char_p
     for name, arguments in ARGUMENTS.items():
         for suffix, scalar in (("", ctypes.c_double), ("_f32", ctypes.c_float)):
             function = getattr(lib, "rm_finite_" + name + suffix)
-            function.argtypes = [ctypes.c_uint32 if arg == "per" else scalar
-                                 for arg in arguments[:-2]] + [
-                ctypes.c_int32, ctypes.POINTER(scalar), ctypes.POINTER(ErrorDetail)]
+            function.argtypes = [
+                ctypes.c_uint32 if arg == "per" else scalar for arg in arguments[:-2]
+            ] + [ctypes.c_int32, ctypes.POINTER(scalar), ctypes.POINTER(ErrorDetail)]
             function.restype = ctypes.c_int32
     return lib
 
