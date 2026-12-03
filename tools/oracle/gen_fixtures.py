@@ -581,10 +581,16 @@ def S_mirr(args: Args, _w: int) -> Number:
     n = len(vs)
     fvpos = mpf(0)
     for v in vs:
-        fvpos = fvpos * (1 + rr) + (max(0, v))
+        positive = 0
+        if v > 0:
+            positive = v
+        fvpos = fvpos * (1 + rr) + (positive)
     pvneg = mpf(0)
     for v in reversed(vs):
-        pvneg = pvneg / (1 + fr) + (min(0, v))
+        negative = 0
+        if v < 0:
+            negative = v
+        pvneg = pvneg / (1 + fr) + (negative)
     return mpmath.root(fvpos / abs(pvneg), n - 1) - 1
 
 
