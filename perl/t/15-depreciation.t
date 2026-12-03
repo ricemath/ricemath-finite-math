@@ -57,7 +57,13 @@ for my $file (qw(finite.tsv finite_f32.tsv)) {
         my $label = "$file $row->{function} $row->{case}";
         my @args  = @{ parse_list( $row->{args} ) };
         @args = map { as_f32($_) } @args if $f32;
-        my $run = sub { return $fn->(@args) };
+
+        # Perl computes doubles; the f32 replay also checks that the result fits an f32.
+        my $run = sub {
+            my @r = ( $fn->(@args) );
+            @r = @{ $r[0] } if ref $r[0];
+            return $f32 ? map { value( as_f32($_) ) } @r : @r;
+        };
         if ( $row->{o} =~ m{\Aerr:([^:]+)(?::(.+))?\z}msx ) {
             my ( $kind, $name ) = ( $1, $2 );
             my $error = dies { $run->() };
@@ -65,14 +71,12 @@ for my $file (qw(finite.tsv finite_f32.tsv)) {
             is( $error->{name}, $name, "$label input" ) if defined $name;
             next;
         }
-        my @y = ( $run->() );
-        @y = @{ $y[0] } if ref $y[0];
-        my @o     = @{ parse_list( $row->{o} ) };
-        my @scale = @{ parse_list( $row->{scale} ) };
-        my $ok    = @y == @o;
+        my @y     = $run->();
+        my @o      = @{ parse_list( $row->{o} ) };
+        my @scale  = @{ parse_list( $row->{scale} ) };
+        my $ok     = @y == @o;
         for my $i ( 0 .. $#o ) {
-            my $y = $f32 ? value( as_f32( $y[$i] ) ) : $y[$i];
-            $ok &&= within_o( $y, $o[$i], $row->{k}, $eps, $scale[ @scale > 1 ? $i : 0 ] );
+            $ok &&= within_o( $y[$i], $o[$i], $row->{k}, $eps, $scale[ @scale > 1 ? $i : 0 ] );
         }
         ok( $ok, "$label O" );
     }
