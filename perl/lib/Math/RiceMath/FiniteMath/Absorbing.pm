@@ -71,12 +71,11 @@ Math::RiceMath::FiniteMath::Absorbing - absorbing Markov chains
 
 =head1 FUNCTIONS
 
-C<fundamental_matrix(t, q, out, work)> writes C<(I-Q)^-1>; C<q> and C<out> have C<t*t> entries,
-scratch C<2*t*t>. C<expected_steps(t, q, out, work)> solves C<(I-Q)x=1>; output has C<t> entries,
-scratch C<2*t*t+t>. C<absorption_probabilities(t, a, q, r, out, work)> writes C<(I-Q)^-1 R>; C<r>
-and C<out> have C<t*a> entries, scratch C<3*t*t>. State counts are positive. All buffers are row-
-major array refs with exact lengths; inputs must be finite. The caller supplies valid transient
-blocks; stochasticity is not checked. Output and scratch contents are ignored. Throws
-C<InvalidInput>, C<LengthMismatch>, C<Singular> or C<NoValue>.
+C<fundamental_matrix(t, q, out, work)> writes C<(I-Q)^-1>: lengths C<t*t,t*t,2*t*t>.
+C<expected_steps(t, q, out, work)> solves C<(I-Q)x=1>: lengths C<t*t,t,2*t*t+t>.
+C<absorption_probabilities(t, a, q, r, out, work)> writes C<(I-Q)^-1 R>:
+lengths C<t*t,t*a,t*a,3*t*t>. Positive counts; finite, row-major input array refs.
+Exact lengths; output/scratch ignored; caller ensures valid transient blocks.
+Throws C<InvalidInput>, C<LengthMismatch>, C<Singular> or C<NoValue>.
 
 =cut
