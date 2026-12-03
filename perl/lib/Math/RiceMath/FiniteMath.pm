@@ -5,8 +5,9 @@ use warnings;
 
 our $VERSION = '0.1.0';
 
-use Math::RiceMath::FiniteMath::Error ();
-use Math::RiceMath::FiniteMath::Input ();
+use Math::RiceMath::FiniteMath::Error        ();
+use Math::RiceMath::FiniteMath::Input        ();
+use Math::RiceMath::FiniteMath::Amortization ();
 
 use Exporter 'import';
 our @EXPORT_OK = qw(
@@ -20,6 +21,10 @@ our @EXPORT_OK = qw(
         *{$name} = \&{"Math::RiceMath::FiniteMath::Input::$name"};
     }
 }
+
+Math::RiceMath::FiniteMath::Amortization->import(
+    @Math::RiceMath::FiniteMath::Amortization::EXPORT_OK);
+push @EXPORT_OK, @Math::RiceMath::FiniteMath::Amortization::EXPORT_OK;
 
 1;
 
@@ -39,6 +44,14 @@ Math::RiceMath::FiniteMath - pure-Perl port of the finite-math library
 This distribution is a pure-Perl port of the public functions of the
 finite-math crate. It needs no compiler and no module outside the Perl core.
 Functions are added in later releases and are exported on request.
+
+=head1 AMORTIZATION
+
+C<schedule(rate, nper, principal)> returns an iterator of payment periods.
+C<balance_after(rate, nper, principal, k)> returns the balance after C<k> payments.
+C<total_interest(rate, nper, principal)> returns the lifetime interest.
+C<total_paid(rate, nper, principal)> returns the lifetime payment sum.
+See L<Math::RiceMath::FiniteMath::Amortization> for fields and errors.
 
 =head1 LICENSE
 
