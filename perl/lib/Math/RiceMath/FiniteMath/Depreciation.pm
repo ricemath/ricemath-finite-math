@@ -1,7 +1,7 @@
 package Math::RiceMath::FiniteMath::Depreciation;
 use strict;
 use warnings;
-use POSIX qw(log1p expm1);
+use POSIX                             qw(log1p expm1);
 use Math::RiceMath::FiniteMath::Error ();
 use Math::RiceMath::FiniteMath::Input qw(check_count check_non_negative check_positive value);
 use Exporter "import";
@@ -10,7 +10,7 @@ our @EXPORT_OK = qw(straight_line declining_balance double_declining_balance sum
 
 sub _check_asset {
     my ( $cost, $salvage, $life ) = @_;
-    check_positive( "cost",         $cost );
+    check_positive( "cost", $cost );
     check_non_negative( "salvage", $salvage );
     Math::RiceMath::FiniteMath::Error::InvalidInput->throw(
         name   => "salvage",
@@ -50,7 +50,7 @@ sub double_declining_balance {
         return value(0) if $remaining <= 0;
         my $candidate = $book * $rate;
         $depreciation = $rate >= 1 || $candidate >= $remaining ? $remaining : $candidate;
-        $book = $book - $depreciation;
+        $book         = $book - $depreciation;
     }
     return value($depreciation);
 }
