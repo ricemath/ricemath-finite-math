@@ -3,3 +3,4 @@ I will distinguish row-count assumptions from numerical failures before changing
 I will preserve fixture provenance and existing outputs, and run focused tests and the project gate.
 The retained diff fixes fixed row counts; all nine supplied messages are count assertions, not numerical tolerance failures. I will verify actual dense replay before deciding whether any arithmetic change is justified.
 Focused absorbing tests pass (11/11). Added source module documentation of condition scales and residuals; no arithmetic change is warranted by row-count assertions, so numerical outputs remain bit-identical. Started generation of separate density-10 fixtures.
+The density-10 generator cannot run: Python lacks mpmath (and numpy). Canonical fixtures remain untouched. The full project gate is running; the source change documents numerical validation without altering any function arithmetic.
