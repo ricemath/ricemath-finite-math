@@ -1,4 +1,4 @@
-# generator: tools/oracle/gen_fixtures.py 1.0; python 3.14.4; mpmath 1.4.1; numpy 2.3.5; numpy_financial not installed (no route X for the time-value functions); date 2026-12-03
+# generator: tools/oracle/gen_fixtures.py 1.0; python 3.14.4; mpmath 1.4.1; numpy 2.5.5; numpy_financial not installed (no route X for the time-value functions); date 2026-12-03
 # file: f32 reference values; 3105 rows; route O: mpmath at 80 digits; route S agrees within 1e-45 (relative)
 # args: the inputs in the order of the spec field `args` (comma-separated; integers are u32 or usize inputs; the f32 file holds the inputs rounded to float32, written as their exact value)
 # when: end or begin (the `When` input), or '-' (the function has no `when` input)
