@@ -110,6 +110,15 @@ fn u32_to_f32(v: u32) -> f32 {
     v as f32
 }
 
+/// Converts a count or an index to a float; a slice length is below 2^53, so it is exact.
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "a slice length or an index is below 2^53, so the conversion is exact"
+)]
+pub(crate) fn count_to_f64(n: usize) -> f64 {
+    n as f64
+}
+
 macro_rules! impl_float {
     ($t:ty, $bits:ty, $from_f64:path, $from_u32:path, $to_f64:path, $sqrt:path, $ln:path, $ln1p:path, $exp:path, $expm1:path, $pow:path) => {
         impl Float for $t {

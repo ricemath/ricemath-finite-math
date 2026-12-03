@@ -5,7 +5,8 @@
 //! `spec/irr.yaml`, and `spec/mirr.yaml`. The implementation is written from those formulas.
 
 use crate::Float;
-use crate::input::{Error, count_to_f64, check_rate, check_values, value};
+use crate::float::count_to_f64;
+use crate::input::{Error, check_rate, check_values, value};
 
 /// Net present value: `sum values[t] * exp(-t * ln_1p(rate))`.
 ///

@@ -1,7 +1,8 @@
 //! Determinant, linear solve and inverse by elimination with partial pivoting.
 //! Caller-owned slices hold row-major matrices; no allocation is performed.
 
-use crate::input::{at, at_mut, check_dim, check_len, check_values, count_to_f64, value};
+use crate::float::count_to_f64;
+use crate::input::{at, at_mut, check_dim, check_len, check_values, value};
 use crate::{Error, Float};
 
 fn dimension(n: usize) -> Result<usize, Error> {
