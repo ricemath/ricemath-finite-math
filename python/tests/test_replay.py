@@ -13,8 +13,17 @@ import ricemath_finite_math as fm
 
 eq, ok = TestCase().assertEqual, TestCase().assertTrue
 MATRICES = (
-    "add", "multiply", "power", "determinant", "solve", "inverse", "is_row_stochastic",
-    "distribution_after", "stationary_distribution", "fundamental_matrix", "expected_steps",
+    "add",
+    "multiply",
+    "power",
+    "determinant",
+    "solve",
+    "inverse",
+    "is_row_stochastic",
+    "distribution_after",
+    "stationary_distribution",
+    "fundamental_matrix",
+    "expected_steps",
     "absorption_probabilities",
 )
 
@@ -44,9 +53,20 @@ def invoke(record: list[str]) -> list[float]:
     function = getattr(fm, name + ("_f32" if precision == "f32" else ""))
     if name in MATRICES:
         n = int(args[0])
-        prefix = 3 if name == "multiply" else 2 if name in (
-            "add", "power", "is_row_stochastic", "distribution_after", "absorption_probabilities"
-        ) else 1
+        prefix = (
+            3
+            if name == "multiply"
+            else 2
+            if name
+            in (
+                "add",
+                "power",
+                "is_row_stochastic",
+                "distribution_after",
+                "absorption_probabilities",
+            )
+            else 1
+        )
         count = n * (int(args[1]) if name in ("add", "multiply") else n)
         data = args[prefix:]
         inputs = {
@@ -60,17 +80,22 @@ def invoke(record: list[str]) -> list[float]:
         }
         args = inputs.get(name, lambda: [n, data])()
     elif name in ("npv", "irr", "mirr"):
-        args = {"npv": lambda: [args[0], args[1:]], "irr": lambda: [args],
-                "mirr": lambda: [args[2:], *args[:2]]}[name]()
+        args = {
+            "npv": lambda: [args[0], args[1:]],
+            "irr": lambda: [args],
+            "mirr": lambda: [args[2:], *args[:2]],
+        }[name]()
     else:
         parameters = inspect.signature(function).parameters
-        args = [int(value) if parameters[key].annotation is int else value
-                for key, value in zip(parameters, args, strict=False)]
+        args = [
+            int(value) if parameters[key].annotation is int else value
+            for key, value in zip(parameters, args, strict=False)
+        ]
         if "when" in parameters:
             args.append(int(when))
     if name == "schedule":
         periods = function(*args[:3])
-        selected = periods if args[3] == 0 else periods[args[3] - 1:args[3]]
+        selected = periods if args[3] == 0 else periods[args[3] - 1 : args[3]]
         return [value for period in selected for value in astuple(period)[1:]]
     result = function(*args)
     return result if isinstance(result, list) else [float(result)]
