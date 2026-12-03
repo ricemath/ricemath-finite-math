@@ -7,3 +7,4 @@ Focused WebAssembly tests pass (six tests). Checked decoding preserves integer a
 All exception attributes are removed and the WebAssembly baseline entry is gone (8 to 0). Added exponent-boundary checks for integer decoding; resolving their small test-helper complexity before running the full gate.
 Strict workspace clippy, lint-baseline validation, and all six focused tests pass. Compared with the initial base: public signatures unchanged; only the WebAssembly baseline count drops, from eight to zero. Full gate is running.
 Gate is passing through native tests after lint checks. The initial merge parent differs in formatting from the supplied checkout, so API comparison is being corrected to use the first launcher snapshot as the actual task base.
+API comparison needed unabridged git blob output: git show was truncated by the command wrapper. Native workspace and doc tests pass; no-default-feature checks are running.
