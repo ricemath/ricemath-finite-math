@@ -43,7 +43,7 @@ while (<$cfh>) {
 }
 close $cfh or croak "close: $!";
 
-require_ok('Math::RiceMath::FiniteMath');
+ok( lives { require Math::RiceMath::FiniteMath }, 'the module loads' );
 is( $Math::RiceMath::FiniteMath::VERSION, $cargo, 'VERSION equals Cargo.toml' );
 
 done_testing;
