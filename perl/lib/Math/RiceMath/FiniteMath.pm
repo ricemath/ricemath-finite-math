@@ -14,9 +14,9 @@ use Math::RiceMath::FiniteMath::Depreciation ();
 use Math::RiceMath::FiniteMath::Interest     ();
 use Math::RiceMath::FiniteMath::Linsys       ();
 
-use Math::RiceMath::FiniteMath::Matrix       ();
-use Math::RiceMath::FiniteMath::Markov       ();
-use Math::RiceMath::FiniteMath::Absorbing    ();
+use Math::RiceMath::FiniteMath::Matrix    ();
+use Math::RiceMath::FiniteMath::Markov    ();
+use Math::RiceMath::FiniteMath::Absorbing ();
 
 use Exporter 'import';
 our @EXPORT_OK = qw(
