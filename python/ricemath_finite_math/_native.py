@@ -49,6 +49,21 @@ CASH_ARGUMENTS = {
     "mirr": ("values", "count", "finance_rate", "reinvest_rate", "out"),
 }
 
+MATRIX_ARGUMENTS = {
+    "add": ("rows", "cols", "a", "b", "out"),
+    "multiply": ("m", "k", "p", "a", "b", "out"),
+    "power": ("n", "a", "e", "out", "work"),
+    "determinant": ("n", "a", "work", "out"),
+    "solve": ("n", "a", "b", "x", "work"),
+    "inverse": ("n", "a", "out", "work"),
+    "is_row_stochastic": ("n", "p", "tol", "out"),
+    "distribution_after": ("n", "p", "start", "steps", "out", "work"),
+    "stationary_distribution": ("n", "p", "out", "work"),
+    "fundamental_matrix": ("t", "q", "out", "work"),
+    "expected_steps": ("t", "q", "out", "work"),
+    "absorption_probabilities": ("t", "a", "q", "r", "out", "work"),
+}
+
 
 class LibraryNotFoundError(OSError):
     """The configured library or repository default could not be loaded."""
@@ -97,7 +112,9 @@ def load() -> ctypes.CDLL:
         function = getattr(lib, "rm_finite_" + name)
         function.argtypes = [] if name == "version" else [ctypes.c_int32]
         function.restype = ctypes.c_int32 if name == "error_kind" else ctypes.c_char_p
-    for name, arguments in (ARGUMENTS | SCALAR_ARGUMENTS | CASH_ARGUMENTS).items():
+    for name, arguments in (
+        ARGUMENTS | SCALAR_ARGUMENTS | CASH_ARGUMENTS | MATRIX_ARGUMENTS
+    ).items():
         for suffix, scalar in (("", ctypes.c_double), ("_f32", ctypes.c_float)):
             function = getattr(lib, "rm_finite_" + name + suffix)
             types = dict.fromkeys(("values", "out"), ctypes.POINTER(scalar))
@@ -108,6 +125,22 @@ def load() -> ctypes.CDLL:
                 types["nper"] = ctypes.c_uint32
             if name == "schedule":
                 types["out"] = ctypes.POINTER(PeriodF32 if suffix else Period)
+            if name in MATRIX_ARGUMENTS:
+                types.update(
+                    dict.fromkeys(
+                        ("a", "b", "p", "q", "r", "start", "x", "work"),
+                        ctypes.POINTER(scalar),
+                    ),
+                )
+                dimensions = {
+                    "add": ("rows", "cols"),
+                    "multiply": ("m", "k", "p"),
+                    "absorption_probabilities": ("t", "a"),
+                }.get(name, ("n", "t"))
+                types.update(dict.fromkeys(dimensions, ctypes.c_size_t))
+                types.update(e=ctypes.c_uint32, steps=ctypes.c_uint32)
+                if name == "is_row_stochastic":
+                    types["out"] = ctypes.POINTER(ctypes.c_int32)
             function.argtypes = [types.get(arg, scalar) for arg in arguments] + [
                 ctypes.POINTER(ErrorDetail),
             ]
