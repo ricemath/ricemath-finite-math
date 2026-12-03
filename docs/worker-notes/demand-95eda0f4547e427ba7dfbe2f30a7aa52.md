@@ -18,3 +18,4 @@ The second gate run passed Go build/vet but staticcheck failed writing its cache
 The third run, with temporary storage and caches inside target, passed workspace tests and is running no_std. No implementation or fixture changes have been necessary; verification is the remaining work.
 The third run passed no_std, rustdoc, scalar tests, and cross builds; QEMU tests are running again before binding checks. The retained annuity regressions continue to pass.
 Redirecting caches resolved staticcheck: Go lint passed with 0 issues. The gate is running Go race tests and benchmarks; C and WebAssembly checks passed again.
+Go race tests and benchmarks passed; Go cross builds are in progress. The full gate has not yet completed, and no additional source edit is warranted.
