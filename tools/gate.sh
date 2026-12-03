@@ -227,7 +227,7 @@ while IFS= read -r f; do
 done < <(perl_files)
 while IFS= read -r f; do
   out=$(podchecker -warnings -warnings "$f" 2>&1) || { echo "$out"; exit 1; }
-  if printf '%s\n' "$out" | grep -qE 'WARNING|ERROR'; then echo "$out"; exit 1; fi
+  if printf '%s\n' "$out" | grep -qE '\*\*\* (ERROR|WARNING)'; then echo "$out"; exit 1; fi
 done < <(find perl -type f -name '*.pm' | sort)
 
 step "Perl: perlcritic severity 3 with perl/.perlcriticrc"
