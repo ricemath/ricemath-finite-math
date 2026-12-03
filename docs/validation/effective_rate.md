@@ -19,16 +19,16 @@ The indicated rate must be greater than -1. Integer inputs and the relation betw
 
 - Route O: mpmath at 80 digits from the formula, tests/fixtures/finite.tsv and finite_f32.tsv, rows effective_rate; |y - o| <= k * eps * scale (test: tests/interest.rs)
 - Route S: generator check, not in the closed form: (1 + j/m)^m - 1 by binary powering at 140 digits (test: tests/interest.rs)
-- Route P: nominal_rate(effective_rate(j, m), m) = j within 4 * k * eps * scale; every err: row gives its error (test: tests/interest.rs)
+- Route P: nominal_rate(i, m) = j within generated p_tol = 4 * k * eps * (|j| + (|o| + scale) * |1 + j/m| / (1 + i)), i = o rounded to the type; skip the inverse if i rounds to -1; every err: row gives its error. Forward rounding is amplified by the inverse derivative near -1. (test: tests/interest.rs)
 
 ## Fixture rows
 
 | type | fixture rows | error rows | largest error / tol |
 | --- | --- | --- | --- |
-| f64 | 37 | 2 | 4.768e-1 |
-| f32 | 37 | 2 | 3.401e-1 |
+| f64 | 40 | 2 | 4.768e-1 |
+| f32 | 40 | 2 | 3.401e-1 |
 
-Report rows: f64 37, f32 37; report errors: f64 2, f32 2
+Report rows: f64 40, f32 40; report errors: f64 2, f32 2
 
 The table copies max_o_err from docs/validation-report.json verbatim. Its units are eps * scale, as defined in tests/common/mod.rs; the route O bound is k * eps * scale. Error rows expect the named error and have no numerical error measurement.
 
