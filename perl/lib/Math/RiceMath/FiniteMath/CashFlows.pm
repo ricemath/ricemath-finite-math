@@ -57,8 +57,8 @@ sub _refine {    ## no critic (Subroutines::ProhibitManyArgs) -- callback plus b
     my ( $f, $lo, $hi, $fa, $fb ) = @_;
     my ( $side, $previous_width ) = ( 0, $hi - $lo );
     for my $step ( 1 .. 4000 ) {
-        my $hiig = abs($lo) > abs($hi) ? abs($lo) : abs($hi);
-        last if $hi - $lo <= 4 * 2**-52 * $hiig;
+        my $magnitude = abs($lo) > abs($hi) ? abs($lo) : abs($hi);
+        last if $hi - $lo <= 4 * 2**-52 * $magnitude;
         my $mid = $lo + ( $hi - $lo ) * 0.5;
         last if $mid <= $lo || $mid >= $hi;
         my $secant = ( $lo * $fb - $hi * $fa ) / ( $fb - $fa );
