@@ -13,3 +13,4 @@ Native/no_std tests, documentation, scalar kernels, and C smoke tests pass. Gate
 Gate stopped at Go staticcheck because its default cache directory is read-only. Rerunning the unchanged gate with XDG_CACHE_HOME, STATICCHECK_CACHE, and GOLANGCI_LINT_CACHE pointed into writable target/ directories.
 Cache-adjusted gate rerun again passes Rust and lint checks; waiting for the unchanged cross-language checks. No further source edits are needed.
 Gate rerun has again passed native and no_std fixture replays and documentation. Continuing through scalar-kernel and language-binding steps with writable lint caches.
+Writable-cache rerun reaches Go linting with the previous cache error resolved; no source changes since passing strict clippy and focused bit-comparison tests.
