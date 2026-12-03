@@ -22,13 +22,13 @@ Routes (PLAN.md design points M8 to M10):
 from __future__ import annotations
 
 import argparse
-from collections.abc import Callable, Iterable, Iterator, Sequence
 import functools
 import hashlib
 import itertools
 import math
 import os
 import sys
+from collections.abc import Callable, Iterator, Sequence
 from importlib import import_module
 from pathlib import Path
 
