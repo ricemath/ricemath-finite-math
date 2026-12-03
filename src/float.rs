@@ -1,10 +1,3 @@
-#![expect(
-    clippy::cast_lossless,
-    clippy::cast_possible_truncation,
-    clippy::cast_precision_loss,
-    trivial_numeric_casts,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! The float trait of the crate: the operations that the formulas need, for `f32` and `f64`.
 //!
 //! Design point M1 (`PLAN.md`): the trait is sealed, so only `f32` and `f64` implement it.
@@ -181,10 +174,6 @@ impl_float!(
     libm::pow
 );
 
-#[expect(
-    clippy::float_cmp_const,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 #[cfg(test)]
 mod tests {
     use super::Float;

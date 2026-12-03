@@ -1,7 +1,3 @@
-#![expect(
-    clippy::indexing_slicing,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! Small matrices in row order, stored in caller slices without allocation.
 //! Formulas and validation routes are specified in `spec/add.yaml`,
 //! `spec/multiply.yaml`, and `spec/power.yaml`.
