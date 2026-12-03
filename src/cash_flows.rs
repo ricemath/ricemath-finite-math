@@ -1,7 +1,3 @@
-#![expect(
-    clippy::cast_precision_loss,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! Net present value and rates of return for cash flows whose first value is at time zero.
 //!
 //! Formulas and sign convention: numpy-financial (BSD-3-Clause), functions `npv`, `irr`,

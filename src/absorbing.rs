@@ -1,7 +1,3 @@
-#![expect(
-    clippy::indexing_slicing,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! Absorbing Markov chains in canonical form, with caller-owned row-major slices.
 //! Scratch and output initial values are ignored; errors during computation may leave
 //! them partially written. The caller supplies the transient blocks of the chain.
