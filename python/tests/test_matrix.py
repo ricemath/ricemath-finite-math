@@ -35,6 +35,7 @@ def test_matrix_errors(suffix: str) -> None:
 @pytest.mark.parametrize("suffix", ["", "_f32"])
 def test_shape_checks(suffix: str, monkeypatch: pytest.MonkeyPatch) -> None:
     """Given invalid dimensions or lengths, when called, then reject before C."""
+
     def fail(*args: object) -> None:
         pytest.fail(f"unexpected C call: {args}")
 
@@ -55,5 +56,7 @@ def test_shape_checks(suffix: str, monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_stationary_example() -> None:
     """Given the C chain example, when stationary, then match its printed values."""
-    eq([f"{x:.15g}" for x in fm.stationary_distribution(2, [0.9, 0.1, 0.5, 0.5])],
-       ["0.833333333333333", "0.166666666666667"])
+    eq(
+        [f"{x:.15g}" for x in fm.stationary_distribution(2, [0.9, 0.1, 0.5, 0.5])],
+        ["0.833333333333333", "0.166666666666667"],
+    )
