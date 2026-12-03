@@ -40,7 +40,7 @@ def test_fixtures(suffix: str) -> None:
         args = [float(value) for value in row[3].split(",")]
         if row[0] in {"ipmt", "ppmt"}:
             args[1] = int(args[1])
-        compare(row[0] + suffix, args, int(row[2]))
+        compare(row[0] + suffix, args, int(row[2] == "begin"))
 
 
 @pytest.mark.parametrize("suffix", ["", "_f32"])
