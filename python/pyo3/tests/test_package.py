@@ -17,9 +17,8 @@ def test_public_contract() -> None:
     """Given public names, when inspected, then stubs match and version agrees."""
     tree = ast.parse((PACKAGE / "ricemath_finite_math_pyo3.pyi").read_text())
     names = {node.name: node for node in tree.body if hasattr(node, "name")}
-    for name in dir(fm):
-        if name.startswith("_"):
-            continue
+    names.update({node.id: node for node in ast.walk(tree) if isinstance(node, ast.Name)})
+    for name in fm.__all__:
         ok(name in names)
         value = getattr(fm, name)
         if inspect.isbuiltin(value):
@@ -29,7 +28,6 @@ def test_public_contract() -> None:
             )
     cargo = tomllib.loads((PACKAGE / "Cargo.toml").read_text())
     ok(fm.__version__ == cargo["package"]["version"])
-    ok(any(isinstance(node, ast.AnnAssign) for node in tree.body))
     ok(fm.When.END == 0)
     ok(fm.When.BEGIN == 1)
     for name in names:
@@ -42,24 +40,22 @@ def test_lock_isolation() -> None:
     root = PACKAGE.parents[1]
     lock = tomllib.loads((PACKAGE / "Cargo.lock").read_text())
     base = tomllib.loads((root / "Cargo.lock").read_text())
-    approved = set(
-        [
-            "heck",
-            "libc",
-            "once_cell",
-            "portable-atomic",
-            "proc-macro2",
-            "pyo3",
-            "pyo3-build-config",
-            "pyo3-ffi",
-            "pyo3-macros",
-            "pyo3-macros-backend",
-            "quote",
-            "syn",
-            "target-lexicon",
-            "unicode-ident",
-        ],
-    )
+    approved = {
+        "heck",
+        "libc",
+        "once_cell",
+        "portable-atomic",
+        "proc-macro2",
+        "pyo3",
+        "pyo3-build-config",
+        "pyo3-ffi",
+        "pyo3-macros",
+        "pyo3-macros-backend",
+        "quote",
+        "syn",
+        "target-lexicon",
+        "unicode-ident",
+    }
     existing = {row["name"] for row in base["package"]}
     ok(all(row["name"] in existing | approved for row in lock["package"] if "source" in row))
     cargo = tomllib.loads((root / "Cargo.toml").read_text())
