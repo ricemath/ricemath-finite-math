@@ -115,6 +115,26 @@ fn principal_payments_repay_present_value() {
 }
 
 #[test]
+fn principal_payments_repay_present_value_dense_negative_rate() {
+    // Given dense case 894, when all principal payments are added, then the
+    // repayment residual meets the existing route P bound.
+    let rate = -0.394_f64;
+    let payment = tvm::pmt(rate, 12.0, 1000.0, 0.0, When::End).unwrap();
+    let sum: f64 = (1..=12)
+        .map(|per| ppmt(rate, per, 12.0, 1000.0, 0.0, When::End).unwrap())
+        .sum();
+    let error = (sum + 1000.0).abs() / (f64::EPSILON * 12.0 * payment.abs());
+    assert!(error <= 4.0 * 32.0, "error {error} eps*scale, k = 128");
+    let rate = -0.394_f32;
+    let payment = tvm::pmt(rate, 12.0, 1000.0, 0.0, When::End).unwrap();
+    let sum: f32 = (1..=12)
+        .map(|per| ppmt(rate, per, 12.0, 1000.0, 0.0, When::End).unwrap())
+        .sum();
+    let error = (sum + 1000.0).abs() / (f32::EPSILON * 12.0 * payment.abs());
+    assert!(error <= 4.0 * 32.0, "error {error} eps*scale, k = 128");
+}
+
+#[test]
 fn inputs_are_checked_before_beginning_payment_shortcut() {
     for function in [ipmt::<f64>, ppmt::<f64>] {
         for (rate, per, nper, pv, fv, name) in [
