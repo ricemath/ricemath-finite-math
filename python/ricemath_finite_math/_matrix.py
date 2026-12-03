@@ -14,11 +14,11 @@ def _lengths(name: str, values: dict) -> dict[str, int]:
     square = n * n
     layouts = {
         "add": lambda: dict.fromkeys(("a", "b", "out"), values["rows"] * values["cols"]),
-        "multiply": lambda: {
-            "a": values["m"] * values["k"],
-            "b": values["k"] * values["p"],
-            "out": values["m"] * values["p"],
-        },
+        "multiply": lambda: dict(
+            a=values["m"] * values["k"],
+            b=values["k"] * values["p"],
+            out=values["m"] * values["p"],
+        ),
         "power": lambda: {"a": square, "out": square, "work": 2 * square},
         "determinant": lambda: {"a": square, "work": square, "out": 1},
         "solve": lambda: {"a": square, "b": n, "x": n, "work": square},
@@ -28,12 +28,12 @@ def _lengths(name: str, values: dict) -> dict[str, int]:
         "stationary_distribution": lambda: {"p": square, "out": n, "work": 2 * square + n},
         "fundamental_matrix": lambda: {"q": square, "out": square, "work": 2 * square},
         "expected_steps": lambda: {"q": square, "out": n, "work": 2 * square + n},
-        "absorption_probabilities": lambda: {
-            "q": square,
-            "r": n * values["a"],
-            "out": n * values["a"],
-            "work": 3 * square,
-        },
+        "absorption_probabilities": lambda: dict(
+            q=square,
+            r=n * values["a"],
+            out=n * values["a"],
+            work=3 * square,
+        ),
     }
     return layouts[name]()
 

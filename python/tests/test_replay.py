@@ -111,7 +111,9 @@ def replay(precision: str) -> None:
             bits = ",".join(struct.pack(">d", value).hex() for value in invoke(record))
         except fm.FiniteMathError as error:
             status, name = error.status, error.name
-        expected = (int(record[6]), record[8].replace("-", "")) if status else (0, record[7])
+        expected = (
+            (int(record[6]), record[8].replace("-", "")) if status else (int(record[6]), record[7])
+        )
         actual = (status, name) if status else (0, bits)
         if actual != expected:
             differences.append(f"{precision} {record[2]} case {record[3]}: {actual} != {expected}")
