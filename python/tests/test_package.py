@@ -12,7 +12,7 @@ from unittest import TestCase
 
 import ricemath_finite_math as fm
 
-_equal = TestCase().assertEqual
+eq, ok = TestCase().assertEqual, TestCase().assertTrue
 
 
 def test_public_contract() -> None:
@@ -28,17 +28,17 @@ def test_public_contract() -> None:
         elif isinstance(node, ast.AnnAssign):
             names[node.target.id] = node
     for name in fm.__all__:
-        _equal(name in names, True)
+        ok(name in names)
         if inspect.isfunction(getattr(fm, name)):
-            _equal(
+            eq(
                 list(inspect.signature(getattr(fm, name)).parameters),
                 [arg.arg for arg in names[name].args.args],
             )
-    _equal(
+    eq(
         fm.__version__,
         re.search('^version = "([^"]+)"', (root / "Cargo.toml").read_text(), re.MULTILINE)[1],
     )
-    _equal((root / "python/ricemath_finite_math/py.typed").is_file(), True)
+    ok((root / "python/ricemath_finite_math/py.typed").is_file())
 
 
 def test_missing_library(tmp_path: Path) -> None:
@@ -52,11 +52,10 @@ def test_missing_library(tmp_path: Path) -> None:
         check=False,
         timeout=10,
     )
-    _equal(result.returncode != 0, True)
-    _equal(
+    ok(result.returncode != 0)
+    ok(
         all(
             text in result.stderr
             for text in ("LibraryNotFoundError", missing, "repository default=")
         ),
-        True,
     )
