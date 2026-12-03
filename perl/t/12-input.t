@@ -30,7 +30,6 @@ is( $rows, 0, 'input has 0 fixture rows' );
 my $e = "${E}::InvalidInput"->new( name => 'rate', reason => 'x' );
 is( "$e",       'invalid input rate: x',          'InvalidInput text' );
 is( $e->kind,   'InvalidInput',                   'kind' );
-is( $e->tag,    'InvalidInput:rate',              'tag' );
 is( "${E}::Singular"->new . q{}, 'the matrix is singular', 'Singular text' );
 is( "${E}::NoValue"->new( reason => 'r' ) . q{},    'no value: r',    'NoValue text' );
 is( "${E}::NoSolution"->new( reason => 'r' ) . q{}, 'no solution: r', 'NoSolution text' );

@@ -19,51 +19,43 @@ sub is_finite {
     return defined $v && $v == $v && abs($v) != 9**9**9;
 }
 
-sub _invalid {
-    my ( $name, $reason ) = @_;
-    return "${E}::InvalidInput"->throw( name => $name, reason => $reason );
-}
+sub _invalid { return "${E}::InvalidInput"->throw( name => $_[0], reason => $_[1] ) }
 
 # Rule I1: v is finite.
 sub check_finite {
-    my ( $name, $v ) = @_;
-    return 1 if is_finite($v);
-    return _invalid( $name, 'must be finite' );
+    return is_finite( $_[1] ) ? 1 : _invalid( $_[0], 'must be finite' );
 }
 
 # Rule I2: a rate is finite and greater than -1.
 sub check_rate {
-    my ( $name, $v ) = @_;
-    return 1 if is_finite($v) && $v > -1;
-    return _invalid( $name, 'must be finite and greater than -1' );
+    return is_finite( $_[1] ) && $_[1] > -1
+        ? 1
+        : _invalid( $_[0], 'must be finite and greater than -1' );
 }
 
 # Rule I3: v is finite and at least 0.
 sub check_non_negative {
-    my ( $name, $v ) = @_;
-    return 1 if is_finite($v) && $v >= 0;
-    return _invalid( $name, 'must be finite and at least 0' );
+    return is_finite( $_[1] ) && $_[1] >= 0
+        ? 1
+        : _invalid( $_[0], 'must be finite and at least 0' );
 }
 
 # Rule I3: v is finite and greater than 0.
 sub check_positive {
-    my ( $name, $v ) = @_;
-    return 1 if is_finite($v) && $v > 0;
-    return _invalid( $name, 'must be finite and greater than 0' );
+    return is_finite( $_[1] ) && $_[1] > 0
+        ? 1
+        : _invalid( $_[0], 'must be finite and greater than 0' );
 }
 
 # Rule I4: an integer input is in lo..=hi.
 sub check_count {
     my ( $name, $v, $lo, $hi ) = @_;
-    return 1 if $v >= $lo && $v <= $hi;
-    return _invalid( $name, 'is outside its range' );
+    return $v >= $lo && $v <= $hi ? 1 : _invalid( $name, 'is outside its range' );
 }
 
 # Rule I4: a dimension is at least 1.
 sub check_dim {
-    my ( $name, $n ) = @_;
-    return 1 if $n >= 1;
-    return _invalid( $name, 'must be at least 1' );
+    return $_[1] >= 1 ? 1 : _invalid( $_[0], 'must be at least 1' );
 }
 
 # Rule I6: an array ref has the length expected.
@@ -87,8 +79,7 @@ sub check_values {
 
 # Returns v when it is finite, else throws NoValue.
 sub value {
-    my ($v) = @_;
-    return $v if is_finite($v);
+    return $_[0] if is_finite( $_[0] );
     return "${E}::NoValue"->throw( reason => 'the formula gives no finite value for these inputs' );
 }
 
@@ -105,13 +96,10 @@ sub new {
     return bless { variant => $variant }, $class;
 }
 
-sub end   { return $_[0]->new('End') }
-sub begin { return $_[0]->new('Begin') }
-
+sub end     { return $_[0]->new('End') }
+sub begin   { return $_[0]->new('Begin') }
 sub variant { return $_[0]{variant} }
-
-# 0 for End, 1 for Begin.
-sub factor { return $NAME{ $_[0]{variant} } }
+sub factor  { return $NAME{ $_[0]{variant} } }
 
 1;
 
@@ -121,16 +109,11 @@ __END__
 
 Math::RiceMath::FiniteMath::Input - input checks and the C<When> class
 
-=head1 SYNOPSIS
-
-    use Math::RiceMath::FiniteMath::Input qw(check_rate value);
-    check_rate( 'rate', 0.05 );
-
 =head1 DESCRIPTION
 
 Port of C<src/input.rs>. Each check returns 1, or throws an error object of
 L<Math::RiceMath::FiniteMath::Error>. C<When> is a hash based class with the
-C<variant> field and the C<factor> method.
+C<variant> field and the C<factor> method (0 for End, 1 for Begin).
 
 =head1 FUNCTIONS
 

@@ -76,24 +76,8 @@ tab fields and gives each row as a hash ref. A C<-> field is undef.
 
 =head1 FUNCTIONS
 
-=head2 read_fixture
-
-Reads a file and gives an array ref of rows.
-
-=head2 parse_num
-
-Parses one number; C<nan> and C<inf> parse.
-
-=head2 parse_list
-
-Parses a comma list into an array ref.
-
-=head2 within_o
-
-The route O check.
-
-=head2 within_x
-
-The route X check.
+C<read_fixture> gives an array ref of rows; C<parse_num> and C<parse_list>
+parse numbers (C<nan> and C<inf> parse); C<within_o> and C<within_x> are the
+route O and route X tolerance checks.
 
 =cut
