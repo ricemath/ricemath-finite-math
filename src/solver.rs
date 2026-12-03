@@ -444,7 +444,7 @@ mod mutants_3_tests {
         });
         assert!(matches!(result, Err(Error::NoSolution { .. })));
         assert_eq!(positive_end_calls, 1);
-        assert_eq!(calls, 92);
+        assert_eq!(calls, 93);
 
         let mut calls = 0;
         let result = nearest_root(|r: f32| {
@@ -454,7 +454,7 @@ mod mutants_3_tests {
             1.0
         });
         assert!(matches!(result, Err(Error::NoSolution { .. })));
-        assert_eq!(calls, 88);
+        assert_eq!(calls, 89);
     }
 
     #[test]
