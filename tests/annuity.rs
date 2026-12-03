@@ -7,7 +7,12 @@ use ricemath_finite_math::{Float, annuity::*};
 use ricemath_finite_math::{When, tvm};
 
 fn assert_replay_coverage(report: &common::Report, min_rows: usize, min_errors: usize) {
-    assert_eq!((report.rows, report.errors), (min_rows, min_errors));
+    // Fixture expansion may add both value rows and expected error rows.
+    assert!(report.rows >= min_rows, "too few replay rows: {report:?}");
+    assert!(
+        report.errors >= min_errors,
+        "too few error rows: {report:?}"
+    );
 }
 
 #[test]
