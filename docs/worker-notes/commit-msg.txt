@@ -1,0 +1,5 @@
+FINITEMATH-REFACTORY-2: clear lint v1 findings in linsys, float, matrix, markov, absorbing, cash_flows, solver
+
+Checked access (at, at_mut) replaces indexing, casts move to two documented helpers, baseline lowered. Arithmetic order unchanged; gate green.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
