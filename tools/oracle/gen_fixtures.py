@@ -93,7 +93,8 @@ RULES = [
         "field `k_min`)"
     ),
     (
-        "p_tol: the absolute tolerance of the route P inverse check of effective_rate, fv, pv and pmt ('-': none); "
+        "p_tol: the absolute tolerance of the route P inverse check of effective_rate, fv, pv "
+        "and pmt ('-': none); "
         "fv row: pv(rate, nper, pmt, y) = pv input; pv row: fv(rate, nper, pmt, y) = fv input; pmt "
         "row: fv(rate, nper, y, pv) = fv input; p_tol = 4 * k * eps * (scale of the inverse at the "
         "row + scale of the row times |d inverse / d o|); '-' also where that "
