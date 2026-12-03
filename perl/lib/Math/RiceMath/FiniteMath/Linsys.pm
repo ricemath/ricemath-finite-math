@@ -54,7 +54,6 @@ sub _eliminate {
     return $det;
 }
 
-# Solves in place for the right-hand sides (columns n..w-1) and copies them to $out.
 sub _back_substitute {
     my ( $n, $w, $m, $out ) = @_;
     my $cols = $w - $n;
@@ -69,7 +68,6 @@ sub _back_substitute {
     return;
 }
 
-# Builds the augmented rows from matrix a and the row-major right-hand sides rhs.
 sub _augment {
     my ( $n, $a, $rhs ) = @_;
     my $cols = $n ? @{$rhs} / $n : 0;
