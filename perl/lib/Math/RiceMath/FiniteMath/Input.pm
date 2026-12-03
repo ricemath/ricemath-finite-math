@@ -81,7 +81,7 @@ sub check_len {
 sub check_values {
     my ( $name, $s, $least ) = @_;
     return _invalid( $name, 'has too few values' ) if @{$s} < $least;
-    return 1 if !grep { !is_finite($_) } @{$s};
+    return 1                                       if !grep { !is_finite($_) } @{$s};
     return _invalid( $name, 'must hold only finite values' );
 }
 
