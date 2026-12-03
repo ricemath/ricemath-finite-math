@@ -25,22 +25,11 @@ sub linsys_call {
     return \@out;
 }
 
-my %call = (
-    straight_line            => \&straight_line,
-    declining_balance        => \&declining_balance,
-    double_declining_balance => \&double_declining_balance,
-    sum_of_years_digits      => \&sum_of_years_digits,
-    simple_interest          => \&simple_interest,
-    compound_amount          => \&compound_amount,
-    continuous_amount        => \&continuous_amount,
-    effective_rate           => \&effective_rate,
-    nominal_rate             => \&nominal_rate,
-    time_to_multiple         => \&time_to_multiple,
-    map {
-        my $name = $_;
-        ( $name => sub { linsys_call( $name, @_ ) } )
-    } qw(determinant solve inverse),
-);
+my @linsys = qw(determinant solve inverse);
+my %call   = map { ( $_ => Math::RiceMath::FiniteMath->can($_) ) } qw(straight_line declining_balance double_declining_balance
+    sum_of_years_digits simple_interest compound_amount continuous_amount effective_rate
+    nominal_rate time_to_multiple);
+for my $name (@linsys) { $call{$name} = sub { linsys_call( $name, @_ ) } }
 
 sub as_f32 { return unpack q{f}, pack q{f}, $_[0] }
 
