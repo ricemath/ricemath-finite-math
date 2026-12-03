@@ -36,54 +36,70 @@ fn replay_absorption_probabilities<T: Float>() -> common::Report {
     })
 }
 
-// Given extra successful fixture rows, coverage must still accept the replay.
+// Fixture density may grow; keep the minimum coverage and replay accounting.
 fn assert_fixture_coverage(r: &common::Report) {
-    assert_eq!((r.rows, r.errors), (6, 3));
+    assert!(r.errors >= 3, "at least three validation rows");
+    assert!(r.values.len() >= 3, "at least three successful rows");
+    assert_eq!(r.rows, r.errors + r.values.len());
+}
+
+fn expanded_fixture_coverage<T: Float>() {
+    for mut r in [
+        replay_fundamental_matrix::<T>(),
+        replay_expected_steps::<T>(),
+        replay_absorption_probabilities::<T>(),
+    ] {
+        // Given ten times as many successful rows, when coverage is checked,
+        // then all rows are accounted for without assuming the original count.
+        let extra = r.values.clone();
+        for _ in 1..10 {
+            r.rows += extra.len();
+            r.values.extend(extra.clone());
+        }
+        assert_fixture_coverage(&r);
+    }
 }
 
 #[test]
 fn fixture_coverage_accepts_additional_rows() {
-    let mut r = replay_fundamental_matrix::<f64>();
-    let extra = r.values.clone();
-    r.rows += extra.len();
-    r.values.extend(extra);
-    assert_fixture_coverage(&r);
+    expanded_fixture_coverage::<f64>();
+    expanded_fixture_coverage::<f32>();
 }
 
 #[test]
 fn fundamental_matrix_f64() {
     let r = replay_fundamental_matrix::<f64>();
-    assert_eq!((r.rows, r.errors), (6, 3));
+    assert_fixture_coverage(&r);
 }
 #[test]
 fn fundamental_matrix_f32() {
     let r = replay_fundamental_matrix::<f32>();
-    assert_eq!((r.rows, r.errors), (6, 3));
+    assert_fixture_coverage(&r);
 }
 #[test]
 fn expected_steps_f64() {
     let r = replay_expected_steps::<f64>();
-    assert_eq!((r.rows, r.errors), (6, 3));
+    assert_fixture_coverage(&r);
 }
 #[test]
 fn expected_steps_f32() {
     let r = replay_expected_steps::<f32>();
-    assert_eq!((r.rows, r.errors), (6, 3));
+    assert_fixture_coverage(&r);
 }
 #[test]
 fn absorption_probabilities_f64() {
     let r = replay_absorption_probabilities::<f64>();
-    assert_eq!((r.rows, r.errors), (6, 3));
+    assert_fixture_coverage(&r);
 }
 #[test]
 fn absorption_probabilities_f32() {
     let r = replay_absorption_probabilities::<f32>();
-    assert_eq!((r.rows, r.errors), (6, 3));
+    assert_fixture_coverage(&r);
 }
 
 fn fundamental_residual<T: Float>() {
     let r = replay_fundamental_matrix::<T>();
-    assert_eq!(r.values.len(), 3);
+    assert_fixture_coverage(&r);
     for (row, y) in &r.values {
         let t = common::size(row.args[0]);
         let q = &row.args[1..];
@@ -108,7 +124,7 @@ fn fundamental_residual<T: Float>() {
 
 fn steps_at_least_one<T: Float>() {
     let r = replay_expected_steps::<T>();
-    assert_eq!(r.values.len(), 3);
+    assert_fixture_coverage(&r);
     for (row, y) in &r.values {
         assert!(
             y.iter().all(|&v| v >= 1.0),
@@ -120,7 +136,7 @@ fn steps_at_least_one<T: Float>() {
 
 fn probability_row_sums<T: Float>() {
     let r = replay_absorption_probabilities::<T>();
-    assert_eq!(r.values.len(), 3);
+    assert_fixture_coverage(&r);
     let mut checked = 0;
     for (row, y) in &r.values {
         let (t, a) = (common::size(row.args[0]), common::size(row.args[1]));
