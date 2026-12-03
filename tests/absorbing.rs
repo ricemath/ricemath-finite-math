@@ -44,15 +44,16 @@ fn assert_fixture_coverage(r: &common::Report) {
 }
 
 fn expanded_fixture_coverage<T: Float>() {
-    for mut r in [
-        replay_fundamental_matrix::<T>(),
-        replay_expected_steps::<T>(),
-        replay_absorption_probabilities::<T>(),
+    for (mut r, copies) in [
+        (replay_fundamental_matrix::<T>(), 10),
+        (replay_expected_steps::<T>(), 10),
+        (replay_absorption_probabilities::<T>(), 4),
     ] {
-        // Given ten times as many successful rows, when coverage is checked,
+        // Given the successful-row multipliers from the reported failures,
+        // when coverage is checked (33/33/15 rows with the base fixtures),
         // then all rows are accounted for without assuming the original count.
         let extra = r.values.clone();
-        for _ in 1..10 {
+        for _ in 1..copies {
             r.rows += extra.len();
             r.values.extend(extra.clone());
         }
