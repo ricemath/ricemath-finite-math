@@ -98,9 +98,7 @@ fn check_principal_sum<T: Float>() {
         let n = common::int(row.args[2]);
         let wh = common::when(row);
         let payment = tvm::pmt(a[0], a[2], a[3], a[4], wh).unwrap();
-        let sum = (1..=n).fold(T::ZERO, |s, per| {
-            s + ppmt(a[0], per, a[2], a[3], a[4], wh).unwrap()
-        });
+        let sum = principal_sum(a[0], n, a[3], wh);
         let bound = 4.0 * row.k * T::EPSILON.to_f64() * row.args[2] * payment.abs().to_f64();
         assert!((sum + a[3]).abs().to_f64() <= bound, "case {}", row.case);
         checked += 1;
@@ -112,6 +110,99 @@ fn check_principal_sum<T: Float>() {
 fn principal_payments_repay_present_value() {
     check_principal_sum::<f64>();
     check_principal_sum::<f32>();
+}
+
+#[test]
+fn principal_payments_repay_present_value_dense_negative_rate() {
+    // Given dense case 894, when all principal payments are added, then the
+    // repayment residual meets the existing route P bound.
+    check_dense_negative_rate::<f64>();
+    check_dense_negative_rate::<f32>();
+}
+
+fn check_dense_negative_rate<T: Float>() {
+    // Reuse k from the existing twelve-period ppmt fixture family.
+    let row = common::read(common::fixture_file::<T>())
+        .into_iter()
+        .find(|row| row.function == "ppmt" && common::int(row.args[2]) == 12 && row.o.is_ok())
+        .unwrap();
+    let rate = T::from_f64(-0.394);
+    let nper = T::from_f64(12.0);
+    let pv = T::from_f64(1000.0);
+    let payment = tvm::pmt(rate, nper, pv, T::ZERO, When::End).unwrap();
+    let sum = principal_sum(rate, 12, pv, When::End);
+    let error =
+        (sum + pv).abs().to_f64() / (T::EPSILON.to_f64() * nper.to_f64() * payment.abs().to_f64());
+    assert!(
+        error <= 4.0 * row.k,
+        "error {error} eps*scale, k = {}",
+        4.0 * row.k
+    );
+}
+
+fn principal_sum<T: Float>(rate: T, n: u32, pv: T, when: When) -> T {
+    let mut sum = T::ZERO;
+    for per in 1..=n {
+        let principal = ppmt(rate, per, T::from_u32(n), pv, T::ZERO, when).unwrap();
+        sum = sum + principal;
+    }
+    sum
+}
+
+#[test]
+fn exact_growth_principal_matches_payment_decomposition() {
+    // Given exact growth factors and fractional terms, when principal is
+    // evaluated, then both timings preserve payment decomposition.
+    check_exact_growth::<f64>();
+    check_exact_growth::<f32>();
+}
+
+#[test]
+fn exact_growth_preserves_small_principal() {
+    // Given a tiny loan and an exact growth factor near one, when principal
+    // is calculated, then intermediate underflow does not erase repayment.
+    check_small_principal(f64::MIN_POSITIVE);
+    check_small_principal(f32::MIN_POSITIVE);
+}
+
+fn check_small_principal<T: Float>(pv: T) {
+    let rate = -T::EPSILON / T::from_u32(2);
+    let principal = ppmt(rate, 1, T::from_u32(2), pv, T::ZERO, When::End).unwrap();
+    assert!(principal < T::ZERO);
+    assert!((principal + pv / T::from_u32(2)).abs() <= pv * T::EPSILON);
+}
+
+fn check_exact_growth<T: Float>() {
+    let row = common::read(common::fixture_file::<T>())
+        .into_iter()
+        .find(|row| row.function == "ppmt" && row.o.is_ok())
+        .unwrap();
+    for rate in [-0.25, -0.394, -0.5, -0.75] {
+        let rate = T::from_f64(rate);
+        for nper in [1.0, 2.0, 3.0, 12.5, 33.0] {
+            let nper = T::from_f64(nper);
+            for per in [1, 2, 3, 12, 33] {
+                if f64::from(per) > nper.to_f64() {
+                    continue;
+                }
+                for when in [When::Begin, When::End] {
+                    for (pv, fv) in [(1000.0, 0.0), (-1000.0, 200.0), (0.0, 1000.0)] {
+                        let pv = T::from_f64(pv);
+                        let fv = T::from_f64(fv);
+                        let principal = ppmt(rate, per, nper, pv, fv, when).unwrap();
+                        let interest = ipmt(rate, per, nper, pv, fv, when).unwrap();
+                        let payment = tvm::pmt(rate, nper, pv, fv, when).unwrap();
+                        let scale = principal.abs() + interest.abs() + payment.abs();
+                        let bound = 4.0 * row.k * T::EPSILON.to_f64() * scale.to_f64();
+                        assert!(
+                            (principal + interest - payment).abs().to_f64() <= bound,
+                            "rate {rate}, per {per}, nper {nper}, {when:?}"
+                        );
+                    }
+                }
+            }
+        }
+    }
 }
 
 #[test]
