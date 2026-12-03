@@ -3,7 +3,7 @@
 
 import ctypes
 import struct
-from dataclasses import FrozenInstanceError
+from dataclasses import FrozenInstanceError, astuple
 from unittest import TestCase
 
 import pytest
@@ -15,23 +15,23 @@ eq, ok = TestCase().assertEqual, TestCase().assertTrue
 # Expected bytes recorded from one run through the Rust core C interface,
 # using documented fixture inputs from tests/fixtures/finite.tsv.
 CASES = [
-    ("simple_interest", (1000.0, 0.05, 0.5), "0000000000003940", "0000c841"),
-    ("compound_amount", (1000.0, 1e-10, 1, 0.0), "0000000000408f40", "00007a44"),
-    ("continuous_amount", (1000.0, 1e-10, 0.0), "0000000000408f40", "00007a44"),
-    ("effective_rate", (1e-12, 1), "11ea2d819997713d", "ccbc8c2b"),
-    ("nominal_rate", (1e-12, 1), "11ea2d819997713d", "ccbc8c2b"),
+    ("simple_interest", (1000.0, 0.05, 10.0), "0000000000407f40", "0000fa43"),
+    ("compound_amount", (1000.0, 0.05, 4, 30.0), "a0f82b963658b140", "b5c18a45"),
+    ("continuous_amount", (1000.0, 0.05, 30.0), "a1e6e966b081b140", "830d8c45"),
+    ("effective_rate", (0.05, 2), "ec51b81e85eba93f", "2a5c4f3d"),
+    ("nominal_rate", (0.05, 2), "a64e6889aa49a93f", "544d4a3d"),
     ("time_to_multiple", (0.01, 2.0), "6874822f496a5140", "4a528b42"),
-    ("annuity_pv", (1e-10, 1.0, 100.0, 0), "3943f5ffffff5840", "0000c842"),
-    ("annuity_fv", (1e-10, 1.0, 100.0, 0), "0000000000005940", "0000c842"),
-    ("growing_annuity_pv", (0.05, 0.02, 1.0, 100.0), "f33ccff33ccf5740", "e879be42"),
+    ("annuity_pv", (0.05, 12.0, 100.0, 0), "e6a465ef99b28b40", "d0945d44"),
+    ("annuity_fv", (0.05, 12.0, 100.0, 0), "121e75c1d9de9840", "cef6c644"),
+    ("growing_annuity_pv", (0.05, 0.02, 10.0, 100.0), "b959a1097c368a40", "e0b35144"),
     ("perpetuity", (0.05, 100.0, 0), "0000000000409f40", "0000fa44"),
     ("growing_perpetuity", (0.08, 0.03, 100.0), "0000000000409f40", "0100fa44"),
-    ("sinking_fund_payment", (1e-10, 1.0, 10000.0, 0), "000000000088c340", "00401c46"),
+    ("sinking_fund_payment", (0.05, 12.0, 10000.0, 0), "6d9fb06508a28340", "43101d44"),
     ("straight_line", (10000.0, 1000.0, 5), "0000000000209c40", "0000e144"),
-    ("declining_balance", (10000.0, 1000.0, 5, 1), "47637165dad4ac40", "d2a66645"),
-    ("double_declining_balance", (10000.0, 1000.0, 5, 1), "000000000040af40", "00007a45"),
-    ("sum_of_years_digits", (10000.0, 1000.0, 5, 1), "000000000070a740", "00803b45"),
-    ("balance_after", (0.006866666666666667, 12, 2500.0, 0), "000000000088a340", "00401c45"),
+    ("declining_balance", (10000.0, 1000.0, 5, 2), "6c1df8e30031a240", "07881145"),
+    ("double_declining_balance", (10000.0, 1000.0, 5, 2), "0000000000c0a240", "00001645"),
+    ("sum_of_years_digits", (10000.0, 1000.0, 5, 2), "0000000000c0a240", "01001645"),
+    ("balance_after", (0.006866666666666667, 12, 2500.0, 1), "0539190ed6f6a140", "b1b60f45"),
     ("total_interest", (0.006866666666666667, 12, 2500.0), "00772adaea3e5c40", "60f7e142"),
     ("total_paid", (0.006866666666666667, 12, 2500.0), "b853d156f769a440", "bb4f2345"),
 ]
@@ -98,4 +98,12 @@ def test_schedule() -> None:
     )
     with pytest.raises(FrozenInstanceError):
         periods[0].balance = 0
-    ok(all(isinstance(p, fm.Period) for p in fm.schedule_f32(0.01, 3, 1000)))
+    # Expected bytes recorded from the Rust core C interface, as for CASES.
+    eq(
+        [struct.pack("<Iffff", *astuple(p)).hex() for p in fm.schedule_f32(0.01, 3, 1000)],
+        [
+            "01000000d502aa4300002041d502a543967e2744",
+            "02000000d502aa439764d64043a9a643e953a843",
+            "03000000d402aa43a5755740e953a84300000000",
+        ],
+    )
