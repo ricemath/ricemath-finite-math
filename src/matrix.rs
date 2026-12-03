@@ -1,12 +1,8 @@
-#![expect(
-    clippy::indexing_slicing,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! Small matrices in row order, stored in caller slices without allocation.
 //! Formulas and validation routes are specified in `spec/add.yaml`,
 //! `spec/multiply.yaml`, and `spec/power.yaml`.
 
-use crate::input::{check_dim, check_len, check_values, value};
+use crate::input::{at_mut, check_dim, check_len, check_values, value};
 use crate::{Error, Float};
 
 fn length(name: &'static str, rows: usize, cols: usize) -> Result<usize, Error> {
@@ -217,7 +213,7 @@ pub fn power<T: Float>(
     check_values("a", a, len)?;
     out.fill(T::ZERO);
     for i in 0..n {
-        out[i * n + i] = T::ONE;
+        *at_mut(out, i * n + i)? = T::ONE;
     }
     let (base, buffer) = work.split_at_mut(len);
     base.copy_from_slice(a);
