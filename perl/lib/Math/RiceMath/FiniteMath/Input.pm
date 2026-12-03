@@ -19,32 +19,39 @@ sub is_finite {
     return defined $v && $v == $v && abs($v) != 9**9**9;
 }
 
-sub _invalid { return "${E}::InvalidInput"->throw( name => $_[0], reason => $_[1] ) }
+sub _invalid {
+    my ( $name, $reason ) = @_;
+    return "${E}::InvalidInput"->throw( name => $name, reason => $reason );
+}
 
 # Rule I1: v is finite.
 sub check_finite {
-    return is_finite( $_[1] ) ? 1 : _invalid( $_[0], 'must be finite' );
+    my ( $name, $v ) = @_;
+    return is_finite($v) ? 1 : _invalid( $name, 'must be finite' );
 }
 
 # Rule I2: a rate is finite and greater than -1.
 sub check_rate {
-    return is_finite( $_[1] ) && $_[1] > -1
+    my ( $name, $v ) = @_;
+    return is_finite($v) && $v > -1
         ? 1
-        : _invalid( $_[0], 'must be finite and greater than -1' );
+        : _invalid( $name, 'must be finite and greater than -1' );
 }
 
 # Rule I3: v is finite and at least 0.
 sub check_non_negative {
-    return is_finite( $_[1] ) && $_[1] >= 0
+    my ( $name, $v ) = @_;
+    return is_finite($v) && $v >= 0
         ? 1
-        : _invalid( $_[0], 'must be finite and at least 0' );
+        : _invalid( $name, 'must be finite and at least 0' );
 }
 
 # Rule I3: v is finite and greater than 0.
 sub check_positive {
-    return is_finite( $_[1] ) && $_[1] > 0
+    my ( $name, $v ) = @_;
+    return is_finite($v) && $v > 0
         ? 1
-        : _invalid( $_[0], 'must be finite and greater than 0' );
+        : _invalid( $name, 'must be finite and greater than 0' );
 }
 
 # Rule I4: an integer input is in lo..=hi.
@@ -55,7 +62,8 @@ sub check_count {
 
 # Rule I4: a dimension is at least 1.
 sub check_dim {
-    return $_[1] >= 1 ? 1 : _invalid( $_[0], 'must be at least 1' );
+    my ( $name, $v ) = @_;
+    return $v >= 1 ? 1 : _invalid( $name, 'must be at least 1' );
 }
 
 # Rule I6: an array ref has the length expected.
@@ -79,27 +87,30 @@ sub check_values {
 
 # Returns v when it is finite, else throws NoValue.
 sub value {
-    return $_[0] if is_finite( $_[0] );
+    my ($v) = @_;
+    return $v if is_finite($v);
     return "${E}::NoValue"->throw( reason => 'the formula gives no finite value for these inputs' );
 }
 
-package Math::RiceMath::FiniteMath::When;
+package Math::RiceMath::FiniteMath::When;    ## no critic (Modules::ProhibitMultiplePackages) -- the When class ships with the input checks
 
-our $VERSION = '0.1.0';
+use Carp ();
+
+$Math::RiceMath::FiniteMath::When::VERSION = '0.1.0';
 
 my %NAME = ( End => 0, Begin => 1 );
 
 sub new {
     my ( $class, $variant ) = @_;
     $variant = 'End' if !defined $variant;
-    die "unknown When: $variant\n" if !exists $NAME{$variant};
+    Carp::croak("unknown When: $variant") if !exists $NAME{$variant};
     return bless { variant => $variant }, $class;
 }
 
-sub end     { return $_[0]->new('End') }
-sub begin   { return $_[0]->new('Begin') }
-sub variant { return $_[0]{variant} }
-sub factor  { return $NAME{ $_[0]{variant} } }
+sub end     { my ($self) = @_; return $self->new('End') }
+sub begin   { my ($self) = @_; return $self->new('Begin') }
+sub variant { my ($self) = @_; return $self->{variant} }
+sub factor  { my ($self) = @_; return $NAME{ $self->{variant} } }
 
 1;
 
