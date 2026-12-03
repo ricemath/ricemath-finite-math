@@ -69,12 +69,6 @@ __END__
 
 Math::RiceMath::FiniteMath::Error - the error classes of the finite-math port
 
-=head1 SYNOPSIS
-
-    use Math::RiceMath::FiniteMath::Error ();
-    eval { Math::RiceMath::FiniteMath::Error::NoValue->throw( reason => 'x' ) };
-    print "$@\n";    # no value: x
-
 =head1 DESCRIPTION
 
 The base class holds C<kind> and C<message>. Each variant of the Rust
