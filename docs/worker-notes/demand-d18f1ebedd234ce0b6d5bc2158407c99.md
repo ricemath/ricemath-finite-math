@@ -14,3 +14,4 @@ The no_std host suite, rustdoc, microcontroller build and scalar SIMD checks pas
 ARM emulated unit tests passed, including NEON parity. The gate is running emulated batch/product integration tests before the C and WebAssembly checks.
 The gate passed Rust, no_std, ARM emulation, C and WebAssembly (6218 equal-bit fixture rows), but failed at Go build with no space left on device. I am checking permitted build paths for an environment-only way to complete validation.
 The full device is /tmp (tmpfs); the checkout filesystem has ample capacity. Restarted the unchanged gate with TMPDIR, GOTMPDIR and GOCACHE pointing inside target/, without removing files or changing repository settings.
+The restarted gate is passing its cached Rust and binding test stages with workspace-backed temporary directories. No additional source changes are needed; waiting for the remaining platform and language checks.
