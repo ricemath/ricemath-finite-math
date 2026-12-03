@@ -5,9 +5,11 @@ import ast
 import inspect
 import tomllib
 from pathlib import Path
+from unittest import TestCase
 
 import ricemath_finite_math_pyo3 as fm
 
+ok = TestCase().assertTrue
 PACKAGE = Path(__file__).resolve().parents[1]
 
 
@@ -18,20 +20,21 @@ def test_public_contract() -> None:
     for name in dir(fm):
         if name.startswith("_"):
             continue
-        assert name in names
+        ok(name in names)
         value = getattr(fm, name)
         if inspect.isbuiltin(value):
-            assert list(inspect.signature(value).parameters) == [
-                arg.arg for arg in names[name].args.args
-            ]
+            ok(
+                list(inspect.signature(value).parameters)
+                == [arg.arg for arg in names[name].args.args]
+            )
     cargo = tomllib.loads((PACKAGE / "Cargo.toml").read_text())
-    assert fm.__version__ == cargo["package"]["version"]
-    assert any(isinstance(node, ast.AnnAssign) for node in tree.body)
-    assert fm.When.END == 0
-    assert fm.When.BEGIN == 1
+    ok(fm.__version__ == cargo["package"]["version"])
+    ok(any(isinstance(node, ast.AnnAssign) for node in tree.body))
+    ok(fm.When.END == 0)
+    ok(fm.When.BEGIN == 1)
     for name in names:
         if name.endswith("Error") and name != "FiniteMathError":
-            assert issubclass(getattr(fm, name), fm.FiniteMathError)
+            ok(issubclass(getattr(fm, name), fm.FiniteMathError))
 
 
 def test_lock_isolation() -> None:
@@ -56,6 +59,6 @@ def test_lock_isolation() -> None:
         "unicode-ident",
     }
     existing = {row["name"] for row in base["package"]}
-    assert all(row["name"] in existing | approved for row in lock["package"] if "source" in row)
+    ok(all(row["name"] in existing | approved for row in lock["package"] if "source" in row))
     cargo = tomllib.loads((root / "Cargo.toml").read_text())
-    assert "python/pyo3" in cargo["workspace"]["exclude"]
+    ok("python/pyo3" in cargo["workspace"]["exclude"])

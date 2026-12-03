@@ -4,7 +4,7 @@ use ricemath_finite_math::{Float, payment_parts, periods_rate, tvm};
 
 /// Payment timing within each period.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[pyclass(eq, eq_int, module = "ricemath_finite_math_pyo3")]
+#[pyclass(eq, eq_int, from_py_object, module = "ricemath_finite_math_pyo3")]
 pub(crate) enum When {
     /// Payments at the end of the period.
     END = 0,
