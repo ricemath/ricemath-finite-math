@@ -14,16 +14,14 @@ my $MAX_M = 4_294_967_295;
 
 sub simple_interest {
     my ( $principal, $rate, $time ) = @_;
-    check_finite( "principal", $principal );
-    check_finite( "rate",      $rate );
+    check_finite( @{$_} ) for [ "principal", $principal ], [ "rate", $rate ];
     check_non_negative( "time", $time );
     return value( $principal * $rate * $time );
 }
 
 sub compound_amount {
     my ( $principal, $annual_rate, $m, $years ) = @_;
-    check_finite( "principal",   $principal );
-    check_finite( "annual_rate", $annual_rate );
+    check_finite( @{$_} ) for [ "principal", $principal ], [ "annual_rate", $annual_rate ];
     check_count( "periods_per_year", $m, 1, $MAX_M );
     check_non_negative( "years", $years );
     check_rate( "annual_rate", $annual_rate / $m );
@@ -32,8 +30,7 @@ sub compound_amount {
 
 sub continuous_amount {
     my ( $principal, $annual_rate, $years ) = @_;
-    check_finite( "principal",   $principal );
-    check_finite( "annual_rate", $annual_rate );
+    check_finite( @{$_} ) for [ "principal", $principal ], [ "annual_rate", $annual_rate ];
     check_non_negative( "years", $years );
     return value( $principal * exp( $annual_rate * $years ) );
 }

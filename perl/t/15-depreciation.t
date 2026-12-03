@@ -46,8 +46,6 @@ for my $file (qw(finite.tsv finite_f32.tsv)) {
         my $label = "$file $row->{function} $row->{case}";
         my @args  = @{ parse_list( $row->{args} ) };
         @args = map { as_f32($_) } @args if $f32;
-
-        # Perl computes doubles; the f32 replay also checks that the result fits an f32.
         my $run = sub {
             my @r = ( $fn->(@args) );
             @r = @{ $r[0] } if ref $r[0];
@@ -61,9 +59,9 @@ for my $file (qw(finite.tsv finite_f32.tsv)) {
             next;
         }
         my @y     = $run->();
-        my @o      = @{ parse_list( $row->{o} ) };
-        my @scale  = @{ parse_list( $row->{scale} ) };
-        my $ok     = @y == @o;
+        my @o     = @{ parse_list( $row->{o} ) };
+        my @scale = @{ parse_list( $row->{scale} ) };
+        my $ok    = @y == @o;
         for my $i ( 0 .. $#o ) {
             $ok &&= within_o( $y[$i], $o[$i], $row->{k}, $eps, $scale[ @scale > 1 ? $i : 0 ] );
         }
