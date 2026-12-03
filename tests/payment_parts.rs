@@ -124,7 +124,7 @@ fn check_dense_negative_rate<T: Float>() {
     // Reuse k from the existing twelve-period ppmt fixture family.
     let row = common::read(common::fixture_file::<T>())
         .into_iter()
-        .find(|row| row.function == "ppmt" && row.args[2] == 12.0 && row.o.is_ok())
+        .find(|row| row.function == "ppmt" && common::int(row.args[2]) == 12 && row.o.is_ok())
         .unwrap();
     let rate = T::from_f64(-0.394);
     let nper = T::from_f64(12.0);
