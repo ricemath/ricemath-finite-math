@@ -6,3 +6,4 @@ The retained tests already use minimum coverage counts and reverse-rate present 
 Focused validation passed: all 21 annuity tests in 0.22 seconds, including dense-count and overflowing-PV regressions. The diff against 11f978fb confirms src/annuity.rs, fixtures, tools, and tests/common are unchanged. Full gate has passed fixture checks, specs, formatting, and clippy and is running C checks.
 The gate passed lint stages and is compiling workspace tests. No further code edit is needed; the repeated product-file findings are covered by the recorded tests-only owner waiver, and the final response will explicitly name all ten criteria.
 Workspace tests and the committed validation-report comparison passed. The gate is now checking no_std and bindings; the retained implementation remains unchanged.
+All 21 annuity tests also passed in no_std mode in 0.31 seconds. Remaining gate stages are still running, with no failure reported.
