@@ -1,0 +1,5 @@
+FINITEMATH-PERL-5-DEPRECIATION-INTEREST-LINSYS: Perl port of depreciation, interest, linsys (wip)
+
+Adds Depreciation.pm, Interest.pm, Linsys.pm and t/15-depreciation.t, which replays the fixture rows of the 13 functions.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
