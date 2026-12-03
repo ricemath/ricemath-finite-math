@@ -8,6 +8,8 @@ our $VERSION = '0.1.0';
 use Math::RiceMath::FiniteMath::Error        ();
 use Math::RiceMath::FiniteMath::Input        ();
 use Math::RiceMath::FiniteMath::Amortization ();
+use Math::RiceMath::FiniteMath::Annuity      ();
+use Math::RiceMath::FiniteMath::CashFlows    ();
 
 use Exporter 'import';
 our @EXPORT_OK = qw(
@@ -25,6 +27,10 @@ our @EXPORT_OK = qw(
 Math::RiceMath::FiniteMath::Amortization->import(
     @Math::RiceMath::FiniteMath::Amortization::EXPORT_OK);
 push @EXPORT_OK, @Math::RiceMath::FiniteMath::Amortization::EXPORT_OK;
+Math::RiceMath::FiniteMath::Annuity->import(@Math::RiceMath::FiniteMath::Annuity::EXPORT_OK);
+push @EXPORT_OK, @Math::RiceMath::FiniteMath::Annuity::EXPORT_OK;
+Math::RiceMath::FiniteMath::CashFlows->import(@Math::RiceMath::FiniteMath::CashFlows::EXPORT_OK);
+push @EXPORT_OK, @Math::RiceMath::FiniteMath::CashFlows::EXPORT_OK;
 
 1;
 
@@ -52,6 +58,14 @@ C<balance_after(rate, nper, principal, k)> returns the balance after C<k> paymen
 C<total_interest(rate, nper, principal)> returns the lifetime interest.
 C<total_paid(rate, nper, principal)> returns the lifetime payment sum.
 See L<Math::RiceMath::FiniteMath::Amortization> for fields and errors.
+
+=head1 ANNUITIES AND CASH FLOWS
+
+C<annuity_pv>, C<annuity_fv>, C<growing_annuity_pv>, C<perpetuity>,
+C<growing_perpetuity> and C<sinking_fund_payment> use positive-payment signs.
+See L<Math::RiceMath::FiniteMath::Annuity> for signatures and input rules.
+C<npv>, C<irr> and C<mirr> use cash-flow signs and time-zero first entries.
+See L<Math::RiceMath::FiniteMath::CashFlows> for signatures and input rules.
 
 =head1 LICENSE
 
