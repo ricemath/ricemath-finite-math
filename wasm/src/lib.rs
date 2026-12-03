@@ -36,12 +36,30 @@ fn integer(value: f64) -> Result<u32, Fault> {
             "integer must be whole and in 0..=4294967295",
         ));
     }
-    Ok(value as u32)
+    if value == 0.0 {
+        return Ok(0);
+    }
+    // A validated nonzero integer has an unbiased exponent in 0..=31.
+    // Shift its exact binary significand to obtain the integer without a float cast.
+    let bits = value.to_bits();
+    let exponent = u32::try_from((bits >> 52) & 0x7ff)
+        .map_err(|_| Fault::BadCall("integer exponent out of range"))?;
+    let significand = (bits & ((1_u64 << 52) - 1)) | (1_u64 << 52);
+    u32::try_from(significand >> (1075 - exponent))
+        .map_err(|_| Fault::BadCall("integer out of range"))
 }
 fn bounded(length: Option<usize>) -> Result<usize, Fault> {
     length
-        .filter(|&n| n <= 16777216)
+        .filter(|&n| n <= 16_777_216)
         .ok_or(Fault::BadCall("buffer size exceeds limit"))
+}
+fn argument(args: &[f64], index: usize) -> Result<f64, Fault> {
+    args.get(index)
+        .copied()
+        .ok_or(Fault::BadCall("not enough arguments"))
+}
+fn dimension(value: u32) -> Result<usize, Fault> {
+    usize::try_from(value).map_err(|_| Fault::BadCall("buffer size exceeds limit"))
 }
 fn array_call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
     use ricemath_finite_math::{absorbing, linsys, markov, matrix};
@@ -53,9 +71,9 @@ fn array_call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Resu
     if args.len() < prefix {
         return Err(Fault::BadCall("not enough arguments"));
     }
-    let n = integer(args[0])? as usize;
+    let n = dimension(integer(argument(args, 0)?)?)?;
     let second = if matches!(function, 30..=32 | 37 | 41) {
-        integer(args[1])? as usize
+        dimension(integer(argument(args, 1)?)?)?
     } else {
         0
     };
@@ -67,7 +85,7 @@ fn array_call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Resu
     let (output, workspace) = match function {
         30 => (count, 0),
         31 => {
-            let p = integer(args[2])? as usize;
+            let p = dimension(integer(argument(args, 2)?)?)?;
             bounded(second.checked_mul(p))?;
             (bounded(n.checked_mul(p))?, 0)
         }
@@ -89,20 +107,45 @@ fn array_call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Resu
     bounded(Some(output))?;
     bounded(Some(workspace))?;
     bounded(Some(args.len() - prefix))?;
-    let a: Vec<T> = args[prefix..].iter().map(|&v| T::from_f64(v)).collect();
+    let a: Vec<T> = args
+        .get(prefix..)
+        .ok_or(Fault::BadCall("not enough arguments"))?
+        .iter()
+        .map(|&v| T::from_f64(v))
+        .collect();
     let (x, y) = a.split_at(count.min(a.len()));
     let mut result = vec![T::ZERO; output];
     let mut work = vec![T::ZERO; workspace];
     match function {
         30 => matrix::add(n, second, x, y, &mut result),
-        31 => matrix::multiply(n, second, integer(args[2])? as usize, x, y, &mut result),
-        32 => matrix::power(n, &a, second as u32, &mut result, &mut work),
-        33 => linsys::determinant(n, &a, &mut work).map(|v| result[0] = v),
+        31 => matrix::multiply(
+            n,
+            second,
+            dimension(integer(argument(args, 2)?)?)?,
+            x,
+            y,
+            &mut result,
+        ),
+        32 => matrix::power(
+            n,
+            &a,
+            u32::try_from(second).map_err(|_| Fault::BadCall("integer out of range"))?,
+            &mut result,
+            &mut work,
+        ),
+        33 => linsys::determinant(n, &a, &mut work).map(|v| result.fill(v)),
         34 => linsys::solve(n, x, y, &mut result, &mut work),
         35 => linsys::inverse(n, &a, &mut result, &mut work),
-        36 => markov::is_row_stochastic(n, &a, T::from_f64(args[1]))
-            .map(|v| result[0] = if v { T::ONE } else { T::ZERO }),
-        37 => markov::distribution_after(n, x, y, second as u32, &mut result, &mut work),
+        36 => markov::is_row_stochastic(n, &a, T::from_f64(argument(args, 1)?))
+            .map(|v| result.fill(if v { T::ONE } else { T::ZERO })),
+        37 => markov::distribution_after(
+            n,
+            x,
+            y,
+            u32::try_from(second).map_err(|_| Fault::BadCall("integer out of range"))?,
+            &mut result,
+            &mut work,
+        ),
         38 => markov::stationary_distribution(n, &a, &mut result, &mut work),
         39 => absorbing::fundamental_matrix(n, &a, &mut result, &mut work),
         40 => absorbing::expected_steps(n, &a, &mut result, &mut work),
@@ -112,8 +155,56 @@ fn array_call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Resu
     out.extend(result.into_iter().map(Float::to_f64));
     Ok(())
 }
+fn cash_flow_call<T: Float>(function: u32, args: &[f64]) -> Result<T, Fault> {
+    let minimum = match function {
+        7 => 1,
+        9 => 2,
+        _ => 0,
+    };
+    if args.len() < minimum {
+        return Err(Fault::BadCall("not enough arguments"));
+    }
+    let a: Vec<T> = args.iter().map(|&v| T::from_f64(v)).collect();
+    match (function, a.as_slice()) {
+        (7, &[rate, ref values @ ..]) => ricemath_finite_math::cash_flows::npv(rate, values),
+        (9, &[finance, reinvest, ref values @ ..]) => {
+            ricemath_finite_math::cash_flows::mirr(values, finance, reinvest)
+        }
+        _ => ricemath_finite_math::cash_flows::irr(&a),
+    }
+    .map_err(Fault::Core)
+}
+fn schedule_call<T: Float>(args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
+    if args.len() != 4 {
+        return Err(Fault::BadCall("wrong argument count"));
+    }
+    let nper = integer(argument(args, 1)?)?;
+    let k = integer(argument(args, 3)?)?;
+    if (nper != 0 && k > nper) || (k == 0 && nper > 100_000) {
+        return Err(Fault::BadCall("schedule index or length exceeds limit"));
+    }
+    let schedule = ricemath_finite_math::amortization::schedule(
+        T::from_f64(argument(args, 0)?),
+        nper,
+        T::from_f64(argument(args, 2)?),
+    )
+    .map_err(Fault::Core)?;
+    let items = if k == 0 { dimension(nper)? } else { 1 };
+    out.reserve(bounded(items.checked_mul(4))?);
+    for p in schedule
+        .skip(if k == 0 { 0 } else { dimension(k)? - 1 })
+        .take(items)
+    {
+        out.extend([p.payment, p.interest, p.principal, p.balance].map(Float::to_f64));
+    }
+    Ok(())
+}
 /// Dispatch directly to the core, rounding float inputs to `T` and widening results.
 /// Clears `out` before decoding, including on failure.
+///
+/// # Errors
+/// Returns [`Fault::BadCall`] for malformed ABI arguments and [`Fault::Core`]
+/// when the selected core function rejects the input or cannot produce a value.
 pub fn call<T: Float>(
     function: u32,
     when: i32,
@@ -123,10 +214,10 @@ pub fn call<T: Float>(
     out.clear();
     macro_rules! input {
         (f $i:literal) => {
-            T::from_f64(args[$i])
+            T::from_f64(argument(args, $i)?)
         };
         (i $i:literal) => {
-            integer(args[$i])?
+            integer(argument(args, $i)?)?
         };
     }
     macro_rules! fixed {
@@ -147,20 +238,8 @@ pub fn call<T: Float>(
         5 => fixed!(payment_parts::ipmt, f 0, i 1, f 2, f 3, f 4; w),
         6 => fixed!(payment_parts::ppmt, f 0, i 1, f 2, f 3, f 4; w),
         7..=9 => {
-            let minimum = match function {
-                7 => 1,
-                9 => 2,
-                _ => 0,
-            };
-            if args.len() < minimum {
-                return Err(Fault::BadCall("not enough arguments"));
-            }
-            let a: Vec<T> = args.iter().map(|&v| T::from_f64(v)).collect();
-            match function {
-                7 => ricemath_finite_math::cash_flows::npv(a[0], &a[1..]),
-                8 => ricemath_finite_math::cash_flows::irr(&a),
-                _ => ricemath_finite_math::cash_flows::mirr(&a[2..], a[0], a[1]),
-            }
+            out.push(cash_flow_call::<T>(function, args)?.to_f64());
+            return Ok(());
         }
         10 => fixed!(interest::simple_interest, f 0, f 1, f 2;),
         11 => fixed!(interest::compound_amount, f 0, f 1, i 2, f 3;),
@@ -174,28 +253,7 @@ pub fn call<T: Float>(
         19 => fixed!(annuity::perpetuity, f 0, f 1; w),
         20 => fixed!(annuity::growing_perpetuity, f 0, f 1, f 2;),
         21 => fixed!(annuity::sinking_fund_payment, f 0, f 1, f 2; w),
-        22 => {
-            if args.len() != 4 {
-                return Err(Fault::BadCall("wrong argument count"));
-            }
-            let nper = integer(args[1])?;
-            let k = integer(args[3])?;
-            if (nper != 0 && k > nper) || (k == 0 && nper > 100000) {
-                return Err(Fault::BadCall("schedule index or length exceeds limit"));
-            }
-            let schedule =
-                ricemath_finite_math::amortization::schedule(input!(f 0), nper, input!(f 2))
-                    .map_err(Fault::Core)?;
-            let items = if k == 0 { nper as usize } else { 1 };
-            out.reserve(bounded(items.checked_mul(4))?);
-            for p in schedule
-                .skip(if k == 0 { 0 } else { k as usize - 1 })
-                .take(items)
-            {
-                out.extend([p.payment, p.interest, p.principal, p.balance].map(Float::to_f64));
-            }
-            return Ok(());
-        }
+        22 => return schedule_call::<T>(args, out),
         23 => fixed!(amortization::balance_after, f 0, i 1, f 2, i 3;),
         24 => fixed!(amortization::total_interest, f 0, i 1, f 2;),
         25 => fixed!(amortization::total_paid, f 0, i 1, f 2;),
@@ -316,16 +374,21 @@ macro_rules! export {
         pub extern "C" fn $name($($arg: $ty),*) -> $ret { $body }
     };
 }
-export! { rm_finite_wasm_args(count: u32) -> u32, "Zero the argument buffer; its address lasts until the next argument allocation.", args_ptr(count) as usize as u32 }
+// The ABI is wasm32. Native tests retain the same low address bits as the ABI casts.
+fn abi_word(value: usize) -> u32 {
+    let [a, b, c, d, ..] = value.to_le_bytes();
+    u32::from_le_bytes([a, b, c, d])
+}
+export! { rm_finite_wasm_args(count: u32) -> u32, "Zero the argument buffer; its address lasts until the next argument allocation.", abi_word(args_ptr(count) as usize) }
 export! { rm_finite_wasm_call(function: u32, when: i32) -> i32, "Run an f64 call and update results and error record.", run::<f64>(function, when) }
 export! { rm_finite_wasm_call_f32(function: u32, when: i32) -> i32, "Run an f32 call and widen its results to f64.", run::<f32>(function, when) }
-export! { rm_finite_wasm_result_ptr() -> u32, "Result address, valid until the next call.", STATE.with(|s| s.borrow().out.as_ptr() as usize as u32) }
-export! { rm_finite_wasm_result_len() -> u32, "Number of f64 results of the last call.", STATE.with(|s| s.borrow().out.len() as u32) }
-export! { rm_finite_wasm_error_ptr() -> u32, "Address of the last call's 128-byte error record.", STATE.with(|s| &raw const s.borrow().error as usize as u32) }
-export! { rm_finite_wasm_function_count() -> u32, "Number of assigned function numbers, including reserved functions.", FUNCTION_NAMES.len() as u32 }
-export! { rm_finite_wasm_function_name(function: u32) -> u32, "Static nul-terminated function name, or zero for an unknown number.", FUNCTION_NAMES .get(function as usize) .map_or(0, |s| s.as_ptr() as usize as u32) }
-export! { rm_finite_wasm_status_name(status: i32) -> u32, "Static nul-terminated status name.", if status == RM_FINITE_WASM_BAD_CALL { c"bad_call".as_ptr() } else { rm_finite_status_name(status) } as usize as u32 }
-export! { rm_finite_wasm_version() -> u32, "Static nul-terminated core version.", rm_finite_version() as usize as u32 }
+export! { rm_finite_wasm_result_ptr() -> u32, "Result address, valid until the next call.", STATE.with(|s| abi_word(s.borrow().out.as_ptr() as usize)) }
+export! { rm_finite_wasm_result_len() -> u32, "Number of f64 results of the last call.", STATE.with(|s| abi_word(s.borrow().out.len())) }
+export! { rm_finite_wasm_error_ptr() -> u32, "Address of the last call's 128-byte error record.", STATE.with(|s| abi_word(&raw const s.borrow().error as usize)) }
+export! { rm_finite_wasm_function_count() -> u32, "Number of assigned function numbers, including reserved functions.", abi_word(FUNCTION_NAMES.len()) }
+export! { rm_finite_wasm_function_name(function: u32) -> u32, "Static nul-terminated function name, or zero for an unknown number.", FUNCTION_NAMES .get(function as usize) .map_or(0, |s| abi_word(s.as_ptr() as usize)) }
+export! { rm_finite_wasm_status_name(status: i32) -> u32, "Static nul-terminated status name.", abi_word(if status == RM_FINITE_WASM_BAD_CALL { c"bad_call".as_ptr() } else { rm_finite_status_name(status) } as usize) }
+export! { rm_finite_wasm_version() -> u32, "Static nul-terminated core version.", abi_word(rm_finite_version() as usize) }
 #[cfg(test)]
 mod tests {
     #[test]
@@ -350,7 +413,7 @@ mod tests {
         STATE.with(|s| {
             let s = s.borrow();
             assert_eq!(&s.error.name[..5], &[114, 97, 116, 101, 0]);
-            assert_eq!(s.out, [] as [f64; 0]);
+            assert!(s.out.is_empty());
         });
         assert_eq!(run::<f64>(42, 0), 100);
         args_ptr(3);
@@ -366,7 +429,7 @@ mod tests {
                 T::from_f64($v)
             };
             (i $v:expr) => {
-                $v as u32
+                integer($v).unwrap()
             };
         }
         for (code, w) in [
@@ -430,7 +493,7 @@ mod tests {
         .enumerate()
         {
             let mut out = Vec::new();
-            call::<T>(7 + id as u32, 99, args, &mut out).unwrap();
+            call::<T>(7 + u32::try_from(id).unwrap(), 99, args, &mut out).unwrap();
             assert_eq!(out[0].to_bits(), expected.unwrap().to_f64().to_bits());
         }
     }
@@ -464,7 +527,7 @@ mod tests {
         for bad in [
             -1.0,
             1.5,
-            4294967296.0,
+            4_294_967_296.0,
             f64::NAN,
             f64::INFINITY,
             f64::NEG_INFINITY,
@@ -615,24 +678,24 @@ mod tests {
         STATE.with(|s| {
             let s = s.borrow();
             assert_eq!(s.error, error_record(&error));
-            assert_eq!(s.out, [] as [f64; 0]);
+            assert!(s.out.is_empty());
         });
         for (id, args, status) in [
             (22, vec![0.01, 12., 2500., 13.], 100),
             (22, vec![0.01, 0., 2500., 0.], 1),
-            (22, vec![0.01, 100001., 2500., 0.], 100),
+            (22, vec![0.01, 100_001., 2500., 0.], 100),
             (34, vec![2., 1., 2., 2., 4., 1., 2.], 3),
             (30, vec![0., 2.], 1),
             (30, vec![2.], 100),
-            (32, vec![100000., 2.], 100),
-            (31, vec![4294967295., 4294967295., 2.], 100),
+            (32, vec![100_000., 2.], 100),
+            (31, vec![4_294_967_295., 4_294_967_295., 2.], 100),
             (38, vec![3000.], 100),
         ] {
             STATE.with(|s| s.borrow_mut().args = args);
             assert_eq!(run::<T>(id, 0), status, "function {id}");
             STATE.with(|s| {
                 let s = s.borrow();
-                assert_eq!(s.out, [] as [f64; 0]);
+                assert!(s.out.is_empty());
                 if id == 22 && status == 1 {
                     assert_eq!(&s.error.name[..5], &[110, 112, 101, 114, 0]);
                 }
@@ -643,7 +706,7 @@ mod tests {
                 call::<T>(id, 0, &[], &mut out),
                 Err(Fault::BadCall(_))
             ));
-            for n in [-1., 1.5, 4294967296., f64::NAN, f64::INFINITY] {
+            for n in [-1., 1.5, 4_294_967_296., f64::NAN, f64::INFINITY] {
                 assert!(matches!(
                     call::<T>(id, 0, &[n, 2., 2.], &mut out),
                     Err(Fault::BadCall(_))
