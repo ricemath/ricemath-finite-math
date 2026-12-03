@@ -52,7 +52,6 @@ sub mirr {
     return value( expm1( ( _log($positive) - _log($negative) ) / $#{$values} + $rl ) );
 }
 
-# Illinois refinement and the same every-third-step bisection as src/solver.rs.
 sub _refine {    ## no critic (Subroutines::ProhibitManyArgs) -- callback plus bracket and endpoint residuals
     my ( $f, $lo, $hi, $fa, $fb ) = @_;
     my ( $side, $previous_width ) = ( 0, $hi - $lo );
