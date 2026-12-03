@@ -9,3 +9,4 @@ Strict workspace clippy, lint-baseline validation, and all six focused tests pas
 Gate is passing through native tests after lint checks. The initial merge parent differs in formatting from the supplied checkout, so API comparison is being corrected to use the first launcher snapshot as the actual task base.
 API comparison needed unabridged git blob output: git show was truncated by the command wrapper. Native workspace and doc tests pass; no-default-feature checks are running.
 Verified untouched public root, C header, and JavaScript API files with git diff; baseline has exactly one deletion (wasm/src/lib.rs 8). All native and no-default-feature fixture replays remain passing.
+Native/no_std tests, documentation, scalar kernels, and C smoke tests pass. Gate skips Node WebAssembly replay because wasm32-unknown-unknown is absent; Go and Python gate steps remain. Earlier API comparison trouble was truncated command output, not a source difference.
