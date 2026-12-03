@@ -1,3 +1,0 @@
-FINITEMATH-MUTANTS-4-TVM: boundary test and equivalent-mutant note for pmt
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
