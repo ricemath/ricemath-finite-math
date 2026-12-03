@@ -7,3 +7,4 @@ Focused validation passed: all 21 annuity tests in 0.22 seconds, including dense
 The gate passed lint stages and is compiling workspace tests. No further code edit is needed; the repeated product-file findings are covered by the recorded tests-only owner waiver, and the final response will explicitly name all ten criteria.
 Workspace tests and the committed validation-report comparison passed. The gate is now checking no_std and bindings; the retained implementation remains unchanged.
 All 21 annuity tests also passed in no_std mode in 0.31 seconds. Remaining gate stages are still running, with no failure reported.
+The gate passed no_std host tests, rustdoc, the microcontroller build, and scalar-kernel tests. It is now validating aarch64; there have been no failures and no need to modify the retained fix.
