@@ -28,7 +28,7 @@ sub new {
 sub throw {
     my ( $class, %args ) = @_;
     my $self = ref $class ? $class : $class->new(%args);
-    die $self;
+    Carp::croak($self);
 }
 
 sub kind {
