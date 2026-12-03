@@ -1,10 +1,12 @@
 .perlcriticrc
 .perltidyrc
 lib/Math/RiceMath/FiniteMath.pm
+lib/Math/RiceMath/FiniteMath/Amortization.pm
 lib/Math/RiceMath/FiniteMath/Error.pm
 lib/Math/RiceMath/FiniteMath/Input.pm
 Makefile.PL
 MANIFEST
 t/00-dist.t
 t/12-input.t
+t/13-amortization.t
 t/lib/Fixture.pm
