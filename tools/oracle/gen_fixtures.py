@@ -47,6 +47,7 @@ ValueOracle = Callable[[Args, int], Values]
 ResidualOracle = Callable[[Args, int, Values], Number]
 ScaleOracle = Callable[[Args, int, Values], Values]
 Case = tuple[str, int, list[Number]]
+Probe = tuple[str, Args, int]
 Seen = set[tuple[str, int, tuple[Number, ...]]]
 
 GENERATOR_VERSION = "1.0"
@@ -1467,30 +1468,36 @@ def np_matrix(fn: str, args: Args, kind: str) -> list[Number] | None:
             return _np_products(fn, args, kind)
         if fn in ("determinant", "solve", "inverse"):
             return _np_linsys(fn, args, kind)
-        if fn == "distribution_after":
-            n, steps = int(args[0]), int(args[1])
-            p = numpy.array(args[2 : 2 + n * n], dtype=t).reshape(n, n)
-            s = numpy.array(args[2 + n * n :], dtype=t)
-            return list(s @ numpy.linalg.matrix_power(p, steps))
-        if fn == "stationary_distribution":
-            n = int(args[0])
-            p = numpy.array(args[1:], dtype=numpy.float64).reshape(n, n)
-            vals, vecs = numpy.linalg.eig(p.T)
-            i = int(numpy.argmin(abs(vals - 1)))
-            v = numpy.real(vecs[:, i])
-            return [t(x) for x in v / v.sum()]
-        if fn in ("fundamental_matrix", "expected_steps", "absorption_probabilities"):
-            tt = int(args[0])
-            off = 2 if fn == "absorption_probabilities" else 1
-            q = numpy.array(args[off : off + tt * tt], dtype=t).reshape(tt, tt)
-            a = numpy.eye(tt, dtype=t) - q
-            if fn == "fundamental_matrix":
-                return list(numpy.linalg.inv(a).ravel())
-            if fn == "expected_steps":
-                return list(numpy.linalg.solve(a, numpy.ones(tt, dtype=t)))
-            na = int(args[1])
-            r = numpy.array(args[off + tt * tt :], dtype=t).reshape(tt, na)
-            return list(numpy.linalg.solve(a, r).ravel())
+        return _np_chains(fn, args, kind)
+
+
+def _np_chains(fn: str, args: Args, kind: str) -> list[Number] | None:
+    """Evaluate a NumPy Markov-chain reference."""
+    t = NP[kind]
+    if fn == "distribution_after":
+        n, steps = int(args[0]), int(args[1])
+        p = numpy.array(args[2 : 2 + n * n], dtype=t).reshape(n, n)
+        s = numpy.array(args[2 + n * n :], dtype=t)
+        return list(s @ numpy.linalg.matrix_power(p, steps))
+    if fn == "stationary_distribution":
+        n = int(args[0])
+        p = numpy.array(args[1:], dtype=numpy.float64).reshape(n, n)
+        vals, vecs = numpy.linalg.eig(p.T)
+        i = int(numpy.argmin(abs(vals - 1)))
+        v = numpy.real(vecs[:, i])
+        return [t(x) for x in v / v.sum()]
+    if fn in ("fundamental_matrix", "expected_steps", "absorption_probabilities"):
+        tt = int(args[0])
+        off = 2 if fn == "absorption_probabilities" else 1
+        q = numpy.array(args[off : off + tt * tt], dtype=t).reshape(tt, tt)
+        a = numpy.eye(tt, dtype=t) - q
+        if fn == "fundamental_matrix":
+            return list(numpy.linalg.inv(a).ravel())
+        if fn == "expected_steps":
+            return list(numpy.linalg.solve(a, numpy.ones(tt, dtype=t)))
+        na = int(args[1])
+        r = numpy.array(args[off + tt * tt :], dtype=t).reshape(tt, na)
+        return list(numpy.linalg.solve(a, r).ravel())
     return None
 
 
@@ -2184,16 +2191,10 @@ def fmt(v: Number) -> str:
 
 
 def check_route_s(
-    fn: str,
-    fs: ValueOracle | ResidualOracle,
-    skind: str,
-    args: Args,
-    ww: int,
-    *, o: list[Number],
-    when: str,
+    probe: Probe, fs: ValueOracle | ResidualOracle, skind: str, o: list[Number], when: str
 ) -> None:
-    # route S
     """Check the independent route S value or residual."""
+    fn, args, ww = probe
     if skind == "value":
         s = as_list(fs(args, ww))
         for a, b in zip(o, s, strict=False):
@@ -2208,15 +2209,10 @@ def check_route_s(
 
 
 def row_scale(
-    fn: str,
-    fo: ValueOracle,
-    fscale: ScaleOracle | None,
-    args: Args,
-    ww: int,
-    *, ints: set[int],
-    o: list[Number],
+    probe: Probe, fo: ValueOracle, fscale: ScaleOracle | None, ints: set[int], o: list[Number]
 ) -> list[Number]:
     """Select the function-specific or derivative-based scale."""
+    fn, args, ww = probe
     if fn == "is_row_stochastic":
         sc = [mpf(0)]
     elif fscale is not None:
@@ -2227,16 +2223,15 @@ def row_scale(
 
 
 def reference_tolerance(
-    fn: str,
-    args: Args,
-    ww: int,
+    probe: Probe,
     kind: str,
-    o: list[Number],
-    *, sc: list[Number],
+    values: tuple[list[Number], list[Number]],
     kmin: Number,
     fref: str | None,
 ) -> tuple[int, str | None]:
     """Measure reference error and select a power-of-two bound."""
+    fn, args, ww = probe
+    o, sc = values
     eps = EPS[kind]
     k = kmin
     if fn in ("schedule", "balance_after", "total_interest"):
@@ -2250,7 +2245,7 @@ def reference_tolerance(
     x = None
     if fref == "tvm":
         y = np_tvm(fn, args, ww, kind)
-        k = max(k, 4 * rel_err(y, o[0], sc[0], eps, fn, args=args))
+        k = max(k, 4 * rel_err(y, o[0], sc[0], eps, (fn, args)))
     elif fref == "np":
         xs = np_matrix(fn, args, kind)
         if xs is None:
@@ -2262,7 +2257,7 @@ def reference_tolerance(
             msg = f"float rule I7 says Singular, mpmath does not: {fn} {args}"
             raise SystemExit(msg)
         errs = [
-            rel_err(a, b, c, eps, fn, args=args)
+            rel_err(a, b, c, eps, (fn, args))
             for a, b, c in zip(xs, o, sc * len(o) if len(sc) == 1 else sc, strict=False)
         ]
         k = max(k, 4 * max(errs))
@@ -2272,21 +2267,20 @@ def reference_tolerance(
 
 
 def property_tolerance(
-    fn: str,
-    args: Args,
-    ww: int,
+    probe: Probe,
     kind: str,
-    o: list[Number],
-    *, sc: list[Number],
-    k: Number,
-    fref: str | None,
+    values: tuple[list[Number], list[Number]],
+    reference: tuple[int, str | None],
     stats: dict[str, int],
 ) -> str:
     """Select the inverse tolerance and count naive-form failures."""
+    fn, args, ww = probe
+    o, sc = values
+    k, fref = reference
     eps = EPS[kind]
     ptol = "-"
     if fref == "tvm":
-        pt = p_tol(fn, args, ww, o[0], sc[0], k=k, eps=eps)
+        pt = p_tol((fn, args, ww), o[0], sc[0], k, eps)
         if pt <= MAXV[kind] / NEAR_OVERFLOW:
             ptol = fmt(pt)
             if check_p(fn, args, ww, kind, float(ptol)) is False:
@@ -2338,8 +2332,8 @@ def row(fn: str, w: int, args: Args, kind: str, stats: dict[str, int]) -> list[s
             msg = f"mpmath says Singular, float rule I7 does not: {fn} {args} {kind}"
             raise SystemExit(msg) from e
         return [fn, when, ",".join(fmt(a) for a in args), f"err:{tag}", "-", "-", "-", "-"]
-    check_route_s(fn, fs, skind, args, ww, o=o, when=when)
-    sc = row_scale(fn, fo, fscale, args, ww, ints=ints, o=o)
+    check_route_s((fn, args, ww), fs, skind, o, when)
+    sc = row_scale((fn, args, ww), fo, fscale, ints, o)
     big = max(*(abs(v) for v in o), *(abs(v) for v in sc))
     if max(abs(v) for v in o) > MAXV[kind]:
         stats["overflow"] += 1
@@ -2347,8 +2341,8 @@ def row(fn: str, w: int, args: Args, kind: str, stats: dict[str, int]) -> list[s
     if big > MAXV[kind] / NEAR_OVERFLOW or 0 < big < MINV[kind] * NEAR_OVERFLOW:
         stats["dropped"] += 1
         return None
-    k, x = reference_tolerance(fn, args, ww, kind, o, sc=sc, kmin=kmin, fref=fref)
-    ptol = property_tolerance(fn, args, ww, kind, o, sc=sc, k=k, fref=fref, stats=stats)
+    k, x = reference_tolerance((fn, args, ww), kind, (o, sc), kmin, fref)
+    ptol = property_tolerance((fn, args, ww), kind, (o, sc), (k, fref), stats)
     return [
         fn,
         when,
@@ -2361,8 +2355,9 @@ def row(fn: str, w: int, args: Args, kind: str, stats: dict[str, int]) -> list[s
     ]
 
 
-def rel_err(y: Number, o: Number, sc: Number, eps: Number, fn: str, *, args: Args) -> Number:
+def rel_err(y: Number, o: Number, sc: Number, eps: Number, context: tuple[str, Args]) -> Number:
     """Compute rel err for the oracle."""
+    fn, args = context
     y = float(y)
     if not math.isfinite(y):
         msg = f"the numpy float reference is not finite: {fn} {args}: {y}"
@@ -2372,8 +2367,9 @@ def rel_err(y: Number, o: Number, sc: Number, eps: Number, fn: str, *, args: Arg
     return float(abs(M(y) - o) / (M(eps) * sc))
 
 
-def p_tol(fn: str, args: Args, w: int, o: Number, sc: Number, *, k: Number, eps: Number) -> Number:
+def p_tol(probe: Probe, o: Number, sc: Number, k: Number, eps: Number) -> Number:
     """Propagate forward and inverse scales into a property tolerance."""
+    fn, args, w = probe
     r, n, a, _b = (M(v) for v in args)
     g, A = tvm_gA(r, n)
     c = 1 + r * w
@@ -2441,8 +2437,9 @@ DENSE_SHAPES = {
 }
 
 
-def between(fn: str, w: int, a: Args, b: Args, count: int, *, seen: Seen) -> Iterator[Case]:
+def between(timing: tuple[str, int], a: Args, b: Args, count: int, seen: Seen) -> Iterator[Case]:
     """Compute between for the oracle."""
+    fn, w = timing
     integral = set(FUNCS[fn][3]) | set(DENSE_PERIODS.get(fn, ()))
     for j in range(1, count + 1):
         t = j / (count + 1)
@@ -2463,6 +2460,26 @@ def dense_cases(base: Sequence[Case], density: int) -> Iterator[Case]:
     if density == 1:
         return
     seen = {(fn, w, tuple(a)) for fn, w, a in base}
+    grids, samples = _dense_grids(base)
+    for (fn, w, _i, left, right), grid_values in grids.items():
+        values = sorted(grid_values)
+        if len(values) < 2:
+            continue
+        extra, remainder = divmod((density - 1) * len(values), len(values) - 1)
+        for j, (x, y) in enumerate(itertools.pairwise(values)):
+            yield from between(
+                (fn, w), [*left, x, *right], [*left, y, *right], extra + (j < remainder), seen
+            )
+    for (fn, w, _, _), values in samples.items():
+        for a, b in itertools.pairwise(values):
+            yield from between((fn, w), a, b, density - 1, seen)
+    # A rectangular matrix shape can have just one sampled row. Interpolate
+    # between its existing entry values rather than repeating that row.
+    yield from _dense_rectangles(base, density, seen)
+
+
+def _dense_grids(base: Sequence[Case]) -> tuple[dict, dict]:
+    """Collect coordinate grids and samples without changing insertion order."""
     grids, samples = {}, {}
     for fn, w, a in base:
         if not all(isf(v) for v in a):
@@ -2474,21 +2491,7 @@ def dense_cases(base: Sequence[Case], density: int) -> Iterator[Case]:
             if i not in fixed:
                 key = (fn, w, i, tuple(a[:i]), tuple(a[i + 1 :]))
                 grids.setdefault(key, set()).add(a[i])
-    for (fn, w, _i, left, right), grid_values in grids.items():
-        values = sorted(grid_values)
-        if len(values) < 2:
-            continue
-        extra, remainder = divmod((density - 1) * len(values), len(values) - 1)
-        for j, (x, y) in enumerate(itertools.pairwise(values)):
-            yield from between(
-                fn, w, [*left, x, *right], [*left, y, *right], extra + (j < remainder), seen=seen
-            )
-    for (fn, w, _, _), values in samples.items():
-        for a, b in itertools.pairwise(values):
-            yield from between(fn, w, a, b, density - 1, seen=seen)
-    # A rectangular matrix shape can have just one sampled row. Interpolate
-    # between its existing entry values rather than repeating that row.
-    yield from _dense_rectangles(base, density, seen)
+    return grids, samples
 
 
 def _dense_rectangles(base: Sequence[Case], density: int, seen: Seen) -> Iterator[Case]:
@@ -2502,11 +2505,11 @@ def _dense_rectangles(base: Sequence[Case], density: int, seen: Seen) -> Iterato
         if min(dims) < 1 or len(a) != offset + expected:
             continue
         entries = a[offset:]
-        yield from between(fn, w, a, [*dims, *entries[1:], entries[0]], density - 1, seen=seen)
+        yield from between((fn, w), a, [*dims, *entries[1:], entries[0]], density - 1, seen)
 
 
-def main() -> None:
-    """Write both fixture files and their source manifest."""
+def _arguments() -> tuple[argparse.Namespace, Path]:
+    """Parse options and protect the canonical fixture directory."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--date", required=True)
     ap.add_argument("--out")
@@ -2522,6 +2525,12 @@ def main() -> None:
     output = Path(args.out).resolve()
     if args.density > 1 and output.is_relative_to(fixtures):
         ap.error("dense output must be outside tests/fixtures/")
+    return args, root
+
+
+def main() -> None:
+    """Write both fixture files and their source manifest."""
+    args, root = _arguments()
     mpmath.mp.dps = DPS
     Path(args.out).mkdir(parents=True, exist_ok=True)
     versions = (
