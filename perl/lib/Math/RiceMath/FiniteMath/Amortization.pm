@@ -93,7 +93,8 @@ sub next {    ## no critic (Subroutines::ProhibitBuiltinHomonyms) -- matches the
     my ($self) = @_;
     return if $self->{completed} == $self->{nper};
     my $previous = Math::RiceMath::FiniteMath::Amortization::_balance(    ## no critic (Subroutines::ProtectPrivateSubs) -- internal helper shared by the module and its iterator
-        @{$self}{qw(rate nper principal completed)} );
+        @{$self}{qw(rate nper principal completed)}
+    );
     $self->{completed}++;
     my $interest = $self->{rate} * $previous;
     my $is_final = $self->{completed} == $self->{nper};
@@ -102,7 +103,7 @@ sub next {    ## no critic (Subroutines::ProhibitBuiltinHomonyms) -- matches the
         payment   => $is_final ? $previous + $interest : $self->{payment},
         interest  => $interest,
         principal => $is_final ? $previous : $self->{payment} - $interest,
-        balance   => Math::RiceMath::FiniteMath::Amortization::_balance(    ## no critic (Subroutines::ProtectPrivateSubs) -- internal helper shared by the module and its iterator
+        balance   => Math::RiceMath::FiniteMath::Amortization::_balance(     ## no critic (Subroutines::ProtectPrivateSubs) -- internal helper shared by the module and its iterator
             @{$self}{qw(rate nper principal completed)}
         ),
     );
