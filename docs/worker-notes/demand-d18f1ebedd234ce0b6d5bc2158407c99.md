@@ -7,3 +7,4 @@ The density-10 generator cannot run: Python lacks mpmath (and numpy). Canonical 
 Correction: numpy is installed; mpmath alone is missing. Adjusted the retained count regression to reproduce the reported 33/33/15 totals using existing replay results, with no invented fixture values.
 Formatting and diff checks pass. The full gate has passed fixture integrity, specs, clippy and lint stages and is compiling workspace tests; the focused rerun is waiting for the build lock.
 The regression now matches the reported successful-row counts exactly with the canonical corpus. Workspace test compilation is still running; no numerical source change, tolerance change or fixture change has been made.
+Focused rerun passed all 11 tests in 0.44 seconds, including the 33/33/15-row count regression. The workspace gate also passed absorbing tests; remaining gate checks are in progress.
