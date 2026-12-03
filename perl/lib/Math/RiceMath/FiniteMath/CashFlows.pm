@@ -137,14 +137,12 @@ Discounts at a finite rate greater than -1; compensated summation skips zeros. N
 
 =head2 irr(values)
 
-Requires at least two flows of both signs. Returns the smallest absolute
-root found on the Rust log-rate grid from -40 to 14. Two roots within one
-cell may be missed. Missing signs or roots throw C<NoSolution>.
+Requires two flows of both signs. Finds the smallest absolute root on the Rust log-rate
+grid (-40 to 14). Roots sharing a cell may be missed; missing signs/roots throw C<NoSolution>.
 
 =head2 mirr(values, finance_rate, reinvest_rate)
 
-Requires two or more flows of both signs and finite rates greater than -1.
-Separate financing and reinvestment rates apply; missing signs throw C<NoSolution>.
-Zero flows retain their positions.
+Requires two or more flows of both signs and finite rates greater than -1. Separate
+financing/reinvestment rates apply. Missing signs throw C<NoSolution>; zeros retain timing.
 
 =cut
