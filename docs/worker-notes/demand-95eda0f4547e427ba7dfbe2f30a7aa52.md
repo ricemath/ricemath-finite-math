@@ -14,3 +14,4 @@ The checkout filesystem has ample free space. I will rerun the declared gate wit
 The gate rerun with checkout-backed temporary storage passed workspace tests and validation-report comparison again and is progressing through no_std. A cargo cache-lock warning was nonfatal; no test failure has occurred.
 The rerun passed no_std, docs, scalar tests, and cross-target builds again; QEMU tests are in progress. The alternate TMPDIR is ready for the previously blocked Go stage.
 Checkout-backed TMPDIR resolved the Go compilation failure: Go build and vet now pass. C smoke (328 checks) and WebAssembly equal-bit replay passed again; Go lint and tests are next.
+The second gate run passed Go build/vet but staticcheck failed writing its cache outside the sandbox. I will rerun with XDG_CACHE_HOME, STATICCHECK_CACHE, and GOLANGCI_LINT_CACHE inside target, in addition to TMPDIR; this changes no project file or code.
