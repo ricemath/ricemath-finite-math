@@ -29,17 +29,15 @@ class LibraryNotFoundError(OSError):
 class ErrorDetail(ctypes.Structure):
     """Caller-owned rm_finite_error_detail, in header order."""
 
-    _fields_ = [
-        ("code", ctypes.c_int32),
-        ("set", ctypes.c_uint32),
-        ("expected", ctypes.c_uint64),
-        ("found", ctypes.c_uint64),
-        ("index", ctypes.c_uint64),
-        ("expected_value", ctypes.c_double),
-        ("found_value", ctypes.c_double),
-        ("field", ctypes.c_char * 32),
-        ("reason", ctypes.c_char * 128),
-    ]
+    _fields_ = (
+        [("code", ctypes.c_int32), ("set", ctypes.c_uint32)]
+        + [(name, ctypes.c_uint64) for name in ("expected", "found", "index")]
+        + [(name, ctypes.c_double) for name in ("expected_value", "found_value")]
+        + [
+            ("field", ctypes.c_char * 32),
+            ("reason", ctypes.c_char * 128),
+        ]
+    )
 
 
 class Period(ctypes.Structure):
