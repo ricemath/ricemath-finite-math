@@ -98,9 +98,7 @@ fn check_principal_sum<T: Float>() {
         let n = common::int(row.args[2]);
         let wh = common::when(row);
         let payment = tvm::pmt(a[0], a[2], a[3], a[4], wh).unwrap();
-        let sum = (1..=n).fold(T::ZERO, |s, per| {
-            s + ppmt(a[0], per, a[2], a[3], a[4], wh).unwrap()
-        });
+        let sum = principal_sum(a[0], n, a[3], wh);
         let bound = 4.0 * row.k * T::EPSILON.to_f64() * row.args[2] * payment.abs().to_f64();
         assert!((sum + a[3]).abs().to_f64() <= bound, "case {}", row.case);
         checked += 1;
@@ -118,19 +116,33 @@ fn principal_payments_repay_present_value() {
 fn principal_payments_repay_present_value_dense_negative_rate() {
     // Given dense case 894, when all principal payments are added, then the
     // repayment residual meets the existing route P bound.
-    let rate = -0.394_f64;
-    let payment = tvm::pmt(rate, 12.0, 1000.0, 0.0, When::End).unwrap();
-    let sum = principal_sum(rate, 12, 1000.0, When::End);
-    let error = (sum + 1000.0).abs() / (f64::EPSILON * 12.0 * payment.abs());
-    assert!(error <= 4.0 * 32.0, "error {error} eps*scale, k = 128");
-    let rate = -0.394_f32;
-    let payment = tvm::pmt(rate, 12.0, 1000.0, 0.0, When::End).unwrap();
-    let sum = principal_sum(rate, 12, 1000.0, When::End);
-    let error = (sum + 1000.0).abs() / (f32::EPSILON * 12.0 * payment.abs());
-    assert!(error <= 4.0 * 32.0, "error {error} eps*scale, k = 128");
+    check_dense_negative_rate::<f64>();
+    check_dense_negative_rate::<f32>();
+}
+
+fn check_dense_negative_rate<T: Float>() {
+    // Reuse k from the existing twelve-period ppmt fixture family.
+    let row = common::read(common::fixture_file::<T>())
+        .into_iter()
+        .find(|row| row.function == "ppmt" && row.args[2] == 12.0 && row.o.is_ok())
+        .unwrap();
+    let rate = T::from_f64(-0.394);
+    let nper = T::from_f64(12.0);
+    let pv = T::from_f64(1000.0);
+    let payment = tvm::pmt(rate, nper, pv, T::ZERO, When::End).unwrap();
+    let sum = principal_sum(rate, 12, pv, When::End);
+    let error =
+        (sum + pv).abs().to_f64() / (T::EPSILON.to_f64() * nper.to_f64() * payment.abs().to_f64());
+    assert!(
+        error <= 4.0 * row.k,
+        "error {error} eps*scale, k = {}",
+        4.0 * row.k
+    );
 }
 
 fn principal_sum<T: Float>(rate: T, n: u32, pv: T, when: When) -> T {
+    // Compensate addition roundoff: at negative rates, n * |pmt| can be
+    // much smaller than |pv|, which makes the route P bound tight.
     let mut sum = T::ZERO;
     let mut correction = T::ZERO;
     for per in 1..=n {
