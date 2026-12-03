@@ -228,7 +228,11 @@ fn input_boundaries_both_types() {
 fn effective_inverse_near_minus_one() {
     // Given the dense input, when replayed, then the conditioned inverse passes for both types.
     let r = replay_effective_rate::<f64>();
-    assert!(r.values.iter().any(|(row, _)| row.args == [-11.004166666666666, 12.0]));
+    assert!(
+        r.values
+            .iter()
+            .any(|(row, _)| row.args == [-11.004166666666666, 12.0])
+    );
     properties::<f64>("effective_rate", r);
     let y = effective_rate(-11.004_167_f32, 12).unwrap();
     assert_eq!(y, -1.0);
