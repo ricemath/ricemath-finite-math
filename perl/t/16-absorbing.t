@@ -103,3 +103,4 @@ isa_ok( dies { expected_steps( 0, [], [], [] ) }, ["${E}::InvalidInput"], 'zero 
 isa_ok( dies { absorption_probabilities( 1, 0, [0], [], [], [] ) },
     ["${E}::InvalidInput"], 'zero absorbing count' );
 done_testing;
+1;
