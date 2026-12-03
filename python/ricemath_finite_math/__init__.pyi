@@ -1,5 +1,3 @@
-"""Typed public API for the ctypes package."""
-
 from enum import IntEnum
 
 from ._errors import FiniteMathError as FiniteMathError
@@ -28,9 +26,19 @@ def rate(nper: float, pmt: float, pv: float, fv: float, when: When = ...) -> flo
 def rate_f32(nper: float, pmt: float, pv: float, fv: float, when: When = ...) -> float: ...
 def ipmt(rate: float, per: int, nper: float, pv: float, fv: float, when: When = ...) -> float: ...
 def ipmt_f32(
-    rate: float, per: int, nper: float, pv: float, fv: float, when: When = ...
+    rate: float,
+    per: int,
+    nper: float,
+    pv: float,
+    fv: float,
+    when: When = ...,
 ) -> float: ...
 def ppmt(rate: float, per: int, nper: float, pv: float, fv: float, when: When = ...) -> float: ...
 def ppmt_f32(
-    rate: float, per: int, nper: float, pv: float, fv: float, when: When = ...
+    rate: float,
+    per: int,
+    nper: float,
+    pv: float,
+    fv: float,
+    when: When = ...,
 ) -> float: ...

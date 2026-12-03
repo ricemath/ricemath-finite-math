@@ -23,7 +23,7 @@ def _function(name: str, arguments: tuple[str, ...], *, f32: bool) -> Callable[.
         for arg in arguments[:-2]
     ]
     parameters.append(
-        Parameter("when", Parameter.POSITIONAL_OR_KEYWORD, default=When.END, annotation=When)
+        Parameter("when", Parameter.POSITIONAL_OR_KEYWORD, default=When.END, annotation=When),
     )
     signature = Signature(parameters, return_annotation=float)
 
