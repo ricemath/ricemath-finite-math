@@ -2,11 +2,11 @@ package Math::RiceMath::FiniteMath::Amortization;
 
 use strict;
 use warnings;
-use POSIX qw(log1p expm1);
+use POSIX                             qw(log1p expm1);
 use Math::RiceMath::FiniteMath::Input qw(check_rate check_finite check_count value);
 use Exporter 'import';
 
-our $VERSION = '0.1.0';
+our $VERSION   = '0.1.0';
 our @EXPORT_OK = qw(schedule balance_after total_interest total_paid);
 
 sub _check_loan {
@@ -31,7 +31,8 @@ sub _balance {
     my $remaining = $nper - $k;
     return $principal * ( $remaining / $nper ) if $rate == 0;
     my $l = log1p($rate);
-    my $ratio = $rate > 0
+    my $ratio
+        = $rate > 0
         ? expm1( -( $remaining * $l ) ) / expm1( -( $nper * $l ) )
         : exp( $k * $l ) * ( expm1( $remaining * $l ) / expm1( $nper * $l ) );
     return $principal * $ratio;
@@ -43,8 +44,11 @@ sub schedule {
     my $payment = value( _payment( $rate, $nper, $principal ) );
     value( $rate * $principal );
     return Math::RiceMath::FiniteMath::Schedule->new(
-        rate => $rate, nper => $nper, principal => $principal,
-        payment => $payment, completed => 0,
+        rate      => $rate,
+        nper      => $nper,
+        principal => $principal,
+        payment   => $payment,
+        completed => 0,
     );
 }
 
@@ -85,21 +89,22 @@ sub new {
     return bless {%fields}, $class;
 }
 
-sub next {
+sub next {    ## no critic (Subroutines::ProhibitBuiltinHomonyms) -- matches the Rust iterator method
     my ($self) = @_;
     return if $self->{completed} == $self->{nper};
-    my $previous = Math::RiceMath::FiniteMath::Amortization::_balance(
+    my $previous = Math::RiceMath::FiniteMath::Amortization::_balance(    ## no critic (Subroutines::ProtectPrivateSubs) -- internal helper shared by the module and its iterator
         @{$self}{qw(rate nper principal completed)} );
     $self->{completed}++;
     my $interest = $self->{rate} * $previous;
-    my $last = $self->{completed} == $self->{nper};
+    my $is_final = $self->{completed} == $self->{nper};
     return Math::RiceMath::FiniteMath::Period->new(
-        number => $self->{completed},
-        payment => $last ? $previous + $interest : $self->{payment},
-        interest => $interest,
-        principal => $last ? $previous : $self->{payment} - $interest,
-        balance => Math::RiceMath::FiniteMath::Amortization::_balance(
-            @{$self}{qw(rate nper principal completed)} ),
+        number    => $self->{completed},
+        payment   => $is_final ? $previous + $interest : $self->{payment},
+        interest  => $interest,
+        principal => $is_final ? $previous : $self->{payment} - $interest,
+        balance   => Math::RiceMath::FiniteMath::Amortization::_balance(    ## no critic (Subroutines::ProtectPrivateSubs) -- internal helper shared by the module and its iterator
+            @{$self}{qw(rate nper principal completed)}
+        ),
     );
 }
 

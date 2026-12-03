@@ -5,8 +5,8 @@ use warnings;
 
 our $VERSION = '0.1.0';
 
-use Math::RiceMath::FiniteMath::Error ();
-use Math::RiceMath::FiniteMath::Input ();
+use Math::RiceMath::FiniteMath::Error        ();
+use Math::RiceMath::FiniteMath::Input        ();
 use Math::RiceMath::FiniteMath::Amortization ();
 
 use Exporter 'import';
@@ -23,7 +23,7 @@ our @EXPORT_OK = qw(
 }
 
 Math::RiceMath::FiniteMath::Amortization->import(
-    @Math::RiceMath::FiniteMath::Amortization::EXPORT_OK );
+    @Math::RiceMath::FiniteMath::Amortization::EXPORT_OK);
 push @EXPORT_OK, @Math::RiceMath::FiniteMath::Amortization::EXPORT_OK;
 
 1;
