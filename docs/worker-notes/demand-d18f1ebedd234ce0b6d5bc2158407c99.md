@@ -16,3 +16,4 @@ The gate passed Rust, no_std, ARM emulation, C and WebAssembly (6218 equal-bit f
 The full device is /tmp (tmpfs); the checkout filesystem has ample capacity. Restarted the unchanged gate with TMPDIR, GOTMPDIR and GOCACHE pointing inside target/, without removing files or changing repository settings.
 The restarted gate is passing its cached Rust and binding test stages with workspace-backed temporary directories. No additional source changes are needed; waiting for the remaining platform and language checks.
 The gate rerun passed host std/no_std suites and validation report again and has reached ARM emulated integration tests. The temporary-directory workaround has introduced no repository configuration changes.
+The rerun passed ARM emulation, C smoke checks and all 6218 WebAssembly equal-bit replays; Go build is now running with its temporary files on the checkout filesystem.
