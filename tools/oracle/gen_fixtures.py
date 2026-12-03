@@ -2324,7 +2324,7 @@ def main() -> None:
             "rows (0 for a source "
             "file). Written by tools/oracle/gen_fixtures.py; checked by tools/check_fixtures.py.\n"
         )
-        for path, n in [*written, (Path(__file__).absolute(), 0)]:
+        for path, n in (*written, (Path(__file__).absolute(), 0)):
             fh.write(f"{sha256(path)}  {n}  {os.path.relpath(path.absolute(), root)}\n")
 
 
