@@ -42,31 +42,36 @@ fn rate_replays_f32() {
     assert_eq!((r.rows, r.errors), (22, 6));
 }
 
+// Negative nper solutions satisfy the equation but lie outside fv's input domain.
+fn check_nper_residual<T: Float>(args: &[T], when: When, periods: T, k: f64) {
+    let rate = args[0];
+    let x = periods * rate.ln_1p();
+    let annuity = if rate == T::ZERO {
+        periods
+    } else {
+        x.exp_m1() / rate
+    };
+    let principal = args[2] * x.exp();
+    let payments = args[1] * (T::ONE + rate * when.factor::<T>()) * annuity;
+    let back = if periods >= T::ZERO {
+        tvm::fv(rate, periods, args[1], args[2], when).unwrap()
+    } else {
+        -(principal + payments)
+    };
+    let scale = args[3].abs().to_f64() + principal.abs().to_f64() + payments.abs().to_f64();
+    let bound = 4.0 * k * T::EPSILON.to_f64() * scale;
+    assert!(
+        (back - args[3]).abs().to_f64() <= bound,
+        "nper P {args:?} {when:?}: {back:?} vs {:?}, bound {bound}",
+        args[3]
+    );
+}
+
 fn nper_property<T: Float>() {
     let r = replay_nper::<T>();
     for (row, y) in &r.values {
-        let a: Vec<T> = row.args.iter().map(|&v| T::from_f64(v)).collect();
-        let back = tvm::fv(a[0], T::from_f64(y[0]), a[1], a[2], common::when(row))
-            .unwrap_or_else(|err| panic!("nper P case {} {:?} {:?}: {err}", row.case, row.when, row.args))
-            .to_f64();
-        let rate = row.args[0];
-        let x = y[0] * libm::log1p(rate);
-        let annuity = if rate == 0.0 {
-            y[0]
-        } else {
-            libm::expm1(x) / rate
-        };
-        let c = 1.0 + rate * common::when(row).factor::<f64>();
-        let scale = row.args[3].abs()
-            + (row.args[2] * libm::exp(x)).abs()
-            + (row.args[1] * c * annuity).abs();
-        let bound = 4.0 * row.k * T::EPSILON.to_f64() * scale;
-        assert!(
-            (back - row.args[3]).abs() <= bound,
-            "nper P case {}: {back} vs {}, bound {bound}",
-            row.case,
-            row.args[3]
-        );
+        let args: Vec<T> = row.args.iter().map(|&v| T::from_f64(v)).collect();
+        check_nper_residual(&args, common::when(row), T::from_f64(y[0]), row.k);
     }
     assert_eq!(r.values.len(), 56);
 }
@@ -169,13 +174,21 @@ fn nonfinite_inputs_are_rejected_before_evaluation() {
     }
 }
 
+fn negative_nper_property<T: Float>() {
+    // Given the first negative density-10 input (also at nonzero rates), when
+    // nper is evaluated, then the time-value residual meets the existing bound.
+    for rate in [0.0, 1e-9, 1e-4, -0.01] {
+        for when in [When::End, When::Begin] {
+            let args = [rate, 20.0, -640.0, 6277.1720000000005].map(T::from_f64);
+            let periods = nper(args[0], args[1], args[2], args[3], when).unwrap();
+            assert!(periods < T::ZERO);
+            check_nper_residual(&args, when, periods, 32.0);
+        }
+    }
+}
+
 #[test]
 fn negative_nper_has_a_valid_time_value_residual() {
-    // Given the first negative solution from density-10 interpolation, when
-    // nper is evaluated, then its time-value residual meets the property bound.
-    for when in [When::End, When::Begin] {
-        let periods = nper(0.0_f64, 20.0, -640.0, 6277.1720000000005, when).unwrap();
-        assert!(periods < 0.0);
-        tvm::fv(0.0, periods, 20.0, -640.0, when).unwrap();
-    }
+    negative_nper_property::<f64>();
+    negative_nper_property::<f32>();
 }
