@@ -54,14 +54,6 @@ sub message {
     return 'error';
 }
 
-# The fixture tag of an error: InvalidInput:<name>, LengthMismatch:<name>, Singular, ...
-sub tag {
-    my ($self) = @_;
-    my $kind = $self->kind;
-    return $kind if !@{ $FIELDS{$kind} || [] } || $FIELDS{$kind}[0] ne 'name';
-    return "$kind:$self->{name}";
-}
-
 for my $sub ( sort keys %FIELDS ) {
     my $pkg = "Math::RiceMath::FiniteMath::Error::$sub";
     no strict 'refs';    ## no critic (TestingAndDebugging::ProhibitNoStrict) -- builds the subclasses
@@ -85,7 +77,7 @@ Math::RiceMath::FiniteMath::Error - the error classes of the finite-math port
 
 =head1 DESCRIPTION
 
-The base class holds C<kind>, C<message> and C<tag>. Each variant of the Rust
+The base class holds C<kind> and C<message>. Each variant of the Rust
 C<Error> has one subclass: C<InvalidInput> (C<name>, C<reason>), C<LengthMismatch>
 (C<name>, C<expected>, C<found>), C<Singular>, C<NoValue> and C<NoSolution>
 (C<reason>). An object stringifies to the text of the Rust C<Display>.
@@ -93,6 +85,6 @@ C<Error> has one subclass: C<InvalidInput> (C<name>, C<reason>), C<LengthMismatc
 =head1 METHODS
 
 C<new> builds an object from field pairs, C<throw> builds it and dies, C<kind>
-gives the variant name, C<message> the C<Display> text and C<tag> the fixture tag.
+gives the variant name and C<message> the C<Display> text.
 
 =cut
