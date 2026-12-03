@@ -186,6 +186,12 @@ These are in this repository and are not published:
 - JavaScript and TypeScript: the WebAssembly module in `wasm/` and the wrapper in `wasm/js/`; see [docs/wasm.md](docs/wasm.md).
 - Go: the pure Go port in `go/`; see [docs/go.md](docs/go.md).
 
+## Python
+
+The package `ricemath_finite_math` in `python/` binds the C library with ctypes
+(standard library only). Every function has f64 and f32 forms, replayed bit for bit
+against the fixtures. The package is not published. See [docs/python.md](docs/python.md).
+
 ## Citations and licence
 
 | Source | Used for | Read state recorded by the crate |
