@@ -28,6 +28,7 @@ harness = false
 
 [workspace]
 members = ["capi", "wasm"]
+exclude = ["python/pyo3"]
 resolver = "3"
 
 [lints]
