@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Kevin J. Rice
 """Load and describe the stateless C ABI using only ctypes."""
 
 import ctypes

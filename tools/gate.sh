@@ -210,7 +210,7 @@ fi
 step "Python: ruff check and ruff format --check (python/)"
 # Payment APIs require six arguments; tests intentionally have no __init__.py.
 if have ruff; then
-  ruff check --config tools/lint/ruff.toml --select ALL --extend-ignore PLR0913,PLR0917,INP001 python && ruff format --config tools/lint/ruff.toml --check python
+  ruff check --config tools/lint/ruff.toml --select ALL --ignore PLR0913,PLR0917,INP001 python && ruff format --config tools/lint/ruff.toml --check python
 else
   echo "SKIPPED: ruff is not installed; Python lint"
 fi

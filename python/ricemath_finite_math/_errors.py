@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Kevin J. Rice
 """Exceptions decoded from a code and its optional per-call details."""
 
 from ._native import LIB, RM_FINITE_DETAIL_EXPECTED, RM_FINITE_DETAIL_FOUND, ErrorDetail
@@ -59,7 +60,7 @@ def check(code: int, argument_names: tuple[str, ...], detail: ErrorDetail | None
     name = argument_names[position] if 0 <= position < len(argument_names) else ""
     reason = detail.reason.decode() if detail is not None else ""
     classes = {1: InvalidInputError, 3: SingularError, 4: NoValueError, 5: NoSolutionError}
-    if kind == 2:
+    if kind == LengthMismatchError.status:
         expected = (
             detail.expected if detail is not None and detail.set & RM_FINITE_DETAIL_EXPECTED else 0
         )

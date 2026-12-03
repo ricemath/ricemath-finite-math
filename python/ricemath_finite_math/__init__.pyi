@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Kevin J. Rice
 from enum import IntEnum
 
 from ._errors import FiniteMathError as FiniteMathError

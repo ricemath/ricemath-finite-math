@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Kevin J. Rice
 """Standard-library ctypes bindings for ricemath finite math."""
 
 from . import _errors, _native, _tvm
