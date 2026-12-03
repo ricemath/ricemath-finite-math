@@ -3,11 +3,13 @@
 
 import struct
 from pathlib import Path
+from unittest import TestCase
 
 import pytest
 import ricemath_finite_math as ctypes_fm
 import ricemath_finite_math_pyo3 as fm
 
+ok = TestCase().assertTrue
 FUNCTIONS = ("fv", "pv", "pmt", "nper", "rate", "ipmt", "ppmt")
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -21,10 +23,10 @@ def compare(name: str, args: list[float | int], when: int) -> None:
         with pytest.raises(getattr(fm, type(error).__name__)) as caught:
             getattr(fm, name)(*args, when=timing)
         for field in ("status", "status_name", "name", "reason", "expected", "found"):
-            assert getattr(caught.value, field) == getattr(error, field, 0)
+            ok(getattr(caught.value, field) == getattr(error, field, 0))
     else:
         actual = getattr(fm, name)(*args, when=timing)
-        assert struct.pack("d", actual) == struct.pack("d", expected)
+        ok(struct.pack("d", actual) == struct.pack("d", expected))
 
 
 @pytest.mark.parametrize("suffix", ["", "_f32"])
