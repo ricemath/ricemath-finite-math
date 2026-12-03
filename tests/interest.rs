@@ -216,3 +216,12 @@ fn input_boundaries_both_types() {
     input_edges::<f64>();
     input_edges::<f32>();
 }
+
+#[test]
+fn effective_inverse_near_minus_one() {
+    // Given the dense-grid input, when converted back, then route P accounts for conditioning.
+    let j = -11.004166666666666_f64;
+    let y = effective_rate(j, 12).unwrap();
+    let got = nominal_rate(y, 12).unwrap();
+    assert!((got - j).abs() <= 64.0 * f64::EPSILON);
+}
