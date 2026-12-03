@@ -4,7 +4,7 @@ use strict;
 use warnings;
 use Carp qw(croak);
 use Test2::V0;
-use FindBin qw($Bin);
+use FindBin    qw($Bin);
 use File::Find ();
 use File::Spec ();
 
@@ -22,7 +22,7 @@ File::Find::find(
     },
     $root
 );
-delete @on_disk{ grep { m{^(?:blib|pm_to_blib|Makefile$|MYMETA)}msx } keys %on_disk };
+delete @on_disk{ grep {m{^(?:blib|pm_to_blib|Makefile$|MYMETA)}msx} keys %on_disk };
 
 open my $fh, '<', "$root/MANIFEST" or croak "MANIFEST: $!";
 my %listed;
@@ -33,7 +33,7 @@ while ( my $line = <$fh> ) {
 }
 close $fh or croak "close: $!";
 
-is( [ grep { !$listed{$_} } sort keys %on_disk ], [], 'every file of perl/ is in MANIFEST' );
+is( [ grep { !$listed{$_} } sort keys %on_disk ],  [], 'every file of perl/ is in MANIFEST' );
 is( [ grep { !-e "$root/$_" } sort keys %listed ], [], 'every MANIFEST line exists' );
 
 my $cargo;
