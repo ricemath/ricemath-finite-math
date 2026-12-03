@@ -12,11 +12,11 @@ our @EXPORT_OK = qw(read_fixture parse_num parse_list within_o within_x);
 # A number of a fixture field: nan and inf parse; '-' is undef.
 sub parse_num {
     my ($f) = @_;
-    return if !defined $f || $f eq q{-};
-    return 9**9**9      if $f =~ m{\A\+?inf(?:inity)?\z}imsx;
-    return -9**9**9     if $f =~ m{\A-inf(?:inity)?\z}imsx;
+    return                   if !defined $f || $f eq q{-};
+    return 9**9**9           if $f =~ m{\A\+?inf(?:inity)?\z}imsx;
+    return -9**9**9          if $f =~ m{\A-inf(?:inity)?\z}imsx;
     return 9**9**9 / 9**9**9 if $f =~ m{\A[+-]?nan\z}imsx;
-    croak "bad number '$f'" if $f !~ m{\A[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?\z}imsx;
+    croak "bad number '$f'"  if $f !~ m{\A[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?\z}imsx;
     return 0 + $f;
 }
 
