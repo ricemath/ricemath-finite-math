@@ -1,6 +1,16 @@
 //! Absorbing Markov chains in canonical form, with caller-owned row-major slices.
 //! Scratch and output initial values are ignored; errors during computation may leave
 //! them partially written. The caller supplies the transient blocks of the chain.
+//!
+//! # Numerical accuracy
+//! All three functions use partial pivoting on `I - Q`. Near singularity, small
+//! changes in the entries of `Q` can cause large changes in the result, so an
+//! absolute error or a fixed number of ULPs alone does not describe accuracy.
+//! The specifications use componentwise condition scales for oracle comparisons.
+//! The corresponding residual checks are `(I - Q) * N = I`,
+//! `(I - Q) * steps = 1`, and `(I - Q) * B = R`, respectively.
+//! For valid absorbing chains, expected steps are at least one and each row of
+//! absorption probabilities sums to one, up to floating-point error.
 
 use crate::input::{at, at_mut, check_dim, check_len, check_values, value};
 use crate::{Error, Float};
