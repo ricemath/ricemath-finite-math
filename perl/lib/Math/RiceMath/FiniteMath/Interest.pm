@@ -1,7 +1,7 @@
 package Math::RiceMath::FiniteMath::Interest;
 use strict;
 use warnings;
-use POSIX qw(log1p expm1);
+use POSIX                             qw(log1p expm1);
 use Math::RiceMath::FiniteMath::Error ();
 use Math::RiceMath::FiniteMath::Input
     qw(check_count check_finite check_non_negative check_positive check_rate value);
