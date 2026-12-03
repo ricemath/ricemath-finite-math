@@ -59,3 +59,9 @@ Given / When / Then evidence:
 
 Verification results are recorded below after execution. The counts in the
 first line concern the supplied 16 survivors; the TIMEOUT is a separate case.
+
+The isolated timeout regression was verified with cargo-mutants 27.1.0 using
+`-f src/solver.rs --re 'src/solver.rs:118:15: replace \*= with /=' -- --lib mutants_3_tests::grid_visits_the_positive_limit_and_stops_before_minus_one`:
+the unmutated baseline passed and the one mutant was caught (no timeout).
+The same mutation timed out at 287 seconds when running the whole test suite,
+because a failed bounded test does not stop independently running test cases.
