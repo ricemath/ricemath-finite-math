@@ -6,3 +6,4 @@ Focused absorbing tests pass (11/11). Added source module documentation of condi
 The density-10 generator cannot run: Python lacks mpmath (and numpy). Canonical fixtures remain untouched. The full project gate is running; the source change documents numerical validation without altering any function arithmetic.
 Correction: numpy is installed; mpmath alone is missing. Adjusted the retained count regression to reproduce the reported 33/33/15 totals using existing replay results, with no invented fixture values.
 Formatting and diff checks pass. The full gate has passed fixture integrity, specs, clippy and lint stages and is compiling workspace tests; the focused rerun is waiting for the build lock.
+The regression now matches the reported successful-row counts exactly with the canonical corpus. Workspace test compilation is still running; no numerical source change, tolerance change or fixture change has been made.
