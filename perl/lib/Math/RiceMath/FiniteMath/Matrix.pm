@@ -85,12 +85,11 @@ Math::RiceMath::FiniteMath::Matrix - row-major matrix arithmetic
 
 =head1 FUNCTIONS
 
-C<add(rows, cols, a, b, out)> adds entries. C<multiply(m, k, p, a, b, out)>
-forms a product. C<power(n, a, e, out, work)> uses repeated squaring; zero
-returns the identity. Dimensions are positive; C<e> is a nonnegative u32.
-All buffers are array refs of exact size: C<rows*cols> for addition;
-C<m*k>, C<k*p>, C<m*p> for multiplication; C<n*n>, C<n*n>, C<2*n*n>
-for power. Inputs must be finite; output and scratch contents are ignored.
-Throws C<InvalidInput>, C<LengthMismatch> or C<NoValue>.
+C<add(rows, cols, a, b, out)> adds entries. C<multiply(m, k, p, a, b, out)> forms a product.
+C<power(n, a, e, out, work)> uses repeated squaring; zero returns the identity. Dimensions are
+positive; C<e> is a nonnegative u32. All buffers are array refs of exact size: C<rows*cols> for
+addition; C<m*k>, C<k*p>, C<m*p> for multiplication; C<n*n>, C<n*n>, C<2*n*n> for power. Inputs must
+be finite; output and scratch contents are ignored. Throws C<InvalidInput>, C<LengthMismatch> or
+C<NoValue>.
 
 =cut
