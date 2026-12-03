@@ -27,7 +27,7 @@ for my $file (qw(finite.tsv finite_f32.tsv)) {
         my $fn = $call{ $row->{function} } or next;
         $counts{ $row->{function} }++;
         my $label = "$file $row->{function} $row->{case}";
-        my @args     = @{ parse_list( $row->{args} ) };
+        my @args  = @{ parse_list( $row->{args} ) };
         @args = map { unpack q{f}, pack q{f}, $_ } @args if $eps == 2**-23;
         push @args, Math::RiceMath::FiniteMath::When->new( ucfirst $row->{when} ) if $row->{when};
 
@@ -82,6 +82,16 @@ isa_ok(
     "zero sinking term"
 );
 is( npv( -0.5, [ 1e308, 0 ] ), 1e308, "zero cash flow skipped" );
+isa_ok(
+    dies { npv( -0.5, [ 0, 1e308 ] ) },
+    ["Math::RiceMath::FiniteMath::Error::NoValue"],
+    "NPV overflow"
+);
+isa_ok(
+    dies { mirr( [ 0, 0, -1, 1 ], 1e308, 1e308 ) },
+    ["Math::RiceMath::FiniteMath::Error::NoValue"],
+    "MIRR underflow totals"
+);
 isa_ok(
     dies { irr( [ 0, 0 ] ) },
     ["Math::RiceMath::FiniteMath::Error::NoSolution"],
