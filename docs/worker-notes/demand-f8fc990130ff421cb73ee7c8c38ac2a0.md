@@ -14,3 +14,6 @@ Gate stopped at Go staticcheck because its default cache directory is read-only.
 Cache-adjusted gate rerun again passes Rust and lint checks; waiting for the unchanged cross-language checks. No further source edits are needed.
 Gate rerun has again passed native and no_std fixture replays and documentation. Continuing through scalar-kernel and language-binding steps with writable lint caches.
 Writable-cache rerun reaches Go linting with the previous cache error resolved; no source changes since passing strict clippy and focused bit-comparison tests.
+Go lint reports zero issues; Go race tests and benchmarks pass. The gate is finishing cross builds and Python checks.
+Go cross builds are still running without errors. Implementation and baseline cleanup are complete; waiting for the gate result.
+COMPLETE: cache-adjusted tools/gate.sh finished with GATE GREEN, including Go cross builds and 38 Python tests. WebAssembly Node replay/types/example and unavailable ARM targets were skipped by the gate; tsc is also absent. Source changes preserve public signatures and arithmetic order; WebAssembly lint baseline is 8 to 0.
