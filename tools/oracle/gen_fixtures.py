@@ -85,7 +85,8 @@ RULES = [
     ),
     "route X check (where x is given): |y - x| <= k * eps * scale + |x - o|",
     (
-        "k: a power of two, at least 4 times the largest error of the numpy float evaluation of the "
+        'k: a power of two, at least 4 times the largest error of the numpy float '
+        'evaluation of the '
         "stable form where the generator has one, and at least the minimum of the function (spec "
         "field `k_min`)"
     ),
@@ -93,8 +94,10 @@ RULES = [
         "p_tol: the absolute tolerance of the route P inverse check of fv, pv and pmt ('-': none); "
         "fv row: pv(rate, nper, pmt, y) = pv input; pv row: fv(rate, nper, pmt, y) = fv input; pmt "
         "row: fv(rate, nper, y, pv) = fv input; p_tol = 4 * k * eps * (scale of the inverse at the "
-        "row + scale of the row times |d inverse / d o|); '-' also where that tolerance is above max / 2^20 "
-        "of the type (the inverse is not computable in the type, for example (1 + rate)^nper underflows)"
+        "row + scale of the row times |d inverse / d o|); '-' also where that "
+        'tolerance is above max / 2^20 '
+        'of the type (the inverse is not computable in the type, for example (1 + '
+        'rate)^nper underflows)'
     ),
     (
         "rows near overflow or underflow (max(|o|, scale) above max / 2^20 or below 2^20 times the "
@@ -1462,7 +1465,6 @@ def scale_absorption_probabilities(args: Args, _w: int, o: Values) -> list[Numbe
 
 def np_matrix(fn: str, args: Args, kind: str) -> list[Number] | None:
     """Evaluate a matrix reference with NumPy."""
-    t = NP[kind]
     with numpy.errstate(all="ignore"):
         if fn in ("add", "multiply", "power"):
             return _np_products(fn, args, kind)
@@ -1630,13 +1632,11 @@ def _cases_1(out: list[Case]) -> None:
         for r in R_TVM:
             for n in N_TVM:
                 for a, b in AB_TVM:
-                    for w in BOTH:
-                        out.append((fn, w, [r, n, a, b]))
+                    out.extend((fn, w, [r, n, a, b]) for w in BOTH)
         out.append((fn, 0, [0.05 / 12, 10000, -100.0, -100.0]))
         out.append((fn, 0, [1e-6, 10000, -1854.0247200054619, 200000.0]))
         out.append((fn, 1, [1.0, 2000, -1.0, -1.0]))
-        for bad in BAD_TVM:
-            out.append((fn, 0, list(bad)))
+        out.extend((fn, 0, list(bad)) for bad in BAD_TVM)
     out += [
         ("fv", 0, [0.05 / 12, 120, -100.0, -100.0]),
         ("pmt", 0, [0.075 / 12, 180, 200000.0, 0.0]),
@@ -1654,8 +1654,7 @@ def _cases_2(out: list[Case]) -> None:
             (100.0, -1000.0, 0.0),
             (-1000.0, 0.0, 50000.0),
         ]:
-            for w in BOTH:
-                out.append(("nper", w, [r, *c]))
+            out.extend(("nper", w, [r, *c]) for w in BOTH)
     out += [
         ("nper", 0, [0.0, 0.0, 100.0, 0.0]),
         ("nper", 0, [-1.0, -150.0, 8000.0, 0.0]),
@@ -1673,22 +1672,18 @@ def _cases_2(out: list[Case]) -> None:
         (10, -100.0, -100.0, -100.0),
         (10, 100.0, 100.0, 100.0),
     ]:
-        for w in BOTH:
-            out.append(("rate", w, list(c)))
+        out.extend(("rate", w, list(c)) for w in BOTH)
     out += [("rate", 0, [0, -100.0, 1000.0, 0.0]), ("rate", 0, [12, math.nan, 1000.0, 0.0])]
 
 
 def _cases_3(out: list[Case]) -> None:
     """Append the next case family in the original order."""
     for fn in ("ipmt", "ppmt"):
-        for per in range(1, 13):
-            out.append((fn, 0, [0.0824 / 12, per, 12, 2500.0, 0.0]))
+        out.extend((fn, 0, [0.0824 / 12, per, 12, 2500.0, 0.0]) for per in range(1, 13))
         for r in [0.0, 1e-9, 0.05 / 12, 0.1, -0.01]:
             for per in [1, 2, 180, 359, 360]:
-                for w in BOTH:
-                    out.append((fn, w, [r, per, 360, 200000.0, 0.0]))
-        for w in BOTH:
-            out.append((fn, w, [0.05 / 12, 60, 120, -100.0, 15692.93]))
+                out.extend((fn, w, [r, per, 360, 200000.0, 0.0]) for w in BOTH)
+        out.extend((fn, w, [0.05 / 12, 60, 120, -100.0, 15692.93]) for w in BOTH)
         out += [
             (fn, 0, [0.01, 0, 12, 1000.0, 0.0]),
             (fn, 0, [0.01, 13, 12, 1000.0, 0.0]),
@@ -1703,8 +1698,7 @@ def _cases_3(out: list[Case]) -> None:
         [1000.0],
     ]
     for vs in flows:
-        for r in [0.08, 0.0, 1e-10, 0.05, -0.5, 2.0]:
-            out.append(("npv", -1, [r, *vs]))
+        out.extend(("npv", -1, [r, *vs]) for r in [0.08, 0.0, 1e-10, 0.05, -0.5, 2.0])
     out += [
         ("npv", -1, [-1.0, 1.0, 2.0]),
         ("npv", -1, [math.nan, 1.0]),
@@ -1715,7 +1709,7 @@ def _cases_3(out: list[Case]) -> None:
 
 def _cases_4(out: list[Case]) -> None:
     """Append the next case family in the original order."""
-    for vs in [
+    out.extend(("irr", -1, vs) for vs in [
         [-100.0, 39.0, 59.0, 55.0, 20.0],
         [-100.0, 0.0, 0.0, 74.0],
         [-100.0, 100.0, 0.0, -7.0],
@@ -1733,9 +1727,8 @@ def _cases_4(out: list[Case]) -> None:
         [1.0, -2.0, 2.0],
         [-100.0],
         [-100.0, math.nan],
-    ]:
-        out.append(("irr", -1, vs))
-    for fr, rr, vs in [
+    ])
+    out.extend(("mirr", -1, [fr, rr, *vs]) for (fr, rr, vs) in [
         (0.10, 0.12, [-100.0, 50.0, -60.0, 70.0]),
         (0.05, 0.08, [-4500.0, -800.0, 800.0, 800.0, 600.0]),
         (0.08, 0.10, [-120000.0, 39000.0, 30000.0, 21000.0, 37000.0]),
@@ -1747,20 +1740,17 @@ def _cases_4(out: list[Case]) -> None:
         (0.10, 0.12, [100.0, 50.0, 60.0, 70.0]),
         (-1.0, 0.12, [-100.0, 50.0]),
         (0.1, 0.12, [-100.0]),
-    ]:
-        out.append(("mirr", -1, [fr, rr, *vs]))
+    ])
     for p in [1000.0, -500.0]:
         for r in [0.0, 0.05, -0.02, 1e-9]:
-            for t in [0.0, 0.5, 10.0]:
-                out.append(("simple_interest", -1, [p, r, t]))
+            out.extend(("simple_interest", -1, [p, r, t]) for t in [0.0, 0.5, 10.0])
     out += [
         ("simple_interest", -1, [math.nan, 0.05, 1.0]),
         ("simple_interest", -1, [1000.0, 0.05, -1.0]),
     ]
     for j in [0.0, 1e-10, 0.05, 0.12, -0.05, 2.0]:
         for m in [1, 4, 12, 365]:
-            for t in [0.0, 1.0, 30.0, 100.0]:
-                out.append(("compound_amount", -1, [1000.0, j, m, t]))
+            out.extend(("compound_amount", -1, [1000.0, j, m, t]) for t in [0.0, 1.0, 30.0, 100.0])
     out += [
         ("compound_amount", -1, [1000.0, 0.05, 0, 1.0]),
         ("compound_amount", -1, [1000.0, -12.0, 12, 1.0]),
@@ -1771,8 +1761,7 @@ def _cases_4(out: list[Case]) -> None:
 def _cases_5(out: list[Case]) -> None:
     """Append the next case family in the original order."""
     for j in [0.0, 1e-10, 0.05, -0.05, 1.0]:
-        for t in [0.0, 1.0, 30.0, 100.0]:
-            out.append(("continuous_amount", -1, [1000.0, j, t]))
+        out.extend(("continuous_amount", -1, [1000.0, j, t]) for t in [0.0, 1.0, 30.0, 100.0])
     out += [
         ("continuous_amount", -1, [1000.0, math.inf, 1.0]),
         ("continuous_amount", -1, [1000.0, 0.05, -1.0]),
@@ -1788,8 +1777,7 @@ def _cases_5(out: list[Case]) -> None:
         ("nominal_rate", -1, [-1.0, 12]),
     ]
     for r in [0.01, 0.05, 0.07, 1e-9, -0.05]:
-        for mult in [2.0, 3.0, 0.5, 1.0]:
-            out.append(("time_to_multiple", -1, [r, mult]))
+        out.extend(("time_to_multiple", -1, [r, mult]) for mult in [2.0, 3.0, 0.5, 1.0])
     out += [
         ("time_to_multiple", -1, [0.0, 2.0]),
         ("time_to_multiple", -1, [0.05, 0.0]),
@@ -1802,8 +1790,7 @@ def _cases_6(out: list[Case]) -> None:
     for fn in ("annuity_pv", "annuity_fv"):
         for r in [0.0, 1e-10, 0.004, 0.05, 0.5, -0.02]:
             for n in [1, 12, 360]:
-                for w in BOTH:
-                    out.append((fn, w, [r, n, 100.0]))
+                out.extend((fn, w, [r, n, 100.0]) for w in BOTH)
         out += [
             (fn, 0, [-1.0, 12, 100.0]),
             (fn, 0, [0.05, -1, 100.0]),
@@ -1817,27 +1804,23 @@ def _cases_6(out: list[Case]) -> None:
         (0.05, -0.03),
         (1e-9, 0.0),
     ]:
-        for n in [1, 10, 30]:
-            out.append(("growing_annuity_pv", -1, [r, g, n, 100.0]))
+        out.extend(("growing_annuity_pv", -1, [r, g, n, 100.0]) for n in [1, 10, 30])
     out += [
         ("growing_annuity_pv", -1, [0.05, -1.0, 10, 100.0]),
         ("growing_annuity_pv", -1, [0.05, 0.02, 10, math.inf]),
     ]
     for r in [0.05, 1e-6, 2.0, 0.0, -0.1]:
-        for w in BOTH:
-            out.append(("perpetuity", w, [r, 100.0]))
+        out.extend(("perpetuity", w, [r, 100.0]) for w in BOTH)
     out += [("perpetuity", 0, [-1.0, 100.0])]
 
 
 def _cases_7(out: list[Case]) -> None:
     """Append the next case family in the original order."""
-    for r, g in [(0.08, 0.03), (0.05, 0.0499), (0.05, -0.02), (0.03, 0.05), (0.05, 0.05)]:
-        out.append(("growing_perpetuity", -1, [r, g, 100.0]))
+    out.extend(("growing_perpetuity", -1, [r, g, 100.0]) for (r, g) in [(0.08, 0.03), (0.05, 0.0499), (0.05, -0.02), (0.03, 0.05), (0.05, 0.05)])
     out += [("growing_perpetuity", -1, [0.05, -1.0, 100.0])]
     for r in [0.0, 1e-10, 0.004, 0.05, -0.02]:
         for n in [1, 12, 360]:
-            for w in BOTH:
-                out.append(("sinking_fund_payment", w, [r, n, 10000.0]))
+            out.extend(("sinking_fund_payment", w, [r, n, 10000.0]) for w in BOTH)
     out += [
         ("sinking_fund_payment", 0, [0.05, 0, 10000.0]),
         ("sinking_fund_payment", 0, [-1.0, 12, 10000.0]),
@@ -1852,10 +1835,8 @@ def _cases_7(out: list[Case]) -> None:
     ]
     for r, n, p in loans:
         ks = range(1, n + 1) if n <= 12 else [1, 2, n // 2, n - 1, n]
-        for k in ks:
-            out.append(("schedule", -1, [r, n, p, k]))
-        for k in sorted({0, *ks}):
-            out.append(("balance_after", -1, [r, n, p, k]))
+        out.extend(("schedule", -1, [r, n, p, k]) for k in ks)
+        out.extend(("balance_after", -1, [r, n, p, k]) for k in sorted({0, *ks}))
         out.append(("total_interest", -1, [r, n, p]))
         out.append(("total_paid", -1, [r, n, p]))
     out += [
@@ -1867,8 +1848,7 @@ def _cases_7(out: list[Case]) -> None:
         ("total_interest", -1, [0.01, 0, 1000.0]),
         ("total_paid", -1, [math.nan, 12, 1000.0]),
     ]
-    for c, s, life in [(10000.0, 1000.0, 5), (1.0, 0.0, 3), (1e6, 1e5, 30)]:
-        out.append(("straight_line", -1, [c, s, life]))
+    out.extend(("straight_line", -1, [c, s, life]) for (c, s, life) in [(10000.0, 1000.0, 5), (1.0, 0.0, 3), (1e6, 1e5, 30)])
     out += [
         ("straight_line", -1, [10000.0, 1000.0, 0]),
         ("straight_line", -1, [1000.0, 2000.0, 5]),
@@ -1888,8 +1868,7 @@ def _cases_8(out: list[Case]) -> None:
     ]:
         for c, s, life in sets:
             ks = range(1, life + 1) if life <= 10 else [1, 15, 30]
-            for k in ks:
-                out.append((fn, -1, [c, s, life, k]))
+            out.extend((fn, -1, [c, s, life, k]) for k in ks)
         out += [
             (fn, -1, [10000.0, 1000.0, 0, 1]),
             (fn, -1, [10000.0, 1000.0, 5, 0]),
@@ -1925,14 +1904,13 @@ def _cases_8(out: list[Case]) -> None:
         ("power", -1, [0, 2]),
         ("power", -1, [2, 2, 1.0, 2.0, 3.0]),
     ]
-    for n, a in [(1, [5.0]), (2, A2), (3, A3), (3, A3P), (4, HILBERT4), (2, S2), (3, S3)]:
-        out.append(("determinant", -1, [n, *a]))
+    out.extend(("determinant", -1, [n, *a]) for (n, a) in [(1, [5.0]), (2, A2), (3, A3), (3, A3P), (4, HILBERT4), (2, S2), (3, S3)])
     out += [
         ("determinant", -1, [0]),
         ("determinant", -1, [2, 1.0, 2.0, 3.0]),
         ("determinant", -1, [2, 1.0, 2.0, math.inf, 4.0]),
     ]
-    for n, a, b in [
+    out.extend(("solve", -1, [n, *a, *b]) for (n, a, b) in [
         (1, [5.0], [2.0]),
         (2, A2, [1.0, 2.0]),
         (3, A3, [1.0, 0.0, 1.0]),
@@ -1941,11 +1919,9 @@ def _cases_8(out: list[Case]) -> None:
         (2, S2, [1.0, 2.0]),
         (3, S3, [1.0, 2.0, 3.0]),
         (1, [0.0], [1.0]),
-    ]:
-        out.append(("solve", -1, [n, *a, *b]))
+    ])
     out += [("solve", -1, [2, *A2, 1.0]), ("solve", -1, [0])]
-    for n, a in [(1, [2.0]), (2, A2), (3, A3), (3, A3P), (4, HILBERT4), (2, S2), (3, S3)]:
-        out.append(("inverse", -1, [n, *a]))
+    out.extend(("inverse", -1, [n, *a]) for (n, a) in [(1, [2.0]), (2, A2), (3, A3), (3, A3P), (4, HILBERT4), (2, S2), (3, S3)])
     out += [("inverse", -1, [2, 1.0, 2.0, 3.0]), ("inverse", -1, [0])]
     out += [
         ("is_row_stochastic", -1, [2, 1e-4, *P2]),
@@ -1957,7 +1933,7 @@ def _cases_8(out: list[Case]) -> None:
         ("is_row_stochastic", -1, [2, -1.0, *P2]),
         ("is_row_stochastic", -1, [2, 1e-4, 1.0, 2.0, 3.0]),
     ]
-    for n, p, s, steps in [
+    out.extend(("distribution_after", -1, [n, steps, *p, *s]) for (n, p, s, steps) in [
         (2, P2, [1.0, 0.0], 0),
         (2, P2, [1.0, 0.0], 1),
         (2, P2, [1.0, 0.0], 10),
@@ -1965,11 +1941,9 @@ def _cases_8(out: list[Case]) -> None:
         (3, P3, [0.0, 1.0, 0.0], 3),
         (3, P3, [0.0, 1.0, 0.0], 50),
         (4, P4, [0.25, 0.25, 0.25, 0.25], 20),
-    ]:
-        out.append(("distribution_after", -1, [n, steps, *p, *s]))
+    ])
     out += [("distribution_after", -1, [2, 1, *P2, 1.0]), ("distribution_after", -1, [0, 1])]
-    for n, p in [(2, P2), (3, P3), (4, P4), (2, FLIP), (2, [1.0, 0.0, 0.0, 1.0])]:
-        out.append(("stationary_distribution", -1, [n, *p]))
+    out.extend(("stationary_distribution", -1, [n, *p]) for (n, p) in [(2, P2), (3, P3), (4, P4), (2, FLIP), (2, [1.0, 0.0, 0.0, 1.0])])
     out += [
         ("stationary_distribution", -1, [2, 1.0, 0.0, 0.0]),
         ("stationary_distribution", -1, [0]),
@@ -1979,16 +1953,14 @@ def _cases_8(out: list[Case]) -> None:
 def _cases_9(out: list[Case]) -> None:
     """Append the next case family in the original order."""
     for fn in ("fundamental_matrix", "expected_steps"):
-        for t, q in [(3, QDRUNK), (1, [0.5]), (2, Q2), (1, [1.0])]:
-            out.append((fn, -1, [t, *q]))
+        out.extend((fn, -1, [t, *q]) for (t, q) in [(3, QDRUNK), (1, [0.5]), (2, Q2), (1, [1.0])])
         out += [(fn, -1, [2, 0.1, 0.2, 0.3]), (fn, -1, [0])]
-    for t, a, q, r in [
+    out.extend(("absorption_probabilities", -1, [t, a, *q, *r]) for (t, a, q, r) in [
         (3, 2, QDRUNK, RDRUNK),
         (1, 1, [0.5], [0.5]),
         (2, 2, Q2, R2),
         (1, 1, [1.0], [0.0]),
-    ]:
-        out.append(("absorption_probabilities", -1, [t, a, *q, *r]))
+    ])
     out += [
         ("absorption_probabilities", -1, [2, 2, *Q2, 0.5]),
         ("absorption_probabilities", -1, [0, 1]),
@@ -2577,7 +2549,8 @@ def main() -> None:
         print(f"{path}: {len(rows)} rows; {stats}")
     with (Path(args.out) / "MANIFEST").open("w", encoding="utf-8", newline="\n") as fh:
         fh.write(
-            "# sha256 of each fixture file and of the generator source; rows = data rows (0 for a source "
+            '# sha256 of each fixture file and of the generator source; rows = data '
+            'rows (0 for a source '
             "file). Written by tools/oracle/gen_fixtures.py; checked by tools/check_fixtures.py.\n"
         )
         for path, n in [*written, (Path(__file__).absolute(), 0)]:
