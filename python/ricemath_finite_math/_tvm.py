@@ -4,8 +4,7 @@
 import ctypes
 from collections.abc import Callable
 from enum import IntEnum
-from inspect import Parameter as P
-from inspect import Signature
+from inspect import Parameter, Signature
 
 from ._errors import check
 from ._native import ARGUMENTS, LIB, ErrorDetail
@@ -21,18 +20,10 @@ class When(IntEnum):
 def _function(name: str, arguments: tuple[str, ...], *, f32: bool) -> Callable[..., float]:
     scalar = ctypes.c_float if f32 else ctypes.c_double
     annotations = {arg: {"per": int, "when": When}.get(arg, float) for arg in arguments[:-1]}
-    signature = Signature(
-        [
-            P(
-                arg,
-                P.POSITIONAL_OR_KEYWORD,
-                annotation=annotations[arg],
-                default=When.END if arg == "when" else P.empty,
-            )
-            for arg in arguments[:-1]
-        ],
-        return_annotation=float,
-    )
+    kind = Parameter.POSITIONAL_OR_KEYWORD
+    parameters = [Parameter(arg, kind, annotation=annotations[arg]) for arg in arguments[:-1]]
+    parameters[-1] = parameters[-1].replace(default=When.END)
+    signature = Signature(parameters, return_annotation=float)
 
     def call(*args: float, **kwargs: float) -> float:
         """Compute with one fresh output and one fresh detail structure."""

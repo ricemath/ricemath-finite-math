@@ -70,4 +70,5 @@ def check(code: int, argument_names: tuple[str, ...], detail: ErrorDetail | None
         error = classes.get(kind, FiniteMathError)(name, reason)
     error.status = kind
     error.status_name = LIB.rm_finite_error_kind_name(kind).decode()
+    error.args = (f"{error.status_name}: {name}: {reason}",)
     raise error
