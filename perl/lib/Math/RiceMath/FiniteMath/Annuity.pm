@@ -84,9 +84,8 @@ Math::RiceMath::FiniteMath::Annuity - annuities and perpetuities
 
 =head1 FUNCTIONS
 
-Amounts retain the payment or target sign. Rates are finite and greater than -1; payments
-are finite. C<when> is a C<Math::RiceMath::FiniteMath::When> object. Invalid inputs throw
-C<InvalidInput>; nonfinite results throw C<NoValue>.
+Amounts retain their sign. Rates are finite and greater than -1; payments are finite.
+C<when> is a C<Math::RiceMath::FiniteMath::When>. Throws C<InvalidInput> or C<NoValue>.
 
 =head2 annuity_pv(rate, nper, payment, when)
 
