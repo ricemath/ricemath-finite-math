@@ -88,11 +88,10 @@ and L<Math::RiceMath::FiniteMath::Linsys>.
 
 =head1 MATRICES AND MARKOV CHAINS
 
-C<add>, C<multiply>, C<power>: see L<Math::RiceMath::FiniteMath::Matrix>.
+C<add>, C<multiply>, C<power>: L<Math::RiceMath::FiniteMath::Matrix>.
 C<is_row_stochastic>, C<distribution_after>, C<stationary_distribution>:
-see L<Math::RiceMath::FiniteMath::Markov>. C<fundamental_matrix>,
-C<expected_steps>, C<absorption_probabilities>: see
-L<Math::RiceMath::FiniteMath::Absorbing> for signatures and buffer sizes.
+L<Math::RiceMath::FiniteMath::Markov>. C<fundamental_matrix>, C<expected_steps>,
+C<absorption_probabilities>: L<Math::RiceMath::FiniteMath::Absorbing>.
 
 =head1 LICENSE
 
