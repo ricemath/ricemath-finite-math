@@ -227,7 +227,7 @@ while IFS= read -r f; do
 done < <(perl_files)
 while IFS= read -r f; do
   out=$(podchecker -warnings -warnings "$f" 2>&1) || { echo "$out"; exit 1; }
-  if printf '%s\n' "$out" | grep -qE 'WARNING|ERROR'; then echo "$out"; exit 1; fi
+  if printf '%s\n' "$out" | grep -qE '\*\*\* (ERROR|WARNING)'; then echo "$out"; exit 1; fi
 done < <(find perl -type f -name '*.pm' | sort)
 
 step "Perl: perlcritic severity 3 with perl/.perlcriticrc"
@@ -249,5 +249,28 @@ step "Perl: tests under prove"
 if perl -MTest2::V0 -e1 >/dev/null 2>&1; then
   prove -I perl/lib -r perl/t
 else echo "SKIPPED: Test2::V0 is not installed; Perl tests (Test2::V0)"; fi
+
+step "Python: pyo3 package (python/pyo3): fmt, clippy, build, wheel, tests"
+if ! have python3 >/dev/null; then
+  echo "SKIPPED: python3 is not installed; pyo3 package"
+else
+  PY_INC=$(python3 -c 'import sysconfig; print(sysconfig.get_paths()["include"])')
+  if [ ! -f "$PY_INC/Python.h" ]; then
+    echo "SKIPPED: Python.h is missing; pyo3 package"
+  elif ! have maturin >/dev/null; then
+    echo "SKIPPED: maturin is not installed; pyo3 package"
+  else
+    export CARGO_TARGET_DIR="$PWD/target/pyo3"
+    cargo fmt --manifest-path python/pyo3/Cargo.toml --check
+    cargo clippy --offline --locked $J --manifest-path python/pyo3/Cargo.toml --all-targets -- -D warnings
+    cargo build --offline --locked $J --release --manifest-path python/pyo3/Cargo.toml
+    python3 -c 'import shutil; [shutil.rmtree(p, ignore_errors=True) for p in ("target/pyo3/wheels", "target/pyo3/site")]'
+    maturin build --offline --locked --release $J -m python/pyo3/Cargo.toml -i python3 -o target/pyo3/wheels
+    python3 -I -m zipfile -e target/pyo3/wheels/*.whl target/pyo3/site
+    if python3 -c 'import pytest' >/dev/null 2>&1; then
+      PYTHONPATH="$PWD/target/pyo3/site:$PWD/python" PYTHONDONTWRITEBYTECODE=1 RICEMATH_FINITE_MATH_LIB="$PWD/target/release/libricemath_finite_math_capi.so" RICEMATH_FINITE_MATH_RESULTS="$PWD/target/python/fixture_results.tsv" python3 -m pytest -q -p no:cacheprovider python/pyo3/tests
+    else echo "SKIPPED: pytest is not installed; pyo3 package tests"; fi
+  fi
+fi
 
 printf '\nGATE GREEN\n'
