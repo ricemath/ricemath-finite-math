@@ -31,7 +31,7 @@ my %call   = map { ( $_ => Math::RiceMath::FiniteMath->can($_) ) } qw(straight_l
     nominal_rate time_to_multiple);
 for my $name (@linsys) { $call{$name} = sub { linsys_call( $name, @_ ) } }
 
-sub as_f32 { return unpack q{f}, pack q{f}, $_[0] }
+sub as_f32 { my ($value) = @_; return unpack q{f}, pack q{f}, $value }
 
 # Given all fixture rows, when replayed, then match the Rust tolerance or error class.
 my $replayed = 0;
@@ -90,3 +90,4 @@ is( determinant( 2, [ 1, 2, 3, 4 ], \@w ), -2, 'determinant 2x2' );
 isa_ok( dies { determinant( 2**32, [], [] ) }, ["${E}::InvalidInput"], 'n squared overflow' );
 isa_ok( dies { inverse( 2, [ 1, 2, 2, 4 ], [ (0) x 4 ], \@w ) }, ["${E}::Singular"], 'singular' );
 done_testing;
+1;
