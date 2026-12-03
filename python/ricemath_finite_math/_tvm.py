@@ -4,7 +4,8 @@
 import ctypes
 from collections.abc import Callable
 from enum import IntEnum
-from inspect import Parameter, Signature
+from inspect import Parameter as P
+from inspect import Signature
 
 from ._errors import check
 from ._native import ARGUMENTS, LIB, ErrorDetail
@@ -22,11 +23,11 @@ def _function(name: str, arguments: tuple[str, ...], *, f32: bool) -> Callable[.
     annotations = {arg: {"per": int, "when": When}.get(arg, float) for arg in arguments[:-1]}
     signature = Signature(
         [
-            Parameter(
+            P(
                 arg,
-                Parameter.POSITIONAL_OR_KEYWORD,
+                P.POSITIONAL_OR_KEYWORD,
                 annotation=annotations[arg],
-                default=When.END if arg == "when" else Parameter.empty,
+                default=When.END if arg == "when" else P.empty,
             )
             for arg in arguments[:-1]
         ],
