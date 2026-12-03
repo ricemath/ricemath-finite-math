@@ -446,7 +446,7 @@ mod tests {
                 call::<T>(id, code, bad, &mut out),
                 Err(Fault::BadCall(_))
             ));
-            assert!(out.is_empty());
+            assert_eq!(out.as_slice(), &[]);
         }
     }
     fn scalar_bits<T: Float>() {
@@ -521,6 +521,16 @@ mod tests {
         scalar_bits::<f64>();
         scalar_bits::<f32>();
     }
+    fn integer_boundaries() {
+        assert_eq!(integer(0.0).unwrap(), 0);
+        assert_eq!(integer(-0.0).unwrap(), 0);
+        for exponent in 0..32 {
+            let power = 1_u32 << exponent;
+            for value in [power - 1, power, power + 1, u32::MAX - power] {
+                assert_eq!(integer(f64::from(value)).unwrap(), value);
+            }
+        }
+    }
     #[test]
     fn decoding_and_inventory() {
         let source = include_str!("../../tests/fixtures.rs");
@@ -541,7 +551,7 @@ mod tests {
         );
         assert_eq!(rm_finite_wasm_function_count(), 42);
         assert_eq!(rm_finite_wasm_function_name(42), 0);
-        assert_eq!(integer(0.0).unwrap(), 0);
+        integer_boundaries();
         assert_eq!(integer(f64::from(u32::MAX)).unwrap(), u32::MAX);
         for bad in [
             -1.0,
