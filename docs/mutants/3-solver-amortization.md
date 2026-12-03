@@ -65,3 +65,11 @@ The isolated timeout regression was verified with cargo-mutants 27.1.0 using
 the unmutated baseline passed and the one mutant was caught (no timeout).
 The same mutation timed out at 287 seconds when running the whole test suite,
 because a failed bounded test does not stop independently running test cases.
+
+The focused whole-suite sweep of the exact 17 supplied mutations completed:
+**16 MISSED, 1 TIMEOUT**, with every MISSED case listed above. The broader
+unfiltered command generated 609 mutations and was stopped before completion
+because its runtime exceeded the available session budget; no claim is made
+that all other mutations were checked. Both runs used two workers to obey the
+repository CPU limit. The new focused tests pass in the normal and no_std
+configurations and under aarch64 emulation.
