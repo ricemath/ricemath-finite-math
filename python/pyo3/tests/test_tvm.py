@@ -47,7 +47,7 @@ def test_fixtures(suffix: str) -> None:
 
 @pytest.mark.parametrize("suffix", ["", "_f32"])
 def test_documented_cases(suffix: str) -> None:
-    """Given the ctypes examples, when both run, then result bits agree."""
+    """Given examples and invalid inputs, when both run, then bits or errors agree."""
     for name, args in [
         ("fv", [0.05 / 12, 120, -100, -100]),
         ("pmt", [0.075 / 12, 180, 200000, 0]),
@@ -56,6 +56,15 @@ def test_documented_cases(suffix: str) -> None:
         ("rate", [120, -100, 8000, 0]),
         ("ipmt", [0.005, 2, 120, 8000, 0]),
         ("ppmt", [0.005, 2, 120, 8000, 0]),
+        ("fv", [-1, 12, -100, -100]),
+        ("pmt", [0, 0, 100, 0]),
+        ("fv", [1, 2000, -1, -1]),
+        ("rate", [12, 1, 1, 1]),
+        ("ipmt", [0, 0, 12, 100, 0]),
+        ("ppmt", [0, 13, 12, 100, 0]),
+        ("fv", [float("nan"), 12, -100, -100]),
+        ("pv", [0, float("inf"), -100, 0]),
+        ("fv", [0, 1, 0, 1e39]),
     ]:
         for when in (0, 1):
             compare(name + suffix, args, when)
@@ -67,20 +76,3 @@ def test_period_overflow(name: str, per: int) -> None:
     """Given an integer outside u32, when converted, then raise OverflowError."""
     with pytest.raises(OverflowError):
         getattr(fm, name)(0, per, 12, 100, 0)
-
-
-@pytest.mark.parametrize("suffix", ["", "_f32"])
-def test_error_details(suffix: str) -> None:
-    """Given invalid inputs, when called, then typed errors retain core details."""
-    for name, args in [
-        ("fv", [-1, 12, -100, -100]),
-        ("pmt", [0, 0, 100, 0]),
-        ("fv", [1, 2000, -1, -1]),
-        ("rate", [12, 1, 1, 1]),
-        ("ipmt", [0, 0, 12, 100, 0]),
-        ("ppmt", [0, 13, 12, 100, 0]),
-        ("fv", [float("nan"), 12, -100, -100]),
-        ("pv", [0, float("inf"), -100, 0]),
-        ("fv", [0, 1, 0, 1e39]),
-    ]:
-        compare(name + suffix, args, 0)
