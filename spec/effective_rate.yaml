@@ -23,6 +23,6 @@ validation:
     what: "generator check, not in the closed form: (1 + j/m)^m - 1 by binary powering at 140 digits"
     test: tests/interest.rs
   - route: P
-    what: "nominal_rate(effective_rate(j, m), m) = j within 4 * k * eps * scale; every err: row gives its error"
+    what: "nominal_rate(i, m) = j within generated p_tol = 4 * k * eps * (|j| + (|o| + scale) * |1 + j/m| / (1 + i)), i = o rounded to the type; skip the inverse if i rounds to -1; every err: row gives its error. Forward rounding is amplified by the inverse derivative near -1."
     test: tests/interest.rs
 types: [f32, f64]

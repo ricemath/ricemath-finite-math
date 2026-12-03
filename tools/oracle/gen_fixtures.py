@@ -81,6 +81,10 @@ RULES = [
         "route O check: |y - o| <= k * eps * scale for each element; eps = 2^-52 (f64 file) or "
         "2^-23 (f32 file)"
     ),
+    (
+        "effective_rate p_tol propagates forward rounding through the inverse derivative; none "
+        "when the effective rate rounds to -1 and the inverse is outside its domain"
+    ),
     "route X check (where x is given): |y - x| <= k * eps * scale + |x - o|",
     (
         "k: a power of two, at least 4 times the largest error of the numpy float "
@@ -89,7 +93,8 @@ RULES = [
         "field `k_min`)"
     ),
     (
-        "p_tol: the absolute tolerance of the route P inverse check of fv, pv and pmt ('-': none); "
+        "p_tol: the absolute tolerance of the route P inverse check of effective_rate, fv, pv "
+        "and pmt ('-': none); "
         "fv row: pv(rate, nper, pmt, y) = pv input; pv row: fv(rate, nper, pmt, y) = fv input; pmt "
         "row: fv(rate, nper, y, pv) = fv input; p_tol = 4 * k * eps * (scale of the inverse at the "
         "row + scale of the row times |d inverse / d o|); '-' also where that "
@@ -1702,6 +1707,10 @@ def _cases_5(out: list[Case]) -> None:
             out.append(("nominal_rate", -1, [j, m]))
     out += [("effective_rate", -1, [0.05, 0]), ("effective_rate", -1, [-12.0, 12]),
             ("nominal_rate", -1, [0.05, 0]), ("nominal_rate", -1, [-1.0, 12])]
+    # Dense-grid inverse regression and the adjacent rounding boundary.
+    out += [("effective_rate", -1, [-11.004166666666666, 12]),
+            ("effective_rate", -1, [-11.0, 12]),
+            ("effective_rate", -1, [-0.9, 365])]
     for r in [0.01, 0.05, 0.07, 1e-9, -0.05]:
         out.extend(("time_to_multiple", -1, [r, mult]) for mult in [2.0, 3.0, 0.5, 1.0])
     out += [("time_to_multiple", -1, [0.0, 2.0]), ("time_to_multiple", -1, [0.05, 0.0]),
@@ -2039,6 +2048,13 @@ def property_tolerance(
     k, fref = reference
     eps = EPS[kind]
     ptol = "-"
+    if fn == "effective_rate":
+        # The inverse amplifies rounding near -1 by (1 + j/m)/(1 + i).
+        i = float(NP[kind](float(o[0])))
+        if i > -1:
+            j, m = (M(v) for v in args)
+            ptol = fmt(4 * k * M(eps) *
+                       (abs(j) + (abs(o[0]) + sc[0]) * abs(1 + j / m) / (1 + M(i))))
     if fref == "tvm":
         pt = p_tol((fn, args, ww), o[0], sc[0], k, eps)
         if pt <= MAXV[kind] / NEAR_OVERFLOW:
