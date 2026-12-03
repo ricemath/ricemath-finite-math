@@ -22,3 +22,4 @@ The third gate run is rechecking the passing Rust stages with all temporary stor
 All Rust tests continue to pass in the final gate run. Waiting for emulated platform tests and the Go checks with redirected caches; no further edits are required.
 The gate has reached the previously failing Go lint stage after passing ARM, C and WebAssembly again. Temporary files and all lint caches now use writable workspace directories.
 Go staticcheck and golangci-lint passed with zero issues using writable caches. The gate is running race tests and the remaining language checks; no task code or tolerance changes since focused validation.
+Go race tests and benchmarks passed. The gate is completing cross-platform Go builds before Python and Perl checks; changes remain restricted to absorbing tests, source documentation and this required notes file.
