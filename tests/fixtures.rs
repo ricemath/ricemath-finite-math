@@ -53,7 +53,7 @@ const FUNCTIONS: [&str; 42] = [
 fn both_files_hold_the_functions_of_the_plan() {
     let mut want = FUNCTIONS.to_vec();
     want.sort_unstable();
-    for (file, total) in [("finite.tsv", 3118), ("finite_f32.tsv", 3094)] {
+    for (file, total) in [("finite.tsv", 3121), ("finite_f32.tsv", 3097)] {
         let rows = common::read(file);
         assert_eq!(rows.len(), total, "{file}");
         let mut names: Vec<&str> = rows.iter().map(|r| r.function.as_str()).collect();

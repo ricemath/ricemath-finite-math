@@ -58,9 +58,9 @@ try {
   }
   const n = counts.f64 + counts.f32;
   assert.equal(n, end, "END row count");
-  assert.equal(n, 6212, "total rows");
-  assert.equal(counts.f64, 3118, "f64 rows");
-  assert.equal(counts.f32, 3094, "f32 rows");
+  assert.equal(n, 6218, "total rows");
+  assert.equal(counts.f64, 3121, "f64 rows");
+  assert.equal(counts.f32, 3097, "f32 rows");
   assert.deepEqual([...zeroPeriodSchedules].sort(), ["f32", "f64"], "schedule case 41 coverage");
   assert.equal(m.functionNames.length, 42, "function count");
   for (const name of m.functionNames) assert(seen.has(name), `no R line for ${name}`);
