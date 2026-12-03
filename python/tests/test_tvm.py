@@ -4,17 +4,14 @@
 import ctypes
 import struct
 from concurrent.futures import ThreadPoolExecutor
+from unittest import TestCase
 
 import pytest
 import ricemath_finite_math as fm
 from ricemath_finite_math import _native
 from ricemath_finite_math._errors import check
 
-
-def _equal(actual: object, expected: object) -> None:
-    """Fail with both values without conflicting assertion lint rules."""
-    if actual != expected:
-        pytest.fail(f"{actual!r} != {expected!r}")
+_equal = TestCase().assertEqual
 
 
 @pytest.mark.parametrize("suffix", ["", "_f32"])
@@ -33,10 +30,9 @@ def test_errors(suffix: str) -> None:
         error = caught.value
         _equal((error.status, error.name, error.reason), (kind, argument, reason))
         _equal(
-            error.status_name,
-            {1: "invalid_input", 4: "no_value", 5: "no_solution"}[error.status],
+            error.status_name, {1: "invalid_input", 4: "no_value", 5: "no_solution"}[error.status]
         )
-        _equal(expected=True, actual=not hasattr(error, "expected"))
+        _equal(not hasattr(error, "expected"), True)
 
 
 @pytest.mark.parametrize("suffix", ["", "_f32"])

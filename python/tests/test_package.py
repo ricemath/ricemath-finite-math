@@ -8,15 +8,11 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from unittest import TestCase
 
-import pytest
 import ricemath_finite_math as fm
 
-
-def _equal(actual: object, expected: object) -> None:
-    """Fail with both values without conflicting assertion lint rules."""
-    if actual != expected:
-        pytest.fail(f"{actual!r} != {expected!r}")
+_equal = TestCase().assertEqual
 
 
 def test_public_contract() -> None:
@@ -32,7 +28,7 @@ def test_public_contract() -> None:
         elif isinstance(node, ast.AnnAssign):
             names[node.target.id] = node
     for name in fm.__all__:
-        _equal(expected=True, actual=name in names)
+        _equal(name in names, True)
         if inspect.isfunction(getattr(fm, name)):
             _equal(
                 list(inspect.signature(getattr(fm, name)).parameters),
@@ -40,9 +36,9 @@ def test_public_contract() -> None:
             )
     _equal(
         fm.__version__,
-        re.search(r'^version = "([^"]+)"', (root / "Cargo.toml").read_text(), re.MULTILINE)[1],
+        re.search('^version = "([^"]+)"', (root / "Cargo.toml").read_text(), re.MULTILINE)[1],
     )
-    _equal(expected=True, actual=(root / "python/ricemath_finite_math/py.typed").is_file())
+    _equal((root / "python/ricemath_finite_math/py.typed").is_file(), True)
 
 
 def test_missing_library(tmp_path: Path) -> None:
@@ -56,11 +52,11 @@ def test_missing_library(tmp_path: Path) -> None:
         check=False,
         timeout=10,
     )
-    _equal(expected=True, actual=result.returncode != 0)
+    _equal(result.returncode != 0, True)
     _equal(
-        expected=True,
-        actual=all(
+        all(
             text in result.stderr
             for text in ("LibraryNotFoundError", missing, "repository default=")
         ),
+        True,
     )
