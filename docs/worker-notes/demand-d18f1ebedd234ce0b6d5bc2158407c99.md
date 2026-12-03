@@ -20,3 +20,4 @@ The rerun passed ARM emulation, C smoke checks and all 6218 WebAssembly equal-bi
 Go build/vet passed with workspace temporary storage. Staticcheck then failed because its default cache is read-only; restarted the unchanged gate with XDG_CACHE_HOME, STATICCHECK_CACHE and GOLANGCI_LINT_CACHE also directed into target/.
 The third gate run is rechecking the passing Rust stages with all temporary storage and lint caches under target/. Product and test changes remain unchanged.
 All Rust tests continue to pass in the final gate run. Waiting for emulated platform tests and the Go checks with redirected caches; no further edits are required.
+The gate has reached the previously failing Go lint stage after passing ARM, C and WebAssembly again. Temporary files and all lint caches now use writable workspace directories.
