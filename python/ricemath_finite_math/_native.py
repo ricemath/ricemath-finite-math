@@ -33,10 +33,7 @@ class ErrorDetail(ctypes.Structure):
         [("code", ctypes.c_int32), ("set", ctypes.c_uint32)]
         + [(name, ctypes.c_uint64) for name in ("expected", "found", "index")]
         + [(name, ctypes.c_double) for name in ("expected_value", "found_value")]
-        + [
-            ("field", ctypes.c_char * 32),
-            ("reason", ctypes.c_char * 128),
-        ]
+        + [("field", ctypes.c_char * 32), ("reason", ctypes.c_char * 128)]
     )
 
 
@@ -69,15 +66,10 @@ def load() -> ctypes.CDLL:
     except OSError as exc:
         message = f"RICEMATH_FINITE_MATH_LIB={selected}; repository default={default}: {exc}"
         raise LibraryNotFoundError(message) from exc
-    for name in (
-        "rm_finite_error_kind",
-        "rm_finite_error_kind_name",
-        "rm_finite_status_name",
-        "rm_finite_version",
-    ):
-        function = getattr(lib, name)
-        function.argtypes = [] if name == "rm_finite_version" else [ctypes.c_int32]
-        function.restype = ctypes.c_int32 if name == "rm_finite_error_kind" else ctypes.c_char_p
+    for name in ("error_kind", "error_kind_name", "status_name", "version"):
+        function = getattr(lib, "rm_finite_" + name)
+        function.argtypes = [] if name == "version" else [ctypes.c_int32]
+        function.restype = ctypes.c_int32 if name == "error_kind" else ctypes.c_char_p
     for name, arguments in ARGUMENTS.items():
         for suffix, scalar in (("", ctypes.c_double), ("_f32", ctypes.c_float)):
             function = getattr(lib, "rm_finite_" + name + suffix)
