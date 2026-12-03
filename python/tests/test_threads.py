@@ -55,8 +55,10 @@ def test_code_crosses_threads() -> None:
         with pytest.raises(fm.InvalidInputError) as caught:
             check(code, c.ARGUMENTS["fv"])
         error = caught.value
-        eq((type(error), error.status, error.status_name, error.name, error.reason),
-           (fm.InvalidInputError, 1, "invalid_input", "rate", ""))
+        eq(
+            (type(error), error.status, error.status_name, error.name, error.reason),
+            (fm.InvalidInputError, 1, "invalid_input", "rate", ""),
+        )
 
     with ThreadPoolExecutor(max_workers=1) as first, ThreadPoolExecutor(max_workers=1) as second:
         second.submit(consume, first.submit(produce).result()).result()
