@@ -10,3 +10,4 @@ The regression now matches the reported successful-row counts exactly with the c
 Focused rerun passed all 11 tests in 0.44 seconds, including the 33/33/15-row count regression. The workspace gate also passed absorbing tests; remaining gate checks are in progress.
 Workspace tests and the committed validation-report comparison passed. The gate is compiling no_std host tests; actual density-10 oracle generation remains unavailable because mpmath is absent.
 Verified executable source in src/absorbing.rs is identical to the declared base after removing comments, which preserves numerical output bits. no_std absorbing tests also passed; the gate continues through the remaining checks.
+The no_std host suite, rustdoc, microcontroller build and scalar SIMD checks passed. ARM clippy and no_std build passed; qemu tests are compiling next. All runtime source remains unchanged.
