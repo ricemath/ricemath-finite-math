@@ -29,8 +29,12 @@ def _function(name: str, arguments: tuple[str, ...], *, f32: bool) -> Callable:
         for arg, typ in zip(arguments[:-1], native.argtypes, strict=False)
     }
     parameters = [
-        Parameter(arg, Parameter.POSITIONAL_OR_KEYWORD, annotation=annotation,
-                  default=When.END if arg == "when" else Parameter.empty)
+        Parameter(
+            arg,
+            Parameter.POSITIONAL_OR_KEYWORD,
+            annotation=annotation,
+            default=When.END if arg == "when" else Parameter.empty,
+        )
         for arg, annotation in annotations.items()
     ]
     is_schedule = name.removesuffix("_f32") == "schedule"
@@ -54,7 +58,9 @@ def _function(name: str, arguments: tuple[str, ...], *, f32: bool) -> Callable:
         record = c.PeriodF32 if f32 else c.Period
         out = (record * bound.arguments["nper"])() if is_schedule else scalar()
         detail = c.ErrorDetail()
-        code = getattr(c.LIB, "rm_finite_" + name)(*bound.args, out if is_schedule else ctypes.byref(out), ctypes.byref(detail))
+        code = getattr(c.LIB, "rm_finite_" + name)(
+            *bound.args, out if is_schedule else ctypes.byref(out), ctypes.byref(detail)
+        )
         check(code, arguments, detail)
         if is_schedule:
             return [Period(p.number, p.payment, p.interest, p.principal, p.balance) for p in out]
