@@ -8,3 +8,4 @@ Correction: numpy is installed; mpmath alone is missing. Adjusted the retained c
 Formatting and diff checks pass. The full gate has passed fixture integrity, specs, clippy and lint stages and is compiling workspace tests; the focused rerun is waiting for the build lock.
 The regression now matches the reported successful-row counts exactly with the canonical corpus. Workspace test compilation is still running; no numerical source change, tolerance change or fixture change has been made.
 Focused rerun passed all 11 tests in 0.44 seconds, including the 33/33/15-row count regression. The workspace gate also passed absorbing tests; remaining gate checks are in progress.
+Workspace tests and the committed validation-report comparison passed. The gate is compiling no_std host tests; actual density-10 oracle generation remains unavailable because mpmath is absent.
