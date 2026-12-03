@@ -8,3 +8,4 @@ The gate passed lint stages and is compiling workspace tests. No further code ed
 Workspace tests and the committed validation-report comparison passed. The gate is now checking no_std and bindings; the retained implementation remains unchanged.
 All 21 annuity tests also passed in no_std mode in 0.31 seconds. Remaining gate stages are still running, with no failure reported.
 The gate passed no_std host tests, rustdoc, the microcontroller build, and scalar-kernel tests. It is now validating aarch64; there have been no failures and no need to modify the retained fix.
+The aarch64 build and unit tests under QEMU passed; emulated batch tests are running next. Verification continues without code changes.
