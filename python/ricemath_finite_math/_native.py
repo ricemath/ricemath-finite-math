@@ -107,14 +107,14 @@ def load() -> ctypes.CDLL:
                 "out": ctypes.POINTER(scalar),
             }
             types.update(
-                dict.fromkeys(("per", "periods_per_year", "life", "period", "k"), ctypes.c_uint32)
+                dict.fromkeys(("per", "periods_per_year", "life", "period", "k"), ctypes.c_uint32),
             )
             if name in ("balance_after", "total_interest", "total_paid", "schedule"):
                 types["nper"] = ctypes.c_uint32
             if name == "schedule":
                 types["out"] = ctypes.POINTER(PeriodF32 if suffix else Period)
             function.argtypes = [types.get(arg, scalar) for arg in arguments] + [
-                ctypes.POINTER(ErrorDetail)
+                ctypes.POINTER(ErrorDetail),
             ]
             function.restype = ctypes.c_int32
     return lib

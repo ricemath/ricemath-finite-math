@@ -4,10 +4,13 @@
 import ctypes
 import struct
 from dataclasses import FrozenInstanceError
+from unittest import TestCase
 
 import pytest
 import ricemath_finite_math as fm
 from ricemath_finite_math import _native as c
+
+eq, ok = TestCase().assertEqual, TestCase().assertTrue
 
 # Expected bytes recorded from one run through the Rust core C interface,
 # using documented fixture inputs from tests/fixtures/finite.tsv.
@@ -38,35 +41,25 @@ def test_native_bits() -> None:
     """Given documented inputs, when scalar twins run, then match Rust bits."""
     for name, args, bits64, bits32 in CASES:
         for suffix, fmt, expected in (("", "<d", bits64), ("_f32", "<f", bits32)):
-            assert struct.pack(fmt, getattr(fm, name + suffix)(*args)).hex() == expected
+            eq(struct.pack(fmt, getattr(fm, name + suffix)(*args)).hex(), expected)
 
 
 @pytest.mark.parametrize("suffix", ["", "_f32"])
 def test_errors(suffix: str) -> None:
     """Given invalid inputs, when called, then retain C argument and reason."""
+    outside = "is outside its range"
+    overflow = "the formula gives no finite value for these inputs"
     for name, args, cls, argument, reason in [
         ("straight_line", (1, 2, 3), fm.InvalidInputError, "salvage", "must not exceed cost"),
-        (
-            "compound_amount",
-            (100, 0.1, 0, 1),
-            fm.InvalidInputError,
-            "periods_per_year",
-            "is outside its range",
-        ),
-        ("schedule", (0.01, 0, 1000), fm.InvalidInputError, "nper", "is outside its range"),
-        (
-            "continuous_amount",
-            (100, 1000, 1000),
-            fm.NoValueError,
-            "",
-            "the formula gives no finite value for these inputs",
-        ),
+        ("compound_amount", (100, 0.1, 0, 1), fm.InvalidInputError, "periods_per_year", outside),
+        ("schedule", (0.01, 0, 1000), fm.InvalidInputError, "nper", outside),
+        ("continuous_amount", (100, 1000, 1000), fm.NoValueError, "", overflow),
     ]:
         with pytest.raises(cls) as caught:
             getattr(fm, name + suffix)(*args)
-        assert (caught.value.name, caught.value.reason) == (argument, reason)
-        assert caught.value.status == cls.status
-        assert caught.value.status_name == {1: "invalid_input", 4: "no_value"}[cls.status]
+        eq((caught.value.name, caught.value.reason), (argument, reason))
+        eq(caught.value.status, cls.status)
+        eq(caught.value.status_name, {1: "invalid_input", 4: "no_value"}[cls.status])
 
 
 @pytest.mark.parametrize("suffix", ["", "_f32"])
@@ -92,14 +85,17 @@ def test_integer_validation(suffix: str, monkeypatch: pytest.MonkeyPatch) -> Non
 def test_schedule() -> None:
     """Given a three-period loan, when scheduled, then match the C example."""
     periods = fm.schedule(0.01, 3, 1000)
-    assert [
-        f"{p.number}: {p.payment:.15g} {p.interest:.15g} {p.principal:.15g} {p.balance:.15g}"
-        for p in periods
-    ] == [
-        "1: 340.022111481469 10 330.022111481469 669.977888518531",
-        "2: 340.022111481469 6.69977888518531 333.322332596284 336.655555922247",
-        "3: 340.022111481469 3.36655555922247 336.655555922247 0",
-    ]
+    eq(
+        [
+            f"{p.number}: {p.payment:.15g} {p.interest:.15g} {p.principal:.15g} {p.balance:.15g}"
+            for p in periods
+        ],
+        [
+            "1: 340.022111481469 10 330.022111481469 669.977888518531",
+            "2: 340.022111481469 6.69977888518531 333.322332596284 336.655555922247",
+            "3: 340.022111481469 3.36655555922247 336.655555922247 0",
+        ],
+    )
     with pytest.raises(FrozenInstanceError):
         periods[0].balance = 0
-    assert all(isinstance(p, fm.Period) for p in fm.schedule_f32(0.01, 3, 1000))
+    ok(all(isinstance(p, fm.Period) for p in fm.schedule_f32(0.01, 3, 1000)))
