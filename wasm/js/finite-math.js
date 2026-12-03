@@ -22,6 +22,7 @@ export class FiniteMathError extends Error {
 }
 
 // Member name, module name, numeric argument count, payment timing parameter.
+/** @type {ReadonlyArray<readonly [string, string, number, boolean]>} */
 const scalars = [
   ["fv", "fv", 4, true], ["pv", "pv", 4, true], ["pmt", "pmt", 4, true],
   ["nper", "nper", 4, true], ["rate", "rate", 4, true],
@@ -96,11 +97,13 @@ export async function load(source) {
       const pointer = exports.rm_finite_wasm_result_ptr();
       return new Float64Array(new Float64Array(exports.memory.buffer, pointer, length));
     }
+    /** @type {Record<string, (...args: any[]) => any>} */
     const api = { call };
     for (const [member, name, count, hasWhen] of scalars) {
-      api[member] = (...args) => call(name, args.slice(0, count), hasWhen ? args[count] : "end")[0];
+      api[member] = (/** @type {number[]} */ ...args) => call(name, args.slice(0, count), hasWhen ? args[count] : "end")[0];
     }
-    Object.assign(api, {
+    /** @type {Record<string, (...args: any[]) => any>} */
+    const methods = {
       npv: (rate, values) => call("npv", [rate, ...Array.from(values)])[0],
       irr: (values) => call("irr", values)[0],
       mirr: (values, financeRate, reinvestRate) => call("mirr", [financeRate, reinvestRate, ...Array.from(values)])[0],
@@ -123,7 +126,8 @@ export async function load(source) {
           principal: result[i * 4 + 2], balance: result[i * 4 + 3],
         }));
       },
-    });
+    };
+    Object.assign(api, methods);
     return api;
   }
   return { version, exports, functionNames,
