@@ -1,0 +1,6 @@
+FINITEMATH-PERL-2-ERRORS-INPUT: Perl Error, Input, Fixture reader and 12-input.t
+
+Replayed fixture rows: 0 (src/input.rs has no public function; the test reads both
+fixture files, 6212 rows, and checks every input check, error class and When).
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
