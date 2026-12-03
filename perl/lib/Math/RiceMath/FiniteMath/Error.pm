@@ -48,7 +48,7 @@ sub message {
         return "slice $self->{name} has length $self->{found}, "
             . "the dimensions need $self->{expected}";
     }
-    return 'the matrix is singular' if $kind eq 'Singular';
+    return 'the matrix is singular'       if $kind eq 'Singular';
     return "no value: $self->{reason}"    if $kind eq 'NoValue';
     return "no solution: $self->{reason}" if $kind eq 'NoSolution';
     return 'error';
@@ -57,7 +57,7 @@ sub message {
 for my $sub ( sort keys %FIELDS ) {
     my $pkg = "Math::RiceMath::FiniteMath::Error::$sub";
     no strict 'refs';    ## no critic (TestingAndDebugging::ProhibitNoStrict) -- builds the subclasses
-    @{"${pkg}::ISA"} = ('Math::RiceMath::FiniteMath::Error');
+    @{"${pkg}::ISA"}     = ('Math::RiceMath::FiniteMath::Error');
     *{"${pkg}::VERSION"} = \$VERSION;
 }
 
