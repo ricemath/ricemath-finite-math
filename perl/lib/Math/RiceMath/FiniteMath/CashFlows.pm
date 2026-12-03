@@ -128,14 +128,13 @@ Math::RiceMath::FiniteMath::CashFlows - net present value and rates of return
 
 =head1 FUNCTIONS
 
-C<values> is an array reference of finite cash flows, starting at time zero.
-Negative amounts are payments; positive amounts are receipts. Invalid inputs
-throw C<InvalidInput>; nonfinite results throw C<NoValue>.
+C<values> references finite flows from time zero: negative payments, positive receipts.
+Invalid inputs throw C<InvalidInput>; nonfinite results throw C<NoValue>.
 
 =head2 npv(rate, values)
 
-Discounts at a finite rate greater than -1. Requires at least one cash flow.
-Uses compensated summation and skips zero flows.
+Discounts at a finite rate greater than -1; requires at least one flow.
+Compensated summation skips zero flows.
 
 =head2 irr(values)
 
@@ -145,8 +144,8 @@ cell may be missed. Missing signs or roots throw C<NoSolution>.
 
 =head2 mirr(values, finance_rate, reinvest_rate)
 
-Requires at least two flows of both signs and finite rates greater than -1.
-Uses separate financing and reinvestment rates; missing signs throw
-C<NoSolution>. Zero flows retain their positions.
+Requires two or more flows of both signs and finite rates greater than -1.
+Separate financing and reinvestment rates apply; missing signs throw C<NoSolution>.
+Zero flows retain their positions.
 
 =cut
