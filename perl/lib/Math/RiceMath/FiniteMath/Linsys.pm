@@ -8,7 +8,6 @@ our $VERSION   = "0.1.0";
 our @EXPORT_OK = qw(determinant solve inverse);
 
 my $EPSILON = 2**-52;
-
 # Returns n*n; n*n must fit in the 64-bit usize of the Rust code.
 sub _dimension {
     my ($n) = @_;

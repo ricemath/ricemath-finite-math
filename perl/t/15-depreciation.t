@@ -70,7 +70,6 @@ for my $file (qw(finite.tsv finite_f32.tsv)) {
     is( [ sort keys %counts ], [ sort keys %call ], "$file has rows of all 13 functions" );
 }
 note "replayed $replayed rows";
-
 # Given edge inputs of the Rust unit tests, when evaluated, then results and errors match Rust.
 is( straight_line( 120, 20, 5 ),                  20,  'straight line example' );
 is( declining_balance( 100, 0, 5, 1 ),            100, 'zero salvage in period 1' );
@@ -91,4 +90,3 @@ is( determinant( 2, [ 1, 2, 3, 4 ], \@w ), -2, 'determinant 2x2' );
 isa_ok( dies { determinant( 2**32, [], [] ) }, ["${E}::InvalidInput"], 'n squared overflow' );
 isa_ok( dies { inverse( 2, [ 1, 2, 2, 4 ], [ (0) x 4 ], \@w ) }, ["${E}::Singular"], 'singular' );
 done_testing;
-1;
