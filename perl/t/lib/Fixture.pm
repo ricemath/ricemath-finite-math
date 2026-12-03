@@ -29,7 +29,7 @@ sub parse_list {
 # Reads a fixture file; gives the rows as hash refs (fields by column name).
 sub read_fixture {
     my ($path) = @_;
-    open my $fh, '<', $path or croak "$path: $!";
+    open my $fh, '<', $path or croak "$path: $!";    ## no critic (InputOutput::RequireBriefOpen) -- the loop reads the whole file
     my ( @columns, @rows );
     while ( my $line = <$fh> ) {
         chomp $line;
@@ -51,7 +51,7 @@ sub within_o {
 }
 
 # The route X check: |y - x| <= k * eps * scale + |x - o|.
-sub within_x {
+sub within_x {    ## no critic (Subroutines::ProhibitManyArgs) -- the six values of the route X check
     my ( $y, $o, $x, $k, $eps, $scale ) = @_;
     return abs( $y - $x ) <= $k * $eps * $scale + abs( $x - $o );
 }
