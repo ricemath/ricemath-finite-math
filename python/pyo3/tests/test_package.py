@@ -40,9 +40,20 @@ def test_lock_isolation() -> None:
     lock = tomllib.loads((PACKAGE / "Cargo.lock").read_text())
     base = tomllib.loads((root / "Cargo.lock").read_text())
     approved = {
-        "heck", "libc", "once_cell", "portable-atomic", "proc-macro2", "pyo3",
-        "pyo3-build-config", "pyo3-ffi", "pyo3-macros", "pyo3-macros-backend",
-        "quote", "syn", "target-lexicon", "unicode-ident",
+        "heck",
+        "libc",
+        "once_cell",
+        "portable-atomic",
+        "proc-macro2",
+        "pyo3",
+        "pyo3-build-config",
+        "pyo3-ffi",
+        "pyo3-macros",
+        "pyo3-macros-backend",
+        "quote",
+        "syn",
+        "target-lexicon",
+        "unicode-ident",
     }
     existing = {row["name"] for row in base["package"]}
     assert all(row["name"] in existing | approved for row in lock["package"] if "source" in row)
