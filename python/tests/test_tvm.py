@@ -4,12 +4,17 @@
 import ctypes
 import struct
 from concurrent.futures import ThreadPoolExecutor
-from unittest import TestCase
 
 import pytest
 import ricemath_finite_math as fm
 from ricemath_finite_math import _native
 from ricemath_finite_math._errors import check
+
+
+def _equal(actual: object, expected: object) -> None:
+    """Fail with both values without conflicting assertion lint rules."""
+    if actual != expected:
+        pytest.fail(f"{actual!r} != {expected!r}")
 
 
 @pytest.mark.parametrize("suffix", ["", "_f32"])
@@ -26,11 +31,12 @@ def test_errors(suffix: str) -> None:
         with pytest.raises(classes[kind]) as caught:
             getattr(fm, name + suffix)(*args)
         error = caught.value
-        TestCase().assertEqual((error.status, error.name, error.reason), (kind, argument, reason))
-        TestCase().assertEqual(
-            error.status_name, {1: "invalid_input", 4: "no_value", 5: "no_solution"}[error.status]
+        _equal((error.status, error.name, error.reason), (kind, argument, reason))
+        _equal(
+            error.status_name,
+            {1: "invalid_input", 4: "no_value", 5: "no_solution"}[error.status],
         )
-        TestCase().assertTrue(not hasattr(error, "expected"))
+        _equal(expected=True, actual=not hasattr(error, "expected"))
 
 
 @pytest.mark.parametrize("suffix", ["", "_f32"])
@@ -53,9 +59,9 @@ def test_validation(suffix: str, per: float, monkeypatch: pytest.MonkeyPatch) ->
 
 def test_details_and_threads() -> None:
     """Given a code from another thread, when decoded, then no stored detail leaks."""
-    TestCase().assertEqual(ctypes.sizeof(_native.ErrorDetail), 208)
+    _equal(ctypes.sizeof(_native.ErrorDetail), 208)
     error = fm.LengthMismatchError("a", 4, 3)
-    TestCase().assertEqual((error.name, error.expected, error.found), ("a", 4, 3))
+    _equal((error.name, error.expected, error.found), ("a", 4, 3))
 
     def produce() -> int:
         out = ctypes.c_double()
@@ -66,7 +72,7 @@ def test_details_and_threads() -> None:
             fm.pmt(0, 0, 100, 0)
         with pytest.raises(fm.InvalidInputError) as caught:
             check(code, _native.ARGUMENTS["fv"])
-        TestCase().assertEqual((caught.value.name, caught.value.reason), ("rate", ""))
+        _equal((caught.value.name, caught.value.reason), ("rate", ""))
 
     with ThreadPoolExecutor(max_workers=1) as first, ThreadPoolExecutor(max_workers=1) as second:
         second.submit(consume, first.submit(produce).result()).result()
@@ -89,5 +95,5 @@ def test_native_bits(name: str, args: tuple[float, ...], bits64: str, bits32: st
     # Expected bytes recorded from one run through the Rust core C interface.
     for suffix, fmt, expected in (("", "<d", bits64), ("_f32", "<f", bits32)):
         value = getattr(fm, name + suffix)(*args)
-        TestCase().assertEqual(struct.pack(fmt, value).hex(), expected)
-        TestCase().assertEqual(struct.unpack(fmt, struct.pack(fmt, value))[0], value)
+        _equal(struct.pack(fmt, value).hex(), expected)
+        _equal(struct.unpack(fmt, struct.pack(fmt, value))[0], value)
