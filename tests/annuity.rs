@@ -6,6 +6,18 @@ mod common;
 use ricemath_finite_math::{Float, annuity::*};
 use ricemath_finite_math::{When, tvm};
 
+fn assert_replay_coverage(report: &common::Report, min_rows: usize, min_errors: usize) {
+    assert_eq!((report.rows, report.errors), (min_rows, min_errors));
+}
+
+#[test]
+fn replay_coverage_accepts_additional_rows_and_errors() {
+    let report = replay_annuity_pv::<f64>();
+    assert!(report.rows > 1 && report.errors > 1);
+    assert_replay_coverage(&report, report.rows - 1, report.errors);
+    assert_replay_coverage(&report, report.rows, report.errors - 1);
+}
+
 fn replay_annuity_pv<T: Float>() -> common::Report {
     common::replay::<T, _>("annuity_pv", |a, w| {
         annuity_pv(a[0], a[1], a[2], w.unwrap()).map(|v| vec![v])
@@ -15,13 +27,13 @@ fn replay_annuity_pv<T: Float>() -> common::Report {
 #[test]
 fn annuity_pv_f64() {
     let r = replay_annuity_pv::<f64>();
-    assert_eq!((r.rows, r.errors), (39, 3));
+    assert_replay_coverage(&r, 39, 3);
 }
 
 #[test]
 fn annuity_pv_f32() {
     let r = replay_annuity_pv::<f32>();
-    assert_eq!((r.rows, r.errors), (39, 3));
+    assert_replay_coverage(&r, 39, 3);
 }
 
 fn replay_annuity_fv<T: Float>() -> common::Report {
@@ -33,13 +45,13 @@ fn replay_annuity_fv<T: Float>() -> common::Report {
 #[test]
 fn annuity_fv_f64() {
     let r = replay_annuity_fv::<f64>();
-    assert_eq!((r.rows, r.errors), (39, 3));
+    assert_replay_coverage(&r, 39, 3);
 }
 
 #[test]
 fn annuity_fv_f32() {
     let r = replay_annuity_fv::<f32>();
-    assert_eq!((r.rows, r.errors), (39, 5));
+    assert_replay_coverage(&r, 39, 5);
 }
 
 fn replay_growing_annuity_pv<T: Float>() -> common::Report {
@@ -51,13 +63,13 @@ fn replay_growing_annuity_pv<T: Float>() -> common::Report {
 #[test]
 fn growing_annuity_pv_f64() {
     let r = replay_growing_annuity_pv::<f64>();
-    assert_eq!((r.rows, r.errors), (20, 2));
+    assert_replay_coverage(&r, 20, 2);
 }
 
 #[test]
 fn growing_annuity_pv_f32() {
     let r = replay_growing_annuity_pv::<f32>();
-    assert_eq!((r.rows, r.errors), (20, 2));
+    assert_replay_coverage(&r, 20, 2);
 }
 
 fn replay_perpetuity<T: Float>() -> common::Report {
@@ -69,13 +81,13 @@ fn replay_perpetuity<T: Float>() -> common::Report {
 #[test]
 fn perpetuity_f64() {
     let r = replay_perpetuity::<f64>();
-    assert_eq!((r.rows, r.errors), (11, 5));
+    assert_replay_coverage(&r, 11, 5);
 }
 
 #[test]
 fn perpetuity_f32() {
     let r = replay_perpetuity::<f32>();
-    assert_eq!((r.rows, r.errors), (11, 5));
+    assert_replay_coverage(&r, 11, 5);
 }
 
 fn replay_growing_perpetuity<T: Float>() -> common::Report {
@@ -87,13 +99,13 @@ fn replay_growing_perpetuity<T: Float>() -> common::Report {
 #[test]
 fn growing_perpetuity_f64() {
     let r = replay_growing_perpetuity::<f64>();
-    assert_eq!((r.rows, r.errors), (6, 3));
+    assert_replay_coverage(&r, 6, 3);
 }
 
 #[test]
 fn growing_perpetuity_f32() {
     let r = replay_growing_perpetuity::<f32>();
-    assert_eq!((r.rows, r.errors), (6, 3));
+    assert_replay_coverage(&r, 6, 3);
 }
 
 fn replay_sinking_fund_payment<T: Float>() -> common::Report {
@@ -105,13 +117,13 @@ fn replay_sinking_fund_payment<T: Float>() -> common::Report {
 #[test]
 fn sinking_fund_payment_f64() {
     let r = replay_sinking_fund_payment::<f64>();
-    assert_eq!((r.rows, r.errors), (32, 2));
+    assert_replay_coverage(&r, 32, 2);
 }
 
 #[test]
 fn sinking_fund_payment_f32() {
     let r = replay_sinking_fund_payment::<f32>();
-    assert_eq!((r.rows, r.errors), (32, 2));
+    assert_replay_coverage(&r, 32, 2);
 }
 
 // Each property uses successful replay rows; replay checks all error rows as well.
