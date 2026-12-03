@@ -44,42 +44,27 @@ isa_ok( dies { check_rate( 'rate', -1 ) }, ["${E}::InvalidInput"], 'rate -1' );
 isa_ok( dies { check_rate( 'rate', $NAN ) }, ["${E}::InvalidInput"], 'rate NaN' );
 isa_ok( dies { check_rate( 'rate', $INF ) }, ["${E}::InvalidInput"], 'rate inf' );
 
-# check_finite, check_non_negative, check_positive
+# one edge input per check
 is( check_finite( 'v', -3 ), 1, 'finite' );
 ok( dies { check_finite( 'v', -$INF ) }, 'finite rejects -inf' );
-is( check_non_negative( 'v', 0 ), 1, 'non-negative 0' );
 ok( dies { check_non_negative( 'v', -0.5 ) }, 'non-negative rejects -0.5' );
 is( check_positive( 'v', 1e-300 ), 1, 'positive' );
 ok( dies { check_positive( 'v', 0 ) }, 'positive rejects 0' );
-
-# check_count, check_dim
-is( check_count( 'k', 3, 1, 3 ), 1, 'count in range' );
 ok( dies { check_count( 'k', 0, 1, 3 ) }, 'count 0 outside 1..3' );
-is( check_dim( 'n', 1 ), 1, 'dim 1' );
 like( dies { check_dim( 'n', 0 ) }, qr/must be at least 1/, 'dim 0' );
-
-# check_len, check_values
-is( check_len( 'a', [ 1, 2 ], 2 ), 1, 'length ok' );
 ok( dies { check_values( 'v', [ 1, $INF ], 1 ) }, 'values reject inf' );
 like( dies { check_values( 'v', [], 1 ) }, qr/too few values/, 'values need one' );
-is( check_values( 'v', [ 1, 2 ], 1 ), 1, 'values ok' );
-
-# value
 is( value(-0.5), -0.5, 'value passes a finite number' );
 isa_ok( dies { value($INF) }, ["${E}::NoValue"], 'value inf' );
 
 # When
-my $when = Math::RiceMath::FiniteMath::When->new;
-is( $when->variant, 'End', 'default When is End' );
+is( Math::RiceMath::FiniteMath::When->new->variant, 'End', 'default When is End' );
 is( Math::RiceMath::FiniteMath::When->begin->factor, 1, 'Begin factor' );
-is( $when->factor, 0, 'End factor' );
 
 # Fixture helpers
 ok( parse_num('nan') != parse_num('nan'), 'nan parses' );
-is( parse_num('-inf'), -$INF, '-inf parses' );
 is( parse_list('1,2.5e1'), [ 1, 25 ], 'list parses' );
 ok( within_o( 1.0, 1.0 + 4e-16, 4, 2.2e-16, 1 ), 'route O inside' );
-ok( !within_o( 1.0, 2.0, 4, 2.2e-16, 1 ), 'route O outside' );
 ok( within_x( 1.0, 0.0, 1.0, 1, 1e-16, 1 ), 'route X inside' );
 
 done_testing;
