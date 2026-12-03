@@ -1610,10 +1610,9 @@ def _cases_1(out: list[Case]) -> None:
         out.append((fn, 0, [1e-6, 10000, -1854.0247200054619, 200000.0]))
         out.append((fn, 1, [1.0, 2000, -1.0, -1.0]))
         out.extend((fn, 0, list(bad)) for bad in BAD_TVM)
-    out += [("fv", 0, [0.05 / 12, 120, -100.0, -100.0]),
-            ("pmt", 0, [0.075 / 12, 180, 200000.0, 0.0]),
-            ("pmt", 0, [0.0, 10, 100.0, -20.0]),
-            ("pv", 0, [0.05 / 12, 120, -100.0, 15692.93])]
+    out += [("fv", 0, [0.05 / 12, 120, -100.0, -100.0]), ("pmt", 0, [0.075 / 12, 180,
+               200000.0, 0.0]), ("pmt", 0, [0.0, 10, 100.0, -20.0]), ("pv", 0, [0.05 / 12,
+               120, -100.0, 15692.93])]
 
 
 def _cases_2(out: list[Case]) -> None:
@@ -1663,16 +1662,14 @@ def _cases_4(out: list[Case]) -> None:
     )
     out.extend(
         ("mirr", -1, [fr, rr, *vs])
-        for (fr, rr, vs) in [(0.10, 0.12, [-100.0, 50.0, -60.0, 70.0]), (0.05, 0.08, [-4500.0,
-                        -800.0, 800.0, 800.0, 600.0]),
-                       (0.08, 0.10, [-120000.0, 39000.0, 30000.0, 21000.0, 37000.0]),
-                       (0.10, 0.12, [100.0, 200.0, -50.0, 300.0, -200.0]),
-                       (0.05, 0.05, [-1000.0, 300.0, 300.0, 300.0, 300.0]),
-                       (0.0, 0.0, [-1000.0, 300.0, 300.0, 300.0, 300.0]),
-                       (1e-9, 1e-9, [-1000.0, 300.0, 300.0, 300.0, 300.0]),
-                       (0.10, 0.12, [-100.0, -50.0, -60.0, -70.0]), (0.10, 0.12, [100.0, 50.0,
-                        60.0, 70.0]),
-                       (-1.0, 0.12, [-100.0, 50.0]), (0.1, 0.12, [-100.0])]
+        for (fr, rr, vs) in [(0.1, 0.12, [-100.0, 50.0, -60.0, 70.0]), (0.05, 0.08,
+                    [-4500.0, -800.0, 800.0, 800.0, 600.0]), (0.08, 0.1, [-120000.0,
+                    39000.0, 30000.0, 21000.0, 37000.0]), (0.1, 0.12, [100.0, 200.0, -50.0,
+                    300.0, -200.0]), (0.05, 0.05, [-1000.0, 300.0, 300.0, 300.0, 300.0]),
+                    (0.0, 0.0, [-1000.0, 300.0, 300.0, 300.0, 300.0]), (1e-09, 1e-09,
+                    [-1000.0, 300.0, 300.0, 300.0, 300.0]), (0.1, 0.12, [-100.0, -50.0,
+                    -60.0, -70.0]), (0.1, 0.12, [100.0, 50.0, 60.0, 70.0]), (-1.0, 0.12,
+                    [-100.0, 50.0]), (0.1, 0.12, [-100.0])]
     )
     for p in [1000.0, -500.0]:
         for r in [0.0, 0.05, -0.02, 1e-9]:
@@ -1682,9 +1679,8 @@ def _cases_4(out: list[Case]) -> None:
     for j in [0.0, 1e-10, 0.05, 0.12, -0.05, 2.0]:
         for m in [1, 4, 12, 365]:
             out.extend(("compound_amount", -1, [1000.0, j, m, t]) for t in [0.0, 1.0, 30.0, 100.0])
-    out += [("compound_amount", -1, [1000.0, 0.05, 0, 1.0]), ("compound_amount", -1, [1000.0,
-        -12.0, 12, 1.0]),
-            ("compound_amount", -1, [1000.0, 0.05, 12, -1.0])]
+    out += [("compound_amount", -1, [1000.0, 0.05, 0, 1.0]), ("compound_amount", -1,
+               [1000.0, -12.0, 12, 1.0]), ("compound_amount", -1, [1000.0, 0.05, 12, -1.0])]
 
 
 def _cases_5(out: list[Case]) -> None:
@@ -1711,7 +1707,8 @@ def _cases_6(out: list[Case]) -> None:
         for r in [0.0, 1e-10, 0.004, 0.05, 0.5, -0.02]:
             for n in [1, 12, 360]:
                 out.extend((fn, w, [r, n, 100.0]) for w in BOTH)
-        out += [(fn, 0, [-1.0, 12, 100.0]), (fn, 0, [0.05, -1, 100.0]), (fn, 0, [0.05, 12, math.nan])]
+        out += [(fn, 0, [-1.0, 12, 100.0]), (fn, 0, [0.05, -1, 100.0]), (fn, 0, [0.05, 12,
+            math.nan])]
     for r, g in [(0.05, 0.02), (0.08, 0.05), (0.05, 0.05), (0.05, 0.0499999999), (0.05, -0.03),
                     (1e-9, 0.0)]:
         out.extend(("growing_annuity_pv", -1, [r, g, n, 100.0]) for n in [1, 10, 30])
@@ -1743,7 +1740,8 @@ def _cases_7(out: list[Case]) -> None:
         out.append(("total_interest", -1, [r, n, p]))
         out.append(("total_paid", -1, [r, n, p]))
     out += [("schedule", -1, [0.01, 0, 1000.0, 1]), ("schedule", -1, [-1.0, 12, 1000.0, 1]),
-            ("schedule", -1, [0.01, 12, math.nan, 1]), ("balance_after", -1, [0.01, 12, 1000.0, 13]),
+            ("schedule", -1, [0.01, 12, math.nan, 1]), ("balance_after", -1, [0.01, 12,
+                1000.0, 13]),
             ("balance_after", -1, [0.01, 0, 1000.0, 0]), ("total_interest", -1, [0.01, 0, 1000.0]),
             ("total_paid", -1, [math.nan, 12, 1000.0])]
     out.extend(
@@ -1756,28 +1754,25 @@ def _cases_7(out: list[Case]) -> None:
 
 def _cases_8(out: list[Case]) -> None:
     """Append the next case family in the original order."""
-    for fn, sets in [("declining_balance", [(10000.0, 1000.0, 5), (10000.0, 0.0, 5), (1e6,
-                        999999.0, 10)]),
-                     ("double_declining_balance", [(10000.0, 1000.0, 5), (10000.0, 0.0, 10),
-                        (1000.0, 900.0, 4), (500.0, 0.0, 1)]),
-                     ("sum_of_years_digits", [(10000.0, 1000.0, 5), (1e6, 0.0, 30)])]:
+    for fn, sets in [("declining_balance", [(10000.0, 1000.0, 5), (10000.0, 0.0, 5),
+                    (1000000.0, 999999.0, 10)]), ("double_declining_balance", [(10000.0,
+                    1000.0, 5), (10000.0, 0.0, 10), (1000.0, 900.0, 4), (500.0, 0.0, 1)]),
+                    ("sum_of_years_digits", [(10000.0, 1000.0, 5), (1000000.0, 0.0, 30)])]:
         for c, s, life in sets:
             ks = range(1, life + 1) if life <= 10 else [1, 15, 30]
             out.extend((fn, -1, [c, s, life, k]) for k in ks)
         out += [(fn, -1, [10000.0, 1000.0, 0, 1]), (fn, -1, [10000.0, 1000.0, 5, 0]),
                 (fn, -1, [10000.0, 1000.0, 5, 6]), (fn, -1, [1000.0, 2000.0, 5, 1]),
                 (fn, -1, [-1.0, 0.0, 5, 1])]
-    out += [("add", -1, [2, 2, *A2, *B2]), ("add", -1, [2, 3, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 0.1,
-        0.2, 0.3, -4.0, -5.0, -6.0]),
-            ("add", -1, [1, 1, 1e308, 1e308]), ("add", -1, [0, 2]), ("add", -1, [2, 2, 1.0, 2.0,
-                3.0, *B2]),
-            ("add", -1, [2, 2, *A2, 1.0, 2.0, 3.0, math.nan])]
+    out += [("add", -1, [2, 2, *A2, *B2]), ("add", -1, [2, 3, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0,
+               0.1, 0.2, 0.3, -4.0, -5.0, -6.0]), ("add", -1, [1, 1, 1e+308, 1e+308]),
+               ("add", -1, [0, 2]), ("add", -1, [2, 2, 1.0, 2.0, 3.0, *B2]), ("add", -1, [2,
+               2, *A2, 1.0, 2.0, 3.0, math.nan])]
     out += [("multiply", -1, [2, 2, 2, *A2, *B2]), ("multiply", -1, [2, 3, 2, 1.0, 2.0, 3.0,
-        4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0]),
-            ("multiply", -1, [3, 3, 3, *A3, *A3P]), ("multiply", -1, [1, 3, 1, 1.0, 2.0, 3.0,
-                4.0, 5.0, 6.0]),
-            ("multiply", -1, [4, 4, 4, *HILBERT4, *HILBERT4]), ("multiply", -1, [0, 1, 1, 1.0, 1.0]),
-            ("multiply", -1, [2, 2, 2, *A2, 1.0, 2.0, 3.0])]
+               4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0]), ("multiply", -1, [3, 3, 3,
+               *A3, *A3P]), ("multiply", -1, [1, 3, 1, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0]),
+               ("multiply", -1, [4, 4, 4, *HILBERT4, *HILBERT4]), ("multiply", -1, [0, 1, 1,
+               1.0, 1.0]), ("multiply", -1, [2, 2, 2, *A2, 1.0, 2.0, 3.0])]
     out += [("power", -1, [2, 0, *A2]), ("power", -1, [2, 1, *A2]), ("power", -1, [2, 10, *A2]),
             ("power", -1, [3, 5, *A3]), ("power", -1, [2, 20, *P2]), ("power", -1, [3, 64, *P3]),
             ("power", -1, [4, 7, *HILBERT4]), ("power", -1, [0, 2]), ("power", -1, [2, 2, 1.0,
@@ -1790,10 +1785,9 @@ def _cases_8(out: list[Case]) -> None:
         -1, [2, 1.0, 2.0, math.inf, 4.0])]
     out.extend(
         ("solve", -1, [n, *a, *b])
-        for (n, a, b) in [(1, [5.0], [2.0]), (2, A2, [1.0, 2.0]), (3, A3, [1.0, 0.0, 1.0]), (3,
-                        A3P, [3.0, 3.0, 3.0]),
-                    (4, HILBERT4, [1.0, 1.0, 1.0, 1.0]), (2, S2, [1.0, 2.0]), (3, S3, [1.0, 2.0,
-                        3.0]), (1, [0.0], [1.0])]
+        for (n, a, b) in [(1, [5.0], [2.0]), (2, A2, [1.0, 2.0]), (3, A3, [1.0, 0.0, 1.0]),
+                    (3, A3P, [3.0, 3.0, 3.0]), (4, HILBERT4, [1.0, 1.0, 1.0, 1.0]), (2, S2,
+                    [1.0, 2.0]), (3, S3, [1.0, 2.0, 3.0]), (1, [0.0], [1.0])]
     )
     out += [("solve", -1, [2, *A2, 1.0]), ("solve", -1, [0])]
     out.extend(
@@ -1810,11 +1804,9 @@ def _cases_8(out: list[Case]) -> None:
                 2.0, 3.0])]
     out.extend(
         ("distribution_after", -1, [n, steps, *p, *s])
-        for (n, p, s, steps) in [(2, P2, [1.0, 0.0], 0), (2, P2, [1.0, 0.0], 1), (2, P2, [1.0,
-                        0.0], 10),
-                           (2, P2, [0.5, 0.5], 100), (3, P3, [0.0, 1.0, 0.0], 3), (3, P3, [0.0,
-                        1.0, 0.0], 50),
-                           (4, P4, [0.25, 0.25, 0.25, 0.25], 20)]
+        for (n, p, s, steps) in [(2, P2, [1.0, 0.0], 0), (2, P2, [1.0, 0.0], 1), (2, P2,
+                    [1.0, 0.0], 10), (2, P2, [0.5, 0.5], 100), (3, P3, [0.0, 1.0, 0.0], 3),
+                    (3, P3, [0.0, 1.0, 0.0], 50), (4, P4, [0.25, 0.25, 0.25, 0.25], 20)]
     )
     out += [("distribution_after", -1, [2, 1, *P2, 1.0]), ("distribution_after", -1, [0, 1])]
     out.extend(
@@ -1842,59 +1834,57 @@ def _cases_9(out: list[Case]) -> None:
 # function: (route O, route S, S kind, integer argument positions, k_min, scale, float ref)
 # S kind "value": S returns the value(s), compared with O; "residual": S(args, w, o) returns a
 # relative residual that must be below AGREE.
-FUNCS = {
-    "fv": (F_fv, S_fv, "value", (), 16, None, "tvm"),
-    "pv": (F_pv, S_pv, "value", (), 16, None, "tvm"),
-    "pmt": (F_pmt, S_pmt, "value", (), 16, None, "tvm"),
-    "nper": (F_nper, S_nper, "residual", (), 32, None, None),
-    "rate": (F_rate, S_rate, "residual", (), 64, scale_rate, None),
-    "ipmt": (F_ipmt, S_ipmt, "value", (1,), 32, None, None),
-    "ppmt": (F_ppmt, S_ppmt, "value", (1,), 32, None, None),
-    "npv": (F_npv, S_npv, "value", (), 16, scale_npv, None),
-    "irr": (F_irr, S_irr, "residual", (), 64, scale_irr, None),
-    "mirr": (F_mirr, S_mirr, "value", (), 32, None, None),
-    "simple_interest": (F_simple_interest, S_simple_interest, "value", (), 16, None, None),
-    "compound_amount": (F_compound_amount, S_compound_amount, "value", (2,), 16, None, None),
-    "continuous_amount": (F_continuous_amount, S_continuous_amount, "value", (), 16, None, None),
-    "effective_rate": (F_effective_rate, S_effective_rate, "value", (1,), 16, None, None),
-    "nominal_rate": (F_nominal_rate, S_nominal_rate, "value", (1,), 16, None, None),
-    "time_to_multiple": (F_time_to_multiple, S_time_to_multiple, "residual", (), 16, None, None),
-    "annuity_pv": (F_annuity_pv, S_annuity_pv, "value", (), 16, None, None),
-    "annuity_fv": (F_annuity_fv, S_annuity_fv, "value", (), 16, None, None),
-    "growing_annuity_pv": (F_growing_annuity_pv, S_growing_annuity_pv, "value", (), 32, None, None),
-    "perpetuity": (F_perpetuity, S_perpetuity, "value", (), 16, None, None),
-    "growing_perpetuity": (F_growing_perpetuity, S_growing_perpetuity, "value", (), 16, None, None),
-    "sinking_fund_payment": (F_sinking_fund_payment, S_sinking_fund_payment, "value", (), 16,
-        None, None),
-    "schedule": (F_schedule, S_schedule, "value", (1, 3), 64, scale_loan, None),
-    "balance_after": (F_balance_after, S_balance_after, "value", (1, 3), 64, scale_loan, None),
-    "total_interest": (F_total_interest, S_total_interest, "value", (1,), 16,
-        scale_total_interest, None),
-    "total_paid": (F_total_paid, S_total_paid, "value", (1,), 16, None, None),
-    "straight_line": (F_straight_line, S_straight_line, "value", (2,), 16, None, None),
-    "declining_balance": (F_declining_balance, S_declining_balance, "value", (2, 3), 32, None, None),
-    "double_declining_balance": (F_double_declining_balance, S_double_declining_balance,
-        "value", (2, 3), 16, None, None),
-    "sum_of_years_digits": (F_sum_of_years_digits, S_sum_of_years_digits, "value", (2, 3), 16,
-        None, None),
-    "add": (F_add, S_add, "value", (0, 1), 16, scale_add, "np"),
-    "multiply": (F_multiply, S_multiply, "value", (0, 1, 2), 16, scale_multiply, "np"),
-    "power": (F_power, S_power, "value", (0, 1), 16, scale_power, "np"),
-    "determinant": (F_determinant, S_determinant, "value", (0,), 16, scale_determinant, "np"),
-    "solve": (F_solve, S_solve, "residual", (0,), 32, scale_solve, "np"),
-    "inverse": (F_inverse, S_inverse, "residual", (0,), 32, scale_inverse, "np"),
-    "is_row_stochastic": (F_is_row_stochastic, S_is_row_stochastic, "value", (0,), 16, None, None),
-    "distribution_after": (F_distribution_after, S_distribution_after, "value", (0, 1), 16,
-        scale_distribution_after, "np"),
-    "stationary_distribution": (F_stationary_distribution, S_stationary_distribution,
-        "residual", (0,), 32, scale_stationary_distribution, "np"),
-    "fundamental_matrix": (F_fundamental_matrix, S_fundamental_matrix, "residual", (0,), 32,
-        scale_fundamental_matrix, "np"),
-    "expected_steps": (F_expected_steps, S_expected_steps, "residual", (0,), 32,
-        scale_expected_steps, "np"),
-    "absorption_probabilities": (F_absorption_probabilities, S_absorption_probabilities,
-        "residual", (0, 1), 32, scale_absorption_probabilities, "np"),
-}
+FUNCS = {"fv": (F_fv, S_fv, "value", (), 16, None, "tvm"), "pv": (F_pv, S_pv, "value", (),
+            16, None, "tvm"), "pmt": (F_pmt, S_pmt, "value", (), 16, None, "tvm"),
+            "nper": (F_nper, S_nper, "residual", (), 32, None, None), "rate": (F_rate,
+            S_rate, "residual", (), 64, scale_rate, None), "ipmt": (F_ipmt, S_ipmt, "value",
+            (1,), 32, None, None), "ppmt": (F_ppmt, S_ppmt, "value", (1,), 32, None, None),
+            "npv": (F_npv, S_npv, "value", (), 16, scale_npv, None), "irr": (F_irr, S_irr,
+            "residual", (), 64, scale_irr, None), "mirr": (F_mirr, S_mirr, "value", (), 32,
+            None, None), "simple_interest": (F_simple_interest, S_simple_interest, "value",
+            (), 16, None, None), "compound_amount": (F_compound_amount, S_compound_amount,
+            "value", (2,), 16, None, None), "continuous_amount": (F_continuous_amount,
+            S_continuous_amount, "value", (), 16, None, None),
+            "effective_rate": (F_effective_rate, S_effective_rate, "value", (1,), 16, None,
+            None), "nominal_rate": (F_nominal_rate, S_nominal_rate, "value", (1,), 16, None,
+            None), "time_to_multiple": (F_time_to_multiple, S_time_to_multiple, "residual",
+            (), 16, None, None), "annuity_pv": (F_annuity_pv, S_annuity_pv, "value", (), 16,
+            None, None), "annuity_fv": (F_annuity_fv, S_annuity_fv, "value", (), 16, None,
+            None), "growing_annuity_pv": (F_growing_annuity_pv, S_growing_annuity_pv,
+            "value", (), 32, None, None), "perpetuity": (F_perpetuity, S_perpetuity,
+            "value", (), 16, None, None), "growing_perpetuity": (F_growing_perpetuity,
+            S_growing_perpetuity, "value", (), 16, None, None),
+            "sinking_fund_payment": (F_sinking_fund_payment, S_sinking_fund_payment,
+            "value", (), 16, None, None), "schedule": (F_schedule, S_schedule, "value", (1,
+            3), 64, scale_loan, None), "balance_after": (F_balance_after, S_balance_after,
+            "value", (1, 3), 64, scale_loan, None), "total_interest": (F_total_interest,
+            S_total_interest, "value", (1,), 16, scale_total_interest, None),
+            "total_paid": (F_total_paid, S_total_paid, "value", (1,), 16, None, None),
+            "straight_line": (F_straight_line, S_straight_line, "value", (2,), 16, None,
+            None), "declining_balance": (F_declining_balance, S_declining_balance, "value",
+            (2, 3), 32, None, None),
+            "double_declining_balance": (F_double_declining_balance,
+            S_double_declining_balance, "value", (2, 3), 16, None, None),
+            "sum_of_years_digits": (F_sum_of_years_digits, S_sum_of_years_digits, "value",
+            (2, 3), 16, None, None), "add": (F_add, S_add, "value", (0, 1), 16, scale_add,
+            "np"), "multiply": (F_multiply, S_multiply, "value", (0, 1, 2), 16,
+            scale_multiply, "np"), "power": (F_power, S_power, "value", (0, 1), 16,
+            scale_power, "np"), "determinant": (F_determinant, S_determinant, "value", (0,),
+            16, scale_determinant, "np"), "solve": (F_solve, S_solve, "residual", (0,), 32,
+            scale_solve, "np"), "inverse": (F_inverse, S_inverse, "residual", (0,), 32,
+            scale_inverse, "np"), "is_row_stochastic": (F_is_row_stochastic,
+            S_is_row_stochastic, "value", (0,), 16, None, None),
+            "distribution_after": (F_distribution_after, S_distribution_after, "value", (0,
+            1), 16, scale_distribution_after, "np"),
+            "stationary_distribution": (F_stationary_distribution,
+            S_stationary_distribution, "residual", (0,), 32, scale_stationary_distribution,
+            "np"), "fundamental_matrix": (F_fundamental_matrix, S_fundamental_matrix,
+            "residual", (0,), 32, scale_fundamental_matrix, "np"),
+            "expected_steps": (F_expected_steps, S_expected_steps, "residual", (0,), 32,
+            scale_expected_steps, "np"),
+            "absorption_probabilities": (F_absorption_probabilities,
+            S_absorption_probabilities, "residual", (0, 1), 32,
+            scale_absorption_probabilities, "np")}
 VEC = {"add", "multiply", "power", "solve", "inverse", "distribution_after",
     "stationary_distribution",
        "fundamental_matrix", "expected_steps", "absorption_probabilities", "schedule"}
@@ -2294,7 +2284,8 @@ def main() -> None:
                 f"overflow: {stats['dropped']}\n"
             )
             fh.write("# rows where the naive form ((1 + r)^n - 1) / r fails the route O check: "
-                     + ", ".join(f"{fn} {stats[f'naive_fail_{fn}']}" for fn in ("fv", "pv", "pmt")) + "\n")
+                     + ", ".join(f"{fn} {stats[f'naive_fail_{fn}']}" for fn in ("fv", "pv",
+                         "pmt")) + "\n")
             fh.write("\t".join(COLUMNS) + "\n")
             for r in rows:
                 fh.write("\t".join(r) + "\n")
