@@ -21,77 +21,66 @@ sub _dimension {
 }
 
 sub _pivot_row {
-    my ( $n, $a, $k ) = @_;
+    my ( $n, $w, $m, $k ) = @_;
     my $pivot = $k;
     for my $i ( $k + 1 .. $n - 1 ) {
-        $pivot = $i if abs( $a->[ $i * $n + $k ] ) > abs( $a->[ $pivot * $n + $k ] );
+        $pivot = $i if abs( $m->[ $i * $w + $k ] ) > abs( $m->[ $pivot * $w + $k ] );
     }
     return $pivot;
 }
 
-# Subtract multiples of row k from the rows below it, on the matrix and every right-hand side.
-sub _clear_below {
-    my ( $n, $a, $rhs, $cols, $k, $p ) = @_;
-    for my $i ( $k + 1 .. $n - 1 ) {
-        my $factor = $a->[ $i * $n + $k ] / $p;
-        $a->[ $i * $n + $k ] = 0;
-        for my $j ( $k + 1 .. $n - 1 ) {
-            $a->[ $i * $n + $j ] = value( $a->[ $i * $n + $j ] - $factor * $a->[ $k * $n + $j ] );
-        }
-        for my $j ( 0 .. $cols - 1 ) {
-            $rhs->[ $i * $cols + $j ]
-                = value( $rhs->[ $i * $cols + $j ] - $factor * $rhs->[ $k * $cols + $j ] );
-        }
-    }
-    return;
-}
-
-sub _swap_rows {
-    my ( $n, $a, $rhs, $cols, $k, $pivot ) = @_;
-    for my $j ( 0 .. $n - 1 ) {
-        @{$a}[ $k * $n + $j, $pivot * $n + $j ] = @{$a}[ $pivot * $n + $j, $k * $n + $j ];
-    }
-    for my $j ( 0 .. $cols - 1 ) {
-        @{$rhs}[ $k * $cols + $j, $pivot * $cols + $j ]
-            = @{$rhs}[ $pivot * $cols + $j, $k * $cols + $j ];
-    }
-    return;
-}
-
-# Applies each row operation to the matrix and to all right-hand sides.
+# Row operations act on the augmented rows [matrix | right-hand sides] of width w.
 sub _eliminate {
-    my ( $n, $a, $rhs, $cols, $singular_check ) = @_;
+    my ( $n, $w, $m, $singular_check ) = @_;
     my $max = 0;
-    for my $v ( @{$a} ) { $max = abs $v if abs $v > $max }
+    for my $i ( 0 .. $n - 1 ) {
+        for my $v ( @{$m}[ $i * $w .. $i * $w + $n - 1 ] ) { $max = abs $v if abs $v > $max }
+    }
     my $threshold = ( $n * $EPSILON ) * $max;
     my $det       = 1;
     for my $k ( 0 .. $n - 1 ) {
-        my $pivot = _pivot_row( $n, $a, $k );
-        my $p     = $a->[ $pivot * $n + $k ];
+        my $pivot = _pivot_row( $n, $w, $m, $k );
+        my $p     = $m->[ $pivot * $w + $k ];
         Math::RiceMath::FiniteMath::Error::Singular->throw if $singular_check && abs $p <= $threshold;
         return 0 if $p == 0;
         if ( $pivot != $k ) {
-            _swap_rows( $n, $a, $rhs, $cols, $k, $pivot );
+            @{$m}[ $k * $w .. $k * $w + $w - 1, $pivot * $w .. $pivot * $w + $w - 1 ]
+                = @{$m}[ $pivot * $w .. $pivot * $w + $w - 1, $k * $w .. $k * $w + $w - 1 ];
             $det = -$det;
         }
         $det = $det * $p if !$singular_check;
-        _clear_below( $n, $a, $rhs, $cols, $k, $p );
+        for my $i ( $k + 1 .. $n - 1 ) {
+            my $factor = $m->[ $i * $w + $k ] / $p;
+            $m->[ $i * $w + $k ] = 0;
+            for my $j ( $k + 1 .. $w - 1 ) {
+                $m->[ $i * $w + $j ] = value( $m->[ $i * $w + $j ] - $factor * $m->[ $k * $w + $j ] );
+            }
+        }
     }
     return $det;
 }
 
+# Solves in place for the right-hand sides (columns n..w-1) and copies them to $out.
 sub _back_substitute {
-    my ( $n, $a, $rhs, $cols ) = @_;
+    my ( $n, $w, $m, $out ) = @_;
+    my $cols = $w - $n;
     for my $i ( reverse 0 .. $n - 1 ) {
-        for my $j ( 0 .. $cols - 1 ) {
-            my $v = $rhs->[ $i * $cols + $j ];
-            for my $k ( $i + 1 .. $n - 1 ) {
-                $v = $v - $a->[ $i * $n + $k ] * $rhs->[ $k * $cols + $j ];
-            }
-            $rhs->[ $i * $cols + $j ] = value( $v / $a->[ $i * $n + $i ] );
+        for my $j ( $n .. $w - 1 ) {
+            my $v = $m->[ $i * $w + $j ];
+            for my $k ( $i + 1 .. $n - 1 ) { $v = $v - $m->[ $i * $w + $k ] * $m->[ $k * $w + $j ] }
+            $m->[ $i * $w + $j ] = value( $v / $m->[ $i * $w + $i ] );
+            $out->[ $i * $cols + $j - $n ] = $m->[ $i * $w + $j ];
         }
     }
     return;
+}
+
+# Builds the augmented rows from matrix a and the row-major right-hand sides rhs.
+sub _augment {
+    my ( $n, $a, $rhs ) = @_;
+    my $cols = $n ? @{$rhs} / $n : 0;
+    return [ map { ( @{$a}[ $_ * $n .. $_ * $n + $n - 1 ], @{$rhs}[ $_ * $cols .. $_ * $cols + $cols - 1 ] ) }
+            0 .. $n - 1 ];
 }
 
 sub determinant {
@@ -101,7 +90,7 @@ sub determinant {
     check_len( "work", $work, $size );
     check_values( "a", $a, $size );
     @{$work} = @{$a};
-    return value( _eliminate( $n, $work, [], 0, 0 ) );
+    return value( _eliminate( $n, $n, $work, 0 ) );
 }
 
 sub solve {
@@ -115,8 +104,9 @@ sub solve {
     check_values( "b", $b, $n );
     @{$work} = @{$a};
     @{$x}    = @{$b};
-    _eliminate( $n, $work, $x, 1, 1 );
-    _back_substitute( $n, $work, $x, 1 );
+    my $m = _augment( $n, $a, $b );
+    _eliminate( $n, $n + 1, $m, 1 );
+    _back_substitute( $n, $n + 1, $m, $x );
     return;
 }
 
@@ -128,10 +118,11 @@ sub inverse {
     check_len( "work", $work, $size );
     check_values( "a", $a, $size );
     @{$work} = @{$a};
-    @{$out}  = (0) x $size;
-    $out->[ $_ * $n + $_ ] = 1 for 0 .. $n - 1;
-    _eliminate( $n, $work, $out, $n, 1 );
-    _back_substitute( $n, $work, $out, $n );
+    my @id = (0) x $size;
+    $id[ $_ * $n + $_ ] = 1 for 0 .. $n - 1;
+    my $m = _augment( $n, $a, \@id );
+    _eliminate( $n, 2 * $n, $m, 1 );
+    _back_substitute( $n, 2 * $n, $m, $out );
     return;
 }
 1;

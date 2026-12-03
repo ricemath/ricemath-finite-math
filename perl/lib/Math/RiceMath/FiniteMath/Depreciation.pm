@@ -48,13 +48,8 @@ sub double_declining_balance {
     for ( 1 .. $period ) {
         my $remaining = $book - $salvage;
         return value(0) if $remaining <= 0;
-        if ( $rate >= 1 ) {
-            $depreciation = $remaining;
-        }
-        else {
-            my $candidate = $book * $rate;
-            $depreciation = $candidate < $remaining ? $candidate : $remaining;
-        }
+        my $candidate = $book * $rate;
+        $depreciation = $rate >= 1 || $candidate >= $remaining ? $remaining : $candidate;
         $book = $book - $depreciation;
     }
     return value($depreciation);
