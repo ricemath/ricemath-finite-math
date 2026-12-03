@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Kevin J. Rice
 """Time-value functions with signatures derived from C argument names."""
 
 import ctypes
