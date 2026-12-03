@@ -77,22 +77,9 @@ Math::RiceMath::FiniteMath::Depreciation - depreciation without currency roundin
 =head1 FUNCTIONS
 
 Finite C<cost E<gt> 0>, C<0 E<lt>= salvage E<lt>= cost>, integer C<life E<gt>= 1>
-and, where given, integer C<period> in C<1..life>. Throws C<InvalidInput> or C<NoValue>.
-
-=head2 straight_line(cost, salvage, life)
-
-Equal expense per period: C<(cost - salvage) / life>.
-
-=head2 declining_balance(cost, salvage, life, period)
-
-Expense at a fixed declining rate that reaches salvage at the end of life.
-
-=head2 double_declining_balance(cost, salvage, life, period)
-
-Expense at rate C<2 / life>, capped at the remaining depreciable amount.
-
-=head2 sum_of_years_digits(cost, salvage, life, period)
-
-Expense weighted by the remaining life.
+and integer C<period> in C<1..life>. Throws C<InvalidInput> or C<NoValue>.
+C<straight_line(cost, salvage, life)>, C<declining_balance(cost, salvage, life, period)>,
+C<double_declining_balance(cost, salvage, life, period)> and
+C<sum_of_years_digits(cost, salvage, life, period)> return the expense of one period.
 
 =cut
