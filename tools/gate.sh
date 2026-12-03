@@ -217,4 +217,37 @@ if python3 -c 'import pytest' >/dev/null 2>&1; then
   PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_FINITE_MATH_LIB="$PWD/target/release/libricemath_finite_math_capi.so" RICEMATH_FINITE_MATH_RESULTS="$PWD/target/python/fixture_results.tsv" python3 -m pytest -q -p no:cacheprovider python/tests
 else echo "SKIPPED: pytest is not installed; Python package tests"; fi
 
+PATH="$PATH:$HOME/perl5/bin"; export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
+
+perl_files() { find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name 'Makefile.PL' \) | sort; }
+
+step "Perl: perl -c and podchecker (perl/)"
+while IFS= read -r f; do
+  perl -Iperl/lib -c "$f"
+done < <(perl_files)
+while IFS= read -r f; do
+  out=$(podchecker -warnings -warnings "$f" 2>&1) || { echo "$out"; exit 1; }
+  if printf '%s\n' "$out" | grep -qE 'WARNING|ERROR'; then echo "$out"; exit 1; fi
+done < <(find perl -type f -name '*.pm' | sort)
+
+step "Perl: perlcritic severity 3 with perl/.perlcriticrc"
+if perl_files | xargs grep -nE '##[[:space:]]*no critic' | grep -vE '## *no critic \([A-Za-z:]+::[A-Za-z]+\) -- .+'; then
+  echo "a '## no critic' line needs a named policy and ' -- ' reason"; exit 1
+fi
+if command -v perlcritic >/dev/null 2>&1; then
+  perl_files | xargs perlcritic --profile perl/.perlcriticrc --severity 3
+else echo "SKIPPED: perlcritic is not installed; Perl lint"; fi
+
+step "Perl: perltidy -st shows no change"
+if command -v perltidy >/dev/null 2>&1; then
+  while IFS= read -r f; do
+    perltidy --profile=perl/.perltidyrc -st "$f" | diff -u "$f" -
+  done < <(perl_files)
+else echo "SKIPPED: perltidy is not installed; Perl format"; fi
+
+step "Perl: tests under prove"
+if perl -MTest2::V0 -e1 >/dev/null 2>&1; then
+  prove -I perl/lib -r perl/t
+else echo "SKIPPED: Test2::V0 is not installed; Perl tests (Test2::V0)"; fi
+
 printf '\nGATE GREEN\n'
