@@ -1,6 +1,5 @@
 # Copyright (c) 2026 Kevin J. Rice
 from collections.abc import Sequence
-from dataclasses import dataclass
 from enum import IntEnum
 
 from ._errors import FiniteMathError as FiniteMathError
@@ -10,6 +9,7 @@ from ._errors import NoSolutionError as NoSolutionError
 from ._errors import NoValueError as NoValueError
 from ._errors import SingularError as SingularError
 from ._native import LibraryNotFoundError as LibraryNotFoundError
+from ._scalar import Period as Period
 
 __version__: str
 
@@ -31,15 +31,6 @@ def ipmt(rate: float, per: int, nper: float, pv: float, fv: float, when: int = 0
 def ipmt_f32(rate: float, per: int, nper: float, pv: float, fv: float, when: int = 0) -> float: ...
 def ppmt(rate: float, per: int, nper: float, pv: float, fv: float, when: int = 0) -> float: ...
 def ppmt_f32(rate: float, per: int, nper: float, pv: float, fv: float, when: int = 0) -> float: ...
-
-@dataclass(frozen=True)
-class Period:
-    number: int
-    payment: float
-    interest: float
-    principal: float
-    balance: float
-
 def simple_interest(principal: float, rate: float, time: float) -> float: ...
 def simple_interest_f32(principal: float, rate: float, time: float) -> float: ...
 def compound_amount(
