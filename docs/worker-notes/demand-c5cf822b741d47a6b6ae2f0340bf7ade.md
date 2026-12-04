@@ -16,3 +16,4 @@ The full gate rerun has passed workspace and no_std tests again and is completin
 The cache workaround succeeded: staticcheck and golangci-lint pass with zero issues. The gate is running Go race tests and remaining package checks.
 Go race tests and benchmark checks pass. The gate is building Go cross-platform targets before the Python and Perl checks.
 The gate Python lint overrides expose two magic-number warnings. Named the existing schedule limit and period count without changing coverage; the exact gate lint command now passes. Ctypes and Perl tests pass.
+Completed: tools/gate.sh exited 0 and ended GATE GREEN; all 20 PyO3 tests passed in 0.30 seconds. The exact gate Python lint and format commands also pass after naming the schedule constants.
