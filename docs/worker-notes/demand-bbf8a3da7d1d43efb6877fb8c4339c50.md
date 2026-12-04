@@ -9,3 +9,4 @@ Wine passes through the existing sandbox wrapper: 3129 fixture rows, 42 UDFs, ze
 Shortened document prose while retaining requirements. Gate passed Rust, C and wasm checks, then hit a read-only staticcheck cache; retrying with a writable XDG cache.
 Final document check passes; mutations of an example and a missing document both fail as required. Task additions total 385 lines, with 10 note lines so far. Full gate is running with sandbox-compatible cache and Wine settings.
 Gate passed SIMD and cross-target checks, reached Go race tests, and continues; focused document checks remain green.
+- 2026-12-04T15:55:06Z launcher: no commit for 60 s; 426 s elapsed. Files changed so far: README.md, docs/excel-xll.md, docs/worker-notes/demand-bbf8a3da7d1d43efb6877fb8c4339c50.md, excel-xll/tests/docs.c, excel-xll/tests/harness.c.
