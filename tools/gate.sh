@@ -3,12 +3,66 @@
 # Offline on purpose: nothing here may reach the network. The last line of a green run is
 # "GATE GREEN".
 set -euo pipefail
-export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
+JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"
+export PATH="$JS_TOOLS/node_modules/.bin:$HOME/.local/bin:$HOME/.cargo/bin:$HOME/.local/go/bin:$HOME/go/bin:$HOME/perl5/bin:$PATH"
+export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
+
+fail() { printf 'gate: ERROR: %s\n' "$*" >&2; exit 1; }
+require_tool() { command -v "$1" >/dev/null 2>&1 || fail "required tool $1 is not installed"; }
+require_target() {
+  local installed line found=0
+  installed=$(rustup target list --installed) || fail "cannot list installed Rust targets"
+  while IFS= read -r line; do
+    if [ "$line" = "$1" ]; then
+      found=1
+      break
+    fi
+  done <<< "$installed"
+  if [ "$found" -ne 1 ]; then
+    fail "required Rust target $1 is not installed (rustup target add $1)"
+  fi
+}
+# Each uses: line is OWNER/REPO[/PATH]@<40 hex> # TAG. No workflow file passes.
+workflow_actions_pinned() {
+  local dir="$1" f line pin
+  [ -d "$dir" ] || return 0
+  pin='^[[:space:]]*(-[[:space:]]*)?uses:[[:space:]]*[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)?@[0-9a-f]{40} # [^[:space:]].*$'
+  for f in "$dir"/*.yml; do
+    [ -f "$f" ] || return 0
+    while IFS= read -r line; do
+      case "$line" in
+        *uses:*) [[ "$line" =~ $pin ]] || fail "unpinned workflow action: $line" ;;
+      esac
+    done < "$f"
+  done
+}
+# end workflow_actions_pinned
+
+for tool in aarch64-linux-gnu-gcc c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports golangci-lint maturin mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy prove python3 qemu-aarch64 ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc; do
+  require_tool "$tool"
+done
+for target in aarch64-unknown-linux-gnu thumbv7em-none-eabihf wasm32-unknown-unknown x86_64-pc-windows-gnu; do
+  require_target "$target"
+done
+perl -MTest2::V0 -e1 >/dev/null 2>&1 || fail "required Perl module Test2::V0 is missing"
+PY_INC=$(python3 -c 'import sysconfig; print(sysconfig.get_paths()["include"])')
+[ -f "$PY_INC/Python.h" ] || fail "required Python header Python.h is missing"
+python3 -c 'import pytest' >/dev/null 2>&1 || fail "required Python module pytest is missing"
+[ -d /usr/aarch64-linux-gnu ] || fail "required sysroot /usr/aarch64-linux-gnu is missing"
+cargo fmt --version >/dev/null 2>&1 || fail "required Rust component rustfmt is not installed"
+cargo clippy --version >/dev/null 2>&1 || fail "required Rust component clippy is not installed"
+
 cd "$(dirname "$0")/.."
 export CARGO_NET_OFFLINE=true
 J="-j 2"
 
 step() { printf '\n== %s\n' "$*"; }
+
+step "gate prerequisite regression tests"
+node --test .github/workflows/gate-prerequisites.mjs
+
+step "workflow actions are pinned by full commit hash"
+workflow_actions_pinned .github/workflows
 
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
