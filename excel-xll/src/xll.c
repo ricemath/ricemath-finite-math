@@ -38,18 +38,18 @@ static XLOPER12 *four(Scalar4 fn, double rate, double nper, double principal, do
     return number(code, value);
 }
 static XLOPER12 *schedule_rows(Schedule fn, double rate, uint32_t count, double principal) {
-    rm_finite_period *periods = calloc(count, sizeof(*periods));
+    rm_finite_period *periods = HeapAlloc(GetProcessHeap(), HEAP_ZERO_MEMORY, (size_t)count * sizeof(*periods));
     if (periods == NULL) { return error(RM_FINITE_UNKNOWN_ERROR); }
     int32_t code = fn(rate, (uint32_t)count, principal, periods, NULL);
-    if (code != RM_FINITE_OK) { free(periods); return error(code); }
-    XLOPER12 *next = realloc(cells, count * 5 * sizeof(*cells));
-    if (next == NULL) { free(periods); return error(RM_FINITE_UNKNOWN_ERROR); }
+    if (code != RM_FINITE_OK) { (void)HeapFree(GetProcessHeap(), 0, periods); return error(code); }
+    XLOPER12 *next = cells == NULL ? HeapAlloc(GetProcessHeap(), 0, (size_t)count * 5 * sizeof(*cells)) : HeapReAlloc(GetProcessHeap(), 0, cells, (size_t)count * 5 * sizeof(*cells));
+    if (next == NULL) { (void)HeapFree(GetProcessHeap(), 0, periods); return error(RM_FINITE_UNKNOWN_ERROR); }
     cells = next;
     for (size_t i = 0; i < count; ++i) {
         const double row[] = {(double)periods[i].number, periods[i].payment, periods[i].interest, periods[i].principal, periods[i].balance};
         for (size_t j = 0; j < 5; ++j) { cells[i * 5 + j].xltype = xltypeNum; cells[i * 5 + j].val.num = row[j]; }
     }
-    free(periods);
+    (void)HeapFree(GetProcessHeap(), 0, periods);
     result.xltype = xltypeMulti; result.val.array.lparray = cells;
     result.val.array.rows = (int32_t)count; result.val.array.columns = 5; return &result;
 }
@@ -112,7 +112,7 @@ __declspec(dllexport) int WINAPI xlAutoOpen(void) {
     XLOPER12 *release[] = {&module}; (void)excel(xlFree, 1, release, NULL);
     return ok;
 }
-__declspec(dllexport) int WINAPI xlAutoClose(void) { free(cells); cells = NULL; return 1; }
+__declspec(dllexport) int WINAPI xlAutoClose(void) { if (cells != NULL) { (void)HeapFree(GetProcessHeap(), 0, cells); cells = NULL; } return 1; }
 __declspec(dllexport) XLOPER12 *WINAPI xlAddInManagerInfo12(XLOPER12 *action) {
     XLOPER12 coerced = {0};
     XLOPER12 type = {.val.w = xltypeInt, .xltype = xltypeInt};
