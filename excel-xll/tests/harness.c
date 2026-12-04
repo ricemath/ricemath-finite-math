@@ -83,6 +83,7 @@ int main(int argc, char **argv) {
     reject_registration = 1; check(call.open() == 0);
     reject_registration = 0; check(call.open() == 1);
     for (size_t i = 0; i < 4; ++i) { check(seen[i] == 1); }
+    check(released == 6);
     call.raw = GetProcAddress(dll, "xll_schedule");
     if (call.raw == NULL) { return 1; }
     check_schedule(call.three);
