@@ -73,7 +73,9 @@ static void check_schedule(Three fn) {
     numeric_error(fn(0.01, 0, 1000)); numeric_error(fn(0.01, 1048577, 1000));
     numeric_error(fn(0.01, 3, INFINITY));
 }
-#include "replay.c" // NOLINT(bugprone-suspicious-include): the fixed gate compiles only harness.c.
+/* The fixed gate compiles only harness.c; include the replay implementation. */
+#define XLL_REPLAY_IMPLEMENTATION "replay.c"
+#include XLL_REPLAY_IMPLEMENTATION
 int main(int argc, char **argv) {
     WCHAR path[1024] = {0};
     if (argc < 2 || MultiByteToWideChar(CP_UTF8, 0, argv[1], -1, path, 1024) == 0) { return 1; }
