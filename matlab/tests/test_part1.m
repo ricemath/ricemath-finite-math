@@ -66,3 +66,17 @@ end
 
 %!test
 %! test_part1();
+
+%!test
+%! assert(isempty(ricemath.finitemath.simple_interest([], 0.1, 2)));
+%! value = ricemath.finitemath.simple_interest(single([100; 200]), 0.01, [1, 2]);
+%! assert(isa(value, 'single') && isequal(size(value), [2, 2]));
+%! assert(isequal(value, single([1, 2; 2, 4])));
+%! for invalid = {-1, 1.5, NaN, Inf, 2^32}
+%!     try
+%!         ricemath.finitemath.straight_line(100, 0, invalid{1});
+%!         error('test:missing_error', 'Expected invalid_input');
+%!     catch err
+%!         assert(strcmp(err.identifier, 'ricemath:finitemath:invalid_input'));
+%!     end
+%! end
