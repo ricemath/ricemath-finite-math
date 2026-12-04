@@ -20,3 +20,4 @@ Go lint now reports zero issues with local caches; the gate proceeds to race tes
 - 2026-12-04T15:42:20Z launcher: no commit for 60 s; 824 s elapsed. Files changed so far: README.md, docs/excel-xll.md, docs/worker-notes/demand-bbf8a3da7d1d43efb6877fb8c4339c50.md, excel-xll/tests/docs.c, excel-xll/tests/harness.c.
 Go race tests and benchmark smoke runs pass; the gate is cross-compiling the Go port. The source tree remains within scope.
 Python ctypes tests (38) and Perl tests (2147) pass; the gate is building the existing PyO3 binding before the final language and XLL checks.
+Full gate passes all source checks, language tests, XLL cross-build and XLL lint, then stops only at Wine runtime directory permissions. Final rerun uses the ignored Wine launcher and local caches.
