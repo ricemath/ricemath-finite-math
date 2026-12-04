@@ -190,7 +190,9 @@ static unsigned replay(HMODULE dll, const char *path) {
         if (replay_line(dll, f, &skipped, &successes) == 0) { if (differences < 10) { (void)fprintf(stderr, "XLL difference: %s case %s\n", f[2], f[3]); } ++differences; }
     }
     if (end != total || rows == 0 || successes == 0) { ++differences; }
-    if (fgets(line, sizeof line, file) != NULL) { ++differences; } (void)fclose(file);
+    if (ferror(file) != 0) { ++differences; }
+    else if (feof(file) == 0 && fgets(line, sizeof line, file) != NULL) { ++differences; }
+    (void)fclose(file);
     differences += replay_coverage();
     (void)printf("XLL replay: %u f64 rows, %u unregistered, %u differences\n", rows, skipped, differences);
     return differences;
