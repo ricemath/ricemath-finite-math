@@ -12,7 +12,12 @@ const config = ts.readConfigFile(join(root, "tsconfig.json"), ts.sys.readFile);
 const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, root);
 const program = ts.createProgram({
   rootNames: [...parsed.fileNames, ...ts.sys.readDirectory(join(root, "tests"), [".ts"])],
-  options: { ...parsed.options, noEmit: true, types: ["node"], typeRoots: [join(tools, "node_modules/@types")] },
+  options: {
+    ...parsed.options,
+    noEmit: true,
+    types: ["node"],
+    typeRoots: [join(tools, "node_modules/@types")],
+  },
 });
 
 export default tseslint.config({

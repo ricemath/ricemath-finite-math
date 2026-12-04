@@ -9,9 +9,11 @@ import { call, engine } from "./engine.ts";
  * @returns Rows: period number, payment, interest, principal, balance; amounts in principal currency units.
  */
 export function schedule(rate: number, nper: number, principal: number): number[][] {
-  return call(() => engine().f64.schedule(rate, nper, principal).map(
-    (p): number[] => [p.number, p.payment, p.interest, p.principal, p.balance],
-  ));
+  return call(() =>
+    engine()
+      .f64.schedule(rate, nper, principal)
+      .map((p): number[] => [p.number, p.payment, p.interest, p.principal, p.balance]),
+  );
 }
 
 /**
