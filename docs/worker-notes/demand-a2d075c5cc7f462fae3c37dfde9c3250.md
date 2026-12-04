@@ -10,3 +10,4 @@ All workspace Rust tests passed. I started the focused Excel runtime command, wh
 The focused runtime build is progressing and the full gate is compiling no_std tests. The suspected gate correction would scope the pyo3 target-directory export to that block; this is a behavior change in protected tools/gate.sh, so I have not applied it.
 Focused Excel runtime validation passed all 29 tests in 1.67 seconds, including the 19 functions, integer edge cases, missing-member diagnostics and all 3129 f64 R lines with equal bits or mapped errors. The full gate continues through remaining checks.
 The full gate passed no_std host tests, rustdoc and the microcontroller build and is compiling SIMD tests. Focused Excel checks remain green; no source files have changed.
+SIMD compilation and initial tests passed. I am waiting for the gate to reach the language bindings so the retained review can be assessed with actual command evidence.
