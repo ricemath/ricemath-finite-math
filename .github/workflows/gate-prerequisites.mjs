@@ -171,7 +171,7 @@ test('release metadata passes with empty owner fields', () => {
 });
 
 test('a filled CITATION.cff doi fails the release step', () => {
-  const result = runRelease(`${readFileSync(join(repo, 'CITATION.cff'), 'utf8')}doi: "filled"\n`, '{}');
+  const result = runRelease(`${readFileSync(join(repo, 'CITATION.cff'), 'utf8')}doi: "filled"\n`, readFileSync(join(repo, '.zenodo.json'), 'utf8'));
   assert.equal(result.status, 1, `${result.stdout}\n${result.stderr}`);
   assert.match(result.stderr, /CITATION.cff.*doi/);
 });
@@ -204,4 +204,30 @@ test('ci runs the gate on push and pull request with pinned actions', () => {
   assert.equal(uses.length, 3);
   for (const line of uses) assert.match(line, /@[0-9a-f]{40} # \S/);
   assert.equal(yml.includes('dtolnay/rust-toolchain'), false);
+});
+
+for (const field of ['orcid', 'date-released']) {
+  test(`a filled CITATION.cff ${field} fails the release step`, () => {
+    const citation = `${readFileSync(join(repo, 'CITATION.cff'), 'utf8')}  ${field}: "filled"\n`;
+    const result = runRelease(citation, readFileSync(join(repo, '.zenodo.json'), 'utf8'));
+    assert.equal(result.status, 1, result.stderr);
+    assert.ok(result.stderr.includes(`CITATION.cff ${field}`), result.stderr);
+  });
+}
+
+for (const field of ['publication_date', 'orcid', 'title', 'license']) {
+  test(`an invalid Zenodo ${field} fails the release step`, () => {
+    const zenodo = JSON.parse(readFileSync(join(repo, '.zenodo.json'), 'utf8'));
+    if (field === 'orcid') zenodo.creators[0].orcid = 'filled';
+    else zenodo[field] = 'filled';
+    const result = runRelease(readFileSync(join(repo, 'CITATION.cff'), 'utf8'), JSON.stringify(zenodo));
+    assert.equal(result.status, 1, result.stderr);
+    assert.ok(result.stderr.includes(field), result.stderr);
+  });
+}
+
+test('explicitly empty citation owner fields pass the release step', () => {
+  const citation = `${readFileSync(join(repo, 'CITATION.cff'), 'utf8')}orcid: ""\ndoi: ""\ndate-released: ""\n`;
+  const result = runRelease(citation, readFileSync(join(repo, '.zenodo.json'), 'utf8'));
+  assert.equal(result.status, 0, result.stderr);
 });
