@@ -15,7 +15,9 @@ export function toBits(value: number): string {
 }
 
 export function fields(path: string | URL): string[][] {
-  return readFileSync(path, "utf8").trim().split(/\r?\n/)
+  return readFileSync(path, "utf8")
+    .trim()
+    .split(/\r?\n/)
     .filter((line): boolean => !line.startsWith("#"))
     .map((line): string[] => line.split("\t"));
 }
