@@ -37,3 +37,17 @@ end
 
 %!test
 %! test_errors();
+
+%!test
+%! % Given catalog dispatch, both output forms preserve its complete result.
+%! names = ricemath_finitemath_mex('functions');
+%! [with_error, err] = ricemath_finitemath_mex('functions');
+%! assert(isequal(names, with_error) && isempty(err));
+%! assert(numel(names) == 43 && numel(unique(names)) == 43);
+%! assert(any(strcmp(names, 'version')));
+%! [version, err] = ricemath_finitemath_mex('version');
+%! assert(strcmp(version, ricemath.finitemath.version()) && isempty(err));
+%! % Given no requested output, gateway-owned arrays are released safely.
+%! ricemath_finitemath_mex('functions');
+%! ricemath_finitemath_mex('version');
+%! ricemath.finitemath.fv(0, 2, 3, 4, 0);
