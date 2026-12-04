@@ -14,8 +14,8 @@ function test_replay()
     seen = {};
     differences = {};
     for line = 1:numel(lines) - 1
-        f = strsplit(lines{line}, '\t', 'CollapseDelimiters', false);
-        d = strsplit(native{line}, '\t', 'CollapseDelimiters', false);
+        f = regexp(lines{line}, '\t', 'split');
+        d = regexp(native{line}, '\t', 'split');
         assert(numel(f) == 9 && strcmp(f{1}, 'R'), 'R columns');
         assert(isequal(f, d(1:9)), 'Native rows differ from supplied results');
         precision = find(strcmp(f{2}, {'f64', 'f32'}));
@@ -97,7 +97,7 @@ function values = decode_words(text)
         values = [];
         return
     end
-    words = char(strsplit(text, ','));
+    words = char(regexp(text, ',', 'split'));
     assert(size(words, 2) == 16 && all(all(isstrprop(words, 'xdigit'))), 'Invalid bits');
     values = hex2num(words);
 end
