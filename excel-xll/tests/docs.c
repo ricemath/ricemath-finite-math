@@ -34,26 +34,26 @@ static int doc_line(FILE *file, char *line, size_t capacity) {
 static unsigned check_example(FILE *file, HMODULE dll, size_t *line_number) {
     char documented[512] = {0};
     if (!doc_line(file, documented, sizeof documented) || strcmp(documented, "```text") != 0) {
-        (void)fprintf(stderr, "XLL docs: expected text fence at line %zu: %s\n", *line_number + 1, documented);
+        (void)fprintf(stderr, "XLL docs: expected text fence at line %llu: %s\n", (unsigned long long)(*line_number + 1), documented);
         return 1;
     }
     ++*line_number;
     for (size_t i = 0; i < 4; ++i) {
         char actual[256] = {0};
         if (!example_line(dll, i, actual, sizeof actual)) {
-            (void)fprintf(stderr, "XLL docs: example UDF %zu failed\n", i + 1);
+            (void)fprintf(stderr, "XLL docs: example UDF %llu failed\n", (unsigned long long)(i + 1));
             return 1;
         }
         (void)puts(actual);
         ++*line_number;
         if (!doc_line(file, documented, sizeof documented) || strcmp(documented, actual) != 0) {
-            (void)fprintf(stderr, "XLL docs: first differing line %zu\n  document: %s\n  harness:  %s\n", *line_number, documented, actual);
+            (void)fprintf(stderr, "XLL docs: first differing line %llu\n  document: %s\n  harness:  %s\n", (unsigned long long)*line_number, documented, actual);
             return 1;
         }
     }
     ++*line_number;
     if (!doc_line(file, documented, sizeof documented) || strcmp(documented, "```") != 0) {
-        (void)fprintf(stderr, "XLL docs: expected closing fence at line %zu: %s\n", *line_number, documented);
+        (void)fprintf(stderr, "XLL docs: expected closing fence at line %llu: %s\n", (unsigned long long)*line_number, documented);
         return 1;
     }
     return 0;
@@ -92,7 +92,7 @@ static unsigned check_docs(HMODULE dll) {
             present[i] |= (unsigned)(strstr(line, required[i]) != NULL);
         }
         if (strstr(line, "TODO") != NULL) {
-            (void)fprintf(stderr, "XLL docs: unfinished text at line %zu: %s\n", line_number, line);
+            (void)fprintf(stderr, "XLL docs: unfinished text at line %llu: %s\n", (unsigned long long)line_number, line);
             ++errors;
         }
         for (size_t i = 0; i < sizeof names / sizeof names[0]; ++i) {
