@@ -13,3 +13,4 @@ The full gate passed no_std host tests, rustdoc and the microcontroller build an
 SIMD compilation and initial tests passed. I am waiting for the gate to reach the language bindings so the retained review can be assessed with actual command evidence.
 Runtime and static Excel acceptance checks all pass. The full gate is still running its broader project checks; no protected file was modified.
 The gate passed host SIMD checks and aarch64 clippy/no_std builds and is building ARM tests under QEMU. No new failures; still awaiting later binding-build stages.
+ARM tests under QEMU and C smoke tests passed. The gate has reached the binding checks; I continue to wait for a definitive exit status rather than claim success from focused tests alone.
