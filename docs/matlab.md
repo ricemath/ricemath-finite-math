@@ -2,15 +2,14 @@
 
 ## Status
 
-The `ricemath.finitemath` functions call the C library through one MEX gateway.
-The binding and Octave package are not published. The gate builds and tests with
-Octave; MATLAB compilation and `checkcode` are owner steps (D54), requiring an
-owner-provided MATLAB licence. No MATLAB licence is needed for the Octave route.
+The `ricemath.finitemath` functions call the C library through one MEX gateway. The binding and Octave package
+are not published. The gate builds and tests with Octave; MATLAB compilation and `checkcode` are owner steps
+(D54), requiring an owner-provided MATLAB licence. No MATLAB licence is needed for the Octave route.
 
 ## Build with Octave
 
-Run these commands from the repository root with Cargo, Octave 8 or newer,
-Python 3 (for the function inventory), and `mkoctfile` installed:
+Run these commands from the repository root with Cargo, Octave 8 or newer, Python 3 (for the function
+inventory), and `mkoctfile` installed:
 
 ```sh
 cargo build --offline --locked -j 2 --release -p ricemath-finite-math-capi
@@ -31,20 +30,18 @@ pkg('install', '-local', archive);
 pkg('load', 'ricemath-finitemath');
 ```
 
-`build_pkg(out_dir, mex_file)` returns the absolute path to
-`ricemath-finitemath-0.1.0.tar.gz`. The output directory must be outside this
-checkout, including when it resolves through a symbolic link. Staging is temporary
-and removed on exit. The archive includes the source support files, generated
-namespace, prebuilt MEX, DESCRIPTION, INDEX from `gen_mex.py --list`, and both
-licences. Installation needs no compilation. The binary is specific to the host
-platform and Octave MEX ABI; build a new archive for a different target.
-Use `pkg unload ricemath-finitemath` and `pkg uninstall -local ricemath-finitemath`
-to remove an installed package.
+`build_pkg(out_dir, mex_file)` returns the absolute path to `ricemath-finitemath-0.1.0.tar.gz`. The output
+directory must be outside this checkout, including when it resolves through a symbolic link. Staging is
+temporary and removed on exit. The archive includes the source support files, generated namespace, prebuilt
+MEX, DESCRIPTION, INDEX from `gen_mex.py --list`, and both licences. Installation needs no compilation. The
+binary is specific to the host platform and Octave MEX ABI; build a new archive for a different target. Use
+`pkg unload ricemath-finitemath` and `pkg uninstall -local ricemath-finitemath` to remove an installed
+package.
 
 ## Build with MATLAB
 
-First build the C static library with the Cargo command above. In MATLAB, from
-the repository root, on a Unix host:
+First build the C static library with the Cargo command above. In MATLAB, from the repository root, on a Unix
+host:
 
 ```matlab
 mex('-R2018a', '-Icapi/include', '-Imatlab/src', '-Imatlab/generated', ...
@@ -56,29 +53,25 @@ addpath(fullfile(root, 'matlab', 'src'), fullfile(root, 'matlab', 'generated'), 
         fullfile(root, 'target', 'matlab'));
 ```
 
-Create `target/matlab` first. Adapt the static-library name and system linker
-flags for the target platform. This `mex` command is not run by the gate.
-Run MATLAB `checkcode` separately as the owner step specified by D54.
-The Octave `pkg` builder is for Octave; MATLAB uses the source paths above.
+Create `target/matlab` first. Adapt the static-library name and system linker flags for the target platform.
+This `mex` command is not run by the gate. Run MATLAB `checkcode` separately as the owner step specified by
+D54. The Octave `pkg` builder is for Octave; MATLAB uses the source paths above.
 
 ## API
 
-Every call below is fully qualified. All listed input arguments are required;
-`when` is numeric `0` for end or `1` for beginning of period. Rates are fractions
-per period, rather than percentages. TVM payments follow the cash-flow sign rule:
-received amounts are positive and paid amounts negative. Annuity amounts use the
-positive textbook convention. See [the C API](c-api.md) for domains and C details.
+Every call below is fully qualified. All listed input arguments are required; `when` is numeric `0` for end or
+`1` for beginning of period. Rates are fractions per period, rather than percentages. TVM payments follow the
+cash-flow sign rule: received amounts are positive and paid amounts negative. Annuity amounts use the positive
+textbook convention. See [the C API](c-api.md) for domains and C details.
 
-The C column lists the double export. Each computing export also has an `_f32`
-twin: any `single` input selects it and the numeric result is `single`; otherwise
-inputs are converted to `double` and the result is `double`. `version()` returns
-text and has no f32 twin. Dimensions and counts must be finite integers in range.
-Scalar functions accept full real numeric arrays with singleton expansion;
-sparse, complex and nonnumeric inputs are rejected. Vector functions require
-full real row or column vectors and scalar dimensions. Matrix vectors use **row
-order**, not MATLAB column order: pass `reshape(A.', [], 1)` for a MATLAB matrix.
-Matrix and vector outputs are flat column vectors in that same row order;
-reshape a matrix result as `reshape(result, cols, rows).'`.
+The C column lists the double export. Each computing export also has an `_f32` twin: any `single` input
+selects it and the numeric result is `single`; otherwise inputs are converted to `double` and the result is
+`double`. `version()` returns text and has no f32 twin. Dimensions and counts must be finite integers in
+range. Scalar functions accept full real numeric arrays with singleton expansion; sparse, complex and
+nonnumeric inputs are rejected. Vector functions require full real row or column vectors and scalar
+dimensions. Matrix vectors use **row order**, not MATLAB column order: pass `reshape(A.', [], 1)` for a MATLAB
+matrix. Matrix and vector outputs are flat column vectors in that same row order; reshape a matrix result as
+`reshape(result, cols, rows).'`.
 
 | C export (double) | MATLAB / Octave call and arguments | Result / fields |
 |---|---|---|
@@ -126,57 +119,48 @@ reshape a matrix result as `reshape(result, cols, rows).'`.
 | `rm_finite_total_paid` | `ricemath.finitemath.total_paid(rate, nper, principal)` | numeric scalar / expanded array |
 | `rm_finite_version` | `ricemath.finitemath.version()` | version text |
 
-The wrapper allocates output and work buffers and checks vector lengths before
-calling C. Cash-flow vectors need at least one value for `npv`, two for `irr` and
-`mirr`. Square matrices have `n*n` entries. `solve` and `distribution_after` take
-vectors of length `n`. For absorbing chains `q` has `t*t` entries and `r` has
-`t*a` entries. Schedule records are consecutive groups of five numeric entries,
-starting with period number 1; the final balance is exactly zero.
+The wrapper allocates output and work buffers and checks vector lengths before calling C. Cash-flow vectors
+need at least one value for `npv`, two for `irr` and `mirr`. Square matrices have `n*n` entries. `solve` and
+`distribution_after` take vectors of length `n`. For absorbing chains `q` has `t*t` entries and `r` has `t*a`
+entries. Schedule records are consecutive groups of five numeric entries, starting with period number 1; the
+final balance is exactly zero.
 
-Computing functions support `value = ricemath.finitemath.fv(...)` and
-`[value, err] = ricemath.finitemath.fv(...)`. Success returns `err = []`.
-On a C or gateway failure, the two-output form returns an empty value and an
-error struct; the one-output form throws `ricemath:finitemath:<kind>`.
-Kinds are `invalid_input`, `length_mismatch`, `singular`, `no_value`,
-`no_solution`, `null_pointer`, `panic`, and `unknown_error`. Input validation in
-the MATLAB support layer (such as incompatible expanded shapes or a sparse
-input) throws `ricemath:finitemath:invalid_input` even with two outputs.
-`version()` has only the single-output form.
+Computing functions support `value = ricemath.finitemath.fv(...)` and `[value, err] =
+ricemath.finitemath.fv(...)`. Success returns `err = []`. On a C or gateway failure, the two-output form
+returns an empty value and an error struct; the one-output form throws `ricemath:finitemath:<kind>`. Kinds are
+`invalid_input`, `length_mismatch`, `singular`, `no_value`, `no_solution`, `null_pointer`, `panic`, and
+`unknown_error`. Input validation in the MATLAB support layer (such as incompatible expanded shapes or a
+sparse input) throws `ricemath:finitemath:invalid_input` even with two outputs. `version()` has only the
+single-output form.
 
-Error fields are `status` (the full C code), `kind_name`, `field`, `reason`, and
-`message`. Optional fields `expected`, `found`, `index` are uint64 and
-`expected_value`, `found_value` are double; they appear only when the C detail
-marks them present. `status` encodes kind and argument position, as described in
-the C API; `field` identifies the core input. No stored error state is used.
+Error fields are `status` (the full C code), `kind_name`, `field`, `reason`, and `message`. Optional fields
+`expected`, `found`, `index` are uint64 and `expected_value`, `found_value` are double; they appear only when
+the C detail marks them present. `status` encodes kind and argument position, as described in the C API;
+`field` identifies the core input. No stored error state is used.
 
 ## Bits
 
-The gateway dispatches to the Rust C exports; it has no financial formulas.
-Transcendental functions go through the core's `libm`. The gate compares all
-6,234 generated fixture rows (3,129 double, 3,105 single) with native Rust result
-bits, full status codes, error messages and optional detail fields. Single
-results are widened exactly for comparison. This verifies binding preservation
-for those inputs; the core tests separately check independent oracle values.
-Results are binary floats, with no currency rounding.
+The gateway dispatches to the Rust C exports; it has no financial formulas. Transcendental functions go
+through the core's `libm`. The gate compares all 6,234 generated fixture rows (3,129 double, 3,105 single)
+with native Rust result bits, full status codes, error messages and optional detail fields. Single results are
+widened exactly for comparison. This verifies binding preservation for those inputs; the core tests separately
+check independent oracle values. Results are binary floats, with no currency rounding.
 
 ## Lint and tests
 
-Run `tools/gate.sh` from the repository root. It checks generated files with
-`python3 -I tools/matlab/gen_mex.py --check`, then runs `mh_style matlab/`,
-`mh_lint matlab/` and `mh_metric --ci matlab/` when installed. It lints the MEX C
-gateway with GCC warnings and analyzer, clang-tidy and cppcheck when available.
-The build and Octave tests use `matlab/tests/run_tests.m`, which discovers every
-`test_*.m` and runs its `%!test` blocks. Native replay results are supplied by the
-gate through `RICEMATH_FINITE_MATH_RESULTS`.
+Run `tools/gate.sh` from the repository root. It checks generated files with `python3 -I
+tools/matlab/gen_mex.py --check`, then runs `mh_style matlab/`, `mh_lint matlab/` and `mh_metric --ci matlab/`
+when installed. It lints the MEX C gateway with GCC warnings and analyzer, clang-tidy and cppcheck when
+available. The build and Octave tests use `matlab/tests/run_tests.m`, which discovers every `test_*.m` and
+runs its `%!test` blocks. Native replay results are supplied by the gate through
+`RICEMATH_FINITE_MATH_RESULTS`.
 
-Exceptions must use `%| pragma Justify(mh_metric, "<metric>", "<reason>");`
-or `% mh:ignore_style -- <reason>`. Do not hand edit `matlab/generated/`.
-`test_docs.m` compares the exact script and its output below and checks every
-function in `--list`. An output mismatch reports its line number.
-`test_pkg.m` builds, installs, loads, calls and uninstalls the archive using a
-temporary prefix and package list in a child Octave process with isolated XDG
-configuration and data directories. `onCleanup` removes temporary folders even
-on failure. These tests run in under one minute.
+Exceptions must use `%| pragma Justify(mh_metric, "<metric>", "<reason>");` or `% mh:ignore_style --
+<reason>`. Do not hand edit `matlab/generated/`. `test_docs.m` compares the exact script and its output below
+and checks every function in `--list`. An output mismatch reports its line number. `test_pkg.m` builds,
+installs, loads, calls and uninstalls the archive using a temporary prefix and package list in a child Octave
+process with isolated XDG configuration and data directories. `onCleanup` removes temporary folders even on
+failure. These tests run in under one minute.
 
 ## Example
 
