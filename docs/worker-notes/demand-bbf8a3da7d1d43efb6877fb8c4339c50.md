@@ -18,3 +18,4 @@ A full-gate namespace prevents rustfmt spawning cargo metadata. Kept the gate un
 Final scope check passes: only the four named files and required notes changed; C additions remain below 400 lines. Waiting for the complete gate with local caches.
 Go lint now reports zero issues with local caches; the gate proceeds to race tests and benchmarks. No source changes remain.
 - 2026-12-04T15:42:20Z launcher: no commit for 60 s; 824 s elapsed. Files changed so far: README.md, docs/excel-xll.md, docs/worker-notes/demand-bbf8a3da7d1d43efb6877fb8c4339c50.md, excel-xll/tests/docs.c, excel-xll/tests/harness.c.
+Go race tests and benchmark smoke runs pass; the gate is cross-compiling the Go port. The source tree remains within scope.
