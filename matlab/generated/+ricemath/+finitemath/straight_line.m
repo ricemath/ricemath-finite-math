@@ -1,4 +1,4 @@
-function result = straight_line(cost, salvage, life)
+function [result, err] = straight_line(cost, salvage, life)
 % STRAIGHT_LINE Compute straight line.
 % Usage: result = ricemath.finitemath.straight_line(cost, salvage, life)
 % Inputs (real arrays, with singleton expansion):
@@ -8,5 +8,5 @@ function result = straight_line(cost, salvage, life)
 % Output: numeric array; any single input selects the C f32 export.
 % Errors: ricemath:finitemath:<kind>, with C error detail text.
 % Copyright (c) 2026 Kevin J. Rice
-    result = ricemath_finitemath_call('straight_line', cost, salvage, life);
+    [result, err] = ricemath_finitemath_call(nargout, 'straight_line', cost, salvage, life);
 end
