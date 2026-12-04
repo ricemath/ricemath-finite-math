@@ -13,3 +13,4 @@ PyO3 compilation is running with the existing lockfile. No source API change is 
 Focused scalar suite passes: 6 tests in 0.15 seconds, including both retained failing pairs. PyO3 fmt, clippy, and wheel build passed. Rerunning the full gate with writable caches.
 All 20 PyO3 tests pass, covering scalar fixtures, schedules, arrays, buffers, signatures, and time-value functions. The full gate rerun continues.
 The full gate rerun has passed workspace and no_std tests again and is completing cross-platform checks with writable caches.
+The cache workaround succeeded: staticcheck and golangci-lint pass with zero issues. The gate is running Go race tests and remaining package checks.
