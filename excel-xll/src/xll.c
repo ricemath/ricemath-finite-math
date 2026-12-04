@@ -165,148 +165,118 @@ static int32_t arrays(Arrays *v, XLOPER12 *a, size_t nx, XLOPER12 *b, size_t ny,
     v->work = v->out + output; return code;
 }
 static XLOPER12 *array_result(Arrays *v, int32_t code, size_t count, size_t columns) {
-    if (code == 0 && count > 1) {
+    if (code == 0 && columns > 0) {
         XLOPER12 *next = cells == NULL ? HeapAlloc(GetProcessHeap(), 0, count * sizeof(*cells)) : HeapReAlloc(GetProcessHeap(), 0, cells, count * sizeof(*cells));
         if (next == NULL) { code = RM_FINITE_UNKNOWN_ERROR; }
         else { cells = next; for (size_t i = 0; i < count; ++i) { cells[i].xltype = xltypeNum; cells[i].val.num = v->out[i]; } }
     }
     (void)number(code, code == 0 ? v->out[0] : 0);
-    if (code == 0 && count > 1) { result.xltype = xltypeMulti; result.val.array.lparray = cells; result.val.array.rows = (int32_t)(count / columns); result.val.array.columns = (int32_t)columns; }
+    if (code == 0 && columns > 0) { result.xltype = xltypeMulti; result.val.array.lparray = cells; result.val.array.rows = (int32_t)(count / columns); result.val.array.columns = (int32_t)columns; }
     if (v->x != NULL) { (void)HeapFree(GetProcessHeap(), 0, v->x); }
     if (v->y != NULL) { (void)HeapFree(GetProcessHeap(), 0, v->y); }
     if (v->out != NULL) { (void)HeapFree(GetProcessHeap(), 0, v->out); }
     return &result;
 }
 typedef int32_t (*Fn_npv)(double,const double *,size_t,double *,rm_finite_error_detail *);
-static XLOPER12 *npv(Fn_npv fn, double a, XLOPER12 *b) {
-    if (!(1)) { return error(RM_FINITE_INVALID_INPUT); } Arrays v = {0}; int32_t code = arrays(&v,b,0,NULL,0,1,0);
-    if (code == 0) { code = fn(a,v.x,v.count,v.out,NULL); } return array_result(&v,code,1,1);
+static XLOPER12 *npv(Fn_npv fn, double a, XLOPER12 *b) { if (!(1)) { return error(RM_FINITE_INVALID_INPUT); } Arrays v = {0}; int32_t code = arrays(&v,b,0,NULL,0,1,0); if (code == 0) { code = fn(a,v.x,v.count,v.out,NULL); } return array_result(&v,code,1,0);
 }
 #define PARAM_npv double a, XLOPER12 *b
 #define ARGS_npv a,b
 #define TYPE_npv "QBQ$"
 #define NAMES_npv "a,b"
 typedef int32_t (*Fn_irr)(const double *,size_t,double *,rm_finite_error_detail *);
-static XLOPER12 *irr(Fn_irr fn, XLOPER12 *a) {
-    if (!(1)) { return error(RM_FINITE_INVALID_INPUT); } Arrays v = {0}; int32_t code = arrays(&v,a,0,NULL,0,1,0);
-    if (code == 0) { code = fn(v.x,v.count,v.out,NULL); } return array_result(&v,code,1,1);
+static XLOPER12 *irr(Fn_irr fn, XLOPER12 *a) { if (!(1)) { return error(RM_FINITE_INVALID_INPUT); } Arrays v = {0}; int32_t code = arrays(&v,a,0,NULL,0,1,0); if (code == 0) { code = fn(v.x,v.count,v.out,NULL); } return array_result(&v,code,1,0);
 }
 #define PARAM_irr XLOPER12 *a
 #define ARGS_irr a
 #define TYPE_irr "QQ$"
 #define NAMES_irr "a"
 typedef int32_t (*Fn_mirr)(const double *,size_t,double,double,double *,rm_finite_error_detail *);
-static XLOPER12 *mirr(Fn_mirr fn, XLOPER12 *a, double b, double c) {
-    if (!(1)) { return error(RM_FINITE_INVALID_INPUT); } Arrays v = {0}; int32_t code = arrays(&v,a,0,NULL,0,1,0);
-    if (code == 0) { code = fn(v.x,v.count,b,c,v.out,NULL); } return array_result(&v,code,1,1);
+static XLOPER12 *mirr(Fn_mirr fn, XLOPER12 *a, double b, double c) { if (!(1)) { return error(RM_FINITE_INVALID_INPUT); } Arrays v = {0}; int32_t code = arrays(&v,a,0,NULL,0,1,0); if (code == 0) { code = fn(v.x,v.count,b,c,v.out,NULL); } return array_result(&v,code,1,0);
 }
 #define PARAM_mirr XLOPER12 *a, double b, double c
 #define ARGS_mirr a,b,c
 #define TYPE_mirr "QQBB$"
 #define NAMES_mirr "a,b,c"
 typedef int32_t (*Fn_inverse)(size_t,const double *,double *,double *,rm_finite_error_detail *);
-static XLOPER12 *inverse(Fn_inverse fn, double a, XLOPER12 *b) {
-    if (!(integer(a,1,1024))) { return error(RM_FINITE_INVALID_INPUT); } size_t n = (size_t)a; Arrays v = {0}; int32_t code = arrays(&v,b,n*n,NULL,0,n*n,n*n);
-    if (code == 0) { code = fn(n,v.x,v.out,v.work,NULL); } return array_result(&v,code,n*n,n);
+static XLOPER12 *inverse(Fn_inverse fn, double a, XLOPER12 *b) { if (!(integer(a,1,1024))) { return error(RM_FINITE_INVALID_INPUT); } size_t n = (size_t)a; Arrays v = {0}; int32_t code = arrays(&v,b,n*n,NULL,0,n*n,n*n); if (code == 0) { code = fn(n,v.x,v.out,v.work,NULL); } return array_result(&v,code,n*n,n);
 }
 #define PARAM_inverse double a, XLOPER12 *b
 #define ARGS_inverse a,b
 #define TYPE_inverse "QBQ$"
 #define NAMES_inverse "a,b"
 typedef int32_t (*Fn_fundamental_matrix)(size_t,const double *,double *,double *,rm_finite_error_detail *);
-static XLOPER12 *fundamental_matrix(Fn_fundamental_matrix fn, double a, XLOPER12 *b) {
-    if (!(integer(a,1,1024))) { return error(RM_FINITE_INVALID_INPUT); } size_t n = (size_t)a; Arrays v = {0}; int32_t code = arrays(&v,b,n*n,NULL,0,n*n,2*n*n);
-    if (code == 0) { code = fn(n,v.x,v.out,v.work,NULL); } return array_result(&v,code,n*n,n);
+static XLOPER12 *fundamental_matrix(Fn_fundamental_matrix fn, double a, XLOPER12 *b) { if (!(integer(a,1,1024))) { return error(RM_FINITE_INVALID_INPUT); } size_t n = (size_t)a; Arrays v = {0}; int32_t code = arrays(&v,b,n*n,NULL,0,n*n,2*n*n); if (code == 0) { code = fn(n,v.x,v.out,v.work,NULL); } return array_result(&v,code,n*n,n);
 }
 #define PARAM_fundamental_matrix double a, XLOPER12 *b
 #define ARGS_fundamental_matrix a,b
 #define TYPE_fundamental_matrix "QBQ$"
 #define NAMES_fundamental_matrix "a,b"
 typedef int32_t (*Fn_expected_steps)(size_t,const double *,double *,double *,rm_finite_error_detail *);
-static XLOPER12 *expected_steps(Fn_expected_steps fn, double a, XLOPER12 *b) {
-    if (!(integer(a,1,1024))) { return error(RM_FINITE_INVALID_INPUT); } size_t n = (size_t)a; Arrays v = {0}; int32_t code = arrays(&v,b,n*n,NULL,0,n,2*n*n+n);
-    if (code == 0) { code = fn(n,v.x,v.out,v.work,NULL); } return array_result(&v,code,n,1);
+static XLOPER12 *expected_steps(Fn_expected_steps fn, double a, XLOPER12 *b) { if (!(integer(a,1,1024))) { return error(RM_FINITE_INVALID_INPUT); } size_t n = (size_t)a; Arrays v = {0}; int32_t code = arrays(&v,b,n*n,NULL,0,n,2*n*n+n); if (code == 0) { code = fn(n,v.x,v.out,v.work,NULL); } return array_result(&v,code,n,1);
 }
 #define PARAM_expected_steps double a, XLOPER12 *b
 #define ARGS_expected_steps a,b
 #define TYPE_expected_steps "QBQ$"
 #define NAMES_expected_steps "a,b"
 typedef int32_t (*Fn_stationary_distribution)(size_t,const double *,double *,double *,rm_finite_error_detail *);
-static XLOPER12 *stationary_distribution(Fn_stationary_distribution fn, double a, XLOPER12 *b) {
-    if (!(integer(a,1,1024))) { return error(RM_FINITE_INVALID_INPUT); } size_t n = (size_t)a; Arrays v = {0}; int32_t code = arrays(&v,b,n*n,NULL,0,n,2*n*n+n);
-    if (code == 0) { code = fn(n,v.x,v.out,v.work,NULL); } return array_result(&v,code,n,1);
+static XLOPER12 *stationary_distribution(Fn_stationary_distribution fn, double a, XLOPER12 *b) { if (!(integer(a,1,1024))) { return error(RM_FINITE_INVALID_INPUT); } size_t n = (size_t)a; Arrays v = {0}; int32_t code = arrays(&v,b,n*n,NULL,0,n,2*n*n+n); if (code == 0) { code = fn(n,v.x,v.out,v.work,NULL); } return array_result(&v,code,n,1);
 }
 #define PARAM_stationary_distribution double a, XLOPER12 *b
 #define ARGS_stationary_distribution a,b
 #define TYPE_stationary_distribution "QBQ$"
 #define NAMES_stationary_distribution "a,b"
 typedef int32_t (*Fn_determinant)(size_t,const double *,double *,double *,rm_finite_error_detail *);
-static XLOPER12 *determinant(Fn_determinant fn, double a, XLOPER12 *b) {
-    if (!(integer(a,1,1024))) { return error(RM_FINITE_INVALID_INPUT); } size_t n = (size_t)a; Arrays v = {0}; int32_t code = arrays(&v,b,n*n,NULL,0,1,n*n);
-    if (code == 0) { code = fn(n,v.x,v.work,v.out,NULL); } return array_result(&v,code,1,1);
+static XLOPER12 *determinant(Fn_determinant fn, double a, XLOPER12 *b) { if (!(integer(a,1,1024))) { return error(RM_FINITE_INVALID_INPUT); } size_t n = (size_t)a; Arrays v = {0}; int32_t code = arrays(&v,b,n*n,NULL,0,1,n*n); if (code == 0) { code = fn(n,v.x,v.work,v.out,NULL); } return array_result(&v,code,1,0);
 }
 #define PARAM_determinant double a, XLOPER12 *b
 #define ARGS_determinant a,b
 #define TYPE_determinant "QBQ$"
 #define NAMES_determinant "a,b"
 typedef int32_t (*Fn_solve)(size_t,const double *,const double *,double *,double *,rm_finite_error_detail *);
-static XLOPER12 *solve(Fn_solve fn, double a, XLOPER12 *b, XLOPER12 *c) {
-    if (!(integer(a,1,1024))) { return error(RM_FINITE_INVALID_INPUT); } size_t n = (size_t)a; Arrays v = {0}; int32_t code = arrays(&v,b,n*n,c,n,n,n*n);
-    if (code == 0) { code = fn(n,v.x,v.y,v.out,v.work,NULL); } return array_result(&v,code,n,1);
+static XLOPER12 *solve(Fn_solve fn, double a, XLOPER12 *b, XLOPER12 *c) { if (!(integer(a,1,1024))) { return error(RM_FINITE_INVALID_INPUT); } size_t n = (size_t)a; Arrays v = {0}; int32_t code = arrays(&v,b,n*n,c,n,n,n*n); if (code == 0) { code = fn(n,v.x,v.y,v.out,v.work,NULL); } return array_result(&v,code,n,1);
 }
 #define PARAM_solve double a, XLOPER12 *b, XLOPER12 *c
 #define ARGS_solve a,b,c
 #define TYPE_solve "QBQQ$"
 #define NAMES_solve "a,b,c"
 typedef int32_t (*Fn_is_row_stochastic)(size_t,const double *,double,int32_t *,rm_finite_error_detail *);
-static XLOPER12 *is_row_stochastic(Fn_is_row_stochastic fn, double a, XLOPER12 *b, double c) {
-    if (!(integer(a,1,1024))) { return error(RM_FINITE_INVALID_INPUT); } size_t n = (size_t)a; Arrays v = {0}; int32_t flag = 0; int32_t code = arrays(&v,b,n*n,NULL,0,1,0);
-    if (code == 0) { code = fn(n,v.x,c,&flag,NULL); v.out[0] = (double)flag; } return array_result(&v,code,1,1);
+static XLOPER12 *is_row_stochastic(Fn_is_row_stochastic fn, double a, XLOPER12 *b, double c) { if (!(integer(a,1,1024))) { return error(RM_FINITE_INVALID_INPUT); } size_t n = (size_t)a; Arrays v = {0}; int32_t flag = 0; int32_t code = arrays(&v,b,n*n,NULL,0,1,0); if (code == 0) { code = fn(n,v.x,c,&flag,NULL); v.out[0] = (double)flag; } return array_result(&v,code,1,0);
 }
 #define PARAM_is_row_stochastic double a, XLOPER12 *b, double c
 #define ARGS_is_row_stochastic a,b,c
 #define TYPE_is_row_stochastic "QBQB$"
 #define NAMES_is_row_stochastic "a,b,c"
 typedef int32_t (*Fn_power)(size_t,const double *,uint32_t,double *,double *,rm_finite_error_detail *);
-static XLOPER12 *power(Fn_power fn, double a, XLOPER12 *b, double c) {
-    if (!(integer(a,1,1024) && integer(c,0,UINT32_MAX))) { return error(RM_FINITE_INVALID_INPUT); } size_t n = (size_t)a; Arrays v = {0}; int32_t code = arrays(&v,b,n*n,NULL,0,n*n,2*n*n);
-    if (code == 0) { code = fn(n,v.x,(uint32_t)c,v.out,v.work,NULL); } return array_result(&v,code,n*n,n);
+static XLOPER12 *power(Fn_power fn, double a, XLOPER12 *b, double c) { if (!(integer(a,1,1024) && integer(c,0,UINT32_MAX))) { return error(RM_FINITE_INVALID_INPUT); } size_t n = (size_t)a; Arrays v = {0}; int32_t code = arrays(&v,b,n*n,NULL,0,n*n,2*n*n); if (code == 0) { code = fn(n,v.x,(uint32_t)c,v.out,v.work,NULL); } return array_result(&v,code,n*n,n);
 }
 #define PARAM_power double a, XLOPER12 *b, double c
 #define ARGS_power a,b,c
 #define TYPE_power "QBQB$"
 #define NAMES_power "a,b,c"
 typedef int32_t (*Fn_distribution_after)(size_t,const double *,const double *,uint32_t,double *,double *,rm_finite_error_detail *);
-static XLOPER12 *distribution_after(Fn_distribution_after fn, double a, XLOPER12 *b, XLOPER12 *c, double d) {
-    if (!(integer(a,1,1024) && integer(d,0,UINT32_MAX))) { return error(RM_FINITE_INVALID_INPUT); } size_t n = (size_t)a; Arrays v = {0}; int32_t code = arrays(&v,b,n*n,c,n,n,n);
-    if (code == 0) { code = fn(n,v.x,v.y,(uint32_t)d,v.out,v.work,NULL); } return array_result(&v,code,n,1);
+static XLOPER12 *distribution_after(Fn_distribution_after fn, double a, XLOPER12 *b, XLOPER12 *c, double d) { if (!(integer(a,1,1024) && integer(d,0,UINT32_MAX))) { return error(RM_FINITE_INVALID_INPUT); } size_t n = (size_t)a; Arrays v = {0}; int32_t code = arrays(&v,b,n*n,c,n,n,n); if (code == 0) { code = fn(n,v.x,v.y,(uint32_t)d,v.out,v.work,NULL); } return array_result(&v,code,n,1);
 }
 #define PARAM_distribution_after double a, XLOPER12 *b, XLOPER12 *c, double d
 #define ARGS_distribution_after a,b,c,d
 #define TYPE_distribution_after "QBQQB$"
 #define NAMES_distribution_after "a,b,c,d"
 typedef int32_t (*Fn_add)(size_t,size_t,const double *,const double *,double *,rm_finite_error_detail *);
-static XLOPER12 *add(Fn_add fn, double a, double b, XLOPER12 *c, XLOPER12 *d) {
-    if (!(integer(a,1,1024) && integer(b,1,1024))) { return error(RM_FINITE_INVALID_INPUT); } size_t n = (size_t)a; size_t m = (size_t)b; Arrays v = {0}; int32_t code = arrays(&v,c,n*m,d,n*m,n*m,0);
-    if (code == 0) { code = fn(n,m,v.x,v.y,v.out,NULL); } return array_result(&v,code,n*m,m);
+static XLOPER12 *add(Fn_add fn, double a, double b, XLOPER12 *c, XLOPER12 *d) { if (!(integer(a,1,1024) && integer(b,1,1024))) { return error(RM_FINITE_INVALID_INPUT); } size_t n = (size_t)a; size_t m = (size_t)b; Arrays v = {0}; int32_t code = arrays(&v,c,n*m,d,n*m,n*m,0); if (code == 0) { code = fn(n,m,v.x,v.y,v.out,NULL); } return array_result(&v,code,n*m,m);
 }
 #define PARAM_add double a, double b, XLOPER12 *c, XLOPER12 *d
 #define ARGS_add a,b,c,d
 #define TYPE_add "QBBQQ$"
 #define NAMES_add "a,b,c,d"
 typedef int32_t (*Fn_absorption_probabilities)(size_t,size_t,const double *,const double *,double *,double *,rm_finite_error_detail *);
-static XLOPER12 *absorption_probabilities(Fn_absorption_probabilities fn, double a, double b, XLOPER12 *c, XLOPER12 *d) {
-    if (!(integer(a,1,1024) && integer(b,1,1024))) { return error(RM_FINITE_INVALID_INPUT); } size_t n = (size_t)a; size_t m = (size_t)b; Arrays v = {0}; int32_t code = arrays(&v,c,n*n,d,n*m,n*m,3*n*n);
-    if (code == 0) { code = fn(n,m,v.x,v.y,v.out,v.work,NULL); } return array_result(&v,code,n*m,m);
+static XLOPER12 *absorption_probabilities(Fn_absorption_probabilities fn, double a, double b, XLOPER12 *c, XLOPER12 *d) { if (!(integer(a,1,1024) && integer(b,1,1024))) { return error(RM_FINITE_INVALID_INPUT); } size_t n = (size_t)a; size_t m = (size_t)b; Arrays v = {0}; int32_t code = arrays(&v,c,n*n,d,n*m,n*m,3*n*n); if (code == 0) { code = fn(n,m,v.x,v.y,v.out,v.work,NULL); } return array_result(&v,code,n*m,m);
 }
 #define PARAM_absorption_probabilities double a, double b, XLOPER12 *c, XLOPER12 *d
 #define ARGS_absorption_probabilities a,b,c,d
 #define TYPE_absorption_probabilities "QBBQQ$"
 #define NAMES_absorption_probabilities "a,b,c,d"
 typedef int32_t (*Fn_multiply)(size_t,size_t,size_t,const double *,const double *,double *,rm_finite_error_detail *);
-static XLOPER12 *multiply(Fn_multiply fn, double a, double b, double c, XLOPER12 *d, XLOPER12 *e) {
-    if (!(integer(a,1,1024) && integer(b,1,1024) && integer(c,1,1024))) { return error(RM_FINITE_INVALID_INPUT); } size_t n = (size_t)a; size_t m = (size_t)b; size_t p = (size_t)c; Arrays v = {0}; int32_t code = arrays(&v,d,n*m,e,m*p,n*p,0);
-    if (code == 0) { code = fn(n,m,p,v.x,v.y,v.out,NULL); } return array_result(&v,code,n*p,p);
+static XLOPER12 *multiply(Fn_multiply fn, double a, double b, double c, XLOPER12 *d, XLOPER12 *e) { if (!(integer(a,1,1024) && integer(b,1,1024) && integer(c,1,1024))) { return error(RM_FINITE_INVALID_INPUT); } size_t n = (size_t)a; size_t m = (size_t)b; size_t p = (size_t)c; Arrays v = {0}; int32_t code = arrays(&v,d,n*m,e,m*p,n*p,0); if (code == 0) { code = fn(n,m,p,v.x,v.y,v.out,NULL); } return array_result(&v,code,n*p,p);
 }
 #define PARAM_multiply double a, double b, double c, XLOPER12 *d, XLOPER12 *e
 #define ARGS_multiply a,b,c,d,e

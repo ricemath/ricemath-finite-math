@@ -80,6 +80,7 @@ static int same_result(const XLOPER12 *actual, const char *name, int status, con
     }
     return 1;
 }
+static unsigned replay_checked[42];
 static int replay_line(HMODULE dll, char **f, unsigned *skipped, unsigned *success) {
     double args[4096] = {0}; double expected[4096] = {0};
     size_t count = read_bits(f[5], args, 4096); size_t results_count = read_bits(f[7], expected, 4096);
@@ -90,7 +91,7 @@ static int replay_line(HMODULE dll, char **f, unsigned *skipped, unsigned *succe
     XLOPER12 selected = {0};
     if (strcmp(f[2], "schedule") == 0 && status == 0 && actual->xltype == xltypeMulti && args[3] > 0) { selected = *actual; selected.val.array.lparray += ((size_t)args[3] - 1) * 5; selected.val.array.rows = 1; actual = &selected; }
     int ok = same_result(actual, f[2], status, expected, results_count);
-    if (ok != 0 && status == 0) { ++*success; }
+    if (ok != 0 && status == 0) { ++*success; for (size_t i = 0; i < 42; ++i) { if (_stricmp(names[i], f[2]) == 0) { ++replay_checked[i]; } } }
     return ok;
 }
 static unsigned replay(HMODULE dll, const char *path) {
@@ -109,6 +110,7 @@ static unsigned replay(HMODULE dll, const char *path) {
     }
     if (end != total || rows == 0 || successes == 0) { ++differences; }
     (void)fclose(file);
+    for (size_t i = 0; i < 42; ++i) { if (replay_checked[i] == 0) { (void)fprintf(stderr, "XLL missing valid C export replay: rm_finite_%s\n", names[i]); ++differences; } }
     (void)printf("XLL replay: %u f64 rows, %u unregistered, %u differences\n", rows, skipped, differences);
-    return differences + skipped;
+    return differences;
 }
