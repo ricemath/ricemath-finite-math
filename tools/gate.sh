@@ -230,44 +230,27 @@ step "Perl: perlcritic severity 3 with perl/.perlcriticrc"
 if perl_files | xargs grep -nE '##[[:space:]]*no critic' | grep -vE '## *no critic \([A-Za-z:]+::[A-Za-z]+\) -- .+'; then
   echo "a '## no critic' line needs a named policy and ' -- ' reason"; exit 1
 fi
-if command -v perlcritic >/dev/null 2>&1; then
-  perl_files | xargs perlcritic --profile perl/.perlcriticrc --severity 3
-else echo "SKIPPED: perlcritic is not installed; Perl lint"; fi
+perl_files | xargs perlcritic --profile perl/.perlcriticrc --severity 3
 
 step "Perl: perltidy -st shows no change"
-if command -v perltidy >/dev/null 2>&1; then
-  while IFS= read -r f; do
-    perltidy --profile=perl/.perltidyrc -st "$f" | diff -u "$f" -
-  done < <(perl_files)
-else echo "SKIPPED: perltidy is not installed; Perl format"; fi
+while IFS= read -r f; do
+  perltidy --profile=perl/.perltidyrc -st "$f" | diff -u "$f" -
+done < <(perl_files)
 
 step "Perl: tests under prove"
-if perl -MTest2::V0 -e1 >/dev/null 2>&1; then
-  prove -I perl/lib -r perl/t
-else echo "SKIPPED: Test2::V0 is not installed; Perl tests (Test2::V0)"; fi
+prove -I perl/lib -r perl/t
 
 step "Python: pyo3 package (python/pyo3): fmt, clippy, build, wheel, tests"
-if ! have python3 >/dev/null; then
-  echo "SKIPPED: python3 is not installed; pyo3 package"
-else
-  PY_INC=$(python3 -c 'import sysconfig; print(sysconfig.get_paths()["include"])')
-  if [ ! -f "$PY_INC/Python.h" ]; then
-    echo "SKIPPED: Python.h is missing; pyo3 package"
-  elif ! have maturin >/dev/null; then
-    echo "SKIPPED: maturin is not installed; pyo3 package"
-  else
-    export CARGO_TARGET_DIR="$PWD/target/pyo3"
-    cargo fmt --manifest-path python/pyo3/Cargo.toml --check
-    cargo clippy --offline --locked $J --manifest-path python/pyo3/Cargo.toml --all-targets -- -D warnings
-    cargo build --offline --locked $J --release --manifest-path python/pyo3/Cargo.toml
-    python3 -c 'import shutil; [shutil.rmtree(p, ignore_errors=True) for p in ("target/pyo3/wheels", "target/pyo3/site")]'
-    maturin build --offline --locked --release $J -m python/pyo3/Cargo.toml -i python3 -o target/pyo3/wheels
-    python3 -I -m zipfile -e target/pyo3/wheels/*.whl target/pyo3/site
-    if python3 -c 'import pytest' >/dev/null 2>&1; then
-      PYTHONPATH="$PWD/target/pyo3/site:$PWD/python" PYTHONDONTWRITEBYTECODE=1 RICEMATH_FINITE_MATH_LIB="$PWD/target/release/libricemath_finite_math_capi.so" RICEMATH_FINITE_MATH_RESULTS="$PWD/target/python/fixture_results.tsv" python3 -m pytest -q -p no:cacheprovider python/pyo3/tests
-    else echo "SKIPPED: pytest is not installed; pyo3 package tests"; fi
-  fi
-fi
+(
+  export CARGO_TARGET_DIR="$PWD/target/pyo3"
+  cargo fmt --manifest-path python/pyo3/Cargo.toml --check
+  cargo clippy --offline --locked $J --manifest-path python/pyo3/Cargo.toml --all-targets -- -D warnings
+  cargo build --offline --locked $J --release --manifest-path python/pyo3/Cargo.toml
+  python3 -c 'import shutil; [shutil.rmtree(p, ignore_errors=True) for p in ("target/pyo3/wheels", "target/pyo3/site")]'
+  maturin build --offline --locked --release $J -m python/pyo3/Cargo.toml -i python3 -o target/pyo3/wheels
+  python3 -I -m zipfile -e target/pyo3/wheels/*.whl target/pyo3/site
+  PYTHONPATH="$PWD/target/pyo3/site:$PWD/python" PYTHONDONTWRITEBYTECODE=1 RICEMATH_FINITE_MATH_LIB="$PWD/target/release/libricemath_finite_math_capi.so" RICEMATH_FINITE_MATH_RESULTS="$PWD/target/python/fixture_results.tsv" python3 -m pytest -q -p no:cacheprovider python/pyo3/tests
+)
 
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check
@@ -283,43 +266,33 @@ for path in Path('matlab').rglob('*.m'):
         if 'pragma Justify' in line and not re.search(r'Justify\(mh_metric, "[^"]+", "[^"\s][^"]*"\);', line):
             raise SystemExit(f'{path}: metric exception needs a reason')
 MATLAB_LINT
-for tool in mh_style mh_lint; do if have "$tool"; then "$tool" matlab/; fi; done
-if have mh_metric; then mh_metric --ci matlab/; fi
+mh_style matlab/
+mh_lint matlab/
+mh_metric --ci matlab/
 
 step "MATLAB: MEX gateway C lint"
-if have mkoctfile; then
-  MATLAB_INC="-Icapi/include -Imatlab/src -Imatlab/generated"
-  MATLAB_W="-Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla"
-  if have gcc; then gcc -std=c99 $MATLAB_W -fanalyzer $MATLAB_INC -isystem "$(mkoctfile -p OCTINCLUDEDIR)" -c matlab/src/mex_core.c -o /dev/null; fi
-  if have clang-tidy; then clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet matlab/src/mex_core.c -- -std=c99 $MATLAB_W $MATLAB_INC -isystem "$(mkoctfile -p OCTINCLUDEDIR)"; fi
-  if have cppcheck; then cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet $MATLAB_INC -i "$(mkoctfile -p OCTINCLUDEDIR)" matlab/src/mex_core.c; fi
-fi
+MATLAB_INC="-Icapi/include -Imatlab/src -Imatlab/generated"
+MATLAB_W="-Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla"
+gcc -std=c99 $MATLAB_W -fanalyzer $MATLAB_INC -isystem "$(mkoctfile -p OCTINCLUDEDIR)" -c matlab/src/mex_core.c -o /dev/null
+clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet matlab/src/mex_core.c -- -std=c99 $MATLAB_W $MATLAB_INC -isystem "$(mkoctfile -p OCTINCLUDEDIR)"
+cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet $MATLAB_INC -i "$(mkoctfile -p OCTINCLUDEDIR)" matlab/src/mex_core.c
 
 step "MATLAB: mkoctfile --mex build and Octave tests"
-if ! have octave || ! have mkoctfile; then
-  echo "SKIPPED: MATLAB MEX build and tests require octave and mkoctfile"
-else
-  cargo build --offline --locked $J --release -p ricemath-finite-math-capi
-  mkdir -p target/matlab
-  CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_finite_math_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_finitemath_mex.mex
-  cargo run --offline --locked $J --quiet -p ricemath-finite-math-wasm --example fixture_results > target/matlab/fixture_results.tsv
-  RICEMATH_FINITE_MATH_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); exit(run_tests())"
-fi
-
-JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"
-export PATH="$JS_TOOLS/node_modules/.bin:$PATH"
+cargo build --offline --locked $J --release -p ricemath-finite-math-capi
+mkdir -p target/matlab
+CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_finite_math_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_finitemath_mex.mex
+cargo run --offline --locked $J --quiet -p ricemath-finite-math-wasm --example fixture_results > target/matlab/fixture_results.tsv
+RICEMATH_FINITE_MATH_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); exit(run_tests())"
 
 step "Excel: functions.json matches the JSDoc"
 if [ ! -f excel/tools/addin.mjs ]; then echo "SKIPPED: excel/tools/addin.mjs is not present"
-elif have node; then node excel/tools/addin.mjs functions-json --check; fi
+else node excel/tools/addin.mjs functions-json --check
+fi
 
 step "Excel: tsc --strict --noEmit"
-if have tsc; then
-  tsc -p excel/tsconfig.json --noEmit
-  if [ -d "$JS_TOOLS/node_modules/@types/node" ]; then
-    tsc --noEmit --strict --erasableSyntaxOnly --rewriteRelativeImportExtensions --verbatimModuleSyntax --noUncheckedIndexedAccess --target ES2022 --module NodeNext --types node --typeRoots "$JS_TOOLS/node_modules/@types" excel/tests/*.test.ts
-  else echo "SKIPPED: @types/node is not installed; Excel test types"; fi
-fi
+tsc -p excel/tsconfig.json --noEmit
+[ -d "$JS_TOOLS/node_modules/@types/node" ] || fail "required tool @types/node is not installed"
+tsc --noEmit --strict --erasableSyntaxOnly --rewriteRelativeImportExtensions --verbatimModuleSyntax --noUncheckedIndexedAccess --target ES2022 --module NodeNext --types node --typeRoots "$JS_TOOLS/node_modules/@types" excel/tests/*.test.ts
 
 step "Excel: eslint (typescript-eslint strict) and prettier --check"
 python3 -I - <<'EXCEL_LINT'
@@ -334,66 +307,45 @@ for path in Path('excel').rglob('*'):
         ):
             raise SystemExit(f'{path}:{number}: eslint-disable needs a named rule and -- reason')
 EXCEL_LINT
-if [ ! -d "$JS_TOOLS/node_modules/typescript-eslint" ]; then
-  echo "SKIPPED: typescript-eslint is not installed; Excel eslint"
-elif have eslint; then eslint --config excel/eslint.config.mjs --max-warnings 0 excel/src excel/tests; fi
-if have prettier; then prettier --config excel/package.json --check excel; fi
+[ -d "$JS_TOOLS/node_modules/typescript-eslint" ] || fail "required tool typescript-eslint is not installed"
+require_tool eslint
+require_tool prettier
+eslint --config excel/eslint.config.mjs --max-warnings 0 excel/src excel/tests
+prettier --config excel/package.json --check excel
 
 step "Excel: manifest check"
 if [ ! -f excel/manifest.xml ] || [ ! -f excel/tools/addin.mjs ]; then
   echo "SKIPPED: excel/manifest.xml or excel/tools/addin.mjs is not present"
-elif have node; then node excel/tools/addin.mjs check-manifest; fi
+else node excel/tools/addin.mjs check-manifest
+fi
 
 step "Excel: custom functions under Node over the wasm module"
-if ! have node; then echo "SKIPPED: node is not installed; Excel tests"
-elif ! rustup target list --installed 2>/dev/null | grep -qx wasm32-unknown-unknown; then
-  echo "SKIPPED: rust target wasm32-unknown-unknown is not installed; Excel tests"
-else
-  RICEMATH_FINITE_MATH_WASM="$PWD/target/wasm/ricemath_finite_math_wasm.wasm" RICEMATH_FINITE_MATH_RESULTS="$PWD/target/wasm/fixture_results.tsv" node --experimental-strip-types --test excel/tests/*.test.ts
-fi
+RICEMATH_FINITE_MATH_WASM="$PWD/target/wasm/ricemath_finite_math_wasm.wasm" RICEMATH_FINITE_MATH_RESULTS="$PWD/target/wasm/fixture_results.tsv" node --experimental-strip-types --test excel/tests/*.test.ts
 
 step "Excel: add-in build"
 if [ ! -f excel/tools/addin.mjs ]; then echo "SKIPPED: excel/tools/addin.mjs is not present"
-elif have node && have tsc; then node excel/tools/addin.mjs build target/excel/dist; fi
+else node excel/tools/addin.mjs build target/excel/dist
+fi
 
 XLL_CC=x86_64-w64-mingw32-gcc
 XLL_TARGET=x86_64-pc-windows-gnu
-xll_ready() {
-  if ! command -v "$XLL_CC" >/dev/null 2>&1; then
-    echo "SKIPPED: $XLL_CC is not installed; $1"; return 1
-  elif ! rustup target list --installed 2>/dev/null | grep -qx "$XLL_TARGET"; then
-    echo "SKIPPED: rust target $XLL_TARGET is not installed; $1"; return 1
-  fi
-}
 XLL_FLAGS="-std=c11 -O2 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer -Icapi/include -Iexcel-xll/src"
 step "XLL: capi static library (windows-gnu)"
-if xll_ready "XLL static library"; then
-  cargo build --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-finite-math-capi
-fi
+cargo build --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-finite-math-capi
 step "XLL: cross build with -Werror"
-if xll_ready "XLL cross build"; then
-  mkdir -p target/xll
-  NATIVE=$(cargo rustc --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-finite-math-capi --crate-type staticlib -- --print native-static-libs 2>&1 | sed -n 's/.*native-static-libs: //p')
-  NATIVE=${NATIVE:-"-lkernel32 -ladvapi32 -lntdll -luserenv -lws2_32 -lbcrypt"}
-  XLL_LIB="target/$XLL_TARGET/release/libricemath_finite_math_capi.a"
-  $XLL_CC $XLL_FLAGS -shared excel-xll/src/xll.c "$XLL_LIB" $NATIVE -o target/xll/ricemath_finitemath.xll
-  $XLL_CC $XLL_FLAGS excel-xll/tests/harness.c "$XLL_LIB" $NATIVE -o target/xll/harness.exe
-fi
+mkdir -p target/xll
+NATIVE=$(cargo rustc --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-finite-math-capi --crate-type staticlib -- --print native-static-libs 2>&1 | sed -n 's/.*native-static-libs: //p')
+NATIVE=${NATIVE:-"-lkernel32 -ladvapi32 -lntdll -luserenv -lws2_32 -lbcrypt"}
+XLL_LIB="target/$XLL_TARGET/release/libricemath_finite_math_capi.a"
+$XLL_CC $XLL_FLAGS -shared excel-xll/src/xll.c "$XLL_LIB" $NATIVE -o target/xll/ricemath_finitemath.xll
+$XLL_CC $XLL_FLAGS excel-xll/tests/harness.c "$XLL_LIB" $NATIVE -o target/xll/harness.exe
 step "XLL: clang-tidy and cppcheck"
-if command -v "$XLL_CC" >/dev/null 2>&1; then
-  XLL_SYSTEM=$($XLL_CC -print-sysroot)/mingw/include
-  if [ ! -d "$XLL_SYSTEM" ]; then XLL_SYSTEM=/usr/x86_64-w64-mingw32/include; fi
-  if have clang-tidy; then
-    clang-tidy --config-file=excel-xll/.clang-tidy --quiet excel-xll/src/xll.c excel-xll/tests/harness.c -- --target=x86_64-w64-mingw32 -std=c11 -isystem "$XLL_SYSTEM" -Icapi/include -Iexcel-xll/src
-  fi
-  if have cppcheck; then
-    cppcheck --platform=win64 --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11 --quiet -Icapi/include -Iexcel-xll/src excel-xll/src/xll.c excel-xll/tests/harness.c
-  fi
-else echo "SKIPPED: $XLL_CC is not installed; XLL lint"; fi
+XLL_SYSTEM=$($XLL_CC -print-sysroot)/mingw/include
+if [ ! -d "$XLL_SYSTEM" ]; then XLL_SYSTEM=/usr/x86_64-w64-mingw32/include; fi
+clang-tidy --config-file=excel-xll/.clang-tidy --quiet excel-xll/src/xll.c excel-xll/tests/harness.c -- --target=x86_64-w64-mingw32 -std=c11 -isystem "$XLL_SYSTEM" -Icapi/include -Iexcel-xll/src
+cppcheck --platform=win64 --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11 --quiet -Icapi/include -Iexcel-xll/src excel-xll/src/xll.c excel-xll/tests/harness.c
 step "XLL: UDF harness under wine"
-if xll_ready "XLL harness" && have wine; then
-  cargo run --offline --locked $J --quiet -p ricemath-finite-math-wasm --example fixture_results > target/xll/fixture_results.tsv
-  WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_finitemath.xll target/xll/fixture_results.tsv tests/fixtures
-fi
+cargo run --offline --locked $J --quiet -p ricemath-finite-math-wasm --example fixture_results > target/xll/fixture_results.tsv
+WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_finitemath.xll target/xll/fixture_results.tsv tests/fixtures
 
 printf '\nGATE GREEN\n'
