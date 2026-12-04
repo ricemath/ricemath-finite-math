@@ -13,3 +13,4 @@ The full gate rerun continues with writable tool caches; focused MATLAB checks r
 The full gate rerun continues with writable tool caches; focused MATLAB checks remain green and no source edits were needed during validation.
 The full gate rerun continues with writable tool caches; focused MATLAB checks remain green and no source edits were needed during validation.
 The cache-corrected full gate passed Go lint/race/cross builds, 38 ctypes tests and 2147 Perl checks. PyO3 release/wheel validation is running before the final MATLAB section; no code changes remain.
+Finished: full tools/gate.sh exited 0 with final line GATE GREEN using writable tool caches. All 3 Octave blocks pass (0.553 s); isolated MATLAB steps took 18.899 s. The final change adds consistent incompatible-shape validation and its regression test; no C signature drift or merge-conflict additions were present.
