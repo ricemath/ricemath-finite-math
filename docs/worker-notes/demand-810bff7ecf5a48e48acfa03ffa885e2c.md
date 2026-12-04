@@ -12,3 +12,4 @@ Runtime smoke found the expected signed-zero result; corrected its assertion to 
 Full gate stopped because staticcheck used a read-only home cache. Rerunning with XDG_CACHE_HOME under target/cache; no gate changes.
 All five focused tests pass against wasm; complete add-in output includes the wasm module. Gate rerun uses writable cache paths.
 Confirmed build copies wasm and metadata to their manifest URLs. Source remains within the 400-line row limit; gate rerun continues with writable caches.
+Gate rerun has passed the repeated Rust checks. Running all Excel tests together against wasm while the remaining gate targets run.
