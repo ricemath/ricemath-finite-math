@@ -17,3 +17,4 @@ Gate rerun uses writable temporary caches. All implementation changes are comple
 Writable-cache rerun passes Go lint with zero issues; race tests and remaining wrappers are running. Quick benchmark checks are running in default and SIMD feature modes.
 Quick benchmarks pass: default reports scalar and SIMD feature reports AVX2. Go lint, race tests and cross builds pass; final wrapper gate checks continue.
 Python ctypes (38), pyo3 (20) and Perl (2147) tests pass. MATLAB lint passes; gate is checking Octave and then Excel.
+COMPLETE: unchanged tools/gate.sh command exited 0 with final line GATE GREEN using XDG_CACHE_HOME=/tmp/finitemath-d58-cache GOLANGCI_LINT_CACHE=/tmp/finitemath-d58-cache/golangci-lint. Both quick benchmark modes pass. Unsafe rejection recorded above for the launcher commit; no git writes performed.
