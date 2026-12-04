@@ -45,6 +45,41 @@ SHAPES = {
 }
 
 
+def vector_call(name: str, params: list[str], args: list, typ: str, suffix: str) -> list[str]:
+    """Emit one precision's C call and release its converted input vectors."""
+    lengths = SHAPES[name][0]
+    lines = ["        if (single) {" if suffix else "        else {"]
+    for i, (_, arg) in enumerate(args):
+        if arg in lengths:
+            lines.append(f"            {typ} *{arg} = vector_data(inputs[{i}], single);")
+    if name == "is_row_stochastic":
+        lines.append("            int32_t truth = 0;")
+    if name == "schedule":
+        lines.append(f"            rm_finite_period{suffix} *periods = "
+                     "mxCalloc(nper ? nper : 1, sizeof(*periods));")
+    values = []
+    for param in params[:-1]:
+        ctyp, arg = param.rsplit(" ", 1)
+        arg = arg.lstrip("*")
+        values.append("periods" if name == "schedule" and arg == "out" else
+                      "&truth" if name == "is_row_stochastic" and arg == "out" else
+                      f"({typ} *)mxGetData(result)" if arg in {"out", "x"} else
+                      f"({typ} *)scratch" if arg == "work" else
+                      f"({typ}){arg}" if ctyp == "double" else arg)
+    lines.append(f"            code = rm_finite_{name}{suffix}({', '.join(values)}, &detail);")
+    if name == "is_row_stochastic":
+        lines.append(f"            (({typ} *)mxGetData(result))[0] = ({typ})truth;")
+    if name == "schedule":
+        for j, field in enumerate(["number", "payment", "interest", "principal", "balance"]):
+            lines.append(f"            for (size_t i = 0; i < nper; ++i) {{ "
+                         f"(({typ} *)mxGetData(result))[5*i+{j}] = ({typ})periods[i].{field}; }}")
+        lines.append("            mxFree(periods);")
+    for arg in lengths:
+        lines.append(f"            mxFree({arg});")
+    lines.append("        }")
+    return lines
+
+
 def vector_binding(name: str, params: list[str], index: int) -> tuple[list, str, str]:
     """Generate checked storage and precision-specific C calls, never formulas."""
     lengths, output, work = SHAPES[name]
@@ -63,38 +98,13 @@ def vector_binding(name: str, params: list[str], index: int) -> tuple[list, str,
     for i, (_, arg) in enumerate(args):
         if arg in lengths:
             lines.append(f'        vector_length(inputs[{i}], {lengths[arg]}, "{arg}");')
-    lines += [f"        const size_t output = {output};", f"        const size_t workspace = {work};",
+    lines += [f"        const size_t output = {output};",
+              f"        const size_t workspace = {work};",
               "        mxArray *result = numeric(output, single);",
               "        void *scratch = mxCalloc(workspace ? workspace : 1, sizeof(double));",
               "        rm_finite_error_detail detail = {0};", "        int32_t code = 0;"]
     for typ, suffix in [("float", "_f32"), ("double", "")]:
-        lines.append("        if (single) {" if suffix else "        else {")
-        for i, (_, arg) in enumerate(args):
-            if arg in lengths:
-                lines.append(f"            {typ} *{arg} = vector_data(inputs[{i}], single);")
-        if name == "is_row_stochastic":
-            lines.append("            int32_t truth = 0;")
-        if name == "schedule":
-            lines.append(f"            rm_finite_period{suffix} *periods = mxCalloc(nper ? nper : 1, sizeof(*periods));")
-        values = []
-        for param in params[:-1]:
-            ctyp, arg = param.rsplit(" ", 1)
-            arg = arg.lstrip("*")
-            values.append("periods" if name == "schedule" and arg == "out" else
-                          "&truth" if name == "is_row_stochastic" and arg == "out" else
-                          f"({typ} *)mxGetData(result)" if arg in {"out", "x"} else
-                          f"({typ} *)scratch" if arg == "work" else
-                          f"({typ}){arg}" if ctyp == "double" else arg)
-        lines.append(f"            code = rm_finite_{name}{suffix}({', '.join(values)}, &detail);")
-        if name == "is_row_stochastic":
-            lines.append(f"            (({typ} *)mxGetData(result))[0] = ({typ})truth;")
-        if name == "schedule":
-            for j, field in enumerate(["number", "payment", "interest", "principal", "balance"]):
-                lines.append(f"            for (size_t i = 0; i < nper; ++i) {{ (({typ} *)mxGetData(result))[5*i+{j}] = ({typ})periods[i].{field}; }}")
-            lines.append("            mxFree(periods);")
-        for arg in lengths:
-            lines.append(f"            mxFree({arg});")
-        lines.append("        }")
+        lines.extend(vector_call(name, params, args, typ, suffix))
     lines += ["        mxFree(scratch);", "        check_status(code, &detail, result);",
               "        return result;", "    }"]
     names = ", ".join(n for _, n in args)
@@ -118,6 +128,9 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
     for name in sorted(BASE):
         signature = signatures[name]
         params = [p.strip() for p in signature.split(",")]
+        if signatures[name + "_f32"] != signature.replace("double", "float").replace(
+                "rm_finite_period ", "rm_finite_period_f32 "):
+            raise ValueError(f"incompatible f32 signature: {name}")
         if any("*" in p for p in params[:-2]) or params[-2] != "double *out":
             lines, entry, wrapper = vector_binding(name, params, len(bound))
             vectors.extend(lines)
