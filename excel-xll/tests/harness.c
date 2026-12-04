@@ -175,6 +175,11 @@ static unsigned replay_coverage(void) {
     for (size_t i = 0; i < 42; ++i) { if (replay_checked[i] != 0) { continue; } char name[128] = {0}; for (size_t j = 0; names[i][j] != 0; ++j) { name[j] = (char)tolower((unsigned char)names[i][j]); } (void)fprintf(stderr, "XLL missing valid C export replay: rm_finite_%s\n", name); ++missing; }
     return missing;
 }
+static unsigned replay_tail(FILE *file) {
+    if (ferror(file) != 0) { return 1; }
+    if (feof(file) != 0) { return 0; }
+    return (unsigned)(fgetc(file) != EOF || ferror(file) != 0);
+}
 static unsigned replay(HMODULE dll, const char *path) {
     FILE *file = fopen(path, "r");
     if (file == NULL) { (void)fprintf(stderr, "XLL missing results file: %s\n", path); return 1; }
@@ -190,8 +195,7 @@ static unsigned replay(HMODULE dll, const char *path) {
         if (replay_line(dll, f, &skipped, &successes) == 0) { if (differences < 10) { (void)fprintf(stderr, "XLL difference: %s case %s\n", f[2], f[3]); } ++differences; }
     }
     if (end != total || rows == 0 || successes == 0) { ++differences; }
-    if (ferror(file) != 0) { ++differences; }
-    else if (feof(file) == 0 && fgets(line, sizeof line, file) != NULL) { ++differences; }
+    differences += replay_tail(file);
     (void)fclose(file);
     differences += replay_coverage();
     (void)printf("XLL replay: %u f64 rows, %u unregistered, %u differences\n", rows, skipped, differences);
