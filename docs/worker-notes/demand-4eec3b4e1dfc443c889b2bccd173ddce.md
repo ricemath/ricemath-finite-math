@@ -3,3 +3,4 @@ Write parity and error tests first, then extend complete wrapper replay coverage
 Read wrapper signatures and Rust documentation to preserve types and units.
 Run focused Node checks and the project gate; keep all changes within authorized paths.
 Inherited functions and part3 tests already exist. Initial Node run lacked generated wasm artifacts; building them offline. Applied authorized Excel formatting fixes before strict checks.
+Expanded coverage omission checks to every f64 member and added argument-specific integer boundary tests for all new integer positions. Focused tests pass so far; full gate is running with local JS tooling.
