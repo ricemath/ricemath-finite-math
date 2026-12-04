@@ -24,3 +24,4 @@ Third gate passed Go build, formatting, staticcheck and golangci-lint with reloc
 Go race tests and benchmarks passed; the third gate is now checking cross builds. Python and Perl gate steps remain, followed by the optional pyo3 package checks.
 Go cross builds are still running with the new cache; no further cache or test failures. Awaiting completion of the declared gate, with no further source changes planned.
 Go cross builds, Python ctypes tests and all Perl gate steps passed (syntax, POD, perlcritic, perltidy and prove). Only the final pyo3 package checks remain before GATE GREEN.
+Final pyo3 formatting and lint passed; release build is running. The Perl implementation, fixture replay and all Perl gate checks are complete and passing.
