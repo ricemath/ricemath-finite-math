@@ -1,7 +1,6 @@
 import { load } from "../../wasm/js/finite-math.js";
 import { setEngine, setErrorFactory } from "./engine.ts";
 import * as functions from "./functions.ts";
-
 declare const Office: { onReady(callback: () => Promise<void>): Promise<unknown> };
 declare const CustomFunctions: {
   associate(id: string, fn: object): void;
