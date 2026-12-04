@@ -82,17 +82,32 @@ static void *vector_data(const mxArray *array, int single)
     }
     return data;
 }
-static void check_status(int32_t code, const rm_finite_error_detail *detail, mxArray *result)
+static mxArray *error_detail(int32_t code, const rm_finite_error_detail *detail)
 {
-    if (code != 0) {
-        char id[96];
-        (void)snprintf(id, sizeof(id), "ricemath:finitemath:%s", rm_finite_error_kind_name(code));
-        mxDestroyArray(result);
-        mexErrMsgIdAndTxt(id, "%s: %s", detail->field, detail->reason);
+    if (code == 0) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+    const char *names[] = {"status", "kind_name", "field", "reason"};
+    mxArray *error = mxCreateStructMatrix(1, 1, 4, names);
+    mxSetField(error, 0, "status", mxCreateDoubleScalar(code));
+    mxSetField(error, 0, "kind_name", mxCreateString(rm_finite_error_kind_name(code)));
+    mxSetField(error, 0, "field", mxCreateString(detail->field));
+    mxSetField(error, 0, "reason", mxCreateString(detail->reason));
+    const char *numbers[] = {"expected", "found", "index", "expected_value", "found_value"};
+    const uint64_t integers[] = {detail->expected, detail->found, detail->index};
+    const double values[] = {detail->expected_value, detail->found_value};
+    for (unsigned i = 0; i < 5; ++i) {
+        if ((detail->set & (1U << i)) == 0) { continue; }
+        mxArray *value;
+        if (i < 3) {
+            value = mxCreateNumericMatrix(1, 1, mxUINT64_CLASS, mxREAL);
+            *(uint64_t *)mxGetData(value) = integers[i];
+        } else { value = mxCreateDoubleScalar(values[i - 3]); }
+        (void)mxAddField(error, numbers[i]);
+        mxSetField(error, 0, numbers[i], value);
     }
+    return error;
 }
 #include "ricemath_finitemath_mex_table.h"
-static mxArray *compute_vector(size_t function, int nrhs, const mxArray *prhs[])
+static mxArray *compute_vector(size_t function, int nrhs, const mxArray *prhs[], mxArray **error)
 {
     int single = 0;
     for (int j = 1; j < nrhs; ++j) {
@@ -103,9 +118,9 @@ static mxArray *compute_vector(size_t function, int nrhs, const mxArray *prhs[])
         }
         single = single || mxIsSingle(prhs[j]);
     }
-    return evaluate_vector(function, single, prhs + 1);
+    return evaluate_vector(function, single, prhs + 1, error);
 }
-static mxArray *compute(size_t function, int nrhs, const mxArray *prhs[])
+static mxArray *compute(size_t function, int nrhs, const mxArray *prhs[], mxArray **error)
 {
     int single = 0;
     const size_t length = mxGetNumberOfElements(prhs[1]);
@@ -128,11 +143,9 @@ static mxArray *compute(size_t function, int nrhs, const mxArray *prhs[])
         rm_finite_error_detail detail = {0};
         const int32_t code = evaluate(function, single, args, &value, &detail);
         if (code != 0) {
-            char id[96];
-            (void)snprintf(id, sizeof(id), "ricemath:finitemath:%s", rm_finite_error_kind_name(code));
+            *error = error_detail(code, &detail);
             mxDestroyArray(result);
-            mexErrMsgIdAndTxt(id, "%s: %s", detail.field, detail.reason);
-            return NULL;
+            return mxCreateDoubleMatrix(0, 0, mxREAL);
         }
         if (single) { ((float *)mxGetData(result))[i] = (float)value; }
         else { ((double *)mxGetData(result))[i] = value; }
@@ -143,13 +156,14 @@ static mxArray *compute(size_t function, int nrhs, const mxArray *prhs[])
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     char name[128];
-    if (nrhs < 1 || nlhs > 1 || !mxIsChar(prhs[0]) ||
+    if (nrhs < 1 || nlhs > 2 || !mxIsChar(prhs[0]) ||
         mxGetString(prhs[0], name, sizeof(name)) != 0) {
         mexErrMsgIdAndTxt("ricemath:finitemath:invalid_input", "Expected a function name");
         return;
     }
     const size_t count = sizeof(bindings) / sizeof(bindings[0]);
     mxArray *result = NULL;
+    mxArray *error = NULL;
     if (strcmp(name, "version") == 0 && nrhs == 1) {
         result = mxCreateString(rm_finite_version());
     } else if (strcmp(name, "functions") == 0 && nrhs == 1) {
@@ -165,9 +179,12 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
             mexErrMsgIdAndTxt("ricemath:finitemath:invalid_input", "Unknown function or argument count");
             return;
         }
-        result = bindings[function].kinds[0] == 'v' ? compute_vector(function, nrhs, prhs)
-                                                       : compute(function, nrhs, prhs);
+        result = bindings[function].kinds[0] == 'v' ? compute_vector(function, nrhs, prhs, &error)
+                                                       : compute(function, nrhs, prhs, &error);
     }
+    if (error == NULL) { error = mxCreateDoubleMatrix(0, 0, mxREAL); }
+    if (nlhs > 1) { plhs[1] = error; }
+    else { mxDestroyArray(error); }
     if (nlhs > 0) { plhs[0] = result; }
     else { mxDestroyArray(result); }
 }
