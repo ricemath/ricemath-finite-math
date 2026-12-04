@@ -23,3 +23,4 @@ Python ctypes tests (38) and Perl tests (2147) pass; the gate is building the ex
 Full gate passes all source checks, language tests, XLL cross-build and XLL lint, then stops only at Wine runtime directory permissions. Final rerun uses the ignored Wine launcher and local caches.
 The complete XLL harness passes under the local Wine launcher: 42 registrations, 42 UDFs, 3129 f64 replay rows, zero differences and zero failures. Final whole gate is running.
 Final gate has reached XLL cross-build again after all language checks pass; corrected the guide wording to match the final harness inclusion.
+Complete: tools/gate.sh exits 0 and ends GATE GREEN with build-local Go caches and the ignored Wine runtime launcher. All 3129 XLL replay rows match; document mutations fail as required; only the named files and required notes changed.
