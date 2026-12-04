@@ -18,3 +18,4 @@ Go cross builds, ctypes Python tests and Perl checks passed. Gate is now buildin
 PyO3 and MATLAB checks completed. Excel gate passed strict types, eslint, prettier and all 28 tests; replay count is 3129 f64 R lines. Existing add-in packaging steps skip because their tooling is absent; XLL checks remain.
 Full gate reached XLL linking and stopped after Excel passed. Reproducing the linker failure directly to identify whether it is an environment issue; no XLL source changes are authorized.
 XLL links successfully in isolation. Gate leaves CARGO_TARGET_DIR at target/pyo3, while its XLL link step expects target/x86_64-pc-windows-gnu; prebuilt that expected library without editing source. Rerunning the unchanged gate.
+Final gate rerun is passing through SIMD checks; both prior blockers were handled through local cache/build preparation, with no gate or XLL source edits.
