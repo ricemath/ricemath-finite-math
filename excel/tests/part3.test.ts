@@ -94,7 +94,7 @@ await test("Given module errors, when functions run, then Excel errors match", (
       "#VALUE!",
     ],
     ["fundamental_matrix", [1, [[1]]], "#VALUE!"],
-    ["stationary_distribution", [2, square], "#NUM!"],
+    ["stationary_distribution", [1, [[NaN]]], "#NUM!"],
     ["add", [1, 2, [[1]], [[1]]], "#VALUE!"],
     ["nper", [-1, -10, 100, 0, 0], "#NUM!"],
     ["fv", [-1, 10, -10, 100, 0], "#NUM!"],
