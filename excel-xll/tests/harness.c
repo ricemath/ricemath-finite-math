@@ -75,7 +75,9 @@ static void check_schedule(Three fn) {
     numeric_error(fn(0.01, 3, INFINITY));
 }
 #include "replay.c" // NOLINT(bugprone-suspicious-include): the fixed gate compiles only harness.c.
-#include "docs.c" // NOLINT(bugprone-suspicious-include): the fixed gate compiles only harness.c.
+/* The fixed gate compiles only harness.c, so include the document tests. */
+#define XLL_DOC_TESTS "docs.c"
+#include XLL_DOC_TESTS
 static void check_array_edges(HMODULE dll) {
     double args[] = {0.1, -100, 60, 60}; double expected = 0;
     check(rm_finite_npv(args[0], args + 1, 3, &expected, NULL) == 0); scalar(invoke(dll, "npv", args, 4, 0), expected);
@@ -100,7 +102,7 @@ int main(int argc, char **argv) {
     failures += check_docs(dll);
     if (argc == 3 && strcmp(argv[2], "--docs-only") == 0) {
         check(FreeLibrary(dll) != 0);
-        return failures == 0 ? 0 : 1;
+        return failures != 0;
     }
     call.raw = GetProcAddress(dll, "xll_schedule");
     if (call.raw == NULL) { return 1; }
@@ -133,5 +135,5 @@ int main(int argc, char **argv) {
     check(call.raw != NULL && call.open() == 1);
     check(FreeLibrary(dll) != 0);
     (void)printf("XLL: 42 registrations, 42 UDFs, %u failures\n", failures);
-    return failures == 0 ? 0 : 1;
+    return failures != 0;
 }
