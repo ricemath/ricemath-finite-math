@@ -11,3 +11,4 @@ The first full gate passes shared lint and proceeds through existing tests; XLL 
 Wine example matches after supplying the compiler runtime DLL in ignored build output. Inlined unchanged replay definitions into harness to preserve the fixed single-exception baseline.
 Shared gate tests are running. Focused mutation checks cover missing guide, changed example output and a missing registered function; the original guide is restored after each failure case.
 Focused Wine checks pass in about two seconds each, including the expected failures and first-difference diagnostic. Clang-tidy, cppcheck and the unchanged 78-exception lint baseline pass.
+- 2026-12-04T15:38:16Z launcher: no commit for 60 s; 580 s elapsed. Files changed so far: README.md, docs/excel-xll.md, docs/worker-notes/demand-bbf8a3da7d1d43efb6877fb8c4339c50.md, excel-xll/tests/docs.c, excel-xll/tests/harness.c.
