@@ -3,3 +3,4 @@ Add regression tests first, then update dispatch, lint policy, gate and document
 Verify both feature modes, deliberate unsafe rejection, and the complete project gate.
 No git writes; launcher records the final files and verification notes.
 Regression failed as intended: default kernel was AVX2 instead of scalar. Added feature gates, scalar fallback and gate/documentation changes; updating lint policy next.
+UNSAFE-PROBE: temporarily inserted unsafe {} in scalar batch_kernel; default cargo build rejected it at forbid(unsafe_code). Restored source immediately; include this result in the launcher commit message.

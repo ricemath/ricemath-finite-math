@@ -59,9 +59,13 @@ impl core::error::Error for BatchError {}
 #[must_use]
 pub fn batch_kernel() -> &'static str {
     #[cfg(feature = "simd")]
-    { crate::simd::kernel_name() }
+    {
+        crate::simd::kernel_name()
+    }
     #[cfg(not(feature = "simd"))]
-    { "scalar" }
+    {
+        "scalar"
+    }
 }
 /// Computes simple interest per lane, bit for bit as [`crate::simple_interest`].
 ///
