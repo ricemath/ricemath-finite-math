@@ -101,3 +101,43 @@ await test("Given module errors, when functions run, then Excel errors match", (
     assert.throws((): unknown => bound[name]?.(...args), { code }, name);
   }
 });
+
+await test("Given invalid integers, when part3 functions run, then NUM identifies the argument", (): void => {
+  const inputs: [string, Arg[], number, string, number][] = [
+    ["determinant", [1, [[2]]], 0, "n", 1],
+    ["solve", [1, [[2]], [[4]]], 0, "n", 1],
+    ["inverse", [1, [[2]]], 0, "n", 1],
+    ["fundamental_matrix", [1, [[0.5]]], 0, "t", 1],
+    ["expected_steps", [1, [[0.5]]], 0, "t", 1],
+    ["absorption_probabilities", [1, 1, [[0.5]], [[0.5]]], 0, "t", 1],
+    ["absorption_probabilities", [1, 1, [[0.5]], [[0.5]]], 1, "a", 1],
+    ["is_row_stochastic", [1, [[1]], 0], 0, "n", 1],
+    ["distribution_after", [1, [[1]], [[1]], 0], 0, "n", 1],
+    ["distribution_after", [1, [[1]], [[1]], 0], 3, "steps", 0],
+    ["stationary_distribution", [1, [[1]]], 0, "n", 1],
+    ["add", [1, 1, [[2]], [[3]]], 0, "rows", 1],
+    ["add", [1, 1, [[2]], [[3]]], 1, "cols", 1],
+    ["multiply", [1, 1, 1, [[2]], [[3]]], 0, "m", 1],
+    ["multiply", [1, 1, 1, [[2]], [[3]]], 1, "k", 1],
+    ["multiply", [1, 1, 1, [[2]], [[3]]], 2, "p", 1],
+    ["power", [1, [[2]], 0], 0, "n", 1],
+    ["power", [1, [[2]], 0], 2, "e", 0],
+    ["ipmt", [0.01, 1, 2.5, 100, 0, 0], 1, "per", 1],
+    ["ppmt", [0.01, 1, 2.5, 100, 0, 0], 1, "per", 1],
+  ];
+  for (const [name, args, index, field, min] of inputs) {
+    for (const value of [NaN, Infinity, -Infinity, -1, 0.5, 4294967296, min - 1]) {
+      const invalid = [...args];
+      invalid[index] = value;
+      assert.throws(
+        (): unknown => bound[name]?.(...invalid),
+        (error: unknown): boolean =>
+          error instanceof Error &&
+          "code" in error &&
+          error.code === "#NUM!" &&
+          error.message.includes(field),
+        `${name} ${field}=${String(value)}`,
+      );
+    }
+  }
+});

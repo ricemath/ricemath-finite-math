@@ -24,11 +24,18 @@ function coverage(api: object): void {
 }
 await test("Given the f64 API, when inspected, then every member has one custom function", (): void => {
   coverage(bound);
-  const missing = { ...bound };
-  delete missing.determinant;
-  assert.throws((): void => {
-    coverage(missing);
-  }, /determinant/);
+  for (const member of Object.keys(engine().f64).filter((name): boolean => name !== "call")) {
+    const name = member.replace(/[A-Z]/g, (c): string => `_${c.toLowerCase()}`);
+    const missing = { ...bound };
+    delete missing[name];
+    assert.throws(
+      (): void => {
+        coverage(missing);
+      },
+      (error: unknown): boolean => error instanceof Error && error.message.includes(member),
+      member,
+    );
+  }
 });
 function invoke(name: string, args: number[], when: number): number[] {
   const fn = bound[name];
