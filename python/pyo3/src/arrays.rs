@@ -156,19 +156,22 @@ fn absorption_probabilities<T: Float>(
 
 macro_rules! arrays {
     ($($wide:ident, $single:ident, ($($arg:ident: $ty:ty),*) -> $ret:ty;)+) => {
-        $(
-            #[pyfunction]
-            fn $wide($($arg: $ty),*) -> PyResult<$ret> {
-                $wide::<f64>($($arg),*)
-            }
-            #[pyfunction]
-            fn $single($($arg: $ty),*) -> PyResult<$ret> {
-                $wide::<f32>($($arg),*)
-            }
-        )+
+        mod py {
+            use pyo3::prelude::*;
+            $(
+                #[pyfunction]
+                pub(super) fn $wide($($arg: $ty),*) -> PyResult<$ret> {
+                    super::$wide::<f64>($($arg),*)
+                }
+                #[pyfunction]
+                pub(super) fn $single($($arg: $ty),*) -> PyResult<$ret> {
+                    super::$wide::<f32>($($arg),*)
+                }
+            )+
+        }
         pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
-            $(module.add_function(wrap_pyfunction!($wide, module)?)?;
-            module.add_function(wrap_pyfunction!($single, module)?)?;)+
+            $(module.add_function(wrap_pyfunction!(py::$wide, module)?)?;
+            module.add_function(wrap_pyfunction!(py::$single, module)?)?;)+
             Ok(())
         }
     };
