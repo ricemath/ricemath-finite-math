@@ -1,6 +1,6 @@
+#include <stddef.h>
 #include "xll_abi.h"
 #include "ricemath_finite_math.h"
-#include <stddef.h>
 #include <math.h>
 #include <float.h>
 #include <windows.h> // IWYU pragma: keep
@@ -8,7 +8,6 @@
 #include <winnt.h>
 #include <heapapi.h>
 #include <libloaderapi.h>
-#include <stddef.h>
 #include <stdint.h>
 
 typedef int (WINAPI *Callback)(int, int, XLOPER12 **, XLOPER12 *);
