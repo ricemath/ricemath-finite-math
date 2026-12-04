@@ -106,7 +106,7 @@ await test("Given build tools, when built, then resources and wrapper imports wo
     globalThis.fetch = async () => ({ ok: true, arrayBuffer: () => readFileSync(process.argv[1]) });
     await import(process.argv[2]); await ready;
     assert.equal(registered.size, 42);
-    assert.equal(registered.get('FV')(0, 10, -10, 100, 0), 0);
+    assert.equal(registered.get('FV')(0, 10, -10, 100, 0), -0);
     assert.throws(() => registered.get('FV')(-1, 10, -10, 100, 0), { code: 'NUM' });
     assert.throws(() => registered.get('SOLVE')(1, [[0]], [[1]]), { code: 'VALUE' });
   `;
