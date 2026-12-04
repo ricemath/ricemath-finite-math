@@ -1,4 +1,4 @@
-import { call, engine } from "./engine.ts";
+import { call, engine, integer } from "./engine.ts";
 
 /**
  * Loan payments at period end, without currency rounding.
@@ -11,7 +11,7 @@ import { call, engine } from "./engine.ts";
 export function schedule(rate: number, nper: number, principal: number): number[][] {
   return call(() =>
     engine()
-      .f64.schedule(rate, nper, principal)
+      .f64.schedule(rate, integer("nper", nper, 1), principal)
       .map((p): number[] => [p.number, p.payment, p.interest, p.principal, p.balance]),
   );
 }
@@ -26,7 +26,9 @@ export function schedule(rate: number, nper: number, principal: number): number[
  * @returns Balance in principal currency units.
  */
 export function balance_after(rate: number, nper: number, principal: number, k: number): number {
-  return call(() => engine().f64.balanceAfter(rate, nper, principal, k));
+  return call(() =>
+    engine().f64.balanceAfter(rate, integer("nper", nper, 1), principal, integer("k", k, 0, nper)),
+  );
 }
 
 /**
@@ -38,7 +40,7 @@ export function balance_after(rate: number, nper: number, principal: number, k: 
  * @returns Interest in principal currency units.
  */
 export function total_interest(rate: number, nper: number, principal: number): number {
-  return call(() => engine().f64.totalInterest(rate, nper, principal));
+  return call(() => engine().f64.totalInterest(rate, integer("nper", nper, 1), principal));
 }
 
 /**
@@ -50,5 +52,5 @@ export function total_interest(rate: number, nper: number, principal: number): n
  * @returns Total payments in principal currency units.
  */
 export function total_paid(rate: number, nper: number, principal: number): number {
-  return call(() => engine().f64.totalPaid(rate, nper, principal));
+  return call(() => engine().f64.totalPaid(rate, integer("nper", nper, 1), principal));
 }

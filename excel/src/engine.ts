@@ -29,3 +29,15 @@ export function call<T>(fn: () => T): T {
     throw errorFactory(numeric ? "#NUM!" : "#VALUE!", error.message);
   }
 }
+
+export function integer(name: string, value: number, min: number, max = 4294967295): number {
+  if (!Number.isInteger(value) || value < min || value > max) {
+    throw new FiniteMathError(
+      STATUS.INVALID_INPUT,
+      "invalid_input",
+      name,
+      `must be an integer in ${min}..${max}`,
+    );
+  }
+  return value;
+}
