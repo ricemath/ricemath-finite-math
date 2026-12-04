@@ -19,3 +19,4 @@ Gate passed Python ctypes tests (38) and Perl tests (2,147), then started PyO3 b
 All Excel gate checks pass: strict types, lint, formatting, 29 tests, 3,129 replayed lines. Full gate later failed XLL link because its expected Windows static archive path was absent; investigating generated artifact placement only.
 The gate retains CARGO_TARGET_DIR=target/pyo3 after PyO3, while XLL links target/x86_64-pc-windows-gnu. Prebuilt the same Windows capi archive at the gate expected path with cargo build; rerunning unmodified gate.
 Final gate rerun is in progress with generated Windows archive available. No gate, source, dependency, fixture, or configuration changes were needed for environment blockers.
+Final gate rerun continues after native and SIMD checks. Generated build artifacts remain the only workaround; task files are ready for handoff once gate finishes.
