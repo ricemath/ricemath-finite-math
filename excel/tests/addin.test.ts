@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { cpSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -75,4 +75,46 @@ await test("Given a manifest, when checked, then namespace, resources, XML and v
     writeFileSync(path, original.replace(from, to));
     assert.notEqual(run(dir, "check-manifest").status, 0, to);
   }
+});
+await test("Given build tools, when built, then resources and wrapper imports work", (): void => {
+  const dir = sandbox(),
+    out = join(dir, "dist");
+  cpSync(new URL("wasm/js", root), join(dir, "wasm/js"), { recursive: true });
+  const result = run(dir, "build", out);
+  assert.equal(result.status, 0, String(result.stderr));
+  assert.match(String(result.stdout), /SKIPPED:.*wasm/);
+  for (const path of [
+    "excel/src/register.js",
+    "excel/src/functions.js",
+    "excel/src/engine.js",
+    "wasm/js/finite-math.js",
+    "excel/src/functions.html",
+    "excel/generated/functions.json",
+    "manifest.xml",
+  ]) {
+    assert.ok(existsSync(join(out, path)), path);
+  }
+  const wasm = process.env.RICEMATH_FINITE_MATH_WASM;
+  if (!wasm) return;
+  const script = `
+    import assert from 'node:assert/strict';
+    import { readFileSync } from 'node:fs';
+    const registered = new Map(); let ready;
+    globalThis.Office = { onReady: (fn) => (ready = fn()) };
+    globalThis.CustomFunctions = { associate: (id, fn) => registered.set(id, fn),
+      ErrorCode: { invalidNumber: 'NUM', notAvailable: 'NA', invalidValue: 'VALUE' },
+      Error: class extends Error { constructor(code, message) { super(message); this.code = code; } } };
+    globalThis.fetch = async () => ({ ok: true, arrayBuffer: () => readFileSync(process.argv[1]) });
+    await import(process.argv[2]); await ready;
+    assert.equal(registered.size, 42);
+    assert.equal(registered.get('FV')(0, 10, -10, 100, 0), 0);
+    assert.throws(() => registered.get('FV')(-1, 10, -10, 100, 0), { code: 'NUM' });
+    assert.throws(() => registered.get('SOLVE')(1, [[0]], [[1]]), { code: 'VALUE' });
+  `;
+  const smoke = spawnSync(
+    process.execPath,
+    ["--input-type=module", "-e", script, wasm, join(out, "excel/src/register.js")],
+    { encoding: "utf8", timeout: 10000 },
+  );
+  assert.equal(smoke.status, 0, smoke.stderr);
 });
