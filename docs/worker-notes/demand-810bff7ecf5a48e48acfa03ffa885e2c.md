@@ -13,3 +13,4 @@ Full gate stopped because staticcheck used a read-only home cache. Rerunning wit
 All five focused tests pass against wasm; complete add-in output includes the wasm module. Gate rerun uses writable cache paths.
 Confirmed build copies wasm and metadata to their manifest URLs. Source remains within the 400-line row limit; gate rerun continues with writable caches.
 Gate rerun has passed the repeated Rust checks. Running all Excel tests together against wasm while the remaining gate targets run.
+All 34 Excel tests pass in under five seconds, including fixture replay and the new runtime smoke. Writable-cache rerun passes Go staticcheck and golangci-lint.
