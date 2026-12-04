@@ -8,3 +8,4 @@ Used explicit gate compiler flags and linked synchronization support required by
 Guide and README bullet written. Wine cannot create its server directory under read-only /run/user/1001; full gate started.
 Gate reached lint policy: avoided adding a lint exception and reduced main complexity. Wine now starts in a temporary filesystem namespace.
 The first full gate passes shared lint and proceeds through existing tests; XLL clang-tidy requires including both C checks without increasing the harness exception baseline.
+Wine example matches after supplying the compiler runtime DLL in ignored build output. Inlined unchanged replay definitions into harness to preserve the fixed single-exception baseline.
