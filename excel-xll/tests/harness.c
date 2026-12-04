@@ -5,6 +5,7 @@
 #include <string.h>
 #include <windows.h> // IWYU pragma: keep
 #include <minwindef.h>
+#include <winnt.h>
 #include <winnls.h>
 #include <stringapiset.h>
 #include <errhandlingapi.h>
@@ -14,6 +15,7 @@
 
 static unsigned seen[4];
 static unsigned failures;
+static int reject_registration;
 static const char *const names[] = {"SCHEDULE", "BALANCE_AFTER", "TOTAL_INTEREST", "TOTAL_PAID"};
 static const char *const types[] = {"QBBB$", "QBBBB$", "QBBB$", "QBBB$"};
 static void check(int ok) { if (!ok) { ++failures; } }
@@ -29,6 +31,7 @@ __declspec(dllexport) int WINAPI MdCallBack12(int fn, int count, XLOPER12 **args
     if (fn == xlGetName && count == 0 && result != NULL) { result->xltype = xltypeStr; result->val.str = module; return xlretSuccess; }
     if (fn == xlFree && count == 1) { return xlretSuccess; }
     if (fn == xlCoerce && count == 2 && args != NULL && result != NULL) { *result = *args[0]; return xlretSuccess; }
+    if (fn == xlfRegister && reject_registration != 0) { return 1; }
     if (fn != xlfRegister || count != 10 || args == NULL || result == NULL) { ++failures; return 1; }
     for (size_t i = 0; i < 4; ++i) {
         char name[64] = "FINITEMATH.";
@@ -46,7 +49,8 @@ __declspec(dllexport) int WINAPI MdCallBack12(int fn, int count, XLOPER12 **args
 typedef XLOPER12 * (WINAPI *Three)(double, double, double);
 typedef XLOPER12 * (WINAPI *Four)(double, double, double, double);
 static void scalar(const XLOPER12 *actual, double expected) {
-    uint64_t actual_bits = 0, expected_bits = 0;
+    uint64_t actual_bits = 0;
+    uint64_t expected_bits = 0;
     if (actual == NULL || actual->xltype != xltypeNum) { check(0); return; }
     (void)memcpy(&actual_bits, &actual->val.num, sizeof actual_bits);
     (void)memcpy(&expected_bits, &expected, sizeof expected_bits);
@@ -63,16 +67,19 @@ static void check_schedule(Three fn) {
         for (size_t j = 0; j < 5; ++j) { scalar(&value->val.array.lparray[i * 5 + j], row[j]); }
     }
     numeric_error(fn(-1, 3, 1000)); numeric_error(fn(0.01, 1.5, 1000));
+    numeric_error(fn(0.01, 0, 1000)); numeric_error(fn(0.01, 1048577, 1000));
+    numeric_error(fn(0.01, 3, INFINITY));
 }
 int main(int argc, char **argv) {
-    wchar_t path[1024] = {0};
+    WCHAR path[1024] = {0};
     if (argc < 2 || MultiByteToWideChar(CP_UTF8, 0, argv[1], -1, path, 1024) == 0) { return 1; }
     HMODULE dll = LoadLibraryW(path);
     if (dll == NULL) { (void)fprintf(stderr, "XLL load failed: %lu\n", GetLastError()); return 1; }
     union { FARPROC raw; int (WINAPI *open)(void); Three three; Four four; } call;
     call.raw = GetProcAddress(dll, "xlAutoOpen");
     if (call.raw == NULL) { return 1; }
-    check(call.open() == 1);
+    reject_registration = 1; check(call.open() == 0);
+    reject_registration = 0; check(call.open() == 1);
     for (size_t i = 0; i < 4; ++i) { check(seen[i] == 1); }
     call.raw = GetProcAddress(dll, "xll_schedule");
     if (call.raw == NULL) { return 1; }
@@ -90,6 +97,14 @@ int main(int argc, char **argv) {
         check(status == RM_FINITE_OK); scalar(call.three(0.01, 3, 1000), expected);
         numeric_error(call.three(-1, 3, 1000)); numeric_error(call.three(0.01, NAN, 1000));
     }
+    union { FARPROC raw; XLOPER12 *(WINAPI *info)(XLOPER12 *); } manager;
+    manager.raw = GetProcAddress(dll, "xlAddInManagerInfo12");
+    XLOPER12 action = {.val.w = 1, .xltype = xltypeInt};
+    if (manager.raw == NULL) { return 1; }
+    check(equals(manager.info(&action), "ricemath finitemath"));
+    action.val.w = 2;
+    const XLOPER12 *info = manager.info(&action);
+    check(info->xltype == xltypeErr && info->val.err == xlerrValue);
     call.raw = GetProcAddress(dll, "xlAutoClose");
     check(call.raw != NULL && call.open() == 1);
     check(FreeLibrary(dll) != 0);
