@@ -1,0 +1,4 @@
+Implement the 19 remaining Excel custom functions in the permitted Excel files.
+Write parity and error tests first, then add functions using the existing engine and error handling.
+Extend fixture replay to require every non-callback f64 wrapper member and report the replay count.
+Run focused Excel checks and the declared project gate; keep the existing branch and leave commits to the launcher.
