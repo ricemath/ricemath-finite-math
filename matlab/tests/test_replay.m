@@ -97,14 +97,9 @@ function values = decode_words(text)
         values = [];
         return
     end
-    words = strsplit(text, ',');
-    values = zeros(numel(words), 1);
-    for index = 1:numel(words)
-        word = words{index};
-        assert(numel(word) == 16 && all(isstrprop(word, 'xdigit')), 'Invalid bits');
-        bits = bitor(bitshift(uint64(hex2dec(word(1:8))), 32), uint64(hex2dec(word(9:16))));
-        values(index) = typecast(bits, 'double');
-    end
+    words = char(strsplit(text, ','));
+    assert(size(words, 2) == 16 && all(all(isstrprop(words, 'xdigit'))), 'Invalid bits');
+    values = hex2num(words);
 end
 
 function args = shape_args(name, v)

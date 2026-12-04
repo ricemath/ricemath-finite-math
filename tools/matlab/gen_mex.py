@@ -107,7 +107,8 @@ def vector_binding(name: str, params: list[str], index: int) -> tuple[list, str,
     for typ, suffix in (("float", "_f32"), ("double", "")):
         lines.extend(vector_call(name, params, args, typ, suffix))
     lines += ["        mxFree(scratch);", "        *error = error_detail(code, &detail);",
-              "        if (code != 0) { mxDestroyArray(result); result = mxCreateDoubleMatrix(0, 0, mxREAL); }",
+              "        if (code != 0) { mxDestroyArray(result); "
+              "result = mxCreateDoubleMatrix(0, 0, mxREAL); }",
               "        return result;", "    }"]
     names = ", ".join(n for _, n in args)
     wrapper = (f"function [result, err] = {name}({names})\n"
