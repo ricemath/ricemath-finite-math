@@ -7,3 +7,4 @@ Used explicit gate compiler flags and linked synchronization support required by
 - 2026-12-04T15:32:39Z launcher: no commit for 60 s; 243 s elapsed. Files changed so far: docs/worker-notes/demand-bbf8a3da7d1d43efb6877fb8c4339c50.md, excel-xll/tests/docs.c, excel-xll/tests/harness.c.
 Guide and README bullet written. Wine cannot create its server directory under read-only /run/user/1001; full gate started.
 Gate reached lint policy: avoided adding a lint exception and reduced main complexity. Wine now starts in a temporary filesystem namespace.
+The first full gate passes shared lint and proceeds through existing tests; XLL clang-tidy requires including both C checks without increasing the harness exception baseline.
