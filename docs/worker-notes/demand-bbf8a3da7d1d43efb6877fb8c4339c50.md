@@ -8,3 +8,4 @@ Reusing replay.c triggered the immutable lint exception baseline, so I retained 
 Wine passes through the existing sandbox wrapper: 3129 fixture rows, 42 UDFs, zero differences. Restored full harness source using /usr/bin/git after the PATH git wrapper truncated captured text. The gate is rerunning with the Wine wrapper.
 Shortened document prose while retaining requirements. Gate passed Rust, C and wasm checks, then hit a read-only staticcheck cache; retrying with a writable XDG cache.
 Final document check passes; mutations of an example and a missing document both fail as required. Task additions total 385 lines, with 10 note lines so far. Full gate is running with sandbox-compatible cache and Wine settings.
+Gate passed SIMD and cross-target checks, reached Go race tests, and continues; focused document checks remain green.
