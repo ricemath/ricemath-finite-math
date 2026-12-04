@@ -12,18 +12,12 @@ setEngine(wasm);
 type Arg = number | number[][];
 const bound = functions as unknown as Record<string, (...args: Arg[]) => unknown>;
 const wrapper = wasm.f64 as unknown as Record<string, (...args: (number | number[])[]) => unknown>;
-const square = [
-  [3, 1],
-  [2, 4],
-];
+const square = [[3, 1, 2, 4]];
 const transition = [
   [0.75, 0.25],
   [0.5, 0.5],
 ];
-const transient = [
-  [0.2, 0.3],
-  [0.1, 0.4],
-];
+const transient = [[0.2, 0.3, 0.1, 0.4]];
 const cases: [string, Arg[], Arg[]][] = [
   ["determinant", [2, square], [1, [[7]]]],
   ["solve", [2, square, [[4], [6]]], [1, [[7]], [[14]]]],
@@ -32,15 +26,7 @@ const cases: [string, Arg[], Arg[]][] = [
   ["expected_steps", [2, transient], [1, [[0.5]]]],
   [
     "absorption_probabilities",
-    [
-      2,
-      2,
-      transient,
-      [
-        [0.2, 0.3],
-        [0.3, 0.2],
-      ],
-    ],
+    [2, 2, transient, [[0.2, 0.3, 0.3, 0.2]]],
     [1, 1, [[0.5]], [[0.5]]],
   ],
   ["is_row_stochastic", [2, transition, 1e-12], [2, square, 0]],
@@ -79,18 +65,7 @@ for (const [name, ...inputs] of cases) {
 }
 await test("Given module errors, when functions run, then Excel errors match", (): void => {
   for (const [name, args, code] of [
-    [
-      "solve",
-      [
-        2,
-        [
-          [1, 1],
-          [1, 1],
-        ],
-        [[1, 2]],
-      ],
-      "#VALUE!",
-    ],
+    ["solve", [2, [[1, 1, 1, 1]], [[1, 2]]], "#VALUE!"],
     ["fundamental_matrix", [1, [[1]]], "#VALUE!"],
     ["stationary_distribution", [1, [[NaN]]], "#NUM!"],
     ["add", [1, 2, [[1]], [[1]]], "#VALUE!"],
