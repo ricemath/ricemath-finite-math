@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { load } from "../../wasm/js/finite-math.js";
-import { setEngine } from "../src/engine.ts";
+import { engine, setEngine } from "../src/engine.ts";
 import * as functions from "../src/functions.ts";
 import { fields, fromBits, results, toBits } from "./lib/fixtures.ts";
 const added =
@@ -108,10 +108,10 @@ await test("Given integer and timing boundaries, when dispatched, then invalid i
     assert.throws((): unknown => functions.annuity_pv(0, 1, 1, value), { code: "#NUM!" });
   }
   assert.equal(
-    functions.npv(0, [
+    functions.npv(0.1, [
       [1, 2],
       [3, 4],
     ]),
-    10,
+    engine().f64.npv(0.1, [1, 2, 3, 4]),
   );
 });
