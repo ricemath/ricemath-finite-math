@@ -10,3 +10,4 @@ Gate stopped at Go staticcheck because its default cache is read-only in the san
 Gate retry continues with writable caches; no source change is needed for the sandbox cache failure.
 Gate retry continues with writable caches; no source change is needed for the sandbox cache failure.
 Gate retry continues with writable caches; no source change is needed for the sandbox cache failure.
+Gate retry continues with writable caches; no source change is needed for the sandbox cache failure.
