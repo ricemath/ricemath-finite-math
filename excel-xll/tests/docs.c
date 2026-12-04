@@ -89,7 +89,7 @@ static unsigned check_docs(HMODULE dll) {
     while (doc_line(file, line, sizeof line)) {
         ++line_number;
         for (size_t i = 0; i < sizeof required / sizeof required[0]; ++i) {
-            if (strstr(line, required[i]) != NULL) { present[i] = 1; }
+            present[i] |= (unsigned)(strstr(line, required[i]) != NULL);
         }
         if (strstr(line, "TODO") != NULL) {
             (void)fprintf(stderr, "XLL docs: unfinished text at line %zu: %s\n", line_number, line);
