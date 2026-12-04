@@ -10,3 +10,4 @@ Workspace tests and doctests passed. The gate is checking no_std mode next; scal
 The gate passed no_std, ARM64 SIMD, 328 C checks, and 6234 WebAssembly fixture rows. It is checking Go before Python and Perl.
 The gate stopped because staticcheck tried to write outside the sandbox. I will use checkout-local caches, build the pyo3 wheel, and run focused tests before rerunning the gate.
 PyO3 compilation is running with the existing lockfile. No source API change is needed; the repair uses the documented enum members in tests.
+Focused scalar suite passes: 6 tests in 0.15 seconds, including both retained failing pairs. PyO3 fmt, clippy, and wheel build passed. Rerunning the full gate with writable caches.
