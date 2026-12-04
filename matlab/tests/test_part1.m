@@ -80,3 +80,12 @@ end
 %!         assert(strcmp(err.identifier, 'ricemath:finitemath:invalid_input'));
 %!     end
 %! end
+
+%!test
+%! % Incompatible dimensions must use the same identifier as other invalid inputs.
+%! try
+%!     ricemath.finitemath.simple_interest(ones(2, 2), ones(3, 1), 2);
+%!     error('test:missing_error', 'Expected invalid_input');
+%! catch err
+%!     assert(strcmp(err.identifier, 'ricemath:finitemath:invalid_input'));
+%! end
