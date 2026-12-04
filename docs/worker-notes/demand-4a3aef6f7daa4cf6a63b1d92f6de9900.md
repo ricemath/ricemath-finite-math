@@ -3,3 +3,4 @@
 Make CI run tools/gate.sh with hard failures for missing tools and Rust targets (no SKIPPED), and pin workflow actions by full commit hash.
 
 Plan: read tools/gate.sh and .github/workflows, add fail/require_tool/require_target plus the prerequisite block, drop skip paths in the named steps, add gate-prerequisites.mjs and gate-setup.sh, pin release-ci.yml, then run the prerequisite tests and the gate.
+- 2026-12-04T17:43:41Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-4a3aef6f7daa4cf6a63b1d92f6de9900.md.
