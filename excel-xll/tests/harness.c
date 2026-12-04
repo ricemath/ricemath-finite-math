@@ -13,7 +13,6 @@
 #include <errhandlingapi.h>
 #include <libloaderapi.h>
 #include <stdint.h>
-#include "replay.c"
 
 static unsigned seen[42];
 static unsigned failures;
@@ -73,6 +72,8 @@ static void check_schedule(Three fn) {
     numeric_error(fn(0.01, 0, 1000)); numeric_error(fn(0.01, 1048577, 1000));
     numeric_error(fn(0.01, 3, INFINITY));
 }
+#define XLL_REPLAY_SOURCE "replay.c"
+#include XLL_REPLAY_SOURCE
 int main(int argc, char **argv) {
     WCHAR path[1024] = {0};
     if (argc < 2 || MultiByteToWideChar(CP_UTF8, 0, argv[1], -1, path, 1024) == 0) { return 1; }
