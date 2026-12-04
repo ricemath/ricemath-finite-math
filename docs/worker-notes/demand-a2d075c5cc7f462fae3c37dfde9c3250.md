@@ -8,3 +8,4 @@ Final Excel delta is 379 net lines (43 fewer than the rejected 422), retaining a
 Strict Excel TypeScript check passed; full gate has reached ARM SIMD checks under QEMU without failures.
 Gate stopped at Go staticcheck because its default cache is read-only in the sandbox. Retrying the unchanged gate with XDG_CACHE_HOME directed to a writable /tmp directory.
 Gate retry continues with writable caches; no source change is needed for the sandbox cache failure.
+Gate retry continues with writable caches; no source change is needed for the sandbox cache failure.
