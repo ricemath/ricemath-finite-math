@@ -30,13 +30,11 @@ pkg('install', '-local', archive);
 pkg('load', 'ricemath-finitemath');
 ```
 
-`build_pkg(out_dir, mex_file)` returns the absolute path to `ricemath-finitemath-0.1.0.tar.gz`. The output
-directory must be outside this checkout, including when it resolves through a symbolic link. Staging is
-temporary and removed on exit. The archive includes the source support files, generated namespace, prebuilt
-MEX, DESCRIPTION, INDEX from `gen_mex.py --list`, and both licences. Installation needs no compilation. The
-binary is specific to the host platform and Octave MEX ABI; build a new archive for a different target. Use
-`pkg unload ricemath-finitemath` and `pkg uninstall -local ricemath-finitemath` to remove an installed
-package.
+`build_pkg(out_dir, mex_file)` returns the absolute archive path. Its output directory must resolve outside
+this checkout, including through symbolic links. Temporary staging is removed on exit. The archive includes
+support sources, the generated namespace, prebuilt MEX, DESCRIPTION, INDEX from `gen_mex.py --list`, and both
+licences. Installation needs no compilation; rebuild for a different platform or Octave MEX ABI.
+Remove it with `pkg unload ricemath-finitemath` then `pkg uninstall -local ricemath-finitemath`.
 
 ## Build with MATLAB
 
@@ -140,27 +138,24 @@ the C detail marks them present. `status` encodes kind and argument position, as
 
 ## Bits
 
-The gateway dispatches to the Rust C exports; it has no financial formulas. Transcendental functions go
-through the core's `libm`. The gate compares all 6,234 generated fixture rows (3,129 double, 3,105 single)
-with native Rust result bits, full status codes, error messages and optional detail fields. Single results are
-widened exactly for comparison. This verifies binding preservation for those inputs; the core tests separately
-check independent oracle values. Results are binary floats, with no currency rounding.
+The gateway calls Rust C exports, whose transcendental functions use `libm`. The gate compares all 6,234
+fixture rows (3,129 double, 3,105 single) against native Rust result bits, full status codes, messages and
+optional details. Single results are widened exactly. Core tests separately check independent oracle values.
+Results are binary floats with no currency rounding.
 
 ## Lint and tests
 
-Run `tools/gate.sh` from the repository root. It checks generated files with `python3 -I
-tools/matlab/gen_mex.py --check`, then runs `mh_style matlab/`, `mh_lint matlab/` and `mh_metric --ci matlab/`
-when installed. It lints the MEX C gateway with GCC warnings and analyzer, clang-tidy and cppcheck when
-available. The build and Octave tests use `matlab/tests/run_tests.m`, which discovers every `test_*.m` and
-runs its `%!test` blocks. Native replay results are supplied by the gate through
-`RICEMATH_FINITE_MATH_RESULTS`.
+Run `tools/gate.sh` from the repository root. It checks `python3 -I tools/matlab/gen_mex.py --check`, runs
+`mh_style matlab/`, `mh_lint matlab/`, `mh_metric --ci matlab/`, and lints the C gateway with GCC warnings and
+analyzer, clang-tidy and cppcheck when available. Never hand edit `matlab/generated/`.
 
-Exceptions must use `%| pragma Justify(mh_metric, "<metric>", "<reason>");` or `% mh:ignore_style --
-<reason>`. Do not hand edit `matlab/generated/`. `test_docs.m` compares the exact script and its output below
-and checks every function in `--list`. An output mismatch reports its line number. `test_pkg.m` builds,
-installs, loads, calls and uninstalls the archive using a temporary prefix and package list in a child Octave
-process with isolated XDG configuration and data directories. `onCleanup` removes temporary folders even on
-failure. These tests run in under one minute.
+`matlab/tests/run_tests.m` discovers every `test_*.m` and runs its `%!test` blocks. The gate supplies native
+replay results through `RICEMATH_FINITE_MATH_RESULTS`. `test_docs.m` checks the script, output and function
+inventory; output mismatches name the line. `test_pkg.m` builds, installs, loads, calls and uninstalls the
+archive in a child Octave process with a temporary prefix, package list and isolated XDG directories.
+`onCleanup` removes temporary folders on failure too. These tests run in under one minute.
+
+Exceptions use `%| pragma Justify(mh_metric, "<metric>", "<reason>");` or `% mh:ignore_style -- <reason>`.
 
 ## Example
 
