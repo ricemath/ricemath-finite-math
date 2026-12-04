@@ -6,7 +6,7 @@ use std::ffi::CStr;
 
 fn name(p: *const std::os::raw::c_char) -> String {
     // SAFETY: the library returns a static, nul-terminated string.
-    unsafe { CStr::from_ptr(p) }.to_str().unwrap().to_owned()
+    unsafe { CStr::from_ptr(p) }.to_string_lossy().into_owned()
 }
 
 #[test]
@@ -35,10 +35,9 @@ fn kind_name_matches_status_name_for_every_kind() {
         "unknown_error",
     ];
     assert_eq!(name(rm_finite_error_kind_name(9)), "unknown");
-    for (k, want) in expected.iter().enumerate() {
-        let k = k as i32;
-        assert_eq!(name(rm_finite_error_kind_name(k)), *want);
-        assert_eq!(name(rm_finite_error_kind_name(k | 0x500)), *want);
-        assert_eq!(name(rm_finite_status_name(k)), *want);
+    for (k, want) in (0i32..).zip(expected) {
+        assert_eq!(name(rm_finite_error_kind_name(k)), want);
+        assert_eq!(name(rm_finite_error_kind_name(k | 0x500)), want);
+        assert_eq!(name(rm_finite_status_name(k)), want);
     }
 }
