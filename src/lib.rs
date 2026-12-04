@@ -1,4 +1,5 @@
-#![deny(unsafe_code)]
+#![cfg_attr(not(feature = "simd"), forbid(unsafe_code))]
+#![cfg_attr(feature = "simd", deny(unsafe_code))]
 //! Finite mathematics for business and teaching, for `f32` and `f64`: the time value of money
 //! with the sign rule and the `when` rule of numpy-financial, interest and annuities,
 //! amortization, depreciation, small matrices and Markov chains.
@@ -31,6 +32,7 @@
 
 mod float;
 mod input;
+#[cfg(feature = "simd")]
 #[cfg_attr(
     any(target_arch = "x86_64", target_arch = "aarch64"),
     expect(
