@@ -26,6 +26,7 @@ INTEGERS = {
     "sum_of_years_digits": {2, 3},
 }
 TIMED = {"annuity_pv", "annuity_fv", "perpetuity", "sinking_fund_payment"}
+MAX_SCHEDULE_PERIODS = 2000
 
 
 def bits(value: object) -> object:
@@ -100,7 +101,7 @@ def test_schedule(suffix: str) -> None:
     """Given schedule rows and (0.01, 3, 1000), when both run, then Periods are equal."""
     cases = [(0.01, 3, 1000.0), (0.0, 2, 100.0), (-1.0, 3, 1.0), (0.01, 0, 1.0)]
     for name, args, _ in fixture_rows(suffix):
-        if name == "schedule" and args[3] == 0 and args[1] <= 2000:
+        if name == "schedule" and args[3] == 0 and args[1] <= MAX_SCHEDULE_PERIODS:
             cases.append((args[0], int(args[1]), args[2]))
     for case in cases:
         compare(
@@ -108,9 +109,10 @@ def test_schedule(suffix: str) -> None:
             lambda f, c=case: f(*c),
             lambda f, c=case: f(*c),
         )
-    periods = getattr(fm, "schedule" + suffix)(0.01, 3, 1000)
-    ok(len(periods) == 3)
-    ok(periods[0] == getattr(fm, "schedule" + suffix)(0.01, 3, 1000)[0])
+    nper = 3
+    periods = getattr(fm, "schedule" + suffix)(0.01, nper, 1000)
+    ok(len(periods) == nper)
+    ok(periods[0] == getattr(fm, "schedule" + suffix)(0.01, nper, 1000)[0])
     with pytest.raises(AttributeError):
         periods[0].balance = 1.0  # type: ignore[misc]
 
