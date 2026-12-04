@@ -3,7 +3,7 @@
 Rerun with:
 
 ```
-cargo bench --offline --locked --bench batch -- --write docs/benchmarks.md --note "$(rustc -V)"
+cargo bench --offline --locked --features simd --bench batch -- --write docs/benchmarks.md --note "$(rustc -V)"
 ```
 
 Each row is the median of 7 runs, in nanoseconds per lane (per output element for `multiply`). `scalar loop` calls the scalar function per lane (a naive triple loop for `multiply`). `batch scalar kernel` runs the batch API with RICEMATH_FINITE_MATH_BATCH_KERNEL=scalar. `batch SIMD kernel` runs it with the kernel chosen at run time. The two kernel ways run in a child process, because the kernel is read once per process. Sizes are 1 000 and 100 000 lanes, and square matrices of 16 and 128 (the `--quick` run uses smaller sizes). Before timing, each way is checked to equal the scalar loop bit for bit.

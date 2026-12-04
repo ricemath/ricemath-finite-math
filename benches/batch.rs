@@ -251,7 +251,7 @@ fn report(quick: bool, note: &str) -> Res<String> {
     let mut s = String::new();
     writeln!(
         s,
-        "# Benchmarks of the batch API\n\nRerun with:\n\n```\ncargo bench --offline --locked --bench batch -- --write docs/benchmarks.md --note \"$(rustc -V)\"\n```\n\n\
+        "# Benchmarks of the batch API\n\nRerun with:\n\n```\ncargo bench --offline --locked --features simd --bench batch -- --write docs/benchmarks.md --note \"$(rustc -V)\"\n```\n\n\
          Each row is the median of {} runs, in nanoseconds per lane (per output element for `multiply`). \
          `scalar loop` calls the scalar function per lane (a naive triple loop for `multiply`). \
          `batch scalar kernel` runs the batch API with {KERNEL_VAR}=scalar. \
