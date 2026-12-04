@@ -4,6 +4,7 @@ use warnings;
 use POSIX qw(log1p expm1);
 use Math::RiceMath::FiniteMath::Input
     qw(check_rate check_positive check_finite value);
+use Math::RiceMath::FiniteMath::Tvm ();
 use Exporter "import";
 our $VERSION   = "0.1.0";
 our @EXPORT_OK = qw(nper rate);
@@ -16,7 +17,7 @@ sub nper {
     check_finite( "pmt", $pmt );
     check_finite( "pv",  $pv );
     check_finite( "fv",  $fv );
-    return value( -( $fv + $pv ) / $pmt ) if $rate == 0;
+    return value( Math::RiceMath::FiniteMath::Tvm::_div( -( $fv + $pv ), $pmt ) ) if $rate == 0;
     my $den = $pmt * ( 1 + $rate * $when->factor ) + $pv * $rate;
     "${E}::NoValue"->throw( reason => "the period formula has a zero denominator" )
         if $den == 0;

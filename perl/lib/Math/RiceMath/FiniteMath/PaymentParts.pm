@@ -9,6 +9,8 @@ use Exporter "import";
 our $VERSION   = "0.1.0";
 our @EXPORT_OK = qw(ipmt ppmt);
 
+sub _div { return Math::RiceMath::FiniteMath::Tvm::_div(@_) }
+
 sub _check {
     my ( $rate, $per, $nper, $pv, $fv ) = @_;
     check_rate( "rate", $rate );
@@ -41,13 +43,13 @@ sub ipmt {
     if ( $rate > 0 ) {
         my $den = -expm1( -$x );
         my $e   = ( $per - 1 - $nper ) * $lg;
-        $present = -expm1($e) / $den;
-        $future  = exp($e) * -expm1( -$s ) / $den;
+        $present = _div( -expm1($e), $den );
+        $future  = _div( exp($e) * -expm1( -$s ), $den );
     }
     else {
         my $den = expm1($x);
-        $present = exp($s) * expm1( ( $nper - ( $per - 1 ) ) * $lg ) / $den;
-        $future  = expm1($s) / $den;
+        $present = _div( exp($s) * expm1( ( $nper - ( $per - 1 ) ) * $lg ), $den );
+        $future  = _div( expm1($s), $den );
     }
     my $interest = $rate * ( $fv * $future - $pv * $present );
     return value( $when->variant eq "Begin" ? $interest / ( 1 + $rate ) : $interest );
@@ -73,15 +75,15 @@ sub ppmt {
     my $x  = $nper * $lg;
     my ( $factor, $principal );
     if ( $rate > 0 ) {
-        $factor = $rate * exp( ( $per - 1 - $nper ) * $lg ) / -expm1( -$x );
+        $factor = _div( $rate * exp( ( $per - 1 - $nper ) * $lg ), -expm1( -$x ) );
     }
     elsif ( ( 1 + $rate ) - 1 == $rate ) {
         my $growth  = _growth( 1 + $rate, $per - 1 );
-        my $initial = $rate / expm1($x);
+        my $initial = _div( $rate, expm1($x) );
         $principal = ( -$pv * $initial ) * $growth - ( $fv * $initial ) * $growth;
     }
     else {
-        $factor = $rate * exp( ( $per - 1 ) * $lg ) / expm1($x);
+        $factor = _div( $rate * exp( ( $per - 1 ) * $lg ), expm1($x) );
     }
     $principal = -$pv * $factor - $fv * $factor if !defined $principal;
     return value( $when->variant eq "Begin" ? $principal / ( 1 + $rate ) : $principal );
