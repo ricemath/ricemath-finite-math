@@ -68,7 +68,7 @@ await test("Given module errors, when functions run, then Excel errors match", (
 });
 await test("Given integer and enum edges, when dispatched, then NUM is returned", (): void => {
   for (const bad of [NaN, Infinity, -1, 0.5, 4294967296]) {
-    for (const [name, args] of cases.filter(([, args]): boolean => Array.isArray(args[1]) || ["add", "multiply"].includes(String(cases.find((c): boolean => c[1] === args)?.[0])))) {
+    for (const [name, args] of cases.slice(0, 12)) {
       assert.throws((): unknown => bound[name]?.(bad, ...args.slice(1)), { code: "#NUM!" });
     }
     assert.throws((): unknown => bound.power?.(2, square, bad), { code: "#NUM!" });
