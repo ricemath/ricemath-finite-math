@@ -24,11 +24,7 @@ const cases: [string, Arg[], Arg[]][] = [
   ["inverse", [2, square], [1, [[7]]]],
   ["fundamental_matrix", [2, transient], [1, [[0]]]],
   ["expected_steps", [2, transient], [1, [[0.5]]]],
-  [
-    "absorption_probabilities",
-    [2, 2, transient, [[0.2, 0.3, 0.3, 0.2]]],
-    [1, 1, [[0.5]], [[0.5]]],
-  ],
+  ["absorption_probabilities", [2, 2, transient, [[0.2, 0.3, 0.3, 0.2]]], [1, 1, [[0.5]], [[0.5]]]],
   ["is_row_stochastic", [2, transition, 1e-12], [2, square, 0]],
   ["distribution_after", [2, transition, [[1], [0]], 3], [2, transition, [[0.2, 0.8]], 0]],
   ["stationary_distribution", [2, transition], [1, [[1]]]],
