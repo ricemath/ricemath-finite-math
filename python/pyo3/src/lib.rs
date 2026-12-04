@@ -22,6 +22,18 @@ mod errors {
         NoSolutionError: FiniteMathError, "The equation has no solution.";
     }
 
+    /// The `RM_FINITE_*` status of a lane error.
+    pub(crate) fn status(error: &Error) -> i32 {
+        match error {
+            Error::InvalidInput { .. } => 1,
+            Error::LengthMismatch { .. } => 2,
+            Error::Singular => 3,
+            Error::NoValue { .. } => 4,
+            Error::NoSolution { .. } => 5,
+            _ => 8,
+        }
+    }
+
     pub(crate) fn convert(error: Error) -> PyErr {
         Python::attach(|py| {
             let message = error.to_string();
@@ -63,6 +75,9 @@ mod errors {
         })
     }
 }
+mod arrays;
+mod batch;
+mod scalar;
 mod tvm;
 use pyo3::prelude::*;
 
