@@ -13,3 +13,4 @@ Shared gate tests are running. Focused mutation checks cover missing guide, chan
 Focused Wine checks pass in about two seconds each, including the expected failures and first-difference diagnostic. Clang-tidy, cppcheck and the unchanged 78-exception lint baseline pass.
 - 2026-12-04T15:38:16Z launcher: no commit for 60 s; 580 s elapsed. Files changed so far: README.md, docs/excel-xll.md, docs/worker-notes/demand-bbf8a3da7d1d43efb6877fb8c4339c50.md, excel-xll/tests/docs.c, excel-xll/tests/harness.c.
 All focused document mutations pass under Wine. Gate stops at staticcheck cache outside the writable checkout; rerunning with build-local caches and a private Wine runtime mount. Raw git confirms README has exactly one added bullet.
+Gate rerun uses local Go lint caches. A broad Wine runtime mount hid a process-launch socket, so the next namespace check mounts only the Wine directory.
