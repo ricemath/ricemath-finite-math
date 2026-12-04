@@ -128,7 +128,11 @@ fn selected_and_forced_scalar_bits_match() {
     }
     let run = |scalar| {
         let mut command = std::process::Command::new(std::env::current_exe().unwrap());
-        command.args(["--exact", "selected_and_forced_scalar_bits_match", "--nocapture"]);
+        command.args([
+            "--exact",
+            "selected_and_forced_scalar_bits_match",
+            "--nocapture",
+        ]);
         command.env(CHILD, "1");
         if scalar {
             command.env("RICEMATH_FINITE_MATH_BATCH_KERNEL", "scalar");
@@ -137,8 +141,12 @@ fn selected_and_forced_scalar_bits_match() {
         }
         let output = command.output().unwrap();
         assert!(output.status.success(), "{output:?}");
-        String::from_utf8(output.stdout).unwrap().lines()
-            .filter(|line| line.starts_with("BITS ")).map(str::to_owned).collect::<Vec<_>>()
+        String::from_utf8(output.stdout)
+            .unwrap()
+            .lines()
+            .filter(|line| line.starts_with("BITS "))
+            .map(str::to_owned)
+            .collect::<Vec<_>>()
     };
     let selected = run(false);
     assert!(!selected.is_empty());
@@ -152,15 +160,35 @@ fn emit_bits<T: Float>() {
         let b = vec![T::from_f64(0.125); n];
         let c = vec![T::from_f64(3.5); n];
         let life = vec![7; n];
-        if let Some(first) = a.first_mut() { *first = -T::ZERO; }
-        if let Some(last) = a.last_mut() { *last = T::MAX; }
+        if let Some(first) = a.first_mut() {
+            *first = -T::ZERO;
+        }
+        if let Some(last) = a.last_mut() {
+            *last = T::MAX;
+        }
         let mut out = vec![Ok(T::ZERO); n];
         simple_interest_batch(&a, &b, &c, &mut out).unwrap();
-        println!("BITS {:?}", out.iter().map(|v| v.map(|x| x.to_f64().to_bits())).collect::<Vec<_>>());
+        println!(
+            "BITS {:?}",
+            out.iter()
+                .map(|v| v.map(|x| x.to_f64().to_bits()))
+                .collect::<Vec<_>>()
+        );
         straight_line_batch(&a, &b, &life, &mut out).unwrap();
-        println!("BITS {:?}", out.iter().map(|v| v.map(|x| x.to_f64().to_bits())).collect::<Vec<_>>());
+        println!(
+            "BITS {:?}",
+            out.iter()
+                .map(|v| v.map(|x| x.to_f64().to_bits()))
+                .collect::<Vec<_>>()
+        );
         let mut product = vec![T::ZERO; n];
         multiply(1, n, n, &b, &vec![T::from_f64(0.25); n * n], &mut product).unwrap();
-        println!("BITS {:?}", product.iter().map(|x| x.to_f64().to_bits()).collect::<Vec<_>>());
+        println!(
+            "BITS {:?}",
+            product
+                .iter()
+                .map(|x| x.to_f64().to_bits())
+                .collect::<Vec<_>>()
+        );
     }
 }
