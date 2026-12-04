@@ -26,17 +26,18 @@ await test("Given the part 2 API, when inspected, then all 19 custom functions e
 function invoke(name: string, args: number[], when: number): number[] {
   const fn = bound[name];
   assert.ok(fn);
+  const [a = NaN, b = NaN, , k = NaN] = args;
   let input: (number | number[][])[] = args;
-  if (name === "npv") input = [args[0]!, [args.slice(1)]];
+  if (name === "npv") input = [a, [args.slice(1)]];
   if (name === "irr") input = [[args]];
-  if (name === "mirr") input = [[args.slice(2)], args[0]!, args[1]!];
+  if (name === "mirr") input = [[args.slice(2)], a, b];
   if (["annuity_pv", "annuity_fv", "perpetuity", "sinking_fund_payment"].includes(name))
     input = [...args, when];
   if (name === "schedule") input = args.slice(0, 3);
   const value = fn(...input);
   if (typeof value === "number") return [value];
   assert.equal(name, "schedule");
-  const period = value[args[3]! - 1];
+  const period = value[k - 1];
   assert.ok(period);
   return period.slice(1);
 }
@@ -49,7 +50,9 @@ await test("Given fixtures and native R lines, when bound functions run, then bi
     3105,
   );
   assert.equal(rows.length, fixtures.length);
-  const byId = new Map(fixtures.map((f): [string, string[]] => [`${f[0]}:${f[1]}`, f]));
+  const byId = new Map(
+    fixtures.map((f): [string, string[]] => [`${String(f[0])}:${String(f[1])}`, f]),
+  );
   let replayed = 0;
   const unbound = new Map<string, number>();
   for (const [, , name, id, when, args, status, bits] of rows) {
@@ -58,9 +61,11 @@ await test("Given fixtures and native R lines, when bound functions run, then bi
     assert.ok(fixture, `${name} case ${id}`);
     byId.delete(`${name}:${id}`);
     const input = args === "-" ? [] : args.split(",").map(fromBits);
+    const text = fixture[3];
+    assert.ok(text);
     assert.deepEqual(
       input,
-      fixture[3]!
+      text
         .split(",")
         .map((v): number => (v === "inf" ? Infinity : v === "-inf" ? -Infinity : Number(v))),
     );
@@ -92,5 +97,26 @@ await test("Given fixtures and native R lines, when bound functions run, then bi
   assert.ok(replayed > 0);
   console.log(
     `Excel replay: ${String(replayed)} f64 R lines with equal bits or mapped errors; unbound ${JSON.stringify(Object.fromEntries(unbound))}`,
+  );
+});
+
+await test("Given integer and timing boundaries, when dispatched, then invalid inputs map to NUM", (): void => {
+  for (const value of [NaN, Infinity, -1, 0, 1.5, 4294967296]) {
+    for (const run of [
+      (): unknown => functions.straight_line(100, 0, value),
+      (): unknown => functions.compound_amount(100, 0.05, value, 1),
+      (): unknown => functions.declining_balance(100, 0, 2, value),
+    ])
+      assert.throws(run, { code: "#NUM!" });
+  }
+  for (const value of [NaN, Infinity, -1, 0.5, 2]) {
+    assert.throws((): unknown => functions.annuity_pv(0, 1, 1, value), { code: "#NUM!" });
+  }
+  assert.equal(
+    functions.npv(0, [
+      [1, 2],
+      [3, 4],
+    ]),
+    10,
   );
 });
