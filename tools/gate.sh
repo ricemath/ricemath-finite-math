@@ -195,8 +195,9 @@ done
 
 step "Go: staticcheck and golangci-lint"
 mkdir -p target/cache
-(cd go && XDG_CACHE_HOME="$PWD/../target/cache" staticcheck ./...)
-(cd go && XDG_CACHE_HOME="$PWD/../target/cache" golangci-lint run ./...)
+xcache="$PWD/target/cache"
+(cd go && XDG_CACHE_HOME="$xcache" staticcheck ./...)
+(cd go && XDG_CACHE_HOME="$xcache" golangci-lint run ./...)
 
 step "Go: tests with the race detector, benchmarks once"
 (cd go && CGO_ENABLED=1 go test -race -count=1 ./... && CGO_ENABLED=1 go test -run '^$' -bench . -benchtime 1x ./...)
@@ -330,7 +331,7 @@ fi
 
 XLL_CC=x86_64-w64-mingw32-gcc
 XLL_TARGET=x86_64-pc-windows-gnu
-XLL_FLAGS="-std=c11 -O2 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer -Icapi/include -Iexcel-xll/src"
+XLL_FLAGS="-std=c11 -O2 -static-libgcc -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer -Icapi/include -Iexcel-xll/src"
 step "XLL: capi static library (windows-gnu)"
 cargo build --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-finite-math-capi
 step "XLL: cross build with -Werror"
@@ -346,7 +347,9 @@ if [ ! -d "$XLL_SYSTEM" ]; then XLL_SYSTEM=/usr/x86_64-w64-mingw32/include; fi
 clang-tidy --config-file=excel-xll/.clang-tidy --quiet excel-xll/src/xll.c excel-xll/tests/harness.c -- --target=x86_64-w64-mingw32 -std=c11 -isystem "$XLL_SYSTEM" -Icapi/include -Iexcel-xll/src
 cppcheck --platform=win64 --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11 --quiet -Icapi/include -Iexcel-xll/src excel-xll/src/xll.c excel-xll/tests/harness.c
 step "XLL: UDF harness under wine"
+mkdir -p target/xll/runtime
+chmod 700 target/xll/runtime
 cargo run --offline --locked $J --quiet -p ricemath-finite-math-wasm --example fixture_results > target/xll/fixture_results.tsv
-WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_finitemath.xll target/xll/fixture_results.tsv tests/fixtures
+XDG_RUNTIME_DIR="$PWD/target/xll/runtime" WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_finitemath.xll target/xll/fixture_results.tsv tests/fixtures
 
 printf '\nGATE GREEN\n'
