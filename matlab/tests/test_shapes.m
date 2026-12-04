@@ -6,7 +6,7 @@ function test_shapes()
     names = {'npv', 'irr', 'mirr', 'determinant', 'solve', 'inverse', ...
              'fundamental_matrix', 'expected_steps', 'absorption_probabilities', ...
              'is_row_stochastic', 'distribution_after', 'stationary_distribution', ...
-             'add', 'multiply', 'power'};
+             'add', 'multiply', 'power', 'schedule'};
     for kind = {'f64', 'f32'}
         for name = names
             prefix = sprintf('R\t%s\t%s\t', kind{1}, name{1});
@@ -24,12 +24,19 @@ function test_shapes()
                     args = cellfun(@single, args, 'UniformOutput', false);
                     expected = single(expected);
                 end
+                % Alternate row and column inputs; both denote the same C slice.
+                if checked
+                    args = cellfun(@transpose, args, 'UniformOutput', false);
+                end
                 actual = feval(['ricemath.finitemath.' name{1}], args{:});
+                if strcmp(name{1}, 'schedule')
+                    assert(isequal(size(actual), [5 * values(2), 1]));
+                    actual = actual(5 * (values(4) - 1) + (2:5));
+                end
                 assert(isequal(size(actual), size(expected)));
                 assert(strcmp(class(actual), class(expected)));
                 assert(isequal(typecast(actual(:), 'uint8'), typecast(expected(:), 'uint8')));
                 checked = true;
-                break
             end
             assert(checked);
         end
@@ -51,6 +58,8 @@ function args = shape_args(name, v)
     % SHAPE_ARGS Split the Rust runner's flat input into scalar and vector arguments.
     n = v(1);
     switch name
+        case 'schedule'
+            args = {v(1), v(2), v(3)};
         case 'npv'
             args = {v(1), v(2:end)};
         case 'irr'
@@ -90,3 +99,27 @@ end
 %! catch err
 %!     assert(strcmp(err.identifier, 'ricemath:finitemath:length_mismatch'));
 %! end
+
+%!test
+%! % Scalar dimensions are checked before casts or buffer allocation.
+%! for dimension = {-1, 1.5, NaN, Inf, 2^53, 2^32}
+%!     try
+%!         ricemath.finitemath.inverse(dimension{1}, []);
+%!         error('test:missing_error', 'Expected invalid_input');
+%!     catch err
+%!         assert(strcmp(err.identifier, 'ricemath:finitemath:invalid_input'));
+%!     end
+%! end
+
+%!test
+%! for values = {[], zeros(2, 2), sparse(1), 1i}
+%!     try
+%!         ricemath.finitemath.npv(0, values{1});
+%!         error('test:missing_error', 'Expected invalid_input');
+%!     catch err
+%!         assert(strcmp(err.identifier, 'ricemath:finitemath:invalid_input'));
+%!     end
+%! end
+%! result = ricemath.finitemath.multiply(1, 2, 1, single([2, 3]), [4; 5]);
+%! assert(isa(result, 'single') && isequal(result, single(23)));
+%! assert(isequal(ricemath.finitemath.power(2, [1, 2, 3, 4], 0), [1; 0; 0; 1]));

@@ -597,7 +597,7 @@ static mxArray *evaluate_vector(size_t function, int single, const mxArray **inp
     }
     case 20: {
         const size_t n = (size_t)scalar(inputs[0], 'z');
-        const double tol = (double)scalar(inputs[2], 'f');
+        const double tol = scalar(inputs[2], 'f');
         vector_length(inputs[1], product(n, n), "p");
         const size_t output = 1;
         const size_t workspace = 0;
@@ -615,7 +615,7 @@ static mxArray *evaluate_vector(size_t function, int single, const mxArray **inp
         else {
             double *p = vector_data(inputs[1], single);
             int32_t truth = 0;
-            code = rm_finite_is_row_stochastic(n, p, (double)tol, &truth, &detail);
+            code = rm_finite_is_row_stochastic(n, p, tol, &truth, &detail);
             ((double *)mxGetData(result))[0] = (double)truth;
             mxFree(p);
         }
@@ -624,8 +624,8 @@ static mxArray *evaluate_vector(size_t function, int single, const mxArray **inp
         return result;
     }
     case 21: {
-        const double finance_rate = (double)scalar(inputs[1], 'f');
-        const double reinvest_rate = (double)scalar(inputs[2], 'f');
+        const double finance_rate = scalar(inputs[1], 'f');
+        const double reinvest_rate = scalar(inputs[2], 'f');
         const size_t count = mxGetNumberOfElements(inputs[0]);
         vector_length(inputs[0], count, "values");
         const size_t output = 1;
@@ -641,7 +641,7 @@ static mxArray *evaluate_vector(size_t function, int single, const mxArray **inp
         }
         else {
             double *values = vector_data(inputs[0], single);
-            code = rm_finite_mirr(values, count, (double)finance_rate, (double)reinvest_rate, (double *)mxGetData(result), &detail);
+            code = rm_finite_mirr(values, count, finance_rate, reinvest_rate, (double *)mxGetData(result), &detail);
             mxFree(values);
         }
         mxFree(scratch);
@@ -679,7 +679,7 @@ static mxArray *evaluate_vector(size_t function, int single, const mxArray **inp
         return result;
     }
     case 25: {
-        const double rate = (double)scalar(inputs[0], 'f');
+        const double rate = scalar(inputs[0], 'f');
         const size_t count = mxGetNumberOfElements(inputs[1]);
         vector_length(inputs[1], count, "values");
         const size_t output = 1;
@@ -695,7 +695,7 @@ static mxArray *evaluate_vector(size_t function, int single, const mxArray **inp
         }
         else {
             double *values = vector_data(inputs[1], single);
-            code = rm_finite_npv((double)rate, values, count, (double *)mxGetData(result), &detail);
+            code = rm_finite_npv(rate, values, count, (double *)mxGetData(result), &detail);
             mxFree(values);
         }
         mxFree(scratch);
@@ -727,9 +727,9 @@ static mxArray *evaluate_vector(size_t function, int single, const mxArray **inp
         return result;
     }
     case 32: {
-        const double rate = (double)scalar(inputs[0], 'f');
+        const double rate = scalar(inputs[0], 'f');
         const uint32_t nper = (uint32_t)scalar(inputs[1], 'u');
-        const double principal = (double)scalar(inputs[2], 'f');
+        const double principal = scalar(inputs[2], 'f');
         const size_t output = product(5, nper);
         const size_t workspace = 0;
         mxArray *result = numeric(output, single);
@@ -740,20 +740,20 @@ static mxArray *evaluate_vector(size_t function, int single, const mxArray **inp
             rm_finite_period_f32 *periods = mxCalloc(nper ? nper : 1, sizeof(*periods));
             code = rm_finite_schedule_f32((float)rate, nper, (float)principal, periods, &detail);
             for (size_t i = 0; i < nper; ++i) { ((float *)mxGetData(result))[5*i+0] = (float)periods[i].number; }
-            for (size_t i = 0; i < nper; ++i) { ((float *)mxGetData(result))[5*i+1] = (float)periods[i].payment; }
-            for (size_t i = 0; i < nper; ++i) { ((float *)mxGetData(result))[5*i+2] = (float)periods[i].interest; }
-            for (size_t i = 0; i < nper; ++i) { ((float *)mxGetData(result))[5*i+3] = (float)periods[i].principal; }
-            for (size_t i = 0; i < nper; ++i) { ((float *)mxGetData(result))[5*i+4] = (float)periods[i].balance; }
+            for (size_t i = 0; i < nper; ++i) { ((float *)mxGetData(result))[5*i+1] = periods[i].payment; }
+            for (size_t i = 0; i < nper; ++i) { ((float *)mxGetData(result))[5*i+2] = periods[i].interest; }
+            for (size_t i = 0; i < nper; ++i) { ((float *)mxGetData(result))[5*i+3] = periods[i].principal; }
+            for (size_t i = 0; i < nper; ++i) { ((float *)mxGetData(result))[5*i+4] = periods[i].balance; }
             mxFree(periods);
         }
         else {
             rm_finite_period *periods = mxCalloc(nper ? nper : 1, sizeof(*periods));
-            code = rm_finite_schedule((double)rate, nper, (double)principal, periods, &detail);
+            code = rm_finite_schedule(rate, nper, principal, periods, &detail);
             for (size_t i = 0; i < nper; ++i) { ((double *)mxGetData(result))[5*i+0] = (double)periods[i].number; }
-            for (size_t i = 0; i < nper; ++i) { ((double *)mxGetData(result))[5*i+1] = (double)periods[i].payment; }
-            for (size_t i = 0; i < nper; ++i) { ((double *)mxGetData(result))[5*i+2] = (double)periods[i].interest; }
-            for (size_t i = 0; i < nper; ++i) { ((double *)mxGetData(result))[5*i+3] = (double)periods[i].principal; }
-            for (size_t i = 0; i < nper; ++i) { ((double *)mxGetData(result))[5*i+4] = (double)periods[i].balance; }
+            for (size_t i = 0; i < nper; ++i) { ((double *)mxGetData(result))[5*i+1] = periods[i].payment; }
+            for (size_t i = 0; i < nper; ++i) { ((double *)mxGetData(result))[5*i+2] = periods[i].interest; }
+            for (size_t i = 0; i < nper; ++i) { ((double *)mxGetData(result))[5*i+3] = periods[i].principal; }
+            for (size_t i = 0; i < nper; ++i) { ((double *)mxGetData(result))[5*i+4] = periods[i].balance; }
             mxFree(periods);
         }
         mxFree(scratch);
