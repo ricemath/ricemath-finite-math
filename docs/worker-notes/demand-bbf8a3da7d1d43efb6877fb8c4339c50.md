@@ -15,3 +15,4 @@ Focused Wine checks pass in about two seconds each, including the expected failu
 All focused document mutations pass under Wine. Gate stops at staticcheck cache outside the writable checkout; rerunning with build-local caches and a private Wine runtime mount. Raw git confirms README has exactly one added bullet.
 Gate rerun uses local Go lint caches. A broad Wine runtime mount hid a process-launch socket, so the next namespace check mounts only the Wine directory.
 A full-gate namespace prevents rustfmt spawning cargo metadata. Kept the gate unchanged and prepared an ignored build-output Wine launcher that mounts the runtime only for Wine.
+Final scope check passes: only the four named files and required notes changed; C additions remain below 400 lines. Waiting for the complete gate with local caches.
