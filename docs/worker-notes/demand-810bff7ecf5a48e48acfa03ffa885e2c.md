@@ -16,3 +16,4 @@ Gate rerun has passed the repeated Rust checks. Running all Excel tests together
 All 34 Excel tests pass in under five seconds, including fixture replay and the new runtime smoke. Writable-cache rerun passes Go staticcheck and golangci-lint.
 Go race tests pass; cross-platform builds are running. Excel has 34 passing tests and a complete add-in build; waiting for the gate final result.
 Go cross builds and Perl checks pass. Gate is building the existing Python bindings before MATLAB, Excel, and XLL checks.
+Excel gate steps all pass: metadata, types, lint/formatting, manifest, 34 tests, and add-in build. XLL checks remain before GATE GREEN.
