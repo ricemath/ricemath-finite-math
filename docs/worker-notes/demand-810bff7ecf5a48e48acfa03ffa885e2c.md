@@ -17,3 +17,5 @@ All 34 Excel tests pass in under five seconds, including fixture replay and the 
 Go race tests pass; cross-platform builds are running. Excel has 34 passing tests and a complete add-in build; waiting for the gate final result.
 Go cross builds and Perl checks pass. Gate is building the existing Python bindings before MATLAB, Excel, and XLL checks.
 Excel gate steps all pass: metadata, types, lint/formatting, manifest, 34 tests, and add-in build. XLL checks remain before GATE GREEN.
+Gate reached XLL but its linker could not find the Windows static library at the expected path. Investigating build artifact placement without editing protected code.
+XLL failure comes from the gate retaining target/pyo3 after Python checks. Prebuilding the Windows static library in target/ restores its expected link path; protected files stay unchanged.
