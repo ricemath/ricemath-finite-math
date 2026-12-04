@@ -8,4 +8,4 @@ Not caught before this row: 1; killed by this row: 1 (verified with cargo-mutant
 
 `copy_text`, `delete !` in `while !text.is_char_boundary(end)`: with the `!` removed the loop runs while `end` is on a boundary, and `end.saturating_sub(1)` stops at 0, which is always a boundary. For any ASCII text the loop never ends. No limit stops it. The code is not changed in this row; location: capi/src/lib.rs line 147.
 
-Validation: the requested cargo-mutants command tested 78 mutants: 68 caught, 9 unviable, 1 timeout, and none missed. The timeout is the `copy_text` mutation described above.
+Validation: both runs of the requested cargo-mutants command tested 78 mutants each: 68 caught, 9 unviable, 1 timeout, and none missed. The timeout is the `copy_text` mutation described above.
