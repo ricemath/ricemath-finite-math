@@ -14,3 +14,4 @@ ARM tests under QEMU passed; C smoke passed 328 checks and C documentation examp
 First gate stopped at Go build because /tmp was full; WebAssembly passed 6,234 equal-bit fixture rows. Rerunning with TMPDIR, GOCACHE and GOTMPDIR in the checkout avoids the exhausted temporary filesystem without source changes.
 The second gate uses checkout-local temporary directories and Go cache; cached Rust workspace tests and validation-report comparison passed again. Continuing the full gate.
 - 2026-12-04T04:02:29Z launcher: no commit for 60 s; 648 s elapsed. Files changed so far: docs/worker-notes/demand-be38bf049ac24b56844ce46bd8f79b2d.md, tools/gate.sh.
+- 2026-12-04T04:03:35Z launcher: no commit for 64 s; 715 s elapsed. Files changed so far: docs/worker-notes/demand-be38bf049ac24b56844ce46bd8f79b2d.md, tools/gate.sh.
