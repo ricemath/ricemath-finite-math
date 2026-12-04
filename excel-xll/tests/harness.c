@@ -1,6 +1,7 @@
 #include "xll_abi.h"
 #include "ricemath_finite_math.h"
 #include <math.h>
+#include <ctype.h>
 #include <stdio.h>
 #include <string.h>
 #include <windows.h> // IWYU pragma: keep
@@ -38,7 +39,7 @@ __declspec(dllexport) int WINAPI MdCallBack12(int fn, int count, XLOPER12 **args
         char proc[64] = "xll_";
         (void)snprintf(name, sizeof name, "FINITEMATH.%s", names[i]);
         if (!equals(args[3], name)) { continue; }
-        for (size_t j = 0; names[i][j] != '\0'; ++j) { size_t pos = j + 4; proc[pos] = (char)(names[i][j] >= 'A' && names[i][j] <= 'Z' ? names[i][j] + ('a' - 'A') : names[i][j]); proc[pos + 1] = '\0'; }
+        for (size_t j = 0; j < sizeof(proc) - 5 && names[i][j] != '\0'; ++j) { size_t pos = j + 4; proc[pos] = (char)tolower((unsigned char)names[i][j]); proc[pos + 1] = '\0'; }
         ++seen[i];
         check(equals(args[0], "tests.xll") && equals(args[1], proc) && equals(args[2], types[i]));
         check(equals(args[6], "ricemath finitemath") && args[9]->xltype == xltypeStr && args[9]->val.str[0] > 0);

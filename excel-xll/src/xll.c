@@ -89,6 +89,7 @@ static const struct { const char *procedure; const char *type; const char *name;
 #undef UDF
 };
 static int register_udf(size_t index, XLOPER12 *module) {
+    if (index >= sizeof(udfs) / sizeof(udfs[0])) { return 0; }
     XCHAR text[9][256] = {{0}};
     XLOPER12 values[9] = {0};
     XLOPER12 *args[10] = {module};
