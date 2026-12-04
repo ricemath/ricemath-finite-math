@@ -15,3 +15,5 @@ Gate passed aarch64, C, and wasm replay (6,234 rows), then staticcheck failed be
 Full gate rerun continues with writable temporary caches. Excel parity, error mapping, integer checks, and all-member omission checks remain verified.
 Gate rerun passed repeated core/no_std/SIMD validation. Continuing through cross-platform and binding checks with temporary caches.
 Writable cache resolved the gate failure. Go staticcheck/golangci-lint report zero issues and race tests passed; remaining language binding stages continue.
+Gate passed Python ctypes tests (38) and Perl tests (2,147), then started PyO3 build and checks. All task implementation and tests are complete; waiting for full gate validation.
+All Excel gate checks pass: strict types, lint, formatting, 29 tests, 3,129 replayed lines. Full gate later failed XLL link because its expected Windows static archive path was absent; investigating generated artifact placement only.
