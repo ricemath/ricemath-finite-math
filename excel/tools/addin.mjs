@@ -125,11 +125,15 @@ function checkManifest(out) {
     if (![...urls, ns].some((u) => u?.attrs.id === t.attrs.resid))
       fail(`Missing resource ${t.attrs.resid}`);
   }
-  for (const t of tags.filter((t) => t.attrs.DefaultValue?.startsWith("https:"))) {
+  for (const t of tags.filter(
+    (t) => t.name === "bt:Url" || (t.name === "SourceLocation" && !t.attrs.resid),
+  )) {
     const url = new URL(t.attrs.DefaultValue);
     const path = url.pathname.slice(1);
     if (
       url.origin !== "https://localhost:3000" ||
+      url.search ||
+      url.hash ||
       ![...assets, "excel/src/register.js"].includes(path)
     )
       fail(`Missing build resource ${url}`);
