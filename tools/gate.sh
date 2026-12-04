@@ -273,4 +273,41 @@ else
   fi
 fi
 
+step "MATLAB: generated files match the C header"
+python3 -I tools/matlab/gen_mex.py --check
+
+step "MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)"
+python3 -I - <<'MATLAB_LINT'
+from pathlib import Path
+import re
+for path in Path('matlab').rglob('*.m'):
+    for line in path.read_text().splitlines():
+        if 'mh:ignore_style' in line and not re.search(r'mh:ignore_style -- \S', line):
+            raise SystemExit(f'{path}: style exception needs a reason')
+        if 'pragma Justify' in line and not re.search(r'Justify\(mh_metric, "[^"]+", "[^"\s][^"]*"\);', line):
+            raise SystemExit(f'{path}: metric exception needs a reason')
+MATLAB_LINT
+for tool in mh_style mh_lint; do if have "$tool"; then "$tool" matlab/; fi; done
+if have mh_metric; then mh_metric --ci matlab/; fi
+
+step "MATLAB: MEX gateway C lint"
+if have mkoctfile; then
+  MATLAB_INC="-Icapi/include -Imatlab/src -Imatlab/generated"
+  MATLAB_W="-Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla"
+  if have gcc; then gcc -std=c99 $MATLAB_W -fanalyzer $MATLAB_INC -isystem "$(mkoctfile -p OCTINCLUDEDIR)" -c matlab/src/mex_core.c -o /dev/null; fi
+  if have clang-tidy; then clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet matlab/src/mex_core.c -- -std=c99 $MATLAB_W $MATLAB_INC -isystem "$(mkoctfile -p OCTINCLUDEDIR)"; fi
+  if have cppcheck; then cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet $MATLAB_INC -i "$(mkoctfile -p OCTINCLUDEDIR)" matlab/src/mex_core.c; fi
+fi
+
+step "MATLAB: mkoctfile --mex build and Octave tests"
+if ! have octave || ! have mkoctfile; then
+  echo "SKIPPED: MATLAB MEX build and tests require octave and mkoctfile"
+else
+  cargo build --offline --locked $J --release -p ricemath-finite-math-capi
+  mkdir -p target/matlab
+  CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_finite_math_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_finitemath_mex.mex
+  cargo run --offline --locked $J --quiet -p ricemath-finite-math-wasm --example fixture_results > target/matlab/fixture_results.tsv
+  RICEMATH_FINITE_MATH_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); exit(run_tests())"
+fi
+
 printf '\nGATE GREEN\n'

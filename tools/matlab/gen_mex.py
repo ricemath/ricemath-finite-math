@@ -1,22 +1,16 @@
 """Generate the scalar MATLAB binding from the public C header."""
 import argparse
 import difflib
-from pathlib import Path
 import re
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 DEST = ROOT / "matlab/generated"
 COPYRIGHT = "% Copyright (c) 2026 Kevin J. Rice\n"
-BASE = set("fv pv pmt nper rate ipmt ppmt simple_interest compound_amount continuous_amount "
-           "effective_rate nominal_rate time_to_multiple annuity_pv annuity_fv growing_annuity_pv "
-           "perpetuity growing_perpetuity sinking_fund_payment straight_line declining_balance "
-           "double_declining_balance sum_of_years_digits balance_after total_interest total_paid "
-           "npv irr mirr schedule add multiply power determinant solve inverse is_row_stochastic "
-           "distribution_after stationary_distribution fundamental_matrix expected_steps "
-           "absorption_probabilities".split())
+BASE = {"fv", "pv", "pmt", "nper", "rate", "ipmt", "ppmt", "simple_interest", "compound_amount", "continuous_amount", "effective_rate", "nominal_rate", "time_to_multiple", "annuity_pv", "annuity_fv", "growing_annuity_pv", "perpetuity", "growing_perpetuity", "sinking_fund_payment", "straight_line", "declining_balance", "double_declining_balance", "sum_of_years_digits", "balance_after", "total_interest", "total_paid", "npv", "irr", "mirr", "schedule", "add", "multiply", "power", "determinant", "solve", "inverse", "is_row_stochastic", "distribution_after", "stationary_distribution", "fundamental_matrix", "expected_steps", "absorption_probabilities"}
 
 
-def generate():
+def generate() -> tuple[dict[str, str], list[str], list[str]]:
     """Return all generated paths and their deterministic contents."""
     header = (ROOT / "capi/include/ricemath_finite_math.h").read_text()
     signatures = dict(re.findall(r"int32_t rm_finite_(\w+)\(([^;]+)\);", header))
@@ -31,7 +25,8 @@ def generate():
         args = [p.rsplit(" ", 1) for p in params[:-2]]
         single = signatures[name + "_f32"]
         if single != signature.replace("double", "float"):
-            raise ValueError(f"incompatible f32 signature: {name}")
+            message = f"incompatible f32 signature: {name}"
+            raise ValueError(message)
         bound.append(name)
         kinds = "".join({"double": "f", "uint32_t": "u", "int32_t": "w"}[t] for t, _ in args)
         table.append(f'    {{"{name}", {len(args)}, "{kinds}"}},')
@@ -72,7 +67,7 @@ def generate():
     return files, bound, skipped
 
 
-def main():
+def main() -> None:
     """Write generated files, check drift, or list bound/skipped names."""
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
@@ -81,7 +76,7 @@ def main():
     options = parser.parse_args()
     files, bound, skipped = generate()
     if options.list or options.list_skipped:
-        print("\n".join(skipped if options.list_skipped else bound + ["version"]))
+        print("\n".join(skipped if options.list_skipped else [*bound, "version"]))
         return
     stale = {str(p.relative_to(DEST)) for p in DEST.rglob("*") if p.is_file()} - files.keys()
     failed = False
@@ -91,7 +86,7 @@ def main():
         new = files.get(name, "")
         if options.check:
             if old != new or name in stale or not path.exists():
-                print("".join(difflib.unified_diff(old.splitlines(True), new.splitlines(True),
+                print("".join(difflib.unified_diff(old.splitlines(keepends=True), new.splitlines(keepends=True),
                                                 fromfile=str(path), tofile="generated/" + name)))
                 print(f"generated file differs: {name}")
                 failed = True
