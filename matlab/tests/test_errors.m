@@ -24,8 +24,11 @@ function test_errors()
     [result, err] = ricemath.finitemath.fv(-1, 2, 3, 4, 0);
     assert(isempty(result) && err.status == 257);
     assert(strcmp(err.field, 'rate'));
-    assert(strcmp(err.reason, 'must be greater than -1'));
-    assert(strcmp(err.message, 'invalid input rate: must be greater than -1'));
+    assert(strcmp(err.reason, 'must be finite and greater than -1'));
+    assert(strcmp(err.message, 'invalid input rate: must be finite and greater than -1'));
+    [result, err] = ricemath.finitemath.fv(0, 2, 3, 4, 9);
+    assert(isempty(result) && err.status == 1281 && strcmp(err.field, 'when'));
+    assert(strcmp(err.reason, 'must be 0 (end) or 1 (begin)'));
     [result, err] = ricemath.finitemath.fv(0, 2, 3, 4, 0);
     assert(result == -10 && isempty(err));
     [result, err] = ricemath.finitemath.fv([0, -1], 2, 3, 4, 0);
