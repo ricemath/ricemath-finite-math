@@ -7,3 +7,4 @@ Focused tests pass (4 tests, under one second); TypeScript source check passes. 
 Build command succeeds with the required skip message when wasm is absent. Full gate is running; checking lint and runtime/build coverage.
 Added isolated build and runtime smoke coverage. Five focused Node tests pass; tightening resource URL validation and keeping the row under 400 lines.
 Excel lint and prettier checks pass. Build smoke test passes with wasm absent; awaiting full gate wasm build to exercise the registration runtime.
+Metadata, manifest, test types, ESLint, and formatting checks pass. Full gate has passed host/no_std/SIMD checks and continues through the remaining language targets.
