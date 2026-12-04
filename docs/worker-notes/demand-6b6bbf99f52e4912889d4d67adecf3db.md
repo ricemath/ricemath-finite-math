@@ -9,3 +9,5 @@ Default clippy and lint checks pass. Review found the subprocess comparison must
 Gate stopped at benchmarks_doc: it requires the original scalar command verbatim. Documented both scalar and feature-enabled commands rather than editing the protected test. Restarting focused checks and gate.
 Benchmark document regression now passes with both commands. Restarted gate; default workspace tests are progressing with no further failure.
 Default/no_std tests, docs and thumb build pass. SIMD clippy required an explicit assertion; now require all 58 comparison records, strengthening coverage. Running SIMD clippy before the full gate restart.
+SIMD focused clippy/test rerun and complete gate are in progress; waiting for cross-target and wrapper checks.
+aarch64 QEMU tests passed, including the new subprocess bit comparison (0.27 s). Default and feature paths, lint self-tests and no_std builds pass; gate has reached C/Wasm wrapper checks.
