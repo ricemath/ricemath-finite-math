@@ -22,3 +22,4 @@ Go build/vet and formatting passed with checkout-local storage. Staticcheck then
 - 2026-12-04T04:07:44Z launcher: no commit for 60 s; 964 s elapsed. Files changed so far: docs/worker-notes/demand-be38bf049ac24b56844ce46bd8f79b2d.md, tools/gate.sh.
 Third gate passed Go build, formatting, staticcheck and golangci-lint with relocated caches. Go race tests are running; all numerical source and focused Perl validations remain green.
 Go race tests and benchmarks passed; the third gate is now checking cross builds. Python and Perl gate steps remain, followed by the optional pyo3 package checks.
+Go cross builds are still running with the new cache; no further cache or test failures. Awaiting completion of the declared gate, with no further source changes planned.
