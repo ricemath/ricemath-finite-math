@@ -173,6 +173,19 @@ static mxArray *compute(size_t function, int nrhs, const mxArray *prhs[], mxArra
     return result;
 }
 
+static mxArray *dispatch(const char *name, int nrhs, const mxArray *prhs[], mxArray **error)
+{
+    const size_t count = sizeof(bindings) / sizeof(bindings[0]);
+    size_t function = 0;
+    while (function < count && strcmp(name, bindings[function].name) != 0) { ++function; }
+    if (function == count || nrhs - 1 != bindings[function].count) {
+        mexErrMsgIdAndTxt("ricemath:finitemath:invalid_input", "Unknown function or argument count");
+        return NULL;
+    }
+    return bindings[function].kinds[0] == 'v' ? compute_vector(function, nrhs, prhs, error)
+                                             : compute(function, nrhs, prhs, error);
+}
+
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     char name[128];
@@ -193,14 +206,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         }
         mxSetCell(result, (mwIndex)count, mxCreateString("version"));
     } else {
-        size_t function = 0;
-        while (function < count && strcmp(name, bindings[function].name) != 0) { ++function; }
-        if (function == count || nrhs - 1 != bindings[function].count) {
-            mexErrMsgIdAndTxt("ricemath:finitemath:invalid_input", "Unknown function or argument count");
-            return;
-        }
-        result = bindings[function].kinds[0] == 'v' ? compute_vector(function, nrhs, prhs, &error)
-                                                       : compute(function, nrhs, prhs, &error);
+        result = dispatch(name, nrhs, prhs, &error);
     }
     if (error == NULL) { error = mxCreateDoubleMatrix(0, 0, mxREAL); }
     if (nlhs > 1) { plhs[1] = error; }
