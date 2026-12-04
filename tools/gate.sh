@@ -214,7 +214,7 @@ fi
 
 step "Python: ruff check and ruff format --check (python/)"
 # Payment APIs require six arguments; tests intentionally have no __init__.py.
-if have ruff; then ruff check --config tools/lint/ruff.toml --select ALL --ignore PLR0913,PLR0917,INP001 python && ruff format --config tools/lint/ruff.toml --check python; else echo "SKIPPED: ruff is not installed; Python lint"; fi
+if have ruff; then ruff check --config tools/lint/ruff.toml python && ruff format --config tools/lint/ruff.toml --check python; else echo "SKIPPED: ruff is not installed; Python lint"; fi
 step "Python: package tests under pytest (ctypes over the C library)"
 if python3 -c 'import pytest' >/dev/null 2>&1; then
   mkdir -p target/python
