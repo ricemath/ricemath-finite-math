@@ -104,7 +104,7 @@ static int register_udf(size_t index, XLOPER12 *module) {
     }
     XLOPER12 registered = {0};
     int status = Excel12v(xlfRegister, &registered, 10, args);
-    int ok = status == xlretSuccess && registered.xltype == xltypeNum;
+    int ok = status == xlretSuccess && (registered.xltype & ~(uint32_t)xlbitXLFree) == xltypeNum;
     if ((registered.xltype & xlbitXLFree) != 0) { XLOPER12 *release[] = {&registered}; (void)Excel12v(xlFree, NULL, 1, release); }
     return ok;
 }
@@ -129,7 +129,7 @@ __declspec(dllexport) XLOPER12 *WINAPI xlAddInManagerInfo12(XLOPER12 *action) {
     XLOPER12 type = {.val.w = xltypeInt, .xltype = xltypeInt};
     XLOPER12 *args[] = {action, &type};
     if (excel == NULL || action == NULL || Excel12v(xlCoerce, &coerced, 2, args) != xlretSuccess) { return error(RM_FINITE_UNKNOWN_ERROR); }
-    int valid = coerced.xltype == xltypeInt && coerced.val.w == 1;
+    int valid = (coerced.xltype & ~(uint32_t)xlbitXLFree) == xltypeInt && coerced.val.w == 1;
     if ((coerced.xltype & xlbitXLFree) != 0) { XLOPER12 *release[] = {&coerced}; (void)Excel12v(xlFree, NULL, 1, release); }
     if (!valid) { return error(RM_FINITE_UNKNOWN_ERROR); }
     static XCHAR title[] = {19, 'r','i','c','e','m','a','t','h',' ','f','i','n','i','t','e','m','a','t','h'};
