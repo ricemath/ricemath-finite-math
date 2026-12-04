@@ -272,4 +272,91 @@ else
   fi
 fi
 
+step "MATLAB: generated files match the C header"
+python3 -I tools/matlab/gen_mex.py --check
+
+step "MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)"
+python3 -I - <<'MATLAB_LINT'
+from pathlib import Path
+import re
+for path in Path('matlab').rglob('*.m'):
+    for line in path.read_text().splitlines():
+        if 'mh:ignore_style' in line and not re.search(r'mh:ignore_style -- \S', line):
+            raise SystemExit(f'{path}: style exception needs a reason')
+        if 'pragma Justify' in line and not re.search(r'Justify\(mh_metric, "[^"]+", "[^"\s][^"]*"\);', line):
+            raise SystemExit(f'{path}: metric exception needs a reason')
+MATLAB_LINT
+for tool in mh_style mh_lint; do if have "$tool"; then "$tool" matlab/; fi; done
+if have mh_metric; then mh_metric --ci matlab/; fi
+
+step "MATLAB: MEX gateway C lint"
+if have mkoctfile; then
+  MATLAB_INC="-Icapi/include -Imatlab/src -Imatlab/generated"
+  MATLAB_W="-Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla"
+  if have gcc; then gcc -std=c99 $MATLAB_W -fanalyzer $MATLAB_INC -isystem "$(mkoctfile -p OCTINCLUDEDIR)" -c matlab/src/mex_core.c -o /dev/null; fi
+  if have clang-tidy; then clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet matlab/src/mex_core.c -- -std=c99 $MATLAB_W $MATLAB_INC -isystem "$(mkoctfile -p OCTINCLUDEDIR)"; fi
+  if have cppcheck; then cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet $MATLAB_INC -i "$(mkoctfile -p OCTINCLUDEDIR)" matlab/src/mex_core.c; fi
+fi
+
+step "MATLAB: mkoctfile --mex build and Octave tests"
+if ! have octave || ! have mkoctfile; then
+  echo "SKIPPED: MATLAB MEX build and tests require octave and mkoctfile"
+else
+  cargo build --offline --locked $J --release -p ricemath-finite-math-capi
+  mkdir -p target/matlab
+  CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_finite_math_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_finitemath_mex.mex
+  cargo run --offline --locked $J --quiet -p ricemath-finite-math-wasm --example fixture_results > target/matlab/fixture_results.tsv
+  RICEMATH_FINITE_MATH_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); exit(run_tests())"
+fi
+
+JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"
+export PATH="$JS_TOOLS/node_modules/.bin:$PATH"
+
+step "Excel: functions.json matches the JSDoc"
+if [ ! -f excel/tools/addin.mjs ]; then echo "SKIPPED: excel/tools/addin.mjs is not present"
+elif have node; then node excel/tools/addin.mjs functions-json --check; fi
+
+step "Excel: tsc --strict --noEmit"
+if have tsc; then
+  tsc -p excel/tsconfig.json --noEmit
+  if [ -d "$JS_TOOLS/node_modules/@types/node" ]; then
+    tsc --noEmit --strict --erasableSyntaxOnly --rewriteRelativeImportExtensions --verbatimModuleSyntax --noUncheckedIndexedAccess --target ES2022 --module NodeNext --types node --typeRoots "$JS_TOOLS/node_modules/@types" excel/tests/*.test.ts
+  else echo "SKIPPED: @types/node is not installed; Excel test types"; fi
+fi
+
+step "Excel: eslint (typescript-eslint strict) and prettier --check"
+python3 -I - <<'EXCEL_LINT'
+from pathlib import Path
+import re
+for path in Path('excel').rglob('*'):
+    if path.suffix not in ('.ts', '.js', '.mjs'):
+        continue
+    for number, line in enumerate(path.read_text().splitlines(), 1):
+        if 'eslint-disable' in line and not re.fullmatch(
+            r'\s*// eslint-disable-next-line [@\w/-]+(?:,\s*[@\w/-]+)* -- \S.*', line
+        ):
+            raise SystemExit(f'{path}:{number}: eslint-disable needs a named rule and -- reason')
+EXCEL_LINT
+if [ ! -d "$JS_TOOLS/node_modules/typescript-eslint" ]; then
+  echo "SKIPPED: typescript-eslint is not installed; Excel eslint"
+elif have eslint; then eslint --config excel/eslint.config.mjs --max-warnings 0 excel/src excel/tests; fi
+if have prettier; then prettier --config excel/package.json --check excel; fi
+
+step "Excel: manifest check"
+if [ ! -f excel/manifest.xml ] || [ ! -f excel/tools/addin.mjs ]; then
+  echo "SKIPPED: excel/manifest.xml or excel/tools/addin.mjs is not present"
+elif have node; then node excel/tools/addin.mjs check-manifest; fi
+
+step "Excel: custom functions under Node over the wasm module"
+if ! have node; then echo "SKIPPED: node is not installed; Excel tests"
+elif ! rustup target list --installed 2>/dev/null | grep -qx wasm32-unknown-unknown; then
+  echo "SKIPPED: rust target wasm32-unknown-unknown is not installed; Excel tests"
+else
+  RICEMATH_FINITE_MATH_WASM="$PWD/target/wasm/ricemath_finite_math_wasm.wasm" RICEMATH_FINITE_MATH_RESULTS="$PWD/target/wasm/fixture_results.tsv" node --experimental-strip-types --test excel/tests/*.test.ts
+fi
+
+step "Excel: add-in build"
+if [ ! -f excel/tools/addin.mjs ]; then echo "SKIPPED: excel/tools/addin.mjs is not present"
+elif have node && have tsc; then node excel/tools/addin.mjs build target/excel/dist; fi
+
 printf '\nGATE GREEN\n'
