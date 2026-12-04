@@ -10,3 +10,4 @@ WebAssembly replay passed all 6234 rows with equal bits and 19 wrapper checks; G
 Go race tests, benchmarks, and cross builds passed; Python binding lint passed and package tests are running. No further edits are needed for the conflict.
 Python ctypes (38 tests), Perl (2147 tests), and Python pyo3 (29 tests) passed; the gate is checking MATLAB before Excel and XLL.
 Gate exposed MinGW rejection of %zu diagnostics in the existing XLL documentation test; changed them to %llu with explicit unsigned long long casts, and the focused Windows compiler check passes. MATLAB and Excel tests passed.
+The focused MinGW harness syntax check passes with warnings as errors; a fresh full gate is passing its Rust and SIMD checks using cached builds.
