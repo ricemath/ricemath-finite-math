@@ -76,6 +76,15 @@ static void check_schedule(Three fn) {
 /* The fixed gate compiles only harness.c; include the replay implementation. */
 #define XLL_REPLAY_IMPLEMENTATION "replay.c"
 #include XLL_REPLAY_IMPLEMENTATION
+static void check_array_edges(HMODULE dll) {
+    double args[] = {0.1, -100, 60, 60}; double expected = 0;
+    check(rm_finite_npv(args[0], args + 1, 3, &expected, NULL) == 0); scalar(invoke(dll, "npv", args, 4, 0), expected);
+    double annuity[] = {0.1, 12, 100}; numeric_error(invoke(dll, "annuity_pv", annuity, 3, 2));
+    XLOPER12 input = {0}; XLOPER12 storage[3] = {0}; range(&input, storage, args + 1, 3); input.val.array.rows = 3; input.val.array.columns = 1;
+    union { FARPROC raw; XLOPER12 *(WINAPI *npv)(double, XLOPER12 *); } call = {.raw = GetProcAddress(dll, "xll_npv")};
+    if (call.raw == NULL) { check(0); return; } scalar(call.npv(args[0], &input), expected); storage[1].xltype = xltypeStr;
+    const XLOPER12 *value = call.npv(args[0], &input); check(value != NULL && value->xltype == xltypeErr && value->val.err == xlerrValue);
+}
 int main(int argc, char **argv) {
     WCHAR path[1024] = {0};
     if (argc < 2 || MultiByteToWideChar(CP_UTF8, 0, argv[1], -1, path, 1024) == 0) { return 1; }
@@ -114,7 +123,7 @@ int main(int argc, char **argv) {
     action.val.w = 2;
     const XLOPER12 *info = manager.info(&action);
     check(info->xltype == xltypeErr && info->val.err == xlerrValue);
-    failures += argc < 3 ? 1 : replay(dll, argv[2]);
+    check_array_edges(dll); failures += argc < 3 ? 1 : replay(dll, argv[2]);
     call.raw = GetProcAddress(dll, "xlAutoClose");
     check(call.raw != NULL && call.open() == 1);
     check(FreeLibrary(dll) != 0);
