@@ -104,7 +104,7 @@ def vector_binding(name: str, params: list[str], index: int) -> tuple[list, str,
               "        mxArray *result = numeric(output, single);",
               "        void *scratch = mxCalloc(workspace ? workspace : 1, sizeof(double));",
               "        rm_finite_error_detail detail = {0};", "        int32_t code = 0;"]
-    for typ, suffix in [("float", "_f32"), ("double", "")]:
+    for typ, suffix in (("float", "_f32"), ("double", "")):
         lines.extend(vector_call(name, params, args, typ, suffix))
     lines += ["        mxFree(scratch);", "        check_status(code, &detail, result);",
               "        return result;", "    }"]
@@ -119,6 +119,47 @@ def vector_binding(name: str, params: list[str], index: int) -> tuple[list, str,
                "% Errors: ricemath:finitemath:<kind>, including length_mismatch.\n" + COPYRIGHT +
                f"    result = ricemath_finitemath_call('{name}', {{{names}}});\nend\n")
     return lines, f'    {{"{name}", {len(args)}, "v"}},', wrapper
+
+
+def scalar_unit(typ: str, arg: str) -> str:
+    """Describe a scalar input in the generated MATLAB help."""
+    if arg == "when":
+        return "0=end, 1=begin"
+    if typ == "uint32_t":
+        return "integer count"
+    if "rate" in arg or arg == "growth":
+        return "fraction per period"
+    return {"nper": "periods", "time": "periods", "years": "years",
+            "multiple": "dimensionless ratio"}.get(arg, "currency units")
+
+
+def scalar_binding(name: str, params: list[str], index: int) -> tuple[list, str, str]:
+    """Generate a scalar dispatch case, table entry and MATLAB wrapper."""
+    args = [p.rsplit(" ", 1) for p in params[:-2]]
+    kinds = "".join({"double": "f", "uint32_t": "u", "int32_t": "w"}[t] for t, _ in args)
+    entry = f'    {{"{name}", {len(args)}, "{kinds}"}},'
+    cases = [f"    case {index}: {{"]
+    for ctype, suffix in (("float", "_f32"), ("double", "")):
+        values = ", ".join(f"({ctype if t == 'double' else t})a[{i}]"
+                           for i, (t, _) in enumerate(args))
+        condition = "if (single)" if suffix else "else"
+        cases.extend([f"        {condition} {{", f"            {ctype} value = 0;",
+                      f"            code = rm_finite_{name}{suffix}({values}, &value, detail);",
+                      "            *out = (double)value;", "        }"])
+    cases.extend(["        break;", "    }"])
+    names = ", ".join(n for _, n in args)
+    help_lines = [f"function result = {name}({names})",
+                  f"% {name.upper()} Compute {name.replace('_', ' ')}.",
+                  f"% Usage: result = ricemath.finitemath.{name}({names})",
+                  "% Inputs (real arrays, with singleton expansion):"]
+    for typ, arg in args:
+        unit = scalar_unit(typ, arg)
+        help_lines.append(f"%   {arg}: {unit}.")
+    wrapper = "\n".join(help_lines) + (
+        "%\n% Output: numeric array; any single input selects the C f32 export.\n"
+        "% Errors: ricemath:finitemath:<kind>, with C error detail text.\n" + COPYRIGHT +
+        f"    result = ricemath_finitemath_call('{name}', {names});\nend\n")
+    return cases, entry, wrapper
 
 
 def generate() -> tuple[dict[str, str], list[str], list[str]]:
@@ -141,38 +182,11 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
             files[f"+ricemath/+finitemath/{name}.m"] = wrapper
             bound.append(name)
             continue
-        args = [p.rsplit(" ", 1) for p in params[:-2]]
-        single = signatures[name + "_f32"]
-        if single != signature.replace("double", "float"):
-            message = f"incompatible f32 signature: {name}"
-            raise ValueError(message)
+        lines, entry, wrapper = scalar_binding(name, params, len(bound))
+        cases.extend(lines)
+        table.append(entry)
+        files[f"+ricemath/+finitemath/{name}.m"] = wrapper
         bound.append(name)
-        kinds = "".join({"double": "f", "uint32_t": "u", "int32_t": "w"}[t] for t, _ in args)
-        table.append(f'    {{"{name}", {len(args)}, "{kinds}"}},')
-        cases.append(f"    case {len(bound) - 1}: {{")
-        for ctype, suffix in [("float", "_f32"), ("double", "")]:
-            values = ", ".join(f"({ctype if t == 'double' else t})a[{i}]"
-                               for i, (t, _) in enumerate(args))
-            condition = "if (single)" if suffix else "else"
-            cases.extend([f"        {condition} {{", f"            {ctype} value = 0;",
-                          f"            code = rm_finite_{name}{suffix}({values}, &value, detail);",
-                          "            *out = (double)value;", "        }"])
-        cases.extend(["        break;", "    }"])
-        names = ", ".join(n for _, n in args)
-        help_lines = [f"function result = {name}({names})",
-                      f"% {name.upper()} Compute {name.replace('_', ' ')}.",
-                      f"% Usage: result = ricemath.finitemath.{name}({names})",
-                      "% Inputs (real arrays, with singleton expansion):"]
-        for typ, arg in args:
-            unit = ("0=end, 1=begin" if arg == "when" else "integer count" if typ == "uint32_t"
-                    else "fraction per period" if "rate" in arg or arg == "growth"
-                    else "periods" if arg in {"nper", "time"} else "years" if arg == "years"
-                    else "dimensionless ratio" if arg == "multiple" else "currency units")
-            help_lines.append(f"%   {arg}: {unit}.")
-        files[f"+ricemath/+finitemath/{name}.m"] = "\n".join(help_lines) + (
-            "%\n% Output: numeric array; any single input selects the C f32 export.\n"
-            "% Errors: ricemath:finitemath:<kind>, with C error detail text.\n" + COPYRIGHT +
-            f"    result = ricemath_finitemath_call('{name}', {names});\nend\n")
     files["+ricemath/+finitemath/version.m"] = (
         "function result = version()\n% VERSION Return the C library version string.\n"
         "% Usage: result = ricemath.finitemath.version()\n% Inputs: none. Output: version text.\n"
