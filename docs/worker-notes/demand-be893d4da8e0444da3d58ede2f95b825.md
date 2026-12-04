@@ -6,3 +6,4 @@ CodeGraph has no source entries; reviewed existing Excel dispatch and replay pat
 Wrote part3 tests first; built the wasm target. Checking that all 19 missing functions fail before implementation.
 All 19 parity checks now pass. Corrected Markov error input because stochasticity is intentionally not checked; extending strict replay coverage and resolving lint/type checks.
 Focused Excel suite passes: 29 tests, including 19 two-input parity checks and complete fixture replay. Full gate started; checking total changed lines against the 400-line limit.
+Strict replay passed all 3129 f64 R lines; all 29 Excel tests passed. Full gate is running; only the three permitted Excel files and required worker notes differ from the checkout base.
