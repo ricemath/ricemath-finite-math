@@ -7,3 +7,4 @@ The scalar tests construct When from an integer, unlike the existing time-value 
 Changed scalar tests to pass existing When members; replaced fixture selection dictionary with equivalent set union to fix C420 lint.
 Python lint and format checks pass. The full gate has passed compilation and is running Rust tests; native binding tests follow.
 Workspace tests and doctests passed. The gate is checking no_std mode next; scalar fixture selection still covers the same function set.
+The gate passed no_std, ARM64 SIMD, 328 C checks, and 6234 WebAssembly fixture rows. It is checking Go before Python and Perl.
