@@ -7,3 +7,4 @@ README regression and whitespace checks pass; Rust documentation examples and li
 Gate Rust documentation tests passed, including README links and examples; remaining Rust suites continue without reported failures.
 Host and aarch64 Rust checks and C smoke/documentation checks passed; the gate has reached WebAssembly and the language bindings.
 WebAssembly replay passed all 6234 rows with equal bits and 19 wrapper checks; Go lint passed and race-detector tests are running.
+Go race tests, benchmarks, and cross builds passed; Python binding lint passed and package tests are running. No further edits are needed for the conflict.
