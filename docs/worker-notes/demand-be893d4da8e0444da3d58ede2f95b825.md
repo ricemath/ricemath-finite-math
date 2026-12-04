@@ -8,3 +8,4 @@ All 19 parity checks now pass. Corrected Markov error input because stochasticit
 Focused Excel suite passes: 29 tests, including 19 two-input parity checks and complete fixture replay. Full gate started; checking total changed lines against the 400-line limit.
 Strict replay passed all 3129 f64 R lines; all 29 Excel tests passed. Full gate is running; only the three permitted Excel files and required worker notes differ from the checkout base.
 Excel types, eslint and prettier pass. Final focused suite has 28 tests; removed redundant boundary checks already covered by replay to stay within the row line limit. Full gate passed workspace tests.
+Gate passed no_std host tests, rustdoc and microcontroller build; SIMD checks are now running. No implementation changes remain.
