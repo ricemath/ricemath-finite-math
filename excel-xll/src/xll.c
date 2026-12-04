@@ -9,7 +9,6 @@
 #include <libloaderapi.h>
 #include <stddef.h>
 #include <stdint.h>
-#include <corecrt.h>
 
 typedef int (WINAPI *Callback)(int, int, XLOPER12 **, XLOPER12 *);
 static Callback excel;

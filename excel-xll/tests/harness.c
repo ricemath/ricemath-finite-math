@@ -13,7 +13,6 @@
 #include <libloaderapi.h>
 #include <stddef.h>
 #include <stdint.h>
-#include <corecrt.h>
 
 static unsigned seen[4];
 static unsigned failures;

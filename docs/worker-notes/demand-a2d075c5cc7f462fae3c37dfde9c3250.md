@@ -24,3 +24,4 @@ Go race tests and benchmarks passed and cross builds are running. I have not cha
 Go cross builds and all 38 ctypes tests passed. Perl syntax and lint checks passed and formatting checks are underway; the next Python extension block contains the suspected exported target-directory leak.
 All 2147 Perl tests passed. The Python extension passed clippy and is compiling its release wheel. Validation remains in progress; the protected gate file is untouched.
 Python release compilation and wheel compilation passed. I will distinguish any locally skipped Windows build from resolution of the original XLL review finding.
+The cache-adjusted gate passed every Excel check and all 29 Node tests but exited 1 on unused corecrt.h includes in both XLL C files; Windows cross-build was skipped for the absent Rust target. Applied the owner's R5(e) lint-only exception by removing exactly those two unused includes, with no behavior change.
