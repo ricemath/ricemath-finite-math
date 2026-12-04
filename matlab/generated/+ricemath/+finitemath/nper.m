@@ -1,4 +1,4 @@
-function result = nper(rate, pmt, pv, fv, when)
+function [result, err] = nper(rate, pmt, pv, fv, when)
 % NPER Compute nper.
 % Usage: result = ricemath.finitemath.nper(rate, pmt, pv, fv, when)
 % Inputs (real arrays, with singleton expansion):
@@ -10,5 +10,5 @@ function result = nper(rate, pmt, pv, fv, when)
 % Output: numeric array; any single input selects the C f32 export.
 % Errors: ricemath:finitemath:<kind>, with C error detail text.
 % Copyright (c) 2026 Kevin J. Rice
-    result = ricemath_finitemath_call('nper', rate, pmt, pv, fv, when);
+    [result, err] = ricemath_finitemath_call(nargout, 'nper', rate, pmt, pv, fv, when);
 end

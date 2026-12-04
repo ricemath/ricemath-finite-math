@@ -1,10 +1,11 @@
-function result = ricemath_finitemath_call(name, varargin)
+function [result, err] = ricemath_finitemath_call(outputs, name, varargin)
     % RICEMATH_FINITEMATH_CALL Validate real arrays and expand singleton dimensions.
     % Copyright (c) 2026 Kevin J. Rice
     vector_call = numel(varargin) == 1 && iscell(varargin{1});
     if vector_call
         varargin = varargin{1};
     end
+    expand = ~vector_call && ~all(cellfun(@isscalar, varargin));
     shape = 0;
     for index = 1:numel(varargin)
         value = varargin{index};
@@ -14,7 +15,7 @@ function result = ricemath_finitemath_call(name, varargin)
         if ~isa(value, 'single')
             varargin{index} = double(value);
         end
-        if vector_call
+        if ~expand
             continue
         end
         left = size(shape);
@@ -26,8 +27,8 @@ function result = ricemath_finitemath_call(name, varargin)
         end
         shape = bsxfun(@plus, shape, zeros(size(value)));
     end
-    if vector_call
-        result = ricemath_finitemath_mex(name, varargin{:});
+    if ~expand
+        [result, err] = invoke(outputs, name, varargin);
         return
     end
     for index = 1:numel(varargin)
@@ -40,5 +41,28 @@ function result = ricemath_finitemath_call(name, varargin)
         copies = target ./ max(source, 1);
         varargin{index} = repmat(value, copies);
     end
-    result = ricemath_finitemath_mex(name, varargin{:});
+    [result, err] = invoke(outputs, name, varargin);
+end
+
+function [result, err] = invoke(outputs, name, args)
+    % INVOKE Turn a returned C failure into the requested output form.
+    [result, err] = ricemath_finitemath_mex(name, args{:});
+    if isempty(err)
+        return
+    end
+    switch err.kind_name
+        case 'invalid_input'
+            message = sprintf('invalid input %s: %s', err.field, err.reason);
+        case 'length_mismatch'
+            message = sprintf('slice %s has length %u, the dimensions need %u', ...
+                              err.field, err.found, err.expected);
+        case 'singular'
+            message = 'the matrix is singular';
+        otherwise
+            message = sprintf('%s: %s', strrep(err.kind_name, '_', ' '), err.reason);
+    end
+    err.message = message;
+    if outputs < 2
+        error(['ricemath:finitemath:' err.kind_name], '%s', message);
+    end
 end
