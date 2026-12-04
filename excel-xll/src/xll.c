@@ -1,0 +1,123 @@
+#include "xll_abi.h"
+#include "ricemath_finite_math.h"
+#include <math.h>
+#include <stdlib.h>
+#include <windows.h>
+
+typedef int (WINAPI *Callback)(int, int, XLOPER12 **, XLOPER12 *);
+static Callback excel;
+static _Thread_local XLOPER12 result;
+static _Thread_local XLOPER12 *cells;
+static XLOPER12 *error(int32_t code) {
+    int32_t kind = rm_finite_error_kind(code);
+    result.xltype = xltypeErr;
+    result.val.err = kind == RM_FINITE_INVALID_INPUT || kind == RM_FINITE_NO_VALUE ? xlerrNum : xlerrValue;
+    return &result;
+}
+static int integer(double number, double minimum, double maximum) {
+    return isfinite(number) && number >= minimum && number <= maximum && floor(number) == number;
+}
+static XLOPER12 *number(int32_t code, double value) {
+    if (code != RM_FINITE_OK) { return error(code); }
+    result.xltype = xltypeNum; result.val.num = value; return &result;
+}
+typedef int32_t (*Scalar3)(double, uint32_t, double, double *, rm_finite_error_detail *);
+typedef int32_t (*Scalar4)(double, uint32_t, double, uint32_t, double *, rm_finite_error_detail *);
+typedef int32_t (*Schedule)(double, uint32_t, double, rm_finite_period *, rm_finite_error_detail *);
+static XLOPER12 *three(Scalar3 fn, double rate, double nper, double principal) {
+    if (!integer(nper, 1, UINT32_MAX)) { return error(RM_FINITE_INVALID_INPUT); }
+    double value = 0;
+    int32_t code = fn(rate, (uint32_t)nper, principal, &value, NULL);
+    return number(code, value);
+}
+static XLOPER12 *four(Scalar4 fn, double rate, double nper, double principal, double k) {
+    if (!integer(nper, 1, UINT32_MAX) || !integer(k, 0, nper)) { return error(RM_FINITE_INVALID_INPUT); }
+    double value = 0;
+    int32_t code = fn(rate, (uint32_t)nper, principal, (uint32_t)k, &value, NULL);
+    return number(code, value);
+}
+static XLOPER12 *schedule(Schedule fn, double rate, double nper, double principal) {
+    /* Excel's worksheet row limit also bounds allocation and index arithmetic. */
+    if (!integer(nper, 1, 1048576) || !isfinite(rate) || rate <= -1 || !isfinite(principal)) { return error(RM_FINITE_INVALID_INPUT); }
+    size_t count = (size_t)nper;
+    rm_finite_period *periods = calloc(count, sizeof(*periods));
+    if (periods == NULL) { return error(RM_FINITE_UNKNOWN_ERROR); }
+    int32_t code = fn(rate, (uint32_t)count, principal, periods, NULL);
+    if (code != RM_FINITE_OK) { free(periods); return error(code); }
+    XLOPER12 *next = realloc(cells, count * 5 * sizeof(*cells));
+    if (next == NULL) { free(periods); return error(RM_FINITE_UNKNOWN_ERROR); }
+    cells = next;
+    for (size_t i = 0; i < count; ++i) {
+        const double row[] = {(double)periods[i].number, periods[i].payment, periods[i].interest, periods[i].principal, periods[i].balance};
+        for (size_t j = 0; j < 5; ++j) { cells[i * 5 + j].xltype = xltypeNum; cells[i * 5 + j].val.num = row[j]; }
+    }
+    free(periods);
+    result.xltype = xltypeMulti; result.val.array.lparray = cells;
+    result.val.array.rows = (int32_t)count; result.val.array.columns = 5; return &result;
+}
+#define PARAM_three double rate, double nper, double principal
+#define PARAM_schedule PARAM_three
+#define PARAM_four PARAM_three, double k
+#define ARGS_three rate, nper, principal
+#define ARGS_schedule ARGS_three
+#define ARGS_four ARGS_three, k
+#define UDF(fn, id, shape, help) __declspec(dllexport) XLOPER12 *WINAPI xll_##fn(PARAM_##shape); \
+    __declspec(dllexport) XLOPER12 *WINAPI xll_##fn(PARAM_##shape) { return shape(rm_finite_##fn, ARGS_##shape); }
+#include "udf_list.h"
+#undef UDF
+#define TYPE_three "QBBB$"
+#define TYPE_schedule TYPE_three
+#define TYPE_four "QBBBB$"
+#define NAMES_three "rate,nper,principal"
+#define NAMES_schedule NAMES_three
+#define NAMES_four "rate,nper,principal,k"
+static const struct { const char *procedure; const char *type; const char *name; const char *arguments; const char *help; } udfs[] = {
+#define UDF(fn, id, shape, help) {"xll_" #fn, TYPE_##shape, "FINITEMATH." #id, NAMES_##shape, help},
+#include "udf_list.h"
+#undef UDF
+};
+static int register_udf(size_t index, XLOPER12 *module) {
+    XCHAR text[9][256] = {{0}};
+    XLOPER12 values[9] = {0};
+    XLOPER12 *args[10] = {module};
+    const char *strings[] = {udfs[index].procedure, udfs[index].type, udfs[index].name, udfs[index].arguments, "", "ricemath finitemath", "", "", udfs[index].help};
+    for (size_t i = 0; i < 9; ++i) {
+        size_t len = 0;
+        while (len < 255 && strings[i][len] != '\0') { text[i][len + 1] = (unsigned char)strings[i][len]; ++len; }
+        text[i][0] = (XCHAR)len;
+        values[i].xltype = xltypeStr; values[i].val.str = text[i]; args[i + 1] = &values[i];
+    }
+    values[4].xltype = xltypeNum; values[4].val.num = 1;
+    XLOPER12 registered = {0};
+    int status = excel(xlfRegister, 10, args, &registered);
+    int ok = status == xlretSuccess && registered.xltype == xltypeNum;
+    if ((registered.xltype & xlbitXLFree) != 0) { XLOPER12 *release[] = {&registered}; (void)excel(xlFree, 1, release, NULL); }
+    return ok;
+}
+__declspec(dllexport) int WINAPI xlAutoOpen(void);
+__declspec(dllexport) int WINAPI xlAutoClose(void);
+__declspec(dllexport) XLOPER12 *WINAPI xlAddInManagerInfo12(XLOPER12 *action);
+__declspec(dllexport) int WINAPI xlAutoOpen(void) {
+    union { FARPROC raw; Callback callback; } address;
+    address.raw = GetProcAddress(GetModuleHandleW(NULL), "MdCallBack12");
+    if (address.raw == NULL) { return 0; }
+    excel = address.callback;
+    XLOPER12 module = {0};
+    if (excel(xlGetName, 0, NULL, &module) != xlretSuccess) { return 0; }
+    int ok = 1;
+    for (size_t i = 0; i < sizeof(udfs) / sizeof(udfs[0]); ++i) { if (!register_udf(i, &module)) { ok = 0; break; } }
+    XLOPER12 *release[] = {&module}; (void)excel(xlFree, 1, release, NULL);
+    return ok;
+}
+__declspec(dllexport) int WINAPI xlAutoClose(void) { free(cells); cells = NULL; return 1; }
+__declspec(dllexport) XLOPER12 *WINAPI xlAddInManagerInfo12(XLOPER12 *action) {
+    XLOPER12 coerced = {0};
+    XLOPER12 type = {.val.w = xltypeInt, .xltype = xltypeInt};
+    XLOPER12 *args[] = {action, &type};
+    if (excel == NULL || action == NULL || excel(xlCoerce, 2, args, &coerced) != xlretSuccess) { return error(RM_FINITE_UNKNOWN_ERROR); }
+    int valid = coerced.xltype == xltypeInt && coerced.val.w == 1;
+    if ((coerced.xltype & xlbitXLFree) != 0) { XLOPER12 *release[] = {&coerced}; (void)excel(xlFree, 1, release, NULL); }
+    if (!valid) { return error(RM_FINITE_UNKNOWN_ERROR); }
+    static XCHAR title[] = {18, 'r','i','c','e','m','a','t','h',' ','f','i','n','i','t','e','m','a','t','h'};
+    result.xltype = xltypeStr; result.val.str = title; return &result;
+}
