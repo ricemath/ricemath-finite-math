@@ -1,3 +1,4 @@
+#include <stddef.h>
 #include "xll_abi.h"
 #include "ricemath_finite_math.h"
 #include <math.h>
@@ -11,16 +12,15 @@
 #include <stringapiset.h>
 #include <errhandlingapi.h>
 #include <libloaderapi.h>
-#include <stddef.h>
 #include <stdint.h>
 #include "replay.c"
 
-static unsigned seen[4];
+static unsigned seen[42];
 static unsigned failures;
 static int reject_registration;
 static unsigned released;
-static const char *const names[] = {"SCHEDULE", "BALANCE_AFTER", "TOTAL_INTEREST", "TOTAL_PAID"};
-static const char *const types[] = {"QBBB$", "QBBBB$", "QBBB$", "QBBB$"};
+static const char *const names[] = {"SCHEDULE", "BALANCE_AFTER", "TOTAL_INTEREST", "TOTAL_PAID", "ANNUITY_PV", "ANNUITY_FV", "GROWING_ANNUITY_PV", "PERPETUITY", "GROWING_PERPETUITY", "SINKING_FUND_PAYMENT", "NPV", "IRR", "MIRR", "STRAIGHT_LINE", "DECLINING_BALANCE", "DOUBLE_DECLINING_BALANCE", "SUM_OF_YEARS_DIGITS", "SIMPLE_INTEREST", "COMPOUND_AMOUNT", "CONTINUOUS_AMOUNT", "EFFECTIVE_RATE", "NOMINAL_RATE", "TIME_TO_MULTIPLE", "DETERMINANT", "SOLVE", "INVERSE", "FUNDAMENTAL_MATRIX", "EXPECTED_STEPS", "ABSORPTION_PROBABILITIES", "IS_ROW_STOCHASTIC", "DISTRIBUTION_AFTER", "STATIONARY_DISTRIBUTION", "ADD", "MULTIPLY", "POWER", "NPER", "RATE", "FV", "PV", "PMT", "IPMT", "PPMT"};
+static const char *const types[] = {"QBBB$", "QBBBB$", "QBBB$", "QBBB$", "QBBBB$", "QBBBB$", "QBBBB$", "QBBB$", "QBBB$", "QBBBB$", "QBQ$", "QQ$", "QQBB$", "QBBB$", "QBBBB$", "QBBBB$", "QBBBB$", "QBBB$", "QBBBB$", "QBBB$", "QBB$", "QBB$", "QBB$", "QBQ$", "QBQQ$", "QBQ$", "QBQ$", "QBQ$", "QBBQQ$", "QBQB$", "QBQQB$", "QBQ$", "QBBQQ$", "QBBBQQ$", "QBQB$", "QBBBBB$", "QBBBBB$", "QBBBBB$", "QBBBBB$", "QBBBBB$", "QBBBBBB$", "QBBBBBB$"};
 static void check(int ok) { if (!ok) { ++failures; } }
 static int equals(const XLOPER12 *value, const char *text) {
     size_t len = strlen(text);
@@ -36,7 +36,7 @@ __declspec(dllexport) int WINAPI MdCallBack12(int fn, int count, XLOPER12 **args
     if (fn == xlCoerce && count == 2 && args != NULL && result != NULL) { *result = *args[0]; result->xltype |= xlbitXLFree; return xlretSuccess; }
     if (fn == xlfRegister && reject_registration != 0) { return 1; }
     if (fn != xlfRegister || count != 10 || args == NULL || result == NULL) { ++failures; return 1; }
-    for (size_t i = 0; i < 4; ++i) {
+    for (size_t i = 0; i < 42; ++i) {
         char name[64] = "FINITEMATH.";
         char proc[64] = "xll_";
         (void)snprintf(name, sizeof name, "FINITEMATH.%s", names[i]);
@@ -83,8 +83,8 @@ int main(int argc, char **argv) {
     if (call.raw == NULL) { return 1; }
     reject_registration = 1; check(call.open() == 0);
     reject_registration = 0; check(call.open() == 1);
-    for (size_t i = 0; i < 4; ++i) { check(seen[i] == 1); }
-    check(released == 6);
+    for (size_t i = 0; i < 42; ++i) { check(seen[i] == 1); }
+    check(released == 44);
     call.raw = GetProcAddress(dll, "xll_schedule");
     if (call.raw == NULL) { return 1; }
     check_schedule(call.three);
@@ -115,6 +115,6 @@ int main(int argc, char **argv) {
     call.raw = GetProcAddress(dll, "xlAutoClose");
     check(call.raw != NULL && call.open() == 1);
     check(FreeLibrary(dll) != 0);
-    (void)printf("XLL: 4 registrations, 4 UDFs, %u failures\n", failures);
+    (void)printf("XLL: 42 registrations, 42 UDFs, %u failures\n", failures);
     return failures == 0 ? 0 : 1;
 }
