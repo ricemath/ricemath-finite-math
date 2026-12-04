@@ -5,12 +5,20 @@ function archive = build_pkg(out_dir, mex_file)
     if exist(mex_file, 'file') ~= 3
         error('ricemath:package:mex', 'mex_file must name an existing MEX binary');
     end
-    if ~exist(out_dir, 'dir')
-        mkdir(out_dir);
+    out_dir = make_absolute_filename(out_dir);
+    ancestor = out_dir;
+    tail = '';
+    while ~exist(ancestor, 'dir')
+        [parent, leaf] = fileparts(ancestor);
+        tail = fullfile(leaf, tail);
+        ancestor = parent;
     end
-    out_dir = canonicalize_file_name(out_dir);
+    out_dir = fullfile(canonicalize_file_name(ancestor), tail);
     if strcmp(out_dir, root) || strncmp(out_dir, [root filesep], numel(root) + 1)
         error('ricemath:package:output', 'out_dir must be outside the source tree');
+    end
+    if ~exist(out_dir, 'dir')
+        mkdir(out_dir);
     end
     description = fileread(fullfile(root, 'matlab', 'pkg', 'DESCRIPTION'));
     version = regexp(description, 'Version: ([^\n]+)', 'tokens', 'once');
