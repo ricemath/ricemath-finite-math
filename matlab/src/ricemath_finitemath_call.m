@@ -10,6 +10,13 @@ function result = ricemath_finitemath_call(name, varargin)
         if ~isa(value, 'single')
             varargin{index} = double(value);
         end
+        left = size(shape);
+        right = size(value);
+        left(end + 1:numel(right)) = 1;
+        right(end + 1:numel(left)) = 1;
+        if any(left ~= right & left ~= 1 & right ~= 1)
+            error('ricemath:finitemath:invalid_input', 'Input shapes are incompatible');
+        end
         shape = bsxfun(@plus, shape, zeros(size(value)));
     end
     for index = 1:numel(varargin)
