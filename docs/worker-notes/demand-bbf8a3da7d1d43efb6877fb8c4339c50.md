@@ -3,3 +3,4 @@ I will inspect the existing documentation checks and harness, then reduce duplic
 I will preserve coverage of examples, registered functions, installation guidance, and README scope.
 I will run focused XLL checks and the project gate, and record any environment limits.
 Inspection found fixture replay copied into harness.c despite an existing replay.c; I will restore reuse and retain the documentation checks.
+Removed 120 duplicate replay lines; exact comparison confirmed the existing replay.c has the same code. Strict GCC compilation passed. Wine needs a writable runtime directory; retrying with target/xll/runtime while the gate runs.
