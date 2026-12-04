@@ -186,6 +186,18 @@ static mxArray *dispatch(const char *name, int nrhs, const mxArray *prhs[], mxAr
                                              : compute(function, nrhs, prhs, error);
 }
 
+
+static mxArray *function_names(void)
+{
+    const size_t count = sizeof(bindings) / sizeof(bindings[0]);
+    mxArray *names = mxCreateCellMatrix((mwSize)(count + 1), 1);
+    for (size_t i = 0; i < count; ++i) {
+        mxSetCell(names, (mwIndex)i, mxCreateString(bindings[i].name));
+    }
+    mxSetCell(names, (mwIndex)count, mxCreateString("version"));
+    return names;
+}
+
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     char name[128];
@@ -194,17 +206,12 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         mexErrMsgIdAndTxt("ricemath:finitemath:invalid_input", "Expected a function name");
         return;
     }
-    const size_t count = sizeof(bindings) / sizeof(bindings[0]);
     mxArray *result = NULL;
     mxArray *error = NULL;
     if (strcmp(name, "version") == 0 && nrhs == 1) {
         result = mxCreateString(rm_finite_version());
     } else if (strcmp(name, "functions") == 0 && nrhs == 1) {
-        result = mxCreateCellMatrix((mwSize)(count + 1), 1);
-        for (size_t i = 0; i < count; ++i) {
-            mxSetCell(result, (mwIndex)i, mxCreateString(bindings[i].name));
-        }
-        mxSetCell(result, (mwIndex)count, mxCreateString("version"));
+        result = function_names();
     } else {
         result = dispatch(name, nrhs, prhs, &error);
     }
