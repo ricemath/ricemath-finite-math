@@ -70,6 +70,12 @@ static unsigned check_doc_ids(const unsigned *documented) {
 }
 
 static unsigned check_docs(HMODULE dll) {
+    static const char *const required[] = {
+        "64-bit Excel for Windows only", "not signed", "not published",
+        "never code-signed", "Properties", "Unblock", "SmartScreen",
+        "owner steps", "No Microsoft SDK file", "size checks", "MIT OR Apache-2.0"
+    };
+    unsigned present[sizeof required / sizeof required[0]] = {0};
     FILE *file = fopen("docs/excel-xll.md", "r");
     if (file == NULL) {
         (void)fprintf(stderr, "XLL docs: cannot read docs/excel-xll.md\n");
@@ -82,6 +88,13 @@ static unsigned check_docs(HMODULE dll) {
     char line[512];
     while (doc_line(file, line, sizeof line)) {
         ++line_number;
+        for (size_t i = 0; i < sizeof required / sizeof required[0]; ++i) {
+            if (strstr(line, required[i]) != NULL) { present[i] = 1; }
+        }
+        if (strstr(line, "TODO") != NULL) {
+            (void)fprintf(stderr, "XLL docs: unfinished text at line %zu: %s\n", line_number, line);
+            ++errors;
+        }
         for (size_t i = 0; i < sizeof names / sizeof names[0]; ++i) {
             char row[96];
             (void)snprintf(row, sizeof row, "| `FINITEMATH.%s` |", names[i]);
@@ -94,6 +107,11 @@ static unsigned check_docs(HMODULE dll) {
     }
     if (ferror(file) != 0) { ++errors; }
     (void)fclose(file);
+    for (size_t i = 0; i < sizeof required / sizeof required[0]; ++i) {
+        if (present[i] != 0) { continue; }
+        (void)fprintf(stderr, "XLL docs: missing required guidance: %s\n", required[i]);
+        ++errors;
+    }
     if (markers != 1) {
         (void)fprintf(stderr, "XLL docs: expected one example marker, found %u\n", markers);
         ++errors;
