@@ -346,12 +346,7 @@ export function expected_steps(t: number, q: Range): Range {
  * @param q Range of exactly t*t finite entries, read row by row; dimensionless probabilities.
  * @param r Range of exactly t*a finite entries, read row by row; dimensionless probabilities.
  * @returns Row-major dimensionless absorption probabilities as a column. */
-export function absorption_probabilities(
-  t: number,
-  a: number,
-  q: Range,
-  r: Range,
-): Range {
+export function absorption_probabilities(t: number, a: number, q: Range, r: Range): Range {
   return call(() =>
     column(
       engine().f64.absorptionProbabilities(int("t", t, 1), int("a", a, 1), q.flat(), r.flat()),
@@ -374,12 +369,7 @@ export function is_row_stochastic(n: number, p: Range, tol: number): boolean {
  * @param start Range of n finite dimensionless starting entries, read row by row.
  * @param steps Integer transition count, 0 through 4294967295.
  * @returns State probabilities as a dimensionless column; zero steps copies start. */
-export function distribution_after(
-  n: number,
-  p: Range,
-  start: Range,
-  steps: number,
-): Range {
+export function distribution_after(n: number, p: Range, start: Range, steps: number): Range {
   return call(() =>
     column(
       engine().f64.distributionAfter(
@@ -419,13 +409,7 @@ export function add(rows: number, cols: number, a: Range, b: Range): Range {
  * @param a Range of exactly m*k finite entries, read row by row; compatible entry units.
  * @param b Range of exactly k*p finite entries, read row by row; compatible entry units.
  * @returns Row-major m by p product as a column, in products of input units. */
-export function multiply(
-  m: number,
-  k: number,
-  p: number,
-  a: Range,
-  b: Range,
-): Range {
+export function multiply(m: number, k: number, p: number, a: Range, b: Range): Range {
   return call(() =>
     column(
       engine().f64.multiply(int("m", m, 1), int("k", k, 1), int("p", p, 1), a.flat(), b.flat()),
