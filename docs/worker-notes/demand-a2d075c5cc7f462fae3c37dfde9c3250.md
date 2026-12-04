@@ -19,3 +19,4 @@ The rerun uses a writable cache location and is repeating the required full gate
 The cache-adjusted rerun has passed the checks reached so far and is repeating host/no_std/SIMD tests from existing build artifacts. I will record its exact exit result before stopping.
 The cache-adjusted gate rerun progressed through ARM tests toward binding validation. No new implementation or test changes are justified by the passing focused Excel results.
 The second run reached Go static checks with the writable cache after passing C and wasm replay again. Awaiting the remaining Go/Perl/Python/MATLAB/Excel/XLL stages.
+Go static checks now report zero issues and race tests passed, confirming the first failure was only cache permissions. The full gate remains active in subsequent stages.
