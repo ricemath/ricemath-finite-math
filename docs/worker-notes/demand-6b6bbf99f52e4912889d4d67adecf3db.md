@@ -13,3 +13,4 @@ SIMD focused clippy/test rerun and complete gate are in progress; waiting for cr
 aarch64 QEMU tests passed, including the new subprocess bit comparison (0.27 s). Default and feature paths, lint self-tests and no_std builds pass; gate has reached C/Wasm wrapper checks.
 Final wrapper checks continue after successful C and Wasm replay; no arithmetic, fixture, lockfile or wrapper-source changes were needed.
 Gate environment failure: staticcheck attempted to write its read-only home cache. Rerunning unchanged gate with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE redirected to task-local /tmp caches.
+Gate rerun uses writable temporary caches. All implementation changes are complete; checking the remaining gate result before handoff.
