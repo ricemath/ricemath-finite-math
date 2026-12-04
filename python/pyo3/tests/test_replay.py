@@ -3,7 +3,7 @@
 
 import ast
 import math
-import os
+import runpy
 import struct
 from array import array
 from pathlib import Path
@@ -31,30 +31,17 @@ MATRICES = [
     "expected_steps",
     "absorption_probabilities",
 ]
-
-
-def rows() -> list[list[str]]:
-    """Read the required reference and validate its complete envelope."""
-    filename = os.environ.get("RICEMATH_FINITE_MATH_RESULTS")
-    ok(filename, "RICEMATH_FINITE_MATH_RESULTS must name the native reference")
-    path = Path(filename)
-    ok(path.is_file(), f"RICEMATH_FINITE_MATH_RESULTS file missing: {path}")
-    lines = path.read_text().splitlines()
-    marker, count = lines[-1].split()
-    eq(marker, "END")
-    records = [line.split("\t") for line in lines[:-1]]
-    eq(len(records), int(count))
-    for record in records:
-        eq(len(record), 9)
-        eq(record[0], "R")
-        ok(record[1] in ("f64", "f32"))
-    return records
+# Reuse the ctypes reference reader and its missing-reference contract test.
+REFERENCE = runpy.run_path(str(Path(__file__).resolve().parents[2] / "tests" / "test_replay.py"))
+rows = REFERENCE["rows"]
+test_reference_required = REFERENCE["test_reference_required"]
 
 
 def invoke(record: list[str]) -> list[float]:
     """Adapt the flat native call layout to the public function signature."""
     _, precision, name, _, when, bits, *_ = record
     args = [struct.unpack(">d", bytes.fromhex(value))[0] for value in bits.split(",")]
+    timing: list[fm.When] = []
     function = getattr(fm, name + ("_f32" if precision == "f32" else ""))
     if name in MATRICES:
         n = int(args[0])
@@ -101,8 +88,8 @@ def invoke(record: list[str]) -> list[float]:
             for param, value in zip(parameters, args, strict=False)
         ]
         if any(param.arg == "when" for param in parameters):
-            args.append(fm.When.BEGIN if int(when) else fm.When.END)
-    result = function(*args)
+            timing = [fm.When.BEGIN if int(when) else fm.When.END]
+    result = function(*args, *timing)
     return result if isinstance(result, list) else [float(result)]
 
 
@@ -134,16 +121,6 @@ def test_fixture_replay_f64() -> None:
 def test_fixture_replay_f32() -> None:
     """Given f32 R lines, when replayed, then status, names and bits agree."""
     replay("f32")
-
-
-def test_reference_required(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    """Given no reference or a missing file, when loaded, then fail explicitly."""
-    monkeypatch.delenv("RICEMATH_FINITE_MATH_RESULTS", raising=False)
-    with pytest.raises(AssertionError, match="RICEMATH_FINITE_MATH_RESULTS"):
-        rows()
-    monkeypatch.setenv("RICEMATH_FINITE_MATH_RESULTS", str(tmp_path / "missing"))
-    with pytest.raises(AssertionError, match="RICEMATH_FINITE_MATH_RESULTS"):
-        rows()
 
 
 @pytest.mark.parametrize("precision", ["f64", "f32"])
