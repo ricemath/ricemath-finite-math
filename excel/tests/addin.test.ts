@@ -37,7 +37,10 @@ await test("Given JSDoc, when metadata is checked, then all 42 functions match",
 await test("Given changed parameter text, when checked, then the function and first differing line are reported without writing", (): void => {
   const dir = sandbox();
   const path = join(dir, "excel/src/functions.ts");
-  writeFileSync(path, readFileSync(path, "utf8").replace("Finite decimal rate", "Changed decimal rate"));
+  writeFileSync(
+    path,
+    readFileSync(path, "utf8").replace("Finite decimal rate", "Changed decimal rate"),
+  );
   const before = readFileSync(join(dir, "excel/generated/functions.json"), "utf8");
   const result = run(dir, "functions-json", "--check");
   assert.notEqual(result.status, 0);
@@ -45,7 +48,10 @@ await test("Given changed parameter text, when checked, then the function and fi
   assert.equal(readFileSync(join(dir, "excel/generated/functions.json"), "utf8"), before);
 });
 await test("Given missing JSDoc text, when generated, then the function is named", (): void => {
-  for (const text of ["Loan payments at period end, without currency rounding.", "Finite decimal rate per payment period, greater than -1."]) {
+  for (const text of [
+    "Loan payments at period end, without currency rounding.",
+    "Finite decimal rate per payment period, greater than -1.",
+  ]) {
     const dir = sandbox();
     const path = join(dir, "excel/src/functions.ts");
     writeFileSync(path, readFileSync(path, "utf8").replace(text, ""));
@@ -59,7 +65,12 @@ await test("Given a manifest, when checked, then namespace, resources, XML and v
   assert.equal(run(dir, "check-manifest").status, 0);
   const path = join(dir, "excel/manifest.xml");
   const original = readFileSync(path, "utf8");
-  for (const [from, to] of [["FINITEMATH", "WRONG"], ["functions.html", "missing.html"], ["</Hosts>", "</Wrong>"], ["0.1.0.0", "0.2.0.0"]]) {
+  for (const [from, to] of [
+    ["FINITEMATH", "WRONG"],
+    ["functions.html", "missing.html"],
+    ["</Hosts>", "</Wrong>"],
+    ["0.1.0.0", "0.2.0.0"],
+  ]) {
     assert.ok(from && to);
     writeFileSync(path, original.replace(from, to));
     assert.notEqual(run(dir, "check-manifest").status, 0, to);
