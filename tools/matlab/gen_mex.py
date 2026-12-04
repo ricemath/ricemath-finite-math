@@ -65,17 +65,17 @@ def vector_call(name: str, params: list[str], args: list, typ: str, suffix: str)
                       "&truth" if name == "is_row_stochastic" and arg == "out" else
                       f"({typ} *)mxGetData(result)" if arg in {"out", "x"} else
                       f"({typ} *)scratch" if arg == "work" else
-                      f"({typ}){arg}" if ctyp == "double" else arg)
+                      f"({typ}){arg}" if ctyp == "double" and typ == "float" else arg)
     lines.append(f"            code = rm_finite_{name}{suffix}({', '.join(values)}, &detail);")
     if name == "is_row_stochastic":
         lines.append(f"            (({typ} *)mxGetData(result))[0] = ({typ})truth;")
     if name == "schedule":
         for j, field in enumerate(["number", "payment", "interest", "principal", "balance"]):
+            cast = f"({typ})" if field == "number" else ""
             lines.append(f"            for (size_t i = 0; i < nper; ++i) {{ "
-                         f"(({typ} *)mxGetData(result))[5*i+{j}] = ({typ})periods[i].{field}; }}")
+                         f"(({typ} *)mxGetData(result))[5*i+{j}] = {cast}periods[i].{field}; }}")
         lines.append("            mxFree(periods);")
-    for arg in lengths:
-        lines.append(f"            mxFree({arg});")
+    lines.extend(f"            mxFree({arg});" for arg in lengths)
     lines.append("        }")
     return lines
 
@@ -91,7 +91,8 @@ def vector_binding(name: str, params: list[str], index: int) -> tuple[list, str,
     for i, (typ, arg) in enumerate(args):
         if arg not in lengths:
             kind = "f" if typ == "double" else "z" if typ == "size_t" else "u"
-            lines.append(f"        const {typ} {arg} = ({typ})scalar(inputs[{i}], '{kind}');")
+            cast = "" if typ == "double" else f"({typ})"
+            lines.append(f"        const {typ} {arg} = {cast}scalar(inputs[{i}], '{kind}');")
     if "values" in lengths:
         i = next(i for i, (_, n) in enumerate(args) if n == "values")
         lines.append(f"        const size_t count = mxGetNumberOfElements(inputs[{i}]);")
@@ -130,7 +131,8 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
         params = [p.strip() for p in signature.split(",")]
         if signatures[name + "_f32"] != signature.replace("double", "float").replace(
                 "rm_finite_period ", "rm_finite_period_f32 "):
-            raise ValueError(f"incompatible f32 signature: {name}")
+            message = f"incompatible f32 signature: {name}"
+            raise ValueError(message)
         if any("*" in p for p in params[:-2]) or params[-2] != "double *out":
             lines, entry, wrapper = vector_binding(name, params, len(bound))
             vectors.extend(lines)
