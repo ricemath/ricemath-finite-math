@@ -390,14 +390,17 @@ static int32_t evaluate(size_t function, int single, const double *a,
     }
     return code;
 }
-static mxArray *evaluate_vector(size_t function, int single, const mxArray **inputs, mxArray **error)
+static mxArray *evaluate_vector(size_t function, int single,
+                                const mxArray **inputs, mxArray **error)
 {
     switch (function) {
     case 0: {
         const size_t t = (size_t)scalar(inputs[0], 'z');
         const size_t a = (size_t)scalar(inputs[1], 'z');
-        vector_length(inputs[2], product(t, t), "q");
-        vector_length(inputs[3], product(t, a), "r");
+        if (t == 0) { return dimension_error("t", 0, error); }
+        if (a == 0) { return dimension_error("a", 1, error); }
+        if (!vector_length(inputs[2], product(t, t), "q", 2, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+        if (!vector_length(inputs[3], product(t, a), "r", 3, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
         const size_t output = product(t, a);
         const size_t workspace = product(3, product(t, t));
         mxArray *result = numeric(output, single);
@@ -426,8 +429,10 @@ static mxArray *evaluate_vector(size_t function, int single, const mxArray **inp
     case 1: {
         const size_t rows = (size_t)scalar(inputs[0], 'z');
         const size_t cols = (size_t)scalar(inputs[1], 'z');
-        vector_length(inputs[2], product(rows, cols), "a");
-        vector_length(inputs[3], product(rows, cols), "b");
+        if (rows == 0) { return dimension_error("rows", 0, error); }
+        if (cols == 0) { return dimension_error("cols", 1, error); }
+        if (!vector_length(inputs[2], product(rows, cols), "a", 2, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+        if (!vector_length(inputs[3], product(rows, cols), "b", 3, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
         const size_t output = product(rows, cols);
         const size_t workspace = 0;
         mxArray *result = numeric(output, single);
@@ -455,7 +460,8 @@ static mxArray *evaluate_vector(size_t function, int single, const mxArray **inp
     }
     case 8: {
         const size_t n = (size_t)scalar(inputs[0], 'z');
-        vector_length(inputs[1], product(n, n), "a");
+        if (n == 0) { return dimension_error("n", 0, error); }
+        if (!vector_length(inputs[1], product(n, n), "a", 1, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
         const size_t output = 1;
         const size_t workspace = product(n, n);
         mxArray *result = numeric(output, single);
@@ -480,8 +486,9 @@ static mxArray *evaluate_vector(size_t function, int single, const mxArray **inp
     case 9: {
         const size_t n = (size_t)scalar(inputs[0], 'z');
         const uint32_t steps = (uint32_t)scalar(inputs[3], 'u');
-        vector_length(inputs[1], product(n, n), "p");
-        vector_length(inputs[2], n, "start");
+        if (n == 0) { return dimension_error("n", 0, error); }
+        if (!vector_length(inputs[1], product(n, n), "p", 1, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+        if (!vector_length(inputs[2], n, "start", 2, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
         const size_t output = n;
         const size_t workspace = n;
         mxArray *result = numeric(output, single);
@@ -509,7 +516,8 @@ static mxArray *evaluate_vector(size_t function, int single, const mxArray **inp
     }
     case 12: {
         const size_t t = (size_t)scalar(inputs[0], 'z');
-        vector_length(inputs[1], product(t, t), "q");
+        if (t == 0) { return dimension_error("t", 0, error); }
+        if (!vector_length(inputs[1], product(t, t), "q", 1, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
         const size_t output = t;
         const size_t workspace = sum(product(2, product(t, t)), t);
         mxArray *result = numeric(output, single);
@@ -533,7 +541,8 @@ static mxArray *evaluate_vector(size_t function, int single, const mxArray **inp
     }
     case 13: {
         const size_t t = (size_t)scalar(inputs[0], 'z');
-        vector_length(inputs[1], product(t, t), "q");
+        if (t == 0) { return dimension_error("t", 0, error); }
+        if (!vector_length(inputs[1], product(t, t), "q", 1, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
         const size_t output = product(t, t);
         const size_t workspace = product(2, product(t, t));
         mxArray *result = numeric(output, single);
@@ -557,7 +566,8 @@ static mxArray *evaluate_vector(size_t function, int single, const mxArray **inp
     }
     case 17: {
         const size_t n = (size_t)scalar(inputs[0], 'z');
-        vector_length(inputs[1], product(n, n), "a");
+        if (n == 0) { return dimension_error("n", 0, error); }
+        if (!vector_length(inputs[1], product(n, n), "a", 1, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
         const size_t output = product(n, n);
         const size_t workspace = product(n, n);
         mxArray *result = numeric(output, single);
@@ -581,7 +591,7 @@ static mxArray *evaluate_vector(size_t function, int single, const mxArray **inp
     }
     case 19: {
         const size_t count = mxGetNumberOfElements(inputs[0]);
-        vector_length(inputs[0], count, "values");
+        if (!vector_length(inputs[0], count, "values", 0, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
         const size_t output = 1;
         const size_t workspace = 0;
         mxArray *result = numeric(output, single);
@@ -606,7 +616,8 @@ static mxArray *evaluate_vector(size_t function, int single, const mxArray **inp
     case 20: {
         const size_t n = (size_t)scalar(inputs[0], 'z');
         const double tol = scalar(inputs[2], 'f');
-        vector_length(inputs[1], product(n, n), "p");
+        if (n == 0) { return dimension_error("n", 0, error); }
+        if (!vector_length(inputs[1], product(n, n), "p", 1, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
         const size_t output = 1;
         const size_t workspace = 0;
         mxArray *result = numeric(output, single);
@@ -636,7 +647,7 @@ static mxArray *evaluate_vector(size_t function, int single, const mxArray **inp
         const double finance_rate = scalar(inputs[1], 'f');
         const double reinvest_rate = scalar(inputs[2], 'f');
         const size_t count = mxGetNumberOfElements(inputs[0]);
-        vector_length(inputs[0], count, "values");
+        if (!vector_length(inputs[0], count, "values", 0, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
         const size_t output = 1;
         const size_t workspace = 0;
         mxArray *result = numeric(output, single);
@@ -662,8 +673,11 @@ static mxArray *evaluate_vector(size_t function, int single, const mxArray **inp
         const size_t m = (size_t)scalar(inputs[0], 'z');
         const size_t k = (size_t)scalar(inputs[1], 'z');
         const size_t p = (size_t)scalar(inputs[2], 'z');
-        vector_length(inputs[3], product(m, k), "a");
-        vector_length(inputs[4], product(k, p), "b");
+        if (m == 0) { return dimension_error("m", 0, error); }
+        if (k == 0) { return dimension_error("k", 1, error); }
+        if (p == 0) { return dimension_error("p", 2, error); }
+        if (!vector_length(inputs[3], product(m, k), "a", 3, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+        if (!vector_length(inputs[4], product(k, p), "b", 4, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
         const size_t output = product(m, p);
         const size_t workspace = 0;
         mxArray *result = numeric(output, single);
@@ -692,7 +706,7 @@ static mxArray *evaluate_vector(size_t function, int single, const mxArray **inp
     case 25: {
         const double rate = scalar(inputs[0], 'f');
         const size_t count = mxGetNumberOfElements(inputs[1]);
-        vector_length(inputs[1], count, "values");
+        if (!vector_length(inputs[1], count, "values", 1, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
         const size_t output = 1;
         const size_t workspace = 0;
         mxArray *result = numeric(output, single);
@@ -717,7 +731,8 @@ static mxArray *evaluate_vector(size_t function, int single, const mxArray **inp
     case 28: {
         const size_t n = (size_t)scalar(inputs[0], 'z');
         const uint32_t e = (uint32_t)scalar(inputs[2], 'u');
-        vector_length(inputs[1], product(n, n), "a");
+        if (n == 0) { return dimension_error("n", 0, error); }
+        if (!vector_length(inputs[1], product(n, n), "a", 1, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
         const size_t output = product(n, n);
         const size_t workspace = product(2, product(n, n));
         mxArray *result = numeric(output, single);
@@ -776,8 +791,9 @@ static mxArray *evaluate_vector(size_t function, int single, const mxArray **inp
     }
     case 35: {
         const size_t n = (size_t)scalar(inputs[0], 'z');
-        vector_length(inputs[1], product(n, n), "a");
-        vector_length(inputs[2], n, "b");
+        if (n == 0) { return dimension_error("n", 0, error); }
+        if (!vector_length(inputs[1], product(n, n), "a", 1, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+        if (!vector_length(inputs[2], n, "b", 2, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
         const size_t output = n;
         const size_t workspace = product(n, n);
         mxArray *result = numeric(output, single);
@@ -805,7 +821,8 @@ static mxArray *evaluate_vector(size_t function, int single, const mxArray **inp
     }
     case 36: {
         const size_t n = (size_t)scalar(inputs[0], 'z');
-        vector_length(inputs[1], product(n, n), "p");
+        if (n == 0) { return dimension_error("n", 0, error); }
+        if (!vector_length(inputs[1], product(n, n), "p", 1, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
         const size_t output = n;
         const size_t workspace = sum(product(2, product(n, n)), n);
         mxArray *result = numeric(output, single);

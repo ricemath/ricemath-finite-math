@@ -96,15 +96,17 @@ def vector_binding(name: str, params: list[str], index: int) -> tuple[list, str,
     if "values" in lengths:
         i = next(i for i, (_, n) in enumerate(args) if n == "values")
         lines.append(f"        const size_t count = mxGetNumberOfElements(inputs[{i}]);")
-    for i, (typ, arg) in enumerate(args):
+    for typ, arg in args:
         if typ == "size_t":
             pos = next(j for j, p in enumerate(params) if p.endswith(" " + arg))
-            lines.append(f'        if ({arg} == 0) {{ return dimension_error("{arg}", {pos}, error); }}')
+            lines.append(f'        if ({arg} == 0) {{ '
+                         f'return dimension_error("{arg}", {pos}, error); }}')
     for i, (_, arg) in enumerate(args):
         if arg in lengths:
             pos = next(j for j, p in enumerate(params) if p.endswith("*" + arg))
             lines.append(f'        if (!vector_length(inputs[{i}], {lengths[arg]}, '
-                         f'"{arg}", {pos}, error)) {{ return mxCreateDoubleMatrix(0, 0, mxREAL); }}')
+                         f'"{arg}", {pos}, error)) {{ '
+                         'return mxCreateDoubleMatrix(0, 0, mxREAL); }')
     lines += [f"        const size_t output = {output};",
               f"        const size_t workspace = {work};",
               "        mxArray *result = numeric(output, single);",
