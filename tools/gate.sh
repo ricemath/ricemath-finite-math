@@ -194,8 +194,10 @@ for tool in gofumpt goimports; do
 done
 
 step "Go: staticcheck and golangci-lint"
-(cd go && staticcheck ./...)
-(cd go && golangci-lint run ./...)
+# The shared staticcheck directory under the home cache is not writable here.
+mkdir -p target/cache
+(cd go && XDG_CACHE_HOME="$PWD/../target/cache" staticcheck ./...)
+(cd go && XDG_CACHE_HOME="$PWD/../target/cache" golangci-lint run ./...)
 
 step "Go: tests with the race detector, benchmarks once"
 (cd go && CGO_ENABLED=1 go test -race -count=1 ./... && CGO_ENABLED=1 go test -run '^$' -bench . -benchtime 1x ./...)
