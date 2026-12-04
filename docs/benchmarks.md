@@ -3,6 +3,9 @@
 Rerun with:
 
 ```
+# SIMD comparison
+cargo bench --offline --locked --features simd --bench batch -- --write docs/benchmarks.md --note "$(rustc -V)"
+# Scalar only (default features)
 cargo bench --offline --locked --bench batch -- --write docs/benchmarks.md --note "$(rustc -V)"
 ```
 

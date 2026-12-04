@@ -50,7 +50,7 @@ impl core::error::Error for BatchError {}
 ///     && std::env::var("RICEMATH_FINITE_MATH_BATCH_KERNEL").as_deref() != Ok("scalar");
 /// #[cfg(not(feature = "std"))]
 /// let neon = cfg!(all(target_arch = "aarch64", target_feature = "neon"));
-/// let expected = if neon { "aarch64 neon" } else if avx2 { "x86-64-v3 avx2" } else { "scalar" };
+/// let expected = if !cfg!(feature = "simd") { "scalar" } else if neon { "aarch64 neon" } else if avx2 { "x86-64-v3 avx2" } else { "scalar" };
 /// assert_eq!(batch_kernel(), expected);
 /// ```
 ///
@@ -58,7 +58,14 @@ impl core::error::Error for BatchError {}
 /// [`simple_interest_batch`] computes interest; [`straight_line_batch`] computes depreciation.
 #[must_use]
 pub fn batch_kernel() -> &'static str {
-    crate::simd::kernel_name()
+    #[cfg(feature = "simd")]
+    {
+        crate::simd::kernel_name()
+    }
+    #[cfg(not(feature = "simd"))]
+    {
+        "scalar"
+    }
 }
 /// Computes simple interest per lane, bit for bit as [`crate::simple_interest`].
 ///
