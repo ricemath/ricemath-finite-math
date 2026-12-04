@@ -73,9 +73,7 @@ static void check_schedule(Three fn) {
     numeric_error(fn(0.01, 0, 1000)); numeric_error(fn(0.01, 1048577, 1000));
     numeric_error(fn(0.01, 3, INFINITY));
 }
-/* The fixed gate compiles only harness.c; include the replay implementation. */
-#define XLL_REPLAY_IMPLEMENTATION "replay.c"
-#include XLL_REPLAY_IMPLEMENTATION
+#include "replay.c" // NOLINT(bugprone-suspicious-include): the fixed gate compiles only harness.c.
 static void check_array_edges(HMODULE dll) {
     double args[] = {0.1, -100, 60, 60}; double expected = 0;
     check(rm_finite_npv(args[0], args + 1, 3, &expected, NULL) == 0); scalar(invoke(dll, "npv", args, 4, 0), expected);
