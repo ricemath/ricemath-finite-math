@@ -1,5 +1,7 @@
 //! Tests for the error-kind helpers of the C library.
-use ricemath_finite_math_capi::{rm_finite_error_kind, rm_finite_error_kind_name, rm_finite_status_name};
+use ricemath_finite_math_capi::{
+    rm_finite_error_kind, rm_finite_error_kind_name, rm_finite_status_name,
+};
 use std::ffi::CStr;
 
 fn name(p: *const std::os::raw::c_char) -> String {
