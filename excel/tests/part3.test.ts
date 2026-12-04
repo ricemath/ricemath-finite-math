@@ -1,0 +1,84 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { load } from "../../wasm/js/finite-math.js";
+import { setEngine } from "../src/engine.ts";
+import * as functions from "../src/functions.ts";
+import { toBits } from "./lib/fixtures.ts";
+
+const path = process.env.RICEMATH_FINITE_MATH_WASM;
+assert.ok(path, "RICEMATH_FINITE_MATH_WASM must name the wasm module");
+const wasm = await load(readFileSync(path));
+setEngine(wasm);
+type Arg = number | number[][];
+const bound = functions as unknown as Record<string, (...args: Arg[]) => unknown>;
+const wrapper = wasm.f64 as unknown as Record<string, (...args: (number | number[])[]) => unknown>;
+const square = [[3, 1], [2, 4]];
+const transition = [[0.75, 0.25], [0.5, 0.5]];
+const transient = [[0.2, 0.3], [0.1, 0.4]];
+const cases: [string, Arg[], Arg[]][] = [
+  ["determinant", [2, square], [1, [[7]]]],
+  ["solve", [2, square, [[4], [6]]], [1, [[7]], [[14]]]],
+  ["inverse", [2, square], [1, [[7]]]],
+  ["fundamental_matrix", [2, transient], [1, [[0]]]],
+  ["expected_steps", [2, transient], [1, [[0.5]]]],
+  ["absorption_probabilities", [2, 2, transient, [[0.2, 0.3], [0.3, 0.2]]], [1, 1, [[0.5]], [[0.5]]]],
+  ["is_row_stochastic", [2, transition, 1e-12], [2, square, 0]],
+  ["distribution_after", [2, transition, [[1], [0]], 3], [2, transition, [[0.2, 0.8]], 0]],
+  ["stationary_distribution", [2, transition], [1, [[1]]]],
+  ["add", [2, 2, square, transition], [1, 3, [[1, 2, 3]], [[4, 5, 6]]]],
+  ["multiply", [2, 2, 2, square, transition], [1, 3, 1, [[1, 2, 3]], [[4], [5], [6]]]],
+  ["power", [2, square, 3], [2, square, 0]],
+  ["nper", [0, -10, 100, 0, 0], [0.01, -20, 100, 0, 1]],
+  ["rate", [10, -10, 100, 0, 0], [12, -20, 100, 0, 1]],
+  ["fv", [0, 10, -10, 100, 0], [0.01, 12.5, -20, 100, 1]],
+  ["pv", [0, 10, -10, 0, 0], [0.01, 12.5, -20, 50, 1]],
+  ["pmt", [0, 10, 100, 0, 0], [0.01, 12.5, 100, 50, 1]],
+  ["ipmt", [0, 1, 10, 100, 0, 0], [0.01, 2, 12.5, 100, 50, 1]],
+  ["ppmt", [0, 1, 10, 100, 0, 0], [0.01, 2, 12.5, 100, 50, 1]],
+];
+for (const [name, ...inputs] of cases) {
+  await test(`Given two valid inputs, when ${name} runs, then wrapper bits and spill shape match`, (): void => {
+    const fn = bound[name];
+    const member = wrapper[name.replace(/_([a-z])/g, (_, c: string): string => c.toUpperCase())];
+    assert.equal(typeof fn, "function", name);
+    assert.ok(fn && member);
+    for (const args of inputs) {
+      const expected = member(...args.map((arg): number | number[] => typeof arg === "number" ? arg : arg.flat()));
+      const actual = fn(...args);
+      if (expected instanceof Float64Array) {
+        assert.deepEqual(actual, Array.from(expected, (v): number[] => [v]));
+        assert.deepEqual((actual as number[][]).flat().map(toBits), Array.from(expected, toBits));
+      } else assert.ok(Object.is(actual, expected), name);
+    }
+  });
+}
+await test("Given module errors, when functions run, then Excel errors match", (): void => {
+  for (const [name, args, code] of [
+    ["solve", [2, [[1, 1], [1, 1]], [[1, 2]]], "#VALUE!"],
+    ["fundamental_matrix", [1, [[1]]], "#VALUE!"],
+    ["stationary_distribution", [2, square], "#NUM!"],
+    ["add", [1, 2, [[1]], [[1]]], "#VALUE!"],
+    ["nper", [-1, -10, 100, 0, 0], "#NUM!"],
+    ["fv", [-1, 10, -10, 100, 0], "#NUM!"],
+    ["ipmt", [0, 0, 10, 100, 0, 0], "#NUM!"],
+  ] as [string, Arg[], string][]) {
+    assert.throws((): unknown => bound[name]?.(...args), { code }, name);
+  }
+});
+await test("Given integer and enum edges, when dispatched, then NUM is returned", (): void => {
+  for (const bad of [NaN, Infinity, -1, 0.5, 4294967296]) {
+    for (const [name, args] of cases.filter(([, args]): boolean => Array.isArray(args[1]) || ["add", "multiply"].includes(String(cases.find((c): boolean => c[1] === args)?.[0])))) {
+      assert.throws((): unknown => bound[name]?.(bad, ...args.slice(1)), { code: "#NUM!" });
+    }
+    assert.throws((): unknown => bound.power?.(2, square, bad), { code: "#NUM!" });
+    assert.throws((): unknown => bound.distribution_after?.(2, transition, [[1, 0]], bad), { code: "#NUM!" });
+    assert.throws((): unknown => bound.ipmt?.(0, bad, 10, 100, 0, 0), { code: "#NUM!" });
+  }
+  for (const name of ["nper", "rate", "fv", "pv", "pmt", "ipmt", "ppmt"]) {
+    const args = cases.find((c): boolean => c[0] === name)?.[1];
+    assert.ok(args);
+    for (const bad of [NaN, Infinity, -1, 0.5, 2])
+      assert.throws((): unknown => bound[name]?.(...args.slice(0, -1), bad), { code: "#NUM!" });
+  }
+});
