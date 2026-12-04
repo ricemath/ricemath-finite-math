@@ -17,6 +17,7 @@
 static unsigned seen[4];
 static unsigned failures;
 static int reject_registration;
+static unsigned released;
 static const char *const names[] = {"SCHEDULE", "BALANCE_AFTER", "TOTAL_INTEREST", "TOTAL_PAID"};
 static const char *const types[] = {"QBBB$", "QBBBB$", "QBBB$", "QBBB$"};
 static void check(int ok) { if (!ok) { ++failures; } }
@@ -30,8 +31,8 @@ __declspec(dllexport) int WINAPI MdCallBack12(int fn, int count, XLOPER12 **args
 __declspec(dllexport) int WINAPI MdCallBack12(int fn, int count, XLOPER12 **args, XLOPER12 *result) {
     static XCHAR module[] = {9, 't','e','s','t','s','.','x','l','l'};
     if (fn == xlGetName && count == 0 && result != NULL) { result->xltype = xltypeStr; result->val.str = module; return xlretSuccess; }
-    if (fn == xlFree && count == 1) { return xlretSuccess; }
-    if (fn == xlCoerce && count == 2 && args != NULL && result != NULL) { *result = *args[0]; return xlretSuccess; }
+    if (fn == xlFree && count == 1) { ++released; return xlretSuccess; }
+    if (fn == xlCoerce && count == 2 && args != NULL && result != NULL) { *result = *args[0]; result->xltype |= xlbitXLFree; return xlretSuccess; }
     if (fn == xlfRegister && reject_registration != 0) { return 1; }
     if (fn != xlfRegister || count != 10 || args == NULL || result == NULL) { ++failures; return 1; }
     for (size_t i = 0; i < 4; ++i) {
@@ -43,7 +44,7 @@ __declspec(dllexport) int WINAPI MdCallBack12(int fn, int count, XLOPER12 **args
         ++seen[i];
         check(equals(args[0], "tests.xll") && equals(args[1], proc) && equals(args[2], types[i]));
         check(equals(args[6], "ricemath finitemath") && args[9]->xltype == xltypeStr && args[9]->val.str[0] > 0);
-        result->xltype = xltypeNum; result->val.num = (double)(i + 1); return xlretSuccess;
+        result->xltype = xltypeNum | xlbitXLFree; result->val.num = (double)(i + 1); return xlretSuccess;
     }
     ++failures; return 1;
 }
@@ -102,7 +103,9 @@ int main(int argc, char **argv) {
     manager.raw = GetProcAddress(dll, "xlAddInManagerInfo12");
     XLOPER12 action = {.val.w = 1, .xltype = xltypeInt};
     if (manager.raw == NULL) { return 1; }
+    unsigned before = released;
     check(equals(manager.info(&action), "ricemath finitemath"));
+    check(released == before + 1);
     action.val.w = 2;
     const XLOPER12 *info = manager.info(&action);
     check(info->xltype == xltypeErr && info->val.err == xlerrValue);
