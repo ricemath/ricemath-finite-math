@@ -14,3 +14,4 @@ SIMD compilation and initial tests passed. I am waiting for the gate to reach th
 Runtime and static Excel acceptance checks all pass. The full gate is still running its broader project checks; no protected file was modified.
 The gate passed host SIMD checks and aarch64 clippy/no_std builds and is building ARM tests under QEMU. No new failures; still awaiting later binding-build stages.
 ARM tests under QEMU and C smoke tests passed. The gate has reached the binding checks; I continue to wait for a definitive exit status rather than claim success from focused tests alone.
+The first full gate exited 1 at staticcheck because its cache outside the checkout is read-only. Wasm replay passed all 6234 rows. I am rerunning with XDG_CACHE_HOME inside target to address this environment-only failure without source changes.
