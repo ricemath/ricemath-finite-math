@@ -1,6 +1,6 @@
+#include <stddef.h>
 #include "xll_abi.h"
 #include "ricemath_finite_math.h"
-#include <stddef.h>
 #include <math.h>
 #include <ctype.h>
 #include <stdio.h>
@@ -12,7 +12,6 @@
 #include <stringapiset.h>
 #include <errhandlingapi.h>
 #include <libloaderapi.h>
-#include <stddef.h>
 #include <stdint.h>
 
 static unsigned seen[4];

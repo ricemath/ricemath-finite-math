@@ -22,3 +22,4 @@ Final gate rerun is in progress with generated Windows archive available. No gat
 Final gate rerun continues after native and SIMD checks. Generated build artifacts remain the only workaround; task files are ready for handoff once gate finishes.
 Final rerun passed Go, Python, Perl, PyO3, and MATLAB stages and reached Excel lint. Waiting on Excel and XLL completion.
 Gate passed Excel again and XLL cross build, then include-cleaner required direct stddef.h includes in xll.c and harness.c. Applied include-only fixes under the packet owner R5(e) exception; no behavior change.
+The stddef.h includes already followed Windows headers; moving them before those headers makes their size_t declaration visible to include-cleaner. Removed duplicate includes after confirming the ordering fix.
