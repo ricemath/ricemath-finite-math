@@ -9,3 +9,4 @@ Strict ESLint rejected dynamic deletion in the expanded omission test. Replaced 
 - 2026-12-04T14:16:08Z launcher: no commit for 60 s; 243 s elapsed. Files changed so far: docs/worker-notes/demand-4eec3b4e1dfc443c889b2bccd173ddce.md, excel/tests/part3.test.ts, excel/tests/replay.test.ts.
 Strict Excel lint now passes. Full gate passed workspace tests, validation measurements, no_std tests, documentation, and microcontroller build; SIMD stages continue.
 - 2026-12-04T14:17:09Z launcher: no commit for 60 s; 305 s elapsed. Files changed so far: docs/worker-notes/demand-4eec3b4e1dfc443c889b2bccd173ddce.md, excel/tests/part3.test.ts, excel/tests/replay.test.ts.
+Gate passed SIMD tests and forced scalar checks plus aarch64 clippy/build; aarch64 emulated batch tests are running. No further source change is indicated.
