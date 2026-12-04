@@ -29,7 +29,7 @@ await test("Given the f64 API, when inspected, then every member has one custom 
   coverage(bound);
   const missing = { ...bound };
   delete missing.determinant;
-  assert.throws((): void => coverage(missing), /determinant/);
+  assert.throws((): void => { coverage(missing); }, /determinant/);
 });
 function invoke(name: string, args: number[], when: number): number[] {
   const fn = bound[name];
@@ -75,11 +75,12 @@ function invoke(name: string, args: number[], when: number): number[] {
     input = [a, [args.slice(2, 2 + a * a)], [args.slice(2 + a * a)], b];
   if (name === "absorption_probabilities")
     input = [a, b, [args.slice(2, 2 + a * a)], [args.slice(2 + a * a)]];
-  const value = fn(...input);
+  return output(fn(...input), name, k);
+}
+function output(value: number | boolean | number[][], name: string, k: number): number[] {
   if (typeof value === "boolean") return [Number(value)];
-  if (name !== "schedule" && typeof value !== "number") return value.flat();
   if (typeof value === "number") return [value];
-  assert.equal(name, "schedule");
+  if (name !== "schedule") return value.flat();
   const period = value[k - 1];
   assert.ok(period);
   return period.slice(1);

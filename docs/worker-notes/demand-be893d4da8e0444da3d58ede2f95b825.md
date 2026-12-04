@@ -4,3 +4,4 @@ Extend fixture replay to require every non-callback f64 wrapper member and repor
 Run focused Excel checks and the declared project gate; keep the existing branch and leave commits to the launcher.
 CodeGraph has no source entries; reviewed existing Excel dispatch and replay patterns. Preparing tests before adding adapters.
 Wrote part3 tests first; built the wasm target. Checking that all 19 missing functions fail before implementation.
+All 19 parity checks now pass. Corrected Markov error input because stochasticity is intentionally not checked; extending strict replay coverage and resolving lint/type checks.
