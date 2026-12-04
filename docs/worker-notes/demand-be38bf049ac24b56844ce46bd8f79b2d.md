@@ -6,3 +6,4 @@ Focused Perl lint passes. All seven C exports already exist in both precisions, 
 The complete Perl suite passes 7,320 assertions in six seconds. Applied the task's exact-fix exception so the Python Ruff gate uses its configured ignores; the configured lint already passes.
 - 2026-12-04T03:54:43Z launcher: no commit for 60 s; 182 s elapsed. Files changed so far: docs/worker-notes/demand-be38bf049ac24b56844ce46bd8f79b2d.md, tools/gate.sh.
 A temporary /tmp space shortage blocked new shell setup and a note update; shell commands work again. Rust workspace tests and validation-report comparison passed; the gate is compiling no_std tests.
+- 2026-12-04T03:56:15Z launcher: no commit for 60 s; 274 s elapsed. Files changed so far: docs/worker-notes/demand-be38bf049ac24b56844ce46bd8f79b2d.md, tools/gate.sh.
