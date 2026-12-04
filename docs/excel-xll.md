@@ -166,7 +166,7 @@ It runs `clang-tidy` with `excel-xll/.clang-tidy`, the Windows GNU target and
 MinGW system headers. It runs `cppcheck --platform=win64` with warning, style,
 performance and portability checks, inline suppressions and an error exit code.
 Both check the XLL and harness; `docs.c` is included in the harness translation
-unit, like `replay.c`, so no gate change or separate link command is needed.
+unit, so no gate change or separate link command is needed.
 An exception must use `// NOLINT(<check>): <reason>` or
 `// cppcheck-suppress <id> ; <reason>`.
 
