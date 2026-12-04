@@ -13,6 +13,7 @@
 #include <libloaderapi.h>
 #include <stddef.h>
 #include <stdint.h>
+#include "replay.c"
 
 static unsigned seen[4];
 static unsigned failures;
@@ -110,6 +111,7 @@ int main(int argc, char **argv) {
     action.val.w = 2;
     const XLOPER12 *info = manager.info(&action);
     check(info->xltype == xltypeErr && info->val.err == xlerrValue);
+    failures += argc < 3 ? 1 : replay(dll, argv[2]);
     call.raw = GetProcAddress(dll, "xlAutoClose");
     check(call.raw != NULL && call.open() == 1);
     check(FreeLibrary(dll) != 0);
