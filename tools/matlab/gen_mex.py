@@ -7,7 +7,19 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DEST = ROOT / "matlab/generated"
 COPYRIGHT = "% Copyright (c) 2026 Kevin J. Rice\n"
-BASE = {"fv", "pv", "pmt", "nper", "rate", "ipmt", "ppmt", "simple_interest", "compound_amount", "continuous_amount", "effective_rate", "nominal_rate", "time_to_multiple", "annuity_pv", "annuity_fv", "growing_annuity_pv", "perpetuity", "growing_perpetuity", "sinking_fund_payment", "straight_line", "declining_balance", "double_declining_balance", "sum_of_years_digits", "balance_after", "total_interest", "total_paid", "npv", "irr", "mirr", "schedule", "add", "multiply", "power", "determinant", "solve", "inverse", "is_row_stochastic", "distribution_after", "stationary_distribution", "fundamental_matrix", "expected_steps", "absorption_probabilities"}
+BASE = {
+    "absorption_probabilities", "add", "annuity_fv", "annuity_pv",
+    "balance_after", "compound_amount", "continuous_amount", "declining_balance",
+    "determinant", "distribution_after", "double_declining_balance", "effective_rate",
+    "expected_steps", "fundamental_matrix", "fv", "growing_annuity_pv",
+    "growing_perpetuity", "inverse", "ipmt", "irr",
+    "is_row_stochastic", "mirr", "multiply", "nominal_rate",
+    "nper", "npv", "perpetuity", "pmt",
+    "power", "ppmt", "pv", "rate",
+    "schedule", "simple_interest", "sinking_fund_payment", "solve",
+    "stationary_distribution", "straight_line", "sum_of_years_digits", "time_to_multiple",
+    "total_interest", "total_paid",
+}
 
 
 def generate() -> tuple[dict[str, str], list[str], list[str]]:
@@ -40,8 +52,10 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
                           "            *out = (double)value;", "        }"])
         cases.extend(["        break;", "    }"])
         names = ", ".join(n for _, n in args)
-        help_lines = [f"function result = {name}({names})", f"% {name.upper()} Compute {name.replace('_', ' ')}.",
-                      f"% Usage: result = ricemath.finitemath.{name}({names})", "% Inputs (real arrays, with singleton expansion):"]
+        help_lines = [f"function result = {name}({names})",
+                      f"% {name.upper()} Compute {name.replace('_', ' ')}.",
+                      f"% Usage: result = ricemath.finitemath.{name}({names})",
+                      "% Inputs (real arrays, with singleton expansion):"]
         for typ, arg in args:
             unit = ("0=end, 1=begin" if arg == "when" else "integer count" if typ == "uint32_t"
                     else "fraction per period" if "rate" in arg or arg == "growth"
@@ -86,7 +100,8 @@ def main() -> None:
         new = files.get(name, "")
         if options.check:
             if old != new or name in stale or not path.exists():
-                print("".join(difflib.unified_diff(old.splitlines(keepends=True), new.splitlines(keepends=True),
+                print("".join(difflib.unified_diff(
+                    old.splitlines(keepends=True), new.splitlines(keepends=True),
                                                 fromfile=str(path), tofile="generated/" + name)))
                 print(f"generated file differs: {name}")
                 failed = True
