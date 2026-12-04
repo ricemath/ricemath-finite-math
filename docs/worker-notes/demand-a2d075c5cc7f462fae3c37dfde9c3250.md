@@ -16,3 +16,4 @@ The gate passed host SIMD checks and aarch64 clippy/no_std builds and is buildin
 ARM tests under QEMU and C smoke tests passed. The gate has reached the binding checks; I continue to wait for a definitive exit status rather than claim success from focused tests alone.
 The first full gate exited 1 at staticcheck because its cache outside the checkout is read-only. Wasm replay passed all 6234 rows. I am rerunning with XDG_CACHE_HOME inside target to address this environment-only failure without source changes.
 The rerun uses a writable cache location and is repeating the required full gate. Excel source remains unchanged; all focused Excel tests and checks passed.
+The cache-adjusted rerun has passed the checks reached so far and is repeating host/no_std/SIMD tests from existing build artifacts. I will record its exact exit result before stopping.
