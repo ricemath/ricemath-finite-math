@@ -29,7 +29,9 @@ await test("Given the f64 API, when inspected, then every member has one custom 
   coverage(bound);
   const missing = { ...bound };
   delete missing.determinant;
-  assert.throws((): void => { coverage(missing); }, /determinant/);
+  assert.throws((): void => {
+    coverage(missing);
+  }, /determinant/);
 });
 function invoke(name: string, args: number[], when: number): number[] {
   const fn = bound[name];
