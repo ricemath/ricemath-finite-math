@@ -14,3 +14,4 @@ Gate passed aarch64, C, and wasm replay (6,234 rows), then staticcheck failed be
 - 2026-12-04T14:19:12Z launcher: no commit for 60 s; 427 s elapsed. Files changed so far: docs/worker-notes/demand-4eec3b4e1dfc443c889b2bccd173ddce.md, excel/tests/part3.test.ts, excel/tests/replay.test.ts.
 Full gate rerun continues with writable temporary caches. Excel parity, error mapping, integer checks, and all-member omission checks remain verified.
 Gate rerun passed repeated core/no_std/SIMD validation. Continuing through cross-platform and binding checks with temporary caches.
+Writable cache resolved the gate failure. Go staticcheck/golangci-lint report zero issues and race tests passed; remaining language binding stages continue.
