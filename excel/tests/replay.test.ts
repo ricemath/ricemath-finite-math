@@ -5,7 +5,6 @@ import { load } from "../../wasm/js/finite-math.js";
 import { setEngine } from "../src/engine.ts";
 import * as functions from "../src/functions.ts";
 import { fields, fromBits, results, toBits } from "./lib/fixtures.ts";
-
 const added =
   "annuity_pv annuity_fv growing_annuity_pv perpetuity growing_perpetuity sinking_fund_payment npv irr mirr straight_line declining_balance double_declining_balance sum_of_years_digits simple_interest compound_amount continuous_amount effective_rate nominal_rate time_to_multiple".split(
     " ",
@@ -18,11 +17,9 @@ const rows = results();
 const path = process.env.RICEMATH_FINITE_MATH_WASM;
 assert.ok(path, "RICEMATH_FINITE_MATH_WASM must name the wasm module");
 setEngine(await load(readFileSync(path)));
-
 await test("Given the part 2 API, when inspected, then all 19 custom functions exist", (): void => {
   for (const name of added) assert.equal(typeof bound[name], "function", name);
 });
-
 function invoke(name: string, args: number[], when: number): number[] {
   const fn = bound[name];
   assert.ok(fn);
@@ -41,7 +38,6 @@ function invoke(name: string, args: number[], when: number): number[] {
   assert.ok(period);
   return period.slice(1);
 }
-
 await test("Given fixtures and native R lines, when bound functions run, then bits or Excel errors match", (): void => {
   const fixtures = fields(new URL("../../tests/fixtures/finite.tsv", import.meta.url)).slice(1);
   assert.equal(fixtures.length, 3129);
@@ -99,7 +95,6 @@ await test("Given fixtures and native R lines, when bound functions run, then bi
     `Excel replay: ${String(replayed)} f64 R lines with equal bits or mapped errors; unbound ${JSON.stringify(Object.fromEntries(unbound))}`,
   );
 });
-
 await test("Given integer and timing boundaries, when dispatched, then invalid inputs map to NUM", (): void => {
   for (const value of [NaN, Infinity, -1, 0, 1.5, 4294967296]) {
     for (const run of [
