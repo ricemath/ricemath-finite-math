@@ -17,3 +17,7 @@ t/13-amortization.t
 t/14-annuity.t
 t/15-depreciation.t
 t/lib/Fixture.pm
+lib/Math/RiceMath/FiniteMath/Absorbing.pm
+lib/Math/RiceMath/FiniteMath/Markov.pm
+lib/Math/RiceMath/FiniteMath/Matrix.pm
+t/16-absorbing.t
