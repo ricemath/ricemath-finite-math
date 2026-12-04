@@ -11,3 +11,5 @@ Benchmark document regression now passes with both commands. Restarted gate; def
 Default/no_std tests, docs and thumb build pass. SIMD clippy required an explicit assertion; now require all 58 comparison records, strengthening coverage. Running SIMD clippy before the full gate restart.
 SIMD focused clippy/test rerun and complete gate are in progress; waiting for cross-target and wrapper checks.
 aarch64 QEMU tests passed, including the new subprocess bit comparison (0.27 s). Default and feature paths, lint self-tests and no_std builds pass; gate has reached C/Wasm wrapper checks.
+Final wrapper checks continue after successful C and Wasm replay; no arithmetic, fixture, lockfile or wrapper-source changes were needed.
+Gate environment failure: staticcheck attempted to write its read-only home cache. Rerunning unchanged gate with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE redirected to task-local /tmp caches.
