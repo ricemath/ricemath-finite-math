@@ -1,0 +1,3 @@
+FINITEMATH-PYO3-2: bind scalar, array and buffer batch functions (wip, Rust compiles under clippy)
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
