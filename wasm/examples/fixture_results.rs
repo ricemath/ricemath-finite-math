@@ -34,6 +34,27 @@ fn error_tag(e: &Error) -> String {
         _ => format!("{e:?}"),
     }
 }
+fn details(result: &Result<(), Fault>, name: &str) -> String {
+    if !std::env::args().any(|a| a == "--matlab") {
+        return String::new();
+    }
+    let Err(Fault::Core(error)) = result else {
+        return "\t-".into();
+    };
+    let header = include_str!("../../capi/include/ricemath_finite_math.h");
+    let prefix = format!("int32_t rm_finite_{name}(");
+    let signature = header.split(&prefix).nth(1).expect("C signature");
+    let args: Vec<_> = signature.split(')').next().expect("arguments").split(',')
+        .map(|p| p.split_whitespace().last().expect("argument").trim_start_matches('*'))
+        .collect();
+    let d = ricemath_finite_math_capi::fault_of(error, &args).detail();
+    let text = |v: &[std::ffi::c_char]| -> String {
+        v.iter().take_while(|&&c| c != 0).map(|&c| char::from(c.to_ne_bytes()[0])).collect()
+    };
+    format!("\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:016x}\t{:016x}\t{}",
+        d.code, text(&d.field), text(&d.reason), d.set, d.expected, d.found, d.index,
+        d.expected_value.to_bits(), d.found_value.to_bits(), error)
+}
 fn replay<T: Float>(text: &str, kind: &str, expected: usize) -> (usize, usize) {
     let mut count = 0;
     let mut failed = 0;
@@ -90,10 +111,11 @@ fn replay<T: Float>(text: &str, kind: &str, expected: usize) -> (usize, usize) {
             "-".into()
         };
         println!(
-            "R\t{kind}\t{}\t{}\t{when}\t{}\t{status}\t{values}\t{name}",
+            "R\t{kind}\t{}\t{}\t{when}\t{}\t{status}\t{values}\t{name}{}",
             f[0],
             f[1],
-            bits(&args)
+            bits(&args),
+            details(&result, f[0])
         );
         count += 1;
     }

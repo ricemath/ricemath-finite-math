@@ -1,4 +1,4 @@
-function result = annuity_fv(rate, nper, payment, when)
+function [result, err] = annuity_fv(rate, nper, payment, when)
 % ANNUITY_FV Compute annuity fv.
 % Usage: result = ricemath.finitemath.annuity_fv(rate, nper, payment, when)
 % Inputs (real arrays, with singleton expansion):
@@ -9,5 +9,5 @@ function result = annuity_fv(rate, nper, payment, when)
 % Output: numeric array; any single input selects the C f32 export.
 % Errors: ricemath:finitemath:<kind>, with C error detail text.
 % Copyright (c) 2026 Kevin J. Rice
-    result = ricemath_finitemath_call('annuity_fv', rate, nper, payment, when);
+    [result, err] = ricemath_finitemath_call(nargout, 'annuity_fv', rate, nper, payment, when);
 end
