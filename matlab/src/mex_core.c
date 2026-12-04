@@ -14,8 +14,9 @@ static double element(const mxArray *array, size_t index)
 static double argument(const mxArray *array, size_t index, char kind)
 {
     const double value = element(array, index);
-    if (kind != 'f' && (!isfinite(value) || value != floor(value) || value < 0 ||
-        value > (kind == 'w' ? 1.0 : (double)UINT32_MAX))) {
+    if (kind != 'f' && (!isfinite(value) || value != floor(value) ||
+        value < (kind == 'w' ? (double)INT32_MIN : 0.0) ||
+        value > (kind == 'w' ? (double)INT32_MAX : (double)UINT32_MAX))) {
         mexErrMsgIdAndTxt("ricemath:finitemath:invalid_input", "Invalid integer argument");
         return 0;
     }
