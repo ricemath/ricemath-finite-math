@@ -1,8 +1,6 @@
 #ifndef RICEMATH_XLL_ABI_H
 #define RICEMATH_XLL_ABI_H
 /* Own interface declarations: Windows x64 only. No Excel SDK header is used.
- * Public reference locators: Excel XLOPER12, Excel12v, xlfRegister,
- * xlGetName, xlFree, xlCoerce, xlAutoOpen (Microsoft Learn).
  * The union's largest reference representation occupies 24 bytes (8-byte
  * alignment). xltype is a 4-byte DWORD at 24; tail alignment gives 32 bytes.
  */
