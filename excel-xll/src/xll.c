@@ -1,6 +1,7 @@
 #include "xll_abi.h"
 #include "ricemath_finite_math.h"
 #include <math.h>
+#include <float.h>
 #include <stdlib.h>
 #include <windows.h>
 
@@ -15,7 +16,7 @@ static XLOPER12 *error(int32_t code) {
     return &result;
 }
 static int integer(double number, double minimum, double maximum) {
-    return isfinite(number) && number >= minimum && number <= maximum && floor(number) == number;
+    return (number >= -DBL_MAX && number <= DBL_MAX) && number >= minimum && number <= maximum && floor(number) == number;
 }
 static XLOPER12 *number(int32_t code, double value) {
     if (code != RM_FINITE_OK) { return error(code); }
@@ -36,10 +37,7 @@ static XLOPER12 *four(Scalar4 fn, double rate, double nper, double principal, do
     int32_t code = fn(rate, (uint32_t)nper, principal, (uint32_t)k, &value, NULL);
     return number(code, value);
 }
-static XLOPER12 *schedule(Schedule fn, double rate, double nper, double principal) {
-    /* Excel's worksheet row limit also bounds allocation and index arithmetic. */
-    if (!integer(nper, 1, 1048576) || !isfinite(rate) || rate <= -1 || !isfinite(principal)) { return error(RM_FINITE_INVALID_INPUT); }
-    size_t count = (size_t)nper;
+static XLOPER12 *schedule_rows(Schedule fn, double rate, uint32_t count, double principal) {
     rm_finite_period *periods = calloc(count, sizeof(*periods));
     if (periods == NULL) { return error(RM_FINITE_UNKNOWN_ERROR); }
     int32_t code = fn(rate, (uint32_t)count, principal, periods, NULL);
@@ -54,6 +52,11 @@ static XLOPER12 *schedule(Schedule fn, double rate, double nper, double principa
     free(periods);
     result.xltype = xltypeMulti; result.val.array.lparray = cells;
     result.val.array.rows = (int32_t)count; result.val.array.columns = 5; return &result;
+}
+static XLOPER12 *schedule(Schedule fn, double rate, double nper, double principal) {
+    /* Excel's worksheet row limit also bounds allocation and index arithmetic. */
+    if (!integer(nper, 1, 1048576) || !(rate >= -DBL_MAX && rate <= DBL_MAX) || rate <= -1 || !(principal >= -DBL_MAX && principal <= DBL_MAX)) { return error(RM_FINITE_INVALID_INPUT); }
+    return schedule_rows(fn, rate, (uint32_t)nper, principal);
 }
 #define PARAM_three double rate, double nper, double principal
 #define PARAM_schedule PARAM_three
@@ -118,6 +121,6 @@ __declspec(dllexport) XLOPER12 *WINAPI xlAddInManagerInfo12(XLOPER12 *action) {
     int valid = coerced.xltype == xltypeInt && coerced.val.w == 1;
     if ((coerced.xltype & xlbitXLFree) != 0) { XLOPER12 *release[] = {&coerced}; (void)excel(xlFree, 1, release, NULL); }
     if (!valid) { return error(RM_FINITE_UNKNOWN_ERROR); }
-    static XCHAR title[] = {18, 'r','i','c','e','m','a','t','h',' ','f','i','n','i','t','e','m','a','t','h'};
+    static XCHAR title[] = {19, 'r','i','c','e','m','a','t','h',' ','f','i','n','i','t','e','m','a','t','h'};
     result.xltype = xltypeStr; result.val.str = title; return &result;
 }
