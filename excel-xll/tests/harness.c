@@ -20,8 +20,8 @@ static unsigned seen[42];
 static unsigned failures;
 static int reject_registration;
 static unsigned released;
-static const char *const names[] = {"SCHEDULE", "BALANCE_AFTER", "TOTAL_INTEREST", "TOTAL_PAID", "ANNUITY_PV", "ANNUITY_FV", "GROWING_ANNUITY_PV", "PERPETUITY", "GROWING_PERPETUITY", "SINKING_FUND_PAYMENT", "NPV", "IRR", "MIRR", "STRAIGHT_LINE", "DECLINING_BALANCE", "DOUBLE_DECLINING_BALANCE", "SUM_OF_YEARS_DIGITS", "SIMPLE_INTEREST", "COMPOUND_AMOUNT", "CONTINUOUS_AMOUNT", "EFFECTIVE_RATE", "NOMINAL_RATE", "TIME_TO_MULTIPLE", "DETERMINANT", "SOLVE", "INVERSE", "FUNDAMENTAL_MATRIX", "EXPECTED_STEPS", "ABSORPTION_PROBABILITIES", "IS_ROW_STOCHASTIC", "DISTRIBUTION_AFTER", "STATIONARY_DISTRIBUTION", "ADD", "MULTIPLY", "POWER", "NPER", "RATE", "FV", "PV", "PMT", "IPMT", "PPMT"};
-static const char *const types[] = {"QBBB$", "QBBBB$", "QBBB$", "QBBB$", "QBBBB$", "QBBBB$", "QBBBB$", "QBBB$", "QBBB$", "QBBBB$", "QBQ$", "QQ$", "QQBB$", "QBBB$", "QBBBB$", "QBBBB$", "QBBBB$", "QBBB$", "QBBBB$", "QBBB$", "QBB$", "QBB$", "QBB$", "QBQ$", "QBQQ$", "QBQ$", "QBQ$", "QBQ$", "QBBQQ$", "QBQB$", "QBQQB$", "QBQ$", "QBBQQ$", "QBBBQQ$", "QBQB$", "QBBBBB$", "QBBBBB$", "QBBBBB$", "QBBBBB$", "QBBBBB$", "QBBBBBB$", "QBBBBBB$"};
+static const char *const names[] = {"SCHEDULE", "BALANCE_AFTER", "TOTAL_INTEREST", "TOTAL_PAID", "ANNUITY_PV", "ANNUITY_FV", "GROWING_ANNUITY_PV", "PERPETUITY", "GROWING_PERPETUITY", "SINKING_FUND_PAYMENT", "NPV", "IRR", "MIRR", "STRAIGHT_L <<cut 443 chars by kit>>
+static const char *const types[] = {"QBBB$", "QBBBB$", "QBBB$", "QBBB$", "QBBBB$", "QBBBB$", "QBBBB$", "QBBB$", "QBBB$", "QBBBB$", "QBQ$", "QQ$", "QQBB$", "QBBB$", "QBBBB$", "QBBBB$", "QBBBB$", "QBBB$", "QBBBB$", "QBBB$", "QBB$", "QBB$", "Q <<cut 193 chars by kit>>
 static void check(int ok) { if (!ok) { ++failures; } }
 static int equals(const XLOPER12 *value, const char *text) {
     size_t len = strlen(text);
@@ -74,64 +74,41 @@ static void check_schedule(Three fn) {
     numeric_error(fn(0.01, 0, 1000)); numeric_error(fn(0.01, 1048577, 1000));
     numeric_error(fn(0.01, 3, INFINITY));
 }
-#include "replay.c" // NOLINT(bugprone-suspicious-include): the fixed gate compiles only harness.c.
-#include "docs.c" // NOLINT(bugprone-suspicious-include): the fixed gate compiles only harness.c.
-static void check_array_edges(HMODULE dll) {
-    double args[] = {0.1, -100, 60, 60}; double expected = 0;
-    check(rm_finite_npv(args[0], args + 1, 3, &expected, NULL) == 0); scalar(invoke(dll, "npv", args, 4, 0), expected);
-    const double annuity[] = {0.1, 12, 100}; numeric_error(invoke(dll, "annuity_pv", annuity, 3, 2));
-    XLOPER12 input = {0}; XLOPER12 storage[3] = {0}; range(&input, storage, args + 1, 3); input.val.array.rows = 3; input.val.array.columns = 1;
-    union { FARPROC raw; XLOPER12 *(WINAPI *npv)(double, XLOPER12 *); } call = {.raw = GetProcAddress(dll, "xll_npv")};
-    if (call.raw == NULL) { check(0); return; } scalar(call.npv(args[0], &input), expected); input.xltype = xltypeStr;
-    const XLOPER12 *value = call.npv(args[0], &input); check(value != NULL && value->xltype == xltypeErr && value->val.err == xlerrValue);
+/* Replay lives in this translation unit so the fixed gate needs one C include. */
+#include <errno.h>
+#include <stdlib.h>
+static void range(XLOPER12 *out, XLOPER12 *storage, const double *a, size_t count) {
+    for (size_t i = 0; i < count; ++i) { storage[i].xltype = xltypeNum; storage[i].val.num = a[i]; }
+    out->xltype = xltypeMulti; out->val.array.lparray = storage;
+    out->val.array.rows = 1; out->val.array.columns = (int32_t)count;
 }
-int main(int argc, char **argv) {
-    WCHAR path[1024] = {0};
-    if (argc < 2 || MultiByteToWideChar(CP_UTF8, 0, argv[1], -1, path, 1024) == 0) { return 1; }
-    HMODULE dll = LoadLibraryW(path);
-    if (dll == NULL) { (void)fprintf(stderr, "XLL load failed: %lu\n", GetLastError()); return 1; }
-    union { FARPROC raw; int (WINAPI *open)(void); Three three; Four four; } call;
-    call.raw = GetProcAddress(dll, "xlAutoOpen");
-    if (call.raw == NULL) { return 1; }
-    reject_registration = 1; check(call.open() == 0);
-    reject_registration = 0; check(call.open() == 1);
-    for (size_t i = 0; i < 42; ++i) { check(seen[i] == 1); }
-    check(released == 44);
-    failures += check_docs(dll);
-    if (argc == 3 && strcmp(argv[2], "--docs-only") == 0) {
-        check(FreeLibrary(dll) != 0);
-        return failures != 0;
-    }
-    call.raw = GetProcAddress(dll, "xll_schedule");
-    if (call.raw == NULL) { return 1; }
-    check_schedule(call.three);
-    call.raw = GetProcAddress(dll, "xll_balance_after");
-    if (call.raw == NULL) { return 1; }
-    double expected = 0;
-    check(rm_finite_balance_after(0.01, 3, 1000, 2, &expected, NULL) == RM_FINITE_OK);
-    scalar(call.four(0.01, 3, 1000, 2), expected);
-    numeric_error(call.four(-1, 3, 1000, 2)); numeric_error(call.four(0.01, 3, 1000, 4));
-    for (size_t i = 2; i < 4; ++i) {
-        call.raw = GetProcAddress(dll, i == 2 ? "xll_total_interest" : "xll_total_paid");
-        if (call.raw == NULL) { return 1; }
-        int32_t status = i == 2 ? rm_finite_total_interest(0.01, 3, 1000, &expected, NULL) : rm_finite_total_paid(0.01, 3, 1000, &expected, NULL);
-        check(status == RM_FINITE_OK); scalar(call.three(0.01, 3, 1000), expected);
-        numeric_error(call.three(-1, 3, 1000)); numeric_error(call.three(0.01, NAN, 1000));
-    }
-    union { FARPROC raw; XLOPER12 *(WINAPI *info)(XLOPER12 *); } manager;
-    manager.raw = GetProcAddress(dll, "xlAddInManagerInfo12");
-    XLOPER12 action = {.val.w = 1, .xltype = xltypeInt};
-    if (manager.raw == NULL) { return 1; }
-    unsigned before = released;
-    check(equals(manager.info(&action), "ricemath finitemath"));
-    check(released == before + 1);
-    action.val.w = 2;
-    const XLOPER12 *info = manager.info(&action);
-    check(info->xltype == xltypeErr && info->val.err == xlerrValue);
-    check_array_edges(dll); failures += argc < 3 ? 1 : replay(dll, argv[2]);
-    call.raw = GetProcAddress(dll, "xlAutoClose");
-    check(call.raw != NULL && call.open() == 1);
-    check(FreeLibrary(dll) != 0);
-    (void)printf("XLL: 42 registrations, 42 UDFs, %u failures\n", failures);
-    return failures != 0;
+static void split_ranges(XLOPER12 *x, XLOPER12 *y, XLOPER12 *storage, const double *a, size_t count, size_t offset, size_t first) {
+    range(x, storage, a + offset, first); range(y, storage + first, a + offset + first, count - offset - first);
 }
+static XLOPER12 *replay_ddd(FARPROC address, const double *a, size_t count, double when) { static XLOPER12 x = {0}; static XLOPER12 y = {0}; static XLOPER12 storage[4096]; (void)x; (void)y; (void)storage; (void)count; (void)when;  union { F <<cut 124 chars by kit>>
+static XLOPER12 *replay_dddd(FARPROC address, const double *a, size_t count, double when) { static XLOPER12 x = {0}; static XLOPER12 y = {0}; static XLOPER12 storage[4096]; (void)x; (void)y; (void)storage; (void)count; (void)when;  union {  <<cut 139 chars by kit>>
+static XLOPER12 *replay_dd(FARPROC address, const double *a, size_t count, double when) { static XLOPER12 x = {0}; static XLOPER12 y = {0}; static XLOPER12 storage[4096]; (void)x; (void)y; (void)storage; (void)count; (void)when;  union { FA <<cut 109 chars by kit>>
+static XLOPER12 *replay_du(FARPROC address, const double *a, size_t count, double when) { static XLOPER12 x = {0}; static XLOPER12 y = {0}; static XLOPER12 storage[4096]; (void)x; (void)y; (void)storage; (void)count; (void)when;  union { FA <<cut 109 chars by kit>>
+static XLOPER12 *replay_ddu(FARPROC address, const double *a, size_t count, double when) { static XLOPER12 x = {0}; static XLOPER12 y = {0}; static XLOPER12 storage[4096]; (void)x; (void)y; (void)storage; (void)count; (void)when;  union { F <<cut 124 chars by kit>>
+static XLOPER12 *replay_dduu(FARPROC address, const double *a, size_t count, double when) { static XLOPER12 x = {0}; static XLOPER12 y = {0}; static XLOPER12 storage[4096]; (void)x; (void)y; (void)storage; (void)count; (void)when;  union {  <<cut 139 chars by kit>>
+static XLOPER12 *replay_ddud(FARPROC address, const double *a, size_t count, double when) { static XLOPER12 x = {0}; static XLOPER12 y = {0}; static XLOPER12 storage[4096]; (void)x; (void)y; (void)storage; (void)count; (void)when;  union {  <<cut 139 chars by kit>>
+static XLOPER12 *replay_dddw(FARPROC address, const double *a, size_t count, double when) { static XLOPER12 x = {0}; static XLOPER12 y = {0}; static XLOPER12 storage[4096]; (void)x; (void)y; (void)storage; (void)count; (void)when;  union {  <<cut 139 chars by kit>>
+static XLOPER12 *replay_ddw(FARPROC address, const double *a, size_t count, double when) { static XLOPER12 x = {0}; static XLOPER12 y = {0}; static XLOPER12 storage[4096]; (void)x; (void)y; (void)storage; (void)count; (void)when;  union { F <<cut 124 chars by kit>>
+static XLOPER12 *replay_ddddw(FARPROC address, const double *a, size_t count, double when) { static XLOPER12 x = {0}; static XLOPER12 y = {0}; static XLOPER12 storage[4096]; (void)x; (void)y; (void)storage; (void)count; (void)when;  union { <<cut 154 chars by kit>>
+static XLOPER12 *replay_dudddw(FARPROC address, const double *a, size_t count, double when) { static XLOPER12 x = {0}; static XLOPER12 y = {0}; static XLOPER12 storage[4096]; (void)x; (void)y; (void)storage; (void)count; (void)when;  union  <<cut 169 chars by kit>>
+static XLOPER12 *replay_three(FARPROC address, const double *a, size_t count, double when) { static XLOPER12 x = {0}; static XLOPER12 y = {0}; static XLOPER12 storage[4096]; (void)x; (void)y; (void)storage; (void)count; (void)when;  union { <<cut 124 chars by kit>>
+static XLOPER12 *replay_four(FARPROC address, const double *a, size_t count, double when) { static XLOPER12 x = {0}; static XLOPER12 y = {0}; static XLOPER12 storage[4096]; (void)x; (void)y; (void)storage; (void)count; (void)when;  union {  <<cut 136 chars by kit>>
+static XLOPER12 *replay_schedule(FARPROC address, const double *a, size_t count, double when) { static XLOPER12 x = {0}; static XLOPER12 y = {0}; static XLOPER12 storage[4096]; (void)x; (void)y; (void)storage; (void)count; (void)when;  unio <<cut 127 chars by kit>>
+static XLOPER12 *replay_npv(FARPROC address, const double *a, size_t count, double when) { static XLOPER12 x = {0}; static XLOPER12 y = {0}; static XLOPER12 storage[4096]; (void)x; (void)y; (void)storage; (void)count; (void)when;  union { F <<cut 141 chars by kit>>
+static XLOPER12 *replay_irr(FARPROC address, const double *a, size_t count, double when) { static XLOPER12 x = {0}; static XLOPER12 y = {0}; static XLOPER12 storage[4096]; (void)x; (void)y; (void)storage; (void)count; (void)when;  union { F <<cut 124 chars by kit>>
+static XLOPER12 *replay_mirr(FARPROC address, const double *a, size_t count, double when) { static XLOPER12 x = {0}; static XLOPER12 y = {0}; static XLOPER12 storage[4096]; (void)x; (void)y; (void)storage; (void)count; (void)when;  union {  <<cut 155 chars by kit>>
+static XLOPER12 *replay_determinant(FARPROC address, const double *a, size_t count, double when) { static XLOPER12 x = {0}; static XLOPER12 y = {0}; static XLOPER12 storage[4096]; (void)x; (void)y; (void)storage; (void)count; (void)when;  u <<cut 149 chars by kit>>
+static XLOPER12 *replay_inverse(FARPROC address, const double *a, size_t count, double when) { static XLOPER12 x = {0}; static XLOPER12 y = {0}; static XLOPER12 storage[4096]; (void)x; (void)y; (void)storage; (void)count; (void)when;  union <<cut 145 chars by kit>>
+static XLOPER12 *replay_fundamental_matrix(FARPROC address, const double *a, size_t count, double when) { static XLOPER12 x = {0}; static XLOPER12 y = {0}; static XLOPER12 storage[4096]; (void)x; (void)y; (void)storage; (void)count; (void)w <<cut 156 chars by kit>>
+static XLOPER12 *replay_expected_steps(FARPROC address, const double *a, size_t count, double when) { static XLOPER12 x = {0}; static XLOPER12 y = {0}; static XLOPER12 storage[4096]; (void)x; (void)y; (void)storage; (void)count; (void)when; <<cut 152 chars by kit>>
+static XLOPER12 *replay_stationary_distribution(FARPROC address, const double *a, size_t count, double when) { static XLOPER12 x = {0}; static XLOPER12 y = {0}; static XLOPER12 storage[4096]; (void)x; (void)y; (void)storage; (void)count; (v <<cut 161 chars by kit>>
+static XLOPER12 *replay_power(FARPROC address, const double *a, size_t count, double when) { static XLOPER12 x = {0}; static XLOPER12 y = {0}; static XLOPER12 storage[4096]; (void)x; (void)y; (void)storage; (void)count; (void)when;  union { <<cut 156 chars by kit>>
+static XLOPER12 *replay_is_row_stochastic(FARPROC address, const double *a, size_t count, double when) { static XLOPER12 x = {0}; static XLOPER12 y = {0}; static XLOPER12 storage[4096]; (void)x; (void)y; (void)storage; (void)count; (void)wh <<cut 168 chars by kit>>
+static XLOPER12 *replay_solve(FARPROC address, const double *a, size_t count, double when) { static XLOPER12 x = {0}; static XLOPER12 y = {0}; static XLOPER12 storage[4096]; (void)x; (void)y; (void)storage; (void)count; (void)when;  union { <<cut 186 chars by kit>>
+static XLOPER12 *replay_add(FARPROC address, const double *a, size_t count, double when) { static XLOPER12 x = {0}; static XLOPER12 y = {0}; static XLOPER12 storage[4096]; (void)x; (void)y; (void)storage; (void)count; (void)when;  union { F <<cu
+KIT NOTE, NOT FILE CONTENT: this output was shortened by the kit; the file on disk is whole; show a part with sed -n A,Bp FILE (kit removed 14006 bytes)
