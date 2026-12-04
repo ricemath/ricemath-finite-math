@@ -68,13 +68,13 @@ for (const [name, ...inputs] of cases) {
       const expected = member(
         ...args.map((arg): number | number[] => (typeof arg === "number" ? arg : arg.flat())),
       );
-      const actual: number | boolean | number[][] = fn(...args) as number | boolean | number[][];
+      const actual: unknown = fn(...args);
       if (expected instanceof Float64Array) {
         assert.deepEqual(
           actual,
           Array.from(expected, (v): number[] => [v]),
         );
-        assert.deepEqual((actual as number[][]).flat().map(toBits), Array.from(expected, toBits));
+        assert.deepEqual(actual.flat().map(toBits), Array.from(expected, toBits));
       } else assert.ok(Object.is(actual, expected), name);
     }
   });
