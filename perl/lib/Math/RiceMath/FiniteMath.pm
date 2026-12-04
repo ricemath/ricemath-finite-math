@@ -17,6 +17,9 @@ use Math::RiceMath::FiniteMath::Linsys       ();
 use Math::RiceMath::FiniteMath::Matrix    ();
 use Math::RiceMath::FiniteMath::Markov    ();
 use Math::RiceMath::FiniteMath::Absorbing ();
+use Math::RiceMath::FiniteMath::Tvm ();
+use Math::RiceMath::FiniteMath::PeriodsRate ();
+use Math::RiceMath::FiniteMath::PaymentParts ();
 
 use Exporter 'import';
 our @EXPORT_OK = qw(
@@ -38,7 +41,8 @@ Math::RiceMath::FiniteMath::Annuity->import(@Math::RiceMath::FiniteMath::Annuity
 push @EXPORT_OK, @Math::RiceMath::FiniteMath::Annuity::EXPORT_OK;
 Math::RiceMath::FiniteMath::CashFlows->import(@Math::RiceMath::FiniteMath::CashFlows::EXPORT_OK);
 push @EXPORT_OK, @Math::RiceMath::FiniteMath::CashFlows::EXPORT_OK;
-for my $module (qw(Depreciation Interest Linsys Matrix Markov Absorbing)) {
+for my $module (qw(Depreciation Interest Linsys Matrix Markov Absorbing
+    Tvm PeriodsRate PaymentParts)) {
     my $pkg = "Math::RiceMath::FiniteMath::$module";
     no strict 'refs';    ## no critic (TestingAndDebugging::ProhibitNoStrict) -- re-export
     for my $name ( @{"${pkg}::EXPORT_OK"} ) {
@@ -92,6 +96,10 @@ C<add>, C<multiply>, C<power>: L<Math::RiceMath::FiniteMath::Matrix>.
 C<is_row_stochastic>, C<distribution_after>, C<stationary_distribution>:
 L<Math::RiceMath::FiniteMath::Markov>. C<fundamental_matrix>, C<expected_steps>,
 C<absorption_probabilities>: L<Math::RiceMath::FiniteMath::Absorbing>.
+
+C<fv>, C<pv>, C<pmt>: L<Math::RiceMath::FiniteMath::Tvm>.
+C<nper>, C<rate>: L<Math::RiceMath::FiniteMath::PeriodsRate>.
+C<ipmt>, C<ppmt>: L<Math::RiceMath::FiniteMath::PaymentParts>.
 
 =head1 LICENSE
 
