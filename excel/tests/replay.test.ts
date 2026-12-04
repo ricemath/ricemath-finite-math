@@ -1,0 +1,72 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { load } from "../../wasm/js/finite-math.js";
+import { setEngine } from "../src/engine.ts";
+import * as functions from "../src/functions.ts";
+import { fields, fromBits, results, toBits } from "./lib/fixtures.ts";
+
+const added = "annuity_pv annuity_fv growing_annuity_pv perpetuity growing_perpetuity sinking_fund_payment npv irr mirr straight_line declining_balance double_declining_balance sum_of_years_digits simple_interest compound_amount continuous_amount effective_rate nominal_rate time_to_multiple".split(" ");
+const bound = functions as unknown as Record<string, (...args: (number | number[][])[]) => number | number[][]>;
+const rows = results();
+const path = process.env.RICEMATH_FINITE_MATH_WASM;
+assert.ok(path, "RICEMATH_FINITE_MATH_WASM must name the wasm module");
+setEngine(await load(readFileSync(path)));
+
+await test("Given the part 2 API, when inspected, then all 19 custom functions exist", (): void => {
+  for (const name of added) assert.equal(typeof bound[name], "function", name);
+});
+
+function invoke(name: string, args: number[], when: number): number[] {
+  const fn = bound[name];
+  assert.ok(fn);
+  let input: (number | number[][])[] = args;
+  if (name === "npv") input = [args[0]!, [args.slice(1)]];
+  if (name === "irr") input = [[args]];
+  if (name === "mirr") input = [[args.slice(2)], args[0]!, args[1]!];
+  if (["annuity_pv", "annuity_fv", "perpetuity", "sinking_fund_payment"].includes(name)) input = [...args, when];
+  if (name === "schedule") input = args.slice(0, 3);
+  const value = fn(...input);
+  if (typeof value === "number") return [value];
+  assert.equal(name, "schedule");
+  const period = value[args[3]! - 1];
+  assert.ok(period);
+  return period.slice(1);
+}
+
+await test("Given fixtures and native R lines, when bound functions run, then bits or Excel errors match", (): void => {
+  const fixtures = fields(new URL("../../tests/fixtures/finite.tsv", import.meta.url)).slice(1);
+  assert.equal(fixtures.length, 3129);
+  assert.equal(fields(new URL("../../tests/fixtures/finite_f32.tsv", import.meta.url)).length - 1, 3105);
+  assert.equal(rows.length, fixtures.length);
+  const byId = new Map(fixtures.map((f): [string, string[]] => [`${f[0]}:${f[1]}`, f]));
+  let replayed = 0;
+  const unbound = new Map<string, number>();
+  for (const [, , name, id, when, args, status, bits] of rows) {
+    assert.ok(name && id && when && args && status && bits);
+    const fixture = byId.get(`${name}:${id}`);
+    assert.ok(fixture, `${name} case ${id}`);
+    byId.delete(`${name}:${id}`);
+    const input = args === "-" ? [] : args.split(",").map(fromBits);
+    assert.deepEqual(input, fixture[3]!.split(",").map(Number));
+    assert.equal(when, fixture[2] === "begin" ? "1" : "0");
+    if (!Object.hasOwn(bound, name)) {
+      unbound.set(name, (unbound.get(name) ?? 0) + 1);
+      continue;
+    }
+    const label = `${name} case ${id}`;
+    if (status === "0") {
+      assert.notEqual(bits, "-", label);
+      assert.deepEqual(invoke(name, input, Number(when)).map(toBits), bits.split(","), label);
+    } else {
+      assert.equal(bits, "-", label);
+      assert.throws((): void => { invoke(name, input, Number(when)); },
+        (error: unknown): boolean => error instanceof Error && "code" in error &&
+          error.code === (["1", "4"].includes(status) ? "#NUM!" : "#VALUE!"), label);
+    }
+    replayed++;
+  }
+  assert.equal(byId.size, 0);
+  assert.ok(replayed > 0);
+  console.log(`Excel replay: ${String(replayed)} f64 R lines with equal bits or mapped errors; unbound ${JSON.stringify(Object.fromEntries(unbound))}`);
+});
