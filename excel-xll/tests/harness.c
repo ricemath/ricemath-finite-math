@@ -1,4 +1,3 @@
-#include <stddef.h>
 #include "xll_abi.h"
 #include "ricemath_finite_math.h"
 #include <math.h>
@@ -12,7 +11,9 @@
 #include <stringapiset.h>
 #include <errhandlingapi.h>
 #include <libloaderapi.h>
+#include <stddef.h>
 #include <stdint.h>
+#include <corecrt.h>
 
 static unsigned seen[4];
 static unsigned failures;

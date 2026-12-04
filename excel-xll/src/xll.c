@@ -1,4 +1,3 @@
-#include <stddef.h>
 #include "xll_abi.h"
 #include "ricemath_finite_math.h"
 #include <math.h>
@@ -8,7 +7,9 @@
 #include <winnt.h>
 #include <heapapi.h>
 #include <libloaderapi.h>
+#include <stddef.h>
 #include <stdint.h>
+#include <corecrt.h>
 
 typedef int (WINAPI *Callback)(int, int, XLOPER12 **, XLOPER12 *);
 static Callback excel;
