@@ -182,7 +182,7 @@ WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all \
 
 The prefix is `target/xll/wine`; the DLL overrides disable `mscoree` and `mshtml`.
 The harness checks all 42 registrations, exported UDF results against the f64
-fixture replay, error cases and array handling. `tests/docs.c` checks every
+fixture replay, error cases and array handling. `excel-xll/tests/docs.c` checks every
 registered Excel id has exactly one function-table row and compares the four
 example lines below with exported UDF results. It fails on a missing document,
 missing or duplicate marker, missing table entry, or changed example output,
