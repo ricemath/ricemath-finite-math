@@ -18,3 +18,4 @@ The first full gate exited 1 at staticcheck because its cache outside the checko
 The rerun uses a writable cache location and is repeating the required full gate. Excel source remains unchanged; all focused Excel tests and checks passed.
 The cache-adjusted rerun has passed the checks reached so far and is repeating host/no_std/SIMD tests from existing build artifacts. I will record its exact exit result before stopping.
 The cache-adjusted gate rerun progressed through ARM tests toward binding validation. No new implementation or test changes are justified by the passing focused Excel results.
+The second run reached Go static checks with the writable cache after passing C and wasm replay again. Awaiting the remaining Go/Perl/Python/MATLAB/Excel/XLL stages.
