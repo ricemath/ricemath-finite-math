@@ -103,15 +103,15 @@ fn straight_line_lanes<T: Float + Element + Send + Sync>(
     store(py, &lanes, &out_value, &out_status)
 }
 /// Reads the inputs, runs `core` on a copy of `out`, and writes `out` only on success.
-fn into_out<T: Float + Element>(
+fn into_out<T: Float + Element, const N: usize>(
     py: Python<'_>,
-    inputs: &[&Bound<'_, PyAny>],
+    inputs: [(&str, &Bound<'_, PyAny>); N],
     out: &Bound<'_, PyAny>,
-    core: impl FnOnce(&[Vec<T>], &mut [T]) -> PyResult<()>,
+    core: impl FnOnce(&[Vec<T>; N], &mut [T]) -> PyResult<()>,
 ) -> PyResult<()> {
-    let mut vectors = Vec::new();
-    for (index, input) in inputs.iter().enumerate() {
-        vectors.push(open::<T>(input, ["a", "b"].get(index).unwrap_or(&"input"), false)?.to_vec(py)?);
+    let mut vectors: [Vec<T>; N] = core::array::from_fn(|_| Vec::new());
+    for (slot, (name, input)) in vectors.iter_mut().zip(inputs) {
+        *slot = open::<T>(input, name, false)?.to_vec(py)?;
     }
     let out = open::<T>(out, "out", true)?;
     let mut result = out.to_vec(py)?;
@@ -144,12 +144,12 @@ macro_rules! intos {
     ($($wide:ident, $single:ident, ($($arg:ident: $ty:ty),*), ($($buf:ident),+), $body:expr;)+) => {
         $(
             #[pyfunction]
-            fn $wide(py: Python<'_>, $($arg: $ty,)* $($buf: &Bound<'_, PyAny>,)+ out: &Bound<'_, PyAny>) -> PyResult<()> {
-                into_out::<f64>(py, &[$($buf),+], out, |v, out| $body($($arg,)* v, out))
+            fn $wide(py: Python<'_>, $($arg: $ty,)* out: &Bound<'_, PyAny>) -> PyResult<()> {
+                into_out::<f64, _>(py, [$((stringify!($buf), $buf)),+], out, $body)
             }
             #[pyfunction]
-            fn $single(py: Python<'_>, $($arg: $ty,)* $($buf: &Bound<'_, PyAny>,)+ out: &Bound<'_, PyAny>) -> PyResult<()> {
-                into_out::<f32>(py, &[$($buf),+], out, |v, out| $body($($arg,)* v, out))
+            fn $single(py: Python<'_>, $($arg: $ty,)* out: &Bound<'_, PyAny>) -> PyResult<()> {
+                into_out::<f32, _>(py, [$((stringify!($buf), $buf)),+], out, $body)
             }
         )+
         pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
@@ -170,10 +170,12 @@ fn batch_kernel() -> &'static str {
     batch::batch_kernel()
 }
 intos! {
-    multiply_into, multiply_into_f32, (m: usize, k: usize, p: usize), (a, b),
-        |m, k, p, v: &[Vec<_>], out: &mut [_]| multiply_core((m, k, p), &v[0], &v[1], out);
-    power_into, power_into_f32, (n: usize, e: u32), (a),
-        |n, e, v: &[Vec<_>], out: &mut [_]| power_core(n, &v[0], e, out);
-    distribution_after_into, distribution_after_into_f32, (n: usize, steps: u32), (p, start),
-        |n, steps, v: &[Vec<_>], out: &mut [_]| distribution_core(n, &v[0], &v[1], steps, out);
+    multiply_into, multiply_into_f32,
+        (m: usize, k: usize, p: usize, a: &Bound<'_, PyAny>, b: &Bound<'_, PyAny>), (a, b),
+        |[a, b], out| multiply_core((m, k, p), a, b, out);
+    power_into, power_into_f32, (n: usize, a: &Bound<'_, PyAny>, e: u32), (a),
+        |[a], out| power_core(n, a, e, out);
+    distribution_after_into, distribution_after_into_f32,
+        (n: usize, p: &Bound<'_, PyAny>, start: &Bound<'_, PyAny>, steps: u32), (p, start),
+        |[p, start], out| distribution_core(n, p, start, steps, out);
 }
