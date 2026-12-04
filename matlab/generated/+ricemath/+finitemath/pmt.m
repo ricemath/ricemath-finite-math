@@ -1,4 +1,4 @@
-function result = pmt(rate, nper, pv, fv, when)
+function [result, err] = pmt(rate, nper, pv, fv, when)
 % PMT Compute pmt.
 % Usage: result = ricemath.finitemath.pmt(rate, nper, pv, fv, when)
 % Inputs (real arrays, with singleton expansion):
@@ -10,5 +10,5 @@ function result = pmt(rate, nper, pv, fv, when)
 % Output: numeric array; any single input selects the C f32 export.
 % Errors: ricemath:finitemath:<kind>, with C error detail text.
 % Copyright (c) 2026 Kevin J. Rice
-    result = ricemath_finitemath_call('pmt', rate, nper, pv, fv, when);
+    [result, err] = ricemath_finitemath_call(nargout, 'pmt', rate, nper, pv, fv, when);
 end
