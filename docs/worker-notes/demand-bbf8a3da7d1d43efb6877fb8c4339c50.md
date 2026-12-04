@@ -9,3 +9,4 @@ Guide and README bullet written. Wine cannot create its server directory under r
 Gate reached lint policy: avoided adding a lint exception and reduced main complexity. Wine now starts in a temporary filesystem namespace.
 The first full gate passes shared lint and proceeds through existing tests; XLL clang-tidy requires including both C checks without increasing the harness exception baseline.
 Wine example matches after supplying the compiler runtime DLL in ignored build output. Inlined unchanged replay definitions into harness to preserve the fixed single-exception baseline.
+Shared gate tests are running. Focused mutation checks cover missing guide, changed example output and a missing registered function; the original guide is restored after each failure case.
