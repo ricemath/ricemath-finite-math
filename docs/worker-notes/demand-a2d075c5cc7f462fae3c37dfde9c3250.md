@@ -6,3 +6,4 @@ Focused Excel suite passed all 29 tests and replayed 3,129 f64 R lines. Reused a
 Prettier passed after using the installed project tool path; Excel net additions are now 379 lines. A direct Windows build cannot run here because the Windows Rust target is absent; the gate will report its target-dependent checks accordingly.
 Final Excel delta is 379 net lines (43 fewer than the rejected 422), retaining all cases and JSDoc. Core default/no_std tests and documentation checks have passed; waiting for the remaining gate steps.
 Strict Excel TypeScript check passed; full gate has reached ARM SIMD checks under QEMU without failures.
+Gate stopped at Go staticcheck because its default cache is read-only in the sandbox. Retrying the unchanged gate with XDG_CACHE_HOME directed to a writable /tmp directory.
