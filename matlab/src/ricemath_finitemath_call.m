@@ -53,10 +53,10 @@ function [result, err] = invoke(outputs, name, args)
         case 'invalid_input'
             message = sprintf('invalid input %s: %s', err.field, err.reason);
         case 'length_mismatch'
-            message = sprintf('length mismatch for %s: expected %u, found %u', ...
-                              err.field, err.expected, err.found);
+            message = sprintf('slice %s has length %u, the dimensions need %u', ...
+                              err.field, err.found, err.expected);
         case 'singular'
-            message = 'matrix is singular';
+            message = 'the matrix is singular';
         otherwise
             message = sprintf('%s: %s', strrep(err.kind_name, '_', ' '), err.reason);
     end
