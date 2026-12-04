@@ -296,12 +296,14 @@ function timing(when: number): 0 | 1 {
 }
 
 const int = integer;
+type Range = number[][];
+
 /** Signed determinant by partial-pivot elimination.
  * @customfunction DETERMINANT
  * @param n Integer n dimension, 1 through 4294967295.
  * @param a Range of exactly n*n finite entries, read row by row; compatible entry units.
  * @returns Determinant in products of matrix-entry units. */
-export function determinant(n: number, a: number[][]): number {
+export function determinant(n: number, a: Range): number {
   return call(() => engine().f64.determinant(int("n", n, 1), a.flat()));
 }
 /** Solve a linear system by partial-pivot elimination.
@@ -310,7 +312,7 @@ export function determinant(n: number, a: number[][]): number {
  * @param a Range of exactly n*n finite entries, read row by row; compatible entry units.
  * @param b Range of exactly n finite entries, read row by row; compatible entry units.
  * @returns Solution column in units implied by a and b. */
-export function solve(n: number, a: number[][], b: number[][]): number[][] {
+export function solve(n: number, a: Range, b: Range): Range {
   return call(() => column(engine().f64.solve(int("n", n, 1), a.flat(), b.flat())));
 }
 /** Inverse of a square matrix.
@@ -318,7 +320,7 @@ export function solve(n: number, a: number[][], b: number[][]): number[][] {
  * @param n Integer n dimension, 1 through 4294967295.
  * @param a Range of exactly n*n finite entries, read row by row; compatible entry units.
  * @returns Row-major inverse entries as a column, in reciprocal entry units. */
-export function inverse(n: number, a: number[][]): number[][] {
+export function inverse(n: number, a: Range): Range {
   return call(() => column(engine().f64.inverse(int("n", n, 1), a.flat())));
 }
 /** Expected visits to transient states; caller supplies a valid transient block.
@@ -326,7 +328,7 @@ export function inverse(n: number, a: number[][]): number[][] {
  * @param t Integer t dimension, 1 through 4294967295.
  * @param q Range of exactly t*t finite entries, read row by row; dimensionless probabilities.
  * @returns Row-major expected visit counts as a column. */
-export function fundamental_matrix(t: number, q: number[][]): number[][] {
+export function fundamental_matrix(t: number, q: Range): Range {
   return call(() => column(engine().f64.fundamentalMatrix(int("t", t, 1), q.flat())));
 }
 /** Expected transitions before absorption; caller supplies a valid transient block.
@@ -334,7 +336,7 @@ export function fundamental_matrix(t: number, q: number[][]): number[][] {
  * @param t Integer t dimension, 1 through 4294967295.
  * @param q Range of exactly t*t finite entries, read row by row; dimensionless probabilities.
  * @returns Expected transition counts as a column. */
-export function expected_steps(t: number, q: number[][]): number[][] {
+export function expected_steps(t: number, q: Range): Range {
   return call(() => column(engine().f64.expectedSteps(int("t", t, 1), q.flat())));
 }
 /** Absorption destinations; caller ensures valid canonical blocks.
@@ -347,9 +349,9 @@ export function expected_steps(t: number, q: number[][]): number[][] {
 export function absorption_probabilities(
   t: number,
   a: number,
-  q: number[][],
-  r: number[][],
-): number[][] {
+  q: Range,
+  r: Range,
+): Range {
   return call(() =>
     column(
       engine().f64.absorptionProbabilities(int("t", t, 1), int("a", a, 1), q.flat(), r.flat()),
@@ -362,7 +364,7 @@ export function absorption_probabilities(
  * @param p Range of exactly n*n finite entries, read row by row; dimensionless probabilities.
  * @param tol Finite nonnegative absolute tolerance on dimensionless row sums.
  * @returns TRUE for a row-stochastic matrix, otherwise FALSE. */
-export function is_row_stochastic(n: number, p: number[][], tol: number): boolean {
+export function is_row_stochastic(n: number, p: Range, tol: number): boolean {
   return call(() => engine().f64.isRowStochastic(int("n", n, 1), p.flat(), tol));
 }
 /** Evolve a starting row vector; stochasticity is not checked.
@@ -374,10 +376,10 @@ export function is_row_stochastic(n: number, p: number[][], tol: number): boolea
  * @returns State probabilities as a dimensionless column; zero steps copies start. */
 export function distribution_after(
   n: number,
-  p: number[][],
-  start: number[][],
+  p: Range,
+  start: Range,
   steps: number,
-): number[][] {
+): Range {
   return call(() =>
     column(
       engine().f64.distributionAfter(
@@ -394,7 +396,7 @@ export function distribution_after(
  * @param n Integer n dimension, 1 through 4294967295.
  * @param p Range of exactly n*n finite entries, read row by row; dimensionless probabilities.
  * @returns Stationary dimensionless probabilities as a column. */
-export function stationary_distribution(n: number, p: number[][]): number[][] {
+export function stationary_distribution(n: number, p: Range): Range {
   return call(() => column(engine().f64.stationaryDistribution(int("n", n, 1), p.flat())));
 }
 /** Elementwise sum of two matrices with compatible units.
@@ -404,7 +406,7 @@ export function stationary_distribution(n: number, p: number[][]): number[][] {
  * @param a Range of exactly rows*cols finite entries, read row by row; compatible entry units.
  * @param b Range of exactly rows*cols finite entries, read row by row; compatible entry units.
  * @returns Row-major sums as a column, in input entry units. */
-export function add(rows: number, cols: number, a: number[][], b: number[][]): number[][] {
+export function add(rows: number, cols: number, a: Range, b: Range): Range {
   return call(() =>
     column(engine().f64.add(int("rows", rows, 1), int("cols", cols, 1), a.flat(), b.flat())),
   );
@@ -421,9 +423,9 @@ export function multiply(
   m: number,
   k: number,
   p: number,
-  a: number[][],
-  b: number[][],
-): number[][] {
+  a: Range,
+  b: Range,
+): Range {
   return call(() =>
     column(
       engine().f64.multiply(int("m", m, 1), int("k", k, 1), int("p", p, 1), a.flat(), b.flat()),
@@ -436,7 +438,7 @@ export function multiply(
  * @param a Range of exactly n*n finite entries, read row by row; compatible entry units.
  * @param e Integer dimensionless exponent, 0 through 4294967295.
  * @returns Row-major powered entries as a column, in entry units raised to e. */
-export function power(n: number, a: number[][], e: number): number[][] {
+export function power(n: number, a: Range, e: number): Range {
   return call(() => column(engine().f64.power(int("n", n, 1), a.flat(), int("e", e, 0))));
 }
 /** Payment periods needed to reach a terminal value.
@@ -533,7 +535,7 @@ export function ppmt(
   return call(() => engine().f64.ppmt(rate, period(per, nper), nper, pv, fv, timing(when)));
 }
 
-function column(values: Float64Array): number[][] {
+function column(values: Float64Array): Range {
   return Array.from(values, (value): number[] => [value]);
 }
 
