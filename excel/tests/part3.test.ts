@@ -68,7 +68,7 @@ for (const [name, ...inputs] of cases) {
       const expected = member(
         ...args.map((arg): number | number[] => (typeof arg === "number" ? arg : arg.flat())),
       );
-      const actual = fn(...args);
+      const actual: unknown = fn(...args);
       if (expected instanceof Float64Array) {
         assert.deepEqual(
           actual,
