@@ -7,3 +7,4 @@ UNSAFE-PROBE: temporarily inserted unsafe {} in scalar batch_kernel; default car
 Feature comparison exposed a test setup error: zero-size matrices are invalid. Kept empty-batch coverage, skipped only the invalid matrix setup; unsafe probe passed as expected.
 Default clippy and lint checks pass. Review found the subprocess comparison must forward the aarch64 QEMU runner; added that before the gate reaches cross-target tests.
 Gate stopped at benchmarks_doc: it requires the original scalar command verbatim. Documented both scalar and feature-enabled commands rather than editing the protected test. Restarting focused checks and gate.
+Benchmark document regression now passes with both commands. Restarted gate; default workspace tests are progressing with no further failure.
