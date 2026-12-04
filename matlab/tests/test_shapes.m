@@ -36,10 +36,40 @@ function test_shapes()
                 assert(isequal(size(actual), size(expected)));
                 assert(strcmp(class(actual), class(expected)));
                 assert(isequal(typecast(actual(:), 'uint8'), typecast(expected(:), 'uint8')));
+                if ~checked && ~strcmp(name{1}, 'schedule')
+                    bad_length(name{1}, args);
+                end
                 checked = true;
             end
             assert(checked);
         end
+    end
+end
+
+function bad_length(name, args)
+    % BAD_LENGTH Reject a truncated slice before the C boundary can read it.
+    index = 2;
+    switch name
+        case {'irr', 'mirr'}
+            index = 1;
+        case 'add'
+            index = 3;
+        case 'multiply'
+            index = 4;
+        case 'absorption_probabilities'
+            index = 3;
+    end
+    args{index} = args{index}(1:end - 1);
+    expected = 'ricemath:finitemath:length_mismatch';
+    if any(strcmp(name, {'npv', 'irr', 'mirr'}))
+        args{index} = [];
+        expected = 'ricemath:finitemath:invalid_input';
+    end
+    try
+        feval(['ricemath.finitemath.' name], args{:});
+        error('test:missing_error', 'Expected a length error');
+    catch err
+        assert(strcmp(err.identifier, expected));
     end
 end
 
