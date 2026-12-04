@@ -1,10 +1,9 @@
 package Math::RiceMath::FiniteMath::PeriodsRate;
 use strict;
 use warnings;
-use POSIX qw(log1p expm1);
-use Math::RiceMath::FiniteMath::Input
-    qw(check_rate check_positive check_finite value);
-use Math::RiceMath::FiniteMath::Tvm ();
+use POSIX                             qw(log1p expm1);
+use Math::RiceMath::FiniteMath::Input qw(check_rate check_positive check_finite value);
+use Math::RiceMath::FiniteMath::Tvm   ();
 use Exporter "import";
 our $VERSION   = "0.1.0";
 our @EXPORT_OK = qw(nper rate);
@@ -17,7 +16,7 @@ sub nper {
     check_finite( "pmt", $pmt );
     check_finite( "pv",  $pv );
     check_finite( "fv",  $fv );
-    return value( Math::RiceMath::FiniteMath::Tvm::_div( -( $fv + $pv ), $pmt ) ) if $rate == 0;
+    return value( Math::RiceMath::FiniteMath::Tvm::div_ieee( -( $fv + $pv ), $pmt ) ) if $rate == 0;
     my $den = $pmt * ( 1 + $rate * $when->factor ) + $pv * $rate;
     "${E}::NoValue"->throw( reason => "the period formula has a zero denominator" )
         if $den == 0;
@@ -32,20 +31,20 @@ sub _same_sign {
     return ( $p < 0 ) == ( $q < 0 );
 }
 
-sub _refine {
+sub _refine {    ## no critic (Subroutines::ProhibitManyArgs) -- same arguments as the Rust solver
     my ( $f, $lo, $hi, $f_lo, $f_hi ) = @_;
-    my ( $p, $q, $fa, $fb ) = ( $lo, $hi, $f_lo, $f_hi );
-    my ( $side, $last ) = ( 0, $q - $p );
+    my ( $p, $q, $fa, $fb )           = ( $lo, $hi, $f_lo, $f_hi );
+    my ( $side, $prev_gap )           = ( 0, $q - $p );
     for my $step ( 1 .. 4000 ) {
         my $big = abs($p) > abs($q) ? abs($p) : abs($q);
         last if ( $q - $p ) <= 4 * 2**-52 * $big;
         my $mid = $p + ( $q - $p ) * 0.5;
         last if $mid <= $p || $mid >= $q;
         my $secant = ( $p * $fb - $q * $fa ) / ( $fb - $fa );
-        my $x = $secant > $p && $secant < $q ? $secant : $mid;
+        my $x      = $secant > $p && $secant < $q ? $secant : $mid;
         if ( $step % 3 == 0 ) {
-            $x = $mid if ( $q - $p ) > $last * 0.5;
-            $last = $q - $p;
+            $x        = $mid if ( $q - $p ) > $prev_gap * 0.5;
+            $prev_gap = $q - $p;
         }
         my $fx = $f->($x);
         return $x if $fx == 0 || $fx != $fx;
@@ -79,8 +78,8 @@ sub _scan {
         return $r if $fr == 0;
         if ( _fin($fr) && _fin($f_prev) && !_same_sign( $fr, $f_prev ) ) {
             return $r_prev < $r
-                ? _refine( $f, $r_prev, $r, $f_prev, $fr )
-                : _refine( $f, $r, $r_prev, $fr, $f_prev );
+                ? _refine( $f, $r_prev, $r,      $f_prev, $fr )
+                : _refine( $f, $r,      $r_prev, $fr,     $f_prev );
         }
         last if $u >= $limit;
         ( $r_prev, $f_prev ) = ( $r, $fr );

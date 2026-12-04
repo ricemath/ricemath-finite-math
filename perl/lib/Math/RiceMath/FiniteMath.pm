@@ -14,11 +14,11 @@ use Math::RiceMath::FiniteMath::Depreciation ();
 use Math::RiceMath::FiniteMath::Interest     ();
 use Math::RiceMath::FiniteMath::Linsys       ();
 
-use Math::RiceMath::FiniteMath::Matrix    ();
-use Math::RiceMath::FiniteMath::Markov    ();
-use Math::RiceMath::FiniteMath::Absorbing ();
-use Math::RiceMath::FiniteMath::Tvm ();
-use Math::RiceMath::FiniteMath::PeriodsRate ();
+use Math::RiceMath::FiniteMath::Matrix       ();
+use Math::RiceMath::FiniteMath::Markov       ();
+use Math::RiceMath::FiniteMath::Absorbing    ();
+use Math::RiceMath::FiniteMath::Tvm          ();
+use Math::RiceMath::FiniteMath::PeriodsRate  ();
 use Math::RiceMath::FiniteMath::PaymentParts ();
 
 use Exporter 'import';
@@ -41,8 +41,11 @@ Math::RiceMath::FiniteMath::Annuity->import(@Math::RiceMath::FiniteMath::Annuity
 push @EXPORT_OK, @Math::RiceMath::FiniteMath::Annuity::EXPORT_OK;
 Math::RiceMath::FiniteMath::CashFlows->import(@Math::RiceMath::FiniteMath::CashFlows::EXPORT_OK);
 push @EXPORT_OK, @Math::RiceMath::FiniteMath::CashFlows::EXPORT_OK;
-for my $module (qw(Depreciation Interest Linsys Matrix Markov Absorbing
-    Tvm PeriodsRate PaymentParts)) {
+for my $module (
+    qw(Depreciation Interest Linsys Matrix Markov Absorbing
+    Tvm PeriodsRate PaymentParts)
+    )
+{
     my $pkg = "Math::RiceMath::FiniteMath::$module";
     no strict 'refs';    ## no critic (TestingAndDebugging::ProhibitNoStrict) -- re-export
     for my $name ( @{"${pkg}::EXPORT_OK"} ) {
