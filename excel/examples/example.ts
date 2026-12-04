@@ -49,15 +49,13 @@ show("=FINITEMATH.DETERMINANT(2,{4,1;2,3})", (): number =>
   ]),
 );
 show("=FINITEMATH.FV(-1,2,3,4,0)", (): number => fv(-1, 2, 3, 4, 0));
-show(
-  "=FINITEMATH.SOLVE(2,{1,1;1,1},{1;2})",
-  (): number[][] =>
-    solve(
-      2,
-      [
-        [1, 1],
-        [1, 1],
-      ],
-      [[1], [2]],
-    ),
+show("=FINITEMATH.SOLVE(2,{1,1;1,1},{1;2})", (): number[][] =>
+  solve(
+    2,
+    [
+      [1, 1],
+      [1, 1],
+    ],
+    [[1], [2]],
+  ),
 );
