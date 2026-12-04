@@ -12,3 +12,4 @@ Python ctypes (38 tests), Perl (2147 tests), and Python pyo3 (29 tests) passed; 
 Gate exposed MinGW rejection of %zu diagnostics in the existing XLL documentation test; changed them to %llu with explicit unsigned long long casts, and the focused Windows compiler check passes. MATLAB and Excel tests passed.
 The focused MinGW harness syntax check passes with warnings as errors; a fresh full gate is passing its Rust and SIMD checks using cached builds.
 Full gate rerun again passed Rust, C, WebAssembly, Go and Perl checks; awaiting MATLAB, Excel and the corrected XLL documentation harness.
+XLL now cross-compiles, but clang-tidy found the harness could read after EOF or a read error; guarded that trailing-data check with stream status checks, preserving failure detection.
