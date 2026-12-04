@@ -19,3 +19,4 @@ Go cross builds and Perl checks pass. Gate is building the existing Python bindi
 Excel gate steps all pass: metadata, types, lint/formatting, manifest, 34 tests, and add-in build. XLL checks remain before GATE GREEN.
 Gate reached XLL but its linker could not find the Windows static library at the expected path. Investigating build artifact placement without editing protected code.
 XLL failure comes from the gate retaining target/pyo3 after Python checks. Prebuilding the Windows static library in target/ restores its expected link path; protected files stay unchanged.
+- 2026-12-04T16:18:01Z launcher: no commit for 60 s; 853 s elapsed. Files changed so far: docs/worker-notes/demand-810bff7ecf5a48e48acfa03ffa885e2c.md, excel/generated/functions.json, excel/manifest.xml, excel/src/functions.html, excel/src/register.ts, excel/tests/addin.test.ts, excel/tools/addin.mjs.
