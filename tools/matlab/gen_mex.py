@@ -182,6 +182,9 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
             files[f"+ricemath/+finitemath/{name}.m"] = wrapper
             bound.append(name)
             continue
+        if signatures[name + "_f32"] != signature.replace("double", "float"):
+            message = f"incompatible f32 signature: {name}"
+            raise ValueError(message)
         lines, entry, wrapper = scalar_binding(name, params, len(bound))
         cases.extend(lines)
         table.append(entry)
