@@ -42,30 +42,16 @@ function invoke(name: string, args: number[], when: number): number[] {
   if (name === "irr") input = [[args]];
   if (name === "mirr") input = [[args.slice(2)], a, b];
   if (
-    [
-      "annuity_pv",
-      "annuity_fv",
-      "perpetuity",
-      "sinking_fund_payment",
-      "fv",
-      "pv",
-      "pmt",
-      "nper",
-      "rate",
-      "ipmt",
-      "ppmt",
-    ].includes(name)
+    "annuity_pv annuity_fv perpetuity sinking_fund_payment fv pv pmt nper rate ipmt ppmt"
+      .split(" ")
+      .includes(name)
   )
     input = [...args, when];
   if (name === "schedule") input = args.slice(0, 3);
   if (
-    [
-      "determinant",
-      "inverse",
-      "stationary_distribution",
-      "fundamental_matrix",
-      "expected_steps",
-    ].includes(name)
+    "determinant inverse stationary_distribution fundamental_matrix expected_steps"
+      .split(" ")
+      .includes(name)
   )
     input = [a, [args.slice(1)]];
   if (name === "solve") input = [a, [args.slice(1, 1 + a * a)], [args.slice(1 + a * a)]];
