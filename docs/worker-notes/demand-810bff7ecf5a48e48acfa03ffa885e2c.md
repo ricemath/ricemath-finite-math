@@ -9,3 +9,4 @@ Added isolated build and runtime smoke coverage. Five focused Node tests pass; t
 Excel lint and prettier checks pass. Build smoke test passes with wasm absent; awaiting full gate wasm build to exercise the registration runtime.
 Metadata, manifest, test types, ESLint, and formatting checks pass. Full gate has passed host/no_std/SIMD checks and continues through the remaining language targets.
 Runtime smoke found the expected signed-zero result; corrected its assertion to -0. Rechecking registration and Excel errors against the built wasm module.
+Full gate stopped because staticcheck used a read-only home cache. Rerunning with XDG_CACHE_HOME under target/cache; no gate changes.
