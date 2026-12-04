@@ -23,13 +23,12 @@ def test_wheel() -> None:
             for name in names
         )
         assert any(
-            Path(name).name in {"ricemath_finite_math_pyo3.pyi", "__init__.pyi"}
-            for name in names
+            Path(name).name in {"ricemath_finite_math_pyo3.pyi", "__init__.pyi"} for name in names
         )
         assert any(Path(name).name == "py.typed" for name in names)
-        metadata_name, = [name for name in names if name.endswith(".dist-info/METADATA")]
+        (metadata_name,) = [name for name in names if name.endswith(".dist-info/METADATA")]
         metadata = Parser().parsestr(wheel.read(metadata_name).decode())
         assert metadata["Version"] == cargo["package"]["version"]
-        wheel_name, = [name for name in names if name.endswith(".dist-info/WHEEL")]
+        (wheel_name,) = [name for name in names if name.endswith(".dist-info/WHEEL")]
         tags = Parser().parsestr(wheel.read(wheel_name).decode()).get_all("Tag", [])
         assert any(tag.startswith("cp311-abi3-") for tag in tags)

@@ -6,15 +6,19 @@ import sys
 from pathlib import Path
 from time import perf_counter
 
-BENCH = Path(__file__).resolve().parents[1] / "bench/overhead.py"
+ROOT = Path(__file__).resolve().parents[3]
 
 
 def test_quick_benchmark() -> None:
     """Given quick mode, when run, then four positive rows finish within ten seconds."""
     start = perf_counter()
     result = subprocess.run(
-        [sys.executable, str(BENCH), "--quick"],
-        check=True, capture_output=True, text=True, timeout=10,
+        [sys.executable, "python/pyo3/bench/overhead.py", "--quick"],
+        cwd=ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=10,
     )
     assert perf_counter() - start < 10
     lines = result.stdout.splitlines()
@@ -22,7 +26,10 @@ def test_quick_benchmark() -> None:
     rows = [line for line in lines if line.startswith("| ")][2:]
     assert len(rows) == 4
     assert [row.split("|")[1].strip() for row in rows] == [
-        "fv", "npv", "multiply (4 x 4)", "simple_interest_batch (per lane)",
+        "fv",
+        "npv",
+        "multiply (4 x 4)",
+        "simple_interest_batch (per lane)",
     ]
     for row in rows:
         assert all(float(value.strip()) > 0 for value in row.split("|")[2:5])
