@@ -2,9 +2,9 @@
 """Given native fixture results, replay every row through public Python functions."""
 
 import ast
-from array import array
 import os
 import struct
+from array import array
 from pathlib import Path
 from unittest import TestCase
 
@@ -15,9 +15,7 @@ eq, ok = TestCase().assertEqual, TestCase().assertTrue
 STUB = ast.parse(
     (Path(__file__).resolve().parents[1] / "ricemath_finite_math_pyo3.pyi").read_text()
 )
-PARAMETERS = {
-    node.name: node.args.args for node in STUB.body if isinstance(node, ast.FunctionDef)
-}
+PARAMETERS = {node.name: node.args.args for node in STUB.body if isinstance(node, ast.FunctionDef)}
 MATRICES = [
     "add",
     "multiply",
@@ -96,7 +94,8 @@ def invoke(record: list[str]) -> list[float]:
     else:
         parameters = PARAMETERS[function.__name__]
         args = [
-            int(value) if isinstance(param.annotation, ast.Name) and param.annotation.id == "int"
+            int(value)
+            if isinstance(param.annotation, ast.Name) and param.annotation.id == "int"
             else value
             for param, value in zip(parameters, args, strict=False)
         ]
