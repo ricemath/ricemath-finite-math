@@ -188,6 +188,7 @@ These are in this repository and are not published:
 - C: the library in `capi/`; see [docs/c-api.md](docs/c-api.md).
 - JavaScript and TypeScript: the WebAssembly module in `wasm/` and the wrapper in `wasm/js/`; see [docs/wasm.md](docs/wasm.md).
 - Go: the pure Go port in `go/`; see [docs/go.md](docs/go.md).
+- MATLAB and Octave: the C library binding in `matlab/`; see [docs/matlab.md](docs/matlab.md).
 
 ## Python
 
