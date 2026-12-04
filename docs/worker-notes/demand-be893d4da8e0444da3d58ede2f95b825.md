@@ -11,3 +11,4 @@ Excel types, eslint and prettier pass. Final focused suite has 28 tests; removed
 Gate passed no_std host tests, rustdoc and microcontroller build; SIMD checks are now running. No implementation changes remain.
 Gate passed SIMD on x86_64 and ARM64, C checks, and wasm replay (6234 rows). It has reached Go checks; Excel source remains unchanged since focused validation.
 Gate stopped at Go staticcheck because its default cache path is read-only. Rerunning unchanged gate with XDG_CACHE_HOME inside target to keep cache writes within the checkout.
+- 2026-12-04T12:25:34Z launcher: no commit for 60 s; 612 s elapsed. Files changed so far: docs/worker-notes/demand-be893d4da8e0444da3d58ede2f95b825.md, excel/src/functions.ts, excel/tests/part3.test.ts, excel/tests/replay.test.ts.
