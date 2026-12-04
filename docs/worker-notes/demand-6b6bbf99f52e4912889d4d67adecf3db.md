@@ -14,3 +14,4 @@ aarch64 QEMU tests passed, including the new subprocess bit comparison (0.27 s).
 Final wrapper checks continue after successful C and Wasm replay; no arithmetic, fixture, lockfile or wrapper-source changes were needed.
 Gate environment failure: staticcheck attempted to write its read-only home cache. Rerunning unchanged gate with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE redirected to task-local /tmp caches.
 Gate rerun uses writable temporary caches. All implementation changes are complete; checking the remaining gate result before handoff.
+Writable-cache rerun passes Go lint with zero issues; race tests and remaining wrappers are running. Quick benchmark checks are running in default and SIMD feature modes.
