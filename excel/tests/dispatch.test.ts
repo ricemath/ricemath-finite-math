@@ -53,6 +53,9 @@ await test("Given invalid inputs, when dispatched, then NUM names the input", ()
     (): unknown => total_interest(0, 0, 1000),
     (): unknown => balance_after(0, 12, 1000, 13),
     (): unknown => balance_after(0, 12, 1000, Infinity),
+    (): unknown => total_paid(0, 4294967296, 1000),
+    (): unknown => schedule(0, NaN, 1000),
+    (): unknown => balance_after(0, 12, 1000, -1),
   ]) {
     assert.throws(
       run,
@@ -87,7 +90,7 @@ await test("Given module faults, when called, then numeric and other errors map 
           (([STATUS.INVALID_INPUT, STATUS.NO_VALUE] as number[]).includes(status)
             ? "#NUM!"
             : "#VALUE!") &&
-        /principal/.test(error.message),
+        error.message.includes("principal"),
     );
   }
 });
