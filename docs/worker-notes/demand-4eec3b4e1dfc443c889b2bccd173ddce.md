@@ -20,3 +20,5 @@ All Excel gate checks pass: strict types, lint, formatting, 29 tests, 3,129 repl
 The gate retains CARGO_TARGET_DIR=target/pyo3 after PyO3, while XLL links target/x86_64-pc-windows-gnu. Prebuilt the same Windows capi archive at the gate expected path with cargo build; rerunning unmodified gate.
 Final gate rerun is in progress with generated Windows archive available. No gate, source, dependency, fixture, or configuration changes were needed for environment blockers.
 Final gate rerun continues after native and SIMD checks. Generated build artifacts remain the only workaround; task files are ready for handoff once gate finishes.
+Final rerun passed Go, Python, Perl, PyO3, and MATLAB stages and reached Excel lint. Waiting on Excel and XLL completion.
+Gate passed Excel again and XLL cross build, then include-cleaner required direct stddef.h includes in xll.c and harness.c. Applied include-only fixes under the packet owner R5(e) exception; no behavior change.
