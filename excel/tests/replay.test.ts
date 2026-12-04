@@ -5,33 +5,79 @@ import { load } from "../../wasm/js/finite-math.js";
 import { engine, setEngine } from "../src/engine.ts";
 import * as functions from "../src/functions.ts";
 import { fields, fromBits, results, toBits } from "./lib/fixtures.ts";
-const added =
-  "annuity_pv annuity_fv growing_annuity_pv perpetuity growing_perpetuity sinking_fund_payment npv irr mirr straight_line declining_balance double_declining_balance sum_of_years_digits simple_interest compound_amount continuous_amount effective_rate nominal_rate time_to_multiple".split(
-    " ",
-  );
 const bound = functions as unknown as Record<
   string,
-  (...args: (number | number[][])[]) => number | number[][]
+  (...args: (number | number[][])[]) => number | boolean | number[][]
 >;
 const rows = results();
 const path = process.env.RICEMATH_FINITE_MATH_WASM;
 assert.ok(path, "RICEMATH_FINITE_MATH_WASM must name the wasm module");
 setEngine(await load(readFileSync(path)));
-await test("Given the part 2 API, when inspected, then all 19 custom functions exist", (): void => {
-  for (const name of added) assert.equal(typeof bound[name], "function", name);
+function coverage(api: object): void {
+  const source = readFileSync(new URL("../src/functions.ts", import.meta.url), "utf8");
+  for (const member of Object.keys(engine().f64).filter((name): boolean => name !== "call")) {
+    const name = member.replace(/[A-Z]/g, (c): string => `_${c.toLowerCase()}`);
+    assert.equal(typeof (api as Record<string, unknown>)[name], "function", member);
+    assert.equal(
+      source.match(new RegExp(`@customfunction ${name.toUpperCase()}\\b`, "g"))?.length,
+      1,
+      member,
+    );
+  }
+}
+await test("Given the f64 API, when inspected, then every member has one custom function", (): void => {
+  coverage(bound);
+  const missing = { ...bound };
+  delete missing.determinant;
+  assert.throws((): void => coverage(missing), /determinant/);
 });
 function invoke(name: string, args: number[], when: number): number[] {
   const fn = bound[name];
   assert.ok(fn);
-  const [a = NaN, b = NaN, , k = NaN] = args;
+  const [a = NaN, b = NaN, c = NaN, k = NaN] = args;
   let input: (number | number[][])[] = args;
   if (name === "npv") input = [a, [args.slice(1)]];
   if (name === "irr") input = [[args]];
   if (name === "mirr") input = [[args.slice(2)], a, b];
-  if (["annuity_pv", "annuity_fv", "perpetuity", "sinking_fund_payment"].includes(name))
+  if (
+    [
+      "annuity_pv",
+      "annuity_fv",
+      "perpetuity",
+      "sinking_fund_payment",
+      "fv",
+      "pv",
+      "pmt",
+      "nper",
+      "rate",
+      "ipmt",
+      "ppmt",
+    ].includes(name)
+  )
     input = [...args, when];
   if (name === "schedule") input = args.slice(0, 3);
+  if (
+    [
+      "determinant",
+      "inverse",
+      "stationary_distribution",
+      "fundamental_matrix",
+      "expected_steps",
+    ].includes(name)
+  )
+    input = [a, [args.slice(1)]];
+  if (name === "solve") input = [a, [args.slice(1, 1 + a * a)], [args.slice(1 + a * a)]];
+  if (name === "add") input = [a, b, [args.slice(2, 2 + a * b)], [args.slice(2 + a * b)]];
+  if (name === "multiply") input = [a, b, c, [args.slice(3, 3 + a * b)], [args.slice(3 + a * b)]];
+  if (name === "power") input = [a, [args.slice(2)], b];
+  if (name === "is_row_stochastic") input = [a, [args.slice(2)], b];
+  if (name === "distribution_after")
+    input = [a, [args.slice(2, 2 + a * a)], [args.slice(2 + a * a)], b];
+  if (name === "absorption_probabilities")
+    input = [a, b, [args.slice(2, 2 + a * a)], [args.slice(2 + a * a)]];
   const value = fn(...input);
+  if (typeof value === "boolean") return [Number(value)];
+  if (name !== "schedule" && typeof value !== "number") return value.flat();
   if (typeof value === "number") return [value];
   assert.equal(name, "schedule");
   const period = value[k - 1];
@@ -50,7 +96,6 @@ await test("Given fixtures and native R lines, when bound functions run, then bi
     fixtures.map((f): [string, string[]] => [`${String(f[0])}:${String(f[1])}`, f]),
   );
   let replayed = 0;
-  const unbound = new Map<string, number>();
   for (const [, , name, id, when, args, status, bits] of rows) {
     assert.ok(name && id && when && args && status && bits);
     const fixture = byId.get(`${name}:${id}`);
@@ -61,10 +106,7 @@ await test("Given fixtures and native R lines, when bound functions run, then bi
     assert.ok(text);
     assert.deepEqual(input, text.replaceAll("inf", "Infinity").split(",").map(Number));
     assert.equal(when, fixture[2] === "begin" ? "1" : "0");
-    if (!Object.hasOwn(bound, name)) {
-      unbound.set(name, (unbound.get(name) ?? 0) + 1);
-      continue;
-    }
+    assert.equal(typeof bound[name], "function", `missing custom function: ${name}`);
     const label = `${name} case ${id}`;
     if (status === "0") {
       assert.notEqual(bits, "-", label);
@@ -85,15 +127,12 @@ await test("Given fixtures and native R lines, when bound functions run, then bi
     replayed++;
   }
   assert.equal(byId.size, 0);
-  assert.equal(replayed + [...unbound.values()].reduce((a, b): number => a + b, 0), rows.length);
-  for (const name of added)
-    assert.ok(
-      fixtures.some((f): boolean => f[0] === name),
-      name,
-    );
-  console.log(
-    `Excel replay: ${String(replayed)} f64 R lines with equal bits or mapped errors; unbound ${JSON.stringify(Object.fromEntries(unbound))}`,
+  assert.equal(replayed, rows.length);
+  assert.deepEqual(
+    new Set(rows.map((row): string | undefined => row[2])),
+    new Set(engine().functionNames),
   );
+  console.log(`Excel replay: ${String(replayed)} f64 R lines with equal bits or mapped errors`);
 });
 await test("Given integer and timing boundaries, when dispatched, then invalid inputs map to NUM", (): void => {
   for (const value of [NaN, Infinity, -1, 0, 1.5, 4294967296]) {
