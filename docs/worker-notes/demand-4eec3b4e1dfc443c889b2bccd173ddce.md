@@ -29,3 +29,4 @@ Compiler AST locates MinGW size_t in corecrt.h. Restored original stddef.h order
 Gate passed Excel, XLL compile, clang-tidy, and cppcheck. Wine failed creating a server runtime directory under read-only /run/user/1001. Rerun with XDG_RUNTIME_DIR under /tmp, in addition to writable caches.
 Wine 9 still selects /run/user/1001 despite XDG_RUNTIME_DIR. Checking documented runtime options; all project and XLL static checks already pass. No protected runtime directory or live service was changed.
 - 2026-12-04T14:29:52Z launcher: no commit for 60 s; 1067 s elapsed. Files changed so far: docs/worker-notes/demand-4eec3b4e1dfc443c889b2bccd173ddce.md, excel-xll/src/xll.c, excel-xll/tests/harness.c, excel/tests/part3.test.ts, excel/tests/replay.test.ts.
+Both XDG_RUNTIME_DIR and TMPDIR leave Wine using /run/user/1001/wine, which the sandbox mounts read-only. This prevents the final XLL harness run; no bypass, gate skip, or protected filesystem change will be made.
