@@ -5,3 +5,4 @@ Run focused Excel checks and the project gate; keep changes within the named Exc
 Initial Node tests failed before implementation as expected. Added metadata parser, manifest validator, build command, and registration map; checking focused tests next.
 Focused tests pass (4 tests, under one second); TypeScript source check passes. Build output validation and full gate are next.
 Build command succeeds with the required skip message when wasm is absent. Full gate is running; checking lint and runtime/build coverage.
+Added isolated build and runtime smoke coverage. Five focused Node tests pass; tightening resource URL validation and keeping the row under 400 lines.
