@@ -23,3 +23,4 @@ Final gate rerun continues after native and SIMD checks. Generated build artifac
 Final rerun passed Go, Python, Perl, PyO3, and MATLAB stages and reached Excel lint. Waiting on Excel and XLL completion.
 Gate passed Excel again and XLL cross build, then include-cleaner required direct stddef.h includes in xll.c and harness.c. Applied include-only fixes under the packet owner R5(e) exception; no behavior change.
 The stddef.h includes already followed Windows headers; moving them before those headers makes their size_t declaration visible to include-cleaner. Removed duplicate includes after confirming the ordering fix.
+Placed stddef.h first in each XLL translation unit, before project headers that can introduce size_t indirectly. The only XLL changes are those include moves; final gate rerun continues.
