@@ -16,3 +16,4 @@ All focused document mutations pass under Wine. Gate stops at staticcheck cache 
 Gate rerun uses local Go lint caches. A broad Wine runtime mount hid a process-launch socket, so the next namespace check mounts only the Wine directory.
 A full-gate namespace prevents rustfmt spawning cargo metadata. Kept the gate unchanged and prepared an ignored build-output Wine launcher that mounts the runtime only for Wine.
 Final scope check passes: only the four named files and required notes changed; C additions remain below 400 lines. Waiting for the complete gate with local caches.
+Go lint now reports zero issues with local caches; the gate proceeds to race tests and benchmarks. No source changes remain.
