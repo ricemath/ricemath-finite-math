@@ -16,3 +16,4 @@ The second gate uses checkout-local temporary directories and Go cache; cached R
 - 2026-12-04T04:02:29Z launcher: no commit for 60 s; 648 s elapsed. Files changed so far: docs/worker-notes/demand-be38bf049ac24b56844ce46bd8f79b2d.md, tools/gate.sh.
 - 2026-12-04T04:03:35Z launcher: no commit for 64 s; 715 s elapsed. Files changed so far: docs/worker-notes/demand-be38bf049ac24b56844ce46bd8f79b2d.md, tools/gate.sh.
 Second gate passed ARM, C (328 checks) and WebAssembly (6,234 equal-bit rows) again; Go is now building with checkout-local cache and temporary files. No validation failure in the rerun.
+Go build/vet and formatting passed with checkout-local storage. Staticcheck then failed writing its home cache (read-only filesystem); rerun with XDG_CACHE_HOME, STATICCHECK_CACHE and GOLANGCI_LINT_CACHE also redirected into target/.
