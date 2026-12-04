@@ -15,3 +15,4 @@ Final wrapper checks continue after successful C and Wasm replay; no arithmetic,
 Gate environment failure: staticcheck attempted to write its read-only home cache. Rerunning unchanged gate with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE redirected to task-local /tmp caches.
 Gate rerun uses writable temporary caches. All implementation changes are complete; checking the remaining gate result before handoff.
 Writable-cache rerun passes Go lint with zero issues; race tests and remaining wrappers are running. Quick benchmark checks are running in default and SIMD feature modes.
+Quick benchmarks pass: default reports scalar and SIMD feature reports AVX2. Go lint, race tests and cross builds pass; final wrapper gate checks continue.
