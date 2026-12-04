@@ -4,10 +4,8 @@
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
-
 struct binding { const char *name; int count; const char *kinds; };
 #include "ricemath_finitemath_mex_table.h"
-
 static double element(const mxArray *array, size_t index)
 {
     return mxIsSingle(array) ? (double)((const float *)mxGetData(array))[index]
@@ -24,7 +22,6 @@ static double argument(const mxArray *array, size_t index, char kind)
     }
     return value;
 }
-
 static mxArray *compute(size_t function, int nrhs, const mxArray *prhs[])
 {
     int single = 0;
