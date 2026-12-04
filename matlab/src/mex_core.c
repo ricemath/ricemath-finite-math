@@ -55,16 +55,26 @@ static double scalar(const mxArray *array, char kind)
     }
     return argument(array, 0, kind);
 }
-static void vector_length(const mxArray *array, size_t expected, const char *name)
+static mxArray *error_detail(int32_t code, const rm_finite_error_detail *detail);
+static int vector_length(const mxArray *array, size_t expected, const char *name,
+                         unsigned position, mxArray **error)
 {
     if (mxGetNumberOfDimensions(array) > 2 ||
         (mxGetNumberOfElements(array) != 0 && mxGetM(array) != 1 && mxGetN(array) != 1)) {
         mexErrMsgIdAndTxt("ricemath:finitemath:invalid_input", "%s must be a vector", name);
-        return;
+        return 0;
     }
     if (mxGetNumberOfElements(array) != expected) {
-        mexErrMsgIdAndTxt("ricemath:finitemath:length_mismatch", "%s has wrong length", name);
+        rm_finite_error_detail detail = {0};
+        detail.code = (int32_t)(2U + 256U * (position + 1U));
+        detail.set = RM_FINITE_DETAIL_EXPECTED | RM_FINITE_DETAIL_FOUND;
+        detail.expected = expected;
+        detail.found = mxGetNumberOfElements(array);
+        (void)snprintf(detail.field, sizeof(detail.field), "%s", name);
+        *error = error_detail(detail.code, &detail);
+        return 0;
     }
+    return 1;
 }
 static mxArray *numeric(size_t count, int single)
 {
@@ -105,6 +115,15 @@ static mxArray *error_detail(int32_t code, const rm_finite_error_detail *detail)
         mxSetField(error, 0, numbers[i], value);
     }
     return error;
+}
+static mxArray *dimension_error(const char *name, unsigned position, mxArray **error)
+{
+    rm_finite_error_detail detail = {0};
+    detail.code = (int32_t)(1U + 256U * (position + 1U));
+    (void)snprintf(detail.field, sizeof(detail.field), "%s", name);
+    (void)snprintf(detail.reason, sizeof(detail.reason), "must be at least 1");
+    *error = error_detail(detail.code, &detail);
+    return mxCreateDoubleMatrix(0, 0, mxREAL);
 }
 #include "ricemath_finitemath_mex_table.h"
 static mxArray *compute_vector(size_t function, int nrhs, const mxArray *prhs[], mxArray **error)
