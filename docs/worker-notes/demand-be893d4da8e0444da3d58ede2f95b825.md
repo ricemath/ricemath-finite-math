@@ -20,3 +20,4 @@ Full gate reached XLL linking and stopped after Excel passed. Reproducing the li
 XLL links successfully in isolation. Gate leaves CARGO_TARGET_DIR at target/pyo3, while its XLL link step expects target/x86_64-pc-windows-gnu; prebuilt that expected library without editing source. Rerunning the unchanged gate.
 Final gate rerun is passing through SIMD checks; both prior blockers were handled through local cache/build preparation, with no gate or XLL source edits.
 Final rerun passed Go, Python and Perl again and is at MATLAB checks. The 19 adapters and complete replay tests remain unchanged.
+Stopped for owner direction: Excel implementation and all 28 tests pass, replaying 3129 f64 R lines; final gate fails on pre-existing XLL misc-include-cleaner errors for size_t in two protected files. Recorded options in NEEDS_OWNER.json; no gate, XLL or other protected source was edited.
