@@ -163,7 +163,7 @@ fn selected_and_forced_scalar_bits_match() {
             .collect::<Vec<_>>()
     };
     let selected = run(false);
-    assert!(!selected.is_empty());
+    assert_eq!(selected.len(), 58);
     assert_eq!(selected, run(true));
 }
 
