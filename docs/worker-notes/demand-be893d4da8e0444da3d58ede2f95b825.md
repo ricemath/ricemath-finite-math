@@ -19,3 +19,4 @@ PyO3 and MATLAB checks completed. Excel gate passed strict types, eslint, pretti
 Full gate reached XLL linking and stopped after Excel passed. Reproducing the linker failure directly to identify whether it is an environment issue; no XLL source changes are authorized.
 XLL links successfully in isolation. Gate leaves CARGO_TARGET_DIR at target/pyo3, while its XLL link step expects target/x86_64-pc-windows-gnu; prebuilt that expected library without editing source. Rerunning the unchanged gate.
 Final gate rerun is passing through SIMD checks; both prior blockers were handled through local cache/build preparation, with no gate or XLL source edits.
+Final rerun passed Go, Python and Perl again and is at MATLAB checks. The 19 adapters and complete replay tests remain unchanged.
