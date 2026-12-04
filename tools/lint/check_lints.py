@@ -98,6 +98,12 @@ OPTIONS = {
     "types": [],
 }
 
+UNSAFE_POLICY = (
+    '#![cfg_attr(not(feature = "simd"), forbid(unsafe_code))]\n'
+    '#![cfg_attr(feature = "simd", deny(unsafe_code))]'
+)
+SIMD_GATE = '#[cfg(feature = "simd")]'
+
 SKIP = {"target", ".git", "node_modules", ".codegraph"}
 ATTR = re.compile(r"#\s*!?\s*\[(.*?)\]", re.DOTALL)
 EXPECT = re.compile(r"\bexpect\s*\((.*?)\)", re.DOTALL)
@@ -142,12 +148,15 @@ def check_config(root: Path) -> list[str]:
     ]
     simd_only = (
         len(exceptions) == 1 and exceptions[0][0] == root / "src/lib.rs"
+        and lib[:exceptions[0][1].start()].endswith(SIMD_GATE + "\n")
         and re.match(r"\s*mod simd;", lib[exceptions[0][1].end():]) is not None
     )
-    if "#![forbid(unsafe_code)]" not in lib and not (
-        "#![deny(unsafe_code)]" in lib and simd_only
+    if not (
+        lib.count(UNSAFE_POLICY) == 1 and simd_only
+        and "#![deny(unsafe_code)]" not in lib
+        and "#![forbid(unsafe_code)]" not in lib
     ):
-        faults.append("src/lib.rs: require forbid(unsafe_code) or deny with one SIMD exception")
+        faults.append("src/lib.rs: require default forbid and gated SIMD deny with one exception")
     for path, expected in TEXTS.items():
         # Ignore blank and comment lines while preserving each non-comment line.
         actual, wanted = [
@@ -277,6 +286,10 @@ def check(root: Path) -> tuple[list[str], int]:
 def self_test(root: Path) -> list[str]:
     """Given a passing copy, reject each required lint policy regression."""
     mutations = [
+        ("src/lib.rs", UNSAFE_POLICY, "#![deny(unsafe_code)]"),
+        ("src/lib.rs", UNSAFE_POLICY, "#![forbid(unsafe_code)]"),
+        ("src/lib.rs", SIMD_GATE + "\n", ""),
+        ("src/lib.rs", 'not(feature = "simd"), forbid', 'feature = "simd", forbid'),
         ("src/lib.rs", "", "\n#[allow(dead_code)]\nfn lint_probe() {}\n"),
         ("src/batch.rs", "", '\n#[expect(unsafe_code, reason = "probe")]\nmod probe {}\n'),
         ("Cargo.toml", 'pedantic = { level = "deny", priority = -1 }', 'pedantic = "warn"'),
