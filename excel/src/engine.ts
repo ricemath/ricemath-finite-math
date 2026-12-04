@@ -36,7 +36,7 @@ export function integer(name: string, value: number, min: number, max = 42949672
       STATUS.INVALID_INPUT,
       "invalid_input",
       name,
-      `must be an integer in ${min}..${max}`,
+      `must be an integer in ${String(min)}..${String(max)}`,
     );
   }
   return value;
