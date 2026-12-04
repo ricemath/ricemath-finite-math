@@ -390,7 +390,7 @@ static int32_t evaluate(size_t function, int single, const double *a,
     }
     return code;
 }
-static mxArray *evaluate_vector(size_t function, int single, const mxArray **inputs)
+static mxArray *evaluate_vector(size_t function, int single, const mxArray **inputs, mxArray **error)
 {
     switch (function) {
     case 0: {
@@ -419,7 +419,8 @@ static mxArray *evaluate_vector(size_t function, int single, const mxArray **inp
             mxFree(r);
         }
         mxFree(scratch);
-        check_status(code, &detail, result);
+        *error = error_detail(code, &detail);
+        if (code != 0) { mxDestroyArray(result); result = mxCreateDoubleMatrix(0, 0, mxREAL); }
         return result;
     }
     case 1: {
@@ -448,7 +449,8 @@ static mxArray *evaluate_vector(size_t function, int single, const mxArray **inp
             mxFree(b);
         }
         mxFree(scratch);
-        check_status(code, &detail, result);
+        *error = error_detail(code, &detail);
+        if (code != 0) { mxDestroyArray(result); result = mxCreateDoubleMatrix(0, 0, mxREAL); }
         return result;
     }
     case 8: {
@@ -471,7 +473,8 @@ static mxArray *evaluate_vector(size_t function, int single, const mxArray **inp
             mxFree(a);
         }
         mxFree(scratch);
-        check_status(code, &detail, result);
+        *error = error_detail(code, &detail);
+        if (code != 0) { mxDestroyArray(result); result = mxCreateDoubleMatrix(0, 0, mxREAL); }
         return result;
     }
     case 9: {
@@ -500,7 +503,8 @@ static mxArray *evaluate_vector(size_t function, int single, const mxArray **inp
             mxFree(start);
         }
         mxFree(scratch);
-        check_status(code, &detail, result);
+        *error = error_detail(code, &detail);
+        if (code != 0) { mxDestroyArray(result); result = mxCreateDoubleMatrix(0, 0, mxREAL); }
         return result;
     }
     case 12: {
@@ -523,7 +527,8 @@ static mxArray *evaluate_vector(size_t function, int single, const mxArray **inp
             mxFree(q);
         }
         mxFree(scratch);
-        check_status(code, &detail, result);
+        *error = error_detail(code, &detail);
+        if (code != 0) { mxDestroyArray(result); result = mxCreateDoubleMatrix(0, 0, mxREAL); }
         return result;
     }
     case 13: {
@@ -546,7 +551,8 @@ static mxArray *evaluate_vector(size_t function, int single, const mxArray **inp
             mxFree(q);
         }
         mxFree(scratch);
-        check_status(code, &detail, result);
+        *error = error_detail(code, &detail);
+        if (code != 0) { mxDestroyArray(result); result = mxCreateDoubleMatrix(0, 0, mxREAL); }
         return result;
     }
     case 17: {
@@ -569,7 +575,8 @@ static mxArray *evaluate_vector(size_t function, int single, const mxArray **inp
             mxFree(a);
         }
         mxFree(scratch);
-        check_status(code, &detail, result);
+        *error = error_detail(code, &detail);
+        if (code != 0) { mxDestroyArray(result); result = mxCreateDoubleMatrix(0, 0, mxREAL); }
         return result;
     }
     case 19: {
@@ -592,7 +599,8 @@ static mxArray *evaluate_vector(size_t function, int single, const mxArray **inp
             mxFree(values);
         }
         mxFree(scratch);
-        check_status(code, &detail, result);
+        *error = error_detail(code, &detail);
+        if (code != 0) { mxDestroyArray(result); result = mxCreateDoubleMatrix(0, 0, mxREAL); }
         return result;
     }
     case 20: {
@@ -620,7 +628,8 @@ static mxArray *evaluate_vector(size_t function, int single, const mxArray **inp
             mxFree(p);
         }
         mxFree(scratch);
-        check_status(code, &detail, result);
+        *error = error_detail(code, &detail);
+        if (code != 0) { mxDestroyArray(result); result = mxCreateDoubleMatrix(0, 0, mxREAL); }
         return result;
     }
     case 21: {
@@ -645,7 +654,8 @@ static mxArray *evaluate_vector(size_t function, int single, const mxArray **inp
             mxFree(values);
         }
         mxFree(scratch);
-        check_status(code, &detail, result);
+        *error = error_detail(code, &detail);
+        if (code != 0) { mxDestroyArray(result); result = mxCreateDoubleMatrix(0, 0, mxREAL); }
         return result;
     }
     case 22: {
@@ -675,7 +685,8 @@ static mxArray *evaluate_vector(size_t function, int single, const mxArray **inp
             mxFree(b);
         }
         mxFree(scratch);
-        check_status(code, &detail, result);
+        *error = error_detail(code, &detail);
+        if (code != 0) { mxDestroyArray(result); result = mxCreateDoubleMatrix(0, 0, mxREAL); }
         return result;
     }
     case 25: {
@@ -699,7 +710,8 @@ static mxArray *evaluate_vector(size_t function, int single, const mxArray **inp
             mxFree(values);
         }
         mxFree(scratch);
-        check_status(code, &detail, result);
+        *error = error_detail(code, &detail);
+        if (code != 0) { mxDestroyArray(result); result = mxCreateDoubleMatrix(0, 0, mxREAL); }
         return result;
     }
     case 28: {
@@ -723,7 +735,8 @@ static mxArray *evaluate_vector(size_t function, int single, const mxArray **inp
             mxFree(a);
         }
         mxFree(scratch);
-        check_status(code, &detail, result);
+        *error = error_detail(code, &detail);
+        if (code != 0) { mxDestroyArray(result); result = mxCreateDoubleMatrix(0, 0, mxREAL); }
         return result;
     }
     case 32: {
@@ -757,7 +770,8 @@ static mxArray *evaluate_vector(size_t function, int single, const mxArray **inp
             mxFree(periods);
         }
         mxFree(scratch);
-        check_status(code, &detail, result);
+        *error = error_detail(code, &detail);
+        if (code != 0) { mxDestroyArray(result); result = mxCreateDoubleMatrix(0, 0, mxREAL); }
         return result;
     }
     case 35: {
@@ -785,7 +799,8 @@ static mxArray *evaluate_vector(size_t function, int single, const mxArray **inp
             mxFree(b);
         }
         mxFree(scratch);
-        check_status(code, &detail, result);
+        *error = error_detail(code, &detail);
+        if (code != 0) { mxDestroyArray(result); result = mxCreateDoubleMatrix(0, 0, mxREAL); }
         return result;
     }
     case 36: {
@@ -808,7 +823,8 @@ static mxArray *evaluate_vector(size_t function, int single, const mxArray **inp
             mxFree(p);
         }
         mxFree(scratch);
-        check_status(code, &detail, result);
+        *error = error_detail(code, &detail);
+        if (code != 0) { mxDestroyArray(result); result = mxCreateDoubleMatrix(0, 0, mxREAL); }
         return result;
     }
     default: return NULL;

@@ -1,4 +1,4 @@
-function result = compound_amount(principal, annual_rate, periods_per_year, years)
+function [result, err] = compound_amount(principal, annual_rate, periods_per_year, years)
 % COMPOUND_AMOUNT Compute compound amount.
 % Usage: result = ricemath.finitemath.compound_amount(principal, annual_rate, periods_per_year, years)
 % Inputs (real arrays, with singleton expansion):
@@ -9,5 +9,5 @@ function result = compound_amount(principal, annual_rate, periods_per_year, year
 % Output: numeric array; any single input selects the C f32 export.
 % Errors: ricemath:finitemath:<kind>, with C error detail text.
 % Copyright (c) 2026 Kevin J. Rice
-    result = ricemath_finitemath_call('compound_amount', principal, annual_rate, periods_per_year, years);
+    [result, err] = ricemath_finitemath_call(nargout, 'compound_amount', principal, annual_rate, periods_per_year, years);
 end
