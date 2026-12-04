@@ -181,6 +181,9 @@ fn emit_bits<T: Float>() {
                 .map(|v| v.map(|x| x.to_f64().to_bits()))
                 .collect::<Vec<_>>()
         );
+        if n == 0 {
+            continue;
+        }
         let mut product = vec![T::ZERO; n];
         multiply(1, n, n, &b, &vec![T::from_f64(0.25); n * n], &mut product).unwrap();
         println!(
