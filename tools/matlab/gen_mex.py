@@ -96,9 +96,17 @@ def vector_binding(name: str, params: list[str], index: int) -> tuple[list, str,
     if "values" in lengths:
         i = next(i for i, (_, n) in enumerate(args) if n == "values")
         lines.append(f"        const size_t count = mxGetNumberOfElements(inputs[{i}]);")
+    for typ, arg in args:
+        if typ == "size_t":
+            pos = next(j for j, p in enumerate(params) if p.endswith(" " + arg))
+            lines.append(f'        if ({arg} == 0) {{ '
+                         f'return dimension_error("{arg}", {pos}, error); }}')
     for i, (_, arg) in enumerate(args):
         if arg in lengths:
-            lines.append(f'        vector_length(inputs[{i}], {lengths[arg]}, "{arg}");')
+            pos = next(j for j, p in enumerate(params) if p.endswith("*" + arg))
+            lines.append(f'        if (!vector_length(inputs[{i}], {lengths[arg]}, '
+                         f'"{arg}", {pos}, error)) {{ '
+                         'return mxCreateDoubleMatrix(0, 0, mxREAL); }')
     lines += [f"        const size_t output = {output};",
               f"        const size_t workspace = {work};",
               "        mxArray *result = numeric(output, single);",
@@ -106,10 +114,12 @@ def vector_binding(name: str, params: list[str], index: int) -> tuple[list, str,
               "        rm_finite_error_detail detail = {0};", "        int32_t code = 0;"]
     for typ, suffix in (("float", "_f32"), ("double", "")):
         lines.extend(vector_call(name, params, args, typ, suffix))
-    lines += ["        mxFree(scratch);", "        check_status(code, &detail, result);",
+    lines += ["        mxFree(scratch);", "        *error = error_detail(code, &detail);",
+              ("        if (code != 0) { mxDestroyArray(result); "
+               "result = mxCreateDoubleMatrix(0, 0, mxREAL); }"),
               "        return result;", "    }"]
     names = ", ".join(n for _, n in args)
-    wrapper = (f"function result = {name}({names})\n"
+    wrapper = (f"function [result, err] = {name}({names})\n"
                f"% {name.upper()} Call the C library; vectors use row-order matrix storage.\n"
                f"% Usage: result = ricemath.finitemath.{name}({names})\n"
                "% Dimensions and counts are scalars; slices are full real vectors.\n"
@@ -117,7 +127,8 @@ def vector_binding(name: str, params: list[str], index: int) -> tuple[list, str,
                ("% Schedule records: number, payment, interest, principal, balance.\n"
                 if name == "schedule" else "") +
                "% Errors: ricemath:finitemath:<kind>, including length_mismatch.\n" + COPYRIGHT +
-               f"    result = ricemath_finitemath_call('{name}', {{{names}}});\nend\n")
+               f"    [result, err] = ricemath_finitemath_call(nargout, '{name}', {{{names}}});\n"
+               "end\n")
     return lines, f'    {{"{name}", {len(args)}, "v"}},', wrapper
 
 
@@ -148,7 +159,7 @@ def scalar_binding(name: str, params: list[str], index: int) -> tuple[list, str,
                       "            *out = (double)value;", "        }"])
     cases.extend(["        break;", "    }"])
     names = ", ".join(n for _, n in args)
-    help_lines = [f"function result = {name}({names})",
+    help_lines = [f"function [result, err] = {name}({names})",
                   f"% {name.upper()} Compute {name.replace('_', ' ')}.",
                   f"% Usage: result = ricemath.finitemath.{name}({names})",
                   "% Inputs (real arrays, with singleton expansion):"]
@@ -158,7 +169,7 @@ def scalar_binding(name: str, params: list[str], index: int) -> tuple[list, str,
     wrapper = "\n".join(help_lines) + (
         "%\n% Output: numeric array; any single input selects the C f32 export.\n"
         "% Errors: ricemath:finitemath:<kind>, with C error detail text.\n" + COPYRIGHT +
-        f"    result = ricemath_finitemath_call('{name}', {names});\nend\n")
+        f"    [result, err] = ricemath_finitemath_call(nargout, '{name}', {names});\nend\n")
     return cases, entry, wrapper
 
 
@@ -203,7 +214,8 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
         "    int32_t code = RM_FINITE_UNKNOWN_ERROR;\n    switch (function) {\n" +
         "\n".join(cases) + "\n    default: break;\n    }\n    return code;\n}\n")
     files["ricemath_finitemath_mex_table.h"] += (
-        "static mxArray *evaluate_vector(size_t function, int single, const mxArray **inputs)\n{\n"
+        "static mxArray *evaluate_vector(size_t function, int single,\n"
+        "                                const mxArray **inputs, mxArray **error)\n{\n"
         "    switch (function) {\n" + "\n".join(vectors) +
         "\n    default: return NULL;\n    }\n}\n")
     return files, bound, skipped
