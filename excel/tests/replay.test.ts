@@ -18,11 +18,8 @@ function coverage(api: object): void {
   for (const member of Object.keys(engine().f64).filter((name): boolean => name !== "call")) {
     const name = member.replace(/[A-Z]/g, (c): string => `_${c.toLowerCase()}`);
     assert.equal(typeof (api as Record<string, unknown>)[name], "function", member);
-    assert.equal(
-      source.match(new RegExp(`@customfunction ${name.toUpperCase()}\\b`, "g"))?.length,
-      1,
-      member,
-    );
+    const tags = source.match(new RegExp(`@customfunction ${name.toUpperCase()}\\b`, "g"));
+    assert.equal(tags?.length, 1, member);
   }
 }
 await test("Given the f64 API, when inspected, then every member has one custom function", (): void => {
