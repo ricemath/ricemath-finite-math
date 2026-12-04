@@ -75,6 +75,7 @@ static void check_schedule(Three fn) {
     numeric_error(fn(0.01, 3, INFINITY));
 }
 #include "replay.c" // NOLINT(bugprone-suspicious-include): the fixed gate compiles only harness.c.
+#include "docs.c" // NOLINT(bugprone-suspicious-include): the fixed gate compiles only harness.c.
 static void check_array_edges(HMODULE dll) {
     double args[] = {0.1, -100, 60, 60}; double expected = 0;
     check(rm_finite_npv(args[0], args + 1, 3, &expected, NULL) == 0); scalar(invoke(dll, "npv", args, 4, 0), expected);
@@ -96,6 +97,11 @@ int main(int argc, char **argv) {
     reject_registration = 0; check(call.open() == 1);
     for (size_t i = 0; i < 42; ++i) { check(seen[i] == 1); }
     check(released == 44);
+    failures += check_docs(dll);
+    if (argc == 3 && strcmp(argv[2], "--docs-only") == 0) {
+        check(FreeLibrary(dll) != 0);
+        return failures == 0 ? 0 : 1;
+    }
     call.raw = GetProcAddress(dll, "xll_schedule");
     if (call.raw == NULL) { return 1; }
     check_schedule(call.three);
