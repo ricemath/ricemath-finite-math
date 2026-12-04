@@ -4,3 +4,4 @@ Run focused Excel checks and the project gate; keep changes within the named Exc
 - 2026-12-04T16:06:20Z launcher: no commit for 60 s; 151 s elapsed. Files changed so far: docs/worker-notes/demand-810bff7ecf5a48e48acfa03ffa885e2c.md, excel/tests/addin.test.ts.
 Initial Node tests failed before implementation as expected. Added metadata parser, manifest validator, build command, and registration map; checking focused tests next.
 Focused tests pass (4 tests, under one second); TypeScript source check passes. Build output validation and full gate are next.
+Build command succeeds with the required skip message when wasm is absent. Full gate is running; checking lint and runtime/build coverage.
