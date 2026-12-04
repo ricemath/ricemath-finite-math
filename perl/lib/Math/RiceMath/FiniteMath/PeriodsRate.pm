@@ -45,7 +45,8 @@ sub rate {
     for my $sign ( 1, -1 ) {
 
         # Reuse the same grid and Illinois refinement as irr.
-        my $r = Math::RiceMath::FiniteMath::CashFlows::_search( $f, $f0, $sign );    ## no critic (Subroutines::ProtectPrivateSubs) -- reuse the irr solver
+        my $r = Math::RiceMath::FiniteMath::CashFlows::_search( $f, $f0, $sign )
+            ; ## no critic (Subroutines::ProtectPrivateSubs) -- share the internal root solver with irr
         $best = $r if defined $r && ( !defined $best || abs($r) < abs($best) );
     }
     "${E}::NoSolution"->throw( reason => "the equation has no sign change on the search grid" )
