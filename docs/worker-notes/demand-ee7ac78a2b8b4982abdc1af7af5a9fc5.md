@@ -12,3 +12,4 @@ Full gate stopped at Go staticcheck because its default cache is read-only. Reru
 The full gate rerun continues with writable tool caches; focused MATLAB checks remain green and no source edits were needed during validation.
 The full gate rerun continues with writable tool caches; focused MATLAB checks remain green and no source edits were needed during validation.
 The full gate rerun continues with writable tool caches; focused MATLAB checks remain green and no source edits were needed during validation.
+The cache-corrected full gate passed Go lint/race/cross builds, 38 ctypes tests and 2147 Perl checks. PyO3 release/wheel validation is running before the final MATLAB section; no code changes remain.
