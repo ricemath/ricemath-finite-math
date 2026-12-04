@@ -2,6 +2,7 @@
 capi/src/lib.rs 5
 capi/tests/replay.rs 5
 capi/tests/threads.rs 5
+excel-xll/tests/harness.c 1
 examples/validation_report.rs 6
 src/float.rs 3
 src/lib.rs 1
