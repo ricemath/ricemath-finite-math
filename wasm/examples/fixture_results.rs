@@ -44,16 +44,38 @@ fn details(result: &Result<(), Fault>, name: &str) -> String {
     let header = include_str!("../../capi/include/ricemath_finite_math.h");
     let prefix = format!("int32_t rm_finite_{name}(");
     let signature = header.split(&prefix).nth(1).expect("C signature");
-    let args: Vec<_> = signature.split(')').next().expect("arguments").split(',')
-        .map(|p| p.split_whitespace().last().expect("argument").trim_start_matches('*'))
+    let args: Vec<_> = signature
+        .split(')')
+        .next()
+        .expect("arguments")
+        .split(',')
+        .map(|p| {
+            p.split_whitespace()
+                .last()
+                .expect("argument")
+                .trim_start_matches('*')
+        })
         .collect();
     let d = ricemath_finite_math_capi::fault_of(error, &args).detail();
-    let text = |v: &[std::ffi::c_char]| -> String {
-        v.iter().take_while(|&&c| c != 0).map(|&c| char::from(c.to_ne_bytes()[0])).collect()
+    let text = |v: &[core::ffi::c_char]| -> String {
+        v.iter()
+            .take_while(|&&c| c != 0)
+            .map(|&c| char::from(c.to_ne_bytes()[0]))
+            .collect()
     };
-    format!("\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:016x}\t{:016x}\t{}",
-        d.code, text(&d.field), text(&d.reason), d.set, d.expected, d.found, d.index,
-        d.expected_value.to_bits(), d.found_value.to_bits(), error)
+    format!(
+        "\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:016x}\t{:016x}\t{}",
+        d.code,
+        text(&d.field),
+        text(&d.reason),
+        d.set,
+        d.expected,
+        d.found,
+        d.index,
+        d.expected_value.to_bits(),
+        d.found_value.to_bits(),
+        error
+    )
 }
 fn replay<T: Float>(text: &str, kind: &str, expected: usize) -> (usize, usize) {
     let mut count = 0;
