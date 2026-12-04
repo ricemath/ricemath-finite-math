@@ -104,7 +104,7 @@ not error text. Excel itself handles conversion of scalar worksheet arguments.
 From the repository root, run the declared gate:
 
 ```sh
-sh tools/gate.sh
+bash tools/gate.sh
 ```
 
 The XLL steps require mingw-w64 (`x86_64-w64-mingw32-gcc`), the installed Rust
