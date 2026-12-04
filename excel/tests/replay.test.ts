@@ -85,7 +85,8 @@ await test("Given fixtures and native R lines, when bound functions run, then bi
     replayed++;
   }
   assert.equal(byId.size, 0);
-  assert.ok(replayed > 0);
+  assert.equal(replayed + [...unbound.values()].reduce((a, b): number => a + b, 0), rows.length);
+  for (const name of added) assert.ok(fixtures.some((f): boolean => f[0] === name), name);
   console.log(
     `Excel replay: ${String(replayed)} f64 R lines with equal bits or mapped errors; unbound ${JSON.stringify(Object.fromEntries(unbound))}`,
   );
@@ -95,7 +96,11 @@ await test("Given integer and timing boundaries, when dispatched, then invalid i
     for (const run of [
       (): unknown => functions.straight_line(100, 0, value),
       (): unknown => functions.compound_amount(100, 0.05, value, 1),
+      (): unknown => functions.effective_rate(0.05, value),
+      (): unknown => functions.nominal_rate(0.05, value),
       (): unknown => functions.declining_balance(100, 0, 2, value),
+      (): unknown => functions.double_declining_balance(100, 0, 2, value),
+      (): unknown => functions.sum_of_years_digits(100, 0, 2, value),
     ])
       assert.throws(run, { code: "#NUM!" });
   }
