@@ -1,6 +1,10 @@
 function result = ricemath_finitemath_call(name, varargin)
     % RICEMATH_FINITEMATH_CALL Validate real arrays and expand singleton dimensions.
     % Copyright (c) 2026 Kevin J. Rice
+    vector_call = numel(varargin) == 1 && iscell(varargin{1});
+    if vector_call
+        varargin = varargin{1};
+    end
     shape = 0;
     for index = 1:numel(varargin)
         value = varargin{index};
@@ -10,6 +14,9 @@ function result = ricemath_finitemath_call(name, varargin)
         if ~isa(value, 'single')
             varargin{index} = double(value);
         end
+        if vector_call
+            continue
+        end
         left = size(shape);
         right = size(value);
         left(end + 1:numel(right)) = 1;
@@ -18,6 +25,10 @@ function result = ricemath_finitemath_call(name, varargin)
             error('ricemath:finitemath:invalid_input', 'Input shapes are incompatible');
         end
         shape = bsxfun(@plus, shape, zeros(size(value)));
+    end
+    if vector_call
+        result = ricemath_finitemath_mex(name, varargin{:});
+        return
     end
     for index = 1:numel(varargin)
         value = varargin{index};
