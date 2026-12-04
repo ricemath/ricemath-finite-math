@@ -13,16 +13,37 @@ setEngine(wasm);
 type Arg = number | number[][];
 const bound = functions as unknown as Record<string, (...args: Arg[]) => unknown>;
 const wrapper = wasm.f64 as unknown as Record<string, (...args: (number | number[])[]) => unknown>;
-const square = [[3, 1], [2, 4]];
-const transition = [[0.75, 0.25], [0.5, 0.5]];
-const transient = [[0.2, 0.3], [0.1, 0.4]];
+const square = [
+  [3, 1],
+  [2, 4],
+];
+const transition = [
+  [0.75, 0.25],
+  [0.5, 0.5],
+];
+const transient = [
+  [0.2, 0.3],
+  [0.1, 0.4],
+];
 const cases: [string, Arg[], Arg[]][] = [
   ["determinant", [2, square], [1, [[7]]]],
   ["solve", [2, square, [[4], [6]]], [1, [[7]], [[14]]]],
   ["inverse", [2, square], [1, [[7]]]],
   ["fundamental_matrix", [2, transient], [1, [[0]]]],
   ["expected_steps", [2, transient], [1, [[0.5]]]],
-  ["absorption_probabilities", [2, 2, transient, [[0.2, 0.3], [0.3, 0.2]]], [1, 1, [[0.5]], [[0.5]]]],
+  [
+    "absorption_probabilities",
+    [
+      2,
+      2,
+      transient,
+      [
+        [0.2, 0.3],
+        [0.3, 0.2],
+      ],
+    ],
+    [1, 1, [[0.5]], [[0.5]]],
+  ],
   ["is_row_stochastic", [2, transition, 1e-12], [2, square, 0]],
   ["distribution_after", [2, transition, [[1], [0]], 3], [2, transition, [[0.2, 0.8]], 0]],
   ["stationary_distribution", [2, transition], [1, [[1]]]],
@@ -44,10 +65,15 @@ for (const [name, ...inputs] of cases) {
     assert.equal(typeof fn, "function", name);
     assert.ok(fn && member);
     for (const args of inputs) {
-      const expected = member(...args.map((arg): number | number[] => typeof arg === "number" ? arg : arg.flat()));
+      const expected = member(
+        ...args.map((arg): number | number[] => (typeof arg === "number" ? arg : arg.flat())),
+      );
       const actual = fn(...args);
       if (expected instanceof Float64Array) {
-        assert.deepEqual(actual, Array.from(expected, (v): number[] => [v]));
+        assert.deepEqual(
+          actual,
+          Array.from(expected, (v): number[] => [v]),
+        );
         assert.deepEqual((actual as number[][]).flat().map(toBits), Array.from(expected, toBits));
       } else assert.ok(Object.is(actual, expected), name);
     }
@@ -55,7 +81,18 @@ for (const [name, ...inputs] of cases) {
 }
 await test("Given module errors, when functions run, then Excel errors match", (): void => {
   for (const [name, args, code] of [
-    ["solve", [2, [[1, 1], [1, 1]], [[1, 2]]], "#VALUE!"],
+    [
+      "solve",
+      [
+        2,
+        [
+          [1, 1],
+          [1, 1],
+        ],
+        [[1, 2]],
+      ],
+      "#VALUE!",
+    ],
     ["fundamental_matrix", [1, [[1]]], "#VALUE!"],
     ["stationary_distribution", [2, square], "#NUM!"],
     ["add", [1, 2, [[1]], [[1]]], "#VALUE!"],
@@ -72,7 +109,9 @@ await test("Given integer and enum edges, when dispatched, then NUM is returned"
       assert.throws((): unknown => bound[name]?.(bad, ...args.slice(1)), { code: "#NUM!" });
     }
     assert.throws((): unknown => bound.power?.(2, square, bad), { code: "#NUM!" });
-    assert.throws((): unknown => bound.distribution_after?.(2, transition, [[1, 0]], bad), { code: "#NUM!" });
+    assert.throws((): unknown => bound.distribution_after?.(2, transition, [[1, 0]], bad), {
+      code: "#NUM!",
+    });
     assert.throws((): unknown => bound.ipmt?.(0, bad, 10, 100, 0, 0), { code: "#NUM!" });
   }
   for (const name of ["nper", "rate", "fv", "pv", "pmt", "ipmt", "ppmt"]) {

@@ -294,3 +294,293 @@ export function time_to_multiple(rate: number, multiple: number): number {
 function timing(when: number): 0 | 1 {
   return integer("when", when, 0, 1) === 0 ? 0 : 1;
 }
+
+/** Signed determinant by partial-pivot elimination.
+ * @customfunction DETERMINANT
+ * @param n Integer n dimension, 1 through 4294967295.
+ * @param a Range of exactly n*n finite entries, read row by row; compatible entry units.
+ * @returns Determinant in products of matrix-entry units. */
+export function determinant(n: number, a: number[][]): number {
+  return call(() => engine().f64.determinant(integer("n", n, 1), a.flat()));
+}
+
+/** Solve a linear system by partial-pivot elimination.
+ * @customfunction SOLVE
+ * @param n Integer n dimension, 1 through 4294967295.
+ * @param a Range of exactly n*n finite entries, read row by row; compatible entry units.
+ * @param b Range of exactly n finite entries, read row by row; compatible entry units.
+ * @returns Solution column in units implied by a and b. */
+export function solve(n: number, a: number[][], b: number[][]): number[][] {
+  return call(() => column(engine().f64.solve(integer("n", n, 1), a.flat(), b.flat())));
+}
+
+/** Inverse of a square matrix.
+ * @customfunction INVERSE
+ * @param n Integer n dimension, 1 through 4294967295.
+ * @param a Range of exactly n*n finite entries, read row by row; compatible entry units.
+ * @returns Row-major inverse entries as a column, in reciprocal entry units. */
+export function inverse(n: number, a: number[][]): number[][] {
+  return call(() => column(engine().f64.inverse(integer("n", n, 1), a.flat())));
+}
+
+/** Expected visits to transient states; caller supplies a valid transient block.
+ * @customfunction FUNDAMENTAL_MATRIX
+ * @param t Integer t dimension, 1 through 4294967295.
+ * @param q Range of exactly t*t finite entries, read row by row; dimensionless probabilities.
+ * @returns Row-major expected visit counts as a column. */
+export function fundamental_matrix(t: number, q: number[][]): number[][] {
+  return call(() => column(engine().f64.fundamentalMatrix(integer("t", t, 1), q.flat())));
+}
+
+/** Expected transitions before absorption; caller supplies a valid transient block.
+ * @customfunction EXPECTED_STEPS
+ * @param t Integer t dimension, 1 through 4294967295.
+ * @param q Range of exactly t*t finite entries, read row by row; dimensionless probabilities.
+ * @returns Expected transition counts as a column. */
+export function expected_steps(t: number, q: number[][]): number[][] {
+  return call(() => column(engine().f64.expectedSteps(integer("t", t, 1), q.flat())));
+}
+
+/** Absorption destinations; caller ensures valid canonical blocks.
+ * @customfunction ABSORPTION_PROBABILITIES
+ * @param t Integer t dimension, 1 through 4294967295.
+ * @param a Integer a dimension, 1 through 4294967295.
+ * @param q Range of exactly t*t finite entries, read row by row; dimensionless probabilities.
+ * @param r Range of exactly t*a finite entries, read row by row; dimensionless probabilities.
+ * @returns Row-major dimensionless absorption probabilities as a column. */
+export function absorption_probabilities(
+  t: number,
+  a: number,
+  q: number[][],
+  r: number[][],
+): number[][] {
+  return call(() =>
+    column(
+      engine().f64.absorptionProbabilities(
+        integer("t", t, 1),
+        integer("a", a, 1),
+        q.flat(),
+        r.flat(),
+      ),
+    ),
+  );
+}
+
+/** Check nonnegative entries and row sums within absolute tolerance.
+ * @customfunction IS_ROW_STOCHASTIC
+ * @param n Integer n dimension, 1 through 4294967295.
+ * @param p Range of exactly n*n finite entries, read row by row; dimensionless probabilities.
+ * @param tol Finite nonnegative absolute tolerance on dimensionless row sums.
+ * @returns TRUE for a row-stochastic matrix, otherwise FALSE. */
+export function is_row_stochastic(n: number, p: number[][], tol: number): boolean {
+  return call(() => engine().f64.isRowStochastic(integer("n", n, 1), p.flat(), tol));
+}
+
+/** Evolve a starting row vector; stochasticity is not checked.
+ * @customfunction DISTRIBUTION_AFTER
+ * @param n Integer n dimension, 1 through 4294967295.
+ * @param p Range of exactly n*n finite entries, read row by row; dimensionless probabilities.
+ * @param start Range of n finite dimensionless starting entries, read row by row.
+ * @param steps Integer transition count, 0 through 4294967295.
+ * @returns State probabilities as a dimensionless column; zero steps copies start. */
+export function distribution_after(
+  n: number,
+  p: number[][],
+  start: number[][],
+  steps: number,
+): number[][] {
+  return call(() =>
+    column(
+      engine().f64.distributionAfter(
+        integer("n", n, 1),
+        p.flat(),
+        start.flat(),
+        integer("steps", steps, 0),
+      ),
+    ),
+  );
+}
+
+/** Normalized stationary vector; regularity is not checked.
+ * @customfunction STATIONARY_DISTRIBUTION
+ * @param n Integer n dimension, 1 through 4294967295.
+ * @param p Range of exactly n*n finite entries, read row by row; dimensionless probabilities.
+ * @returns Stationary dimensionless probabilities as a column. */
+export function stationary_distribution(n: number, p: number[][]): number[][] {
+  return call(() => column(engine().f64.stationaryDistribution(integer("n", n, 1), p.flat())));
+}
+
+/** Elementwise sum of two matrices with compatible units.
+ * @customfunction ADD
+ * @param rows Integer rows dimension, 1 through 4294967295.
+ * @param cols Integer cols dimension, 1 through 4294967295.
+ * @param a Range of exactly rows*cols finite entries, read row by row; compatible entry units.
+ * @param b Range of exactly rows*cols finite entries, read row by row; compatible entry units.
+ * @returns Row-major sums as a column, in input entry units. */
+export function add(rows: number, cols: number, a: number[][], b: number[][]): number[][] {
+  return call(() =>
+    column(
+      engine().f64.add(integer("rows", rows, 1), integer("cols", cols, 1), a.flat(), b.flat()),
+    ),
+  );
+}
+
+/** Product of an m by k matrix and a k by p matrix.
+ * @customfunction MULTIPLY
+ * @param m Integer m dimension, 1 through 4294967295.
+ * @param k Integer k dimension, 1 through 4294967295.
+ * @param p Integer p dimension, 1 through 4294967295.
+ * @param a Range of exactly m*k finite entries, read row by row; compatible entry units.
+ * @param b Range of exactly k*p finite entries, read row by row; compatible entry units.
+ * @returns Row-major m by p product as a column, in products of input units. */
+export function multiply(
+  m: number,
+  k: number,
+  p: number,
+  a: number[][],
+  b: number[][],
+): number[][] {
+  return call(() =>
+    column(
+      engine().f64.multiply(
+        integer("m", m, 1),
+        integer("k", k, 1),
+        integer("p", p, 1),
+        a.flat(),
+        b.flat(),
+      ),
+    ),
+  );
+}
+
+/** Nonnegative integer matrix power; exponent zero gives identity.
+ * @customfunction POWER
+ * @param n Integer n dimension, 1 through 4294967295.
+ * @param a Range of exactly n*n finite entries, read row by row; compatible entry units.
+ * @param e Integer dimensionless exponent, 0 through 4294967295.
+ * @returns Row-major powered entries as a column, in entry units raised to e. */
+export function power(n: number, a: number[][], e: number): number[][] {
+  return call(() => column(engine().f64.power(integer("n", n, 1), a.flat(), integer("e", e, 0))));
+}
+
+/** Payment periods needed to reach a terminal value.
+ * @customfunction NPER
+ * @param rate Finite decimal rate per payment period, greater than -1.
+ * @param pmt Finite signed currency amount per period; received positive, paid negative.
+ * @param pv Finite signed present currency amount; received positive, paid negative.
+ * @param fv Finite signed terminal currency amount; received positive, paid negative.
+ * @param when Payment timing: 0 = End (period end), 1 = Begin (period start).
+ * @returns Period count; fractions accepted. */
+export function nper(rate: number, pmt: number, pv: number, fv: number, when: number): number {
+  return call(() => engine().f64.nper(rate, pmt, pv, fv, timing(when)));
+}
+
+/** Rate nearest zero among the roots found on the solver grid.
+ * @customfunction RATE
+ * @param nper Finite period count, greater than 0.
+ * @param pmt Finite signed currency amount per period; received positive, paid negative.
+ * @param pv Finite signed present currency amount; received positive, paid negative.
+ * @param fv Finite signed terminal currency amount; received positive, paid negative.
+ * @param when Payment timing: 0 = End (period end), 1 = Begin (period start).
+ * @returns Decimal rate per payment period, greater than -1; grid search can miss roots. */
+export function rate(nper: number, pmt: number, pv: number, fv: number, when: number): number {
+  return call(() => engine().f64.rate(nper, pmt, pv, fv, timing(when)));
+}
+
+/** Future value with receipts positive and payments negative.
+ * @customfunction FV
+ * @param rate Finite decimal rate per payment period, greater than -1.
+ * @param nper Finite period count, at least 0.
+ * @param pmt Finite signed currency amount per period; received positive, paid negative.
+ * @param pv Finite signed present currency amount; received positive, paid negative.
+ * @param when Payment timing: 0 = End (period end), 1 = Begin (period start).
+ * @returns Terminal value in input currency units. */
+export function fv(rate: number, nper: number, pmt: number, pv: number, when: number): number {
+  return call(() => engine().f64.fv(rate, nper, pmt, pv, timing(when)));
+}
+
+/** Present value with receipts positive and payments negative.
+ * @customfunction PV
+ * @param rate Finite decimal rate per payment period, greater than -1.
+ * @param nper Finite period count, at least 0.
+ * @param pmt Finite signed currency amount per period; received positive, paid negative.
+ * @param fv Finite signed terminal currency amount; received positive, paid negative.
+ * @param when Payment timing: 0 = End (period end), 1 = Begin (period start).
+ * @returns Present value in input currency units. */
+export function pv(rate: number, nper: number, pmt: number, fv: number, when: number): number {
+  return call(() => engine().f64.pv(rate, nper, pmt, fv, timing(when)));
+}
+
+/** Level periodic payment with receipts positive and payments negative.
+ * @customfunction PMT
+ * @param rate Finite decimal rate per payment period, greater than -1.
+ * @param nper Finite period count, greater than 0.
+ * @param pv Finite signed present currency amount; received positive, paid negative.
+ * @param fv Finite signed terminal currency amount; received positive, paid negative.
+ * @param when Payment timing: 0 = End (period end), 1 = Begin (period start).
+ * @returns Payment per period in input currency units. */
+export function pmt(rate: number, nper: number, pv: number, fv: number, when: number): number {
+  return call(() => engine().f64.pmt(rate, nper, pv, fv, timing(when)));
+}
+
+/** Interest portion of a periodic payment, with paid cash negative.
+ * @customfunction IPMT
+ * @param rate Finite decimal rate per payment period, greater than -1.
+ * @param per Integer payment index, 1 through min(nper, 4294967295).
+ * @param nper Finite period count, greater than 0.
+ * @param pv Finite signed present currency amount; received positive, paid negative.
+ * @param fv Finite signed terminal currency amount; received positive, paid negative.
+ * @param when Payment timing: 0 = End (period end), 1 = Begin (period start).
+ * @returns Interest in input currency units. */
+export function ipmt(
+  rate: number,
+  per: number,
+  nper: number,
+  pv: number,
+  fv: number,
+  when: number,
+): number {
+  return call(() =>
+    engine().f64.ipmt(
+      rate,
+      integer("per", per, 1, Math.min(nper, 4294967295)),
+      nper,
+      pv,
+      fv,
+      timing(when),
+    ),
+  );
+}
+
+/** Principal portion of a periodic payment, with paid cash negative.
+ * @customfunction PPMT
+ * @param rate Finite decimal rate per payment period, greater than -1.
+ * @param per Integer payment index, 1 through min(nper, 4294967295).
+ * @param nper Finite period count, greater than 0.
+ * @param pv Finite signed present currency amount; received positive, paid negative.
+ * @param fv Finite signed terminal currency amount; received positive, paid negative.
+ * @param when Payment timing: 0 = End (period end), 1 = Begin (period start).
+ * @returns Principal in input currency units. */
+export function ppmt(
+  rate: number,
+  per: number,
+  nper: number,
+  pv: number,
+  fv: number,
+  when: number,
+): number {
+  return call(() =>
+    engine().f64.ppmt(
+      rate,
+      integer("per", per, 1, Math.min(nper, 4294967295)),
+      nper,
+      pv,
+      fv,
+      timing(when),
+    ),
+  );
+}
+
+function column(values: Float64Array): number[][] {
+  return Array.from(values, (value): number[] => [value]);
+}
