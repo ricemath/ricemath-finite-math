@@ -80,27 +80,30 @@ step "cargo clippy -D warnings"
 cargo clippy --offline --locked $J --workspace --all-targets -- -D warnings
 
 
-have() { command -v "$1" >/dev/null 2>&1 || { echo "SKIPPED: $1 is not installed"; return 1; }; }
 step "lint standard v1"
 python3 -I tools/lint/check_lints.py
 python3 -I tools/lint/check_lints.py --self-test
 step "C lint v1"
 C_INC="-I capi/include"; C_HEADERS="capi/include/*.h"; C_FILES=$(find capi -name '*.c' 2>/dev/null | sort)
 if [ -z "$C_FILES" ]; then echo "SKIPPED: no C files"
-elif have gcc; then
+else
   W="-Wall -Wextra -Wpedantic -Werror"
   cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
   for f in $C_FILES; do gcc -std=c99 $W -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer $C_INC -c "$f" -o /dev/null; done
   for h in $C_HEADERS; do echo "#include \"$h\"" | gcc -std=c11 $W -fsyntax-only -I . -x c -; echo "#include \"$h\"" | g++ -std=c++11 $W -fsyntax-only -I . -x c++ -; done
   if [ -f capi/tests/smoke.c ]; then gcc -std=c99 -g -fsanitize=address,undefined -fno-sanitize-recover=all $C_INC capi/tests/smoke.c target/release/lib*_capi.a -ldl -lpthread -lm -o target/release/lint-asan; target/release/lint-asan > /dev/null; fi
-  if have clang-tidy; then clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet $C_FILES -- -std=c99 $C_INC; fi
-  if have cppcheck; then cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet $C_INC $C_FILES; fi
+  clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet $C_FILES -- -std=c99 $C_INC
+  cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet $C_INC $C_FILES
 fi
 step "JavaScript lint v1"
-for f in $(find wasm js tools \( -name '*.js' -o -name '*.mjs' \) 2>/dev/null | sort || true); do have node && node --check "$f"; done
-if [ -n "$(find wasm/js -name '*.js' 2>/dev/null)" ] && have tsc; then tsc -p tools/lint/tsconfig.lint.json; fi
+js_files=$(find wasm js tools \( -name '*.js' -o -name '*.mjs' \) 2>/dev/null | sort || true)
+if [ -z "$js_files" ]; then echo "SKIPPED: no JavaScript files"
+else
+  for f in $js_files; do node --check "$f"; done
+  if [ -n "$(find wasm/js -name '*.js' 2>/dev/null)" ]; then tsc -p tools/lint/tsconfig.lint.json; fi
+fi
 step "Python lint v1"
-if have ruff; then ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py' | sort); fi
+ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py' | sort)
 step "shell lint v1"
 for f in $(find tools -name '*.sh' | sort); do bash -n "$f"; done
 
@@ -118,11 +121,7 @@ step "cargo doc, warnings are errors"
 RUSTDOCFLAGS="-D warnings" cargo doc --offline --locked $J --workspace --no-deps
 
 step "no_std build for a microcontroller target (thumbv7em-none-eabihf)"
-if rustup target list --installed 2>/dev/null | grep -qx thumbv7em-none-eabihf; then
-  cargo build --offline --locked $J --no-default-features --target thumbv7em-none-eabihf
-else
-  echo "SKIPPED: rust target thumbv7em-none-eabihf is not installed on this host"
-fi
+cargo build --offline --locked $J --no-default-features --target thumbv7em-none-eabihf
 
 step "SIMD feature: clippy and tests with --features simd"
 cargo clippy --offline --locked $J -p ricemath-finite-math --all-targets --features simd -- -D warnings
@@ -133,138 +132,79 @@ step "SIMD: batch and product tests with the scalar kernel forced"
 RICEMATH_FINITE_MATH_BATCH_KERNEL=scalar cargo test --offline --locked $J -p ricemath-finite-math --features simd --test batch --test batch_kernels --test matrix --test markov
 
 step "SIMD: aarch64 NEON kernels pass clippy and build without std (aarch64-unknown-linux-gnu)"
-if rustup target list --installed 2>/dev/null | grep -qx aarch64-unknown-linux-gnu; then
-  cargo clippy --offline --locked $J -p ricemath-finite-math --features simd --target aarch64-unknown-linux-gnu --all-targets -- -D warnings
-  cargo build --offline --locked $J -p ricemath-finite-math --features simd --lib --no-default-features --target aarch64-unknown-linux-gnu
-else
-  echo "SKIPPED: rust target aarch64-unknown-linux-gnu is not installed"
-fi
+cargo clippy --offline --locked $J -p ricemath-finite-math --features simd --target aarch64-unknown-linux-gnu --all-targets -- -D warnings
+cargo build --offline --locked $J -p ricemath-finite-math --features simd --lib --no-default-features --target aarch64-unknown-linux-gnu
 
 step "SIMD: aarch64 batch tests under qemu-user"
-QEMU=$(command -v qemu-aarch64-static || command -v qemu-aarch64 || true)
-if ! rustup target list --installed 2>/dev/null | grep -qx aarch64-unknown-linux-gnu; then
-  echo "SKIPPED: rust target aarch64-unknown-linux-gnu is not installed; aarch64 tests under qemu-user"
-elif [ -z "$QEMU" ]; then
-  echo "SKIPPED: qemu-aarch64 is not installed; aarch64 tests under qemu-user"
-elif ! command -v aarch64-linux-gnu-gcc >/dev/null 2>&1; then
-  echo "SKIPPED: aarch64-linux-gnu-gcc is not installed; aarch64 tests under qemu-user"
-elif [ ! -d /usr/aarch64-linux-gnu ]; then
-  echo "SKIPPED: sysroot /usr/aarch64-linux-gnu is missing; aarch64 tests under qemu-user"
-else
-  # Optimize the test profile so existing product tests fit the QEMU time budget.
-  CARGO_PROFILE_TEST_OPT_LEVEL=1 CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUNNER="$QEMU -L /usr/aarch64-linux-gnu" cargo test --offline --locked $J -p ricemath-finite-math --features simd --target aarch64-unknown-linux-gnu --lib --test batch --test batch_kernels --test matrix --test markov
-fi
+# Optimize the test profile so existing product tests fit the QEMU time budget.
+CARGO_PROFILE_TEST_OPT_LEVEL=1 CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUNNER="qemu-aarch64 -L /usr/aarch64-linux-gnu" cargo test --offline --locked $J -p ricemath-finite-math --features simd --target aarch64-unknown-linux-gnu --lib --test batch --test batch_kernels --test matrix --test markov
 
 step "C library: release build"
 cargo build --offline --locked $J --release -p ricemath-finite-math-capi
 mkdir -p target/capi
 
 step "C library: C99 smoke test"
-if command -v cc >/dev/null 2>&1; then
-  cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/smoke.c target/release/libricemath_finite_math_capi.a -ldl -lpthread -lm -o target/capi/smoke
-  target/capi/smoke
-else
-  echo "SKIPPED: cc is not installed; C library smoke test"
-fi
+cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/smoke.c target/release/libricemath_finite_math_capi.a -ldl -lpthread -lm -o target/capi/smoke
+target/capi/smoke
 
 step "C library: header is valid C++11"
-if command -v c++ >/dev/null 2>&1; then
-  printf '#include "ricemath_finite_math.h"\n' | c++ -std=c++11 -Wall -Wextra -Werror -fsyntax-only -I capi/include -x c++ -
-else
-  echo "SKIPPED: c++ is not installed; C library header check"
-fi
+printf '#include "ricemath_finite_math.h"\n' | c++ -std=c++11 -Wall -Wextra -Werror -fsyntax-only -I capi/include -x c++ -
 
 step "C library: example of docs/c-api.md, static and shared library, output as in the document"
-if command -v cc >/dev/null 2>&1; then
-  cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/examples/example.c target/release/libricemath_finite_math_capi.a -ldl -lpthread -lm -o target/capi/example
-  cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/examples/example.c -L target/release -lricemath_finite_math_capi -lm -o target/capi/example-shared
-  awk '/^<!-- expected output of capi\/examples\/example.c -->$/ { marked = 1; next }
-       marked && /^```text$/ { block = 1; next }
-       block && /^```$/ { exit }
-       block { print }' docs/c-api.md > target/capi/example.expected
-  test -s target/capi/example.expected
-  target/capi/example > target/capi/example.actual
-  diff -u target/capi/example.expected target/capi/example.actual
-  LD_LIBRARY_PATH=target/release target/capi/example-shared > target/capi/example-shared.actual
-  diff -u target/capi/example.expected target/capi/example-shared.actual
-else
-  echo "SKIPPED: cc is not installed; C library example"
-fi
+cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/examples/example.c target/release/libricemath_finite_math_capi.a -ldl -lpthread -lm -o target/capi/example
+cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/examples/example.c -L target/release -lricemath_finite_math_capi -lm -o target/capi/example-shared
+awk '/^<!-- expected output of capi\/examples\/example.c -->$/ { marked = 1; next }
+     marked && /^```text$/ { block = 1; next }
+     block && /^```$/ { exit }
+     block { print }' docs/c-api.md > target/capi/example.expected
+test -s target/capi/example.expected
+target/capi/example > target/capi/example.actual
+diff -u target/capi/example.expected target/capi/example.actual
+LD_LIBRARY_PATH=target/release target/capi/example-shared > target/capi/example-shared.actual
+diff -u target/capi/example.expected target/capi/example-shared.actual
 
 step "WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build (f64 and f32)"
-if ! command -v node >/dev/null 2>&1; then
-  echo "SKIPPED: node is not installed; WebAssembly checks"
-elif ! rustup target list --installed 2>/dev/null | grep -qx wasm32-unknown-unknown; then
-  echo "SKIPPED: rust target wasm32-unknown-unknown is not installed; WebAssembly checks"
-else
-  cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-finite-math-wasm
-  mkdir -p target/wasm
-  cp target/wasm32-unknown-unknown/release/ricemath_finite_math_wasm.wasm target/wasm/ricemath_finite_math_wasm.wasm
-  node wasm/tests/check-types.mjs target/wasm/ricemath_finite_math_wasm.wasm
-  cargo run --offline --locked $J --quiet -p ricemath-finite-math-wasm --example fixture_results > target/wasm/fixture_results.tsv
-  node wasm/tests/replay.mjs target/wasm/ricemath_finite_math_wasm.wasm < target/wasm/fixture_results.tsv
-fi
+cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-finite-math-wasm
+mkdir -p target/wasm
+cp target/wasm32-unknown-unknown/release/ricemath_finite_math_wasm.wasm target/wasm/ricemath_finite_math_wasm.wasm
+node wasm/tests/check-types.mjs target/wasm/ricemath_finite_math_wasm.wasm
+cargo run --offline --locked $J --quiet -p ricemath-finite-math-wasm --example fixture_results > target/wasm/fixture_results.tsv
+node wasm/tests/replay.mjs target/wasm/ricemath_finite_math_wasm.wasm < target/wasm/fixture_results.tsv
 
 step "WebAssembly: example of docs/wasm.md, output as in the document"
-if ! command -v node >/dev/null 2>&1; then
-  echo "SKIPPED: node is not installed; WebAssembly example"
-elif ! rustup target list --installed 2>/dev/null | grep -qx wasm32-unknown-unknown; then
-  echo "SKIPPED: rust target wasm32-unknown-unknown is not installed; WebAssembly example"
-else
-  node wasm/js/example.mjs target/wasm/ricemath_finite_math_wasm.wasm > target/wasm/example.actual
-  awk '/^<!-- expected output of wasm\/js\/example.mjs -->$/ { marked = 1; next }
-       marked && /^```text$/ { block = 1; next }
-       block && /^```$/ { exit }
-       block { print }' docs/wasm.md > target/wasm/example.expected
-  test -s target/wasm/example.expected
-  diff -u target/wasm/example.expected target/wasm/example.actual
-fi
+node wasm/js/example.mjs target/wasm/ricemath_finite_math_wasm.wasm > target/wasm/example.actual
+awk '/^<!-- expected output of wasm\/js\/example.mjs -->$/ { marked = 1; next }
+     marked && /^```text$/ { block = 1; next }
+     block && /^```$/ { exit }
+     block { print }' docs/wasm.md > target/wasm/example.expected
+test -s target/wasm/example.expected
+diff -u target/wasm/example.expected target/wasm/example.actual
 
-export PATH="$PATH:$HOME/.local/go/bin:$HOME/.local/bin:$HOME/go/bin"
 export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=
 
-have_go() { command -v go >/dev/null 2>&1 || { echo "SKIPPED: go is not installed; $1"; return 1; }; }
-have_tool() { command -v "$1" >/dev/null 2>&1 || { echo "SKIPPED: $1 is not installed"; return 1; }; }
-
 step "Go: build, vet, standard library only (go/)"
-if have_go "Go build and vet"; then
-  test ! -e go/go.sum
-  ! grep -q '^require' go/go.mod
-  (cd go && go build ./... && go vet ./...)
-fi
+test ! -e go/go.sum
+! grep -q '^require' go/go.mod
+(cd go && go build ./... && go vet ./...)
 
 step "Go: gofumpt -l and goimports -l print nothing"
-if have_go "Go format checks"; then
-  for tool in gofumpt goimports; do
-    have_tool "$tool" || continue
-    out=$("$tool" -l go)
-    [ -z "$out" ] || { echo "$tool lists files:"; echo "$out"; exit 1; }
-  done
-fi
+for tool in gofumpt goimports; do
+  out=$("$tool" -l go)
+  [ -z "$out" ] || { echo "$tool lists files:"; echo "$out"; exit 1; }
+done
 
 step "Go: staticcheck and golangci-lint"
-if have_go "Go lint"; then
-  if have_tool staticcheck; then (cd go && staticcheck ./...); fi
-  if have_tool golangci-lint; then (cd go && golangci-lint run ./...); fi
-fi
+(cd go && staticcheck ./...)
+(cd go && golangci-lint run ./...)
 
 step "Go: tests with the race detector, benchmarks once"
-if have_go "Go tests"; then
-  race="-race"; cgo=1
-  if ! command -v cc >/dev/null 2>&1; then
-    echo "SKIPPED: cc is not installed; Go race detector and cgo package"
-    race=""; cgo=0
-  fi
-  (cd go && CGO_ENABLED=$cgo go test $race -count=1 ./... && CGO_ENABLED=$cgo go test -run '^$' -bench . -benchtime 1x ./...)
-fi
+(cd go && CGO_ENABLED=1 go test -race -count=1 ./... && CGO_ENABLED=1 go test -run '^$' -bench . -benchtime 1x ./...)
 
 step "Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x"
-if have_go "Go cross builds"; then
-  for pair in linux/arm64 darwin/arm64 windows/amd64 js/wasm linux/s390x; do
-    (cd go && CGO_ENABLED=0 GOOS="${pair%/*}" GOARCH="${pair#*/}" go build ./...)
-  done
-  (cd go && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...)
-fi
+for pair in linux/arm64 darwin/arm64 windows/amd64 js/wasm linux/s390x; do
+  (cd go && CGO_ENABLED=0 GOOS="${pair%/*}" GOARCH="${pair#*/}" go build ./...)
+done
+(cd go && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...)
 
 step "Python: ruff check and ruff format --check (python/)"
 # Payment APIs require six arguments; tests intentionally have no __init__.py.
