@@ -113,8 +113,9 @@ def vector_binding(name: str, params: list[str], index: int) -> tuple[list, str,
                f"% {name.upper()} Call the C library; vectors use row-order matrix storage.\n"
                f"% Usage: result = ricemath.finitemath.{name}({names})\n"
                "% Dimensions and counts are scalars; slices are full real vectors.\n"
-               "% Output: column vector (single if any input is single).\n"
-               "% Schedule records: number, payment, interest, principal, balance.\n"
+               "% Output: column vector (single if any input is single).\n" +
+               ("% Schedule records: number, payment, interest, principal, balance.\n"
+                if name == "schedule" else "") +
                "% Errors: ricemath:finitemath:<kind>, including length_mismatch.\n" + COPYRIGHT +
                f"    result = ricemath_finitemath_call('{name}', {{{names}}});\nend\n")
     return lines, f'    {{"{name}", {len(args)}, "v"}},', wrapper
