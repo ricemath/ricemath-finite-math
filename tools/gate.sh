@@ -194,7 +194,6 @@ for tool in gofumpt goimports; do
 done
 
 step "Go: staticcheck and golangci-lint"
-# The shared staticcheck directory under the home cache is not writable here.
 mkdir -p target/cache
 (cd go && XDG_CACHE_HOME="$PWD/../target/cache" staticcheck ./...)
 (cd go && XDG_CACHE_HOME="$PWD/../target/cache" golangci-lint run ./...)
