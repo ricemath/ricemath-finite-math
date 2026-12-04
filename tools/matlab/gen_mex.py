@@ -1,4 +1,4 @@
-"""Generate the scalar MATLAB binding from the public C header."""
+"""Generate the MATLAB binding from the public C header."""
 import argparse
 import difflib
 import re
@@ -22,17 +22,108 @@ BASE = {
 }
 
 
+# Lengths are in elements and follow docs/c-api.md (row-order matrix storage).
+SHAPES = {
+    "npv": ({"values": "count"}, "1", "0"),
+    "irr": ({"values": "count"}, "1", "0"),
+    "mirr": ({"values": "count"}, "1", "0"),
+    "add": ({"a": "product(rows, cols)", "b": "product(rows, cols)"},
+            "product(rows, cols)", "0"),
+    "multiply": ({"a": "product(m, k)", "b": "product(k, p)"}, "product(m, p)", "0"),
+    "power": ({"a": "product(n, n)"}, "product(n, n)", "product(2, product(n, n))"),
+    "determinant": ({"a": "product(n, n)"}, "1", "product(n, n)"),
+    "solve": ({"a": "product(n, n)", "b": "n"}, "n", "product(n, n)"),
+    "inverse": ({"a": "product(n, n)"}, "product(n, n)", "product(n, n)"),
+    "is_row_stochastic": ({"p": "product(n, n)"}, "1", "0"),
+    "distribution_after": ({"p": "product(n, n)", "start": "n"}, "n", "n"),
+    "stationary_distribution": ({"p": "product(n, n)"}, "n", "sum(product(2, product(n, n)), n)"),
+    "fundamental_matrix": ({"q": "product(t, t)"}, "product(t, t)", "product(2, product(t, t))"),
+    "expected_steps": ({"q": "product(t, t)"}, "t", "sum(product(2, product(t, t)), t)"),
+    "absorption_probabilities": ({"q": "product(t, t)", "r": "product(t, a)"},
+                                 "product(t, a)", "product(3, product(t, t))"),
+    "schedule": ({}, "product(5, nper)", "0"),
+}
+
+
+def vector_binding(name: str, params: list[str], index: int) -> tuple[list, str, str]:
+    """Generate checked storage and precision-specific C calls, never formulas."""
+    lengths, output, work = SHAPES[name]
+    inputs = [p for p in params[:-1] if not ("*" in p and not p.startswith("const"))
+              and p != "size_t count"]
+    args = [p.rsplit(" ", 1) for p in inputs]
+    args = [(t, n.lstrip("*")) for t, n in args]
+    lines = [f"    case {index}: {{"]
+    for i, (typ, arg) in enumerate(args):
+        if arg not in lengths:
+            kind = "f" if typ == "double" else "z" if typ == "size_t" else "u"
+            lines.append(f"        const {typ} {arg} = ({typ})scalar(inputs[{i}], '{kind}');")
+    if "values" in lengths:
+        i = next(i for i, (_, n) in enumerate(args) if n == "values")
+        lines.append(f"        const size_t count = mxGetNumberOfElements(inputs[{i}]);")
+    for i, (_, arg) in enumerate(args):
+        if arg in lengths:
+            lines.append(f'        vector_length(inputs[{i}], {lengths[arg]}, "{arg}");')
+    lines += [f"        const size_t output = {output};", f"        const size_t workspace = {work};",
+              "        mxArray *result = numeric(output, single);",
+              "        void *scratch = mxCalloc(workspace ? workspace : 1, sizeof(double));",
+              "        rm_finite_error_detail detail = {0};", "        int32_t code = 0;"]
+    for typ, suffix in [("float", "_f32"), ("double", "")]:
+        lines.append("        if (single) {" if suffix else "        else {")
+        for i, (_, arg) in enumerate(args):
+            if arg in lengths:
+                lines.append(f"            {typ} *{arg} = vector_data(inputs[{i}], single);")
+        if name == "is_row_stochastic":
+            lines.append("            int32_t truth = 0;")
+        if name == "schedule":
+            lines.append(f"            rm_finite_period{suffix} *periods = mxCalloc(nper ? nper : 1, sizeof(*periods));")
+        values = []
+        for param in params[:-1]:
+            ctyp, arg = param.rsplit(" ", 1)
+            arg = arg.lstrip("*")
+            values.append("periods" if name == "schedule" and arg == "out" else
+                          "&truth" if name == "is_row_stochastic" and arg == "out" else
+                          f"({typ} *)mxGetData(result)" if arg in {"out", "x"} else
+                          f"({typ} *)scratch" if arg == "work" else
+                          f"({typ}){arg}" if ctyp == "double" else arg)
+        lines.append(f"            code = rm_finite_{name}{suffix}({', '.join(values)}, &detail);")
+        if name == "is_row_stochastic":
+            lines.append(f"            (({typ} *)mxGetData(result))[0] = ({typ})truth;")
+        if name == "schedule":
+            for j, field in enumerate(["number", "payment", "interest", "principal", "balance"]):
+                lines.append(f"            for (size_t i = 0; i < nper; ++i) {{ (({typ} *)mxGetData(result))[5*i+{j}] = ({typ})periods[i].{field}; }}")
+            lines.append("            mxFree(periods);")
+        for arg in lengths:
+            lines.append(f"            mxFree({arg});")
+        lines.append("        }")
+    lines += ["        mxFree(scratch);", "        check_status(code, &detail, result);",
+              "        return result;", "    }"]
+    names = ", ".join(n for _, n in args)
+    wrapper = (f"function result = {name}({names})\n"
+               f"% {name.upper()} Call the C library; vectors use row-order matrix storage.\n"
+               f"% Usage: result = ricemath.finitemath.{name}({names})\n"
+               "% Dimensions and counts are scalars; slices are full real vectors.\n"
+               "% Output: column vector (single if any input is single).\n"
+               "% Schedule records: number, payment, interest, principal, balance.\n"
+               "% Errors: ricemath:finitemath:<kind>, including length_mismatch.\n" + COPYRIGHT +
+               f"    result = ricemath_finitemath_call('{name}', {{{names}}});\nend\n")
+    return lines, f'    {{"{name}", {len(args)}, "v"}},', wrapper
+
+
 def generate() -> tuple[dict[str, str], list[str], list[str]]:
     """Return all generated paths and their deterministic contents."""
     header = (ROOT / "capi/include/ricemath_finite_math.h").read_text()
     signatures = dict(re.findall(r"int32_t rm_finite_(\w+)\(([^;]+)\);", header))
     files = {"miss_hit.cfg": "enable: false\n"}
-    bound, skipped, table, cases = [], [], [], []
+    bound, skipped, table, cases, vectors = [], [], [], [], []
     for name in sorted(BASE):
         signature = signatures[name]
         params = [p.strip() for p in signature.split(",")]
         if any("*" in p for p in params[:-2]) or params[-2] != "double *out":
-            skipped.append(name)
+            lines, entry, wrapper = vector_binding(name, params, len(bound))
+            vectors.extend(lines)
+            table.append(entry)
+            files[f"+ricemath/+finitemath/{name}.m"] = wrapper
+            bound.append(name)
             continue
         args = [p.rsplit(" ", 1) for p in params[:-2]]
         single = signatures[name + "_f32"]
@@ -78,6 +169,10 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
         "                        double *out, rm_finite_error_detail *detail)\n{\n"
         "    int32_t code = RM_FINITE_UNKNOWN_ERROR;\n    switch (function) {\n" +
         "\n".join(cases) + "\n    default: break;\n    }\n    return code;\n}\n")
+    files["ricemath_finitemath_mex_table.h"] += (
+        "static mxArray *evaluate_vector(size_t function, int single, const mxArray **inputs)\n{\n"
+        "    switch (function) {\n" + "\n".join(vectors) +
+        "\n    default: return NULL;\n    }\n}\n")
     return files, bound, skipped
 
 
@@ -90,7 +185,9 @@ def main() -> None:
     options = parser.parse_args()
     files, bound, skipped = generate()
     if options.list or options.list_skipped:
-        print("\n".join(skipped if options.list_skipped else [*bound, "version"]))
+        names = skipped if options.list_skipped else [*bound, "version"]
+        if names:
+            print("\n".join(names))
         return
     stale = {str(p.relative_to(DEST)) for p in DEST.rglob("*") if p.is_file()} - files.keys()
     failed = False
