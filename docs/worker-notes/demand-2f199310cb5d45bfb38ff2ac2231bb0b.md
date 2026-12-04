@@ -6,3 +6,4 @@ Resolved the sole conflict by retaining both Excel XLL and Office.js add-in bull
 README regression and whitespace checks pass; Rust documentation examples and link tests pass in the gate, which continues through the remaining checks.
 Gate Rust documentation tests passed, including README links and examples; remaining Rust suites continue without reported failures.
 Host and aarch64 Rust checks and C smoke/documentation checks passed; the gate has reached WebAssembly and the language bindings.
+WebAssembly replay passed all 6234 rows with equal bits and 19 wrapper checks; Go lint passed and race-detector tests are running.
