@@ -15,3 +15,5 @@ Gate stopped at Go staticcheck because its default cache path is read-only. Reru
 Gate rerun with workspace-local XDG cache is passing; cached Rust checks completed again and scalar/SIMD parity checks continue.
 Workspace-local cache resolved Go staticcheck. Go lint and race tests passed; cross builds are running.
 Go cross builds, ctypes Python tests and Perl checks passed. Gate is now building and testing the PyO3 package before MATLAB and Excel steps.
+PyO3 and MATLAB checks completed. Excel gate passed strict types, eslint, prettier and all 28 tests; replay count is 3129 f64 R lines. Existing add-in packaging steps skip because their tooling is absent; XLL checks remain.
+Full gate reached XLL linking and stopped after Excel passed. Reproducing the linker failure directly to identify whether it is an environment issue; no XLL source changes are authorized.
