@@ -76,19 +76,18 @@ def test_fixtures(suffix: str) -> None:
     for name, args, when in fixture_rows(suffix):
         if name == "schedule" or name not in dir(fm) or name in {"fv", "pv", "pmt", "nper"}:
             continue
-        if name in {"rate", "ipmt", "ppmt"} or name not in INTEGERS | dict.fromkeys(TIMED, 0) | {
-            n: 0
-            for n in (
-                "simple_interest",
-                "continuous_amount",
-                "time_to_multiple",
-                "growing_annuity_pv",
-                "growing_perpetuity",
-            )
+        if name not in INTEGERS.keys() | TIMED | {
+            "simple_interest",
+            "continuous_amount",
+            "time_to_multiple",
+            "growing_annuity_pv",
+            "growing_perpetuity",
         }:
             continue
         values, keywords = scalar_arguments(name, args, when)
-        pyo3_keywords = {"when": fm.When(keywords["when"])} if keywords else {}
+        pyo3_keywords = (
+            {"when": fm.When.BEGIN if keywords["when"] else fm.When.END} if keywords else {}
+        )
         compare(
             name + suffix,
             lambda f, v=values, k=keywords: f(*v, **k),
@@ -138,5 +137,5 @@ def test_documented_cases(suffix: str) -> None:
         compare(
             "annuity_pv" + suffix,
             lambda f, w=when: f(0.01, 12, 100, when=w),
-            lambda f, w=when: f(0.01, 12, 100, when=fm.When(w)),
+            lambda f, w=when: f(0.01, 12, 100, when=fm.When.BEGIN if w else fm.When.END),
         )
