@@ -27,3 +27,4 @@ Placed stddef.h first in each XLL translation unit, before project headers that 
 Include ordering did not satisfy clang-tidy 18 include-cleaner. Inspecting compiler type provenance to identify the required direct standard header without changing behavior or suppressing diagnostics.
 Compiler AST locates MinGW size_t in corecrt.h. Restored original stddef.h order and added direct corecrt.h includes in the two XLL C files under R5(e); focused lint and gate are running.
 Gate passed Excel, XLL compile, clang-tidy, and cppcheck. Wine failed creating a server runtime directory under read-only /run/user/1001. Rerun with XDG_RUNTIME_DIR under /tmp, in addition to writable caches.
+Wine 9 still selects /run/user/1001 despite XDG_RUNTIME_DIR. Checking documented runtime options; all project and XLL static checks already pass. No protected runtime directory or live service was changed.
