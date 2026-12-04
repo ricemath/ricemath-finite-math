@@ -1,11 +1,10 @@
-/* Scalar MATLAB/Octave gateway. No numerical formula is implemented here. */
+/* MATLAB/Octave gateway. No numerical formula is implemented here. */
 #include "mex.h"
 #include "ricemath_finite_math.h"
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
 struct binding { const char *name; int count; const char *kinds; };
-#include "ricemath_finitemath_mex_table.h"
 static double element(const mxArray *array, size_t index)
 {
     return mxIsSingle(array) ? (double)((const float *)mxGetData(array))[index]
@@ -21,6 +20,90 @@ static double argument(const mxArray *array, size_t index, char kind)
         return 0;
     }
     return value;
+}
+/* Limit every element count before allocation or dimension arithmetic. */
+static size_t product(size_t a, size_t b)
+{
+    if (b != 0 && a > SIZE_MAX / sizeof(double) / b) {
+        mexErrMsgIdAndTxt("ricemath:finitemath:invalid_input", "Array size overflow");
+        return 0;
+    }
+    return a * b;
+}
+static size_t sum(size_t a, size_t b)
+{
+    if (a > SIZE_MAX / sizeof(double) - b) {
+        mexErrMsgIdAndTxt("ricemath:finitemath:invalid_input", "Workspace size overflow");
+        return 0;
+    }
+    return a + b;
+}
+static double scalar(const mxArray *array, char kind)
+{
+    if (mxGetNumberOfElements(array) != 1) {
+        mexErrMsgIdAndTxt("ricemath:finitemath:invalid_input", "Expected a scalar");
+        return 0;
+    }
+    if (kind == 'z') {
+        const double value = element(array, 0);
+        if (!isfinite(value) || value < 0 || value != floor(value) ||
+            value > 9007199254740991.0 || value >= (double)(SIZE_MAX / sizeof(double))) {
+            mexErrMsgIdAndTxt("ricemath:finitemath:invalid_input", "Invalid dimension");
+            return 0;
+        }
+        return value;
+    }
+    return argument(array, 0, kind);
+}
+static void vector_length(const mxArray *array, size_t expected, const char *name)
+{
+    if (mxGetNumberOfDimensions(array) > 2 ||
+        (mxGetNumberOfElements(array) != 0 && mxGetM(array) != 1 && mxGetN(array) != 1)) {
+        mexErrMsgIdAndTxt("ricemath:finitemath:invalid_input", "%s must be a vector", name);
+        return;
+    }
+    if (mxGetNumberOfElements(array) != expected) {
+        mexErrMsgIdAndTxt("ricemath:finitemath:length_mismatch", "%s has wrong length", name);
+    }
+}
+static mxArray *numeric(size_t count, int single)
+{
+    (void)product(count, 1);
+    return mxCreateNumericMatrix((mwSize)count, 1, single ? mxSINGLE_CLASS : mxDOUBLE_CLASS, mxREAL);
+}
+static void *vector_data(const mxArray *array, int single)
+{
+    const size_t count = mxGetNumberOfElements(array);
+    (void)product(count, 1);
+    void *data = mxCalloc(count ? count : 1, sizeof(double));
+    for (size_t i = 0; i < count; ++i) {
+        if (single) { ((float *)data)[i] = (float)element(array, i); }
+        else { ((double *)data)[i] = element(array, i); }
+    }
+    return data;
+}
+static void check_status(int32_t code, const rm_finite_error_detail *detail, mxArray *result)
+{
+    if (code != 0) {
+        char id[96];
+        (void)snprintf(id, sizeof(id), "ricemath:finitemath:%s", rm_finite_error_kind_name(code));
+        mxDestroyArray(result);
+        mexErrMsgIdAndTxt(id, "%s: %s", detail->field, detail->reason);
+    }
+}
+#include "ricemath_finitemath_mex_table.h"
+static mxArray *compute_vector(size_t function, int nrhs, const mxArray *prhs[])
+{
+    int single = 0;
+    for (int j = 1; j < nrhs; ++j) {
+        if ((!mxIsDouble(prhs[j]) && !mxIsSingle(prhs[j])) || mxIsComplex(prhs[j]) ||
+            mxIsSparse(prhs[j])) {
+            mexErrMsgIdAndTxt("ricemath:finitemath:invalid_input", "Expected full real inputs");
+            return NULL;
+        }
+        single = single || mxIsSingle(prhs[j]);
+    }
+    return evaluate_vector(function, single, prhs + 1);
 }
 static mxArray *compute(size_t function, int nrhs, const mxArray *prhs[])
 {
@@ -82,7 +165,8 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
             mexErrMsgIdAndTxt("ricemath:finitemath:invalid_input", "Unknown function or argument count");
             return;
         }
-        result = compute(function, nrhs, prhs);
+        result = bindings[function].kinds[0] == 'v' ? compute_vector(function, nrhs, prhs)
+                                                       : compute(function, nrhs, prhs);
     }
     if (nlhs > 0) { plhs[0] = result; }
     else { mxDestroyArray(result); }
