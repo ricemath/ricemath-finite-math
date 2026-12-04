@@ -23,3 +23,4 @@ Go static checks now report zero issues and race tests passed, confirming the fi
 Go race tests and benchmarks passed and cross builds are running. I have not changed the gate, disabled checks, or altered build-output paths to hide the reviewed failure.
 Go cross builds and all 38 ctypes tests passed. Perl syntax and lint checks passed and formatting checks are underway; the next Python extension block contains the suspected exported target-directory leak.
 All 2147 Perl tests passed. The Python extension passed clippy and is compiling its release wheel. Validation remains in progress; the protected gate file is untouched.
+Python release compilation and wheel compilation passed. I will distinguish any locally skipped Windows build from resolution of the original XLL review finding.
