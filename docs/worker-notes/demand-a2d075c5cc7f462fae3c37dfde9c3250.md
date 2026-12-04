@@ -13,3 +13,4 @@ Gate retry continues with writable caches; no source change is needed for the sa
 Gate retry continues with writable caches; no source change is needed for the sandbox cache failure.
 Gate retry continues with writable caches; no source change is needed for the sandbox cache failure.
 Gate retry continues with writable caches; no source change is needed for the sandbox cache failure.
+Finished: gate exited 0 with GATE GREEN using writable XDG_CACHE_HOME; Excel tsc/eslint/prettier and all 29 Node tests passed, replaying 3,129 f64 lines. Windows XLL builds/harness were skipped because the Rust target is absent.
