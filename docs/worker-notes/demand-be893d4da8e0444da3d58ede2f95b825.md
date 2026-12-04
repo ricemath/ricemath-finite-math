@@ -14,3 +14,4 @@ Gate stopped at Go staticcheck because its default cache path is read-only. Reru
 - 2026-12-04T12:25:34Z launcher: no commit for 60 s; 612 s elapsed. Files changed so far: docs/worker-notes/demand-be893d4da8e0444da3d58ede2f95b825.md, excel/src/functions.ts, excel/tests/part3.test.ts, excel/tests/replay.test.ts.
 Gate rerun with workspace-local XDG cache is passing; cached Rust checks completed again and scalar/SIMD parity checks continue.
 Workspace-local cache resolved Go staticcheck. Go lint and race tests passed; cross builds are running.
+Go cross builds, ctypes Python tests and Perl checks passed. Gate is now building and testing the PyO3 package before MATLAB and Excel steps.
