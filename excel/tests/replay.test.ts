@@ -86,7 +86,11 @@ await test("Given fixtures and native R lines, when bound functions run, then bi
   }
   assert.equal(byId.size, 0);
   assert.equal(replayed + [...unbound.values()].reduce((a, b): number => a + b, 0), rows.length);
-  for (const name of added) assert.ok(fixtures.some((f): boolean => f[0] === name), name);
+  for (const name of added)
+    assert.ok(
+      fixtures.some((f): boolean => f[0] === name),
+      name,
+    );
   console.log(
     `Excel replay: ${String(replayed)} f64 R lines with equal bits or mapped errors; unbound ${JSON.stringify(Object.fromEntries(unbound))}`,
   );
