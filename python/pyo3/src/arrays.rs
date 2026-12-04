@@ -1,9 +1,7 @@
 //! Cash-flow, matrix and Markov functions over float sequences.
 use crate::errors::convert;
 use pyo3::prelude::*;
-use ricemath_finite_math::{
-    Float, absorbing, cash_flows, linsys, markov, matrix,
-};
+use ricemath_finite_math::{Float, absorbing, cash_flows, linsys, markov, matrix};
 
 /// Converts a Python float list to the core float type.
 pub(crate) fn conv<T: Float>(values: Vec<f64>) -> Vec<T> {
@@ -22,16 +20,24 @@ fn zeros<T: Float>(len: usize) -> Vec<T> {
 }
 fn npv<T: Float>(rate: f64, values: Vec<f64>) -> PyResult<f64> {
     let values = conv::<T>(values);
-    cash_flows::npv(T::from_f64(rate), &values).map(T::to_f64).map_err(convert)
+    cash_flows::npv(T::from_f64(rate), &values)
+        .map(T::to_f64)
+        .map_err(convert)
 }
 fn irr<T: Float>(values: Vec<f64>) -> PyResult<f64> {
-    cash_flows::irr(&conv::<T>(values)).map(T::to_f64).map_err(convert)
+    cash_flows::irr(&conv::<T>(values))
+        .map(T::to_f64)
+        .map_err(convert)
 }
 fn mirr<T: Float>(values: Vec<f64>, finance_rate: f64, reinvest_rate: f64) -> PyResult<f64> {
     let values = conv::<T>(values);
-    cash_flows::mirr(&values, T::from_f64(finance_rate), T::from_f64(reinvest_rate))
-        .map(T::to_f64)
-        .map_err(convert)
+    cash_flows::mirr(
+        &values,
+        T::from_f64(finance_rate),
+        T::from_f64(reinvest_rate),
+    )
+    .map(T::to_f64)
+    .map_err(convert)
 }
 fn add<T: Float>(rows: usize, cols: usize, a: Vec<f64>, b: Vec<f64>) -> PyResult<Vec<f64>> {
     let (a, b) = (conv::<T>(a), conv::<T>(b));
@@ -73,7 +79,9 @@ fn power<T: Float>(n: usize, a: Vec<f64>, e: u32) -> PyResult<Vec<f64>> {
 fn determinant<T: Float>(n: usize, a: Vec<f64>) -> PyResult<f64> {
     let a = conv::<T>(a);
     let mut work = zeros::<T>(sized(n.checked_mul(n), a.len(), 1));
-    linsys::determinant(n, &a, &mut work).map(T::to_f64).map_err(convert)
+    linsys::determinant(n, &a, &mut work)
+        .map(T::to_f64)
+        .map_err(convert)
 }
 fn solve<T: Float>(n: usize, a: Vec<f64>, b: Vec<f64>) -> PyResult<Vec<f64>> {
     let (a, b) = (conv::<T>(a), conv::<T>(b));
@@ -85,7 +93,10 @@ fn solve<T: Float>(n: usize, a: Vec<f64>, b: Vec<f64>) -> PyResult<Vec<f64>> {
 fn inverse<T: Float>(n: usize, a: Vec<f64>) -> PyResult<Vec<f64>> {
     let a = conv::<T>(a);
     let size = n.checked_mul(n);
-    let (mut out, mut work) = (zeros::<T>(sized(size, a.len(), 1)), zeros::<T>(sized(size, a.len(), 1)));
+    let (mut out, mut work) = (
+        zeros::<T>(sized(size, a.len(), 1)),
+        zeros::<T>(sized(size, a.len(), 1)),
+    );
     linsys::inverse(n, &a, &mut out, &mut work).map_err(convert)?;
     Ok(wide(&out))
 }
@@ -126,7 +137,10 @@ fn stationary_distribution<T: Float>(n: usize, p: Vec<f64>) -> PyResult<Vec<f64>
 fn fundamental_matrix<T: Float>(t: usize, q: Vec<f64>) -> PyResult<Vec<f64>> {
     let q = conv::<T>(q);
     let size = t.checked_mul(t);
-    let (mut out, mut work) = (zeros::<T>(sized(size, q.len(), 1)), zeros::<T>(sized(size, q.len(), 2)));
+    let (mut out, mut work) = (
+        zeros::<T>(sized(size, q.len(), 1)),
+        zeros::<T>(sized(size, q.len(), 2)),
+    );
     absorbing::fundamental_matrix(t, &q, &mut out, &mut work).map_err(convert)?;
     Ok(wide(&out))
 }
@@ -134,7 +148,10 @@ fn expected_steps<T: Float>(t: usize, q: Vec<f64>) -> PyResult<Vec<f64>> {
     let q = conv::<T>(q);
     let size = t.checked_mul(t);
     let extra = if size == Some(q.len()) { t } else { 0 };
-    let (mut out, mut work) = (zeros::<T>(extra), zeros::<T>(sized(size, q.len(), 2) + extra));
+    let (mut out, mut work) = (
+        zeros::<T>(extra),
+        zeros::<T>(sized(size, q.len(), 2) + extra),
+    );
     absorbing::expected_steps(t, &q, &mut out, &mut work).map_err(convert)?;
     Ok(wide(&out))
 }

@@ -11,7 +11,9 @@ use ricemath_finite_math::{Error, Float};
 fn open<T: Element>(obj: &Bound<'_, PyAny>, name: &str, write: bool) -> PyResult<PyBuffer<T>> {
     let buffer = PyBuffer::<T>::get(obj)?;
     if !buffer.is_c_contiguous() {
-        return Err(PyBufferError::new_err(format!("{name} must be C-contiguous")));
+        return Err(PyBufferError::new_err(format!(
+            "{name} must be C-contiguous"
+        )));
     }
     if write && buffer.readonly() {
         return Err(PyBufferError::new_err(format!("{name} must be writable")));

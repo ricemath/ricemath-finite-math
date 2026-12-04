@@ -35,7 +35,8 @@ pub(crate) struct Period {
     balance: f64,
 }
 fn periods<T: Float>(rate: T, nper: u32, principal: T) -> PyResult<Vec<Period>> {
-    let rows = ricemath_finite_math::schedule(rate, nper, principal).map_err(crate::errors::convert)?;
+    let rows =
+        ricemath_finite_math::schedule(rate, nper, principal).map_err(crate::errors::convert)?;
     Ok(rows
         .map(|p| Period {
             number: p.number,
