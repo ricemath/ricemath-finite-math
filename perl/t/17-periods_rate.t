@@ -54,7 +54,7 @@ my $begin = Math::RiceMath::FiniteMath::When->begin;
 is( fv( 0, 10, -8, 100, $end ),      -20, "FV zero rate" );
 is( pv( 0, 4, 1, 1, $end ),          -5,  "PV zero rate" );
 is( pmt( 0, 10, 100, -20, $begin ),  -8,  "payment zero rate" );
-is( rate( 12, -100, 1200, 0, $end ),  0,  "zero root" );
+is( rate( 12, -100, 1200, 0, $end ), 0,   "zero root" );
 isa_ok(
     dies { nper( 0, 0, 0, 0, $end ) },
     ["Math::RiceMath::FiniteMath::Error::NoValue"],
