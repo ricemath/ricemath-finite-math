@@ -3,7 +3,14 @@
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
-#include <windows.h>
+#include <windows.h> // IWYU pragma: keep
+#include <minwindef.h>
+#include <winnls.h>
+#include <stringapiset.h>
+#include <errhandlingapi.h>
+#include <libloaderapi.h>
+#include <stddef.h>
+#include <stdint.h>
 
 static unsigned seen[4];
 static unsigned failures;
@@ -26,7 +33,7 @@ __declspec(dllexport) int WINAPI MdCallBack12(int fn, int count, XLOPER12 **args
     for (size_t i = 0; i < 4; ++i) {
         char name[64] = "FINITEMATH.";
         char proc[64] = "xll_";
-        (void)strcat(name, names[i]);
+        (void)snprintf(name, sizeof name, "FINITEMATH.%s", names[i]);
         if (!equals(args[3], name)) { continue; }
         for (size_t j = 0; names[i][j] != '\0'; ++j) { size_t pos = j + 4; proc[pos] = (char)(names[i][j] >= 'A' && names[i][j] <= 'Z' ? names[i][j] + ('a' - 'A') : names[i][j]); proc[pos + 1] = '\0'; }
         ++seen[i];
@@ -38,10 +45,25 @@ __declspec(dllexport) int WINAPI MdCallBack12(int fn, int count, XLOPER12 **args
 }
 typedef XLOPER12 * (WINAPI *Three)(double, double, double);
 typedef XLOPER12 * (WINAPI *Four)(double, double, double, double);
-static void scalar(XLOPER12 *actual, double expected) {
-    check(actual != NULL && actual->xltype == xltypeNum && memcmp(&actual->val.num, &expected, sizeof expected) == 0);
+static void scalar(const XLOPER12 *actual, double expected) {
+    uint64_t actual_bits = 0, expected_bits = 0;
+    if (actual == NULL || actual->xltype != xltypeNum) { check(0); return; }
+    (void)memcpy(&actual_bits, &actual->val.num, sizeof actual_bits);
+    (void)memcpy(&expected_bits, &expected, sizeof expected_bits);
+    check(actual_bits == expected_bits);
 }
-static void numeric_error(XLOPER12 *actual) { check(actual != NULL && actual->xltype == xltypeErr && actual->val.err == xlerrNum); }
+static void numeric_error(const XLOPER12 *actual) { check(actual != NULL && actual->xltype == xltypeErr && actual->val.err == xlerrNum); }
+static void check_schedule(Three fn) {
+    rm_finite_period periods[3] = {0};
+    check(rm_finite_schedule(0.01, 3, 1000, periods, NULL) == RM_FINITE_OK);
+    XLOPER12 *value = fn(0.01, 3, 1000);
+    if (value == NULL || value->xltype != xltypeMulti || value->val.array.rows != 3 || value->val.array.columns != 5) { check(0); return; }
+    for (size_t i = 0; i < 3; ++i) {
+        const double row[] = {(double)periods[i].number, periods[i].payment, periods[i].interest, periods[i].principal, periods[i].balance};
+        for (size_t j = 0; j < 5; ++j) { scalar(&value->val.array.lparray[i * 5 + j], row[j]); }
+    }
+    numeric_error(fn(-1, 3, 1000)); numeric_error(fn(0.01, 1.5, 1000));
+}
 int main(int argc, char **argv) {
     wchar_t path[1024] = {0};
     if (argc < 2 || MultiByteToWideChar(CP_UTF8, 0, argv[1], -1, path, 1024) == 0) { return 1; }
@@ -54,15 +76,7 @@ int main(int argc, char **argv) {
     for (size_t i = 0; i < 4; ++i) { check(seen[i] == 1); }
     call.raw = GetProcAddress(dll, "xll_schedule");
     if (call.raw == NULL) { return 1; }
-    rm_finite_period periods[3] = {0};
-    check(rm_finite_schedule(0.01, 3, 1000, periods, NULL) == RM_FINITE_OK);
-    XLOPER12 *value = call.three(0.01, 3, 1000);
-    if (value == NULL || value->xltype != xltypeMulti || value->val.array.rows != 3 || value->val.array.columns != 5) { return 1; }
-    for (size_t i = 0; i < 3; ++i) {
-        const double row[] = {(double)periods[i].number, periods[i].payment, periods[i].interest, periods[i].principal, periods[i].balance};
-        for (size_t j = 0; j < 5; ++j) { scalar(&value->val.array.lparray[i * 5 + j], row[j]); }
-    }
-    numeric_error(call.three(-1, 3, 1000)); numeric_error(call.three(0.01, 1.5, 1000));
+    check_schedule(call.three);
     call.raw = GetProcAddress(dll, "xll_balance_after");
     if (call.raw == NULL) { return 1; }
     double expected = 0;

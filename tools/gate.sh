@@ -385,8 +385,8 @@ if xll_ready "XLL cross build"; then
 fi
 step "XLL: clang-tidy and cppcheck"
 if command -v "$XLL_CC" >/dev/null 2>&1; then
-  XLL_INCLUDE=$($XLL_CC -print-file-name=include)
-  XLL_SYSTEM=$(dirname "$(dirname "$XLL_INCLUDE")")/../../../../x86_64-w64-mingw32/include
+  XLL_SYSTEM=$($XLL_CC -print-sysroot)/mingw/include
+  if [ ! -d "$XLL_SYSTEM" ]; then XLL_SYSTEM=/usr/x86_64-w64-mingw32/include; fi
   if have clang-tidy; then
     clang-tidy --config-file=excel-xll/.clang-tidy --quiet excel-xll/src/xll.c excel-xll/tests/harness.c -- --target=x86_64-w64-mingw32 -std=c11 -isystem "$XLL_SYSTEM" -Icapi/include -Iexcel-xll/src
   fi
