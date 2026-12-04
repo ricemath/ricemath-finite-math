@@ -1,5 +1,6 @@
 #include "xll_abi.h"
 #include "ricemath_finite_math.h"
+#include <stddef.h>
 #include <math.h>
 #include <float.h>
 #include <windows.h> // IWYU pragma: keep
