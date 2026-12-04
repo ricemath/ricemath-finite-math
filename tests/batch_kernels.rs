@@ -127,7 +127,21 @@ fn selected_and_forced_scalar_bits_match() {
         return;
     }
     let run = |scalar| {
-        let mut command = std::process::Command::new(std::env::current_exe().unwrap());
+        // QEMU children need the same runner as the cross-target parent test.
+        let runner = if cfg!(target_arch = "aarch64") {
+            std::env::var("CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUNNER").unwrap_or_default()
+        } else {
+            String::new()
+        };
+        let mut words = runner.split_whitespace();
+        let executable = std::env::current_exe().unwrap();
+        let mut command = if let Some(program) = words.next() {
+            let mut command = std::process::Command::new(program);
+            command.args(words).arg(&executable);
+            command
+        } else {
+            std::process::Command::new(&executable)
+        };
         command.args([
             "--exact",
             "selected_and_forced_scalar_bits_match",
