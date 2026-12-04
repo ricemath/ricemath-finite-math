@@ -2,8 +2,12 @@
 #include "ricemath_finite_math.h"
 #include <math.h>
 #include <float.h>
-#include <stdlib.h>
-#include <windows.h>
+#include <windows.h> // IWYU pragma: keep
+#include <minwindef.h>
+#include <heapapi.h>
+#include <libloaderapi.h>
+#include <stddef.h>
+#include <stdint.h>
 
 typedef int (WINAPI *Callback)(int, int, XLOPER12 **, XLOPER12 *);
 static Callback excel;
@@ -40,7 +44,7 @@ static XLOPER12 *four(Scalar4 fn, double rate, double nper, double principal, do
 static XLOPER12 *schedule_rows(Schedule fn, double rate, uint32_t count, double principal) {
     rm_finite_period *periods = HeapAlloc(GetProcessHeap(), HEAP_ZERO_MEMORY, (size_t)count * sizeof(*periods));
     if (periods == NULL) { return error(RM_FINITE_UNKNOWN_ERROR); }
-    int32_t code = fn(rate, (uint32_t)count, principal, periods, NULL);
+    int32_t code = fn(rate, count, principal, periods, NULL);
     if (code != RM_FINITE_OK) { (void)HeapFree(GetProcessHeap(), 0, periods); return error(code); }
     XLOPER12 *next = cells == NULL ? HeapAlloc(GetProcessHeap(), 0, (size_t)count * 5 * sizeof(*cells)) : HeapReAlloc(GetProcessHeap(), 0, cells, (size_t)count * 5 * sizeof(*cells));
     if (next == NULL) { (void)HeapFree(GetProcessHeap(), 0, periods); return error(RM_FINITE_UNKNOWN_ERROR); }
@@ -88,9 +92,10 @@ static int register_udf(size_t index, XLOPER12 *module) {
         size_t len = 0;
         while (len < 255 && strings[i][len] != '\0') { text[i][len + 1] = (unsigned char)strings[i][len]; ++len; }
         text[i][0] = (XCHAR)len;
-        values[i].xltype = xltypeStr; values[i].val.str = text[i]; args[i + 1] = &values[i];
+        values[i].xltype = xltypeStr; values[i].val.str = text[i];
+        if (i == 4) { values[i].xltype = xltypeNum; values[i].val.num = 1; }
+        args[i + 1] = &values[i];
     }
-    values[4].xltype = xltypeNum; values[4].val.num = 1;
     XLOPER12 registered = {0};
     int status = excel(xlfRegister, 10, args, &registered);
     int ok = status == xlretSuccess && registered.xltype == xltypeNum;
