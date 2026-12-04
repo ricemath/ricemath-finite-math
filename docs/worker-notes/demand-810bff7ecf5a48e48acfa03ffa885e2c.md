@@ -6,3 +6,4 @@ Initial Node tests failed before implementation as expected. Added metadata pars
 Focused tests pass (4 tests, under one second); TypeScript source check passes. Build output validation and full gate are next.
 Build command succeeds with the required skip message when wasm is absent. Full gate is running; checking lint and runtime/build coverage.
 Added isolated build and runtime smoke coverage. Five focused Node tests pass; tightening resource URL validation and keeping the row under 400 lines.
+Excel lint and prettier checks pass. Build smoke test passes with wasm absent; awaiting full gate wasm build to exercise the registration runtime.
