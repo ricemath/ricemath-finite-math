@@ -11,3 +11,4 @@ Rust no_std tests passed, including periods/rate and payment-parts; documentatio
 Documentation, microcontroller no_std build, forced-scalar tests and ARM lint/build passed. The gate is running ARM tests under QEMU before binding and Perl checks.
 - 2026-12-04T03:58:52Z launcher: no commit for 60 s; 431 s elapsed. Files changed so far: docs/worker-notes/demand-be38bf049ac24b56844ce46bd8f79b2d.md, tools/gate.sh.
 ARM tests under QEMU passed; C smoke passed 328 checks and C documentation examples matched. The gate is building WebAssembly. Temporary /tmp exhaustion recurred during the previous note attempt.
+First gate stopped at Go build because /tmp was full; WebAssembly passed 6,234 equal-bit fixture rows. Rerunning with TMPDIR, GOCACHE and GOTMPDIR in the checkout avoids the exhausted temporary filesystem without source changes.
