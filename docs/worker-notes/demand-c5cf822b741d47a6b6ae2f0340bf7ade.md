@@ -5,3 +5,4 @@ The launcher owns commits; this session changes working files only.
 Focused tests need native libraries; building the current bindings before reproducing the retained failures.
 The scalar tests construct When from an integer, unlike the existing time-value tests. The gate is building native artifacts to confirm this failure.
 Changed scalar tests to pass existing When members; replaced fixture selection dictionary with equivalent set union to fix C420 lint.
+Python lint and format checks pass. The full gate has passed compilation and is running Rust tests; native binding tests follow.
