@@ -82,15 +82,16 @@ await test("Given build tools, when built, then resources and wrapper imports wo
   const result = run(dir, "build", out);
   assert.equal(result.status, 0, String(result.stderr));
   assert.match(String(result.stdout), /SKIPPED:.*wasm/);
-  for (const path of [
-    "excel/src/register.js",
-    "excel/src/functions.js",
-    "excel/src/engine.js",
+  const paths = "register functions engine"
+    .split(" ")
+    .map((name): string => `excel/src/${name}.js`);
+  paths.push(
     "wasm/js/finite-math.js",
     "excel/src/functions.html",
     "excel/generated/functions.json",
     "manifest.xml",
-  ]) {
+  );
+  for (const path of paths) {
     assert.ok(existsSync(join(out, path)), path);
   }
   const wasm = process.env.RICEMATH_FINITE_MATH_WASM;
