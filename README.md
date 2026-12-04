@@ -3,20 +3,22 @@
 <!-- factory-progress:start -->
 ## Factory progress
 
-Updated: 2026-12-02 16:21:56 UTC
+Updated: 2026-12-04 16:18:55 UTC
 Development branch: `dev-002`
-Commits main..dev-002: 29
-Commits to the 500 close: 471
+Commits main..dev-002: 72
+Commits to the 500 close: 428
 
 | Done | Ready | Blocked | In work |
 | ---: | ---: | ---: | ---: |
-| 55 | 10 | 1 | 0 |
+| 98 | 2 | 0 | 3 |
 
 Last 10 merged tasks:
 - None recorded.
 
 In work now:
-- None.
+- `FINITEMATH-EXCEL-4-FUNCTIONS-JSON-MANIFEST-RUNTIME-BUILD`
+- `FINITEMATH-PERL-7-PERIODS-RATE-TVM-PAYMENT-PARTS`
+- `FINITEMATH-XLL-3-XLL-DOCUMENT-UNBLOCK-AND-README`
 
 Last cycle close: none recorded.
 <!-- factory-progress:end -->
