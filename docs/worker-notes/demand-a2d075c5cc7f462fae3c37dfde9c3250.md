@@ -28,3 +28,4 @@ The cache-adjusted gate passed every Excel check and all 29 Node tests but exite
 Removed only the two unused corecrt.h includes under the explicit R5(e) exception. Focused clang-tidy and a final full gate are running. The original Windows path leak still requires behavior changes in forbidden tools/gate.sh, so an owner scope decision may be needed.
 Focused XLL clang-tidy passed after the two include removals. The final full gate rerun has passed host checks and continues through SIMD and ARM validation.
 The final gate rerun passed SIMD tests and continues through ARM checks. The only source edits remain removal of the two unused corecrt.h headers; focused clang-tidy is green.
+ARM validation passed again and the gate is moving through binding checks. I will not treat a skipped Windows cross-build as proof that the retained missing-library finding is fixed.
