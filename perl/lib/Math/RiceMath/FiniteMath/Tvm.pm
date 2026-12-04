@@ -8,6 +8,14 @@ use Exporter "import";
 our $VERSION   = "0.1.0";
 our @EXPORT_OK = qw(fv pv pmt);
 
+# IEEE division: Perl dies on a zero divisor, Rust gives inf or nan.
+sub _div {
+    my ( $p, $q ) = @_;
+    return $p / $q if $q != 0;
+    return 9**9**9 / 9**9**9 if $p == 0 || $p != $p;
+    return ( $p < 0 ) != ( sprintf( "%g", $q ) =~ m{\A-}msx ) ? -9**9**9 : 9**9**9;
+}
+
 sub fv {
     my ( $rate, $nper, $pmt, $pv, $when ) = @_;
     check_rate( "rate", $rate );
@@ -30,7 +38,7 @@ sub pv {
     my $c = 1 + $rate * $when->factor;
     my $x = $nper * log1p($rate);
     return value( -( $fv * exp( -$x ) ) + $pmt * $c * ( expm1( -$x ) / $rate ) ) if $x > 0;
-    return value( -( $fv + $pmt * $c * ( expm1($x) / $rate ) ) / exp($x) );
+    return value( _div( -( $fv + $pmt * $c * ( expm1($x) / $rate ) ), exp($x) ) );
 }
 
 sub pmt {
@@ -39,11 +47,11 @@ sub pmt {
     check_positive( "nper", $nper );
     check_finite( "pv", $pv );
     check_finite( "fv", $fv );
-    return value( -( $fv + $pv ) / $nper ) if $rate == 0;
+    return value( _div( -( $fv + $pv ), $nper ) ) if $rate == 0;
     my $c = 1 + $rate * $when->factor;
     my $x = $nper * log1p($rate);
-    return value( -( $fv * exp( -$x ) + $pv ) * $rate / ( $c * -expm1( -$x ) ) ) if $x > 0;
-    return value( -( $fv + $pv * exp($x) ) * $rate / ( $c * expm1($x) ) );
+    return value( _div( -( $fv * exp( -$x ) + $pv ) * $rate, $c * -expm1( -$x ) ) ) if $x > 0;
+    return value( _div( -( $fv + $pv * exp($x) ) * $rate, $c * expm1($x) ) );
 }
 1;
 __END__
