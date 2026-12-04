@@ -1,8 +1,10 @@
-function test_docs()
+function test_docs(document)
     % TEST_DOCS Keep the published script, output and API inventory synchronized.
     % Copyright (c) 2026 Kevin J. Rice
     root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
-    document = fileread(fullfile(root, 'docs', 'matlab.md'));
+    if nargin == 0
+        document = fileread(fullfile(root, 'docs', 'matlab.md'));
+    end
     script = fileread(fullfile(root, 'matlab', 'examples', 'example.m'));
     block = regexp(document, '```matlab\n([^`]+)```', 'tokens');
     assert(any(cellfun(@(item) strcmp(item{1}, script), block)), ...
@@ -36,3 +38,17 @@ end
 
 %!test
 %! test_docs();
+
+%!test
+%! % Given changed documented output, comparison reports the changed line.
+%! document = fileread('docs/matlab.md');
+%! marker = '<!-- expected output of matlab/examples/example.m -->';
+%! start = strfind(document, marker);
+%! document = [document(1:start - 1) strrep(document(start:end), ...
+%!                                      'Loan payment:', 'Altered payment:')];
+%! try
+%!     test_docs(document);
+%!     error('test:missing_error', 'Expected documentation mismatch');
+%! catch err
+%!     assert(~isempty(strfind(err.message, 'output line 1 differs')));
+%! end
