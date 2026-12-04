@@ -1,5 +1,6 @@
 #include <stddef.h>
-#include <corecrt.h>
+/* MinGW declares size_t here; retain it across include-cleaner versions. */
+#include <corecrt.h> // IWYU pragma: keep
 #include "xll_abi.h"
 #include "ricemath_finite_math.h"
 #include <math.h>
