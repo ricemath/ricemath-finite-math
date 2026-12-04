@@ -30,3 +30,4 @@ Focused XLL clang-tidy passed after the two include removals. The final full gat
 The final gate rerun passed SIMD tests and continues through ARM checks. The only source edits remain removal of the two unused corecrt.h headers; focused clang-tidy is green.
 ARM validation passed again and the gate is moving through binding checks. I will not treat a skipped Windows cross-build as proof that the retained missing-library finding is fixed.
 Go, Python ctypes and Perl checks passed again. The last gate run is rebuilding the Python extension before MATLAB, Excel and the corrected XLL lint stage.
+Python extension tests passed again and the gate reached MATLAB lint. The final report will retain the missing Windows target limitation and identify the protected target-directory behavior fix separately.
