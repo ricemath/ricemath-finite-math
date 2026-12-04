@@ -9,3 +9,4 @@ The real MATLAB gate section passed all generation, miss_hit, C lint, MEX build 
 Octave explicitly reports 3/3 test blocks passed in 0.553 s. The full gate passed native/no_std Rust, aarch64/QEMU, C smoke and WebAssembly replay; Go lint is in progress. No additional source changes are needed.
 Full gate stopped at Go staticcheck because its default cache is read-only. Rerunning unchanged gate with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE under target/ and GOMAXPROCS=2; this is a host-path correction, not a source change.
 - 2026-12-04T04:24:57Z launcher: no commit for 60 s; 334 s elapsed. Files changed so far: docs/worker-notes/demand-ee7ac78a2b8b4982abdc1af7af5a9fc5.md, matlab/src/ricemath_finitemath_call.m, matlab/tests/test_part1.m.
+The full gate rerun continues with writable tool caches; focused MATLAB checks remain green and no source edits were needed during validation.
