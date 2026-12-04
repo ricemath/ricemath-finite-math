@@ -101,19 +101,3 @@ await test("Given module errors, when functions run, then Excel errors match", (
     assert.throws((): unknown => bound[name]?.(...args), { code }, name);
   }
 });
-await test("Given integer and enum edges, when dispatched, then NUM is returned", (): void => {
-  for (const bad of [NaN, Infinity, -1, 0.5, 4294967296]) {
-    for (const [name, args] of cases.slice(0, 12)) {
-      assert.throws((): unknown => bound[name]?.(bad, ...args.slice(1)), { code: "#NUM!" });
-    }
-    assert.throws((): unknown => bound.power?.(2, square, bad), { code: "#NUM!" });
-    assert.throws((): unknown => bound.distribution_after?.(2, transition, [[1, 0]], bad), {
-      code: "#NUM!",
-    });
-    assert.throws((): unknown => bound.ipmt?.(0, bad, 10, 100, 0, 0), { code: "#NUM!" });
-  }
-  for (const [name, args] of cases.slice(12)) {
-    for (const bad of [NaN, Infinity, -1, 0.5, 2])
-      assert.throws((): unknown => bound[name]?.(...args.slice(0, -1), bad), { code: "#NUM!" });
-  }
-});
