@@ -18,13 +18,31 @@ mod private {
         ($t:ty, $axpy:ident, $mul3:ident, $sub_div:ident) => {
             impl Sealed for $t {
                 fn axpy(acc: &mut [Self], s: Self, x: &[Self]) -> bool {
-                    crate::simd::$axpy(acc, s, x)
+                    #[cfg(feature = "simd")]
+                    { crate::simd::$axpy(acc, s, x) }
+                    #[cfg(not(feature = "simd"))]
+                    {
+                        let _ = (acc, s, x);
+                        false
+                    }
                 }
                 fn mul3(a: &[Self], b: &[Self], c: &[Self], out: &mut [Self]) -> bool {
-                    crate::simd::$mul3(a, b, c, out)
+                    #[cfg(feature = "simd")]
+                    { crate::simd::$mul3(a, b, c, out) }
+                    #[cfg(not(feature = "simd"))]
+                    {
+                        let _ = (a, b, c, out);
+                        false
+                    }
                 }
                 fn sub_div(a: &[Self], b: &[Self], d: &[Self], out: &mut [Self]) -> bool {
-                    crate::simd::$sub_div(a, b, d, out)
+                    #[cfg(feature = "simd")]
+                    { crate::simd::$sub_div(a, b, d, out) }
+                    #[cfg(not(feature = "simd"))]
+                    {
+                        let _ = (a, b, d, out);
+                        false
+                    }
                 }
             }
         };
