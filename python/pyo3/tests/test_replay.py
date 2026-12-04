@@ -2,6 +2,7 @@
 """Given native fixture results, replay every row through public Python functions."""
 
 import ast
+import math
 import os
 import struct
 from array import array
@@ -167,7 +168,10 @@ def test_batch_replay(precision: str, name: str) -> None:
     getattr(fm, name + "_batch" + suffix)(*inputs, values, statuses)
     differences = []
     for record, value, status in zip(records, values, statuses, strict=True):
-        actual = (status, struct.pack(">d", value).hex())
+        # Error rows have no result bits; the buffer API writes NaN for those lanes.
+        if status:
+            ok(math.isnan(value), f"{precision} {name} case {record[3]} error value")
+        actual = (status, "-" if status else struct.pack(">d", value).hex())
         expected = (int(record[6]), record[7])
         if actual != expected:
             differences.append(f"{precision} {name} case {record[3]}: {actual} != {expected}")
