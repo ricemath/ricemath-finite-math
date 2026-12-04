@@ -5,6 +5,7 @@ function [result, err] = ricemath_finitemath_call(outputs, name, varargin)
     if vector_call
         varargin = varargin{1};
     end
+    expand = ~vector_call && ~all(cellfun(@isscalar, varargin));
     shape = 0;
     for index = 1:numel(varargin)
         value = varargin{index};
@@ -14,7 +15,7 @@ function [result, err] = ricemath_finitemath_call(outputs, name, varargin)
         if ~isa(value, 'single')
             varargin{index} = double(value);
         end
-        if vector_call
+        if ~expand
             continue
         end
         left = size(shape);
@@ -26,7 +27,7 @@ function [result, err] = ricemath_finitemath_call(outputs, name, varargin)
         end
         shape = bsxfun(@plus, shape, zeros(size(value)));
     end
-    if vector_call
+    if ~expand
         [result, err] = invoke(outputs, name, varargin);
         return
     end
