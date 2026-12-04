@@ -17,3 +17,4 @@ Workspace-local cache resolved Go staticcheck. Go lint and race tests passed; cr
 Go cross builds, ctypes Python tests and Perl checks passed. Gate is now building and testing the PyO3 package before MATLAB and Excel steps.
 PyO3 and MATLAB checks completed. Excel gate passed strict types, eslint, prettier and all 28 tests; replay count is 3129 f64 R lines. Existing add-in packaging steps skip because their tooling is absent; XLL checks remain.
 Full gate reached XLL linking and stopped after Excel passed. Reproducing the linker failure directly to identify whether it is an environment issue; no XLL source changes are authorized.
+XLL links successfully in isolation. Gate leaves CARGO_TARGET_DIR at target/pyo3, while its XLL link step expects target/x86_64-pc-windows-gnu; prebuilt that expected library without editing source. Rerunning the unchanged gate.
