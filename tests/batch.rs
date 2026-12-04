@@ -200,6 +200,7 @@ fn products_unchanged() {
     products::<f64>();
     products::<f32>();
 }
+#[cfg(feature = "simd")]
 #[test]
 fn kernel_name() {
     #[cfg(all(feature = "std", target_arch = "x86_64"))]
@@ -221,4 +222,10 @@ fn kernel_name() {
         "scalar"
     };
     assert_eq!(batch_kernel(), expected);
+}
+
+#[cfg(not(feature = "simd"))]
+#[test]
+fn default_kernel_is_scalar() {
+    assert_eq!(batch_kernel(), "scalar");
 }

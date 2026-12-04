@@ -174,7 +174,10 @@ lane. A slice with the wrong length gives `BatchError::LengthMismatch`. `multipl
 `distribution_after` use the same kernel. Every result has the same bits as the scalar functions. Functions
 that call `libm` (`fv`, `pv`, `pmt`, `npv` and the others) stay scalar.
 
-The kernels are: AVX2 on x86-64-v3, chosen at run time; NEON on aarch64; scalar everywhere else, and in
+The default build uses scalar kernels and forbids unsafe code. Opt in with
+`cargo add ricemath-finite-math --features simd`; unsafe code is confined to the SIMD module enabled by this feature.
+
+With `simd`, the kernels are: AVX2 on x86-64-v3, chosen at run time; NEON on aarch64; scalar everywhere else, and in
 `no_std` without the target feature. Set `RICEMATH_FINITE_MATH_BATCH_KERNEL=scalar` to force the scalar
 kernel. Measured numbers are in [docs/benchmarks.md](docs/benchmarks.md).
 

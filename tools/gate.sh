@@ -70,13 +70,18 @@ else
   echo "SKIPPED: rust target thumbv7em-none-eabihf is not installed on this host"
 fi
 
+step "SIMD feature: clippy and tests with --features simd"
+cargo clippy --offline --locked $J -p ricemath-finite-math --all-targets --features simd -- -D warnings
+cargo test --offline --locked $J -p ricemath-finite-math --features simd
+cargo build --offline --locked $J -p ricemath-finite-math --no-default-features --features simd
+
 step "SIMD: batch and product tests with the scalar kernel forced"
-RICEMATH_FINITE_MATH_BATCH_KERNEL=scalar cargo test --offline --locked $J -p ricemath-finite-math --test batch --test batch_kernels --test matrix --test markov
+RICEMATH_FINITE_MATH_BATCH_KERNEL=scalar cargo test --offline --locked $J -p ricemath-finite-math --features simd --test batch --test batch_kernels --test matrix --test markov
 
 step "SIMD: aarch64 NEON kernels pass clippy and build without std (aarch64-unknown-linux-gnu)"
 if rustup target list --installed 2>/dev/null | grep -qx aarch64-unknown-linux-gnu; then
-  cargo clippy --offline --locked $J -p ricemath-finite-math --target aarch64-unknown-linux-gnu --all-targets -- -D warnings
-  cargo build --offline --locked $J -p ricemath-finite-math --lib --no-default-features --target aarch64-unknown-linux-gnu
+  cargo clippy --offline --locked $J -p ricemath-finite-math --features simd --target aarch64-unknown-linux-gnu --all-targets -- -D warnings
+  cargo build --offline --locked $J -p ricemath-finite-math --features simd --lib --no-default-features --target aarch64-unknown-linux-gnu
 else
   echo "SKIPPED: rust target aarch64-unknown-linux-gnu is not installed"
 fi
@@ -93,7 +98,7 @@ elif [ ! -d /usr/aarch64-linux-gnu ]; then
   echo "SKIPPED: sysroot /usr/aarch64-linux-gnu is missing; aarch64 tests under qemu-user"
 else
   # Optimize the test profile so existing product tests fit the QEMU time budget.
-  CARGO_PROFILE_TEST_OPT_LEVEL=1 CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUNNER="$QEMU -L /usr/aarch64-linux-gnu" cargo test --offline --locked $J -p ricemath-finite-math --target aarch64-unknown-linux-gnu --lib --test batch --test batch_kernels --test matrix --test markov
+  CARGO_PROFILE_TEST_OPT_LEVEL=1 CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUNNER="$QEMU -L /usr/aarch64-linux-gnu" cargo test --offline --locked $J -p ricemath-finite-math --features simd --target aarch64-unknown-linux-gnu --lib --test batch --test batch_kernels --test matrix --test markov
 fi
 
 step "C library: release build"
@@ -359,5 +364,45 @@ fi
 step "Excel: add-in build"
 if [ ! -f excel/tools/addin.mjs ]; then echo "SKIPPED: excel/tools/addin.mjs is not present"
 elif have node && have tsc; then node excel/tools/addin.mjs build target/excel/dist; fi
+
+XLL_CC=x86_64-w64-mingw32-gcc
+XLL_TARGET=x86_64-pc-windows-gnu
+xll_ready() {
+  if ! command -v "$XLL_CC" >/dev/null 2>&1; then
+    echo "SKIPPED: $XLL_CC is not installed; $1"; return 1
+  elif ! rustup target list --installed 2>/dev/null | grep -qx "$XLL_TARGET"; then
+    echo "SKIPPED: rust target $XLL_TARGET is not installed; $1"; return 1
+  fi
+}
+XLL_FLAGS="-std=c11 -O2 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer -Icapi/include -Iexcel-xll/src"
+step "XLL: capi static library (windows-gnu)"
+if xll_ready "XLL static library"; then
+  cargo build --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-finite-math-capi
+fi
+step "XLL: cross build with -Werror"
+if xll_ready "XLL cross build"; then
+  mkdir -p target/xll
+  NATIVE=$(cargo rustc --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-finite-math-capi --crate-type staticlib -- --print native-static-libs 2>&1 | sed -n 's/.*native-static-libs: //p')
+  NATIVE=${NATIVE:-"-lkernel32 -ladvapi32 -lntdll -luserenv -lws2_32 -lbcrypt"}
+  XLL_LIB="target/$XLL_TARGET/release/libricemath_finite_math_capi.a"
+  $XLL_CC $XLL_FLAGS -shared excel-xll/src/xll.c "$XLL_LIB" $NATIVE -o target/xll/ricemath_finitemath.xll
+  $XLL_CC $XLL_FLAGS excel-xll/tests/harness.c "$XLL_LIB" $NATIVE -o target/xll/harness.exe
+fi
+step "XLL: clang-tidy and cppcheck"
+if command -v "$XLL_CC" >/dev/null 2>&1; then
+  XLL_SYSTEM=$($XLL_CC -print-sysroot)/mingw/include
+  if [ ! -d "$XLL_SYSTEM" ]; then XLL_SYSTEM=/usr/x86_64-w64-mingw32/include; fi
+  if have clang-tidy; then
+    clang-tidy --config-file=excel-xll/.clang-tidy --quiet excel-xll/src/xll.c excel-xll/tests/harness.c -- --target=x86_64-w64-mingw32 -std=c11 -isystem "$XLL_SYSTEM" -Icapi/include -Iexcel-xll/src
+  fi
+  if have cppcheck; then
+    cppcheck --platform=win64 --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11 --quiet -Icapi/include -Iexcel-xll/src excel-xll/src/xll.c excel-xll/tests/harness.c
+  fi
+else echo "SKIPPED: $XLL_CC is not installed; XLL lint"; fi
+step "XLL: UDF harness under wine"
+if xll_ready "XLL harness" && have wine; then
+  cargo run --offline --locked $J --quiet -p ricemath-finite-math-wasm --example fixture_results > target/xll/fixture_results.tsv
+  WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_finitemath.xll target/xll/fixture_results.tsv tests/fixtures
+fi
 
 printf '\nGATE GREEN\n'
