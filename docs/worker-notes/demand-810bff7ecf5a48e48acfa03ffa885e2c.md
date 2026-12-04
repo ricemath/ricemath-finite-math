@@ -23,3 +23,4 @@ XLL failure comes from the gate retaining target/pyo3 after Python checks. Prebu
 Windows static prebuild succeeded at the XLL link path. Full gate is rerunning with both environment workarounds; no protected source files changed.
 - 2026-12-04T16:19:33Z launcher: no commit for 60 s; 944 s elapsed. Files changed so far: docs/worker-notes/demand-810bff7ecf5a48e48acfa03ffa885e2c.md, excel/generated/functions.json, excel/manifest.xml, excel/src/functions.html, excel/src/register.ts, excel/tests/addin.test.ts, excel/tools/addin.mjs.
 XLL cross build now passes after the Windows prebuild. Excel gate checks pass again (34 tests in about three seconds); final XLL lint/runtime checks are running.
+Final XLL Wine check failed on read-only /run/user runtime storage. Testing Wine with XDG_RUNTIME_DIR under target/runtime before the final gate rerun.
