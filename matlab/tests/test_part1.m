@@ -1,6 +1,6 @@
 function test_part1()
-% TEST_PART1 Compare three modules with native Rust and check the gateway contract.
-% Copyright (c) 2026 Kevin J. Rice
+    % TEST_PART1 Compare three modules with native Rust and check the gateway contract.
+    % Copyright (c) 2026 Kevin J. Rice
     % Expected bits come from one Rust fixture_results run supplied by the gate.
     text = fileread(getenv('RICEMATH_FINITE_MATH_RESULTS'));
     lines = strsplit(strtrim(text), '\n');
@@ -53,13 +53,13 @@ function test_part1()
     assert(isequal(sort(names(:)), sort(ricemath_finitemath_mex('functions'))));
     for name = names
         assert(exist(fullfile('matlab/generated/+ricemath/+finitemath', ...
-                             [name{1} '.m']), 'file') == 2);
+                              [name{1} '.m']), 'file') == 2);
     end
 end
 
 function value = decode_bits(word)
-% DECODE_BITS Decode the hexadecimal f64 bits emitted by Rust without rounding.
-% Copyright (c) 2026 Kevin J. Rice
+    % DECODE_BITS Decode the hexadecimal f64 bits emitted by Rust without rounding.
+    % Copyright (c) 2026 Kevin J. Rice
     bits = bitor(bitshift(uint64(hex2dec(word(1:8))), 32), uint64(hex2dec(word(9:16))));
     value = typecast(bits, 'double');
 end

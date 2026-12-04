@@ -1,6 +1,6 @@
 function result = ricemath_finitemath_call(name, varargin)
-% RICEMATH_FINITEMATH_CALL Validate real arrays and expand singleton dimensions.
-% Copyright (c) 2026 Kevin J. Rice
+    % RICEMATH_FINITEMATH_CALL Validate real arrays and expand singleton dimensions.
+    % Copyright (c) 2026 Kevin J. Rice
     shape = 0;
     for index = 1:numel(varargin)
         value = varargin{index};
