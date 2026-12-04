@@ -4,7 +4,8 @@
 
 Parts 1 to 4 of the ctypes binding are done: scalar and cash-flow functions,
 matrices and Markov chains, fixture replay, thread tests and a checked example.
-The package is not published. There is no wheel for this package.
+The ctypes package and the compiled pyo3 package are not published. The pyo3
+package builds an abi3 wheel; the ctypes package has no wheel.
 
 ## Why ctypes
 
@@ -159,6 +160,59 @@ matrix results and amortization periods. No row is skipped. This proves that the
 binding preserves the core results for those inputs; it does not imply decimal
 currency rounding. The Rust fixture checks separately validate the mathematics
 against independent oracle calculations.
+
+## pyo3 package
+
+The compiled package lives in `python/pyo3/` and imports as
+`ricemath_finite_math_pyo3`. It has its own `Cargo.lock` and is not in the Cargo
+workspace. Build it from the repository root:
+
+```sh
+maturin build --offline --release -m python/pyo3/Cargo.toml
+```
+
+This produces an abi3 wheel for Python 3.11 and newer. Install the wheel with
+`python3 -m pip install python/pyo3/target/wheels/*.whl` (or use the output path
+reported by maturin when `CARGO_TARGET_DIR` is set).
+
+The mathematical functions have the same names, parameters and exception classes
+as the ctypes package, including their `_f32` forms. Use this module's
+`When.END` and `When.BEGIN` for timing arguments. `schedule` returns immutable
+`Period` objects with the same fields. The extension calls the Rust core directly.
+
+Buffer functions avoid constructing Python result lists. `simple_interest_batch`
+and `straight_line_batch` (and their `_f32` twins) take three input buffers, an
+output value buffer and an output status buffer. `multiply_into`, `power_into`
+and `distribution_after_into` (and their `_f32` twins) write into caller buffers.
+Use native buffer formats `d` for f64, `f` for f32, `I` for unsigned 32-bit life
+values and `i` for signed 32-bit statuses. Buffers must be contiguous and output
+buffers writable. NumPy arrays work through the buffer protocol; NumPy is not
+needed. The standard library's `array.array` also supplies these buffers.
+Batch status zero means success; error lanes hold NaN and the error status kind.
+`batch_kernel()` reports the selected kernel.
+
+`python/pyo3/tests/test_replay.py` replays every native fixture result in f64 and
+f32 through this package. Status, error input name and every result bit must
+match, including matrix and schedule outputs. It also replays simple-interest
+and straight-line rows as batch lanes. The reference environment variable
+`RICEMATH_FINITE_MATH_RESULTS` is required; a missing reference fails the tests.
+
+Run `python/pyo3/bench/overhead.py` with both packages importable and the C library
+built. It reports nanoseconds per call, using the median of five repeats:
+
+| function | ctypes ns/call | pyo3 ns/call | ratio |
+| --- | ---: | ---: | ---: |
+| fv | 8472.455 | 204.114 | 41.508 |
+| npv | 4139.351 | 431.681 | 9.589 |
+| multiply (4 x 4) | 19000.320 | 1313.546 | 14.465 |
+| simple_interest_batch (per lane) | 98.641 | 9.120 | 10.816 |
+
+Machine: x86_64, Python 3.12.3, x86-64-v3 avx2
+
+The batch row compares a Python loop of pyo3 `simple_interest` calls (left)
+with one pyo3 batch call over 10 000 lanes (right), both normalized per lane.
+The ratio is left divided by right. The numbers vary per machine and the gate
+does not compare them. `--quick` uses fewer calls for the output smoke test.
 
 ## Example
 
