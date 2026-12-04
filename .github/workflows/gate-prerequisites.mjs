@@ -144,3 +144,90 @@ test('release-ci pins every action and runs setup, the prerequisite test, and th
   const result = runPin(join(repo, '.github/workflows'));
   assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
 });
+
+function runRelease(citation, zenodo) {
+  const root = mkdtempSync(join(tmpdir(), 'gate-release-'));
+  try {
+    writeFileSync(join(root, 'CITATION.cff'), citation);
+    writeFileSync(join(root, '.zenodo.json'), zenodo);
+    const src = readFileSync(gate, 'utf8');
+    const start = src.indexOf('step "release files: CITATION.cff and .zenodo.json"');
+    assert.ok(start >= 0, 'release-file gate step is missing');
+    const end = src.indexOf('\nstep ', start + 1);
+    assert.ok(end > start, 'release-file gate step has no following step');
+    return spawnSync('/bin/bash', ['-c', `set -euo pipefail\nstep() { :; }\n${src.slice(start, end)}`], {
+      cwd: root,
+      encoding: 'utf8',
+      timeout: 20000,
+    });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+test('release metadata passes with empty owner fields', () => {
+  const result = runRelease(readFileSync(join(repo, 'CITATION.cff'), 'utf8'), readFileSync(join(repo, '.zenodo.json'), 'utf8'));
+  assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
+});
+
+test('a filled CITATION.cff doi fails the release step', () => {
+  const result = runRelease(`${readFileSync(join(repo, 'CITATION.cff'), 'utf8')}doi: "filled"\n`, readFileSync(join(repo, '.zenodo.json'), 'utf8'));
+  assert.equal(result.status, 1, `${result.stdout}\n${result.stderr}`);
+  assert.match(result.stderr, /CITATION.cff.*doi/);
+});
+
+test('a filled Zenodo doi fails the release step', () => {
+  const zenodo = JSON.parse(readFileSync(join(repo, '.zenodo.json'), 'utf8'));
+  zenodo.doi = 'filled';
+  const result = runRelease(readFileSync(join(repo, 'CITATION.cff'), 'utf8'), JSON.stringify(zenodo));
+  assert.equal(result.status, 1, `${result.stdout}\n${result.stderr}`);
+  assert.match(result.stderr, /zenodo.*doi/);
+});
+
+test('ci runs the gate on push and pull request with pinned actions', () => {
+  const yml = readFileSync(join(repo, '.github/workflows/ci.yml'), 'utf8');
+  assert.match(yml, /^name: gate$/m);
+  assert.match(yml, /^on: \[push, pull_request\]$/m);
+  assert.match(yml, /permissions:\n  contents: read/);
+  assert.match(yml, /runs-on: ubuntu-24.04/);
+  assert.match(yml, /rustup toolchain install 1.100.1 --profile minimal --component clippy,rustfmt\n\s+rustup default 1.100.1/);
+  assert.match(yml, /node-version: 22/);
+  assert.match(yml, /go-version: '1.26.11'\n\s+cache: false/);
+  const commands = ['bash .github/workflows/gate-setup.sh', 'node --test .github/workflows/gate-prerequisites.mjs', 'nice -n 10 tools/gate.sh'];
+  let previous = -1;
+  for (const command of commands) {
+    const position = yml.indexOf(command);
+    assert.ok(position > previous, command);
+    previous = position;
+  }
+  const uses = yml.split('\n').filter((line) => line.includes('uses:'));
+  assert.equal(uses.length, 3);
+  for (const line of uses) assert.match(line, /@[0-9a-f]{40} # \S/);
+  assert.equal(yml.includes('dtolnay/rust-toolchain'), false);
+});
+
+for (const field of ['orcid', 'date-released']) {
+  test(`a filled CITATION.cff ${field} fails the release step`, () => {
+    const citation = `${readFileSync(join(repo, 'CITATION.cff'), 'utf8')}  ${field}: "filled"\n`;
+    const result = runRelease(citation, readFileSync(join(repo, '.zenodo.json'), 'utf8'));
+    assert.equal(result.status, 1, result.stderr);
+    assert.ok(result.stderr.includes(`CITATION.cff ${field}`), result.stderr);
+  });
+}
+
+for (const field of ['publication_date', 'orcid', 'title', 'license']) {
+  test(`an invalid Zenodo ${field} fails the release step`, () => {
+    const zenodo = JSON.parse(readFileSync(join(repo, '.zenodo.json'), 'utf8'));
+    if (field === 'orcid') zenodo.creators[0].orcid = 'filled';
+    else zenodo[field] = 'filled';
+    const result = runRelease(readFileSync(join(repo, 'CITATION.cff'), 'utf8'), JSON.stringify(zenodo));
+    assert.equal(result.status, 1, result.stderr);
+    assert.ok(result.stderr.includes(field), result.stderr);
+  });
+}
+
+test('explicitly empty citation owner fields pass the release step', () => {
+  const citation = `${readFileSync(join(repo, 'CITATION.cff'), 'utf8')}orcid: ""\ndoi: ""\ndate-released: ""\n`;
+  const result = runRelease(citation, readFileSync(join(repo, '.zenodo.json'), 'utf8'));
+  assert.equal(result.status, 0, result.stderr);
+});

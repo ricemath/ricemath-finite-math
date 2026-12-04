@@ -64,6 +64,46 @@ node --test .github/workflows/gate-prerequisites.mjs
 step "workflow actions are pinned by full commit hash"
 workflow_actions_pinned .github/workflows
 
+step "release files: CITATION.cff and .zenodo.json"
+python3 -I - <<'PY_RELEASE'
+import json
+from pathlib import Path
+import re
+
+
+def require(condition, message):
+    if not condition:
+        raise SystemExit(message)
+
+
+citation = Path("CITATION.cff").read_text(encoding="utf-8")
+# Read the seed's scalar fields; no YAML dependency is needed.
+def scalar(key):
+    values = re.findall(r"^" + re.escape(key) + r":[ \t]*(.*)$", citation, re.MULTILINE)
+    require(len(values) == 1, "CITATION.cff requires one " + key)
+    value = values[0].strip()
+    return json.loads(value) if value.startswith('"') else value
+
+
+for key in ("orcid", "doi", "date-released"):
+    values = re.findall(r"^[ \t]*(?:-[ \t]+)?" + key + r":[ \t]*(.*)$", citation, re.MULTILINE)
+    require(all(value.strip() == '""' for value in values), "CITATION.cff " + key + " must be empty")
+require(scalar("cff-version") == "1.2.0", "CITATION.cff cff-version must be 1.2.0")
+title = scalar("title")
+require(isinstance(title, str) and bool(title), "CITATION.cff title must be nonempty")
+require(scalar("license") == "MIT OR Apache-2.0", "CITATION.cff license must be MIT OR Apache-2.0")
+zenodo = json.loads(Path(".zenodo.json").read_text(encoding="utf-8"))
+require(isinstance(zenodo, dict), ".zenodo.json must be an object")
+require(zenodo.get("title") == title, ".zenodo.json title must match CITATION.cff")
+require(zenodo.get("license") == "MIT OR Apache-2.0", ".zenodo.json license must be MIT OR Apache-2.0")
+for key in ("doi", "publication_date"):
+    require(zenodo.get(key) == "", ".zenodo.json " + key + " must be empty")
+creators = zenodo.get("creators")
+require(isinstance(creators, list) and bool(creators), ".zenodo.json requires creators")
+for creator in creators:
+    require(isinstance(creator, dict) and creator.get("orcid") == "", ".zenodo.json creator orcid must be empty")
+PY_RELEASE
+
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
