@@ -1,4 +1,5 @@
 #include <stddef.h>
+#include <corecrt.h>
 #include "xll_abi.h"
 #include "ricemath_finite_math.h"
 #include <math.h>
@@ -72,8 +73,7 @@ static void check_schedule(Three fn) {
     numeric_error(fn(0.01, 0, 1000)); numeric_error(fn(0.01, 1048577, 1000));
     numeric_error(fn(0.01, 3, INFINITY));
 }
-#define XLL_REPLAY_SOURCE "replay.c"
-#include XLL_REPLAY_SOURCE
+#include "replay.c" // NOLINT(bugprone-suspicious-include): the fixed gate compiles only harness.c.
 int main(int argc, char **argv) {
     WCHAR path[1024] = {0};
     if (argc < 2 || MultiByteToWideChar(CP_UTF8, 0, argv[1], -1, path, 1024) == 0) { return 1; }

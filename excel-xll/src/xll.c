@@ -1,4 +1,5 @@
 #include <stddef.h>
+#include <corecrt.h>
 #include "xll_abi.h"
 #include "ricemath_finite_math.h"
 #include <math.h>
@@ -134,24 +135,24 @@ static XLOPER12 *dudddw(Fn_dudddw fn, double a, double b, double c, double d, do
 #define TYPE_dudddw "QBBBBBB$"
 #define NAMES_dudddw "a,b,c,d,e,f"
 typedef struct { double *x; double *y; double *out; double *work; size_t count; } Arrays;
+static int32_t copy_slice(const XLOPER12 *value, size_t expected, double **out, size_t *length) {
+    if ((value->xltype & ~(uint32_t)xlbitXLFree) != xltypeMulti || value->val.array.rows <= 0 || value->val.array.columns <= 0) { return RM_FINITE_LENGTH_MISMATCH; }
+    size_t count = (size_t)value->val.array.rows * (size_t)value->val.array.columns;
+    if (count > 1048576 || (expected != 0 && count != expected) || value->val.array.lparray == NULL) { return RM_FINITE_LENGTH_MISMATCH; }
+    *out = HeapAlloc(GetProcessHeap(), HEAP_ZERO_MEMORY, count * sizeof(double));
+    if (*out == NULL) { return RM_FINITE_UNKNOWN_ERROR; }
+    for (size_t i = 0; i < count; ++i) {
+        const XLOPER12 *cell = &value->val.array.lparray[i];
+        if (cell->xltype != xltypeNum) { return RM_FINITE_UNKNOWN_ERROR; }
+        (*out)[i] = cell->val.num;
+    }
+    *length = count; return RM_FINITE_OK;
+}
 static int32_t slice(XLOPER12 *input, size_t expected, double **out, size_t *length) {
-    XLOPER12 coerced = {0}, type = {.val.w = xltypeMulti, .xltype = xltypeInt};
+    XLOPER12 coerced = {0}; XLOPER12 type = {.val.w = xltypeMulti, .xltype = xltypeInt};
     XLOPER12 *args[] = {input, &type};
     if (input == NULL || Excel12v(xlCoerce, &coerced, 2, args) != xlretSuccess) { return RM_FINITE_UNKNOWN_ERROR; }
-    int32_t code = RM_FINITE_LENGTH_MISMATCH;
-    if ((coerced.xltype & ~(uint32_t)xlbitXLFree) == xltypeMulti && coerced.val.array.rows > 0 && coerced.val.array.columns > 0) {
-        size_t count = (size_t)coerced.val.array.rows * (size_t)coerced.val.array.columns;
-        if (count <= 1048576 && (expected == 0 || count == expected) && coerced.val.array.lparray != NULL) {
-            *out = HeapAlloc(GetProcessHeap(), HEAP_ZERO_MEMORY, count * sizeof(double));
-            code = *out == NULL ? RM_FINITE_UNKNOWN_ERROR : RM_FINITE_OK;
-            if (*out != NULL) { for (size_t i = 0; i < count; ++i) {
-                const XLOPER12 *cell = &coerced.val.array.lparray[i];
-                if (cell->xltype != xltypeNum) { code = RM_FINITE_UNKNOWN_ERROR; break; }
-                (*out)[i] = cell->val.num;
-            } }
-            *length = count;
-        }
-    }
+    int32_t code = copy_slice(&coerced, expected, out, length);
     if ((coerced.xltype & xlbitXLFree) != 0) { XLOPER12 *release[] = {&coerced}; (void)Excel12v(xlFree, NULL, 1, release); }
     return code;
 }
