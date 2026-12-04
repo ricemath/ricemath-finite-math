@@ -4,6 +4,7 @@
 #include <float.h>
 #include <windows.h> // IWYU pragma: keep
 #include <minwindef.h>
+#include <winnt.h>
 #include <heapapi.h>
 #include <libloaderapi.h>
 #include <stddef.h>
@@ -11,6 +12,10 @@
 
 typedef int (WINAPI *Callback)(int, int, XLOPER12 **, XLOPER12 *);
 static Callback excel;
+/* Excel12v uses result before count; the host callback uses result last. */
+static int Excel12v(int fn, XLOPER12 *value, int count, XLOPER12 **args) {
+    return excel(fn, count, args, value);
+}
 static _Thread_local XLOPER12 result;
 static _Thread_local XLOPER12 *cells;
 static XLOPER12 *error(int32_t code) {
@@ -97,9 +102,9 @@ static int register_udf(size_t index, XLOPER12 *module) {
         args[i + 1] = &values[i];
     }
     XLOPER12 registered = {0};
-    int status = excel(xlfRegister, 10, args, &registered);
+    int status = Excel12v(xlfRegister, &registered, 10, args);
     int ok = status == xlretSuccess && registered.xltype == xltypeNum;
-    if ((registered.xltype & xlbitXLFree) != 0) { XLOPER12 *release[] = {&registered}; (void)excel(xlFree, 1, release, NULL); }
+    if ((registered.xltype & xlbitXLFree) != 0) { XLOPER12 *release[] = {&registered}; (void)Excel12v(xlFree, NULL, 1, release); }
     return ok;
 }
 __declspec(dllexport) int WINAPI xlAutoOpen(void);
@@ -111,10 +116,10 @@ __declspec(dllexport) int WINAPI xlAutoOpen(void) {
     if (address.raw == NULL) { return 0; }
     excel = address.callback;
     XLOPER12 module = {0};
-    if (excel(xlGetName, 0, NULL, &module) != xlretSuccess) { return 0; }
+    if (Excel12v(xlGetName, &module, 0, NULL) != xlretSuccess) { return 0; }
     int ok = 1;
     for (size_t i = 0; i < sizeof(udfs) / sizeof(udfs[0]); ++i) { if (!register_udf(i, &module)) { ok = 0; break; } }
-    XLOPER12 *release[] = {&module}; (void)excel(xlFree, 1, release, NULL);
+    XLOPER12 *release[] = {&module}; (void)Excel12v(xlFree, NULL, 1, release);
     return ok;
 }
 __declspec(dllexport) int WINAPI xlAutoClose(void) { if (cells != NULL) { (void)HeapFree(GetProcessHeap(), 0, cells); cells = NULL; } return 1; }
@@ -122,9 +127,9 @@ __declspec(dllexport) XLOPER12 *WINAPI xlAddInManagerInfo12(XLOPER12 *action) {
     XLOPER12 coerced = {0};
     XLOPER12 type = {.val.w = xltypeInt, .xltype = xltypeInt};
     XLOPER12 *args[] = {action, &type};
-    if (excel == NULL || action == NULL || excel(xlCoerce, 2, args, &coerced) != xlretSuccess) { return error(RM_FINITE_UNKNOWN_ERROR); }
+    if (excel == NULL || action == NULL || Excel12v(xlCoerce, &coerced, 2, args) != xlretSuccess) { return error(RM_FINITE_UNKNOWN_ERROR); }
     int valid = coerced.xltype == xltypeInt && coerced.val.w == 1;
-    if ((coerced.xltype & xlbitXLFree) != 0) { XLOPER12 *release[] = {&coerced}; (void)excel(xlFree, 1, release, NULL); }
+    if ((coerced.xltype & xlbitXLFree) != 0) { XLOPER12 *release[] = {&coerced}; (void)Excel12v(xlFree, NULL, 1, release); }
     if (!valid) { return error(RM_FINITE_UNKNOWN_ERROR); }
     static XCHAR title[] = {19, 'r','i','c','e','m','a','t','h',' ','f','i','n','i','t','e','m','a','t','h'};
     result.xltype = xltypeStr; result.val.str = title; return &result;
