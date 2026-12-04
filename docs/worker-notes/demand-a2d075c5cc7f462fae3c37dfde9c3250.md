@@ -12,3 +12,4 @@ Focused Excel runtime validation passed all 29 tests in 1.67 seconds, including 
 The full gate passed no_std host tests, rustdoc and the microcontroller build and is compiling SIMD tests. Focused Excel checks remain green; no source files have changed.
 SIMD compilation and initial tests passed. I am waiting for the gate to reach the language bindings so the retained review can be assessed with actual command evidence.
 Runtime and static Excel acceptance checks all pass. The full gate is still running its broader project checks; no protected file was modified.
+The gate passed host SIMD checks and aarch64 clippy/no_std builds and is building ARM tests under QEMU. No new failures; still awaiting later binding-build stages.
