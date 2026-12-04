@@ -47,8 +47,7 @@ await test("Given module faults, when called, then numeric and other errors map 
     const fault = new FiniteMathError(status, "fault", "principal", "test reason");
     assert.throws((): void => { call((): never => { throw fault; }); },
       (error: unknown): boolean => error instanceof Error && "code" in error &&
-        error.code === ([STATUS.INVALID_INPUT, STATUS.NO_VALUE] as number[]).includes(status) ?
-        false : false);
+        error.code === (([STATUS.INVALID_INPUT, STATUS.NO_VALUE] as number[]).includes(status) ? "#NUM!" : "#VALUE!") && /principal/.test(error.message));
   }
 });
 
