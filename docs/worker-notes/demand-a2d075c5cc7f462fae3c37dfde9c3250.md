@@ -7,3 +7,4 @@ Prettier passed after using the installed project tool path; Excel net additions
 Final Excel delta is 379 net lines (43 fewer than the rejected 422), retaining all cases and JSDoc. Core default/no_std tests and documentation checks have passed; waiting for the remaining gate steps.
 Strict Excel TypeScript check passed; full gate has reached ARM SIMD checks under QEMU without failures.
 Gate stopped at Go staticcheck because its default cache is read-only in the sandbox. Retrying the unchanged gate with XDG_CACHE_HOME directed to a writable /tmp directory.
+Gate retry continues with writable caches; no source change is needed for the sandbox cache failure.
