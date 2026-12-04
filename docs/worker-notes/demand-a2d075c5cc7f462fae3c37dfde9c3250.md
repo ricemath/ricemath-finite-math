@@ -4,3 +4,4 @@ I will preserve the task scope and run the focused Excel checks and project gate
 I will record validation evidence and any environment limitation here.
 The 19 functions and tests are already retained. Inspection found the pyo3 gate block exports CARGO_TARGET_DIR for subsequent blocks, while XLL links a fixed target path; I am reproducing the failure without changing protected gate code.
 The full gate passed fixture, specification, rustdoc, formatting, clippy and lint-standard checks; it is compiling the C library. Focused Excel type, lint and formatting checks are running independently.
+Focused Excel tsc, eslint and prettier passed. This checkout has the wasm Rust target but lacks the Windows Rust target, so the full gate cannot reproduce the reviewed Windows cross-link failure; I will report that validation limit explicitly.
