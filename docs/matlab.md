@@ -57,19 +57,15 @@ D54. The Octave `pkg` builder is for Octave; MATLAB uses the source paths above.
 
 ## API
 
-Every call below is fully qualified. All listed input arguments are required; `when` is numeric `0` for end or
-`1` for beginning of period. Rates are fractions per period, rather than percentages. TVM payments follow the
-cash-flow sign rule: received amounts are positive and paid amounts negative. Annuity amounts use the positive
-textbook convention. See [the C API](c-api.md) for domains and C details.
+All arguments are required. `when` is numeric `0` (end) or `1` (beginning); rates are fractions per period.
+TVM receipts are positive and payments negative; annuities use positive amounts. See [the C API](c-api.md)
+for input domains. Each computing C export has an `_f32` twin: any `single` input selects it and a `single`
+result; otherwise inputs and results are `double`. `version()` returns text and has no f32 twin.
 
-The C column lists the double export. Each computing export also has an `_f32` twin: any `single` input
-selects it and the numeric result is `single`; otherwise inputs are converted to `double` and the result is
-`double`. `version()` returns text and has no f32 twin. Dimensions and counts must be finite integers in
-range. Scalar functions accept full real numeric arrays with singleton expansion; sparse, complex and
-nonnumeric inputs are rejected. Vector functions require full real row or column vectors and scalar
-dimensions. Matrix vectors use **row order**, not MATLAB column order: pass `reshape(A.', [], 1)` for a MATLAB
-matrix. Matrix and vector outputs are flat column vectors in that same row order; reshape a matrix result as
-`reshape(result, cols, rows).'`.
+Dimensions and counts must be finite integers in range. Scalars support singleton expansion of full real
+numeric arrays; sparse, complex and nonnumeric inputs are rejected. Vector functions require full real row
+or column vectors and scalar dimensions. Matrices use **row order**: pass `reshape(A.', [], 1)` and reshape
+flat column output with `reshape(result, cols, rows).'`.
 
 | C export (double) | MATLAB / Octave call and arguments | Result / fields |
 |---|---|---|
@@ -117,24 +113,22 @@ matrix. Matrix and vector outputs are flat column vectors in that same row order
 | `rm_finite_total_paid` | `ricemath.finitemath.total_paid(rate, nper, principal)` | numeric scalar / expanded array |
 | `rm_finite_version` | `ricemath.finitemath.version()` | version text |
 
-The wrapper allocates output and work buffers and checks vector lengths before calling C. Cash-flow vectors
-need at least one value for `npv`, two for `irr` and `mirr`. Square matrices have `n*n` entries. `solve` and
-`distribution_after` take vectors of length `n`. For absorbing chains `q` has `t*t` entries and `r` has `t*a`
-entries. Schedule records are consecutive groups of five numeric entries, starting with period number 1; the
-final balance is exactly zero.
+The wrapper allocates output/work buffers and checks lengths. `npv` needs at least one cash flow; `irr` and
+`mirr` need two. Square matrices have `n*n` entries; `solve` and `distribution_after` vectors have `n`.
+Absorbing chains take `t*t` entries in `q`, `t*a` in `r`. Schedule records have five entries per period,
+starting at period 1 and ending with exactly zero balance.
 
-Computing functions support `value = ricemath.finitemath.fv(...)` and `[value, err] =
-ricemath.finitemath.fv(...)`. Success returns `err = []`. On a C or gateway failure, the two-output form
-returns an empty value and an error struct; the one-output form throws `ricemath:finitemath:<kind>`. Kinds are
-`invalid_input`, `length_mismatch`, `singular`, `no_value`, `no_solution`, `null_pointer`, `panic`, and
-`unknown_error`. Input validation in the MATLAB support layer (such as incompatible expanded shapes or a
-sparse input) throws `ricemath:finitemath:invalid_input` even with two outputs. `version()` has only the
-single-output form.
+Computing functions accept `value = ricemath.finitemath.fv(...)` or
+`[value, err] = ricemath.finitemath.fv(...)`; success gives `err = []`. On C/gateway failure, two outputs give
+an empty value and error struct; one output throws `ricemath:finitemath:<kind>`. Kinds: `invalid_input`,
+`length_mismatch`, `singular`, `no_value`, `no_solution`, `null_pointer`, `panic`, `unknown_error`.
+Support-layer validation (such as incompatible shapes or sparse input) throws
+`ricemath:finitemath:invalid_input` even with two outputs. `version()` accepts only one output.
 
-Error fields are `status` (the full C code), `kind_name`, `field`, `reason`, and `message`. Optional fields
-`expected`, `found`, `index` are uint64 and `expected_value`, `found_value` are double; they appear only when
-the C detail marks them present. `status` encodes kind and argument position, as described in the C API;
-`field` identifies the core input. No stored error state is used.
+Error fields: `status` (full C code), `kind_name`, `field`, `reason`, `message`. Optional `expected`, `found`,
+`index` are uint64; `expected_value`, `found_value` are double. They appear only when marked present in the C
+detail. Status encodes kind and argument position (see the C API); `field` identifies the core input.
+Errors use no stored state.
 
 ## Bits
 
