@@ -26,8 +26,9 @@ await test("Given the f64 API, when inspected, then every member has one custom 
   coverage(bound);
   for (const member of Object.keys(engine().f64).filter((name): boolean => name !== "call")) {
     const name = member.replace(/[A-Z]/g, (c): string => `_${c.toLowerCase()}`);
-    const missing = { ...bound };
-    delete missing[name];
+    const missing = Object.fromEntries(
+      Object.entries(bound).filter(([key]): boolean => key !== name),
+    );
     assert.throws(
       (): void => {
         coverage(missing);
