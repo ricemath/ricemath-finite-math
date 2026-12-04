@@ -63,7 +63,7 @@ export function total_paid(rate: number, nper: number, principal: number): numbe
  * @param when Payment timing: 0 = End (period end), 1 = Begin (period start).
  * @returns Present value in payment currency units. */
 export function annuity_pv(rate: number, nper: number, payment: number, when: number): number {
-  return call(() => engine().f64.annuityPv(rate, nper, payment, integer("when", when, 0, 1)));
+  return call(() => engine().f64.annuityPv(rate, nper, payment, timing(when)));
 }
 /** Accumulated value of level payments.
  * @customfunction ANNUITY_FV
@@ -73,7 +73,7 @@ export function annuity_pv(rate: number, nper: number, payment: number, when: nu
  * @param when Payment timing: 0 = End (period end), 1 = Begin (period start).
  * @returns Future value in payment currency units. */
 export function annuity_fv(rate: number, nper: number, payment: number, when: number): number {
-  return call(() => engine().f64.annuityFv(rate, nper, payment, integer("when", when, 0, 1)));
+  return call(() => engine().f64.annuityFv(rate, nper, payment, timing(when)));
 }
 /** Present value of growing period-end payments.
  * @customfunction GROWING_ANNUITY_PV
@@ -97,7 +97,7 @@ export function growing_annuity_pv(
  * @param when Payment timing: 0 = End (period end), 1 = Begin (period start).
  * @returns Present value in payment currency units. */
 export function perpetuity(rate: number, payment: number, when: number): number {
-  return call(() => engine().f64.perpetuity(rate, payment, integer("when", when, 0, 1)));
+  return call(() => engine().f64.perpetuity(rate, payment, timing(when)));
 }
 /** Present value of growing payments continuing forever.
  * @customfunction GROWING_PERPETUITY
@@ -121,9 +121,7 @@ export function sinking_fund_payment(
   future_value: number,
   when: number,
 ): number {
-  return call(() =>
-    engine().f64.sinkingFundPayment(rate, nper, future_value, integer("when", when, 0, 1)),
-  );
+  return call(() => engine().f64.sinkingFundPayment(rate, nper, future_value, timing(when)));
 }
 /** Net present value with the first cash flow at time zero.
  * @customfunction NPV
@@ -291,4 +289,8 @@ export function nominal_rate(effective_rate: number, periods_per_year: number): 
  * @returns Number of rate periods; may be negative. */
 export function time_to_multiple(rate: number, multiple: number): number {
   return call(() => engine().f64.timeToMultiple(rate, multiple));
+}
+
+function timing(when: number): 0 | 1 {
+  return integer("when", when, 0, 1) === 0 ? 0 : 1;
 }

@@ -59,12 +59,7 @@ await test("Given fixtures and native R lines, when bound functions run, then bi
     const input = args === "-" ? [] : args.split(",").map(fromBits);
     const text = fixture[3];
     assert.ok(text);
-    assert.deepEqual(
-      input,
-      text
-        .split(",")
-        .map((v): number => (v === "inf" ? Infinity : v === "-inf" ? -Infinity : Number(v))),
-    );
+    assert.deepEqual(input, text.replaceAll("inf", "Infinity").split(",").map(Number));
     assert.equal(when, fixture[2] === "begin" ? "1" : "0");
     if (!Object.hasOwn(bound, name)) {
       unbound.set(name, (unbound.get(name) ?? 0) + 1);
