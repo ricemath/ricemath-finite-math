@@ -292,7 +292,7 @@ mod tests {
         ] {
             let lower = f64::from(f32::from_bits(bits));
             let upper = f64::from(f32::from_bits(bits + 1));
-            let midpoint = (lower + upper) * 0.5;
+            let midpoint = lower.midpoint(upper);
             let even = bits + (bits & 1);
             for (value, expected) in [
                 (lower, bits),
@@ -305,7 +305,7 @@ mod tests {
                 assert_eq!(super::f64_to_f32(-value).to_bits(), expected | 0x8000_0000);
             }
         }
-        let overflow_midpoint = f64::from(f32::MAX) + 2.0_f64.powi(103);
+        let overflow_midpoint = f64::from(f32::MAX) + f64::from_bits(1126 << 52);
         assert_eq!(
             super::f64_to_f32(overflow_midpoint).to_bits(),
             f32::INFINITY.to_bits()
@@ -346,7 +346,7 @@ mod tests {
             (16_777_215, 16_777_215.0),
             (16_777_217, 16_777_216.0),
             (16_777_219, 16_777_220.0),
-            (u32::MAX, 4_294_967_296.0),
+            (u32::MAX, f32::from_bits(159 << 23)),
         ] {
             assert_eq!(super::u32_to_f32(input).to_bits(), expected.to_bits());
         }
@@ -358,7 +358,7 @@ mod tests {
             (9_007_199_254_740_991, 9_007_199_254_740_991.0),
             (9_007_199_254_740_993, 9_007_199_254_740_992.0),
             (9_007_199_254_740_995, 9_007_199_254_740_996.0),
-            (usize::MAX, 18_446_744_073_709_551_616.0),
+            (usize::MAX, f64::from_bits(1087 << 52)),
         ] {
             assert_eq!(super::count_to_f64(input).to_bits(), expected.to_bits());
         }
