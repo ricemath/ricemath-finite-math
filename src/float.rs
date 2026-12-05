@@ -117,28 +117,16 @@ pub trait Float:
 }
 
 /// Rounds to the nearest `f32`; this is the definition of `Float::from_f64` for `f32`.
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "rounding an f64 to the nearest f32 is the intended conversion"
-)]
 fn f64_to_f32(v: f64) -> f32 {
     v as f32
 }
 
 /// Rounds to the nearest `f32`; this is the definition of `Float::from_u32` for `f32`.
-#[expect(
-    clippy::cast_precision_loss,
-    reason = "rounding a u32 to the nearest f32 is the intended conversion"
-)]
 fn u32_to_f32(v: u32) -> f32 {
     v as f32
 }
 
 /// Converts a count or an index to a float; a slice length is below 2^53, so it is exact.
-#[expect(
-    clippy::cast_precision_loss,
-    reason = "a slice length or an index is below 2^53, so the conversion is exact"
-)]
 pub(crate) fn count_to_f64(n: usize) -> f64 {
     n as f64
 }
