@@ -116,19 +116,71 @@ pub trait Float:
     fn is_finite(self) -> bool;
 }
 
-/// Rounds to the nearest `f32`; this is the definition of `Float::from_f64` for `f32`.
+/// The low word of a bit pattern, without a narrowing numeric cast.
+fn low_word(bits: u64) -> u32 {
+    let [a, b, c, d, _, _, _, _] = bits.to_le_bytes();
+    u32::from_le_bytes([a, b, c, d])
+}
+
+/// Rounds to the nearest `f32`, with ties to even, including subnormals and overflow.
 fn f64_to_f32(v: f64) -> f32 {
-    v as f32
+    let bits = v.to_bits();
+    let sign = low_word(bits >> 32) & 0x8000_0000;
+    let exponent = (bits >> 52) & 0x7ff;
+    let fraction = bits & 0x000f_ffff_ffff_ffff;
+    let magnitude = if exponent == 0x7ff {
+        // Preserve the sign and high payload bits; quiet a signaling NaN like a cast.
+        0x7f80_0000
+            | if fraction == 0 {
+                0
+            } else {
+                low_word(fraction >> 29) | 0x0040_0000
+            }
+    } else if exponent >= 1151 {
+        0x7f80_0000
+    } else if exponent < 873 {
+        0
+    } else {
+        let significand = fraction | (1 << 52);
+        // Subnormals use a fixed 2^-149 unit; normal values retain 24 bits.
+        let shift = if exponent < 897 { 926 - exponent } else { 29 };
+        let retained = significand >> shift;
+        let remainder = significand & ((1 << shift) - 1);
+        let halfway = 1 << (shift - 1);
+        let round_up = remainder > halfway || (remainder == halfway && retained & 1 != 0);
+        let rounded = low_word(retained) + u32::from(round_up);
+        if exponent < 897 {
+            rounded
+        } else {
+            (low_word(exponent - 897) << 23) + rounded
+        }
+    };
+    f32::from_bits(sign | magnitude)
 }
 
-/// Rounds to the nearest `f32`; this is the definition of `Float::from_u32` for `f32`.
+/// Every `u32` is exact in `f64`; round once to the nearest `f32`.
 fn u32_to_f32(v: u32) -> f32 {
-    v as f32
+    f64_to_f32(f64::from(v))
 }
 
-/// Converts a count or an index to a float; a slice length is below 2^53, so it is exact.
+/// Converts a count or index, exactly through 2^53 and rounded to nearest above it.
 pub(crate) fn count_to_f64(n: usize) -> f64 {
-    n as f64
+    #[cfg(target_pointer_width = "64")]
+    {
+        let [a, b, c, d, e, f, g, h] = n.to_le_bytes();
+        let low = u32::from_le_bytes([a, b, c, d]);
+        let high = u32::from_le_bytes([e, f, g, h]);
+        // Both words and the scaling are exact; only the final addition can round.
+        f64::from(high) * 4_294_967_296.0 + f64::from(low)
+    }
+    #[cfg(target_pointer_width = "32")]
+    {
+        f64::from(u32::from_le_bytes(n.to_le_bytes()))
+    }
+    #[cfg(target_pointer_width = "16")]
+    {
+        f64::from(u16::from_le_bytes(n.to_le_bytes()))
+    }
 }
 
 macro_rules! impl_float {
