@@ -276,6 +276,95 @@ mod tests {
     use super::Float;
 
     #[test]
+    fn conversion_rounding_boundaries() {
+        // Given exact f64 midpoints, conversion chooses the even f32 significand.
+        for bits in [
+            0_u32,
+            1,
+            2,
+            0x007f_fffe,
+            0x007f_ffff,
+            0x0080_0000,
+            0x3f7f_ffff,
+            0x3f80_0000,
+            0x3f80_0001,
+            0x7f7f_fffe,
+        ] {
+            let lower = f64::from(f32::from_bits(bits));
+            let upper = f64::from(f32::from_bits(bits + 1));
+            let midpoint = (lower + upper) * 0.5;
+            let even = bits + (bits & 1);
+            for (value, expected) in [
+                (lower, bits),
+                (upper, bits + 1),
+                (midpoint, even),
+                (f64::from_bits(midpoint.to_bits() - 1), bits),
+                (f64::from_bits(midpoint.to_bits() + 1), bits + 1),
+            ] {
+                assert_eq!(super::f64_to_f32(value).to_bits(), expected);
+                assert_eq!(super::f64_to_f32(-value).to_bits(), expected | 0x8000_0000);
+            }
+        }
+        let overflow_midpoint = f64::from(f32::MAX) + 2.0_f64.powi(103);
+        assert_eq!(
+            super::f64_to_f32(overflow_midpoint).to_bits(),
+            f32::INFINITY.to_bits()
+        );
+        assert_eq!(
+            super::f64_to_f32(f64::from_bits(overflow_midpoint.to_bits() - 1)).to_bits(),
+            f32::MAX.to_bits()
+        );
+    }
+
+    #[test]
+    fn conversion_special_values_and_payloads() {
+        // Given special values, conversion preserves signs and quiets NaN payloads.
+        for (input, expected) in [
+            (0_u64, 0_u32),
+            (1, 0),
+            (0x7fef_ffff_ffff_ffff, 0x7f80_0000),
+            (0x7ff0_0000_0000_0000, 0x7f80_0000),
+            (0x7ff0_0000_0000_0001, 0x7fc0_0000),
+            (0x7ff2_468a_c000_0000, 0x7fd2_3456),
+            (0x7fff_ffff_ffff_ffff, 0x7fff_ffff),
+        ] {
+            for (sign64, sign32) in [(0, 0), (1 << 63, 1 << 31)] {
+                assert_eq!(
+                    super::f64_to_f32(f64::from_bits(input | sign64)).to_bits(),
+                    expected | sign32
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn integer_conversion_rounding() {
+        // Given integers at precision boundaries, conversion rounds ties to even.
+        for (input, expected) in [
+            (0, 0.0_f32),
+            (1, 1.0),
+            (16_777_215, 16_777_215.0),
+            (16_777_217, 16_777_216.0),
+            (16_777_219, 16_777_220.0),
+            (u32::MAX, 4_294_967_296.0),
+        ] {
+            assert_eq!(super::u32_to_f32(input).to_bits(), expected.to_bits());
+        }
+        assert_eq!(super::count_to_f64(0).to_bits(), 0.0_f64.to_bits());
+        assert_eq!(super::count_to_f64(65_535), 65_535.0);
+        #[cfg(target_pointer_width = "64")]
+        for (input, expected) in [
+            (4_294_967_297, 4_294_967_297.0_f64),
+            (9_007_199_254_740_991, 9_007_199_254_740_991.0),
+            (9_007_199_254_740_993, 9_007_199_254_740_992.0),
+            (9_007_199_254_740_995, 9_007_199_254_740_996.0),
+            (usize::MAX, 18_446_744_073_709_551_616.0),
+        ] {
+            assert_eq!(super::count_to_f64(input).to_bits(), expected.to_bits());
+        }
+    }
+
+    #[test]
     fn libm_functions_are_used() {
         assert_eq!(Float::sqrt(4.0_f64), 2.0);
         assert_eq!(Float::powf(2.0_f32, 10.0), 1024.0);
