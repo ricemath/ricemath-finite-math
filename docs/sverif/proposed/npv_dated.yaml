@@ -1,0 +1,25 @@
+# Draft spec; not checked by tools/check_specs.py (not in spec/).
+name: npv_dated
+module: cash_flows
+status: proposed
+row: none
+signature: "pub fn npv_dated<T: Float>(rate: T, flows: &[T], times: &[T]) -> Result<T, Error>"
+summary: "Net present value of flows at given times in years."
+args: "rate, flows, times"
+numpy_function: "none"
+fixture: npv_dated
+formula: "sum of flows[i] * exp(-times[i] * ln_1p(rate))"
+rules: "I1, I2, I5, I6 (times same length as flows, each time >= 0)"
+k_min: 16
+citations:
+  - source: "OpenFormula (Wheeler, Rathke, Weir 2009), topic of dated net present value."
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 80 digits from the formula; |y - o| <= k * eps * scale"
+    test: tests/cash_flows.rs
+  - route: P
+    what: "with times 0,1,2,... equals npv shifted by one period"
+    test: tests/cash_flows.rs
+types: [f32, f64]
