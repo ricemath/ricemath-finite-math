@@ -53,7 +53,7 @@ fn mirr_replay_f32() {
 }
 
 fn check_residuals<T: Float>(r: &common::Report) {
-    assert!(!r.values.is_empty());
+    assert_ne!(r.values, []);
     for (row, y) in &r.values {
         let a: Vec<T> = row.args.iter().map(|&v| T::from_f64(v)).collect();
         let rate = T::from_f64(y[0]);
@@ -176,7 +176,7 @@ fn invalid_rates_and_overflow() {
 #[test]
 fn shared_fixture_input_contract() {
     let rows = common::rows::<f64>("fv");
-    assert!(!rows.is_empty());
+    assert_ne!(rows, []);
     for row in rows {
         assert_eq!(Some(common::when(&row)), row.when);
         let length = f64::from(u32::try_from(row.args.len()).unwrap());

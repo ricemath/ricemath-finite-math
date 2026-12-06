@@ -100,7 +100,7 @@ fn residual<T: Float>(inverse_check: bool) {
     } else {
         replay_solve::<T>()
     };
-    assert!(!r.values.is_empty());
+    assert_ne!(r.values, []);
     for (row, y) in &r.values {
         let n = common::size(row.args[0]);
         let a = &row.args[1..=(n * n)];
@@ -207,7 +207,7 @@ fn validation_and_pivot_edges() {
 #[test]
 fn shared_fixture_input_contract() {
     let rows = common::rows::<f64>("fv");
-    assert!(!rows.is_empty());
+    assert_ne!(rows, []);
     for row in rows {
         assert_eq!(Some(common::when(&row)), row.when);
         let length = f64::from(u32::try_from(row.args.len()).unwrap());
