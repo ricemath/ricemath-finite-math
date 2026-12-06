@@ -19,6 +19,9 @@ struct Outcome {
 
 fn dimension(value: f64) -> Result<usize, String> {
     assert!(value >= 0.0 && value.fract() == 0.0);
+    if value == 0.0 {
+        return Ok(0);
+    }
     value
         .to_string()
         .parse()
