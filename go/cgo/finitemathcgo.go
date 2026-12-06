@@ -40,7 +40,6 @@ import "C"
 
 import (
 	"fmt"
-	"unsafe"
 
 	fm "github.com/ricemath/ricemath-finite-math-rust/go"
 )
@@ -73,7 +72,7 @@ func scalarResult(r *C.scalar_result) (float64, error) {
 
 // pointer is used only at the C boundary, after lengths have been checked.
 func pointer(s []float64) *C.double {
-	return (*C.double)(unsafe.Pointer(&s[0]))
+	return (*C.double)(&s[0])
 }
 
 type (
