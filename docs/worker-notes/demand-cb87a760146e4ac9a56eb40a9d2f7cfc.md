@@ -41,3 +41,4 @@ The Go cross-build stage is still active with no error output. No further test e
 Go cross builds, 38 Python ctypes tests, and all 7,320 Perl tests passed. The gate is compiling and checking the pyo3 binding before MATLAB and Excel validation.
 PyO3 lint passed and its local release build is still active. No errors have been reported; the gate remains the only active command.
 The locally built PyO3 wheel passed all 29 tests. MATLAB generated-file consistency and style/lint/metric checks passed; the gate is running Octave tests after building the MEX gateway.
+MATLAB replay passed all 6,234 rows with zero differences. Excel type/lint/format/manifest/build checks and all 40 Node tests passed. The gate reached the final Windows XLL build and harness checks.
