@@ -94,7 +94,7 @@ func Npv[T Float](rate T, values []T) (T, error) {
 	return value(sum + correction)
 }
 
-func kahanAdd[T Float](sum, correction, term T) (T, T) {
+func kahanAdd[T Float](sum, correction, term T) (total, corrected T) {
 	next := sum + term
 	var lost T
 	if absT(sum) >= absT(term) {
