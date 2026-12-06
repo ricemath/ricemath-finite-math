@@ -38,3 +38,4 @@ Go race-detector tests and benchmark smoke runs passed. The gate is now cross-bu
 Cross-platform Go builds continue without diagnostic output. All earlier gate stages have passed, and the owner scope decision remains pending.
 - 2026-12-06T19:49:43Z launcher: no commit for 61 s; 1484 s elapsed. Files changed so far: docs/worker-notes/demand-cb87a760146e4ac9a56eb40a9d2f7cfc.md, tests/mutants_6_annuity_depreciation.rs.
 The Go cross-build stage is still active with no error output. No further test edits are necessary; waiting for the remaining gate stages preserves a clear validation result for the handoff.
+Go cross builds, 38 Python ctypes tests, and all 7,320 Perl tests passed. The gate is compiling and checking the pyo3 binding before MATLAB and Excel validation.
