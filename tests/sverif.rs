@@ -1,6 +1,112 @@
-//! Independent fresh oracle replay for the release verification.
+//! Independent fresh oracle replay for release verification.
 mod common;
+use ricemath_finite_math::*;
+fn malformed() -> Error { Error::NoValue { reason: "malformed test input" } }
+fn argument<T: Copy>(a: &[T], i: usize) -> Result<T, Error> { a.get(i).copied().ok_or_else(malformed) }
+fn tail<T>(a: &[T], i: usize) -> Result<&[T], Error> { a.get(i..).ok_or_else(malformed) }
+#[rustfmt::skip]
+fn call0<T: Float>(name: &str, a: &[T], w: Option<When>) -> Result<Vec<T>, Error> {
+match name {
+"fv" => { fv( argument(a, 0)?, argument(a, 1)?, argument(a, 2)?, argument(a, 3)?, w.ok_or_else(malformed)?, ) .map(|v| vec![v]) },
+"pv" => { pv( argument(a, 0)?, argument(a, 1)?, argument(a, 2)?, argument(a, 3)?, w.ok_or_else(malformed)?, ) .map(|v| vec![v]) },
+"pmt" => { pmt( argument(a, 0)?, argument(a, 1)?, argument(a, 2)?, argument(a, 3)?, w.ok_or_else(malformed)?, ) .map(|v| vec![v]) },
+"nper" => { nper( argument(a, 0)?, argument(a, 1)?, argument(a, 2)?, argument(a, 3)?, w.ok_or_else(malformed)?, ) .map(|v| vec![v]) },
+"rate" => { rate( argument(a, 0)?, argument(a, 1)?, argument(a, 2)?, argument(a, 3)?, w.ok_or_else(malformed)?, ) .map(|v| vec![v]) },
+"ipmt" => { ipmt( argument(a, 0)?, common::int(argument(a, 1)?.to_f64()), argument(a, 2)?, argument(a, 3)?, argument(a, 4)?, w.ok_or_else(malformed)?, ) .map(|v| vec![v]) },
+"ppmt" => { ppmt( argument(a, 0)?, common::int(argument(a, 1)?.to_f64()), argument(a, 2)?, argument(a, 3)?, argument(a, 4)?, w.ok_or_else(malformed)?, ) .map(|v| vec![v]) },
+"npv" => { npv(argument(a, 0)?, tail(a, 1)?).map(|v| vec![v]) },
+"irr" => irr(a).map(|v| vec![v]),
+"mirr" => { mirr(tail(a, 2)?, argument(a, 0)?, argument(a, 1)?).map(|v| vec![v]) },
+"simple_interest" => { simple_interest(argument(a, 0)?, argument(a, 1)?, argument(a, 2)?).map(|v| vec![v]) },
+_ => call1(name, a, w),
+}
+}
+#[rustfmt::skip]
+fn call1<T: Float>(name: &str, a: &[T], w: Option<When>) -> Result<Vec<T>, Error> {
+match name {
+"compound_amount" => { compound_amount( argument(a, 0)?, argument(a, 1)?, common::int(argument(a, 2)?.to_f64()), argument(a, 3)?, ) .map(|v| vec![v]) },
+"continuous_amount" => { continuous_amount(argument(a, 0)?, argument(a, 1)?, argument(a, 2)?).map(|v| vec![v]) },
+"effective_rate" => { effective_rate(argument(a, 0)?, common::int(argument(a, 1)?.to_f64())).map(|v| vec![v]) },
+"nominal_rate" => { nominal_rate(argument(a, 0)?, common::int(argument(a, 1)?.to_f64())).map(|v| vec![v]) },
+"time_to_multiple" => { time_to_multiple(argument(a, 0)?, argument(a, 1)?).map(|v| vec![v]) },
+"annuity_pv" => { annuity_pv( argument(a, 0)?, argument(a, 1)?, argument(a, 2)?, w.ok_or_else(malformed)?, ) .map(|v| vec![v]) },
+"annuity_fv" => { annuity_fv( argument(a, 0)?, argument(a, 1)?, argument(a, 2)?, w.ok_or_else(malformed)?, ) .map(|v| vec![v]) },
+"growing_annuity_pv" => { growing_annuity_pv( argument(a, 0)?, argument(a, 1)?, argument(a, 2)?, argument(a, 3)?, ) .map(|v| vec![v]) },
+"perpetuity" => { perpetuity(argument(a, 0)?, argument(a, 1)?, w.ok_or_else(malformed)?).map(|v| vec![v]) },
+"growing_perpetuity" => { growing_perpetuity(argument(a, 0)?, argument(a, 1)?, argument(a, 2)?).map(|v| vec![v]) },
+"sinking_fund_payment" => { sinking_fund_payment( argument(a, 0)?, argument(a, 1)?, argument(a, 2)?, w.ok_or_else(malformed)?, ) .map(|v| vec![v]) },
+_ => call2(name, a, w),
+}
+}
+#[rustfmt::skip]
+fn call2<T: Float>(name: &str, a: &[T], w: Option<When>) -> Result<Vec<T>, Error> {
+match name {
+"schedule" => { schedule( argument(a, 0)?, common::int(argument(a, 1)?.to_f64()), argument(a, 2)?, ) .and_then(|s| { let p = s .into_iter() .nth( common::size(argument(a, 3)?.to_f64()) .checked_sub(1) .ok_or_else(malformed)?, ) .ok_or_else(malformed)?; Ok(vec![p.payment, p.interest, p.principal, p.balance]) }) },
+"balance_after" => { balance_after( argument(a, 0)?, common::int(argument(a, 1)?.to_f64()), argument(a, 2)?, common::int(argument(a, 3)?.to_f64()), ) .map(|v| vec![v]) },
+"total_interest" => { total_interest( argument(a, 0)?, common::int(argument(a, 1)?.to_f64()), argument(a, 2)?, ) .map(|v| vec![v]) },
+"total_paid" => { total_paid( argument(a, 0)?, common::int(argument(a, 1)?.to_f64()), argument(a, 2)?, ) .map(|v| vec![v]) },
+"straight_line" => { straight_line( argument(a, 0)?, argument(a, 1)?, common::int(argument(a, 2)?.to_f64()), ) .map(|v| vec![v]) },
+"declining_balance" => { declining_balance( argument(a, 0)?, argument(a, 1)?, common::int(argument(a, 2)?.to_f64()), common::int(argument(a, 3)?.to_f64()), ) .map(|v| vec![v]) },
+"double_declining_balance" => { double_declining_balance( argument(a, 0)?, argument(a, 1)?, common::int(argument(a, 2)?.to_f64()), common::int(argument(a, 3)?.to_f64()), ) .map(|v| vec![v]) },
+"sum_of_years_digits" => { sum_of_years_digits( argument(a, 0)?, argument(a, 1)?, common::int(argument(a, 2)?.to_f64()), common::int(argument(a, 3)?.to_f64()), ) .map(|v| vec![v]) },
+"add" => { let (r, c) = ( common::size(argument(a, 0)?.to_f64()), common::size(argument(a, 1)?.to_f64()), ); let (x, y) = tail(a, 2)?.split_at((r * c).min(a.len() - 2)); let mut out = vec![T::ZERO; r * c]; add(r, c, x, y, &mut out).map(|()| out) },
+"multiply" => { let (m, k, p) = ( common::size(argument(a, 0)?.to_f64()), common::size(argument(a, 1)?.to_f64()), common::size(argument(a, 2)?.to_f64()), ); let (x, y) = tail(a, 3)?.split_at((m * k).min(a.len() - 3)); let mut out = vec![T::ZERO; m * p]; multiply(m, k, p, x, y, &mut out).map(|()| out) },
+"power" => { let n = common::size(argument(a, 0)?.to_f64()); let mut out = vec![T::ZERO; n * n]; let mut work = vec![T::ZERO; 2 * n * n]; power( n, tail(a, 2)?, common::int(argument(a, 1)?.to_f64()), &mut out, &mut work, ) .map(|()| out) },
+_ => call3(name, a, w),
+}
+}
+#[rustfmt::skip]
+fn call3<T: Float>(name: &str, a: &[T], w: Option<When>) -> Result<Vec<T>, Error> {
+match name {
+"determinant" => { let n = common::size(argument(a, 0)?.to_f64()); let mut work = vec![T::ZERO; n * n]; determinant(n, tail(a, 1)?, &mut work).map(|v| vec![v]) },
+"solve" => { let n = common::size(argument(a, 0)?.to_f64()); let (x, y) = tail(a, 1)?.split_at((n * n).min(a.len() - 1)); let mut out = vec![T::ZERO; n]; let mut work = vec![T::ZERO; n * n]; solve(n, x, y, &mut out, &mut work).map(|()| out) },
+"inverse" => { let n = common::size(argument(a, 0)?.to_f64()); let mut out = vec![T::ZERO; n * n]; let mut work = vec![T::ZERO; n * n]; inverse(n, tail(a, 1)?, &mut out, &mut work).map(|()| out) },
+"is_row_stochastic" => { let n = common::size(argument(a, 0)?.to_f64()); is_row_stochastic(n, tail(a, 2)?, argument(a, 1)?) .map(|b| vec![if b { T::ONE } else { T::ZERO }]) },
+"distribution_after" => { let n = common::size(argument(a, 0)?.to_f64()); let (p, s) = tail(a, 2)?.split_at((n * n).min(a.len() - 2)); let mut out = vec![T::ZERO; n]; let mut work = vec![T::ZERO; n]; distribution_after( n, p, s, common::int(argument(a, 1)?.to_f64()), &mut out, &mut work, ) .map(|()| out) },
+"stationary_distribution" => { let n = common::size(argument(a, 0)?.to_f64()); let mut out = vec![T::ZERO; n]; let mut work = vec![T::ZERO; 2 * n * n + n]; stationary_distribution(n, tail(a, 1)?, &mut out, &mut work).map(|()| out) },
+"fundamental_matrix" => { let t = common::size(argument(a, 0)?.to_f64()); let mut out = vec![T::ZERO; t * t]; let mut work = vec![T::ZERO; 2 * t * t]; fundamental_matrix(t, tail(a, 1)?, &mut out, &mut work).map(|()| out) },
+"expected_steps" => { let t = common::size(argument(a, 0)?.to_f64()); let mut out = vec![T::ZERO; t]; let mut work = vec![T::ZERO; 2 * t * t + t]; expected_steps(t, tail(a, 1)?, &mut out, &mut work).map(|()| out) },
+"absorption_probabilities" => { let (t, na) = ( common::size(argument(a, 0)?.to_f64()), common::size(argument(a, 1)?.to_f64()), ); let (q, r) = tail(a, 2)?.split_at((t * t).min(a.len() - 2)); let mut out = vec![T::ZERO; t * na]; let mut work = vec![T::ZERO; 3 * t * t]; absorption_probabilities(t, na, q, r, &mut out, &mut work).map(|()| out) },
+_ => Err(malformed()),
+}
+}
+fn numbers(s: &str) -> Vec<f64> { s.split(',').map(|v| v.parse().unwrap()).collect() }
+fn fresh<T: Float>(kind: &str) {
+    let source = include_str!("sverif/generated/fresh_points.tsv");
+    assert!(source.starts_with("# generator: tools/sverif/fresh_points.py "));
+    let old = common::read(common::fixture_file::<T>());
+    let mut counts = std::collections::BTreeMap::new();
+    for line in source.lines().skip(2) {
+        let f: Vec<_> = line.split('\t').collect();
+        if f[0] != kind { continue; }
+        let args = numbers(f[4]);
+        let w = match f[3] { "end" => Some(When::End), "begin" => Some(When::Begin), _ => None };
+        assert!(!old.iter().any(|r| r.function == f[1] && r.when == w && r.args == args));
+        let row = common::Row { function: f[1].into(), case: f[2].parse().unwrap(), when: w,
+            args: args.clone(), o: Ok(numbers(f[5])), scale: numbers(f[6]),
+            k: f[7].parse().unwrap(), p_tol: None, x: None };
+        let inputs: Vec<T> = args.into_iter().map(T::from_f64).collect();
+        let got = call0(f[1], &inputs, w).unwrap();
+        let want = row.o.as_ref().unwrap();
+        assert_eq!(got.len(), want.len());
+        for (i, (y, o)) in got.iter().zip(want).enumerate() {
+            assert!(y.is_finite() && (y.to_f64()-o).abs() <= row.k*T::EPSILON.to_f64()*row.scale_at(i),
+                "{kind} {} case {}: got {} expected {o}, scale {} k {}", f[1], f[2], y, row.scale_at(i), row.k);
+        }
+        *counts.entry(f[1]).or_insert(0) += 1;
+    }
+    assert_eq!(counts.len(), 42);
+    assert!(counts.values().all(|n| *n == 6));
+}
 #[test]
-fn fresh_oracle_points() {
-    assert!(include_str!("sverif/generated/fresh_points.tsv").starts_with("# generator:"));
+fn fresh_f64() { fresh::<f64>("f64"); }
+#[test]
+fn fresh_f32() { fresh::<f32>("f32"); }
+#[test]
+fn schedule_closes_one_hundred_loans() {
+    for n in 1..=100 {
+        let periods: Vec<_> = schedule(0.0037_f64, n, 713.0).unwrap().collect();
+        assert_eq!(periods.len(), usize::try_from(n).unwrap());
+        assert_eq!(periods.last().unwrap().balance.to_bits(), 0.0_f64.to_bits());
+    }
 }
