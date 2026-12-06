@@ -216,6 +216,13 @@ fn validation_edges<T: Float>() {
         absorption_probabilities(1, 1, &[z], &[], &mut [z], &mut [z; 3]),
         Err(Error::LengthMismatch { name: "r", .. })
     ));
+}
+
+fn nonfinite_edges<T: Float>() {
+    use ricemath_finite_math::Error;
+    let z = T::ZERO;
+    let one = T::ONE;
+    let nan = T::from_f64(f64::NAN);
     for bad in [nan, T::from_f64(f64::INFINITY)] {
         assert!(matches!(
             fundamental_matrix(1, &[bad], &mut [z], &mut [z; 2]),
@@ -265,6 +272,8 @@ fn arithmetic_edges<T: Float>() {
 fn validation_and_arithmetic_edges() {
     validation_edges::<f64>();
     validation_edges::<f32>();
+    nonfinite_edges::<f64>();
+    nonfinite_edges::<f32>();
     arithmetic_edges::<f64>();
     arithmetic_edges::<f32>();
 }

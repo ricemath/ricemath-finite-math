@@ -104,6 +104,11 @@ fn replay<T: Float>(name: &str) -> io::Result<common::Report> {
             npv(argument(a, 0)?, tail(a, 1)?).map(|v| vec![v])
         }),
         "irr" => common::replay::<T, _>(name, |a, _| irr(a).map(|v| vec![v])),
+        _ => return replay_cash_and_interest::<T>(name),
+    })
+}
+fn replay_cash_and_interest<T: Float>(name: &str) -> io::Result<common::Report> {
+    Ok(match name {
         "mirr" => common::replay::<T, _>(name, |a, _| {
             mirr(tail(a, 2)?, argument(a, 0)?, argument(a, 1)?).map(|v| vec![v])
         }),
@@ -196,6 +201,11 @@ fn replay_group_1<T: Float>(name: &str) -> io::Result<common::Report> {
                 Ok(vec![p.payment, p.interest, p.principal, p.balance])
             })
         }),
+        _ => return replay_amortization::<T>(name),
+    })
+}
+fn replay_amortization<T: Float>(name: &str) -> io::Result<common::Report> {
+    Ok(match name {
         "balance_after" => common::replay::<T, _>(name, |a, _| {
             balance_after(
                 argument(a, 0)?,
