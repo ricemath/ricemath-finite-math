@@ -117,13 +117,21 @@ fn underflow<T: Float>(kind: &str, name: &str) {
 }
 #[test]
 #[ignore = "SVERIF F1: pmt exponent underflows although the payment is finite"]
-fn pmt_subnormal_f64() { underflow::<f64>("f64", "pmt"); }
+fn pmt_subnormal_f64() {
+    underflow::<f64>("f64", "pmt");
+}
 #[test]
 #[ignore = "SVERIF F1: pmt exponent underflows although the payment is finite"]
-fn pmt_subnormal_f32() { underflow::<f32>("f32", "pmt"); }
+fn pmt_subnormal_f32() {
+    underflow::<f32>("f32", "pmt");
+}
 #[test]
 #[ignore = "SVERIF F1: sinking fund exponent underflows although the payment is finite"]
-fn sinking_subnormal_f64() { underflow::<f64>("f64", "sinking_fund_payment"); }
+fn sinking_subnormal_f64() {
+    underflow::<f64>("f64", "sinking_fund_payment");
+}
 #[test]
 #[ignore = "SVERIF F1: sinking fund exponent underflows although the payment is finite"]
-fn sinking_subnormal_f32() { underflow::<f32>("f32", "sinking_fund_payment"); }
+fn sinking_subnormal_f32() {
+    underflow::<f32>("f32", "sinking_fund_payment");
+}
