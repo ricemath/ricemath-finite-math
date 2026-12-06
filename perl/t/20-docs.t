@@ -30,7 +30,9 @@ my ($block) = $text =~ m{\Q$marker\E\s*```text\n(.*?)```}msx;
 ok( defined $block, 'the document has the marker and a text block' );
 
 my $lib = File::Spec->catdir( $root, 'lib' );
-my $out = qx{"$Config::Config{perlpath}" "-I$lib" "$script" 2>&1};
+open my $ph, '-|', $Config::Config{perlpath}, "-I$lib", $script or croak "run: $!";
+my $out = do { local $/ = undef; <$ph> };
+close $ph;
 is( $? >> 8, 0, 'the example exits 0' );
 my @got  = split /\n/msx, $out;
 my @want = split /\n/msx, defined $block ? $block : q{};
