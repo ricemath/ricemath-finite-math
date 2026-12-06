@@ -17,15 +17,18 @@ struct Outcome {
     detail: capi::RmFiniteErrorDetail,
 }
 
-fn dimension(value: f64) -> usize {
+fn dimension(value: f64) -> Result<usize, String> {
     assert!(value >= 0.0 && value.fract() == 0.0);
-    value.to_string().parse().expect("fixture dimension fits usize")
+    value
+        .to_string()
+        .parse()
+        .map_err(|e| format!("fixture dimension: {e}"))
 }
 
-fn call(row: &Row) -> Outcome {
+fn call(row: &Row) -> Result<Outcome, String> {
     let a = &row.args;
     let n = if row.function == "inverse" {
-        dimension(*a.first().expect("inverse dimension"))
+        dimension(*a.first().ok_or("inverse dimension missing")?)?
     } else {
         1
     };
@@ -35,27 +38,45 @@ fn call(row: &Row) -> Outcome {
     let status = match row.function.as_str() {
         "fv" => {
             let [rate, nper, payment, present, ..] = a.as_slice() else {
-                panic!("fv fixture needs four arguments");
+                return Err("fv fixture needs four arguments".into());
             };
             // SAFETY: outputs and detail are initialized and disjoint.
-            unsafe { capi::rm_finite_fv(*rate, *nper, *payment, *present, row.when, out.as_mut_ptr(), &raw mut detail) }
+            unsafe {
+                capi::rm_finite_fv(
+                    *rate,
+                    *nper,
+                    *payment,
+                    *present,
+                    row.when,
+                    out.as_mut_ptr(),
+                    &raw mut detail,
+                )
+            }
         }
         "irr" => {
             // SAFETY: inputs stay alive and output and detail are disjoint.
             unsafe { capi::rm_finite_irr(a.as_ptr(), a.len(), out.as_mut_ptr(), &raw mut detail) }
         }
         "inverse" => {
-            let input = a.get(1..).expect("inverse input");
+            let input = a.get(1..).ok_or("inverse input missing")?;
             // SAFETY: reader checked input length; output, work and detail are disjoint and large enough.
-            unsafe { capi::rm_finite_inverse(n, input.as_ptr(), out.as_mut_ptr(), work.as_mut_ptr(), &raw mut detail) }
+            unsafe {
+                capi::rm_finite_inverse(
+                    n,
+                    input.as_ptr(),
+                    out.as_mut_ptr(),
+                    work.as_mut_ptr(),
+                    &raw mut detail,
+                )
+            }
         }
-        other => panic!("unknown fixture function {other}"),
+        other => return Err(format!("unknown fixture function {other}")),
     };
-    Outcome {
+    Ok(Outcome {
         status,
         detail,
         bits: out.iter().map(|v| v.to_bits()).collect(),
-    }
+    })
 }
 
 #[test]
@@ -77,7 +98,7 @@ fn concurrent_fixture_replay() {
             .collect();
         if fields[0] == "inverse" {
             assert!(args[0] >= 0.0 && args[0].fract() == 0.0);
-            let n = dimension(*args.first().expect("inverse dimension"));
+            let n = dimension(*args.first().expect("inverse dimension")).unwrap();
             if args.len() - 1 != n * n {
                 skipped += 1;
                 continue;
@@ -99,7 +120,11 @@ fn concurrent_fixture_replay() {
     }
     let baseline = thread::scope(|scope| {
         scope
-            .spawn(|| rows.iter().map(call).collect::<Vec<_>>())
+            .spawn(|| {
+                rows.iter()
+                    .map(|row| call(row).unwrap())
+                    .collect::<Vec<_>>()
+            })
             .join()
             .unwrap()
     });
@@ -116,7 +141,7 @@ fn concurrent_fixture_replay() {
                     for offset in 0..rows.len() {
                         let i = (start + offset) % rows.len();
                         assert_eq!(
-                            call(rows.get(i).expect("wrapped row index")),
+                            call(rows.get(i).expect("wrapped row index")).unwrap(),
                             *baseline.get(i).expect("matching baseline index"),
                             "{} case {} start {start}",
                             rows.get(i).expect("wrapped row index").function,
