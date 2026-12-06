@@ -23,3 +23,4 @@ Gate reached the final Wine harness but Wine could not write /run/user/1000. Ret
 Gate retry is progressing using cached builds and the writable runtime directory; Rust/lint checks pass again. No repository configuration was changed for the environment workaround.
 Retry passed standard/no_std Rust tests and is finishing SIMD tests. Waiting for the complete gate result with the runtime-directory workaround.
 Retry passed ARM parity and batch tests; remaining binding checks are unchanged, followed by the Wine harness that previously hit the runtime-directory restriction.
+Retry passed C, WASM, Go, Python ctypes, and Perl checks again; rebuilding the PyO3 wheel before the final MATLAB/Excel/XLL checks.
