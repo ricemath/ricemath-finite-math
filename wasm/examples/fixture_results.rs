@@ -68,6 +68,31 @@ fn details(result: &core::result::Result<(), Fault>, name: &str) -> Result<Strin
         error
     ))
 }
+fn valid_result<T: Float>(
+    result: &core::result::Result<(), Fault>,
+    out: &[f64],
+    expected_value: &str,
+    scales: &str,
+    tolerance: &str,
+) -> Result<bool> {
+    Ok(match (result, expected_value.strip_prefix("err:")) {
+        (Err(Fault::Core(e)), Some(tag)) => error_tag(e) == tag,
+        (Ok(()), None) => {
+            let oracle = list(expected_value)?;
+            let scale = list(scales)?;
+            let k: f64 = tolerance.parse()?;
+            out.len() == oracle.len()
+                && out.iter().zip(oracle).enumerate().all(|(i, (&y, o))| {
+                    scale
+                        .get(if scale.len() == 1 { 0 } else { i })
+                        .is_some_and(|s| {
+                            y.is_finite() && (y - o).abs() <= k * T::EPSILON.to_f64() * s
+                        })
+                })
+        }
+        _ => false,
+    })
+}
 fn replay<T: Float>(text: &str, kind: &str, expected: usize) -> Result<(usize, usize)> {
     let mut count = 0;
     let mut failed = 0;
@@ -99,23 +124,7 @@ fn replay<T: Float>(text: &str, kind: &str, expected: usize) -> Result<(usize, u
         let args = list(arguments)?;
         let mut out = Vec::new();
         let result = call::<T>(u32::try_from(function)?, when, &args, &mut out);
-        let valid = match (&result, expected_value.strip_prefix("err:")) {
-            (Err(Fault::Core(e)), Some(tag)) => error_tag(e) == tag,
-            (Ok(()), None) => {
-                let oracle = list(expected_value)?;
-                let scale = list(scales)?;
-                let k: f64 = tolerance.parse()?;
-                out.len() == oracle.len()
-                    && out.iter().zip(oracle).enumerate().all(|(i, (&y, o))| {
-                        scale
-                            .get(if scale.len() == 1 { 0 } else { i })
-                            .is_some_and(|s| {
-                                y.is_finite() && (y - o).abs() <= k * T::EPSILON.to_f64() * s
-                            })
-                    })
-            }
-            _ => false,
-        };
+        let valid = valid_result::<T>(&result, &out, expected_value, scales, tolerance)?;
         if !valid {
             writeln!(
                 io::stderr(),
