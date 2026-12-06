@@ -18,3 +18,4 @@ The exact-three sweep baseline passed (90-second build, 93-second full test run)
 All three new tests also pass in no_std mode in 0.00 seconds. The existing batch product test took 71 seconds under concurrent validation; it is unchanged by this row.
 The gate has finished the no_std integration suite and reached doctests. The focused mutation processes remain active; no mutation verdict has arrived yet.
 The focused sweep confirmed annuity.rs:236 (> to >=) remains MISSED, consistent with equivalence. The gate passed no_std tests, rustdoc and the microcontroller build, and is proceeding to SIMD validation.
+The focused sweep also confirmed depreciation.rs:173 (< to <=) remains MISSED; its equal positive operands have identical bits. The pmt mutation and SIMD compilation remain in progress.
