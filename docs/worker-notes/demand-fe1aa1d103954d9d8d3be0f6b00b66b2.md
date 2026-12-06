@@ -11,3 +11,4 @@ Workspace tests and validation report checks passed; gate is checking no_std mod
 Gate passed no_std host tests, documentation, and the microcontroller build; SIMD checks are running. No source changes are needed.
 SIMD lint and full SIMD test suite passed; gate is checking forced scalar execution before the binding checks.
 Forced scalar tests and ARM SIMD lint/build passed; gate is compiling the ARM tests for QEMU execution.
+ARM/QEMU tests passed, including bit-parity checks. Gate reached the C release build and binding verification.
