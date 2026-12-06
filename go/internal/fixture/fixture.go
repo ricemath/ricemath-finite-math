@@ -17,12 +17,16 @@ type Table struct {
 
 // Read reads a fixture file: lines that start with # are skipped, the first other
 // line gives the column names, and every row must have the same field count.
-func Read(path string) (*Table, error) {
+func Read(path string) (table *Table, err error) {
 	f, err := os.Open(path) //nolint:gosec // reason: the path is the fixture path of the caller
 	if err != nil {
 		return nil, err
 	}
-	defer func() { _ = f.Close() }()
+	defer func() {
+		if closeErr := f.Close(); err == nil {
+			err = closeErr
+		}
+	}()
 	sc := bufio.NewScanner(f)
 	sc.Buffer(make([]byte, 0, 1<<16), 1<<24)
 	t := &Table{}

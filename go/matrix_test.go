@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-func split[T Float](a []T, at int) ([]T, []T) {
+func split[T Float](a []T, at int) (prefix, suffix []T) {
 	at = min(at, len(a))
 	return a[:at], a[at:]
 }
