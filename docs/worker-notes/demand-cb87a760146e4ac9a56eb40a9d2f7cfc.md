@@ -16,3 +16,4 @@ Both remaining validation processes are still running without a new result; the 
 At 19:33 UTC the focused sweep has not yet emitted its baseline result; the full gate likewise remains active. The allowed test file is complete, and the report is held for the owner scope decision.
 The exact-three sweep baseline passed (90-second build, 93-second full test run) and is now checking the mutations. The gate completed no_std compilation and its no_std tests are passing so far.
 All three new tests also pass in no_std mode in 0.00 seconds. The existing batch product test took 71 seconds under concurrent validation; it is unchanged by this row.
+The gate has finished the no_std integration suite and reached doctests. The focused mutation processes remain active; no mutation verdict has arrived yet.
