@@ -23,3 +23,4 @@ The focused sweep has now printed MISSED for all three exact reported mutations,
 Exact-three cargo-mutants run finished: 3 tested in seven minutes, 3 MISSED, exit 2, no TIMEOUT. This is the expected outcome for equivalent changes, not a test failure to repair. The full project gate is the only active validation process.
 SIMD test compilation finished successfully after 2m23s; the SIMD test suite is now running. No implementation edits or fixture edits were made.
 The new boundary tests pass under the SIMD feature as well, in 0.00 seconds. The gate is finishing the SIMD integration suite; all verdicts observed so far pass.
+The complete SIMD suite and SIMD doctests passed. The gate moved to forced-scalar batch tests and the remaining cross-platform checks; the scoped mutation validation is complete.
