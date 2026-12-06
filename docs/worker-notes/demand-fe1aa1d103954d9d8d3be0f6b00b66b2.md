@@ -16,3 +16,4 @@ C smoke passed 328 checks; header/example checks passed. WASM replay passed 6234
 Go build, formatting, and lint checks passed with zero issues; gate is running race-detector tests. No further edits beyond required progress notes.
 Go race-detector tests and benchmark checks passed; gate is cross-building the supported Go targets.
 Go cross-builds and 38 Python binding tests passed; Perl syntax/lint checks passed and its tests are running.
+All 2147 Perl tests passed; PyO3 formatting, clippy, and the first release build passed. Gate continues with wheel build/tests.
