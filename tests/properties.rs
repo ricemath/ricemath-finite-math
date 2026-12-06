@@ -11,13 +11,13 @@ impl XorShift64 {
         x
     }
     fn unit(&mut self) -> f64 {
-        (self.next_u64() >> 11) as f64 / 9007199254740992.0
+        (self.next_u64() >> 11).to_string().parse::<f64>().unwrap() / 9_007_199_254_740_992.0
     }
     fn range<T: Float>(&mut self, lo: f64, hi: f64) -> T {
         T::from_f64(lo + (hi - lo) * self.unit())
     }
     fn count(&mut self, hi: u32) -> u32 {
-        1 + (self.next_u64() % u64::from(hi)) as u32
+        1 + u32::try_from(self.next_u64() % u64::from(hi)).unwrap()
     }
 }
 fn real<T: Float>(x: T) -> f64 {
@@ -72,7 +72,7 @@ macro_rules! property {
         }
     };
 }
-property!(tvm_inverse_pairs, 0x725ee441, |T, rng, case| {
+property!(tvm_inverse_pairs, 0x725e_e441, |T, rng, case| {
     // TVM inverses solve the same equation. Same-sign deposits give a unique rate.
     let (r, count, _) = loan::<T>(&mut rng, case);
     let n = T::from_u32(count);
@@ -113,7 +113,7 @@ property!(tvm_inverse_pairs, 0x725ee441, |T, rng, case| {
         scaled(rate(n, p, v, f, w).unwrap(), r, r_scale);
     }
 });
-property!(tvm_balance, 0xb21a3f19, |T, rng, case| {
+property!(tvm_balance, 0xb21a_3f19, |T, rng, case| {
     // The three signed cash-flow terms sum to zero, including the rate-zero limit.
     let (r, count, v) = loan::<T>(&mut rng, case);
     let n = T::from_u32(count);
@@ -135,7 +135,7 @@ property!(tvm_balance, 0xb21a3f19, |T, rng, case| {
         residual::<T>(&[real(zero), real(v), real(p) * real(n)]);
     }
 });
-property!(payment_split, 0x394ab761, |T, rng, case| {
+property!(payment_split, 0x394a_b761, |T, rng, case| {
     // Every payment is its interest plus principal, by the payment decomposition.
     let (r, count, v) = loan::<T>(&mut rng, case);
     let n = T::from_u32(count);
@@ -149,7 +149,7 @@ property!(payment_split, 0x394ab761, |T, rng, case| {
         }
     }
 });
-property!(schedule_conservation, 0xad9317f3, |T, rng, case| {
+property!(schedule_conservation, 0xad93_17f3, |T, rng, case| {
     // Principal telescopes through balances; payments are principal plus interest.
     let (r, n, v) = loan::<T>(&mut rng, case);
     let rows: Vec<_> = schedule(r, n, v).unwrap().collect();
@@ -170,7 +170,7 @@ property!(schedule_conservation, 0xad9317f3, |T, rng, case| {
     let tp = total_paid(r, n, v).unwrap().to_f64();
     near::<T>(totals[2], tp, scales[2] + tp.abs());
 });
-property!(rate_conversions, 0x19f327ad, |T, rng, case| {
+property!(rate_conversions, 0x19f3_27ad, |T, rng, case| {
     // Equivalent accumulation factors agree; log(1+r) tends to r as periods grow.
     let r = if case % 20 == 0 {
         T::ZERO
@@ -205,7 +205,7 @@ property!(rate_conversions, 0x19f327ad, |T, rng, case| {
         v * multiple,
     );
 });
-property!(annuity_relations, 0xd3412a97, |T, rng, case| {
+property!(annuity_relations, 0xd341_2a97, |T, rng, case| {
     // Discounting relates PV and FV; geometric tails vanish; IRR zeros NPV.
     let (r, count, p) = loan::<T>(&mut rng, case);
     let n = T::from_u32(count);
@@ -237,11 +237,14 @@ property!(annuity_relations, 0xd3412a97, |T, rng, case| {
     let scale: f64 = flows
         .iter()
         .enumerate()
-        .map(|(i, f)| real(f.abs()) * libm::exp(-(i as f64) * libm::log1p(real(root))))
+        .map(|(i, f)| {
+            real(f.abs())
+                * libm::exp(-(f64::from(u32::try_from(i).unwrap())) * libm::log1p(real(root)))
+        })
         .sum();
     near::<T>(npv(root, &flows).unwrap().to_f64(), 0.0, scale);
 });
-property!(depreciation_totals, 0x68ae3421, |T, rng, case| {
+property!(depreciation_totals, 0x68ae_3421, |T, rng, case| {
     // Depreciation cannot consume salvage; straight line and digit weights sum to one.
     let cost = rng.range::<T>(1.0, 1e6);
     let salvage = match case % 20 {
@@ -282,13 +285,16 @@ fn matrix_near<T: Float>(n: usize, got: &[T], want: &[T], a: &[T], b: &[T]) {
         scaled(got[h], want[h], scale + real(want[h].abs()));
     }
 }
-property!(matrix_identities, 0x71a4e369, |T, rng, _case| {
+property!(matrix_identities, 0x71a4_e369, |T, rng, _case| {
     // Ring laws, inverse cancellation, and determinant multiplicativity hold in exact arithmetic.
     let n = rng.count(8) as usize;
     let mut matrices = vec![vec![T::ZERO; n * n]; 3];
     for a in &mut matrices {
         for (h, x) in a.iter_mut().enumerate() {
-            *x = rng.range(-0.5 / n as f64, 0.5 / n as f64);
+            *x = rng.range(
+                -0.5 / f64::from(u32::try_from(n).unwrap()),
+                0.5 / f64::from(u32::try_from(n).unwrap()),
+            );
             if h / n == h % n {
                 *x = rng.range(2.0, 3.0);
             }
@@ -334,7 +340,7 @@ fn normalize<T: Float>(row: &mut [T], mass: T) {
         *x = *x / total * mass;
     }
 }
-property!(markov_invariants, 0xa2936e51, |T, rng, _case| {
+property!(markov_invariants, 0xa293_6e51, |T, rng, _case| {
     // Stochastic mass is conserved, stationarity is a fixed point, and N*1 gives steps.
     let n = rng.count(8) as usize;
     let mut p: Vec<T> = (0..n * n).map(|_| rng.range(0.1, 1.0)).collect();

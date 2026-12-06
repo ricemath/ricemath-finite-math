@@ -93,7 +93,7 @@ fn mass_property<T: Float>() {
             continue;
         }
         let start = row.args[2 + n * n..].iter().sum::<f64>();
-        let tol = 4.0 * row.k * T::EPSILON.to_f64() * n as f64;
+        let tol = 4.0 * row.k * T::EPSILON.to_f64() * f64::from(u32::try_from(n).unwrap());
         assert!(
             (y.iter().sum::<f64>() - start).abs() <= tol,
             "P case {}",
@@ -106,7 +106,7 @@ fn stationary_property<T: Float>() {
     for (row, y) in &r.values {
         let n = common::size(row.args[0]);
         let max = y.iter().copied().fold(0.0_f64, f64::max);
-        let tol = 4.0 * row.k * T::EPSILON.to_f64() * n as f64 * max;
+        let tol = 4.0 * row.k * T::EPSILON.to_f64() * f64::from(u32::try_from(n).unwrap()) * max;
         for j in 0..n {
             let sum = (0..n).map(|i| y[i] * row.args[1 + i * n + j]).sum::<f64>();
             assert!((sum - y[j]).abs() <= tol, "P case {} column {j}", row.case);
@@ -130,9 +130,8 @@ fn stationary_distribution_route_p() {
     stationary_property::<f32>();
 }
 
-fn edges<T: Float>() {
+fn dimension_edges<T: Float>() {
     use ricemath_finite_math::Error;
-    let nan = T::from_f64(f64::NAN);
     for n in [0, usize::MAX] {
         assert!(matches!(
             is_row_stochastic::<T>(n, &[], T::ZERO),
@@ -147,6 +146,12 @@ fn edges<T: Float>() {
             Err(Error::InvalidInput { name: "n", .. })
         ));
     }
+}
+
+fn edges<T: Float>() {
+    use ricemath_finite_math::Error;
+    dimension_edges::<T>();
+    let nan = T::from_f64(f64::NAN);
     let mut out = [nan];
     let mut work = [nan; 3];
     assert_eq!(is_row_stochastic(1, &[T::ONE], T::ZERO), Ok(true));
@@ -209,4 +214,12 @@ fn edges<T: Float>() {
 fn input_and_arithmetic_edges() {
     edges::<f64>();
     edges::<f32>();
+}
+
+#[test]
+#[should_panic(expected = "the row has no when value")]
+fn untimed_fixture_rejects_timing_access() {
+    // Given an untimed fixture, requesting payment timing must report its absence.
+    let row = common::rows::<f64>("is_row_stochastic").remove(0);
+    common::when(&row);
 }

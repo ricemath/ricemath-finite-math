@@ -273,3 +273,21 @@ property_test!(
     replay_sinking_fund_payment,
     "sinking_fund_payment"
 );
+
+#[test]
+fn shared_fixture_replay_and_conversion_contract() {
+    // Given timed TVM rows, replay must check values and errors and retain timing.
+    let report = common::replay::<f64, _>("fv", |a, when| {
+        ricemath_finite_math::fv(a[0], a[1], a[2], a[3], when.unwrap()).map(|v| vec![v])
+    });
+    assert!(report.rows > 0 && report.errors > 0 && !report.values.is_empty());
+    for (row, _) in report.values {
+        assert_eq!(Some(common::when(&row)), row.when);
+    }
+    for value in [0.0, -0.0, f64::from(u32::MAX)] {
+        assert_eq!(
+            common::size(value),
+            usize::try_from(common::int(value)).unwrap()
+        );
+    }
+}

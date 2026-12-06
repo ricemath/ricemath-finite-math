@@ -137,7 +137,7 @@ fn properties<T: Float>(name: &str, r: common::Report) {
                         * (1.0 + (y * a[0].ln_1p()).abs().to_f64()),
                 )
             }
-            _ => unreachable!(),
+            _ => panic!("unknown interest property: {name}"),
         };
         assert!(
             (got.to_f64() - want).abs() <= tol,
@@ -233,4 +233,23 @@ fn effective_inverse_near_minus_one() {
     assert_eq!(y, -1.0);
     assert!(nominal_rate(y, 12).is_err());
     properties::<f32>("effective_rate", replay_effective_rate::<f32>());
+}
+
+#[test]
+#[should_panic(expected = "the row has no when value")]
+fn untimed_fixture_rejects_timing_access() {
+    // Given an untimed fixture, requesting payment timing must report its absence.
+    let row = common::rows::<f64>("simple_interest").remove(0);
+    common::when(&row);
+}
+
+#[test]
+fn fixture_integer_conversion_boundaries() {
+    // Given valid integer inputs, both fixture conversion types preserve the endpoints.
+    for value in [0.0, -0.0, f64::from(u32::MAX)] {
+        assert_eq!(
+            common::size(value),
+            usize::try_from(common::int(value)).unwrap()
+        );
+    }
 }

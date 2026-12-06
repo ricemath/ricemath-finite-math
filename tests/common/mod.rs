@@ -147,7 +147,12 @@ pub(crate) fn int(v: f64) -> u32 {
         v >= 0.0 && v.fract() == 0.0 && v <= f64::from(u32::MAX),
         "not a u32: {v}"
     );
-    v.to_string().parse().expect("validated u32")
+    // Display and parse preserve every validated integer, including negative zero.
+    if v == 0.0 {
+        0
+    } else {
+        v.to_string().parse().expect("validated u32")
+    }
 }
 
 /// A fixture argument that is a `usize` input.
