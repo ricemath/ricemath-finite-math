@@ -129,7 +129,7 @@ def main() -> None:
             fo, _, _, integer, kmin, scale, _ = oracle.FUNCS[name]
             values = oracle.as_list(fo(args, 0))
             factor = oracle.mpmath.quad(
-                lambda t: oracle.mpmath.exp(t * oracle.mpmath.log1p(args[0])), [0, args[1]])
+                lambda t, r=args[0]: oracle.mpmath.exp(t * oracle.mpmath.log1p(r)), [0, args[1]])
             factor *= oracle.mpmath.log1p(args[0]) / args[0]
             check = (-oracle.mpmath.exp(args[1] * oracle.mpmath.log1p(args[0]))
                      if name == "pmt" else 1) / factor
