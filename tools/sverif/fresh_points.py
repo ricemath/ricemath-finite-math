@@ -7,12 +7,13 @@ import csv
 import datetime as dt
 import importlib.util
 import sys
-from collections.abc import Iterable
 from pathlib import Path
-from types import ModuleType
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+    from types import ModuleType
+
     from numpy.random import Generator
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -28,7 +29,8 @@ def module(path: Path) -> ModuleType:
     """Load a permitted reference by path."""
     spec = importlib.util.spec_from_file_location("reference", path)
     if spec is None or spec.loader is None:
-        raise ImportError(f"cannot load reference module: {path}")
+        message = f"cannot load reference module: {path}"
+        raise ImportError(message)
     result = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(result)
     return result
@@ -147,7 +149,8 @@ def main() -> None:
                 fo, _, _, integer, kmin, scale, _ = oracle.FUNCS[name]
                 values = oracle.as_list(fo(args, 0))
                 factor = oracle.mpmath.quad(
-                    lambda t, r=args[0]: oracle.mpmath.exp(t * oracle.mpmath.log1p(r)), [0, args[1]])
+                    lambda t, r=args[0]: oracle.mpmath.exp(t * oracle.mpmath.log1p(r)),
+                    [0, args[1]])
                 factor *= oracle.mpmath.log1p(args[0]) / args[0]
                 check = (-oracle.mpmath.exp(args[1] * oracle.mpmath.log1p(args[0]))
                          if name == "pmt" else 1) / factor
