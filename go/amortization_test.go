@@ -35,15 +35,16 @@ func checkAmortization[T Float](t *testing.T) {
 		if r.rows != it.rows || r.errors != it.errs[0] {
 			t.Errorf("%s: got %d rows, %d errors; want %d, %d", it.name, r.rows, r.errors, it.rows, it.errs[0])
 		}
-		for _, v := range r.values {
+		for i := range r.values {
+			v := &r.values[i]
 			checkScheduleProperty[T](t, v, it.name)
 		}
 	}
 }
 
-func checkScheduleProperty[T Float](t *testing.T, v replayValue, name string) {
+func checkScheduleProperty[T Float](t *testing.T, v *replayValue, name string) {
 	t.Helper()
-	a := typedArgs[T](v.row)
+	a := typedArgs[T](&v.row)
 	n := u32arg(a[1])
 	s, err := NewSchedule(a[0], n, a[2])
 	if err != nil {

@@ -41,7 +41,7 @@ func refine[T Float](f func(T) T, lo, hi, fLo, fHi T) T {
 	return b
 }
 
-func refineStop[T Float](a, b, fa, fb T) (bool, T) {
+func refineStop[T Float](a, b, fa, fb T) (stopped bool, at T) {
 	big := absT(a)
 	if absT(b) > big {
 		big = absT(b)
@@ -70,7 +70,7 @@ func refineGuess[T Float](a, b, fa, fb, mid, half T, step int, last *T) T {
 	return x
 }
 
-func illinoisStep[T Float](a, b, fa, fb, x, fx T, side int8, half T) (T, T, T, T, int8) {
+func illinoisStep[T Float](a, b, fa, fb, x, fx T, side int8, half T) (nextA, nextB, nextFa, nextFb T, nextSide int8) {
 	if (fx < 0) == (fa < 0) {
 		a, fa = x, fx
 		if side == -1 {

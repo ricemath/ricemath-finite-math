@@ -1,10 +1,10 @@
 package finitemath
 
-func absorbingDimensions(t, factor, extra int) (int, int, error) {
+func absorbingDimensions(t, factor, extra int) (size, workspace int, err error) {
 	if err := checkDim("t", t); err != nil {
 		return 0, 0, err
 	}
-	size, err := dimLen("t", t, t)
+	size, err = dimLen("t", t, t)
 	if err != nil {
 		return 0, 0, err
 	}
