@@ -126,8 +126,17 @@ def main() -> None:
             args = [oracle.M(tiny), oracle.M(0.25), oracle.M(1)]
             if name == "pmt":
                 args.append(oracle.M(0))
-            point = evaluate(oracle, upstream, (name, args, "end"), kind)
-            rows.append([kind, name, "underflow", *point])
+            fo, _, _, integer, kmin, scale, _ = oracle.FUNCS[name]
+            values = oracle.as_list(fo(args, 0))
+            factor = oracle.mpmath.quad(
+                lambda t: oracle.mpmath.exp(t * oracle.mpmath.log1p(args[0])), [0, args[1]])
+            factor *= oracle.mpmath.log1p(args[0]) / args[0]
+            check = (-oracle.mpmath.exp(args[1] * oracle.mpmath.log1p(args[0]))
+                     if name == "pmt" else 1) / factor
+            assert abs(values[0] - check) <= oracle.AGREE
+            scales = oracle.row_scale((name, args, 0), fo, scale, set(integer), values)
+            rows.append([kind, name, "underflow", "end", encode(args), encode(values),
+                         encode(scales), str(kmin), "-"])
     today = dt.datetime.now(dt.UTC).date()
     version = getattr(upstream, "__version__", "source") if upstream else "none"
     header = (f"# generator: tools/sverif/fresh_points.py {today} "
