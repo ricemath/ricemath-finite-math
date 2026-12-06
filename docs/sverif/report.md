@@ -13,8 +13,7 @@ Evidence keys: **N** = `tests/sverif.rs::fresh_f64/fresh_f32`, 504 fresh O/S cas
 | D1.11, D1.13 | yes | Cargo.toml: libm only, no dev dependencies, std default, publish=false, declared name/license; no_std in G. |
 | D1.12 | yes | Spec checker and `tests/fixtures.rs` validate both types and all fixture names. |
 | D2.1 | no | F1: pmt gives a wrong error at a fresh subnormal point; 50-point quota also remains unchecked (F3). |
-| D2.2, D2.3, D2.4 | yes | N independent O/S; R periods_rate/payment_parts and P inverse/residual/parts laws. |
-| D2.5 | yes | N npv and R cash_flows check the time-zero convention. |
+| D2.2, D2.3, D2.4, D2.5 | yes | N independent O/S; R periods_rate/payment_parts and P inverse/residual/parts laws. N npv and R cash_flows check the time-zero convention. |
 | D2.6, D2.21, D4.27 | SKIPPED | F3: six independent points/type/function, not 30 irr flows or 20 cross-precision comparisons; no published f64 coefficients identified and D45 docs absent. |
 | D2.7, D2.8, D2.9, D2.10 | yes | N mirr/interest and R interest/cash_flows; conversion properties in P. |
 | D2.11 | no | F1: sinking_fund_payment gives NoValue at a finite oracle point; N main cases pass. Thirty-point quota also unfulfilled (F3). |
@@ -37,14 +36,12 @@ Evidence keys: **N** = `tests/sverif.rs::fresh_f64/fresh_f32`, 504 fresh O/S cas
 | D3.29, D3.30, D3.31 | yes | R linsys and markov edges include one-state, permutation, closed classes and pivot threshold tests. |
 | D3.32, D3.33 | yes | R depreciation checks salvage/conservation and single-year sum-of-years digits. |
 | D4.1 | no | F4: literal negative-pv0 wording conflicts with solving the same TVM equation. R/P check return to pv0. |
-| D4.2, D4.3, D4.4, D4.5 | yes | R and P TVM inverse, period, rate, npv-root and mirr laws. |
-| D4.6, D4.7 | yes | R interest and P rate conversions/compounding limits. |
+| D4.2, D4.3, D4.4, D4.5, D4.6, D4.7 | yes | R and P TVM inverse, period, rate, npv-root and mirr laws. R interest and P rate conversions/compounding limits. |
 | D4.8, D4.9, D4.10, D4.11 | yes | R annuity and P annuity transformations, growth and sinking identities. Main ranges only; F1 remains. |
 | D4.12, D4.13, D4.14, D4.15 | yes | R amortization/payment_parts and P schedule conservation/monotonicity/parts. |
 | D4.16, D4.17 | yes | R interest/TVM and P monotonicity/doubling relations. |
 | D4.18, D4.19 | yes | R depreciation and P conservation/declining relations, within the stated salvage qualification. |
-| D4.20, D4.21, D4.22 | yes | R matrix/linsys and P product, determinant, inverse and solve identities. |
-| D4.23, D4.24, D4.25 | yes | R markov/absorbing and P probability closure/fixed-point/fundamental identities. |
+| D4.20, D4.21, D4.22, D4.23, D4.24, D4.25 | yes | R matrix/linsys and P product, determinant, inverse and solve identities. R markov/absorbing and P probability closure/fixed-point/fundamental identities. |
 | D4.26 | no | F4: npv is homogeneous, not invariant, under scaling cash flows. The pmt oddness law is valid. |
 | D4.28 | SKIPPED | F3: C thread tests establish repeatability for a subset, not every function plus two full schedules. |
 | D5.2, D5.3, D5.4 | yes | capi/tests/mutants_1_error_kind.rs, replay.rs and smoke.c: kinds, detail/status, timing, nulls and output preservation; G executes them. |
