@@ -15,3 +15,4 @@ Validation continues: monitoring the full mutation run and project gate; no prod
 Validation continues: monitoring the full mutation run and project gate; no production code changes are needed for the equivalent comparisons.
 Validation continues: monitoring the full mutation run and project gate; no production code changes are needed for the equivalent comparisons.
 Workspace and no_std tests, doctests, documentation, the microcontroller build, and SIMD lint pass. The full mutation scan continues; documented the existing payment exponent-underflow limitation without changing production code.
+The unrestricted scan completed 59 mutants (49 caught, 10 unviable, no missed or timeouts) but was too slow for the session limit; interrupted it and started the three requested comparison mutations directly with the full test suite. The gate continues through SIMD tests.
