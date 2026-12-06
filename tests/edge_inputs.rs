@@ -5,13 +5,9 @@ use std::panic::catch_unwind;
 fn no_panic<R>(name: &str, f: impl FnOnce() -> R + UnwindSafe) -> R {
     catch_unwind(f).unwrap_or_else(|_| panic!("{name} panicked"))
 }
-#[expect(
-    clippy::needless_pass_by_value,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
-fn invalid<R: core::fmt::Debug>(r: Result<R, Error>, name: &str) {
+fn invalid<R: core::fmt::Debug>(r: &Result<R, Error>, name: &str) {
     assert!(
-        matches!(r, Err(Error::InvalidInput { name: n, .. }) if n == name),
+        matches!(r, Err(Error::InvalidInput { name: n, .. }) if *n == name),
         "{name}: {r:?}"
     );
 }
@@ -22,39 +18,65 @@ fn finite<T: Float>(r: Result<T, Error>) {
         other => panic!("unexpected scalar result: {other:?}"),
     }
 }
-#[expect(
-    clippy::cognitive_complexity,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
+fn check_scalar_result<T: Float>(
+    r: Result<T, Error>,
+    name: &str,
+    x: T,
+    function: &str,
+    label: &str,
+    zero_call: impl FnOnce() -> Result<T, Error>,
+) {
+    if !x.is_finite() {
+        invalid(&r, name);
+        return;
+    }
+    if x == T::ZERO {
+        assert_eq!(r, zero_call(), "{label}");
+    }
+    match r {
+        Err(Error::InvalidInput { name: n, .. }) => assert!(
+            n == name || (name == "cost" && n == "salvage") || (name == "nper" && n == "per"),
+            "{label}: {r:?}"
+        ),
+        Err(Error::NoSolution { .. }) => assert_eq!(function, "rate", "{label}"),
+        _ => finite(r),
+    }
+}
+fn check_count<R: core::fmt::Debug>(r: &Result<R, Error>, n: u32, name: &str, input: &str) {
+    if n == 0 {
+        invalid(r, input);
+    } else {
+        assert!(r.is_ok(), "{name}: {r:?}");
+    }
+}
+fn check_scalar_inputs<T: Float + UnwindSafe + RefUnwindSafe, const N: usize>(
+    function: &str,
+    names: [&str; N],
+    base: [T; N],
+    samples: [T; 7],
+    when: When,
+    call: impl Fn(&[T]) -> Result<T, Error> + RefUnwindSafe,
+) {
+    assert!(call(&base).is_ok(), "{function} baseline");
+    for (i, name) in names.iter().enumerate() {
+        for x in samples {
+            let mut args = base;
+            args[i] = x;
+            let label = format!("{function} {name}={x:?} {when:?}");
+            let r = no_panic(&label, || call(&args));
+            check_scalar_result(r, name, x, function, &label, || {
+                args[i] = T::ZERO;
+                no_panic(&label, || call(&args))
+            });
+        }
+    }
+}
 fn scalars<T: Float + UnwindSafe + RefUnwindSafe>(s: [T; 7]) {
     let c = T::from_f64;
     for w in [When::End, When::Begin] {
         macro_rules! check {
             ($f:ident [$($name:ident = $base:expr),+] => $call:expr) => {{
-                let names = [$(stringify!($name)),+];
-                let base = [$(c($base)),+];
-                let call = |v: &[T]| $call(v);
-                assert!(call(&base).is_ok(), "{} baseline", stringify!($f));
-                for (i, name) in names.iter().enumerate() {
-                    for x in s {
-                        let mut args = base;
-                        args[i] = x;
-                        let label = format!("{} {name}={x:?} {w:?}", stringify!($f));
-                        let r = no_panic(&label, || call(&args));
-                        if !x.is_finite() { invalid(r, name); }
-                        else {
-                            if x == T::ZERO {
-                                args[i] = T::ZERO;
-                                assert_eq!(r, no_panic(&label, || call(&args)), "{label}");
-                            }
-                            match r {
-                                Err(Error::InvalidInput { name: n, .. }) => assert!(n == *name || (*name == "cost" && n == "salvage") || (*name == "nper" && n == "per"), "{label}: {r:?}"),
-                                Err(Error::NoSolution { .. }) => assert_eq!(stringify!($f), "rate", "{label}"),
-                                _ => finite(r),
-                            }
-                        }
-                    }
-                }
+                check_scalar_inputs(stringify!($f), [$(stringify!($name)),+], [$(c($base)),+], s, w, |v: &[T]| $call(v));
             }};
         }
         check! { fv [rate = 0.05, nper = 2.0, pmt = -1.0, pv = 1.0] => |v: &[T]| fv(v[0], v[1], v[2], v[3], w) }
@@ -88,10 +110,6 @@ fn scalars<T: Float + UnwindSafe + RefUnwindSafe>(s: [T; 7]) {
         check! { mirr [finance_rate = 0.05, reinvest_rate = 0.05] => |v: &[T]| mirr(&[-T::ONE, T::ONE], v[0], v[1]) }
     }
 }
-#[expect(
-    clippy::cognitive_complexity,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 fn counts<T: Float + UnwindSafe + RefUnwindSafe>() {
     let z = T::ZERO;
     let o = T::ONE;
@@ -99,11 +117,7 @@ fn counts<T: Float + UnwindSafe + RefUnwindSafe>() {
         macro_rules! count {
             ($name:literal $input:literal => $expr:expr) => {{
                 let r = no_panic(&format!("{} {}={n}", $name, $input), || $expr);
-                if n == 0 {
-                    invalid(r, $input);
-                } else {
-                    assert!(r.is_ok(), "{}: {r:?}", $name);
-                }
+                check_count(&r, n, $name, $input);
             }};
         }
         count! { "schedule" "nper" => schedule(z, n, o).map(|mut it| it.next().unwrap().payment)  }
@@ -121,7 +135,7 @@ fn counts<T: Float + UnwindSafe + RefUnwindSafe>() {
             count! { "ipmt" "per" => ipmt(z, n, T::from_f64(4_294_967_296.0), o, z, w)  }
             count! { "ppmt" "per" => ppmt(z, n, T::from_f64(4_294_967_296.0), o, z, w)  }
             for f in [ipmt, ppmt] {
-                invalid(no_panic("per > nper", || f(z, 2, o, o, z, w)), "per");
+                invalid(&no_panic("per > nper", || f(z, 2, o, o, z, w)), "per");
             }
         }
         for f in [
@@ -133,19 +147,19 @@ fn counts<T: Float + UnwindSafe + RefUnwindSafe>() {
             if n == 1 {
                 assert_eq!(r, Ok(o));
             } else {
-                invalid(r, "period");
+                invalid(&r, "period");
             }
             // Equal cost and salvage makes even the largest iterative period terminate immediately.
             let r = no_panic("largest life and period", || f(o, o, u32::MAX, n));
             if n == 0 {
-                invalid(r, "period");
+                invalid(&r, "period");
             } else {
                 assert_eq!(r, Ok(z));
             }
         }
         let r = no_panic("balance k", || balance_after(z, 1, o, n));
         if n > 1 {
-            invalid(r, "k");
+            invalid(&r, "k");
         } else {
             assert_eq!(r, Ok(if n == 0 { o } else { z }));
         }
@@ -161,7 +175,7 @@ fn cash<T: Float + UnwindSafe + RefUnwindSafe>(s: [T; 7]) {
     ] {
         let p = no_panic(&format!("npv {values:?}"), || npv(T::ZERO, &values));
         if values.is_empty() {
-            invalid(p, "values");
+            invalid(&p, "values");
         } else {
             assert_eq!(p, Ok(values.iter().fold(T::ZERO, |a, &b| a + b)));
         }
@@ -175,7 +189,7 @@ fn cash<T: Float + UnwindSafe + RefUnwindSafe>(s: [T; 7]) {
             ),
         ] {
             if values.len() < 2 {
-                invalid(r, "values");
+                invalid(&r, "values");
             } else {
                 assert!(matches!(r, Err(Error::NoSolution { .. })), "{name}: {r:?}");
             }
@@ -193,7 +207,7 @@ fn cash<T: Float + UnwindSafe + RefUnwindSafe>(s: [T; 7]) {
                 if x.is_finite() {
                     finite(r);
                 } else {
-                    invalid(r, "values");
+                    invalid(&r, "values");
                 }
             }
         }
@@ -262,7 +276,7 @@ fn dimensions<T: Float + UnwindSafe + RefUnwindSafe>() {
         };
         let r = no_panic(label, || matrix_call::<T>(op, [huge; 3], shape, None));
         invalid(
-            r,
+            &r,
             match op {
                 0 => "rows",
                 1 => "m",
@@ -284,7 +298,7 @@ fn dimensions<T: Float + UnwindSafe + RefUnwindSafe>() {
                     _ => "n",
                 };
                 if n == 0 {
-                    invalid(r, name);
+                    invalid(&r, name);
                 } else {
                     assert!(
                         matches!(
@@ -331,7 +345,7 @@ fn entries<T: Float + UnwindSafe + RefUnwindSafe>(s: [T; 7]) {
                         assert!(v.is_finite(), "{label}");
                     }
                 } else {
-                    invalid(r, names[slot]);
+                    invalid(&r, names[slot]);
                 }
             }
         }
@@ -351,7 +365,7 @@ fn entries<T: Float + UnwindSafe + RefUnwindSafe>(s: [T; 7]) {
             is_row_stochastic(1, &[o], tol)
         });
         if !tol.is_finite() || tol < z {
-            invalid(r, "tol");
+            invalid(&r, "tol");
         } else {
             assert_eq!(r, Ok(true));
         }

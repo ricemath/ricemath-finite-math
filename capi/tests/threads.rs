@@ -1,11 +1,3 @@
-#![expect(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    clippy::indexing_slicing,
-    clippy::multiple_unsafe_ops_per_block,
-    clippy::unreachable,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! Concurrent C calls reproduce a serial fixture replay, including each error code.
 use core::ffi::CStr;
 use ricemath_finite_math_capi as capi;
@@ -25,45 +17,69 @@ struct Outcome {
     detail: capi::RmFiniteErrorDetail,
 }
 
-fn call(row: &Row) -> Outcome {
+fn dimension(value: f64) -> Result<usize, String> {
+    assert!(value >= 0.0 && value.fract() == 0.0);
+    if value == 0.0 {
+        return Ok(0);
+    }
+    value
+        .to_string()
+        .parse()
+        .map_err(|e| format!("fixture dimension: {e}"))
+}
+
+fn call(row: &Row) -> Result<Outcome, String> {
     let a = &row.args;
     let n = if row.function == "inverse" {
-        a[0] as usize
+        dimension(*a.first().ok_or("inverse dimension missing")?)?
     } else {
         1
     };
     let mut out = vec![-12345.25; (n * n).max(1)];
     let mut work = vec![0.0; (n * n).max(1)];
     let mut detail = capi::fault_of(&ricemath_finite_math::Error::Singular, &[]).detail();
-    // SAFETY: fixture inputs stay alive, inverse input length was checked by the reader,
-    // and out/work/detail are initialized, disjoint and large enough for the C length rules.
-    let status = unsafe {
-        match row.function.as_str() {
-            "fv" => capi::rm_finite_fv(
-                a[0],
-                a[1],
-                a[2],
-                a[3],
-                row.when,
-                out.as_mut_ptr(),
-                &raw mut detail,
-            ),
-            "irr" => capi::rm_finite_irr(a.as_ptr(), a.len(), out.as_mut_ptr(), &raw mut detail),
-            "inverse" => capi::rm_finite_inverse(
-                n,
-                a[1..].as_ptr(),
-                out.as_mut_ptr(),
-                work.as_mut_ptr(),
-                &raw mut detail,
-            ),
-            _ => unreachable!(),
+    let status = match row.function.as_str() {
+        "fv" => {
+            let [rate, nper, payment, present, ..] = a.as_slice() else {
+                return Err("fv fixture needs four arguments".into());
+            };
+            // SAFETY: outputs and detail are initialized and disjoint.
+            unsafe {
+                capi::rm_finite_fv(
+                    *rate,
+                    *nper,
+                    *payment,
+                    *present,
+                    row.when,
+                    out.as_mut_ptr(),
+                    &raw mut detail,
+                )
+            }
         }
+        "irr" => {
+            // SAFETY: inputs stay alive and output and detail are disjoint.
+            unsafe { capi::rm_finite_irr(a.as_ptr(), a.len(), out.as_mut_ptr(), &raw mut detail) }
+        }
+        "inverse" => {
+            let input = a.get(1..).ok_or("inverse input missing")?;
+            // SAFETY: reader checked input length; output, work and detail are disjoint and large enough.
+            unsafe {
+                capi::rm_finite_inverse(
+                    n,
+                    input.as_ptr(),
+                    out.as_mut_ptr(),
+                    work.as_mut_ptr(),
+                    &raw mut detail,
+                )
+            }
+        }
+        other => return Err(format!("unknown fixture function {other}")),
     };
-    Outcome {
+    Ok(Outcome {
         status,
         detail,
         bits: out.iter().map(|v| v.to_bits()).collect(),
-    }
+    })
 }
 
 #[test]
@@ -85,7 +101,7 @@ fn concurrent_fixture_replay() {
             .collect();
         if fields[0] == "inverse" {
             assert!(args[0] >= 0.0 && args[0].fract() == 0.0);
-            let n = args[0] as usize;
+            let n = dimension(*args.first().expect("inverse dimension")).unwrap();
             if args.len() - 1 != n * n {
                 skipped += 1;
                 continue;
@@ -107,7 +123,11 @@ fn concurrent_fixture_replay() {
     }
     let baseline = thread::scope(|scope| {
         scope
-            .spawn(|| rows.iter().map(call).collect::<Vec<_>>())
+            .spawn(|| {
+                rows.iter()
+                    .map(|row| call(row).unwrap())
+                    .collect::<Vec<_>>()
+            })
             .join()
             .unwrap()
     });
@@ -124,11 +144,11 @@ fn concurrent_fixture_replay() {
                     for offset in 0..rows.len() {
                         let i = (start + offset) % rows.len();
                         assert_eq!(
-                            call(&rows[i]),
-                            baseline[i],
+                            call(rows.get(i).expect("wrapped row index")).unwrap(),
+                            *baseline.get(i).expect("matching baseline index"),
                             "{} case {} start {start}",
-                            rows[i].function,
-                            rows[i].case
+                            rows.get(i).expect("wrapped row index").function,
+                            rows.get(i).expect("wrapped row index").case
                         );
                     }
                 }
