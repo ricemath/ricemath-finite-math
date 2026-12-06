@@ -5,8 +5,7 @@ Evidence keys: **N** = `tests/sverif.rs::fresh_f64/fresh_f32`, 504 fresh O/S cas
 | Statement ids | Result | Evidence |
 |---|---|---|
 | D1.1, D1.2, D1.10, D1.12 | yes | No deferred mathematical domains in root API; `tools/check_specs.py`: 42 specs, 42 public functions implemented, all consistent; signatures and root re-exports read. Spec checker and `tests/fixtures.rs` validate both types and all fixture names. |
-| D1.3 | yes | `src/float.rs`: private Sealed supertrait, implementations only through hooks!(f32) and hooks!(f64); read proof, no external compile-fail probe. |
-| D1.4, D1.5 | yes | `src/input.rs`: default End, factors 0/1, five documented variants, non_exhaustive, Display and core Error implementations; doc tests in G. |
+| D1.3, D1.4, D1.5 | yes | `src/float.rs`: private Sealed supertrait, implementations only through hooks!(f32) and hooks!(f64); read proof, no external compile-fail probe. `src/input.rs`: default End, factors 0/1, five documented variants, non_exhaustive, Display and core Error implementations; doc tests in G. |
 | D1.6, D1.7 | yes | `schedule_closes_one_hundred_loans` and R amortization; Period fields and allocation-free iterator read. |
 | D1.8 | yes | Stub search: no todo!/unimplemented!; panic! hits are solver unit-test traps. Specs implemented. SIMD allowed by AGENTS.md 3.4 and src/lib.rs lines 1–2, 36–46; default forbids unsafe. |
 | D1.9, D2.19 | SKIPPED | F3: upstream source unavailable locally and session network access forbidden; no upstream API or numeric comparison claimed. |
@@ -47,19 +46,16 @@ Evidence keys: **N** = `tests/sverif.rs::fresh_f64/fresh_f32`, 504 fresh O/S cas
 | D5.14, D5.15 | yes | C replay, wasm replay, go/replay_test.go/module tests, cgo tests, ctypes/pyo3 test_replay.py replay base fixture rows; G executes binding routes. See replay limitations below. |
 | D5.18 | yes | Rust, C, wasm, Go pure, Go cgo, ctypes and pyo3 present; later surfaces excluded from D5 grading. |
 | D5.19 | SKIPPED | F3: capi/tests/threads.rs uses four concurrent workers, not the additional eight-worker loop specified here. |
-| D6.1, D6.2 | no | F2: all 42 public function docs read; Usage/Examples/See also/Errors lint passes, but no explicit per-function f32 computation rule. |
+| D6.1, D6.2, D6.7 | no | F2: all 42 public function docs read; Usage/Examples/See also/Errors lint passes, but no explicit per-function f32 computation rule. F2: PLAN.md still lists Python and other languages as later although bindings are on the base. This is a documentation finding only. |
 | D6.3, D6.5, D6.6, D6.9 | SKIPPED | F3: f32 declarations absent; locator-by-locator attribution, prose table parity and machine/branch identity audits not independently completed. |
 | D6.4 | yes | `python3 -I tools/check_specs.py` passes citation structure checks. |
-| D6.7 | no | F2: PLAN.md still lists Python and other languages as later although bindings are on the base. This is a documentation finding only. |
 | D6.8, D6.10 | yes | TVM docs state sign rule, annuity/schedule use positive amounts; src/input.rs documents every error variant; rate/irr docs describe grid/root limitations. |
-| D7.1, D7.2 | yes | MANIFEST checker in G; oracle imports mpmath/numpy only, never crate code. Fresh generator likewise calls no crate. |
+| D7.1, D7.2, D7.6, D7.11, D7.12 | yes | MANIFEST checker in G; oracle imports mpmath/numpy only, never crate code. Fresh generator likewise calls no crate. Every release function has R replay and property/error coverage; fixtures.rs asserts the complete 42-name set. C/Go read shared TSVs; wasm/Python consume native-reference output generated from those TSVs. Readers compare statuses/names, not only error presence. |
 | D7.3 | no | F4: fixture row count minimum is six in both files, below the required 20. |
 | D7.4, D7.9, D7.10 | SKIPPED | F3: historical error multipliers not regenerated; mutation report 6 says full scan interrupted; four exact scratch-copy probes not run. |
 | D7.5 | yes | common replay implements k*eps*scale; property checks use their documented propagated scales/bounds. D2.20's different k_min-only requirement is F4. |
-| D7.6 | yes | Every release function has R replay and property/error coverage; fixtures.rs asserts the complete 42-name set. |
 | D7.7 | yes | New ignored tests all carry F1 reasons; existing Rust tests have no unexplained ignore attributes. |
 | D7.8 | SKIPPED | G running; final command evidence will replace this provisional entry. |
-| D7.11, D7.12 | yes | C/Go read shared TSVs; wasm/Python consume native-reference output generated from those TSVs. Readers compare statuses/names, not only error presence. |
 
 ## Findings and limits
 
