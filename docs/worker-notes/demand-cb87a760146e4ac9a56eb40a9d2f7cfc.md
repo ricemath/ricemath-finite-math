@@ -6,3 +6,4 @@ The three comparisons appear equivalent; added signed-underflow and exact deprec
 Focused test compilation rejected redundant casts in the new macros; replaced them with typed bit constructors. The mutation sweep is running over 276 mutations; no production sources have been edited.
 All three focused tests pass in 0.00 seconds; the full gate and clippy are running. The required report remains pending explicit clarification because the packet scope lists only the integration test path.
 Formatting and focused clippy pass; the gate has passed fixture integrity, specs, clippy and lint checks. The additional one-period tests confirm exact payment bits immediately next to the zero-exponent boundary in both float types.
+The unmutated cargo-mutants baseline passed (26-second build, 30-second test); all 276 candidates are now being checked. Full Rust tests and the cross-language gate continue without source changes.
