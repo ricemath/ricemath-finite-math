@@ -23,12 +23,9 @@ Evidence keys: **N** = `tests/sverif.rs::fresh_f64/fresh_f32`, 504 fresh O/S cas
 | D2.15, D2.16 | yes | N has fresh matrix O/S and generated NumPy X; R matrix/linsys checks products/residuals. Fresh replay asserts X with the common route-X bound. |
 | D2.17, D2.18 | yes | N chain O/S values; NumPy X recorded; R markov/absorbing and P fixed-point/absorption laws. |
 | D2.20 | no | F4: common replay uses each row's k, as M8 requires; 46 rows per fixture exceed spec k_min. Fresh replay uses k_min. |
-| D3.1, D3.2 | yes | E injects each of NaN, positive and negative infinity into scalar and matrix inputs and checks input names. |
-| D3.3, D3.4, D3.5 | yes | E, R TVM/annuity/payment_parts/periods_rate; rate-domain and zero-period paths. |
-| D3.6, D3.7, D3.8 | yes | E count, cash and scalar checks; R interest/depreciation/amortization error rows. |
-| D3.9, D3.10 | yes | E dimensions plus R matrix/linsys/absorbing/markov error rows and singular cases. |
-| D3.11, D3.12 | yes | R error rows exercise NoValue/NoSolution; E checks named error variants. |
-| D3.13, D3.14 | yes | R reaches all five errors and covers zero/near-zero rates; stable ln_1p/exp_m1 branches read. |
+| D3.1, D3.2, D3.3, D3.4, D3.5 | yes | E injects each of NaN, positive and negative infinity into scalar and matrix inputs and checks input names. E, R TVM/annuity/payment_parts/periods_rate; rate-domain and zero-period paths. |
+| D3.6, D3.7, D3.8, D3.9, D3.10 | yes | E count, cash and scalar checks; R interest/depreciation/amortization error rows. E dimensions plus R matrix/linsys/absorbing/markov error rows and singular cases. |
+| D3.11, D3.12, D3.13, D3.14 | yes | R error rows exercise NoValue/NoSolution; E checks named error variants. R reaches all five errors and covers zero/near-zero rates; stable ln_1p/exp_m1 branches read. |
 | D3.15, D3.16 | SKIPPED | F3: existing stable-form tests pass; exact requested exponent grids not independently swept. |
 | D3.17 | SKIPPED | F3: no five fresh grid-end constructions; existing solver mutation tests do not establish that exact quota. |
 | D3.18 | yes | R periods_rate/cash_flows and tests/mutants_solver.rs cover nearest-root selection. |
