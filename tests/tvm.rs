@@ -103,3 +103,20 @@ fn zero_rate_is_the_limit_of_small_rates() {
         assert!((z - s).abs() <= 1e-6 * z.abs(), "{z} {s}");
     }
 }
+
+#[test]
+fn fixture_integer_helpers_preserve_boundaries() {
+    // Given valid integer boundaries, when fixture inputs are converted, then
+    // both helpers preserve the value, including negative zero.
+    for (input, expected) in [(-0.0, 0), (1.0, 1), (f64::from(u32::MAX), u32::MAX)] {
+        assert_eq!(common::int(input), expected);
+        assert_eq!(common::size(input), usize::try_from(expected).unwrap());
+    }
+}
+
+#[test]
+#[should_panic(expected = "not a u32")]
+fn fixture_integer_helper_rejects_fractional_input() {
+    // Given a fractional input, when it is converted, then it is rejected.
+    common::size(1.5);
+}
