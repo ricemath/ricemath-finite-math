@@ -1,17 +1,12 @@
 //! Independent fresh oracle replay for release verification.
 mod common;
 use ricemath_finite_math::*;
-fn malformed() -> Error {
-    Error::NoValue {
-        reason: "malformed test input",
-    }
-}
-fn argument<T: Copy>(a: &[T], i: usize) -> Result<T, Error> {
-    a.get(i).copied().ok_or_else(malformed)
-}
-fn tail<T>(a: &[T], i: usize) -> Result<&[T], Error> {
-    a.get(i..).ok_or_else(malformed)
-}
+#[rustfmt::skip]
+fn malformed() -> Error { Error::NoValue { reason: "malformed test input", } }
+#[rustfmt::skip]
+fn argument<T: Copy>(a: &[T], i: usize) -> Result<T, Error> { a.get(i).copied().ok_or_else(malformed) }
+#[rustfmt::skip]
+fn tail<T>(a: &[T], i: usize) -> Result<&[T], Error> { a.get(i..).ok_or_else(malformed) }
 #[rustfmt::skip]
 fn call0<T: Float>(name: &str, a: &[T], w: Option<When>) -> Result<Vec<T>, Error> {
 match name {
@@ -84,54 +79,39 @@ fn numbers(s: &str) -> Vec<f64> {
 #[rustfmt::skip]
 fn fresh<T: Float>(kind: &str) { let source = include_str!("sverif/generated/fresh_points.tsv"); assert!(source.starts_with("# generator: tools/sverif/fresh_points.py ")); let old = common::read(common::fixture_file::<T>()); let mut counts = std::collections::BTreeMap::new(); for line in source.lines().skip(2) { let f: Vec<_> = line.split('\t').collect(); if f[0] != kind || f[2] == "underflow" { continue; } let args = numbers(f[4]); let w = match f[3] { "end" => Some(When::End), "begin" => Some(When::Begin), _ => None, }; assert!( !old.iter() .any(|r| r.function == f[1] && r.when == w && r.args == args) ); let row = common::Row { function: f[1].into(), case: f[2].parse().unwrap(), when: w, args: args.clone(), o: Ok(numbers(f[5])), scale: numbers(f[6]), k: f[7].parse().unwrap(), p_tol: None, x: None, }; let inputs: Vec<T> = args.into_iter().map(T::from_f64).collect(); let got = call0(f[1], &inputs, w).unwrap(); let want = row.o.as_ref().unwrap(); assert_eq!(got.len(), want.len()); for (i, (y, o)) in got.iter().zip(want).enumerate() { assert!( y.is_finite() && (y.to_f64() - o).abs() <= row.k * T::EPSILON.to_f64() * row.scale_at(i), "{kind} {} case {}: got {} expected {o}, scale {} k {}", f[1], f[2], y, row.scale_at(i), row.k ); } *counts.entry(f[1]).or_insert(0) += 1; } assert_eq!(counts.len(), 42); assert!(counts.values().all(|n| *n == 6)); }
 #[test]
-fn fresh_f64() {
-    fresh::<f64>("f64");
-}
+#[rustfmt::skip]
+fn fresh_f64() { fresh::<f64>("f64"); }
 #[test]
-fn fresh_f32() {
-    fresh::<f32>("f32");
-}
+#[rustfmt::skip]
+fn fresh_f32() { fresh::<f32>("f32"); }
 #[test]
-fn schedule_closes_one_hundred_loans() {
-    for n in 1..=100 {
-        let periods: Vec<_> = schedule(0.0037_f64, n, 713.0).unwrap().collect();
-        assert_eq!(periods.len(), usize::try_from(n).unwrap());
-        assert_eq!(periods.last().unwrap().balance.to_bits(), 0.0_f64.to_bits());
-    }
-}
+#[rustfmt::skip]
+fn schedule_closes_one_hundred_loans() { for n in 1..=100 { let periods: Vec<_> = schedule(0.0037_f64, n, 713.0).unwrap().collect(); assert_eq!(periods.len(), usize::try_from(n).unwrap()); assert_eq!(periods.last().unwrap().balance.to_bits(), 0.0_f64.to_bits()); } }
 #[test]
-fn baseline_helper_contract() {
-    let report = common::replay::<f64, _>("fv", |a, w| {
-        fv(a[0], a[1], a[2], a[3], w.unwrap()).map(|v| vec![v])
-    });
-    for (row, _) in report.values {
-        assert_eq!(Some(common::when(&row)), row.when);
-    }
-}
+#[rustfmt::skip]
+fn baseline_helper_contract() { let report = common::replay::<f64, _>("fv", |a, w| { fv(a[0], a[1], a[2], a[3], w.unwrap()).map(|v| vec![v]) }); for (row, _) in report.values { assert_eq!(Some(common::when(&row)), row.when); } }
 
 #[rustfmt::skip]
 fn underflow<T: Float>(kind: &str, name: &str) {
     let line = include_str!("sverif/generated/fresh_points.tsv").lines().find(|s| s.starts_with(&format!("{kind}\t{name}\tunderflow\t"))).unwrap();
     let f: Vec<_> = line.split('\t').collect(); let args: Vec<T> = numbers(f[4]).into_iter().map(T::from_f64).collect();
     let result = call0(name, &args, Some(When::End)); assert!(result.is_ok(), "{kind} {name}: oracle {} actual {result:?}", f[5]);
+    let y = result.unwrap()[0].to_f64(); let o = numbers(f[5])[0]; let scale = numbers(f[6])[0]; let k: f64 = f[7].parse().unwrap();
+    assert!((y-o).abs() <= k*T::EPSILON.to_f64()*scale);
 }
 #[test]
 #[ignore = "SVERIF F1: pmt exponent underflows although the payment is finite"]
-fn pmt_subnormal_f64() {
-    underflow::<f64>("f64", "pmt");
-}
+#[rustfmt::skip]
+fn pmt_subnormal_f64() { underflow::<f64>("f64", "pmt"); }
 #[test]
 #[ignore = "SVERIF F1: pmt exponent underflows although the payment is finite"]
-fn pmt_subnormal_f32() {
-    underflow::<f32>("f32", "pmt");
-}
+#[rustfmt::skip]
+fn pmt_subnormal_f32() { underflow::<f32>("f32", "pmt"); }
 #[test]
 #[ignore = "SVERIF F1: sinking fund exponent underflows although the payment is finite"]
-fn sinking_subnormal_f64() {
-    underflow::<f64>("f64", "sinking_fund_payment");
-}
+#[rustfmt::skip]
+fn sinking_subnormal_f64() { underflow::<f64>("f64", "sinking_fund_payment"); }
 #[test]
 #[ignore = "SVERIF F1: sinking fund exponent underflows although the payment is finite"]
-fn sinking_subnormal_f32() {
-    underflow::<f32>("f32", "sinking_fund_payment");
-}
+#[rustfmt::skip]
+fn sinking_subnormal_f32() { underflow::<f32>("f32", "sinking_fund_payment"); }
