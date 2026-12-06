@@ -16,19 +16,22 @@ fn underflowed_payment_exponents_return_no_value() {
     macro_rules! check {
         ($float:ty) => {{
             let tiny = <$float>::from_bits(1);
+            let expected = Err(Error::NoValue {
+                reason: "the formula gives no finite value for these inputs",
+            });
             for rate in [tiny, -tiny] {
                 for nper in [tiny, 0.25] {
                     for amount in [0.0, -0.0, tiny, -tiny, 1.0, -1.0, <$float>::MAX] {
                         for when in [When::End, When::Begin] {
-                            assert!(matches!(
+                            assert_eq!(
                                 sinking_fund_payment(rate, nper, amount, when),
-                                Err(Error::NoValue { .. })
-                            ));
+                                expected
+                            );
                             for future in [0.0, -amount, amount] {
-                                assert!(matches!(
+                                assert_eq!(
                                     pmt(rate, nper, amount, future, when),
-                                    Err(Error::NoValue { .. })
-                                ));
+                                    expected
+                                );
                             }
                         }
                     }
