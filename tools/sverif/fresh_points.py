@@ -46,6 +46,8 @@ def main():
                     choices = [i for i in choices if i >= 2]
                 if name in {"growing_annuity_pv"}:
                     choices = [i for i in choices if i >= 3]
+                if name in {"ipmt", "ppmt"}:
+                    choices = [i for i in choices if i >= 3]
                 if name == "rate":
                     choices = [i for i in choices if i != 0]
                 if not choices:
