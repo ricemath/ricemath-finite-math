@@ -141,7 +141,10 @@ def main() -> None:
     version = getattr(upstream, "__version__", "source") if upstream else "none"
     header = (f"# generator: tools/sverif/fresh_points.py {today} "
               f"mpmath {oracle.mpmath.__version__} upstream {version}\n")
-    columns = "type\tfunction\tcase\twhen\targs\to\tscale\tk\tx\n"
+    width = max(len(row[4].split(",")) for row in rows)
+    columns = "type\tfunction\tcase\twhen\targs\to\tscale\tk\tx\t"
+    columns += "\t".join(f"arg{i}" for i in range(width)) + "\n"
+    rows = [row + row[4].split(",") + ["-"] * (width - len(row[4].split(","))) for row in rows]
     (ROOT / "tests/sverif/generated/fresh_points.tsv").write_text(
         header + columns + "\n".join("\t".join(row) for row in rows) + "\n")
 
