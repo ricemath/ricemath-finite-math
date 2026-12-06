@@ -2,7 +2,3 @@
 excel-xll/tests/harness.c 1
 src/lib.rs 1
 tests/common/mod.rs 3
-tests/periods_rate.rs 1
-tests/replay_guard.rs 1
-tests/tvm.rs 1
-tests/validation_pages.rs 1

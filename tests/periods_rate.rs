@@ -191,3 +191,20 @@ fn negative_nper_has_a_valid_time_value_residual() {
     negative_nper_property::<f64>();
     negative_nper_property::<f32>();
 }
+
+#[test]
+fn fixture_integer_helpers_preserve_boundaries() {
+    // Given valid integer boundaries, when fixture inputs are converted, then
+    // both helpers preserve the value, including negative zero.
+    for (input, expected) in [(-0.0, 0), (1.0, 1), (f64::from(u32::MAX), u32::MAX)] {
+        assert_eq!(common::int(input), expected);
+        assert_eq!(common::size(input), usize::try_from(expected).unwrap());
+    }
+}
+
+#[test]
+#[should_panic(expected = "not a u32")]
+fn fixture_integer_helper_rejects_fractional_input() {
+    // Given a fractional input, when it is converted, then it is rejected.
+    common::size(1.5);
+}

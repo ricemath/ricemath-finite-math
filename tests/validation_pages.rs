@@ -150,7 +150,8 @@ fn sources_match_specs() {
                     required(entry, "read")
                 );
                 if let Some(via) = field(entry, "via") {
-                    line.push_str(&format!("; via: {via}"));
+                    line.push_str("; via: ");
+                    line.push_str(via);
                 }
                 line
             })
