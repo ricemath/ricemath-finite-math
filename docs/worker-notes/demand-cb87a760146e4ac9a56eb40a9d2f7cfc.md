@@ -40,3 +40,4 @@ Cross-platform Go builds continue without diagnostic output. All earlier gate st
 The Go cross-build stage is still active with no error output. No further test edits are necessary; waiting for the remaining gate stages preserves a clear validation result for the handoff.
 Go cross builds, 38 Python ctypes tests, and all 7,320 Perl tests passed. The gate is compiling and checking the pyo3 binding before MATLAB and Excel validation.
 PyO3 lint passed and its local release build is still active. No errors have been reported; the gate remains the only active command.
+The locally built PyO3 wheel passed all 29 tests. MATLAB generated-file consistency and style/lint/metric checks passed; the gate is running Octave tests after building the MEX gateway.
