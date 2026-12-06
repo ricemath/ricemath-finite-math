@@ -1,86 +1,130 @@
-"""Generate fresh independent O/S points; never import the library under test."""
+"""Generate independent fresh O/S points, never calling the crate under test."""
 
 import argparse
 import csv
-import datetime
+import datetime as dt
 import importlib.util
-import random
+from collections.abc import Iterable
 from pathlib import Path
+from types import ModuleType
 
 ROOT = Path(__file__).resolve().parents[2]
+MONEY = {
+    "fv": 2, "pv": 2, "pmt": 2, "ipmt": 3, "ppmt": 3, "annuity_pv": 2,
+    "annuity_fv": 2, "growing_annuity_pv": 3, "sinking_fund_payment": 2,
+    "schedule": 2, "balance_after": 2, "total_interest": 2, "total_paid": 2, "rate": 1, "compound_amount": 0, "continuous_amount": 0,
+}
 
 
-def module(path):
-    """Load the permitted oracle or upstream source by path."""
+def module(path: Path) -> ModuleType:
+    """Load a permitted reference by path."""
     spec = importlib.util.spec_from_file_location("reference", path)
     result = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(result)
     return result
 
 
-def main():
-    """Draw six fresh cases per function and precision with fixed randomness."""
+def encode(values: Iterable) -> str:
+    """Write binary64 reference values with seventeen significant digits."""
+    return ",".join(format(float(v), ".17g") for v in values)
+
+
+def candidate(oracle: ModuleType, base: dict[str, str], kind: str, rng: object) -> list:
+    """Perturb an amount or matrix entry, retaining integer periods and dimensions."""
+    name = base["function"]
+    integer = oracle.FUNCS[name][3]
+    args = [float(v) for v in base["args"].split(",")]
+    choices = [i for i, v in enumerate(args)
+               if i not in integer and i >= MONEY.get(name, 0) and v != 0]
+    if name in {"compound_amount", "continuous_amount"}:
+        choices = [0]
+    if not choices:
+        return []
+    index = rng.choice(choices)
+    args[index] *= rng.uniform(0.97, 1.03)
+    args = oracle.round_args(args, set(integer), kind)
+    return [int(v) if i in integer else oracle.M(v) for i, v in enumerate(args)]
+
+
+def evaluate(oracle: ModuleType, upstream: ModuleType | None, name: str,
+             args: list, timing: str, *, kind: str) -> list[str] | None:
+    """Require independent O/S agreement and retain numpy matrix comparisons."""
+    fo, fs, skind, integer, kmin, scale, _ = oracle.FUNCS[name]
+    when = int(timing == "begin")
+    try:
+        values = oracle.as_list(fo(args, when))
+        oracle.check_route_s((name, args, when), fs, skind, values, timing)
+        scales = oracle.row_scale((name, args, when), fo, scale, set(integer), values)
+    except (oracle.FixtureError, ValueError, ZeroDivisionError):
+        return None
+    if not all(oracle.mpmath.isfinite(v) and
+               abs(v) < oracle.MAXV[kind] / oracle.NEAR_OVERFLOW for v in values + scales):
+        return None
+    reference = None
+    if (name in oracle.VEC and name != "schedule") or name == "determinant":
+        reference = oracle.np_matrix(name, args, kind)
+    if upstream and hasattr(upstream, name):
+        if name in {"fv", "pv", "pmt", "nper", "rate", "ipmt", "ppmt"}:
+            reference = [getattr(upstream, name)(*[float(v) for v in args], when=when)]
+        elif name in {"npv", "irr", "mirr"}:
+            call = {"npv": lambda: upstream.npv(float(args[0]), list(map(float, args[1:]))),
+                    "irr": lambda: upstream.irr(list(map(float, args))),
+                    "mirr": lambda: upstream.mirr(list(map(float, args[2:])),
+                                                 float(args[0]), float(args[1]))}
+            reference = [call[name]()]
+    return [timing, encode(args), encode(values), encode(scales), str(kmin),
+            encode(reference) if reference is not None else "-"]
+
+
+def generate(oracle: ModuleType, upstream: ModuleType | None, kind: str) -> list[list[str]]:
+    """Draw six fresh points per function, rejecting duplicates after rounding."""
+    suffix = "_f32" if kind == "f32" else ""
+    with (ROOT / f"tests/fixtures/finite{suffix}.tsv").open() as source:
+        fixtures = list(csv.DictReader((s for s in source if not s.startswith("#")),
+                                      delimiter="\t"))
+    seen = {(r["function"], r["when"], tuple(map(float, r["args"].split(","))))
+            for r in fixtures}
+    rows = []
+    rng = oracle.numpy.random.default_rng(20261206)
+    for name in oracle.FUNCS:
+        bases = [r for r in fixtures if r["function"] == name and not r["o"].startswith("err:")]
+        count = 0
+        for attempt in range(300):
+            base = bases[(attempt * 7) % len(bases)]
+            args = candidate(oracle, base, kind, rng)
+            key = (name, base["when"], tuple(map(float, args)))
+            if not args or key in seen:
+                continue
+            result = evaluate(oracle, upstream, name, args, base["when"], kind=kind)
+            if result is None:
+                continue
+            rows.append([kind, name, str(count), *result])
+            seen.add(key)
+            count += 1
+            if count == 6:
+                break
+        if count != 6:
+            message = f"only {count} fresh points for {name} {kind}"
+            raise RuntimeError(message)
+    return rows
+
+
+def main() -> None:
+    """Write dated independent evidence for both precisions."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--upstream-src", type=Path)
     options = parser.parse_args()
     oracle = module(ROOT / "tools/oracle/gen_fixtures.py")
     upstream = module(options.upstream_src) if options.upstream_src else None
     oracle.mpmath.mp.dps = oracle.DPS
-    rng = random.Random(20261206)
-    destination = ROOT / "tests/sverif/generated/fresh_points.tsv"
-    rows = []
-    for kind in ("f64", "f32"):
-        with (ROOT / f"tests/fixtures/finite{'_f32' if kind == 'f32' else ''}.tsv").open() as source:
-            fixtures = list(csv.DictReader((line for line in source if not line.startswith("#")), delimiter="\t"))
-        seen = {(r["function"], r["when"], tuple(float(v) for v in r["args"].split(","))) for r in fixtures}
-        for name, (fo, fs, skind, integer, kmin, scale, _) in oracle.FUNCS.items():
-            bases = [r for r in fixtures if r["function"] == name and not r["o"].startswith("err:")]
-            count = 0
-            for attempt in range(300):
-                base = bases[(attempt * 7) % len(bases)]
-                args = [float(v) for v in base["args"].split(",")]
-                choices = [i for i, v in enumerate(args) if i not in integer and v != 0]
-                if not choices:
-                    continue
-                if name in {"fv", "pv", "pmt", "annuity_pv", "annuity_fv", "sinking_fund_payment", "schedule", "balance_after", "total_interest", "total_paid"}:
-                    choices = [i for i in choices if i >= 2]
-                if name in {"growing_annuity_pv"}:
-                    choices = [i for i in choices if i >= 3]
-                if name in {"ipmt", "ppmt"}:
-                    choices = [i for i in choices if i >= 3]
-                if name == "rate":
-                    choices = [i for i in choices if i != 0]
-                if not choices:
-                    continue
-                index = rng.choice(choices)
-                args[index] *= rng.uniform(0.97, 1.03)
-                args = oracle.round_args(args, set(integer), kind)
-                args = [int(v) if i in integer else oracle.M(v) for i, v in enumerate(args)]
-                key = (name, base["when"], tuple(float(v) for v in args))
-                if key in seen:
-                    continue
-                when = int(base["when"] == "begin")
-                try:
-                    values = oracle.as_list(fo(args, when))
-                    oracle.check_route_s((name, args, when), fs, skind, values, base["when"])
-                    scales = oracle.row_scale((name, args, when), fo, scale, set(integer), values)
-                except (oracle.FixtureError, ValueError, ZeroDivisionError):
-                    continue
-                if not all(oracle.mpmath.isfinite(v) and abs(v) < oracle.MAXV[kind] / oracle.NEAR_OVERFLOW for v in values + scales):
-                    continue
-                reference = oracle.np_matrix(name, args, kind) if name in oracle.VEC and name != "schedule" or name == "determinant" else None
-                if upstream and hasattr(upstream, name) and name in {"fv", "pv", "pmt", "nper", "rate", "ipmt", "ppmt"}:
-                    reference = [getattr(upstream, name)(*[float(v) for v in args], when=when)]
-                encode = lambda vs: ",".join(format(float(v), ".17g") for v in vs)
-                rows.append([kind, name, str(count), base["when"], encode(args), encode(values), encode(scales), str(kmin), encode(reference) if reference is not None else "-"])
-                seen.add(key)
-                count += 1
-                if count == 6:
-                    break
-            if count != 6:
-                raise RuntimeError(f"only {count} fresh points for {name} {kind}")
-    header = f"# generator: tools/sverif/fresh_points.py {datetime.date.today()} mpmath {oracle.mpmath.__version__} upstream {'source' if upstream else 'none'}\n"
-    destination.write_text(header + "type\tfunction\tcase\twhen\targs\to\tscale\tk\tx\n" + "\n".join("\t".join(row) for row in rows) + "\n")
+    rows = generate(oracle, upstream, "f64") + generate(oracle, upstream, "f32")
+    today = dt.datetime.now(dt.UTC).date()
+    version = getattr(upstream, "__version__", "source") if upstream else "none"
+    header = (f"# generator: tools/sverif/fresh_points.py {today} "
+              f"mpmath {oracle.mpmath.__version__} upstream {version}\n")
+    columns = "type\tfunction\tcase\twhen\targs\to\tscale\tk\tx\n"
+    (ROOT / "tests/sverif/generated/fresh_points.tsv").write_text(
+        header + columns + "\n".join("\t".join(row) for row in rows) + "\n")
 
 
 if __name__ == "__main__":
