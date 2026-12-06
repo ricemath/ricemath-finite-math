@@ -25,3 +25,4 @@ Retry passed standard/no_std Rust tests and is finishing SIMD tests. Waiting for
 Retry passed ARM parity and batch tests; remaining binding checks are unchanged, followed by the Wine harness that previously hit the runtime-directory restriction.
 Retry passed C, WASM, Go, Python ctypes, and Perl checks again; rebuilding the PyO3 wheel before the final MATLAB/Excel/XLL checks.
 Retry passed PyO3 tests and MATLAB replay again with zero differences; Excel and XLL remain.
+Final: all five C API lint expectations are removed and its baseline entry is gone; workspace clippy, lint checks, C API tests, and every gate step before Wine passed. Both full gate runs stopped only because wineserver cannot mkdir under read-only /run/user/1000; XDG_RUNTIME_DIR did not override that path. XLL Wine harness and the final GATE GREEN marker remain unverified due to this environment restriction; no gate or XLL code was changed.
