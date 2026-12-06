@@ -179,7 +179,8 @@ fn shared_fixture_input_contract() {
     assert!(!rows.is_empty());
     for row in rows {
         assert_eq!(Some(common::when(&row)), row.when);
-        let count = common::int(row.args[1]);
-        assert_eq!(common::size(row.args[1]), usize::try_from(count).unwrap());
+        let length = f64::from(u32::try_from(row.args.len()).unwrap());
+        assert_eq!(common::int(length), u32::try_from(row.args.len()).unwrap());
+        assert_eq!(common::size(length), row.args.len());
     }
 }

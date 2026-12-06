@@ -1,5 +1,5 @@
 //! Replay fixture inputs through the core and the exported C boundary.
-use ricemath_finite_math::{self as core_math, Error, When};
+use ricemath_finite_math::{self as core_math, Error, Float, When};
 use ricemath_finite_math_capi as capi;
 use std::{collections::BTreeMap, time::Instant};
 
@@ -101,7 +101,7 @@ fn check_detail(function: &str, error: Option<&Error>, detail: &capi::RmFiniteEr
 
 fn count(value: f64) -> u32 {
     assert!(value >= 0.0 && value.fract() == 0.0 && value <= f64::from(u32::MAX));
-    value as u32
+    value.to_string().parse().expect("integer fixture argument")
 }
 
 // Each argument pattern builds both calls, including the C pointer/length pair for slices.
@@ -142,7 +142,7 @@ macro_rules! scalar_replays {
                 };
                 let raw: Vec<f64> = fields[3].split(',')
                     .map(|v| v.parse::<f64>().expect("fixture argument")).collect();
-                let a: Vec<$ty> = raw.iter().map(|&v| v as $ty).collect();
+                let a: Vec<$ty> = raw.iter().map(|&v| <$ty>::from_f64(v)).collect();
                 let marker: $ty = -12345.25;
                 let mut out = marker;
                 let (core, status, detail) = match function {
@@ -279,8 +279,8 @@ macro_rules! array_replays {
         if $n > 1 {
             // Reuse the first fixture row of A to exercise m != p as well as square outputs.
             let (k, p) = (count($raw[1]) as usize, count($raw[2]) as usize);
-            let mut expected = vec![0.0 as $ty; p];
-            let mut actual = vec![0.0 as $ty; p.max(1)];
+            let mut expected = vec![<$ty>::ZERO; p];
+            let mut actual = vec![<$ty>::ZERO; p.max(1)];
             let core = core_math::matrix::multiply(1, k, p, &$x[..k], $y, &mut expected);
             let mut detail = filled_detail(0x5a);
             // SAFETY: A has k values, B has k*p; actual has p writable values, disjoint from detail.
@@ -320,7 +320,7 @@ macro_rules! array_replays {
                 let case = fields[1].parse::<u32>().expect("fixture case");
                 assert!(matches!(fields[2], "end" | "begin" | "-"));
                 let $raw: Vec<f64> = fields[3].split(',').map(|s| s.parse().expect("fixture argument")).collect();
-                let $a: Vec<$ty> = $raw.iter().map(|&v| v as $ty).collect();
+                let $a: Vec<$ty> = $raw.iter().map(|&v| <$ty>::from_f64(v)).collect();
                 let mut detail = filled_detail(0x5a);
                 let (result, status, expected, actual) = if function == "schedule" {
                     let nper = count($raw[1]);
@@ -336,13 +336,13 @@ macro_rules! array_replays {
                     let mut expected = Vec::new();
                     let result = core.map(|iter| {
                         for p in iter {
-                            expected.extend([u64::from(p.number), p.payment.to_bits() as u64,
-                                p.interest.to_bits() as u64, p.principal.to_bits() as u64, p.balance.to_bits() as u64]);
+                            expected.extend([u64::from(p.number), u64::from(p.payment.to_bits()),
+                                u64::from(p.interest.to_bits()), u64::from(p.principal.to_bits()), u64::from(p.balance.to_bits())]);
                         }
                     });
                     let actual = periods.iter().take(nper as usize).flat_map(|p| [u64::from(p.number),
-                        p.payment.to_bits() as u64, p.interest.to_bits() as u64,
-                        p.principal.to_bits() as u64, p.balance.to_bits() as u64]).collect::<Vec<_>>();
+                        u64::from(p.payment.to_bits()), u64::from(p.interest.to_bits()),
+                        u64::from(p.principal.to_bits()), u64::from(p.balance.to_bits())]).collect::<Vec<_>>();
                     (result, status, expected, actual)
                 } else {
                     let $n = count($raw[0]) as usize;
@@ -351,10 +351,10 @@ macro_rules! array_replays {
                             let (offset, xl, yl, ol, wl) = ($offset, $xl, $yl, $ol, $wl);
                             let ($x, $y) = $a[offset..].split_at(xl.min($a.len() - offset));
                             if $x.len() != xl || $y.len() != yl { skipped += 1; continue; }
-                            let mut $out = vec![0.0 as $ty; ol];
-                            let mut $work = vec![0.0 as $ty; wl];
-                            let mut $actual = vec![0.0 as $ty; ol.max(1)];
-                            let mut $scratch = vec![0.0 as $ty; wl.max(1)];
+                            let mut $out = vec![<$ty>::ZERO; ol];
+                            let mut $work = vec![<$ty>::ZERO; wl];
+                            let mut $actual = vec![<$ty>::ZERO; ol.max(1)];
+                            let mut $scratch = vec![<$ty>::ZERO; wl.max(1)];
                             let mut $flag = -1;
                             array_replays!(@rectangular $name, $c, $ty, $n, $raw, $x, $y, failures, case, $file);
                             let result: Result<(), core_math::Error> = $core;
@@ -367,9 +367,9 @@ macro_rules! array_replays {
                                 assert_eq!(status, without_detail);
                             }
                             let _ = (&$x, &$y, &mut $work, &mut $actual, &mut $scratch, &mut $flag);
-                            let expected = $out.iter().map(|v| v.to_bits() as u64).collect::<Vec<_>>();
-                            let actual = if function == "is_row_stochastic" { vec![($flag as $ty).to_bits() as u64] }
-                                else { $actual[..ol].iter().map(|v| v.to_bits() as u64).collect() };
+                            let expected = $out.iter().map(|v| u64::from(v.to_bits())).collect::<Vec<_>>();
+                            let actual = if function == "is_row_stochastic" { vec![u64::from(<$ty>::from_f64(f64::from($flag)).to_bits())] }
+                                else { $actual[..ol].iter().map(|v| u64::from(v.to_bits())).collect() };
                             (result, status, expected, actual)
                         },)+
                         _ => unreachable!(),
