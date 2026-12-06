@@ -7,11 +7,6 @@
         reason = "lint standard v1 baseline: refactory clears it"
     )
 )]
-#![expect(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! The fixture reader and the replay helper, shared by every test file (`mod common;`).
 //!
 //! A function test calls [`replay`] once per float type with the name of the function in the
@@ -152,7 +147,7 @@ pub(crate) fn int(v: f64) -> u32 {
         v >= 0.0 && v.fract() == 0.0 && v <= f64::from(u32::MAX),
         "not a u32: {v}"
     );
-    v as u32
+    v.to_string().parse().expect("validated u32")
 }
 
 /// A fixture argument that is a `usize` input.

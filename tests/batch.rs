@@ -1,5 +1,4 @@
 //! Bitwise scalar parity for batch lanes and shared product kernels.
-#[expect(dead_code, reason = "only the fixture reader is needed here")]
 mod common;
 use ricemath_finite_math::batch::{
     BatchError, batch_kernel, simple_interest_batch as interest,
