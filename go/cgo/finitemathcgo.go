@@ -40,7 +40,6 @@ import "C"
 
 import (
 	"fmt"
-	"unsafe"
 
 	fm "github.com/ricemath/ricemath-finite-math-rust/go"
 )
@@ -67,13 +66,13 @@ func decode(code C.int32_t, d *C.rm_finite_error_detail) error {
 	}
 }
 
-func scalarResult(r C.scalar_result) (float64, error) {
+func scalarResult(r *C.scalar_result) (float64, error) {
 	return float64(r.value), decode(r.code, &r.detail)
 }
 
 // pointer is used only at the C boundary, after lengths have been checked.
 func pointer(s []float64) *C.double {
-	return (*C.double)(unsafe.Pointer(&s[0]))
+	return (*C.double)(&s[0])
 }
 
 type (
@@ -125,133 +124,159 @@ func timing(w fm.When) C.int32_t {
 }
 
 // Fv calls the float64 C implementation of fv.
-func Fv(rate float64, nper float64, pmt float64, pv float64, when fm.When) (float64, error) {
-	return scalarResult(C.call_fv(C.double(rate), C.double(nper), C.double(pmt), C.double(pv), timing(when)))
+func Fv(rate, nper, pmt, pv float64, when fm.When) (float64, error) {
+	r := C.call_fv(C.double(rate), C.double(nper), C.double(pmt), C.double(pv), timing(when))
+	return scalarResult(&r)
 }
 
 // Pv calls the float64 C implementation of pv.
-func Pv(rate float64, nper float64, pmt float64, fv float64, when fm.When) (float64, error) {
-	return scalarResult(C.call_pv(C.double(rate), C.double(nper), C.double(pmt), C.double(fv), timing(when)))
+func Pv(rate, nper, pmt, fv float64, when fm.When) (float64, error) {
+	r := C.call_pv(C.double(rate), C.double(nper), C.double(pmt), C.double(fv), timing(when))
+	return scalarResult(&r)
 }
 
 // Pmt calls the float64 C implementation of pmt.
-func Pmt(rate float64, nper float64, pv float64, fv float64, when fm.When) (float64, error) {
-	return scalarResult(C.call_pmt(C.double(rate), C.double(nper), C.double(pv), C.double(fv), timing(when)))
+func Pmt(rate, nper, pv, fv float64, when fm.When) (float64, error) {
+	r := C.call_pmt(C.double(rate), C.double(nper), C.double(pv), C.double(fv), timing(when))
+	return scalarResult(&r)
 }
 
 // Nper calls the float64 C implementation of nper.
-func Nper(rate float64, pmt float64, pv float64, fv float64, when fm.When) (float64, error) {
-	return scalarResult(C.call_nper(C.double(rate), C.double(pmt), C.double(pv), C.double(fv), timing(when)))
+func Nper(rate, pmt, pv, fv float64, when fm.When) (float64, error) {
+	r := C.call_nper(C.double(rate), C.double(pmt), C.double(pv), C.double(fv), timing(when))
+	return scalarResult(&r)
 }
 
 // Rate calls the float64 C implementation of rate.
-func Rate(nper float64, pmt float64, pv float64, fv float64, when fm.When) (float64, error) {
-	return scalarResult(C.call_rate(C.double(nper), C.double(pmt), C.double(pv), C.double(fv), timing(when)))
+func Rate(nper, pmt, pv, fv float64, when fm.When) (float64, error) {
+	r := C.call_rate(C.double(nper), C.double(pmt), C.double(pv), C.double(fv), timing(when))
+	return scalarResult(&r)
 }
 
 // Ipmt calls the float64 C implementation of ipmt.
-func Ipmt(rate float64, per uint32, nper float64, pv float64, fv float64, when fm.When) (float64, error) {
-	return scalarResult(C.call_ipmt(C.double(rate), C.uint32_t(per), C.double(nper), C.double(pv), C.double(fv), timing(when)))
+func Ipmt(rate float64, per uint32, nper, pv, fv float64, when fm.When) (float64, error) {
+	r := C.call_ipmt(C.double(rate), C.uint32_t(per), C.double(nper), C.double(pv), C.double(fv), timing(when))
+	return scalarResult(&r)
 }
 
 // Ppmt calls the float64 C implementation of ppmt.
-func Ppmt(rate float64, per uint32, nper float64, pv float64, fv float64, when fm.When) (float64, error) {
-	return scalarResult(C.call_ppmt(C.double(rate), C.uint32_t(per), C.double(nper), C.double(pv), C.double(fv), timing(when)))
+func Ppmt(rate float64, per uint32, nper, pv, fv float64, when fm.When) (float64, error) {
+	r := C.call_ppmt(C.double(rate), C.uint32_t(per), C.double(nper), C.double(pv), C.double(fv), timing(when))
+	return scalarResult(&r)
 }
 
 // SimpleInterest calls the float64 C implementation of simple_interest.
-func SimpleInterest(principal float64, rate float64, time float64) (float64, error) {
-	return scalarResult(C.call_simple_interest(C.double(principal), C.double(rate), C.double(time)))
+func SimpleInterest(principal, rate, time float64) (float64, error) {
+	r := C.call_simple_interest(C.double(principal), C.double(rate), C.double(time))
+	return scalarResult(&r)
 }
 
 // CompoundAmount calls the float64 C implementation of compound_amount.
-func CompoundAmount(principal float64, annualRate float64, periodsPerYear uint32, years float64) (float64, error) {
-	return scalarResult(C.call_compound_amount(C.double(principal), C.double(annualRate), C.uint32_t(periodsPerYear), C.double(years)))
+func CompoundAmount(principal, annualRate float64, periodsPerYear uint32, years float64) (float64, error) {
+	r := C.call_compound_amount(C.double(principal), C.double(annualRate), C.uint32_t(periodsPerYear), C.double(years))
+	return scalarResult(&r)
 }
 
 // ContinuousAmount calls the float64 C implementation of continuous_amount.
-func ContinuousAmount(principal float64, annualRate float64, years float64) (float64, error) {
-	return scalarResult(C.call_continuous_amount(C.double(principal), C.double(annualRate), C.double(years)))
+func ContinuousAmount(principal, annualRate, years float64) (float64, error) {
+	r := C.call_continuous_amount(C.double(principal), C.double(annualRate), C.double(years))
+	return scalarResult(&r)
 }
 
 // EffectiveRate calls the float64 C implementation of effectiveRate.
 func EffectiveRate(nominalRate float64, periodsPerYear uint32) (float64, error) {
-	return scalarResult(C.call_effective_rate(C.double(nominalRate), C.uint32_t(periodsPerYear)))
+	r := C.call_effective_rate(C.double(nominalRate), C.uint32_t(periodsPerYear))
+	return scalarResult(&r)
 }
 
 // NominalRate calls the float64 C implementation of nominalRate.
 func NominalRate(effectiveRate float64, periodsPerYear uint32) (float64, error) {
-	return scalarResult(C.call_nominal_rate(C.double(effectiveRate), C.uint32_t(periodsPerYear)))
+	r := C.call_nominal_rate(C.double(effectiveRate), C.uint32_t(periodsPerYear))
+	return scalarResult(&r)
 }
 
 // TimeToMultiple calls the float64 C implementation of time_to_multiple.
-func TimeToMultiple(rate float64, multiple float64) (float64, error) {
-	return scalarResult(C.call_time_to_multiple(C.double(rate), C.double(multiple)))
+func TimeToMultiple(rate, multiple float64) (float64, error) {
+	r := C.call_time_to_multiple(C.double(rate), C.double(multiple))
+	return scalarResult(&r)
 }
 
 // AnnuityPv calls the float64 C implementation of annuity_pv.
-func AnnuityPv(rate float64, nper float64, payment float64, when fm.When) (float64, error) {
-	return scalarResult(C.call_annuity_pv(C.double(rate), C.double(nper), C.double(payment), timing(when)))
+func AnnuityPv(rate, nper, payment float64, when fm.When) (float64, error) {
+	r := C.call_annuity_pv(C.double(rate), C.double(nper), C.double(payment), timing(when))
+	return scalarResult(&r)
 }
 
 // AnnuityFv calls the float64 C implementation of annuity_fv.
-func AnnuityFv(rate float64, nper float64, payment float64, when fm.When) (float64, error) {
-	return scalarResult(C.call_annuity_fv(C.double(rate), C.double(nper), C.double(payment), timing(when)))
+func AnnuityFv(rate, nper, payment float64, when fm.When) (float64, error) {
+	r := C.call_annuity_fv(C.double(rate), C.double(nper), C.double(payment), timing(when))
+	return scalarResult(&r)
 }
 
 // GrowingAnnuityPv calls the float64 C implementation of growing_annuity_pv.
-func GrowingAnnuityPv(rate float64, growth float64, nper float64, payment float64) (float64, error) {
-	return scalarResult(C.call_growing_annuity_pv(C.double(rate), C.double(growth), C.double(nper), C.double(payment)))
+func GrowingAnnuityPv(rate, growth, nper, payment float64) (float64, error) {
+	r := C.call_growing_annuity_pv(C.double(rate), C.double(growth), C.double(nper), C.double(payment))
+	return scalarResult(&r)
 }
 
 // Perpetuity calls the float64 C implementation of perpetuity.
-func Perpetuity(rate float64, payment float64, when fm.When) (float64, error) {
-	return scalarResult(C.call_perpetuity(C.double(rate), C.double(payment), timing(when)))
+func Perpetuity(rate, payment float64, when fm.When) (float64, error) {
+	r := C.call_perpetuity(C.double(rate), C.double(payment), timing(when))
+	return scalarResult(&r)
 }
 
 // GrowingPerpetuity calls the float64 C implementation of growing_perpetuity.
-func GrowingPerpetuity(rate float64, growth float64, payment float64) (float64, error) {
-	return scalarResult(C.call_growing_perpetuity(C.double(rate), C.double(growth), C.double(payment)))
+func GrowingPerpetuity(rate, growth, payment float64) (float64, error) {
+	r := C.call_growing_perpetuity(C.double(rate), C.double(growth), C.double(payment))
+	return scalarResult(&r)
 }
 
 // SinkingFundPayment calls the float64 C implementation of sinking_fund_payment.
-func SinkingFundPayment(rate float64, nper float64, futureValue float64, when fm.When) (float64, error) {
-	return scalarResult(C.call_sinking_fund_payment(C.double(rate), C.double(nper), C.double(futureValue), timing(when)))
+func SinkingFundPayment(rate, nper, futureValue float64, when fm.When) (float64, error) {
+	r := C.call_sinking_fund_payment(C.double(rate), C.double(nper), C.double(futureValue), timing(when))
+	return scalarResult(&r)
 }
 
 // StraightLine calls the float64 C implementation of straight_line.
-func StraightLine(cost float64, salvage float64, life uint32) (float64, error) {
-	return scalarResult(C.call_straight_line(C.double(cost), C.double(salvage), C.uint32_t(life)))
+func StraightLine(cost, salvage float64, life uint32) (float64, error) {
+	r := C.call_straight_line(C.double(cost), C.double(salvage), C.uint32_t(life))
+	return scalarResult(&r)
 }
 
 // DecliningBalance calls the float64 C implementation of declining_balance.
-func DecliningBalance(cost float64, salvage float64, life uint32, period uint32) (float64, error) {
-	return scalarResult(C.call_declining_balance(C.double(cost), C.double(salvage), C.uint32_t(life), C.uint32_t(period)))
+func DecliningBalance(cost, salvage float64, life, period uint32) (float64, error) {
+	r := C.call_declining_balance(C.double(cost), C.double(salvage), C.uint32_t(life), C.uint32_t(period))
+	return scalarResult(&r)
 }
 
 // DoubleDecliningBalance calls the float64 C implementation of double_declining_balance.
-func DoubleDecliningBalance(cost float64, salvage float64, life uint32, period uint32) (float64, error) {
-	return scalarResult(C.call_double_declining_balance(C.double(cost), C.double(salvage), C.uint32_t(life), C.uint32_t(period)))
+func DoubleDecliningBalance(cost, salvage float64, life, period uint32) (float64, error) {
+	r := C.call_double_declining_balance(C.double(cost), C.double(salvage), C.uint32_t(life), C.uint32_t(period))
+	return scalarResult(&r)
 }
 
 // SumOfYearsDigits calls the float64 C implementation of sum_of_years_digits.
-func SumOfYearsDigits(cost float64, salvage float64, life uint32, period uint32) (float64, error) {
-	return scalarResult(C.call_sum_of_years_digits(C.double(cost), C.double(salvage), C.uint32_t(life), C.uint32_t(period)))
+func SumOfYearsDigits(cost, salvage float64, life, period uint32) (float64, error) {
+	r := C.call_sum_of_years_digits(C.double(cost), C.double(salvage), C.uint32_t(life), C.uint32_t(period))
+	return scalarResult(&r)
 }
 
 // BalanceAfter calls the float64 C implementation of balance_after.
 func BalanceAfter(rate float64, nper uint32, principal float64, k uint32) (float64, error) {
-	return scalarResult(C.call_balance_after(C.double(rate), C.uint32_t(nper), C.double(principal), C.uint32_t(k)))
+	r := C.call_balance_after(C.double(rate), C.uint32_t(nper), C.double(principal), C.uint32_t(k))
+	return scalarResult(&r)
 }
 
 // TotalInterest calls the float64 C implementation of total_interest.
 func TotalInterest(rate float64, nper uint32, principal float64) (float64, error) {
-	return scalarResult(C.call_total_interest(C.double(rate), C.uint32_t(nper), C.double(principal)))
+	r := C.call_total_interest(C.double(rate), C.uint32_t(nper), C.double(principal))
+	return scalarResult(&r)
 }
 
 // TotalPaid calls the float64 C implementation of total_paid.
 func TotalPaid(rate float64, nper uint32, principal float64) (float64, error) {
-	return scalarResult(C.call_total_paid(C.double(rate), C.uint32_t(nper), C.double(principal)))
+	r := C.call_total_paid(C.double(rate), C.uint32_t(nper), C.double(principal))
+	return scalarResult(&r)
 }
 
 // Npv calls the float64 C implementation of npv.
@@ -277,7 +302,7 @@ func Irr(values []float64) (float64, error) {
 }
 
 // Mirr calls the float64 C implementation of mirr.
-func Mirr(values []float64, financeRate float64, reinvestRate float64) (float64, error) {
+func Mirr(values []float64, financeRate, reinvestRate float64) (float64, error) {
 	if len(values) < 2 {
 		return fm.Mirr(values, financeRate, reinvestRate)
 	}
@@ -288,8 +313,9 @@ func Mirr(values []float64, financeRate float64, reinvestRate float64) (float64,
 }
 
 // Add calls the float64 C implementation of add.
-func Add(rows int, cols int, a []float64, b []float64, out []float64) error {
-	if err := validate([]dimension{{"rows", rows}, {"cols", cols}}, buffer{"a", a, []int{rows, cols}, 0}, buffer{"b", b, []int{rows, cols}, 0}, buffer{"out", out, []int{rows, cols}, 0}); err != nil {
+func Add(rows, cols int, a, b, out []float64) error {
+	err := validate([]dimension{{"rows", rows}, {"cols", cols}}, buffer{"a", a, []int{rows, cols}, 0}, buffer{"b", b, []int{rows, cols}, 0}, buffer{"out", out, []int{rows, cols}, 0})
+	if err != nil {
 		return err
 	}
 	var d C.rm_finite_error_detail
@@ -298,8 +324,9 @@ func Add(rows int, cols int, a []float64, b []float64, out []float64) error {
 }
 
 // Multiply calls the float64 C implementation of multiply.
-func Multiply(m int, k int, p int, a []float64, b []float64, out []float64) error {
-	if err := validate([]dimension{{"m", m}, {"k", k}, {"p", p}}, buffer{"a", a, []int{m, k}, 0}, buffer{"b", b, []int{k, p}, 0}, buffer{"out", out, []int{m, p}, 0}); err != nil {
+func Multiply(m, k, p int, a, b, out []float64) error {
+	err := validate([]dimension{{"m", m}, {"k", k}, {"p", p}}, buffer{"a", a, []int{m, k}, 0}, buffer{"b", b, []int{k, p}, 0}, buffer{"out", out, []int{m, p}, 0})
+	if err != nil {
 		return err
 	}
 	var d C.rm_finite_error_detail
@@ -308,8 +335,9 @@ func Multiply(m int, k int, p int, a []float64, b []float64, out []float64) erro
 }
 
 // Power calls the float64 C implementation of power.
-func Power(n int, a []float64, e uint32, out []float64, work []float64) error {
-	if err := validate([]dimension{{"n", n}}, buffer{"a", a, []int{n, n}, 0}, buffer{"out", out, []int{n, n}, 0}, buffer{"work", work, []int{2, n, n}, 0}); err != nil {
+func Power(n int, a []float64, e uint32, out, work []float64) error {
+	err := validate([]dimension{{"n", n}}, buffer{"a", a, []int{n, n}, 0}, buffer{"out", out, []int{n, n}, 0}, buffer{"work", work, []int{2, n, n}, 0})
+	if err != nil {
 		return err
 	}
 	var d C.rm_finite_error_detail
@@ -318,8 +346,9 @@ func Power(n int, a []float64, e uint32, out []float64, work []float64) error {
 }
 
 // Determinant calls the float64 C implementation of determinant.
-func Determinant(n int, a []float64, work []float64) (float64, error) {
-	if err := validate([]dimension{{"n", n}}, buffer{"a", a, []int{n, n}, 0}, buffer{"work", work, []int{n, n}, 0}); err != nil {
+func Determinant(n int, a, work []float64) (float64, error) {
+	err := validate([]dimension{{"n", n}}, buffer{"a", a, []int{n, n}, 0}, buffer{"work", work, []int{n, n}, 0})
+	if err != nil {
 		return 0, err
 	}
 	var out C.double
@@ -329,8 +358,9 @@ func Determinant(n int, a []float64, work []float64) (float64, error) {
 }
 
 // Solve calls the float64 C implementation of solve.
-func Solve(n int, a []float64, b []float64, x []float64, work []float64) error {
-	if err := validate([]dimension{{"n", n}}, buffer{"a", a, []int{n, n}, 0}, buffer{"work", work, []int{n, n}, 0}, buffer{"b", b, []int{n}, 0}, buffer{"x", x, []int{n}, 0}); err != nil {
+func Solve(n int, a, b, x, work []float64) error {
+	err := validate([]dimension{{"n", n}}, buffer{"a", a, []int{n, n}, 0}, buffer{"work", work, []int{n, n}, 0}, buffer{"b", b, []int{n}, 0}, buffer{"x", x, []int{n}, 0})
+	if err != nil {
 		return err
 	}
 	var d C.rm_finite_error_detail
@@ -339,8 +369,9 @@ func Solve(n int, a []float64, b []float64, x []float64, work []float64) error {
 }
 
 // Inverse calls the float64 C implementation of inverse.
-func Inverse(n int, a []float64, out []float64, work []float64) error {
-	if err := validate([]dimension{{"n", n}}, buffer{"a", a, []int{n, n}, 0}, buffer{"out", out, []int{n, n}, 0}, buffer{"work", work, []int{n, n}, 0}); err != nil {
+func Inverse(n int, a, out, work []float64) error {
+	err := validate([]dimension{{"n", n}}, buffer{"a", a, []int{n, n}, 0}, buffer{"out", out, []int{n, n}, 0}, buffer{"work", work, []int{n, n}, 0})
+	if err != nil {
 		return err
 	}
 	var d C.rm_finite_error_detail
@@ -350,7 +381,8 @@ func Inverse(n int, a []float64, out []float64, work []float64) error {
 
 // IsRowStochastic calls the float64 C implementation of is_row_stochastic.
 func IsRowStochastic(n int, p []float64, tol float64) (bool, error) {
-	if err := validate([]dimension{{"n", n}}, buffer{"p", p, []int{n, n}, 0}); err != nil {
+	err := validate([]dimension{{"n", n}}, buffer{"p", p, []int{n, n}, 0})
+	if err != nil {
 		return false, err
 	}
 	var out C.int32_t
@@ -360,8 +392,9 @@ func IsRowStochastic(n int, p []float64, tol float64) (bool, error) {
 }
 
 // DistributionAfter calls the float64 C implementation of distribution_after.
-func DistributionAfter(n int, p []float64, start []float64, steps uint32, out []float64, work []float64) error {
-	if err := validate([]dimension{{"n", n}}, buffer{"p", p, []int{n, n}, 0}, buffer{"start", start, []int{n}, 0}, buffer{"out", out, []int{n}, 0}, buffer{"work", work, []int{n}, 0}); err != nil {
+func DistributionAfter(n int, p, start []float64, steps uint32, out, work []float64) error {
+	err := validate([]dimension{{"n", n}}, buffer{"p", p, []int{n, n}, 0}, buffer{"start", start, []int{n}, 0}, buffer{"out", out, []int{n}, 0}, buffer{"work", work, []int{n}, 0})
+	if err != nil {
 		return err
 	}
 	var d C.rm_finite_error_detail
@@ -370,8 +403,9 @@ func DistributionAfter(n int, p []float64, start []float64, steps uint32, out []
 }
 
 // StationaryDistribution calls the float64 C implementation of stationary_distribution.
-func StationaryDistribution(n int, p []float64, out []float64, work []float64) error {
-	if err := validate([]dimension{{"n", n}}, buffer{"p", p, []int{n, n}, 0}, buffer{"out", out, []int{n}, 0}, buffer{"work", work, []int{2, n, n}, n}); err != nil {
+func StationaryDistribution(n int, p, out, work []float64) error {
+	err := validate([]dimension{{"n", n}}, buffer{"p", p, []int{n, n}, 0}, buffer{"out", out, []int{n}, 0}, buffer{"work", work, []int{2, n, n}, n})
+	if err != nil {
 		return err
 	}
 	var d C.rm_finite_error_detail
@@ -380,8 +414,9 @@ func StationaryDistribution(n int, p []float64, out []float64, work []float64) e
 }
 
 // FundamentalMatrix calls the float64 C implementation of fundamental_matrix.
-func FundamentalMatrix(t int, q []float64, out []float64, work []float64) error {
-	if err := validate([]dimension{{"t", t}}, buffer{"q", q, []int{t, t}, 0}, buffer{"out", out, []int{t, t}, 0}, buffer{"work", work, []int{2, t, t}, 0}); err != nil {
+func FundamentalMatrix(t int, q, out, work []float64) error {
+	err := validate([]dimension{{"t", t}}, buffer{"q", q, []int{t, t}, 0}, buffer{"out", out, []int{t, t}, 0}, buffer{"work", work, []int{2, t, t}, 0})
+	if err != nil {
 		return err
 	}
 	var d C.rm_finite_error_detail
@@ -390,8 +425,9 @@ func FundamentalMatrix(t int, q []float64, out []float64, work []float64) error 
 }
 
 // ExpectedSteps calls the float64 C implementation of expected_steps.
-func ExpectedSteps(t int, q []float64, out []float64, work []float64) error {
-	if err := validate([]dimension{{"t", t}}, buffer{"q", q, []int{t, t}, 0}, buffer{"out", out, []int{t}, 0}, buffer{"work", work, []int{2, t, t}, t}); err != nil {
+func ExpectedSteps(t int, q, out, work []float64) error {
+	err := validate([]dimension{{"t", t}}, buffer{"q", q, []int{t, t}, 0}, buffer{"out", out, []int{t}, 0}, buffer{"work", work, []int{2, t, t}, t})
+	if err != nil {
 		return err
 	}
 	var d C.rm_finite_error_detail
@@ -400,8 +436,9 @@ func ExpectedSteps(t int, q []float64, out []float64, work []float64) error {
 }
 
 // AbsorptionProbabilities calls the float64 C implementation of absorption_probabilities.
-func AbsorptionProbabilities(t int, a int, q []float64, r []float64, out []float64, work []float64) error {
-	if err := validate([]dimension{{"t", t}, {"a", a}}, buffer{"q", q, []int{t, t}, 0}, buffer{"r", r, []int{t, a}, 0}, buffer{"out", out, []int{t, a}, 0}, buffer{"work", work, []int{3, t, t}, 0}); err != nil {
+func AbsorptionProbabilities(t, a int, q, r, out, work []float64) error {
+	err := validate([]dimension{{"t", t}, {"a", a}}, buffer{"q", q, []int{t, t}, 0}, buffer{"r", r, []int{t, a}, 0}, buffer{"out", out, []int{t, a}, 0}, buffer{"work", work, []int{3, t, t}, 0})
+	if err != nil {
 		return err
 	}
 	var d C.rm_finite_error_detail

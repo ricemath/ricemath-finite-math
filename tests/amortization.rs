@@ -1,15 +1,11 @@
 //! Fixture replays (O and generator S) and route P properties for both float types.
-#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 use ricemath_finite_math::{Float, amortization::*};
 
 fn replay_schedule<T: Float>() -> common::Report {
     common::replay::<T, _>("schedule", |a, _| {
         schedule(a[0], common::int(a[1].to_f64()), a[2]).map(|s| {
-            let p = s
-                .into_iter()
-                .nth(common::int(a[3].to_f64()) as usize - 1)
-                .unwrap();
+            let p = s.into_iter().nth(common::size(a[3].to_f64()) - 1).unwrap();
             vec![p.payment, p.interest, p.principal, p.balance]
         })
     })
@@ -170,4 +166,12 @@ fn interest_route_p() {
 fn paid_route_p() {
     paid_property::<f64>();
     paid_property::<f32>();
+}
+
+#[test]
+#[should_panic(expected = "the row has no when value")]
+fn untimed_fixture_rejects_timing_access() {
+    // Given an untimed fixture, requesting payment timing must report its absence.
+    let row = common::rows::<f64>("schedule").remove(0);
+    common::when(&row);
 }

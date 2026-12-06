@@ -116,31 +116,71 @@ pub trait Float:
     fn is_finite(self) -> bool;
 }
 
-/// Rounds to the nearest `f32`; this is the definition of `Float::from_f64` for `f32`.
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "rounding an f64 to the nearest f32 is the intended conversion"
-)]
+/// The low word of a bit pattern, without a narrowing numeric cast.
+fn low_word(bits: u64) -> u32 {
+    let [a, b, c, d, _, _, _, _] = bits.to_le_bytes();
+    u32::from_le_bytes([a, b, c, d])
+}
+
+/// Rounds to the nearest `f32`, with ties to even, including subnormals and overflow.
 fn f64_to_f32(v: f64) -> f32 {
-    v as f32
+    let bits = v.to_bits();
+    let sign = low_word(bits >> 32) & 0x8000_0000;
+    let exponent = (bits >> 52) & 0x7ff;
+    let fraction = bits & 0x000f_ffff_ffff_ffff;
+    let magnitude = if exponent == 0x7ff {
+        // Preserve the sign and high payload bits; quiet a signaling NaN like a cast.
+        0x7f80_0000
+            | if fraction == 0 {
+                0
+            } else {
+                low_word(fraction >> 29) | 0x0040_0000
+            }
+    } else if exponent >= 1151 {
+        0x7f80_0000
+    } else if exponent < 873 {
+        0
+    } else {
+        let significand = fraction | (1 << 52);
+        // Subnormals use a fixed 2^-149 unit; normal values retain 24 bits.
+        let shift = if exponent < 897 { 926 - exponent } else { 29 };
+        let retained = significand >> shift;
+        let remainder = significand & ((1 << shift) - 1);
+        let halfway = 1 << (shift - 1);
+        let round_up = remainder > halfway || (remainder == halfway && retained & 1 != 0);
+        let rounded = low_word(retained) + u32::from(round_up);
+        if exponent < 897 {
+            rounded
+        } else {
+            (low_word(exponent - 897) << 23) + rounded
+        }
+    };
+    f32::from_bits(sign | magnitude)
 }
 
-/// Rounds to the nearest `f32`; this is the definition of `Float::from_u32` for `f32`.
-#[expect(
-    clippy::cast_precision_loss,
-    reason = "rounding a u32 to the nearest f32 is the intended conversion"
-)]
+/// Every `u32` is exact in `f64`; round once to the nearest `f32`.
 fn u32_to_f32(v: u32) -> f32 {
-    v as f32
+    f64_to_f32(f64::from(v))
 }
 
-/// Converts a count or an index to a float; a slice length is below 2^53, so it is exact.
-#[expect(
-    clippy::cast_precision_loss,
-    reason = "a slice length or an index is below 2^53, so the conversion is exact"
-)]
+/// Converts a count or index, exactly through 2^53 and rounded to nearest above it.
 pub(crate) fn count_to_f64(n: usize) -> f64 {
-    n as f64
+    #[cfg(target_pointer_width = "64")]
+    {
+        let [a, b, c, d, e, f, g, h] = n.to_le_bytes();
+        let low = u32::from_le_bytes([a, b, c, d]);
+        let high = u32::from_le_bytes([e, f, g, h]);
+        // Both words and the scaling are exact; only the final addition can round.
+        f64::from(high) * 4_294_967_296.0 + f64::from(low)
+    }
+    #[cfg(target_pointer_width = "32")]
+    {
+        f64::from(u32::from_le_bytes(n.to_le_bytes()))
+    }
+    #[cfg(target_pointer_width = "16")]
+    {
+        f64::from(u16::from_le_bytes(n.to_le_bytes()))
+    }
 }
 
 macro_rules! impl_float {
@@ -234,6 +274,95 @@ impl_float!(
 #[cfg(test)]
 mod tests {
     use super::Float;
+
+    #[test]
+    fn conversion_rounding_boundaries() {
+        // Given exact f64 midpoints, conversion chooses the even f32 significand.
+        for bits in [
+            0_u32,
+            1,
+            2,
+            0x007f_fffe,
+            0x007f_ffff,
+            0x0080_0000,
+            0x3f7f_ffff,
+            0x3f80_0000,
+            0x3f80_0001,
+            0x7f7f_fffe,
+        ] {
+            let lower = f64::from(f32::from_bits(bits));
+            let upper = f64::from(f32::from_bits(bits + 1));
+            let midpoint = lower.midpoint(upper);
+            let even = bits + (bits & 1);
+            for (value, expected) in [
+                (lower, bits),
+                (upper, bits + 1),
+                (midpoint, even),
+                (f64::from_bits(midpoint.to_bits() - 1), bits),
+                (f64::from_bits(midpoint.to_bits() + 1), bits + 1),
+            ] {
+                assert_eq!(super::f64_to_f32(value).to_bits(), expected);
+                assert_eq!(super::f64_to_f32(-value).to_bits(), expected | 0x8000_0000);
+            }
+        }
+        let overflow_midpoint = f64::from(f32::MAX) + f64::from_bits(1126 << 52);
+        assert_eq!(
+            super::f64_to_f32(overflow_midpoint).to_bits(),
+            f32::INFINITY.to_bits()
+        );
+        assert_eq!(
+            super::f64_to_f32(f64::from_bits(overflow_midpoint.to_bits() - 1)).to_bits(),
+            f32::MAX.to_bits()
+        );
+    }
+
+    #[test]
+    fn conversion_special_values_and_payloads() {
+        // Given special values, conversion preserves signs and quiets NaN payloads.
+        for (input, expected) in [
+            (0_u64, 0_u32),
+            (1, 0),
+            (0x7fef_ffff_ffff_ffff, 0x7f80_0000),
+            (0x7ff0_0000_0000_0000, 0x7f80_0000),
+            (0x7ff0_0000_0000_0001, 0x7fc0_0000),
+            (0x7ff2_468a_c000_0000, 0x7fd2_3456),
+            (0x7fff_ffff_ffff_ffff, 0x7fff_ffff),
+        ] {
+            for (sign64, sign32) in [(0, 0), (1 << 63, 1 << 31)] {
+                assert_eq!(
+                    super::f64_to_f32(f64::from_bits(input | sign64)).to_bits(),
+                    expected | sign32
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn integer_conversion_rounding() {
+        // Given integers at precision boundaries, conversion rounds ties to even.
+        for (input, expected) in [
+            (0, 0.0_f32),
+            (1, 1.0),
+            (16_777_215, 16_777_215.0),
+            (16_777_217, 16_777_216.0),
+            (16_777_219, 16_777_220.0),
+            (u32::MAX, f32::from_bits(159 << 23)),
+        ] {
+            assert_eq!(super::u32_to_f32(input).to_bits(), expected.to_bits());
+        }
+        assert_eq!(super::count_to_f64(0).to_bits(), 0.0_f64.to_bits());
+        assert_eq!(super::count_to_f64(65_535), 65_535.0);
+        #[cfg(target_pointer_width = "64")]
+        for (input, expected) in [
+            (4_294_967_297, 4_294_967_297.0_f64),
+            (9_007_199_254_740_991, 9_007_199_254_740_991.0),
+            (9_007_199_254_740_993, 9_007_199_254_740_992.0),
+            (9_007_199_254_740_995, 9_007_199_254_740_996.0),
+            (usize::MAX, f64::from_bits(1087 << 52)),
+        ] {
+            assert_eq!(super::count_to_f64(input).to_bits(), expected.to_bits());
+        }
+    }
 
     #[test]
     fn libm_functions_are_used() {

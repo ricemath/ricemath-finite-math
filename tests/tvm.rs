@@ -2,7 +2,6 @@
 //! for f64 and f32. Route S is a generator check (the period-by-period balance); there is no
 //! route X for these functions (numpy-financial is not installed on the generator host).
 
-#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use common::{Report, when};
@@ -103,4 +102,21 @@ fn zero_rate_is_the_limit_of_small_rates() {
         let s = fv(1e-12_f64, 360.0, -100.0, 1000.0, wh).unwrap();
         assert!((z - s).abs() <= 1e-6 * z.abs(), "{z} {s}");
     }
+}
+
+#[test]
+fn fixture_integer_helpers_preserve_boundaries() {
+    // Given valid integer boundaries, when fixture inputs are converted, then
+    // both helpers preserve the value, including negative zero.
+    for (input, expected) in [(-0.0, 0), (1.0, 1), (f64::from(u32::MAX), u32::MAX)] {
+        assert_eq!(common::int(input), expected);
+        assert_eq!(common::size(input), usize::try_from(expected).unwrap());
+    }
+}
+
+#[test]
+#[should_panic(expected = "not a u32")]
+fn fixture_integer_helper_rejects_fractional_input() {
+    // Given a fractional input, when it is converted, then it is rejected.
+    common::size(1.5);
 }

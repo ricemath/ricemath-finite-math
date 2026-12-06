@@ -1,12 +1,5 @@
-#![expect(
-    clippy::needless_pass_by_value,
-    trivial_casts,
-    unused_qualifications,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! Depreciation fixture replays (route O and errors) and route P properties.
 
-#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use ricemath_finite_math::{Float, depreciation::*};
@@ -96,7 +89,7 @@ fn sum_of_years_digits_f32() {
 
 fn straight_line_property<T: Float>() {
     let r = replay_straight_line::<T>();
-    assert_ne!(r.values, [] as [(common::Row, std::vec::Vec<f64>); 0]);
+    assert_ne!(r.values, []);
     for (row, y) in &r.values {
         let error = (row.args[2] * y[0] - (row.args[0] - row.args[1])).abs();
         assert!(error <= 4.0 * row.k * T::EPSILON.to_f64() * row.scale_at(0));
@@ -104,11 +97,11 @@ fn straight_line_property<T: Float>() {
 }
 
 fn sum_property<T: Float>(
-    r: common::Report,
+    r: &common::Report,
     function: impl Fn(T, T, u32, u32) -> Result<T, ricemath_finite_math::Error>,
     capped: bool,
 ) {
-    assert_ne!(r.values, [] as [(common::Row, std::vec::Vec<f64>); 0]);
+    assert_ne!(r.values, []);
     for (row, y) in &r.values {
         let cost = T::from_f64(row.args[0]);
         let salvage = T::from_f64(row.args[1]);
@@ -145,12 +138,12 @@ fn straight_line_route_p() {
 #[test]
 fn declining_balance_route_p() {
     sum_property(
-        replay_declining_balance::<f64>(),
+        &replay_declining_balance::<f64>(),
         declining_balance::<f64>,
         false,
     );
     sum_property(
-        replay_declining_balance::<f32>(),
+        &replay_declining_balance::<f32>(),
         declining_balance::<f32>,
         false,
     );
@@ -158,12 +151,12 @@ fn declining_balance_route_p() {
 #[test]
 fn double_declining_balance_route_p() {
     sum_property(
-        replay_double_declining_balance::<f64>(),
+        &replay_double_declining_balance::<f64>(),
         double_declining_balance::<f64>,
         true,
     );
     sum_property(
-        replay_double_declining_balance::<f32>(),
+        &replay_double_declining_balance::<f32>(),
         double_declining_balance::<f32>,
         true,
     );
@@ -171,12 +164,12 @@ fn double_declining_balance_route_p() {
 #[test]
 fn sum_of_years_digits_route_p() {
     sum_property(
-        replay_sum_of_years_digits::<f64>(),
+        &replay_sum_of_years_digits::<f64>(),
         sum_of_years_digits::<f64>,
         false,
     );
     sum_property(
-        replay_sum_of_years_digits::<f32>(),
+        &replay_sum_of_years_digits::<f32>(),
         sum_of_years_digits::<f32>,
         false,
     );
@@ -207,4 +200,16 @@ fn extreme_inputs<T: Float>() {
 fn extreme_inputs_in_both_types() {
     extreme_inputs::<f64>();
     extreme_inputs::<f32>();
+}
+
+#[test]
+fn shared_fixture_input_contract() {
+    let rows = common::rows::<f64>("fv");
+    assert_ne!(rows, []);
+    for row in rows {
+        assert_eq!(Some(common::when(&row)), row.when);
+        let length = f64::from(u32::try_from(row.args.len()).unwrap());
+        assert_eq!(common::int(length), u32::try_from(row.args.len()).unwrap());
+        assert_eq!(common::size(length), row.args.len());
+    }
 }

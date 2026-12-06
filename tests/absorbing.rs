@@ -1,10 +1,4 @@
-#![expect(
-    clippy::cast_precision_loss,
-    clippy::cognitive_complexity,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! Fixture replay (routes O and X), properties (P), and validation for both float types.
-#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 use ricemath_finite_math::{Float, absorbing::*};
 
@@ -142,7 +136,7 @@ fn probability_row_sums<T: Float>() {
     for (row, y) in &r.values {
         let (t, a) = (common::size(row.args[0]), common::size(row.args[1]));
         let (q, r) = row.args[2..].split_at(t * t);
-        let tol = 4.0 * row.k * T::EPSILON.to_f64() * t as f64;
+        let tol = 4.0 * row.k * T::EPSILON.to_f64() * f64::from(u32::try_from(t).unwrap());
         if (0..t).all(|i| {
             (q[i * t..(i + 1) * t].iter().sum::<f64>() + r[i * a..(i + 1) * a].iter().sum::<f64>()
                 - 1.0)
@@ -222,6 +216,12 @@ fn validation_edges<T: Float>() {
         absorption_probabilities(1, 1, &[z], &[], &mut [z], &mut [z; 3]),
         Err(Error::LengthMismatch { name: "r", .. })
     ));
+}
+
+fn nonfinite_edges<T: Float>() {
+    use ricemath_finite_math::Error;
+    let z = T::ZERO;
+    let nan = T::from_f64(f64::NAN);
     for bad in [nan, T::from_f64(f64::INFINITY)] {
         assert!(matches!(
             fundamental_matrix(1, &[bad], &mut [z], &mut [z; 2]),
@@ -236,6 +236,13 @@ fn validation_edges<T: Float>() {
             Err(Error::InvalidInput { name: "r", .. })
         ));
     }
+}
+
+fn arithmetic_edges<T: Float>() {
+    use ricemath_finite_math::Error;
+    let z = T::ZERO;
+    let one = T::ONE;
+    let nan = T::from_f64(f64::NAN);
     // Scratch and output contents are overwritten, rather than validated as inputs.
     fundamental_matrix(1, &[z], &mut [nan], &mut [nan; 2]).unwrap();
     expected_steps(1, &[z], &mut [nan], &mut [nan; 3]).unwrap();
@@ -264,4 +271,20 @@ fn validation_edges<T: Float>() {
 fn validation_and_arithmetic_edges() {
     validation_edges::<f64>();
     validation_edges::<f32>();
+    nonfinite_edges::<f64>();
+    nonfinite_edges::<f32>();
+    arithmetic_edges::<f64>();
+    arithmetic_edges::<f32>();
+}
+
+#[test]
+fn shared_fixture_input_contract() {
+    let rows = common::rows::<f64>("fv");
+    assert_ne!(rows, []);
+    for row in rows {
+        assert_eq!(Some(common::when(&row)), row.when);
+        let length = f64::from(u32::try_from(row.args.len()).unwrap());
+        assert_eq!(common::int(length), u32::try_from(row.args.len()).unwrap());
+        assert_eq!(common::size(length), row.args.len());
+    }
 }

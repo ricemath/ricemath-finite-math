@@ -3,20 +3,20 @@
 <!-- factory-progress:start -->
 ## Factory progress
 
-Updated: 2026-12-02 16:21:56 UTC
+Updated: 2026-12-06 11:41:11 UTC
 Development branch: `dev-002`
-Commits main..dev-002: 29
-Commits to the 500 close: 471
+Commits main..dev-002: 89
+Commits to the 500 close: 411
 
 | Done | Ready | Blocked | In work |
 | ---: | ---: | ---: | ---: |
-| 55 | 10 | 1 | 0 |
+| 115 | 3 | 1 | 1 |
 
 Last 10 merged tasks:
 - None recorded.
 
 In work now:
-- None.
+- `FINITEMATH-PERL-7-PERIODS-RATE-TVM-PAYMENT-PARTS`
 
 Last cycle close: none recorded.
 <!-- factory-progress:end -->
@@ -188,6 +188,9 @@ These are in this repository and are not published:
 - C: the library in `capi/`; see [docs/c-api.md](docs/c-api.md).
 - JavaScript and TypeScript: the WebAssembly module in `wasm/` and the wrapper in `wasm/js/`; see [docs/wasm.md](docs/wasm.md).
 - Go: the pure Go port in `go/`; see [docs/go.md](docs/go.md).
+- MATLAB and Octave: the C library binding in `matlab/`; see [docs/matlab.md](docs/matlab.md).
+- [Excel XLL](docs/excel-xll.md)
+- [Excel add-in](docs/excel.md) in `excel/` (Office.js custom functions, not published).
 
 ## Python
 

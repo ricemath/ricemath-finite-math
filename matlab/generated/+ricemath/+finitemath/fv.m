@@ -1,4 +1,4 @@
-function result = fv(rate, nper, pmt, pv, when)
+function [result, err] = fv(rate, nper, pmt, pv, when)
 % FV Compute fv.
 % Usage: result = ricemath.finitemath.fv(rate, nper, pmt, pv, when)
 % Inputs (real arrays, with singleton expansion):
@@ -10,5 +10,5 @@ function result = fv(rate, nper, pmt, pv, when)
 % Output: numeric array; any single input selects the C f32 export.
 % Errors: ricemath:finitemath:<kind>, with C error detail text.
 % Copyright (c) 2026 Kevin J. Rice
-    result = ricemath_finitemath_call('fv', rate, nper, pmt, pv, when);
+    [result, err] = ricemath_finitemath_call(nargout, 'fv', rate, nper, pmt, pv, when);
 end

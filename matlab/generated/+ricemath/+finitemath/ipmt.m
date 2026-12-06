@@ -1,4 +1,4 @@
-function result = ipmt(rate, per, nper, pv, fv, when)
+function [result, err] = ipmt(rate, per, nper, pv, fv, when)
 % IPMT Compute ipmt.
 % Usage: result = ricemath.finitemath.ipmt(rate, per, nper, pv, fv, when)
 % Inputs (real arrays, with singleton expansion):
@@ -11,5 +11,5 @@ function result = ipmt(rate, per, nper, pv, fv, when)
 % Output: numeric array; any single input selects the C f32 export.
 % Errors: ricemath:finitemath:<kind>, with C error detail text.
 % Copyright (c) 2026 Kevin J. Rice
-    result = ricemath_finitemath_call('ipmt', rate, per, nper, pv, fv, when);
+    [result, err] = ricemath_finitemath_call(nargout, 'ipmt', rate, per, nper, pv, fv, when);
 end

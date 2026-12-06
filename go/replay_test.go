@@ -20,7 +20,7 @@ type row struct {
 	pTol              *float64
 }
 
-func (r row) scaleAt(i int) float64 {
+func (r *row) scaleAt(i int) float64 {
 	if len(r.scale) == 1 {
 		return r.scale[0]
 	}
@@ -116,7 +116,7 @@ func whenArg(w *When) When {
 	return *w
 }
 
-func typedArgs[T Float](r row) []T {
+func typedArgs[T Float](r *row) []T {
 	a := make([]T, len(r.args))
 	for i, v := range r.args {
 		a[i] = T(v)
@@ -140,7 +140,9 @@ func replay[T Float](t *testing.T, function string, f func([]T, *When) ([]T, err
 	t.Helper()
 	r := report{}
 	var failures []string
-	for _, row := range rows[T](t, function) {
+	cases := rows[T](t, function)
+	for index := range cases {
+		row := &cases[index]
 		r.rows++
 		y, err := f(typedArgs[T](row), row.when)
 		at := fmt.Sprintf("%s case %d %v %v", function, row.caseID, row.when, row.args)
@@ -165,11 +167,15 @@ func replay[T Float](t *testing.T, function string, f func([]T, *When) ([]T, err
 			if !isFinite(v) || delta > row.k*unit {
 				failures = append(failures, fmt.Sprintf("%s: O[%d] %v vs %v, bound %v", at, i, v, row.o[i], row.k*unit))
 			}
-			if row.x != nil && math.Abs(float64(v)-row.x[i]) > row.k*unit+math.Abs(row.x[i]-row.o[i]) {
+			if row.x != nil && i >= len(row.x) {
+				failures = append(failures, fmt.Sprintf("%s: missing X[%d]", at, i))
+				continue
+			}
+			if len(row.x) > i && math.Abs(float64(v)-row.x[i]) > row.k*unit+math.Abs(row.x[i]-row.o[i]) {
 				failures = append(failures, fmt.Sprintf("%s: X[%d] %v vs %v", at, i, v, row.x[i]))
 			}
 		}
-		r.values = append(r.values, replayValue{row, values})
+		r.values = append(r.values, replayValue{*row, values})
 	}
 	if len(failures) != 0 {
 		t.Errorf("%s: %d failures:\n%s", function, len(failures), strings.Join(failures, "\n"))
