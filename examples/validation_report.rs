@@ -1,15 +1,6 @@
-#![expect(
-    clippy::expect_used,
-    clippy::indexing_slicing,
-    clippy::too_many_lines,
-    clippy::unreachable,
-    clippy::unwrap_used,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! Replay the generated fixtures and write deterministic JSON validation measurements.
 
 #[path = "../tests/common/mod.rs"]
-#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use ricemath_finite_math::{

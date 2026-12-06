@@ -5,10 +5,6 @@ use std::panic::catch_unwind;
 fn no_panic<R>(name: &str, f: impl FnOnce() -> R + UnwindSafe) -> R {
     catch_unwind(f).unwrap_or_else(|_| panic!("{name} panicked"))
 }
-#[expect(
-    clippy::needless_pass_by_value,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 fn invalid<R: core::fmt::Debug>(r: Result<R, Error>, name: &str) {
     assert!(
         matches!(r, Err(Error::InvalidInput { name: n, .. }) if n == name),
@@ -22,10 +18,6 @@ fn finite<T: Float>(r: Result<T, Error>) {
         other => panic!("unexpected scalar result: {other:?}"),
     }
 }
-#[expect(
-    clippy::cognitive_complexity,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 fn scalars<T: Float + UnwindSafe + RefUnwindSafe>(s: [T; 7]) {
     let c = T::from_f64;
     for w in [When::End, When::Begin] {
@@ -88,10 +80,6 @@ fn scalars<T: Float + UnwindSafe + RefUnwindSafe>(s: [T; 7]) {
         check! { mirr [finance_rate = 0.05, reinvest_rate = 0.05] => |v: &[T]| mirr(&[-T::ONE, T::ONE], v[0], v[1]) }
     }
 }
-#[expect(
-    clippy::cognitive_complexity,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 fn counts<T: Float + UnwindSafe + RefUnwindSafe>() {
     let z = T::ZERO;
     let o = T::ONE;

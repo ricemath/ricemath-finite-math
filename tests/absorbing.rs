@@ -1,10 +1,4 @@
-#![expect(
-    clippy::cast_precision_loss,
-    clippy::cognitive_complexity,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! Fixture replay (routes O and X), properties (P), and validation for both float types.
-#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 use ricemath_finite_math::{Float, absorbing::*};
 
