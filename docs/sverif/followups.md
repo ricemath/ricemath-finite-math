@@ -26,7 +26,7 @@ TITLE: Strengthen independent verification and reconcile inconsistent criteria
 SIZE: m
 DEPENDS_ON: none
 TEXT:
-F3/F4: add the missing reproducible checks, starting with independent fresh cross-binding comparisons for the ten TVM functions and corrected formula/point-count criteria. Allowed files: tests/sverif.rs, tools/sverif/, tests/sverif/generated/, docs/sverif/ and existing binding test files. No implementation, original fixture, oracle-module or dependency changes. No ignored C-grade tests to enable. Clearly retain SKIPPED for unavailable upstream/tool checks; split remaining binding or audit work into a dependent continuation if the 40-minute writing limit is reached.
+F3/F4: add the missing reproducible checks, starting with independent fresh cross-binding comparisons for the ten TVM functions and corrected formula/point-count criteria. Allowed files: tests/sverif.rs, tools/sverif/, tests/sverif/generated/, docs/sverif/ and existing binding test files. No implementation, original fixture, oracle-module or dependency changes. No ignored C-grade tests to enable. Clearly retain SKIPPED for unavailable upstream/tool checks, including the sandbox-blocked XLL Wine runtime; split remaining binding or audit work into a dependent continuation if the 40-minute writing limit is reached.
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
 1. Given the ten TVM functions and present binding surfaces, when fresh-point parity tests run in tests/sverif.rs and binding replay scripts, then values and mapped errors agree with an independent reference at the stated bounds.
