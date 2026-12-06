@@ -100,7 +100,7 @@ fn residual<T: Float>(inverse_check: bool) {
     } else {
         replay_solve::<T>()
     };
-    assert_ne!(r.values, [] as [(common::Row, std::vec::Vec<f64>); 0]);
+    assert!(!r.values.is_empty());
     for (row, y) in &r.values {
         let n = common::size(row.args[0]);
         let a = &row.args[1..=(n * n)];
@@ -202,4 +202,15 @@ fn edge_cases<T: Float>() {
 fn validation_and_pivot_edges() {
     edge_cases::<f64>();
     edge_cases::<f32>();
+}
+
+#[test]
+fn shared_fixture_input_contract() {
+    let rows = common::rows::<f64>("fv");
+    assert!(!rows.is_empty());
+    for row in rows {
+        assert_eq!(Some(common::when(&row)), row.when);
+        let count = common::int(row.args[1]);
+        assert_eq!(common::size(row.args[1]), usize::try_from(count).unwrap());
+    }
 }

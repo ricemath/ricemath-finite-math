@@ -68,7 +68,7 @@ fn power_f32() {
 
 fn commutative<T: Float>() {
     let r = replay_add::<T>();
-    assert_ne!(r.values, [] as [(common::Row, std::vec::Vec<f64>); 0]);
+    assert!(!r.values.is_empty());
     for (row, values) in r.values {
         let (m, n) = (common::size(row.args[0]), common::size(row.args[1]));
         let a: Vec<T> = row.args[2..].iter().map(|&v| T::from_f64(v)).collect();
@@ -87,7 +87,7 @@ fn addition_is_commutative() {
 
 fn identity<T: Float>() {
     let r = replay_multiply::<T>();
-    assert_ne!(r.values, [] as [(common::Row, std::vec::Vec<f64>); 0]);
+    assert!(!r.values.is_empty());
     for (row, values) in r.values {
         let (m, p) = (common::size(row.args[0]), common::size(row.args[2]));
         let a: Vec<T> = values.iter().map(|&v| T::from_f64(v)).collect();
@@ -114,11 +114,11 @@ fn stochastic<T: Float>() {
         let n = common::size(row.args[0]);
         let eps = T::EPSILON.to_f64();
         if row.args[2..].chunks(n).all(|r| {
-            r.iter().all(|&v| v >= 0.0) && (r.iter().sum::<f64>() - 1.0).abs() <= eps * n as f64
+            r.iter().all(|&v| v >= 0.0) && (r.iter().sum::<f64>() - 1.0).abs() <= eps * f64::from(u32::try_from(n).unwrap())
         }) {
             for result_row in values.chunks(n) {
                 assert!(
-                    (result_row.iter().sum::<f64>() - 1.0).abs() <= 4.0 * row.k * eps * n as f64
+                    (result_row.iter().sum::<f64>() - 1.0).abs() <= 4.0 * row.k * eps * f64::from(u32::try_from(n).unwrap())
                 );
             }
             checked += 1;
@@ -165,7 +165,18 @@ fn checks_precede_writes_and_arithmetic_overflow_is_reported() {
         Err(Error::LengthMismatch { name: "work", .. })
     ));
     assert!(matches!(
-        add(usize::MAX, 2, &[], &[], &mut [] as &mut [f64]),
+        add::<f64>(usize::MAX, 2, &[], &[], &mut []),
         Err(Error::InvalidInput { .. })
     ));
+}
+
+#[test]
+fn shared_fixture_input_contract() {
+    let rows = common::rows::<f64>("fv");
+    assert!(!rows.is_empty());
+    for row in rows {
+        assert_eq!(Some(common::when(&row)), row.when);
+        let count = common::int(row.args[1]);
+        assert_eq!(common::size(row.args[1]), usize::try_from(count).unwrap());
+    }
 }
