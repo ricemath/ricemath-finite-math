@@ -1,5 +1,7 @@
 """Generate independent fresh O/S points, never calling the crate under test."""
 
+from __future__ import annotations
+
 import argparse
 import csv
 import datetime as dt
@@ -8,6 +10,10 @@ import sys
 from collections.abc import Iterable
 from pathlib import Path
 from types import ModuleType
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from numpy.random import Generator
 
 ROOT = Path(__file__).resolve().parents[2]
 MONEY = {
@@ -21,6 +27,8 @@ MONEY = {
 def module(path: Path) -> ModuleType:
     """Load a permitted reference by path."""
     spec = importlib.util.spec_from_file_location("reference", path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"cannot load reference module: {path}")
     result = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(result)
     return result
@@ -31,7 +39,7 @@ def encode(values: Iterable) -> str:
     return ",".join(format(float(v), ".17g") for v in values)
 
 
-def candidate(oracle: ModuleType, base: dict[str, str], kind: str, rng: object) -> list:
+def candidate(oracle: ModuleType, base: dict[str, str], kind: str, rng: Generator) -> list:
     """Perturb an amount or matrix entry, retaining integer periods and dimensions."""
     name = base["function"]
     integer = oracle.FUNCS[name][3]
@@ -128,25 +136,25 @@ def main() -> None:
     options = parser.parse_args()
     oracle = module(ROOT / "tools/oracle/gen_fixtures.py")
     upstream = module(options.upstream_src) if options.upstream_src else None
-    oracle.mpmath.mp.dps = oracle.DPS
-    rows = generate(oracle, upstream, "f64") + generate(oracle, upstream, "f32")
-    for kind in ("f64", "f32"):
-        tiny = float(oracle.numpy.nextafter(oracle.NP[kind](0), oracle.NP[kind](1)))
-        for name in ("pmt", "sinking_fund_payment"):
-            args = [oracle.M(tiny), oracle.M(0.25), oracle.M(1)]
-            if name == "pmt":
-                args.append(oracle.M(0))
-            fo, _, _, integer, kmin, scale, _ = oracle.FUNCS[name]
-            values = oracle.as_list(fo(args, 0))
-            factor = oracle.mpmath.quad(
-                lambda t, r=args[0]: oracle.mpmath.exp(t * oracle.mpmath.log1p(r)), [0, args[1]])
-            factor *= oracle.mpmath.log1p(args[0]) / args[0]
-            check = (-oracle.mpmath.exp(args[1] * oracle.mpmath.log1p(args[0]))
-                     if name == "pmt" else 1) / factor
-            assert abs(values[0] - check) <= oracle.AGREE
-            scales = oracle.row_scale((name, args, 0), fo, scale, set(integer), values)
-            rows.append([kind, name, "underflow", "end", encode(args), encode(values),
-                         encode(scales), str(kmin), "-"])
+    with oracle.mpmath.workdps(oracle.DPS):
+        rows = generate(oracle, upstream, "f64") + generate(oracle, upstream, "f32")
+        for kind in ("f64", "f32"):
+            tiny = float(oracle.numpy.nextafter(oracle.NP[kind](0), oracle.NP[kind](1)))
+            for name in ("pmt", "sinking_fund_payment"):
+                args = [oracle.M(tiny), oracle.M(0.25), oracle.M(1)]
+                if name == "pmt":
+                    args.append(oracle.M(0))
+                fo, _, _, integer, kmin, scale, _ = oracle.FUNCS[name]
+                values = oracle.as_list(fo(args, 0))
+                factor = oracle.mpmath.quad(
+                    lambda t, r=args[0]: oracle.mpmath.exp(t * oracle.mpmath.log1p(r)), [0, args[1]])
+                factor *= oracle.mpmath.log1p(args[0]) / args[0]
+                check = (-oracle.mpmath.exp(args[1] * oracle.mpmath.log1p(args[0]))
+                         if name == "pmt" else 1) / factor
+                assert abs(values[0] - check) <= oracle.AGREE
+                scales = oracle.row_scale((name, args, 0), fo, scale, set(integer), values)
+                rows.append([kind, name, "underflow", "end", encode(args), encode(values),
+                             encode(scales), str(kmin), "-"])
     today = dt.datetime.now(dt.UTC).date()
     version = getattr(upstream, "__version__", "source") if upstream else "none"
     header = (f"# generator: tools/sverif/fresh_points.py {today} "
