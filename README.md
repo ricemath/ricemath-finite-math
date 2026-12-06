@@ -3,20 +3,21 @@
 <!-- factory-progress:start -->
 ## Factory progress
 
-Updated: 2026-12-06 11:41:11 UTC
+Updated: 2026-12-06 17:57:18 UTC
 Development branch: `dev-002`
-Commits main..dev-002: 89
-Commits to the 500 close: 411
+Commits main..dev-002: 91
+Commits to the 500 close: 409
 
 | Done | Ready | Blocked | In work |
 | ---: | ---: | ---: | ---: |
-| 115 | 3 | 1 | 1 |
+| 118 | 1 | 0 | 2 |
 
 Last 10 merged tasks:
 - None recorded.
 
 In work now:
 - `FINITEMATH-PERL-7-PERIODS-RATE-TVM-PAYMENT-PARTS`
+- `FINITEMATH-REFACTORY-14-FINITEMATH-TEST-FIXTURE-LINSYS`
 
 Last cycle close: none recorded.
 <!-- factory-progress:end -->
