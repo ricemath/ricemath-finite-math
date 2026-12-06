@@ -136,7 +136,7 @@ fn probability_row_sums<T: Float>() {
     for (row, y) in &r.values {
         let (t, a) = (common::size(row.args[0]), common::size(row.args[1]));
         let (q, r) = row.args[2..].split_at(t * t);
-        let tol = 4.0 * row.k * T::EPSILON.to_f64() * t as f64;
+        let tol = 4.0 * row.k * T::EPSILON.to_f64() * f64::from(u32::try_from(t).unwrap());
         if (0..t).all(|i| {
             (q[i * t..(i + 1) * t].iter().sum::<f64>() + r[i * a..(i + 1) * a].iter().sum::<f64>()
                 - 1.0)
@@ -258,4 +258,15 @@ fn validation_edges<T: Float>() {
 fn validation_and_arithmetic_edges() {
     validation_edges::<f64>();
     validation_edges::<f32>();
+}
+
+#[test]
+fn shared_fixture_input_contract() {
+    let rows = common::rows::<f64>("fv");
+    assert!(!rows.is_empty());
+    for row in rows {
+        assert_eq!(Some(common::when(&row)), row.when);
+        let count = common::int(row.args[1]);
+        assert_eq!(common::size(row.args[1]), usize::try_from(count).unwrap());
+    }
 }
