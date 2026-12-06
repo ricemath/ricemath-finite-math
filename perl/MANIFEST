@@ -1,8 +1,4 @@
-.perlcriticrc
-.perltidyrc
-MANIFEST
-Makefile.PL
-lib/Math/RiceMath/FiniteMath.pm
+examples/example.pl
 lib/Math/RiceMath/FiniteMath/Absorbing.pm
 lib/Math/RiceMath/FiniteMath/Amortization.pm
 lib/Math/RiceMath/FiniteMath/Annuity.pm
@@ -16,7 +12,12 @@ lib/Math/RiceMath/FiniteMath/Markov.pm
 lib/Math/RiceMath/FiniteMath/Matrix.pm
 lib/Math/RiceMath/FiniteMath/PaymentParts.pm
 lib/Math/RiceMath/FiniteMath/PeriodsRate.pm
+lib/Math/RiceMath/FiniteMath.pm
 lib/Math/RiceMath/FiniteMath/Tvm.pm
+Makefile.PL
+MANIFEST
+.perlcriticrc
+.perltidyrc
 t/00-dist.t
 t/12-input.t
 t/13-amortization.t
@@ -24,4 +25,6 @@ t/14-annuity.t
 t/15-depreciation.t
 t/16-absorbing.t
 t/17-periods_rate.t
+t/20-docs.t
+t/21-dist.t
 t/lib/Fixture.pm
