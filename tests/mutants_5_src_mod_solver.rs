@@ -53,7 +53,10 @@ fn ppmt_negative_exact_rate_grows_by_one_plus_rate_each_period() {
         *slot = ppmt(rate, per, nper, pv, 0.0, When::End).unwrap_or(f64::NAN);
         let whole = pmt(rate, nper, pv, 0.0, When::End).unwrap_or(f64::NAN);
         let interest = ipmt(rate, per, nper, pv, 0.0, When::End).unwrap_or(f64::NAN);
-        assert!((whole - interest - *slot).abs() <= 1e-12 * whole.abs(), "{per}");
+        assert!(
+            (whole - interest - *slot).abs() <= 1e-12 * whole.abs(),
+            "{per}"
+        );
     }
     for pair in parts.windows(2) {
         assert!((pair[1] / pair[0] - 0.5).abs() <= 1e-12, "{pair:?}");
@@ -76,21 +79,25 @@ mod kernel_probe {
             return;
         }
         let scalar = std::env::var(VAR).as_deref() == Ok("scalar");
-        let hardware = std::is_x86_feature_detected!("avx2") && std::is_x86_feature_detected!("fma");
+        let hardware =
+            std::is_x86_feature_detected!("avx2") && std::is_x86_feature_detected!("fma");
         let expected = if !scalar && hardware {
             "x86-64-v3 avx2"
         } else {
             "scalar"
         };
         assert_eq!(batch_kernel(), expected);
-        let p: [f64; 40] = core::array::from_fn(|i| 100.0 + i as f64 * 1.5);
-        let r: [f64; 40] = core::array::from_fn(|i| 0.01 * (i as f64 + 1.0));
-        let t: [f64; 40] = core::array::from_fn(|i| 1.0 + i as f64 * 0.25);
+        let (mut p, mut r, mut t) = ([0.0_f64; 40], [0.0_f64; 40], [0.0_f64; 40]);
+        for (k, ((p, r), t)) in p.iter_mut().zip(&mut r).zip(&mut t).enumerate() {
+            let k = f64::from(u32::try_from(k).unwrap_or(0));
+            (*p, *r, *t) = (100.0 + k * 1.5, 0.01 * (k + 1.0), 1.0 + k * 0.25);
+        }
         let mut out = [Ok(0.0_f64); 40];
         assert_eq!(simple_interest_batch(&p, &r, &t, &mut out), Ok(()));
-        for i in 0..40 {
-            let one = simple_interest(p[i], r[i], t[i]);
-            assert_eq!(out[i].map(f64::to_bits), one.map(f64::to_bits));
+        let lanes = out.iter().zip(&p).zip(&r).zip(&t);
+        for (((lane, &p), &r), &t) in lanes {
+            let one = simple_interest(p, r, t);
+            assert_eq!(lane.map(f64::to_bits), one.map(f64::to_bits));
         }
     }
 
@@ -104,7 +111,7 @@ mod kernel_probe {
         };
         for value in [None, Some("scalar"), Some("avx2")] {
             let mut cmd = std::process::Command::new(&exe);
-            cmd.args(["kernel_probe_child", "--exact", "--nocapture"])
+            cmd.args(["kernel_probe::kernel_probe_child", "--exact", "--nocapture"])
                 .env(PROBE, "1")
                 .env_remove(VAR);
             if let Some(v) = value {

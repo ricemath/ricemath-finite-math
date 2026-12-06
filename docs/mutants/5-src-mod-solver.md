@@ -1,4 +1,4 @@
-Mutants not caught before this row: 23; killed by this row: 8; listed as equivalent: 15 (the 2 TIMEOUT mutants are among the killed ones).
+Mutants not caught before this row: 23; killed by this row: 8; listed as equivalent: 15 (the 2 TIMEOUT mutants are counted apart; this row also kills both).
 
 The cargo-mutants tool was not run on the machine of this row; the counts come from reading each changed line in the code.
 
