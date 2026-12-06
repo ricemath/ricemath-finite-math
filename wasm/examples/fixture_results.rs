@@ -1,14 +1,12 @@
 //! Check fixture oracles and emit native result bits for the WebAssembly replay.
 use ricemath_finite_math::{Error, Float};
 use std::io::{self, Write};
-type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+type Result<T> = core::result::Result<T, Box<dyn core::error::Error>>;
 use ricemath_finite_math_capi::error_status;
 use ricemath_finite_math_wasm::{FUNCTION_NAMES, Fault, call};
 
 fn list(text: &str) -> Result<Vec<f64>> {
-    text.split(',')
-        .map(|v| Ok(v.parse::<f64>()?))
-        .collect()
+    text.split(',').map(|v| Ok(v.parse::<f64>()?)).collect()
 }
 fn bits(values: &[f64]) -> String {
     values
@@ -27,7 +25,7 @@ fn error_tag(e: &Error) -> String {
         _ => format!("{e:?}"),
     }
 }
-fn details(result: &std::result::Result<(), Fault>, name: &str) -> Result<String> {
+fn details(result: &core::result::Result<(), Fault>, name: &str) -> Result<String> {
     if !std::env::args().any(|a| a == "--matlab") {
         return Ok(String::new());
     }
@@ -43,7 +41,10 @@ fn details(result: &std::result::Result<(), Fault>, name: &str) -> Result<String
         .ok_or("C arguments missing")?
         .split(',')
         .map(|p| {
-            Ok(p.split_whitespace().last().ok_or("C argument missing")?.trim_start_matches('*'))
+            Ok(p.split_whitespace()
+                .last()
+                .ok_or("C argument missing")?
+                .trim_start_matches('*'))
         })
         .collect::<Result<_>>()?;
     let d = ricemath_finite_math_capi::fault_of(error, &args).detail();
@@ -72,7 +73,18 @@ fn replay<T: Float>(text: &str, kind: &str, expected: usize) -> Result<(usize, u
     let mut failed = 0;
     for line in text.lines().filter(|l| !l.starts_with('#')).skip(1) {
         let f: Vec<_> = line.split('\t').collect();
-        let [function_name, case, timing, arguments, expected_value, scales, tolerance, _, _] = f.as_slice() else {
+        let [
+            function_name,
+            case,
+            timing,
+            arguments,
+            expected_value,
+            scales,
+            tolerance,
+            _,
+            _,
+        ] = f.as_slice()
+        else {
             return Err("fixture needs nine columns".into());
         };
         let function = FUNCTION_NAMES
@@ -95,17 +107,19 @@ fn replay<T: Float>(text: &str, kind: &str, expected: usize) -> Result<(usize, u
                 let k: f64 = tolerance.parse()?;
                 out.len() == oracle.len()
                     && out.iter().zip(oracle).enumerate().all(|(i, (&y, o))| {
-                        scale.get(if scale.len() == 1 { 0 } else { i }).is_some_and(|s| {
-                            y.is_finite() && (y - o).abs() <= k * T::EPSILON.to_f64() * s
-                        })
+                        scale
+                            .get(if scale.len() == 1 { 0 } else { i })
+                            .is_some_and(|s| {
+                                y.is_finite() && (y - o).abs() <= k * T::EPSILON.to_f64() * s
+                            })
                     })
             }
             _ => false,
         };
         if !valid {
-            writeln!(io::stderr(),
-                "{kind} {} case {}: expected {}, got {result:?} {out:?}",
-                function_name, case, expected_value
+            writeln!(
+                io::stderr(),
+                "{kind} {function_name} case {case}: expected {expected_value}, got {result:?} {out:?}"
             )?;
             failed += 1;
         }
@@ -125,7 +139,8 @@ fn replay<T: Float>(text: &str, kind: &str, expected: usize) -> Result<(usize, u
         } else {
             "-".into()
         };
-        writeln!(io::stdout(),
+        writeln!(
+            io::stdout(),
             "R\t{kind}\t{}\t{}\t{when}\t{}\t{status}\t{values}\t{name}{}",
             function_name,
             case,
@@ -144,7 +159,9 @@ fn main() -> Result<()> {
         "f32",
         3105,
     )?;
-    writeln!(io::stdout(),"END {}", a + b)?;
-    if af + bf != 0 { return Err("fixture replay failed".into()); }
+    writeln!(io::stdout(), "END {}", a + b)?;
+    if af + bf != 0 {
+        return Err("fixture replay failed".into());
+    }
     Ok(())
 }

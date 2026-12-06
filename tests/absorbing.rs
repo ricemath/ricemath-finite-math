@@ -233,6 +233,7 @@ fn validation_edges<T: Float>() {
 }
 
 fn arithmetic_edges<T: Float>() {
+    use ricemath_finite_math::Error;
     let z = T::ZERO;
     let one = T::ONE;
     let nan = T::from_f64(f64::NAN);

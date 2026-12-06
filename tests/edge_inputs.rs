@@ -19,45 +19,64 @@ fn finite<T: Float>(r: Result<T, Error>) {
     }
 }
 fn check_scalar_result<T: Float>(
-    r: Result<T, Error>, name: &str, x: T, function: &str, label: &str,
+    r: Result<T, Error>,
+    name: &str,
+    x: T,
+    function: &str,
+    label: &str,
     zero_call: impl FnOnce() -> Result<T, Error>,
 ) {
     if !x.is_finite() {
         invalid(&r, name);
         return;
     }
-    if x == T::ZERO { assert_eq!(r, zero_call(), "{label}"); }
+    if x == T::ZERO {
+        assert_eq!(r, zero_call(), "{label}");
+    }
     match r {
-        Err(Error::InvalidInput { name: n, .. }) => assert!(n == name || (name == "cost" && n == "salvage") || (name == "nper" && n == "per"), "{label}: {r:?}"),
+        Err(Error::InvalidInput { name: n, .. }) => assert!(
+            n == name || (name == "cost" && n == "salvage") || (name == "nper" && n == "per"),
+            "{label}: {r:?}"
+        ),
         Err(Error::NoSolution { .. }) => assert_eq!(function, "rate", "{label}"),
         _ => finite(r),
     }
 }
 fn check_count<R: core::fmt::Debug>(r: &Result<R, Error>, n: u32, name: &str, input: &str) {
-    if n == 0 { invalid(r, input); }
-    else { assert!(r.is_ok(), "{name}: {r:?}"); }
+    if n == 0 {
+        invalid(r, input);
+    } else {
+        assert!(r.is_ok(), "{name}: {r:?}");
+    }
+}
+fn check_scalar_inputs<T: Float + UnwindSafe + RefUnwindSafe, const N: usize>(
+    function: &str,
+    names: [&str; N],
+    base: [T; N],
+    samples: [T; 7],
+    when: When,
+    call: impl Fn(&[T]) -> Result<T, Error> + RefUnwindSafe,
+) {
+    assert!(call(&base).is_ok(), "{function} baseline");
+    for (i, name) in names.iter().enumerate() {
+        for x in samples {
+            let mut args = base;
+            args[i] = x;
+            let label = format!("{function} {name}={x:?} {when:?}");
+            let r = no_panic(&label, || call(&args));
+            check_scalar_result(r, name, x, function, &label, || {
+                args[i] = T::ZERO;
+                no_panic(&label, || call(&args))
+            });
+        }
+    }
 }
 fn scalars<T: Float + UnwindSafe + RefUnwindSafe>(s: [T; 7]) {
     let c = T::from_f64;
     for w in [When::End, When::Begin] {
         macro_rules! check {
             ($f:ident [$($name:ident = $base:expr),+] => $call:expr) => {{
-                let names = [$(stringify!($name)),+];
-                let base = [$(c($base)),+];
-                let call = |v: &[T]| $call(v);
-                assert!(call(&base).is_ok(), "{} baseline", stringify!($f));
-                for (i, name) in names.iter().enumerate() {
-                    for x in s {
-                        let mut args = base;
-                        args[i] = x;
-                        let label = format!("{} {name}={x:?} {w:?}", stringify!($f));
-                        let r = no_panic(&label, || call(&args));
-                        check_scalar_result(r, name, x, stringify!($f), &label, || {
-                            args[i] = T::ZERO;
-                            no_panic(&label, || call(&args))
-                        });
-                    }
-                }
+                check_scalar_inputs(stringify!($f), [$(stringify!($name)),+], [$(c($base)),+], s, w, |v: &[T]| $call(v));
             }};
         }
         check! { fv [rate = 0.05, nper = 2.0, pmt = -1.0, pv = 1.0] => |v: &[T]| fv(v[0], v[1], v[2], v[3], w) }
@@ -256,8 +275,8 @@ fn dimensions<T: Float + UnwindSafe + RefUnwindSafe>() {
             1
         };
         let r = no_panic(label, || matrix_call::<T>(op, [huge; 3], shape, None));
-        invalid(&
-            r,
+        invalid(
+            &r,
             match op {
                 0 => "rows",
                 1 => "m",

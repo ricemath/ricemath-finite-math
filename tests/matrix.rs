@@ -114,11 +114,13 @@ fn stochastic<T: Float>() {
         let n = common::size(row.args[0]);
         let eps = T::EPSILON.to_f64();
         if row.args[2..].chunks(n).all(|r| {
-            r.iter().all(|&v| v >= 0.0) && (r.iter().sum::<f64>() - 1.0).abs() <= eps * f64::from(u32::try_from(n).unwrap())
+            r.iter().all(|&v| v >= 0.0)
+                && (r.iter().sum::<f64>() - 1.0).abs() <= eps * f64::from(u32::try_from(n).unwrap())
         }) {
             for result_row in values.chunks(n) {
                 assert!(
-                    (result_row.iter().sum::<f64>() - 1.0).abs() <= 4.0 * row.k * eps * f64::from(u32::try_from(n).unwrap())
+                    (result_row.iter().sum::<f64>() - 1.0).abs()
+                        <= 4.0 * row.k * eps * f64::from(u32::try_from(n).unwrap())
                 );
             }
             checked += 1;

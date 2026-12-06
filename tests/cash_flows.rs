@@ -61,7 +61,11 @@ fn check_residuals<T: Float>(r: &common::Report) {
         let scale: f64 = a
             .iter()
             .enumerate()
-            .map(|(t, v)| (v.abs() * (-T::from_f64(f64::from(u32::try_from(t).unwrap())) * rate.ln_1p()).exp()).to_f64())
+            .map(|(t, v)| {
+                (v.abs()
+                    * (-T::from_f64(f64::from(u32::try_from(t).unwrap())) * rate.ln_1p()).exp())
+                .to_f64()
+            })
             .sum();
         assert!(
             residual <= 4.0 * row.k * T::EPSILON.to_f64() * scale,

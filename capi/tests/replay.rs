@@ -101,7 +101,9 @@ fn check_detail(function: &str, error: Option<&Error>, detail: &capi::RmFiniteEr
 
 fn count(value: f64) -> u32 {
     assert!(value >= 0.0 && value.fract() == 0.0 && value <= f64::from(u32::MAX));
-    value.to_string().parse().expect("integer fixture argument")
+    let parsed = value.to_string().parse();
+    assert!(parsed.is_ok(), "integer fixture argument");
+    parsed.unwrap_or_default()
 }
 
 // Each argument pattern builds both calls, including the C pointer/length pair for slices.
