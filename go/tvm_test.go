@@ -26,8 +26,8 @@ func checkTVM[T Float](t *testing.T, counts [6]int) {
 		if r.rows != counts[2*i] || r.errors != counts[2*i+1] {
 			t.Fatalf("%s counts: %d/%d", name, r.rows, r.errors)
 		}
-		for i := range r.values {
-			v := &r.values[i]
+		for index := range r.values {
+			v := &r.values[index]
 			if v.row.pTol == nil {
 				continue
 			}

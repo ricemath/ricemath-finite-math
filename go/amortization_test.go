@@ -35,8 +35,8 @@ func checkAmortization[T Float](t *testing.T) {
 		if r.rows != it.rows || r.errors != it.errs[0] {
 			t.Errorf("%s: got %d rows, %d errors; want %d, %d", it.name, r.rows, r.errors, it.rows, it.errs[0])
 		}
-		for i := range r.values {
-			v := &r.values[i]
+		for index := range r.values {
+			v := &r.values[index]
 			checkScheduleProperty[T](t, v, it.name)
 		}
 	}

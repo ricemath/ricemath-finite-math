@@ -57,8 +57,8 @@ func checkClosedForms[T Float](t *testing.T, prec int) {
 		if it.name != "declining_balance" {
 			continue
 		}
-		for i := range r.values {
-			v := &r.values[i]
+		for index := range r.values {
+			v := &r.values[index]
 			if v.row.args[1] == 0 {
 				zeroSalvage++
 			}
