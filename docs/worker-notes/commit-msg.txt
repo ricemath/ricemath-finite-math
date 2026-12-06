@@ -1,0 +1,3 @@
+FINITEMATH-MUTANTS-5: tests for batch, ppmt and simd dispatch mutants; list of equivalent mutants
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
