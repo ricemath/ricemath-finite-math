@@ -2,3 +2,4 @@ Will inspect the repository plan and the C API lint findings.
 Will keep arithmetic order and public signatures unchanged while clearing the listed sites.
 Will update only the matching baseline counts and run the lint checks and project gate.
 Initial workspace clippy passed with baseline expectations; removed the five listed expectations to expose the actual failing sites before fixing them.
+Exposed the expected lint failures; changed version copying to slice traversal, typed test literals, split code tests, and isolated bit comparisons and unsafe string reads. Corrected local helper arguments after the first compile check.
