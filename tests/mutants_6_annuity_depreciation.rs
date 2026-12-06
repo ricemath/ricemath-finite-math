@@ -1,4 +1,10 @@
 //! Observable behavior at the three surviving comparison boundaries.
+//!
+//! The payment comparisons differ only when the exponent rounds to zero:
+//! both branches then have a zero denominator, so neither has a finite value.
+//! The depreciation comparison differs only at a tie between positive amounts,
+//! where selecting either operand preserves the result and subsequent book value.
+//! These equivalent mutations cannot be killed by an observable regression test.
 
 use ricemath_finite_math::{Error, When, double_declining_balance, pmt, sinking_fund_payment};
 
