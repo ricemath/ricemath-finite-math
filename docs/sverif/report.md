@@ -8,23 +8,21 @@ Evidence keys: **N** = `tests/sverif.rs::fresh_f64/fresh_f32`, 504 fresh O/S cas
 | D1.4, D1.5 | yes | `src/input.rs`: default End, factors 0/1, five documented variants, non_exhaustive, Display and core Error implementations; doc tests in G. |
 | D1.6, D1.7 | yes | `schedule_closes_one_hundred_loans` and R amortization; Period fields and allocation-free iterator read. |
 | D1.8 | yes | Stub search: no todo!/unimplemented!; panic! hits are solver unit-test traps. Specs implemented. SIMD allowed by AGENTS.md 3.4 and src/lib.rs lines 1–2, 36–46; default forbids unsafe. |
-| D1.9 | SKIPPED | F3: no local upstream source to compare its public list. |
+| D1.9, D2.19 | SKIPPED | F3: upstream source unavailable locally and session network access forbidden; no upstream API or numeric comparison claimed. |
 | D1.10 | yes | Root API contains none of the deferred mathematical domains; additional batch APIs do not add deferred domains. |
 | D1.11, D1.13 | yes | Cargo.toml: libm only, no dev dependencies, std default, publish=false, declared name/license; no_std in G. |
 | D1.12 | yes | Spec checker and `tests/fixtures.rs` validate both types and all fixture names. |
 | D2.1 | no | F1: pmt gives a wrong error at a fresh subnormal point; 50-point quota also remains unchecked (F3). |
 | D2.2, D2.3, D2.4 | yes | N independent O/S; R periods_rate/payment_parts and P inverse/residual/parts laws. |
 | D2.5 | yes | N npv and R cash_flows check the time-zero convention. |
-| D2.6 | SKIPPED | N irr passes, but not the specified 30 newly drawn cash flows; F3. |
+| D2.6, D2.21, D4.27 | SKIPPED | F3: six independent points/type/function, not 30 irr flows or 20 cross-precision comparisons; no published f64 coefficients identified and D45 docs absent. |
 | D2.7, D2.8, D2.9, D2.10 | yes | N mirr/interest and R interest/cash_flows; conversion properties in P. |
 | D2.11 | no | F1: sinking_fund_payment gives NoValue at a finite oracle point; N main cases pass. Thirty-point quota also unfulfilled (F3). |
 | D2.12, D2.13 | yes | N loan functions; period recurrence S; new test closes exactly 100 loans. |
 | D2.14 | yes | N depreciation and R depreciation recurrence/conservation properties. |
 | D2.15, D2.16 | yes | N has fresh matrix O/S and generated NumPy X; R matrix/linsys checks products/residuals. Fresh replay currently asserts O, not X separately (F3). |
 | D2.17, D2.18 | yes | N chain O/S values; NumPy X recorded; R markov/absorbing and P fixed-point/absorption laws. |
-| D2.19 | SKIPPED | F3: upstream unavailable. No upstream equality claimed. |
 | D2.20 | no | F4: common replay uses each row's k, as M8 requires; 46 rows per fixture exceed spec k_min. Fresh replay uses k_min. |
-| D2.21 | SKIPPED | F3: six f32 cases are checked against independent O; no published f64 coefficient formulas identified, and D45 docs absent (F2). |
 | D3.1, D3.2 | yes | E injects each of NaN, positive and negative infinity into scalar and matrix inputs and checks input names. |
 | D3.3, D3.4, D3.5 | yes | E, R TVM/annuity/payment_parts/periods_rate; rate-domain and zero-period paths. |
 | D3.6, D3.7, D3.8 | yes | E count, cash and scalar checks; R interest/depreciation/amortization error rows. |
@@ -51,36 +49,29 @@ Evidence keys: **N** = `tests/sverif.rs::fresh_f64/fresh_f32`, 504 fresh O/S cas
 | D4.20, D4.21, D4.22 | yes | R matrix/linsys and P product, determinant, inverse and solve identities. |
 | D4.23, D4.24, D4.25 | yes | R markov/absorbing and P probability closure/fixed-point/fundamental identities. |
 | D4.26 | no | F4: npv is homogeneous, not invariant, under scaling cash flows. The pmt oddness law is valid. |
-| D4.27 | SKIPPED | F3: six independent points per function/type, not 20 cross-precision comparisons. |
 | D4.28 | SKIPPED | F3: C thread tests establish repeatability for a subset, not every function plus two full schedules. |
 | D5.2, D5.3, D5.4 | yes | capi/tests/mutants_1_error_kind.rs, replay.rs and smoke.c: kinds, detail/status, timing, nulls and output preservation; G executes them. |
 | D5.1, D5.5, D5.6 | yes | Header has all 42 names and f32 forms; wasm JS/TypeScript use camelCase and f32 namespace; status/error declarations and wasm/tests/check-types.mjs/replay.mjs. |
 | D5.7, D5.8, D5.10, D5.11, D5.12 | yes | Python stubs have all 84 names, errors and When; All 42 Go pure names present (NewSchedule for schedule), generic float types; go/replay_test.go tag checks errors.Is/As and all five variants. |
 | D5.9 | yes | All 42 Go cgo functions present as f64 surface; go/cgo/finitemathcgo_test.go covers mapped errors. f32 cgo is not a base surface and is not a finding. |
-| D5.13 | SKIPPED | F3: existing native-reference replay compares bits, but no 20 fresh points per function through Python were added. |
+| D5.13, D5.16 | SKIPPED | F3: existing Python native-reference replay compares bits; no new 20-point Python sweep or ten-function fresh cross-binding runner. |
 | D5.14, D5.15 | yes | C replay, wasm replay, go/replay_test.go/module tests, cgo tests, ctypes/pyo3 test_replay.py replay base fixture rows; G executes binding routes. See replay limitations below. |
-| D5.16 | SKIPPED | F3: no fresh ten-function cross-binding runner; N calls Rust only. |
 | D5.17 | yes | Binding fixture errors include LengthMismatch/Singular and replay checks mapped kinds; Go and Python error adapters read. |
 | D5.18 | yes | Rust, C, wasm, Go pure, Go cgo, ctypes and pyo3 present; later surfaces excluded from D5 grading. |
 | D5.19 | SKIPPED | F3: capi/tests/threads.rs uses four concurrent workers, not the additional eight-worker loop specified here. |
 | D6.1, D6.2 | no | F2: all 42 public function docs read; Usage/Examples/See also/Errors lint passes, but no explicit per-function f32 computation rule. |
-| D6.3 | SKIPPED | F3: cannot compare code against an absent per-function f32 declaration. |
+| D6.3, D6.5, D6.6, D6.9 | SKIPPED | F3: f32 declarations absent; locator-by-locator attribution, prose table parity and machine/branch identity audits not independently completed. |
 | D6.4 | yes | `python3 -I tools/check_specs.py` passes citation structure checks. |
-| D6.5 | SKIPPED | F3: citation structure validated; locator-by-locator attribution audit not independently completed. |
-| D6.6 | SKIPPED | F3: full function inventories checked on APIs; prose documentation table parity not mechanically established for all listed documents. |
 | D6.7 | no | F2: PLAN.md still lists Python and other languages as later although bindings are on the base. This is a documentation finding only. |
 | D6.8 | yes | src/tvm.rs module docs state cash received positive/paid negative; annuity and amortization docs use positive amounts. |
-| D6.9 | SKIPPED | F3: no exhaustive machine-name/branch-name inventory available; new artifacts use relative paths only. |
 | D6.10 | yes | src/input.rs documents every error variant; rate/irr docs describe grid/root limitations. |
 | D7.1, D7.2 | yes | MANIFEST checker in G; oracle imports mpmath/numpy only, never crate code. Fresh generator likewise calls no crate. |
 | D7.3 | no | F4: fixture row count minimum is six in both files, below the required 20. |
-| D7.4 | SKIPPED | F3: k values and minima checked structurally, but historical measured-error multipliers were not regenerated. |
+| D7.4, D7.9, D7.10 | SKIPPED | F3: historical error multipliers not regenerated; mutation report 6 says full scan interrupted; four exact scratch-copy probes not run. |
 | D7.5 | yes | common replay implements k*eps*scale; property checks use their documented propagated scales/bounds. D2.20's different k_min-only requirement is F4. |
 | D7.6 | yes | Every release function has R replay and property/error coverage; fixtures.rs asserts the complete 42-name set. |
 | D7.7 | yes | New ignored tests all carry F1 reasons; existing Rust tests have no unexplained ignore attributes. |
 | D7.8 | SKIPPED | G running; final command evidence will replace this provisional entry. |
-| D7.9 | SKIPPED | F3: mutation reports list survivors and explanations, but docs/mutants/6-annuity-depreciation.md says the unfiltered scan was interrupted. No complete all-module bar claimed. |
-| D7.10 | SKIPPED | F3: existing replay_guard detects corrupt calculations, but the four exact scratch-copy mutations were not run. |
 | D7.11, D7.12 | yes | C/Go read shared TSVs; wasm/Python consume native-reference output generated from those TSVs. Readers compare statuses/names, not only error presence. |
 ## Findings and limits
 **F1 — C — D2.1/D2.11, payment correctness near a special value.** Generated `case=underflow` rows use rate=f64::from_bits(1) or f32::from_bits(1), nper=0.25, principal/target=1, future=0, End. Route O returns -4 for pmt and +4 for sinking_fund_payment (17-digit fields in the TSV); an independent mpmath integral verifies the annuity factor. Both actual calls return `Err(NoValue { reason: "the formula gives no finite value for these inputs" })`. Multiplying rate by nper rounds the exponent to zero. Sources: spec/pmt.yaml, spec/sinking_fund_payment.yaml and permitted oracle F_pmt/F_sinking_fund_payment. Existing tests/mutants_6_annuity_depreciation.rs explicitly preserves this incorrect error and must be revised by the fix row. Four ignored tests reproduce it; no implementation fix here.
