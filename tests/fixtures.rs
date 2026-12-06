@@ -1,7 +1,6 @@
 //! Checks of the fixture files themselves: both types hold the same functions, every function
 //! of the plan has rows, and every value row has a finite scale and k >= 16.
 
-#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 const FUNCTIONS: [&str; 42] = [
@@ -74,5 +73,23 @@ fn both_files_hold_the_functions_of_the_plan() {
                 assert!(r.k >= 16.0, "{file}: {r:?}");
             }
         }
+    }
+}
+
+#[test]
+fn shared_fixture_replay_and_conversion_contract() {
+    // Given timed TVM rows, replay must check values and errors and retain timing.
+    let report = common::replay::<f64, _>("fv", |a, when| {
+        ricemath_finite_math::fv(a[0], a[1], a[2], a[3], when.unwrap()).map(|v| vec![v])
+    });
+    assert!(report.rows > 0 && report.errors > 0 && !report.values.is_empty());
+    for (row, _) in report.values {
+        assert_eq!(Some(common::when(&row)), row.when);
+    }
+    for value in [0.0, -0.0, f64::from(u32::MAX)] {
+        assert_eq!(
+            common::size(value),
+            usize::try_from(common::int(value)).unwrap()
+        );
     }
 }
