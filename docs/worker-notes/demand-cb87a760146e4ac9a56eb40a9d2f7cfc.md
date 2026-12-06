@@ -21,3 +21,4 @@ The focused sweep confirmed annuity.rs:236 (> to >=) remains MISSED, consistent 
 The focused sweep also confirmed depreciation.rs:173 (< to <=) remains MISSED; its equal positive operands have identical bits. The pmt mutation and SIMD compilation remain in progress.
 The focused sweep has now printed MISSED for all three exact reported mutations, including tvm.rs:168 (> to >=); these are the three equivalent cases described by the test module documentation. No timeout was printed.
 Exact-three cargo-mutants run finished: 3 tested in seven minutes, 3 MISSED, exit 2, no TIMEOUT. This is the expected outcome for equivalent changes, not a test failure to repair. The full project gate is the only active validation process.
+SIMD test compilation finished successfully after 2m23s; the SIMD test suite is now running. No implementation edits or fixture edits were made.
