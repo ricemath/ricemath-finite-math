@@ -42,3 +42,4 @@ Go cross builds, 38 Python ctypes tests, and all 7,320 Perl tests passed. The ga
 PyO3 lint passed and its local release build is still active. No errors have been reported; the gate remains the only active command.
 The locally built PyO3 wheel passed all 29 tests. MATLAB generated-file consistency and style/lint/metric checks passed; the gate is running Octave tests after building the MEX gateway.
 MATLAB replay passed all 6,234 rows with zero differences. Excel type/lint/format/manifest/build checks and all 40 Node tests passed. The gate reached the final Windows XLL build and harness checks.
+The gate reached its final XLL Wine harness, then failed because /run/user/1000 is read-only when wineserver creates its socket directory. All earlier stages passed. Retrying with XDG_RUNTIME_DIR inside target/xll/runtime; no gate or production files are changed.
