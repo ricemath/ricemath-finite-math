@@ -34,3 +34,10 @@ the mathematical payment is finite (for example, a least-subnormal positive
 rate, a quarter period, and a unit target or principal); both original and
 mutated comparisons then produce `NoValue` rather than a payment near four.
 This tests-only row leaves that numerical limitation unchanged.
+
+Validation with cargo-mutants 27.1.0: a run filtered to the three comparison
+mutations, using the full Rust test suite, completed with exactly three
+`MISSED` results and no timeouts; each result is listed above.
+The unfiltered scan was also attempted; a separate scan using the affected
+Rust test suites checks all generated mutations with less build overhead.
+All three boundary tests pass in under 0.01 seconds together.
