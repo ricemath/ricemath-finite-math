@@ -1,0 +1,25 @@
+# Draft spec; not checked by tools/check_specs.py (not in spec/).
+name: effective_from_continuous
+module: interest
+status: proposed
+row: none
+signature: "pub fn effective_from_continuous<T: Float>(rate: T) -> Result<T, Error>"
+summary: "Effective annual rate of a continuous rate."
+args: "rate"
+numpy_function: "none"
+fixture: effective_from_continuous
+formula: "exp_m1(rate)"
+rules: "I1, I2 (rate > -1 is not needed; any finite rate), overflow gives NoValue"
+k_min: 16
+citations:
+  - source: "Textbook formula of continuous compounding."
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 80 digits from the formula; |y - o| <= k * eps * scale"
+    test: tests/interest.rs
+  - route: P
+    what: "result is nominal-consistent: continuous_amount(1, rate, 1) - 1"
+    test: tests/interest.rs
+types: [f32, f64]

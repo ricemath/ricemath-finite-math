@@ -1,0 +1,25 @@
+# Draft spec; not checked by tools/check_specs.py (not in spec/).
+name: irr_dated
+module: cash_flows
+status: proposed
+row: none
+signature: "pub fn irr_dated<T: Float>(flows: &[T], times: &[T]) -> Result<T, Error>"
+summary: "Rate that makes npv_dated zero; the root with the smaller absolute value."
+args: "flows, times"
+numpy_function: "none"
+fixture: irr_dated
+formula: "root of npv_dated(rate, flows, times) = 0, grid in u = ln(1 + r) as in M6"
+rules: "I1, I5, I6; no sign change gives NoSolution"
+k_min: 16
+citations:
+  - source: "OpenFormula (Wheeler, Rathke, Weir 2009), topic of dated internal rate of return."
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 80 digits from the formula; |y - o| <= k * eps * scale"
+    test: tests/cash_flows.rs
+  - route: P
+    what: "npv_dated at the result is 0 within k * eps * scale"
+    test: tests/cash_flows.rs
+types: [f32, f64]
