@@ -64,7 +64,7 @@ _ => call3(name, a, w),
 }
 }
 #[rustfmt::skip]
-fn call3<T: Float>(name: &str, a: &[T], w: Option<When>) -> Result<Vec<T>, Error> {
+fn call3<T: Float>(name: &str, a: &[T], _w: Option<When>) -> Result<Vec<T>, Error> {
 match name {
 "determinant" => { let n = common::size(argument(a, 0)?.to_f64()); let mut work = vec![T::ZERO; n * n]; determinant(n, tail(a, 1)?, &mut work).map(|v| vec![v]) },
 "solve" => { let n = common::size(argument(a, 0)?.to_f64()); let (x, y) = tail(a, 1)?.split_at((n * n).min(a.len() - 1)); let mut out = vec![T::ZERO; n]; let mut work = vec![T::ZERO; n * n]; solve(n, x, y, &mut out, &mut work).map(|()| out) },
