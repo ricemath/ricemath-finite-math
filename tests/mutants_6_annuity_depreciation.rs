@@ -23,15 +23,9 @@ fn underflowed_payment_exponents_return_no_value() {
                 for nper in [tiny, 0.25] {
                     for amount in [0.0, -0.0, tiny, -tiny, 1.0, -1.0, <$float>::MAX] {
                         for when in [When::End, When::Begin] {
-                            assert_eq!(
-                                sinking_fund_payment(rate, nper, amount, when),
-                                expected
-                            );
+                            assert_eq!(sinking_fund_payment(rate, nper, amount, when), expected);
                             for future in [0.0, -amount, amount] {
-                                assert_eq!(
-                                    pmt(rate, nper, amount, future, when),
-                                    expected
-                                );
+                                assert_eq!(pmt(rate, nper, amount, future, when), expected);
                             }
                         }
                     }
