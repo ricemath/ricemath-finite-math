@@ -189,6 +189,7 @@ These are in this repository and are not published:
 - C: the library in `capi/`; see [docs/c-api.md](docs/c-api.md).
 - JavaScript and TypeScript: the WebAssembly module in `wasm/` and the wrapper in `wasm/js/`; see [docs/wasm.md](docs/wasm.md).
 - Go: the pure Go port in `go/`; see [docs/go.md](docs/go.md).
+- Perl: the pure-Perl port in `perl/`; see [docs/perl.md](docs/perl.md).
 - MATLAB and Octave: the C library binding in `matlab/`; see [docs/matlab.md](docs/matlab.md).
 - [Excel XLL](docs/excel-xll.md)
 - [Excel add-in](docs/excel.md) in `excel/` (Office.js custom functions, not published).
