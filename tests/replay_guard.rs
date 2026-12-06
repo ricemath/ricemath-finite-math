@@ -1,7 +1,6 @@
 //! The replay helper rejects wrong results: each test gives it a broken function and expects
 //! the panic with the list of failed rows.
 
-#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use ricemath_finite_math::tvm::{fv, pmt};
@@ -74,4 +73,23 @@ fn a_wrong_list_value_fails() {
         out[0] += 1e-9;
         Ok(out)
     });
+}
+
+#[test]
+fn fixture_timing_helper_preserves_both_payment_timings() {
+    // Given fixture rows with each timing, when timing is read, then it is preserved.
+    let rows = common::rows::<f64>("fv");
+    for when in [When::End, When::Begin] {
+        let row = rows.iter().find(|row| row.when == Some(when)).unwrap();
+        assert_eq!(common::when(row), when);
+    }
+}
+
+#[test]
+#[should_panic(expected = "the row has no when value")]
+fn fixture_timing_helper_rejects_missing_timing() {
+    // Given a row without timing, when timing is read, then it is rejected.
+    let mut row = common::rows::<f64>("fv").into_iter().next().unwrap();
+    row.when = None;
+    common::when(&row);
 }

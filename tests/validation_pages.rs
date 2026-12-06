@@ -1,7 +1,3 @@
-#![expect(
-    clippy::format_push_string,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 #![doc = "Check each validation page against its spec, generated fixtures, and report."]
 
 use std::collections::BTreeSet;
@@ -154,7 +150,8 @@ fn sources_match_specs() {
                     required(entry, "read")
                 );
                 if let Some(via) = field(entry, "via") {
-                    line.push_str(&format!("; via: {via}"));
+                    line.push_str("; via: ");
+                    line.push_str(via);
                 }
                 line
             })
