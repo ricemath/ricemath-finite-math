@@ -20,3 +20,4 @@ The gate has finished the no_std integration suite and reached doctests. The foc
 The focused sweep confirmed annuity.rs:236 (> to >=) remains MISSED, consistent with equivalence. The gate passed no_std tests, rustdoc and the microcontroller build, and is proceeding to SIMD validation.
 The focused sweep also confirmed depreciation.rs:173 (< to <=) remains MISSED; its equal positive operands have identical bits. The pmt mutation and SIMD compilation remain in progress.
 The focused sweep has now printed MISSED for all three exact reported mutations, including tvm.rs:168 (> to >=); these are the three equivalent cases described by the test module documentation. No timeout was printed.
+Exact-three cargo-mutants run finished: 3 tested in seven minutes, 3 MISSED, exit 2, no TIMEOUT. This is the expected outcome for equivalent changes, not a test failure to repair. The full project gate is the only active validation process.
