@@ -315,7 +315,8 @@ func Mirr(values []float64, financeRate, reinvestRate float64) (float64, error) 
 
 // Add calls the float64 C implementation of add.
 func Add(rows, cols int, a, b, out []float64) error {
-	if err := validate([]dimension{{"rows", rows}, {"cols", cols}}, buffer{"a", a, []int{rows, cols}, 0}, buffer{"b", b, []int{rows, cols}, 0}, buffer{"out", out, []int{rows, cols}, 0}); err != nil {
+	err := validate([]dimension{{"rows", rows}, {"cols", cols}}, buffer{"a", a, []int{rows, cols}, 0}, buffer{"b", b, []int{rows, cols}, 0}, buffer{"out", out, []int{rows, cols}, 0})
+	if err != nil {
 		return err
 	}
 	var d C.rm_finite_error_detail
@@ -325,7 +326,8 @@ func Add(rows, cols int, a, b, out []float64) error {
 
 // Multiply calls the float64 C implementation of multiply.
 func Multiply(m, k, p int, a, b, out []float64) error {
-	if err := validate([]dimension{{"m", m}, {"k", k}, {"p", p}}, buffer{"a", a, []int{m, k}, 0}, buffer{"b", b, []int{k, p}, 0}, buffer{"out", out, []int{m, p}, 0}); err != nil {
+	err := validate([]dimension{{"m", m}, {"k", k}, {"p", p}}, buffer{"a", a, []int{m, k}, 0}, buffer{"b", b, []int{k, p}, 0}, buffer{"out", out, []int{m, p}, 0})
+	if err != nil {
 		return err
 	}
 	var d C.rm_finite_error_detail
@@ -335,7 +337,8 @@ func Multiply(m, k, p int, a, b, out []float64) error {
 
 // Power calls the float64 C implementation of power.
 func Power(n int, a []float64, e uint32, out, work []float64) error {
-	if err := validate([]dimension{{"n", n}}, buffer{"a", a, []int{n, n}, 0}, buffer{"out", out, []int{n, n}, 0}, buffer{"work", work, []int{2, n, n}, 0}); err != nil {
+	err := validate([]dimension{{"n", n}}, buffer{"a", a, []int{n, n}, 0}, buffer{"out", out, []int{n, n}, 0}, buffer{"work", work, []int{2, n, n}, 0})
+	if err != nil {
 		return err
 	}
 	var d C.rm_finite_error_detail
@@ -345,7 +348,8 @@ func Power(n int, a []float64, e uint32, out, work []float64) error {
 
 // Determinant calls the float64 C implementation of determinant.
 func Determinant(n int, a, work []float64) (float64, error) {
-	if err := validate([]dimension{{"n", n}}, buffer{"a", a, []int{n, n}, 0}, buffer{"work", work, []int{n, n}, 0}); err != nil {
+	err := validate([]dimension{{"n", n}}, buffer{"a", a, []int{n, n}, 0}, buffer{"work", work, []int{n, n}, 0})
+	if err != nil {
 		return 0, err
 	}
 	var out C.double
@@ -356,7 +360,8 @@ func Determinant(n int, a, work []float64) (float64, error) {
 
 // Solve calls the float64 C implementation of solve.
 func Solve(n int, a, b, x, work []float64) error {
-	if err := validate([]dimension{{"n", n}}, buffer{"a", a, []int{n, n}, 0}, buffer{"work", work, []int{n, n}, 0}, buffer{"b", b, []int{n}, 0}, buffer{"x", x, []int{n}, 0}); err != nil {
+	err := validate([]dimension{{"n", n}}, buffer{"a", a, []int{n, n}, 0}, buffer{"work", work, []int{n, n}, 0}, buffer{"b", b, []int{n}, 0}, buffer{"x", x, []int{n}, 0})
+	if err != nil {
 		return err
 	}
 	var d C.rm_finite_error_detail
@@ -366,7 +371,8 @@ func Solve(n int, a, b, x, work []float64) error {
 
 // Inverse calls the float64 C implementation of inverse.
 func Inverse(n int, a, out, work []float64) error {
-	if err := validate([]dimension{{"n", n}}, buffer{"a", a, []int{n, n}, 0}, buffer{"out", out, []int{n, n}, 0}, buffer{"work", work, []int{n, n}, 0}); err != nil {
+	err := validate([]dimension{{"n", n}}, buffer{"a", a, []int{n, n}, 0}, buffer{"out", out, []int{n, n}, 0}, buffer{"work", work, []int{n, n}, 0})
+	if err != nil {
 		return err
 	}
 	var d C.rm_finite_error_detail
@@ -376,7 +382,8 @@ func Inverse(n int, a, out, work []float64) error {
 
 // IsRowStochastic calls the float64 C implementation of is_row_stochastic.
 func IsRowStochastic(n int, p []float64, tol float64) (bool, error) {
-	if err := validate([]dimension{{"n", n}}, buffer{"p", p, []int{n, n}, 0}); err != nil {
+	err := validate([]dimension{{"n", n}}, buffer{"p", p, []int{n, n}, 0})
+	if err != nil {
 		return false, err
 	}
 	var out C.int32_t
@@ -387,7 +394,8 @@ func IsRowStochastic(n int, p []float64, tol float64) (bool, error) {
 
 // DistributionAfter calls the float64 C implementation of distribution_after.
 func DistributionAfter(n int, p, start []float64, steps uint32, out, work []float64) error {
-	if err := validate([]dimension{{"n", n}}, buffer{"p", p, []int{n, n}, 0}, buffer{"start", start, []int{n}, 0}, buffer{"out", out, []int{n}, 0}, buffer{"work", work, []int{n}, 0}); err != nil {
+	err := validate([]dimension{{"n", n}}, buffer{"p", p, []int{n, n}, 0}, buffer{"start", start, []int{n}, 0}, buffer{"out", out, []int{n}, 0}, buffer{"work", work, []int{n}, 0})
+	if err != nil {
 		return err
 	}
 	var d C.rm_finite_error_detail
@@ -397,7 +405,8 @@ func DistributionAfter(n int, p, start []float64, steps uint32, out, work []floa
 
 // StationaryDistribution calls the float64 C implementation of stationary_distribution.
 func StationaryDistribution(n int, p, out, work []float64) error {
-	if err := validate([]dimension{{"n", n}}, buffer{"p", p, []int{n, n}, 0}, buffer{"out", out, []int{n}, 0}, buffer{"work", work, []int{2, n, n}, n}); err != nil {
+	err := validate([]dimension{{"n", n}}, buffer{"p", p, []int{n, n}, 0}, buffer{"out", out, []int{n}, 0}, buffer{"work", work, []int{2, n, n}, n})
+	if err != nil {
 		return err
 	}
 	var d C.rm_finite_error_detail
@@ -407,7 +416,8 @@ func StationaryDistribution(n int, p, out, work []float64) error {
 
 // FundamentalMatrix calls the float64 C implementation of fundamental_matrix.
 func FundamentalMatrix(t int, q, out, work []float64) error {
-	if err := validate([]dimension{{"t", t}}, buffer{"q", q, []int{t, t}, 0}, buffer{"out", out, []int{t, t}, 0}, buffer{"work", work, []int{2, t, t}, 0}); err != nil {
+	err := validate([]dimension{{"t", t}}, buffer{"q", q, []int{t, t}, 0}, buffer{"out", out, []int{t, t}, 0}, buffer{"work", work, []int{2, t, t}, 0})
+	if err != nil {
 		return err
 	}
 	var d C.rm_finite_error_detail
@@ -417,7 +427,8 @@ func FundamentalMatrix(t int, q, out, work []float64) error {
 
 // ExpectedSteps calls the float64 C implementation of expected_steps.
 func ExpectedSteps(t int, q, out, work []float64) error {
-	if err := validate([]dimension{{"t", t}}, buffer{"q", q, []int{t, t}, 0}, buffer{"out", out, []int{t}, 0}, buffer{"work", work, []int{2, t, t}, t}); err != nil {
+	err := validate([]dimension{{"t", t}}, buffer{"q", q, []int{t, t}, 0}, buffer{"out", out, []int{t}, 0}, buffer{"work", work, []int{2, t, t}, t})
+	if err != nil {
 		return err
 	}
 	var d C.rm_finite_error_detail
@@ -427,7 +438,8 @@ func ExpectedSteps(t int, q, out, work []float64) error {
 
 // AbsorptionProbabilities calls the float64 C implementation of absorption_probabilities.
 func AbsorptionProbabilities(t, a int, q, r, out, work []float64) error {
-	if err := validate([]dimension{{"t", t}, {"a", a}}, buffer{"q", q, []int{t, t}, 0}, buffer{"r", r, []int{t, a}, 0}, buffer{"out", out, []int{t, a}, 0}, buffer{"work", work, []int{3, t, t}, 0}); err != nil {
+	err := validate([]dimension{{"t", t}, {"a", a}}, buffer{"q", q, []int{t, t}, 0}, buffer{"r", r, []int{t, a}, 0}, buffer{"out", out, []int{t, a}, 0}, buffer{"work", work, []int{3, t, t}, 0})
+	if err != nil {
 		return err
 	}
 	var d C.rm_finite_error_detail
