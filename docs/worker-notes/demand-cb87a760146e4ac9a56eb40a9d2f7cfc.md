@@ -30,3 +30,4 @@ The gate remains active in aarch64 test preparation with no new failure output. 
 Aarch64 qemu unit tests passed (27 tests in 0.33 seconds), and the emulated batch checks are now running. No changed production code or new dependencies are involved.
 The gate passed all emulated aarch64 tests and C-library smoke/header/example checks (328 smoke checks). WebAssembly release compilation and declaration checks passed; binding validation continues.
 WebAssembly replay passed 6,234 fixture rows with bit equality and 19 wrapper checks. The gate moved into Go build and lint checks; no failures have appeared.
+Go build, vet and formatting passed. Go static analysis is running; the only outstanding implementation artifact is still the report excluded by the allowed scope.
