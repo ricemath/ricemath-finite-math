@@ -21,12 +21,6 @@ match name {
 "irr" => irr(a).map(|v| vec![v]),
 "mirr" => { mirr(tail(a, 2)?, argument(a, 0)?, argument(a, 1)?).map(|v| vec![v]) },
 "simple_interest" => { simple_interest(argument(a, 0)?, argument(a, 1)?, argument(a, 2)?).map(|v| vec![v]) },
-_ => call1(name, a, w),
-}
-}
-#[rustfmt::skip]
-fn call1<T: Float>(name: &str, a: &[T], w: Option<When>) -> Result<Vec<T>, Error> {
-match name {
 "compound_amount" => { compound_amount( argument(a, 0)?, argument(a, 1)?, common::int(argument(a, 2)?.to_f64()), argument(a, 3)?, ) .map(|v| vec![v]) },
 "continuous_amount" => { continuous_amount(argument(a, 0)?, argument(a, 1)?, argument(a, 2)?).map(|v| vec![v]) },
 "effective_rate" => { effective_rate(argument(a, 0)?, common::int(argument(a, 1)?.to_f64())).map(|v| vec![v]) },
@@ -37,13 +31,13 @@ match name {
 "growing_annuity_pv" => { growing_annuity_pv( argument(a, 0)?, argument(a, 1)?, argument(a, 2)?, argument(a, 3)?, ) .map(|v| vec![v]) },
 "perpetuity" => { perpetuity(argument(a, 0)?, argument(a, 1)?, w.ok_or_else(malformed)?).map(|v| vec![v]) },
 "growing_perpetuity" => { growing_perpetuity(argument(a, 0)?, argument(a, 1)?, argument(a, 2)?).map(|v| vec![v]) },
-"sinking_fund_payment" => { sinking_fund_payment( argument(a, 0)?, argument(a, 1)?, argument(a, 2)?, w.ok_or_else(malformed)?, ) .map(|v| vec![v]) },
-_ => call2(name, a, w),
+_ => call1(name, a, w),
 }
 }
 #[rustfmt::skip]
-fn call2<T: Float>(name: &str, a: &[T], w: Option<When>) -> Result<Vec<T>, Error> {
+fn call1<T: Float>(name: &str, a: &[T], w: Option<When>) -> Result<Vec<T>, Error> {
 match name {
+"sinking_fund_payment" => { sinking_fund_payment( argument(a, 0)?, argument(a, 1)?, argument(a, 2)?, w.ok_or_else(malformed)?, ) .map(|v| vec![v]) },
 "schedule" => { schedule( argument(a, 0)?, common::int(argument(a, 1)?.to_f64()), argument(a, 2)?, ) .and_then(|s| { let p = s .into_iter() .nth( common::size(argument(a, 3)?.to_f64()) .checked_sub(1) .ok_or_else(malformed)?, ) .ok_or_else(malformed)?; Ok(vec![p.payment, p.interest, p.principal, p.balance]) }) },
 "balance_after" => { balance_after( argument(a, 0)?, common::int(argument(a, 1)?.to_f64()), argument(a, 2)?, common::int(argument(a, 3)?.to_f64()), ) .map(|v| vec![v]) },
 "total_interest" => { total_interest( argument(a, 0)?, common::int(argument(a, 1)?.to_f64()), argument(a, 2)?, ) .map(|v| vec![v]) },
@@ -55,12 +49,6 @@ match name {
 "add" => { let (r, c) = ( common::size(argument(a, 0)?.to_f64()), common::size(argument(a, 1)?.to_f64()), ); let (x, y) = tail(a, 2)?.split_at((r * c).min(a.len() - 2)); let mut out = vec![T::ZERO; r * c]; add(r, c, x, y, &mut out).map(|()| out) },
 "multiply" => { let (m, k, p) = ( common::size(argument(a, 0)?.to_f64()), common::size(argument(a, 1)?.to_f64()), common::size(argument(a, 2)?.to_f64()), ); let (x, y) = tail(a, 3)?.split_at((m * k).min(a.len() - 3)); let mut out = vec![T::ZERO; m * p]; multiply(m, k, p, x, y, &mut out).map(|()| out) },
 "power" => { let n = common::size(argument(a, 0)?.to_f64()); let mut out = vec![T::ZERO; n * n]; let mut work = vec![T::ZERO; 2 * n * n]; power( n, tail(a, 2)?, common::int(argument(a, 1)?.to_f64()), &mut out, &mut work, ) .map(|()| out) },
-_ => call3(name, a, w),
-}
-}
-#[rustfmt::skip]
-fn call3<T: Float>(name: &str, a: &[T], _w: Option<When>) -> Result<Vec<T>, Error> {
-match name {
 "determinant" => { let n = common::size(argument(a, 0)?.to_f64()); let mut work = vec![T::ZERO; n * n]; determinant(n, tail(a, 1)?, &mut work).map(|v| vec![v]) },
 "solve" => { let n = common::size(argument(a, 0)?.to_f64()); let (x, y) = tail(a, 1)?.split_at((n * n).min(a.len() - 1)); let mut out = vec![T::ZERO; n]; let mut work = vec![T::ZERO; n * n]; solve(n, x, y, &mut out, &mut work).map(|()| out) },
 "inverse" => { let n = common::size(argument(a, 0)?.to_f64()); let mut out = vec![T::ZERO; n * n]; let mut work = vec![T::ZERO; n * n]; inverse(n, tail(a, 1)?, &mut out, &mut work).map(|()| out) },
