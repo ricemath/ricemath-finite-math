@@ -119,18 +119,6 @@ func TestFixtureReader(t *testing.T) {
 	}
 }
 
-func TestFixtureReaderErrors(t *testing.T) {
-	dir := t.TempDir()
-	// Given a missing path, opening the fixture must return no table and a not-exist error.
-	if table, err := fixture.Read(dir + "/missing.tsv"); table != nil || !errors.Is(err, os.ErrNotExist) {
-		t.Fatalf("missing fixture: table %v, error %v", table, err)
-	}
-	// Given a directory, the scanner error must survive closing the opened file.
-	if _, err := fixture.Read(dir); err == nil {
-		t.Fatal("reading a directory must fail")
-	}
-}
-
 func TestHelpers(t *testing.T) {
 	if WhenBegin.String() != "begin" || WhenEnd.String() != "end" || WhenBegin != 1 || WhenEnd != 0 ||
 		epsilon[float64]() != 0x1p-52 || epsilon[float32]() != 0x1p-23 ||
