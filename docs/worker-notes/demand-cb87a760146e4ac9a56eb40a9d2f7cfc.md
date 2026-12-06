@@ -25,3 +25,4 @@ SIMD test compilation finished successfully after 2m23s; the SIMD test suite is 
 The new boundary tests pass under the SIMD feature as well, in 0.00 seconds. The gate is finishing the SIMD integration suite; all verdicts observed so far pass.
 The complete SIMD suite and SIMD doctests passed. The gate moved to forced-scalar batch tests and the remaining cross-platform checks; the scoped mutation validation is complete.
 Forced-scalar batch, kernel, Markov and matrix tests passed; aarch64 NEON compilation has started. The required report still has no scope authorization, so NEEDS_OWNER.json remains the handoff blocker.
+Aarch64 lint and no_std builds passed. The gate is compiling the aarch64 test binaries for qemu execution; only validation is in progress.
