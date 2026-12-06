@@ -1,11 +1,3 @@
-#![expect(
-    clippy::cast_lossless,
-    clippy::cast_possible_truncation,
-    clippy::cast_precision_loss,
-    clippy::cast_sign_loss,
-    trivial_numeric_casts,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! Replay fixture inputs through the core and the exported C boundary.
 use ricemath_finite_math::{self as core_math, Error, When};
 use ricemath_finite_math_capi as capi;

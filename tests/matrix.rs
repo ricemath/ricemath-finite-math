@@ -1,12 +1,5 @@
-#![expect(
-    clippy::cast_precision_loss,
-    trivial_casts,
-    unused_qualifications,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! Matrix fixture replay (routes O and X), route P properties, and input edge cases.
 
-#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 use ricemath_finite_math::Error;
 use ricemath_finite_math::{Float, matrix::*};

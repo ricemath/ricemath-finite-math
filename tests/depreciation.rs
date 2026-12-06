@@ -1,12 +1,5 @@
-#![expect(
-    clippy::needless_pass_by_value,
-    trivial_casts,
-    unused_qualifications,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! Depreciation fixture replays (route O and errors) and route P properties.
 
-#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use ricemath_finite_math::{Float, depreciation::*};
