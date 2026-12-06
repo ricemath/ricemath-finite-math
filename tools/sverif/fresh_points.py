@@ -12,7 +12,8 @@ ROOT = Path(__file__).resolve().parents[2]
 MONEY = {
     "fv": 2, "pv": 2, "pmt": 2, "ipmt": 3, "ppmt": 3, "annuity_pv": 2,
     "annuity_fv": 2, "growing_annuity_pv": 3, "sinking_fund_payment": 2,
-    "schedule": 2, "balance_after": 2, "total_interest": 2, "total_paid": 2, "rate": 1, "compound_amount": 0, "continuous_amount": 0,
+    "schedule": 2, "balance_after": 2, "total_interest": 2, "total_paid": 2, "rate": 1 ,
+    "compound_amount": 0, "continuous_amount": 0,
 }
 
 
@@ -46,9 +47,10 @@ def candidate(oracle: ModuleType, base: dict[str, str], kind: str, rng: object) 
     return [int(v) if i in integer else oracle.M(v) for i, v in enumerate(args)]
 
 
-def evaluate(oracle: ModuleType, upstream: ModuleType | None, name: str,
-             args: list, timing: str, *, kind: str) -> list[str] | None:
+def evaluate(oracle: ModuleType, upstream: ModuleType | None, probe: tuple[str, list, str],
+             kind: str) -> list[str] | None:
     """Require independent O/S agreement and retain numpy matrix comparisons."""
+    name, args, timing = probe
     fo, fs, skind, integer, kmin, scale, _ = oracle.FUNCS[name]
     when = int(timing == "begin")
     try:
@@ -95,7 +97,7 @@ def generate(oracle: ModuleType, upstream: ModuleType | None, kind: str) -> list
             key = (name, base["when"], tuple(map(float, args)))
             if not args or key in seen:
                 continue
-            result = evaluate(oracle, upstream, name, args, base["when"], kind=kind)
+            result = evaluate(oracle, upstream, (name, args, base["when"]), kind)
             if result is None:
                 continue
             rows.append([kind, name, str(count), *result])
