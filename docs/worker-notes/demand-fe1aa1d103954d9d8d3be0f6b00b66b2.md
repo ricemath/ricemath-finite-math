@@ -17,3 +17,4 @@ Go build, formatting, and lint checks passed with zero issues; gate is running r
 Go race-detector tests and benchmark checks passed; gate is cross-building the supported Go targets.
 Go cross-builds and 38 Python binding tests passed; Perl syntax/lint checks passed and its tests are running.
 All 2147 Perl tests passed; PyO3 formatting, clippy, and the first release build passed. Gate continues with wheel build/tests.
+PyO3 wheel tests passed (29 tests). MATLAB generated/lint checks and 6234 replay rows passed with zero differences; Excel checks are running.
