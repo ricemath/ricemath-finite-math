@@ -12,3 +12,4 @@ Gate passed no_std host tests, documentation, and the microcontroller build; SIM
 SIMD lint and full SIMD test suite passed; gate is checking forced scalar execution before the binding checks.
 Forced scalar tests and ARM SIMD lint/build passed; gate is compiling the ARM tests for QEMU execution.
 ARM/QEMU tests passed, including bit-parity checks. Gate reached the C release build and binding verification.
+C smoke passed 328 checks; header/example checks passed. WASM replay passed 6234 rows with equal bits and matching type declarations. Gate is checking Go.
