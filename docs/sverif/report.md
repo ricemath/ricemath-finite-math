@@ -15,11 +15,9 @@ Evidence keys: **N** = `tests/sverif.rs::fresh_f64/fresh_f32`, 504 fresh O/S cas
 | D2.1 | no | F1: pmt gives a wrong error at a fresh subnormal point; 50-point quota also remains unchecked (F3). |
 | D2.2, D2.3, D2.4, D2.5 | yes | N independent O/S; R periods_rate/payment_parts and P inverse/residual/parts laws. N npv and R cash_flows check the time-zero convention. |
 | D2.6, D2.21, D4.27 | SKIPPED | F3: six independent points/type/function, not 30 irr flows or 20 cross-precision comparisons; no published f64 coefficients identified and D45 docs absent. |
-| D2.7, D2.8, D2.9, D2.10 | yes | N mirr/interest and R interest/cash_flows; conversion properties in P. |
+| D2.7, D2.8, D2.9, D2.10, D2.14 | yes | N mirr/interest and R interest/cash_flows; conversion properties in P. N depreciation and R depreciation recurrence/conservation properties. |
 | D2.11 | no | F1: sinking_fund_payment gives NoValue at a finite oracle point; N main cases pass. Thirty-point quota also unfulfilled (F3). |
-| D2.12, D2.13 | yes | N loan functions; period recurrence S; new test closes exactly 100 loans. |
-| D2.14 | yes | N depreciation and R depreciation recurrence/conservation properties. |
-| D2.15, D2.16 | yes | N has fresh matrix O/S and generated NumPy X; R matrix/linsys checks products/residuals. Fresh replay asserts X with the common route-X bound. |
+| D2.12, D2.13, D2.15, D2.16 | yes | N loan functions; period recurrence S; new test closes exactly 100 loans. N has fresh matrix O/S and generated NumPy X; R matrix/linsys checks products/residuals. Fresh replay asserts X with the common route-X bound. |
 | D2.17, D2.18 | yes | N chain O/S values; NumPy X recorded; R markov/absorbing and P fixed-point/absorption laws. |
 | D2.20 | no | F4: common replay uses each row's k, as M8 requires; 46 rows per fixture exceed spec k_min. Fresh replay uses k_min. |
 | D3.1, D3.2, D3.3, D3.4, D3.5 | yes | E injects each of NaN, positive and negative infinity into scalar and matrix inputs and checks input names. E, R TVM/annuity/payment_parts/periods_rate; rate-domain and zero-period paths. |
@@ -37,10 +35,8 @@ Evidence keys: **N** = `tests/sverif.rs::fresh_f64/fresh_f32`, 504 fresh O/S cas
 | D3.32, D3.33 | yes | R depreciation checks salvage/conservation and single-year sum-of-years digits. |
 | D4.1 | no | F4: literal negative-pv0 wording conflicts with solving the same TVM equation. R/P check return to pv0. |
 | D4.2, D4.3, D4.4, D4.5, D4.6, D4.7 | yes | R and P TVM inverse, period, rate, npv-root and mirr laws. R interest and P rate conversions/compounding limits. |
-| D4.8, D4.9, D4.10, D4.11 | yes | R annuity and P annuity transformations, growth and sinking identities. Main ranges only; F1 remains. |
-| D4.12, D4.13, D4.14, D4.15 | yes | R amortization/payment_parts and P schedule conservation/monotonicity/parts. |
-| D4.16, D4.17 | yes | R interest/TVM and P monotonicity/doubling relations. |
-| D4.18, D4.19 | yes | R depreciation and P conservation/declining relations, within the stated salvage qualification. |
+| D4.8, D4.9, D4.10, D4.11, D4.12, D4.13, D4.14, D4.15 | yes | R annuity and P annuity transformations, growth and sinking identities. Main ranges only; F1 remains. R amortization/payment_parts and P schedule conservation/monotonicity/parts. |
+| D4.16, D4.17, D4.18, D4.19 | yes | R interest/TVM and P monotonicity/doubling relations. R depreciation and P conservation/declining relations, within the stated salvage qualification. |
 | D4.20, D4.21, D4.22, D4.23, D4.24, D4.25 | yes | R matrix/linsys and P product, determinant, inverse and solve identities. R markov/absorbing and P probability closure/fixed-point/fundamental identities. |
 | D4.26 | no | F4: npv is homogeneous, not invariant, under scaling cash flows. The pmt oddness law is valid. |
 | D4.28 | SKIPPED | F3: C thread tests establish repeatability for a subset, not every function plus two full schedules. |

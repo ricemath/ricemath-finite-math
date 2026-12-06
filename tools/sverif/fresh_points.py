@@ -44,6 +44,15 @@ def candidate(oracle: ModuleType, base: dict[str, str], kind: str, rng: object) 
         return []
     index = rng.choice(choices)
     args[index] *= rng.uniform(0.97, 1.03)
+    if name in {"stationary_distribution", "distribution_after"}:
+        n = int(args[0])
+        if n < 2:
+            return []
+        offset = 1 if name == "stationary_distribution" else 2
+        for row in range(n):
+            weights = rng.integers(1, 1024 // n, size=n - 1).tolist()
+            weights.append(1024 - sum(weights))
+            args[offset + row*n:offset + (row+1)*n] = [v/1024 for v in weights]
     args = oracle.round_args(args, set(integer), kind)
     return [int(v) if i in integer else oracle.M(v) for i, v in enumerate(args)]
 
