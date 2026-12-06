@@ -4,6 +4,7 @@ import argparse
 import csv
 import datetime as dt
 import importlib.util
+import sys
 from collections.abc import Iterable
 from pathlib import Path
 from types import ModuleType
@@ -140,7 +141,9 @@ def main() -> None:
     today = dt.datetime.now(dt.UTC).date()
     version = getattr(upstream, "__version__", "source") if upstream else "none"
     header = (f"# generator: tools/sverif/fresh_points.py {today} "
-              f"mpmath {oracle.mpmath.__version__} upstream {version}\n")
+              f"mpmath {oracle.mpmath.__version__} upstream {version} "
+              f"numpy {oracle.numpy.__version__} python {sys.version.split()[0]} "
+              f"precision {oracle.DPS} version 1.0\n")
     width = max(len(row[4].split(",")) for row in rows)
     columns = "type\tfunction\tcase\twhen\targs\to\tscale\tk\tx\t"
     columns += "\t".join(f"arg{i}" for i in range(width)) + "\n"
