@@ -1,0 +1,1336 @@
+{
+  "functions": [
+    {
+      "id": "SCHEDULE",
+      "name": "SCHEDULE",
+      "description": "Loan payments at period end, without currency rounding.",
+      "parameters": [
+        {
+          "name": "rate",
+          "description": "Finite decimal rate per payment period, greater than -1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "nper",
+          "description": "Integer payment count, 1 through 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "principal",
+          "description": "Finite currency amount; either sign is accepted.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "BALANCE_AFTER",
+      "name": "BALANCE_AFTER",
+      "description": "Loan balance after completed payments.",
+      "parameters": [
+        {
+          "name": "rate",
+          "description": "Finite decimal rate per payment period, greater than -1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "nper",
+          "description": "Integer payment count, 1 through 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "principal",
+          "description": "Finite currency amount; either sign is accepted.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "k",
+          "description": "Integer completed payment count, 0 through nper.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "TOTAL_INTEREST",
+      "name": "TOTAL_INTEREST",
+      "description": "Lifetime loan interest without currency rounding.",
+      "parameters": [
+        {
+          "name": "rate",
+          "description": "Finite decimal rate per payment period, greater than -1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "nper",
+          "description": "Integer payment count, 1 through 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "principal",
+          "description": "Finite currency amount; either sign is accepted.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "TOTAL_PAID",
+      "name": "TOTAL_PAID",
+      "description": "Lifetime loan payments including principal.",
+      "parameters": [
+        {
+          "name": "rate",
+          "description": "Finite decimal rate per payment period, greater than -1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "nper",
+          "description": "Integer payment count, 1 through 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "principal",
+          "description": "Finite currency amount; either sign is accepted.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "ANNUITY_PV",
+      "name": "ANNUITY_PV",
+      "description": "Present value of level payments.",
+      "parameters": [
+        {
+          "name": "rate",
+          "description": "Finite decimal rate per payment period, greater than -1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "nper",
+          "description": "Finite period count, at least 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "payment",
+          "description": "Finite signed currency amount per period.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "when",
+          "description": "Payment timing: 0 = End (period end), 1 = Begin (period start).",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "ANNUITY_FV",
+      "name": "ANNUITY_FV",
+      "description": "Accumulated value of level payments.",
+      "parameters": [
+        {
+          "name": "rate",
+          "description": "Finite decimal rate per payment period, greater than -1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "nper",
+          "description": "Finite period count, at least 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "payment",
+          "description": "Finite signed currency amount per period.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "when",
+          "description": "Payment timing: 0 = End (period end), 1 = Begin (period start).",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "GROWING_ANNUITY_PV",
+      "name": "GROWING_ANNUITY_PV",
+      "description": "Present value of growing period-end payments.",
+      "parameters": [
+        {
+          "name": "rate",
+          "description": "Finite decimal rate per payment period, greater than -1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "growth",
+          "description": "Finite decimal growth rate per payment period, greater than -1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "nper",
+          "description": "Finite period count, at least 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "payment",
+          "description": "Finite signed first period-end currency amount.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "PERPETUITY",
+      "name": "PERPETUITY",
+      "description": "Present value of level payments continuing forever.",
+      "parameters": [
+        {
+          "name": "rate",
+          "description": "Finite decimal rate per payment period, greater than -1; a finite value requires rate > 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "payment",
+          "description": "Finite signed currency amount per period.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "when",
+          "description": "Payment timing: 0 = End (period end), 1 = Begin (period start).",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "GROWING_PERPETUITY",
+      "name": "GROWING_PERPETUITY",
+      "description": "Present value of growing payments continuing forever.",
+      "parameters": [
+        {
+          "name": "rate",
+          "description": "Finite decimal discount rate per payment period, greater than -1; must exceed growth for a finite value.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "growth",
+          "description": "Finite decimal growth rate per payment period, greater than -1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "payment",
+          "description": "Finite signed first period-end currency amount.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "SINKING_FUND_PAYMENT",
+      "name": "SINKING_FUND_PAYMENT",
+      "description": "Level deposit needed for a savings target.",
+      "parameters": [
+        {
+          "name": "rate",
+          "description": "Finite decimal rate per payment period, greater than -1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "nper",
+          "description": "Finite positive deposit period count.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "future_value",
+          "description": "Finite signed target currency amount.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "when",
+          "description": "Payment timing: 0 = End (period end), 1 = Begin (period start).",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "NPV",
+      "name": "NPV",
+      "description": "Net present value with the first cash flow at time zero.",
+      "parameters": [
+        {
+          "name": "rate",
+          "description": "Finite decimal rate per payment period, greater than -1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "values",
+          "description": "Range of at least one finite currency amount, read row by row; payments negative, receipts positive, equally spaced from today.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "IRR",
+      "name": "IRR",
+      "description": "Return nearest zero among the roots found on the solver grid.",
+      "parameters": [
+        {
+          "name": "values",
+          "description": "Range of at least two finite currency amounts, read row by row, equally spaced from today; both signs required.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "MIRR",
+      "name": "MIRR",
+      "description": "Modified return with separate financing and reinvestment rates.",
+      "parameters": [
+        {
+          "name": "values",
+          "description": "Range of at least two finite currency amounts, read row by row, equally spaced from today; both signs required.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "finance_rate",
+          "description": "Finite decimal financing rate per cash-flow interval, greater than -1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "reinvest_rate",
+          "description": "Finite decimal reinvestment rate per cash-flow interval, greater than -1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "STRAIGHT_LINE",
+      "name": "STRAIGHT_LINE",
+      "description": "Constant depreciation per period.",
+      "parameters": [
+        {
+          "name": "cost",
+          "description": "Finite positive asset cost in currency units.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "salvage",
+          "description": "Finite residual currency amount, 0 through cost.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "life",
+          "description": "Integer asset life in periods, 1 through 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "DECLINING_BALANCE",
+      "name": "DECLINING_BALANCE",
+      "description": "Fixed declining depreciation without rate rounding.",
+      "parameters": [
+        {
+          "name": "cost",
+          "description": "Finite positive asset cost in currency units.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "salvage",
+          "description": "Finite residual currency amount, 0 through cost.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "life",
+          "description": "Integer asset life in periods, 1 through 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "period",
+          "description": "Integer period number, 1 through life.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "DOUBLE_DECLINING_BALANCE",
+      "name": "DOUBLE_DECLINING_BALANCE",
+      "description": "Double declining depreciation capped to preserve salvage, without a straight-line switch.",
+      "parameters": [
+        {
+          "name": "cost",
+          "description": "Finite positive asset cost in currency units.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "salvage",
+          "description": "Finite residual currency amount, 0 through cost.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "life",
+          "description": "Integer asset life in periods, 1 through 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "period",
+          "description": "Integer period number, 1 through life.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "SUM_OF_YEARS_DIGITS",
+      "name": "SUM_OF_YEARS_DIGITS",
+      "description": "Depreciation weighted by remaining life.",
+      "parameters": [
+        {
+          "name": "cost",
+          "description": "Finite positive asset cost in currency units.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "salvage",
+          "description": "Finite residual currency amount, 0 through cost.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "life",
+          "description": "Integer asset life in periods, 1 through 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "period",
+          "description": "Integer period number, 1 through life.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "SIMPLE_INTEREST",
+      "name": "SIMPLE_INTEREST",
+      "description": "Interest earned without compounding.",
+      "parameters": [
+        {
+          "name": "principal",
+          "description": "Finite signed principal in currency units.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "rate",
+          "description": "Any finite decimal rate per time unit.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "time",
+          "description": "Finite elapsed time in matching units, at least 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "COMPOUND_AMOUNT",
+      "name": "COMPOUND_AMOUNT",
+      "description": "Principal plus periodically compounded interest.",
+      "parameters": [
+        {
+          "name": "principal",
+          "description": "Finite signed principal in currency units.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "annual_rate",
+          "description": "Finite nominal annual decimal rate; annual_rate / periods_per_year > -1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "periods_per_year",
+          "description": "Integer compounding count per year, 1 through 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "years",
+          "description": "Finite elapsed years, at least 0; fractions accepted.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "CONTINUOUS_AMOUNT",
+      "name": "CONTINUOUS_AMOUNT",
+      "description": "Principal plus continuously compounded interest.",
+      "parameters": [
+        {
+          "name": "principal",
+          "description": "Finite signed principal in currency units.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "annual_rate",
+          "description": "Any finite continuous annual decimal rate.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "years",
+          "description": "Finite elapsed years, at least 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "EFFECTIVE_RATE",
+      "name": "EFFECTIVE_RATE",
+      "description": "Convert a nominal annual rate to an effective annual rate.",
+      "parameters": [
+        {
+          "name": "nominal_rate",
+          "description": "Finite annual decimal rate; nominal_rate / periods_per_year > -1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "periods_per_year",
+          "description": "Integer compounding count per year, 1 through 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "NOMINAL_RATE",
+      "name": "NOMINAL_RATE",
+      "description": "Convert an effective annual rate to a nominal annual rate.",
+      "parameters": [
+        {
+          "name": "effective_rate",
+          "description": "Finite effective annual decimal rate, greater than -1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "periods_per_year",
+          "description": "Integer compounding count per year, 1 through 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "TIME_TO_MULTIPLE",
+      "name": "TIME_TO_MULTIPLE",
+      "description": "Compounding periods needed to reach a target multiple.",
+      "parameters": [
+        {
+          "name": "rate",
+          "description": "Finite decimal rate per period, greater than -1; zero has no finite value.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "multiple",
+          "description": "Finite positive target-to-start ratio; 2 means doubling.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "DETERMINANT",
+      "name": "DETERMINANT",
+      "description": "Signed determinant by partial-pivot elimination.",
+      "parameters": [
+        {
+          "name": "n",
+          "description": "Integer n dimension, 1 through 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "a",
+          "description": "Range of exactly n*n finite entries, read row by row; compatible entry units.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "SOLVE",
+      "name": "SOLVE",
+      "description": "Solve a linear system by partial-pivot elimination.",
+      "parameters": [
+        {
+          "name": "n",
+          "description": "Integer n dimension, 1 through 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "a",
+          "description": "Range of exactly n*n finite entries, read row by row; compatible entry units.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "b",
+          "description": "Range of exactly n finite entries, read row by row; compatible entry units.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "INVERSE",
+      "name": "INVERSE",
+      "description": "Inverse of a square matrix.",
+      "parameters": [
+        {
+          "name": "n",
+          "description": "Integer n dimension, 1 through 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "a",
+          "description": "Range of exactly n*n finite entries, read row by row; compatible entry units.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "FUNDAMENTAL_MATRIX",
+      "name": "FUNDAMENTAL_MATRIX",
+      "description": "Expected visits to transient states; caller supplies a valid transient block.",
+      "parameters": [
+        {
+          "name": "t",
+          "description": "Integer t dimension, 1 through 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "q",
+          "description": "Range of exactly t*t finite entries, read row by row; dimensionless probabilities.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "EXPECTED_STEPS",
+      "name": "EXPECTED_STEPS",
+      "description": "Expected transitions before absorption; caller supplies a valid transient block.",
+      "parameters": [
+        {
+          "name": "t",
+          "description": "Integer t dimension, 1 through 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "q",
+          "description": "Range of exactly t*t finite entries, read row by row; dimensionless probabilities.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "ABSORPTION_PROBABILITIES",
+      "name": "ABSORPTION_PROBABILITIES",
+      "description": "Absorption destinations; caller ensures valid canonical blocks.",
+      "parameters": [
+        {
+          "name": "t",
+          "description": "Integer t dimension, 1 through 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "a",
+          "description": "Integer a dimension, 1 through 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "q",
+          "description": "Range of exactly t*t finite entries, read row by row; dimensionless probabilities.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "r",
+          "description": "Range of exactly t*a finite entries, read row by row; dimensionless probabilities.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "IS_ROW_STOCHASTIC",
+      "name": "IS_ROW_STOCHASTIC",
+      "description": "Check nonnegative entries and row sums within absolute tolerance.",
+      "parameters": [
+        {
+          "name": "n",
+          "description": "Integer n dimension, 1 through 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "p",
+          "description": "Range of exactly n*n finite entries, read row by row; dimensionless probabilities.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "tol",
+          "description": "Finite nonnegative absolute tolerance on dimensionless row sums.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "boolean",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "DISTRIBUTION_AFTER",
+      "name": "DISTRIBUTION_AFTER",
+      "description": "Evolve a starting row vector; stochasticity is not checked.",
+      "parameters": [
+        {
+          "name": "n",
+          "description": "Integer n dimension, 1 through 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "p",
+          "description": "Range of exactly n*n finite entries, read row by row; dimensionless probabilities.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "start",
+          "description": "Range of n finite dimensionless starting entries, read row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "steps",
+          "description": "Integer transition count, 0 through 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "STATIONARY_DISTRIBUTION",
+      "name": "STATIONARY_DISTRIBUTION",
+      "description": "Normalized stationary vector; regularity is not checked.",
+      "parameters": [
+        {
+          "name": "n",
+          "description": "Integer n dimension, 1 through 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "p",
+          "description": "Range of exactly n*n finite entries, read row by row; dimensionless probabilities.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "ADD",
+      "name": "ADD",
+      "description": "Elementwise sum of two matrices with compatible units.",
+      "parameters": [
+        {
+          "name": "rows",
+          "description": "Integer rows dimension, 1 through 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "cols",
+          "description": "Integer cols dimension, 1 through 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "a",
+          "description": "Range of exactly rows*cols finite entries, read row by row; compatible entry units.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "b",
+          "description": "Range of exactly rows*cols finite entries, read row by row; compatible entry units.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "MULTIPLY",
+      "name": "MULTIPLY",
+      "description": "Product of an m by k matrix and a k by p matrix.",
+      "parameters": [
+        {
+          "name": "m",
+          "description": "Integer m dimension, 1 through 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "k",
+          "description": "Integer k dimension, 1 through 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "p",
+          "description": "Integer p dimension, 1 through 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "a",
+          "description": "Range of exactly m*k finite entries, read row by row; compatible entry units.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "b",
+          "description": "Range of exactly k*p finite entries, read row by row; compatible entry units.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "POWER",
+      "name": "POWER",
+      "description": "Nonnegative integer matrix power; exponent zero gives identity.",
+      "parameters": [
+        {
+          "name": "n",
+          "description": "Integer n dimension, 1 through 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "a",
+          "description": "Range of exactly n*n finite entries, read row by row; compatible entry units.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "e",
+          "description": "Integer dimensionless exponent, 0 through 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "NPER",
+      "name": "NPER",
+      "description": "Payment periods needed to reach a terminal value.",
+      "parameters": [
+        {
+          "name": "rate",
+          "description": "Finite decimal rate per payment period, greater than -1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "pmt",
+          "description": "Finite signed currency amount per period; received positive, paid negative.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "pv",
+          "description": "Finite signed present currency amount; received positive, paid negative.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "fv",
+          "description": "Finite signed terminal currency amount; received positive, paid negative.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "when",
+          "description": "Payment timing: 0 = End (period end), 1 = Begin (period start).",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "RATE",
+      "name": "RATE",
+      "description": "Rate nearest zero among the roots found on the solver grid.",
+      "parameters": [
+        {
+          "name": "nper",
+          "description": "Finite period count, greater than 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "pmt",
+          "description": "Finite signed currency amount per period; received positive, paid negative.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "pv",
+          "description": "Finite signed present currency amount; received positive, paid negative.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "fv",
+          "description": "Finite signed terminal currency amount; received positive, paid negative.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "when",
+          "description": "Payment timing: 0 = End (period end), 1 = Begin (period start).",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "FV",
+      "name": "FV",
+      "description": "Future value with receipts positive and payments negative.",
+      "parameters": [
+        {
+          "name": "rate",
+          "description": "Finite decimal rate per payment period, greater than -1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "nper",
+          "description": "Finite period count, at least 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "pmt",
+          "description": "Finite signed currency amount per period; received positive, paid negative.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "pv",
+          "description": "Finite signed present currency amount; received positive, paid negative.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "when",
+          "description": "Payment timing: 0 = End (period end), 1 = Begin (period start).",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "PV",
+      "name": "PV",
+      "description": "Present value with receipts positive and payments negative.",
+      "parameters": [
+        {
+          "name": "rate",
+          "description": "Finite decimal rate per payment period, greater than -1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "nper",
+          "description": "Finite period count, at least 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "pmt",
+          "description": "Finite signed currency amount per period; received positive, paid negative.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "fv",
+          "description": "Finite signed terminal currency amount; received positive, paid negative.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "when",
+          "description": "Payment timing: 0 = End (period end), 1 = Begin (period start).",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "PMT",
+      "name": "PMT",
+      "description": "Level periodic payment with receipts positive and payments negative.",
+      "parameters": [
+        {
+          "name": "rate",
+          "description": "Finite decimal rate per payment period, greater than -1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "nper",
+          "description": "Finite period count, greater than 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "pv",
+          "description": "Finite signed present currency amount; received positive, paid negative.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "fv",
+          "description": "Finite signed terminal currency amount; received positive, paid negative.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "when",
+          "description": "Payment timing: 0 = End (period end), 1 = Begin (period start).",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "IPMT",
+      "name": "IPMT",
+      "description": "Interest portion of a periodic payment, with paid cash negative.",
+      "parameters": [
+        {
+          "name": "rate",
+          "description": "Finite decimal rate per payment period, greater than -1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "per",
+          "description": "Integer payment index, 1 through min(nper, 4294967295).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "nper",
+          "description": "Finite period count, greater than 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "pv",
+          "description": "Finite signed present currency amount; received positive, paid negative.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "fv",
+          "description": "Finite signed terminal currency amount; received positive, paid negative.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "when",
+          "description": "Payment timing: 0 = End (period end), 1 = Begin (period start).",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "PPMT",
+      "name": "PPMT",
+      "description": "Principal portion of a periodic payment, with paid cash negative.",
+      "parameters": [
+        {
+          "name": "rate",
+          "description": "Finite decimal rate per payment period, greater than -1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "per",
+          "description": "Integer payment index, 1 through min(nper, 4294967295).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "nper",
+          "description": "Finite period count, greater than 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "pv",
+          "description": "Finite signed present currency amount; received positive, paid negative.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "fv",
+          "description": "Finite signed terminal currency amount; received positive, paid negative.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "when",
+          "description": "Payment timing: 0 = End (period end), 1 = Begin (period start).",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    }
+  ]
+}

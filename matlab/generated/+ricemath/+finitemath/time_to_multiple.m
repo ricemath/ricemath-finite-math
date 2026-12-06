@@ -1,4 +1,4 @@
-function result = time_to_multiple(rate, multiple)
+function [result, err] = time_to_multiple(rate, multiple)
 % TIME_TO_MULTIPLE Compute time to multiple.
 % Usage: result = ricemath.finitemath.time_to_multiple(rate, multiple)
 % Inputs (real arrays, with singleton expansion):
@@ -7,5 +7,5 @@ function result = time_to_multiple(rate, multiple)
 % Output: numeric array; any single input selects the C f32 export.
 % Errors: ricemath:finitemath:<kind>, with C error detail text.
 % Copyright (c) 2026 Kevin J. Rice
-    result = ricemath_finitemath_call('time_to_multiple', rate, multiple);
+    [result, err] = ricemath_finitemath_call(nargout, 'time_to_multiple', rate, multiple);
 end

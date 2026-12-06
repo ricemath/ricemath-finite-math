@@ -1,8 +1,3 @@
-#![expect(
-    clippy::cast_possible_truncation,
-    clippy::unreadable_literal,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! Exact cash-flow and boundary regressions for mutation testing.
 use ricemath_finite_math::{Error, When};
 use ricemath_finite_math::{amortization::*, annuity::sinking_fund_payment};
@@ -89,7 +84,7 @@ fn compensated_cash_flows_retain_small_receipts() {
     for values in [[big, 1.0, -big], [1.0, big, -big], [big, -big, 1.0]] {
         assert_eq!(npv(0.0, &values), Ok(1.0));
     }
-    assert_eq!(npv(0.0_f32, &[16777216.0, 1.0, -16777216.0]), Ok(1.0));
+    assert_eq!(npv(0.0_f32, &[16_777_216.0, 1.0, -16_777_216.0]), Ok(1.0));
 }
 
 #[test]
@@ -247,14 +242,14 @@ fn half_cost_depreciation_at_subnormal_rounding_boundaries() {
         );
         assert_eq!(
             declining_balance(
-                f32::from_bits(units as u32),
-                f32::from_bits(half as u32),
+                f32::from_bits(u32::try_from(units).unwrap()),
+                f32::from_bits(u32::try_from(half).unwrap()),
                 1,
                 1
             )
             .unwrap()
             .to_bits(),
-            (units - half) as u32
+            u32::try_from(units - half).unwrap()
         );
     }
 }

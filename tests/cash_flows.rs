@@ -1,13 +1,5 @@
-#![expect(
-    clippy::cast_precision_loss,
-    clippy::cognitive_complexity,
-    trivial_casts,
-    unused_qualifications,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! Cash-flow fixture replays and route P checks for both float types.
 
-#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use ricemath_finite_math::{Float, cash_flows::*};
@@ -61,7 +53,7 @@ fn mirr_replay_f32() {
 }
 
 fn check_residuals<T: Float>(r: &common::Report) {
-    assert_ne!(r.values, [] as [(common::Row, std::vec::Vec<f64>); 0]);
+    assert_ne!(r.values, []);
     for (row, y) in &r.values {
         let a: Vec<T> = row.args.iter().map(|&v| T::from_f64(v)).collect();
         let rate = T::from_f64(y[0]);
@@ -69,7 +61,11 @@ fn check_residuals<T: Float>(r: &common::Report) {
         let scale: f64 = a
             .iter()
             .enumerate()
-            .map(|(t, v)| (v.abs() * (-T::from_f64(t as f64) * rate.ln_1p()).exp()).to_f64())
+            .map(|(t, v)| {
+                (v.abs()
+                    * (-T::from_f64(f64::from(u32::try_from(t).unwrap())) * rate.ln_1p()).exp())
+                .to_f64()
+            })
             .sum();
         assert!(
             residual <= 4.0 * row.k * T::EPSILON.to_f64() * scale,
@@ -148,6 +144,11 @@ fn slice_and_rate_boundaries() {
         mirr(&[0.0_f64, 0.0], 0.0, 0.0),
         Err(Error::NoSolution { .. })
     ));
+}
+
+#[test]
+fn invalid_rates_and_overflow() {
+    use ricemath_finite_math::Error;
     for rate in [-1.0, f64::NAN, f64::INFINITY] {
         assert!(matches!(
             npv(rate, &[1.0]),
@@ -174,4 +175,16 @@ fn slice_and_rate_boundaries() {
         npv(-0.5, &[0.0, f64::MAX]),
         Err(Error::NoValue { .. })
     ));
+}
+
+#[test]
+fn shared_fixture_input_contract() {
+    let rows = common::rows::<f64>("fv");
+    assert_ne!(rows, []);
+    for row in rows {
+        assert_eq!(Some(common::when(&row)), row.when);
+        let length = f64::from(u32::try_from(row.args.len()).unwrap());
+        assert_eq!(common::int(length), u32::try_from(row.args.len()).unwrap());
+        assert_eq!(common::size(length), row.args.len());
+    }
 }

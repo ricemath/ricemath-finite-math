@@ -94,7 +94,8 @@ func nperProperty[T Float](t *testing.T) {
 		t.Fatalf("nper values %d", len(r.values))
 	}
 	eps := float64(epsilon[T]())
-	for _, item := range r.values {
+	for index := range r.values {
+		item := &r.values[index]
 		a, y := item.row.args, item.y[0]
 		var back T
 		if y >= 0 {
@@ -153,7 +154,8 @@ func rateProperty[T Float](t *testing.T) {
 		t.Fatalf("rate values %d", len(r.values))
 	}
 	eps := float64(epsilon[T]())
-	for _, item := range r.values {
+	for index := range r.values {
+		item := &r.values[index]
 		a := item.row.args
 		wh := whenArg(item.row.when)
 		back, err := Pmt(T(item.y[0]), T(a[0]), T(a[2]), T(a[3]), wh)
@@ -168,7 +170,7 @@ func rateProperty[T Float](t *testing.T) {
 	}
 }
 
-func paymentSensitivity(n, rate, pv, fv float64, when When) (float64, float64) {
+func paymentSensitivity(n, rate, pv, fv float64, when When) (rateSensitivity, scale float64) {
 	w := whenFactor(when)
 	l := math.Log1p(rate)
 	g := math.Exp(n * l)
@@ -183,7 +185,7 @@ func paymentSensitivity(n, rate, pv, fv float64, when When) (float64, float64) {
 	p := -(fv + pv*g) / h
 	dr := -(pv*n*g/(1+rate) + p*(w*a+c*da)) / h
 	dn := -(pv*g*l + p*c*an) / h
-	scale := math.Abs(p) + math.Abs(rate*dr) + math.Abs(n*dn) + math.Abs(pv*g/h) + math.Abs(fv/h)
+	scale = math.Abs(p) + math.Abs(rate*dr) + math.Abs(n*dn) + math.Abs(pv*g/h) + math.Abs(fv/h)
 	return math.Abs(dr), scale
 }
 

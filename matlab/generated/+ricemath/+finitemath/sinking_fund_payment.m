@@ -1,4 +1,4 @@
-function result = sinking_fund_payment(rate, nper, future_value, when)
+function [result, err] = sinking_fund_payment(rate, nper, future_value, when)
 % SINKING_FUND_PAYMENT Compute sinking fund payment.
 % Usage: result = ricemath.finitemath.sinking_fund_payment(rate, nper, future_value, when)
 % Inputs (real arrays, with singleton expansion):
@@ -9,5 +9,5 @@ function result = sinking_fund_payment(rate, nper, future_value, when)
 % Output: numeric array; any single input selects the C f32 export.
 % Errors: ricemath:finitemath:<kind>, with C error detail text.
 % Copyright (c) 2026 Kevin J. Rice
-    result = ricemath_finitemath_call('sinking_fund_payment', rate, nper, future_value, when);
+    [result, err] = ricemath_finitemath_call(nargout, 'sinking_fund_payment', rate, nper, future_value, when);
 end

@@ -1,4 +1,4 @@
-function result = rate(nper, pmt, pv, fv, when)
+function [result, err] = rate(nper, pmt, pv, fv, when)
 % RATE Compute rate.
 % Usage: result = ricemath.finitemath.rate(nper, pmt, pv, fv, when)
 % Inputs (real arrays, with singleton expansion):
@@ -10,5 +10,5 @@ function result = rate(nper, pmt, pv, fv, when)
 % Output: numeric array; any single input selects the C f32 export.
 % Errors: ricemath:finitemath:<kind>, with C error detail text.
 % Copyright (c) 2026 Kevin J. Rice
-    result = ricemath_finitemath_call('rate', nper, pmt, pv, fv, when);
+    [result, err] = ricemath_finitemath_call(nargout, 'rate', nper, pmt, pv, fv, when);
 end

@@ -41,7 +41,7 @@ func pureSchedule(rate float64, n uint32, principal float64) ([]fm.Period[float6
 	}
 	return out, nil
 }
-func split(a []float64, n int) ([]float64, []float64) { n = min(n, len(a)); return a[:n], a[n:] }
+func split(a []float64, n int) (left, right []float64) { n = min(n, len(a)); return a[:n], a[n:] }
 
 type replay func(bool, []float64, *fm.When) ([]float64, error)
 
