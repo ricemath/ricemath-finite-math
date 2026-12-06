@@ -14,3 +14,4 @@ Forced scalar tests and ARM SIMD lint/build passed; gate is compiling the ARM te
 ARM/QEMU tests passed, including bit-parity checks. Gate reached the C release build and binding verification.
 C smoke passed 328 checks; header/example checks passed. WASM replay passed 6234 rows with equal bits and matching type declarations. Gate is checking Go.
 Go build, formatting, and lint checks passed with zero issues; gate is running race-detector tests. No further edits beyond required progress notes.
+Go race-detector tests and benchmark checks passed; gate is cross-building the supported Go targets.
