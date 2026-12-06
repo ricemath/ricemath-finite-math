@@ -6,3 +6,4 @@ Exposed the expected lint failures; changed version copying to slice traversal, 
 Workspace clippy and lint baseline check pass with five fewer exceptions; all C API unit, replay, thread, and documentation tests pass. The full project gate is running.
 Gate has passed prerequisite, fixture integrity, spec, formatting, and Rust lint checks; clarified macro helper formatting while remaining checks run.
 Confirmed the change touches only C API source, its baseline entry, and these required notes; the baseline entry is removed exactly. Gate is running Rust tests after passing all lint stages.
+Workspace tests and validation report checks passed; gate is checking no_std mode. A scripted base-source equality check was inconclusive because git show output is truncated by the environment; reviewed the complete scoped diff instead, with no production changes beyond the version-byte traversal and removed expectations.
