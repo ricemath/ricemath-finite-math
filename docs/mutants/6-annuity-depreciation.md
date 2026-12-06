@@ -38,6 +38,8 @@ This tests-only row leaves that numerical limitation unchanged.
 Validation with cargo-mutants 27.1.0: a run filtered to the three comparison
 mutations, using the full Rust test suite, completed with exactly three
 `MISSED` results and no timeouts; each result is listed above.
-The unfiltered scan was also attempted; a separate scan using the affected
-Rust test suites checks all generated mutations with less build overhead.
+The unfiltered scan and a separate scan using the affected Rust test suites
+were attempted but interrupted because they could not finish within the session
+budget; no additional misses or timeouts were reported in completed cases.
+The full unfiltered scan remains a validation limitation.
 All three boundary tests pass in under 0.01 seconds together.
