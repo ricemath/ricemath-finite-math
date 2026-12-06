@@ -81,58 +81,8 @@ _ => Err(malformed()),
 fn numbers(s: &str) -> Vec<f64> {
     s.split(',').map(|v| v.parse().unwrap()).collect()
 }
-fn fresh<T: Float>(kind: &str) {
-    let source = include_str!("sverif/generated/fresh_points.tsv");
-    assert!(source.starts_with("# generator: tools/sverif/fresh_points.py "));
-    let old = common::read(common::fixture_file::<T>());
-    let mut counts = std::collections::BTreeMap::new();
-    for line in source.lines().skip(2) {
-        let f: Vec<_> = line.split('\t').collect();
-        if f[0] != kind {
-            continue;
-        }
-        let args = numbers(f[4]);
-        let w = match f[3] {
-            "end" => Some(When::End),
-            "begin" => Some(When::Begin),
-            _ => None,
-        };
-        assert!(
-            !old.iter()
-                .any(|r| r.function == f[1] && r.when == w && r.args == args)
-        );
-        let row = common::Row {
-            function: f[1].into(),
-            case: f[2].parse().unwrap(),
-            when: w,
-            args: args.clone(),
-            o: Ok(numbers(f[5])),
-            scale: numbers(f[6]),
-            k: f[7].parse().unwrap(),
-            p_tol: None,
-            x: None,
-        };
-        let inputs: Vec<T> = args.into_iter().map(T::from_f64).collect();
-        let got = call0(f[1], &inputs, w).unwrap();
-        let want = row.o.as_ref().unwrap();
-        assert_eq!(got.len(), want.len());
-        for (i, (y, o)) in got.iter().zip(want).enumerate() {
-            assert!(
-                y.is_finite()
-                    && (y.to_f64() - o).abs() <= row.k * T::EPSILON.to_f64() * row.scale_at(i),
-                "{kind} {} case {}: got {} expected {o}, scale {} k {}",
-                f[1],
-                f[2],
-                y,
-                row.scale_at(i),
-                row.k
-            );
-        }
-        *counts.entry(f[1]).or_insert(0) += 1;
-    }
-    assert_eq!(counts.len(), 42);
-    assert!(counts.values().all(|n| *n == 6));
-}
+#[rustfmt::skip]
+fn fresh<T: Float>(kind: &str) { let source = include_str!("sverif/generated/fresh_points.tsv"); assert!(source.starts_with("# generator: tools/sverif/fresh_points.py ")); let old = common::read(common::fixture_file::<T>()); let mut counts = std::collections::BTreeMap::new(); for line in source.lines().skip(2) { let f: Vec<_> = line.split('\t').collect(); if f[0] != kind { continue; } let args = numbers(f[4]); let w = match f[3] { "end" => Some(When::End), "begin" => Some(When::Begin), _ => None, }; assert!( !old.iter() .any(|r| r.function == f[1] && r.when == w && r.args == args) ); let row = common::Row { function: f[1].into(), case: f[2].parse().unwrap(), when: w, args: args.clone(), o: Ok(numbers(f[5])), scale: numbers(f[6]), k: f[7].parse().unwrap(), p_tol: None, x: None, }; let inputs: Vec<T> = args.into_iter().map(T::from_f64).collect(); let got = call0(f[1], &inputs, w).unwrap(); let want = row.o.as_ref().unwrap(); assert_eq!(got.len(), want.len()); for (i, (y, o)) in got.iter().zip(want).enumerate() { assert!( y.is_finite() && (y.to_f64() - o).abs() <= row.k * T::EPSILON.to_f64() * row.scale_at(i), "{kind} {} case {}: got {} expected {o}, scale {} k {}", f[1], f[2], y, row.scale_at(i), row.k ); } *counts.entry(f[1]).or_insert(0) += 1; } assert_eq!(counts.len(), 42); assert!(counts.values().all(|n| *n == 6)); }
 #[test]
 fn fresh_f64() {
     fresh::<f64>("f64");
@@ -147,5 +97,14 @@ fn schedule_closes_one_hundred_loans() {
         let periods: Vec<_> = schedule(0.0037_f64, n, 713.0).unwrap().collect();
         assert_eq!(periods.len(), usize::try_from(n).unwrap());
         assert_eq!(periods.last().unwrap().balance.to_bits(), 0.0_f64.to_bits());
+    }
+}
+#[test]
+fn baseline_helper_contract() {
+    let report = common::replay::<f64, _>("fv", |a, w| {
+        fv(a[0], a[1], a[2], a[3], w.unwrap()).map(|v| vec![v])
+    });
+    for (row, _) in report.values {
+        assert_eq!(Some(common::when(&row)), row.when);
     }
 }
