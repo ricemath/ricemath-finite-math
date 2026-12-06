@@ -575,11 +575,16 @@ mod tests {
     macro_rules! same_bits {
         ($ty:ty; $( $ffi:ident, $core:path, ($($arg:expr),+) );+ $(;)?) => {
             for (code, when) in [(0, When::End), (1, When::Begin)] {
-                $( { fn check(code: i32, when: When) { let mut out: $ty = 0.0;
-                // SAFETY: out is a live, aligned value of the required type.
-                assert_eq!(unsafe { $ffi($($arg),+, code, &mut out, null_mut()) }, 0);
-                let expected: $ty = $core($($arg),+, when).unwrap();
-                assert_eq!(out.to_bits(), expected.to_bits()); } check(code, when); } )+
+                $({
+                    fn check(code: i32, when: When) {
+                        let mut out: $ty = 0.0;
+                        // SAFETY: out is a live, aligned value of the required type.
+                        assert_eq!(unsafe { $ffi($($arg),+, code, &mut out, null_mut()) }, 0);
+                        let expected: $ty = $core($($arg),+, when).unwrap();
+                        assert_eq!(out.to_bits(), expected.to_bits());
+                    }
+                    check(code, when);
+                })+
             }
         };
     }
@@ -604,11 +609,16 @@ mod tests {
     }
     macro_rules! scalar_cash_bits {
         ($ty:ident; $( $ffi:ident, $module:ident::$core:ident, ($($args:expr),*), ($($cargs:expr),*) );+ $(;)?) => {
-            $( { fn check() { let mut out: $ty = 123.0;
-            // SAFETY: arrays are readable and out is separate writable storage.
-            assert_eq!(unsafe { $ffi($($cargs,)* &mut out, null_mut()) }, RM_FINITE_OK);
-            let expected: $ty = ricemath_finite_math::$module::$core($($args),*).unwrap();
-            assert_eq!(out.to_bits(), expected.to_bits(), stringify!($ffi)); } check(); } )+
+            $({
+                fn check() {
+                    let mut out: $ty = 123.0;
+                    // SAFETY: arrays are readable and out is separate writable storage.
+                    assert_eq!(unsafe { $ffi($($cargs,)* &mut out, null_mut()) }, RM_FINITE_OK);
+                    let expected: $ty = ricemath_finite_math::$module::$core($($args),*).unwrap();
+                    assert_eq!(out.to_bits(), expected.to_bits(), stringify!($ffi));
+                }
+                check();
+            })+
         };
     }
     #[test]

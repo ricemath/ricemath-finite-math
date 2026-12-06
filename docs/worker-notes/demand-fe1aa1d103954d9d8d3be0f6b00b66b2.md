@@ -4,3 +4,4 @@ Will update only the matching baseline counts and run the lint checks and projec
 Initial workspace clippy passed with baseline expectations; removed the five listed expectations to expose the actual failing sites before fixing them.
 Exposed the expected lint failures; changed version copying to slice traversal, typed test literals, split code tests, and isolated bit comparisons and unsafe string reads. Corrected local helper arguments after the first compile check.
 Workspace clippy and lint baseline check pass with five fewer exceptions; all C API unit, replay, thread, and documentation tests pass. The full project gate is running.
+Gate has passed prerequisite, fixture integrity, spec, formatting, and Rust lint checks; clarified macro helper formatting while remaining checks run.
