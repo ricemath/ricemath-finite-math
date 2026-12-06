@@ -94,8 +94,8 @@ func nperProperty[T Float](t *testing.T) {
 		t.Fatalf("nper values %d", len(r.values))
 	}
 	eps := float64(epsilon[T]())
-	for i := range r.values {
-		item := &r.values[i]
+	for index := range r.values {
+		item := &r.values[index]
 		a, y := item.row.args, item.y[0]
 		var back T
 		if y >= 0 {
@@ -154,8 +154,8 @@ func rateProperty[T Float](t *testing.T) {
 		t.Fatalf("rate values %d", len(r.values))
 	}
 	eps := float64(epsilon[T]())
-	for i := range r.values {
-		item := &r.values[i]
+	for index := range r.values {
+		item := &r.values[index]
 		a := item.row.args
 		wh := whenArg(item.row.when)
 		back, err := Pmt(T(item.y[0]), T(a[0]), T(a[2]), T(a[3]), wh)
