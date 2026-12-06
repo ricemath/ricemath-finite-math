@@ -101,6 +101,9 @@ fn check_detail(function: &str, error: Option<&Error>, detail: &capi::RmFiniteEr
 
 fn count(value: f64) -> u32 {
     assert!(value >= 0.0 && value.fract() == 0.0 && value <= f64::from(u32::MAX));
+    if value == 0.0 {
+        return 0;
+    }
     let parsed = value.to_string().parse();
     assert!(parsed.is_ok(), "integer fixture argument");
     parsed.unwrap_or_default()
@@ -438,4 +441,11 @@ array_replays! {
         (2, n*n, n * count(raw[1]) as usize, n * count(raw[1]) as usize, 3*n*n)
         [core_math::absorbing::absorption_probabilities(n, count(raw[1]) as usize, x, y, &mut out, &mut work)]
         [n, count(raw[1]) as usize, x.as_ptr(), y.as_ptr(), actual.as_mut_ptr(), scratch.as_mut_ptr()];
+}
+
+#[test]
+fn fixture_count_preserves_integer_boundaries() {
+    assert_eq!(count(-0.0), 0);
+    assert_eq!(count(0.0), 0);
+    assert_eq!(count(f64::from(u32::MAX)), u32::MAX);
 }
