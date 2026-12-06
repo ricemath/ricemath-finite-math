@@ -230,6 +230,12 @@ fn validation_edges<T: Float>() {
             Err(Error::InvalidInput { name: "r", .. })
         ));
     }
+}
+
+fn arithmetic_edges<T: Float>() {
+    let z = T::ZERO;
+    let one = T::ONE;
+    let nan = T::from_f64(f64::NAN);
     // Scratch and output contents are overwritten, rather than validated as inputs.
     fundamental_matrix(1, &[z], &mut [nan], &mut [nan; 2]).unwrap();
     expected_steps(1, &[z], &mut [nan], &mut [nan; 3]).unwrap();
@@ -258,12 +264,14 @@ fn validation_edges<T: Float>() {
 fn validation_and_arithmetic_edges() {
     validation_edges::<f64>();
     validation_edges::<f32>();
+    arithmetic_edges::<f64>();
+    arithmetic_edges::<f32>();
 }
 
 #[test]
 fn shared_fixture_input_contract() {
     let rows = common::rows::<f64>("fv");
-    assert!(!rows.is_empty());
+    assert_ne!(rows, []);
     for row in rows {
         assert_eq!(Some(common::when(&row)), row.when);
         let length = f64::from(u32::try_from(row.args.len()).unwrap());

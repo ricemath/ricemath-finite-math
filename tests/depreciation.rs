@@ -89,7 +89,7 @@ fn sum_of_years_digits_f32() {
 
 fn straight_line_property<T: Float>() {
     let r = replay_straight_line::<T>();
-    assert!(!r.values.is_empty());
+    assert_ne!(r.values, []);
     for (row, y) in &r.values {
         let error = (row.args[2] * y[0] - (row.args[0] - row.args[1])).abs();
         assert!(error <= 4.0 * row.k * T::EPSILON.to_f64() * row.scale_at(0));
@@ -101,7 +101,7 @@ fn sum_property<T: Float>(
     function: impl Fn(T, T, u32, u32) -> Result<T, ricemath_finite_math::Error>,
     capped: bool,
 ) {
-    assert!(!r.values.is_empty());
+    assert_ne!(r.values, []);
     for (row, y) in &r.values {
         let cost = T::from_f64(row.args[0]);
         let salvage = T::from_f64(row.args[1]);
@@ -205,7 +205,7 @@ fn extreme_inputs_in_both_types() {
 #[test]
 fn shared_fixture_input_contract() {
     let rows = common::rows::<f64>("fv");
-    assert!(!rows.is_empty());
+    assert_ne!(rows, []);
     for row in rows {
         assert_eq!(Some(common::when(&row)), row.when);
         let length = f64::from(u32::try_from(row.args.len()).unwrap());
