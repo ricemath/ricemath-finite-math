@@ -189,7 +189,7 @@ and compared as `|y - o| <= k_min * eps * scale` (M8), for f64 and for f32 (inpu
 | D6.6 | README function table, `docs/validation-report.json` and docs/c-api.md, go.md, python.md, wasm.md list the same 42 functions | docs/ | CMD: names in each file against the list |
 | D6.7 | A sentence in PLAN.md or the docs that calls a binding "later" while it is in the base is a doc finding, not a code finding | task text | READ |
 | D6.8 | The docs state the sign rule (numpy-financial for tvm; textbook, amounts positive, for annuities and schedule) | PLAN.md L12, L16 | READ |
-| D6.9 | No file names a build machine, a development branch or an absolute path of a machine | AGENTS.md 1.5 | CMD `grep -rn '/home/\|/data/' --include='*' . \| grep -v target` is empty |
+| D6.9 | No file names a build machine, a development branch or an absolute path of a machine | AGENTS.md 1.5 | CMD a search of the tree (without target/) for absolute home-folder paths finds none |
 | D6.10 | The doc of `Error` says what each variant means and the doc of `rate` and `irr` states that two roots in one grid cell are not found | M3, M6 | READ |
 
 ### D7 Tests mean what they say
