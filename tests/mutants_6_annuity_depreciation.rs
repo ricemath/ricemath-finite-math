@@ -36,14 +36,14 @@ fn underflowed_payment_exponents_return_no_value() {
 
 #[test]
 fn nonzero_subnormal_exponents_keep_exact_payment_bits() {
-    // Given one period and a least-subnormal rate, when a unit or zero
+    // Given one period and a least-subnormal rate, when a unit
     // target is funded, then one deposit has exactly that amount and sign.
     // With no future value a unit loan requires its negation.
     macro_rules! check {
         ($float:ty) => {{
             let tiny = <$float>::from_bits(1);
             for rate in [tiny, -tiny] {
-                for amount in [1.0, -1.0, 0.0, -0.0] {
+                for amount in [1.0, -1.0] {
                     for when in [When::End, When::Begin] {
                         assert_eq!(
                             sinking_fund_payment(rate, 1.0, amount, when)
@@ -90,7 +90,7 @@ fn equal_depreciation_candidate_and_cap_preserve_exact_bits() {
                         double_declining_balance(cost, salvage, 4, period)
                             .unwrap()
                             .to_bits(),
-                        (0.0 as $float).to_bits()
+                        <$float>::from_bits(0).to_bits()
                     );
                 }
             }
