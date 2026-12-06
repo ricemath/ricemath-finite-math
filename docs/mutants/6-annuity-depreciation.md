@@ -27,3 +27,10 @@ Boundary checks are in `tests/mutants_6_annuity_depreciation.rs`:
 
 These checks document the public boundary behavior; they cannot distinguish the
 three equivalent mutants. No production correction is part of this row.
+
+Existing implementation limitation: at `src/annuity.rs:235` and
+`src/tvm.rs:167`, multiplication can underflow the exponent to zero even when
+the mathematical payment is finite (for example, a least-subnormal positive
+rate, a quarter period, and a unit target or principal); both original and
+mutated comparisons then produce `NoValue` rather than a payment near four.
+This tests-only row leaves that numerical limitation unchanged.
