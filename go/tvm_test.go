@@ -26,11 +26,12 @@ func checkTVM[T Float](t *testing.T, counts [6]int) {
 		if r.rows != counts[2*i] || r.errors != counts[2*i+1] {
 			t.Fatalf("%s counts: %d/%d", name, r.rows, r.errors)
 		}
-		for _, v := range r.values {
+		for i := range r.values {
+			v := &r.values[i]
 			if v.row.pTol == nil {
 				continue
 			}
-			back, err := inverses[i](typedArgs[T](v.row), T(v.y[0]), whenArg(v.row.when))
+			back, err := inverses[i](typedArgs[T](&v.row), T(v.y[0]), whenArg(v.row.when))
 			if err != nil || !isFinite(back) || math.Abs(float64(back)-v.row.args[3]) > *v.row.pTol {
 				t.Errorf("%s case %d P: %v, %v", name, v.row.caseID, back, err)
 			}
@@ -52,12 +53,13 @@ func checkParts[T Float](t *testing.T) {
 		}
 	}
 	principalChecks := 0
-	for i, v := range reports[0].values {
-		other := reports[1].values[i]
+	for i := range reports[0].values {
+		v := &reports[0].values[i]
+		other := &reports[1].values[i]
 		if v.row.caseID != other.row.caseID {
 			t.Fatal("unmatched payment rows")
 		}
-		a, w := typedArgs[T](v.row), whenArg(v.row.when)
+		a, w := typedArgs[T](&v.row), whenArg(v.row.when)
 		payment, err := Pmt(a[0], a[2], a[3], a[4], w)
 		sum := T(v.y[0]) + T(other.y[0])
 		bound := 4 * math.Max(v.row.k, other.row.k) * float64(epsilon[T]()) * (v.row.scaleAt(0) + other.row.scaleAt(0))
