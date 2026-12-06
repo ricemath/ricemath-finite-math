@@ -1,10 +1,4 @@
-#![expect(
-    trivial_casts,
-    unused_qualifications,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! Fixture replay (O and X) and algebraic properties (P) for both float types.
-#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 use ricemath_finite_math::{Float, linsys::*};
 
@@ -106,7 +100,7 @@ fn residual<T: Float>(inverse_check: bool) {
     } else {
         replay_solve::<T>()
     };
-    assert_ne!(r.values, [] as [(common::Row, std::vec::Vec<f64>); 0]);
+    assert_ne!(r.values, []);
     for (row, y) in &r.values {
         let n = common::size(row.args[0]);
         let a = &row.args[1..=(n * n)];
@@ -208,4 +202,16 @@ fn edge_cases<T: Float>() {
 fn validation_and_pivot_edges() {
     edge_cases::<f64>();
     edge_cases::<f32>();
+}
+
+#[test]
+fn shared_fixture_input_contract() {
+    let rows = common::rows::<f64>("fv");
+    assert_ne!(rows, []);
+    for row in rows {
+        assert_eq!(Some(common::when(&row)), row.when);
+        let length = f64::from(u32::try_from(row.args.len()).unwrap());
+        assert_eq!(common::int(length), u32::try_from(row.args.len()).unwrap());
+        assert_eq!(common::size(length), row.args.len());
+    }
 }
