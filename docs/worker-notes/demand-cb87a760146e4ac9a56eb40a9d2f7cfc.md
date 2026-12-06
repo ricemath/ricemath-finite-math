@@ -27,3 +27,4 @@ The complete SIMD suite and SIMD doctests passed. The gate moved to forced-scala
 Forced-scalar batch, kernel, Markov and matrix tests passed; aarch64 NEON compilation has started. The required report still has no scope authorization, so NEEDS_OWNER.json remains the handoff blocker.
 Aarch64 lint and no_std builds passed. The gate is compiling the aarch64 test binaries for qemu execution; only validation is in progress.
 The gate remains active in aarch64 test preparation with no new failure output. The focused mutation summary remains 3 tested, 0 killed, 3 equivalent; a full sweep is not complete.
+Aarch64 qemu unit tests passed (27 tests in 0.33 seconds), and the emulated batch checks are now running. No changed production code or new dependencies are involved.
