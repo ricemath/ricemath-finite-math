@@ -1,7 +1,3 @@
-#![expect(
-    clippy::indexing_slicing,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 //! C ABI for finite mathematics. The library keeps no state: the returned code alone carries the error.
 use core::ffi::c_char;
 use core::panic::AssertUnwindSafe;
@@ -385,10 +381,14 @@ pub extern "C" fn rm_finite_status_name(status: i32) -> *const c_char {
 }
 static VERSION: [u8; ricemath_finite_math::VERSION.len() + 1] = const {
     let mut bytes = [0; ricemath_finite_math::VERSION.len() + 1];
-    let mut i = 0;
-    while i < ricemath_finite_math::VERSION.len() {
-        bytes[i] = ricemath_finite_math::VERSION.as_bytes()[i];
-        i += 1;
+    let mut source = ricemath_finite_math::VERSION.as_bytes();
+    let mut destination: &mut [u8] = &mut bytes;
+    while let (Some((byte, rest)), Some((slot, remaining))) =
+        (source.split_first(), destination.split_first_mut())
+    {
+        *slot = *byte;
+        source = rest;
+        destination = remaining;
     }
     bytes
 };
@@ -563,13 +563,6 @@ macro_rules! export_schedule {
 }
 export_schedule!(rm_finite_schedule, f64);
 export_schedule!(rm_finite_schedule_f32, f32);
-#[expect(
-    clippy::cognitive_complexity,
-    clippy::multiple_unsafe_ops_per_block,
-    clippy::undocumented_unsafe_blocks,
-    trivial_numeric_casts,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -582,11 +575,16 @@ mod tests {
     macro_rules! same_bits {
         ($ty:ty; $( $ffi:ident, $core:path, ($($arg:expr),+) );+ $(;)?) => {
             for (code, when) in [(0, When::End), (1, When::Begin)] {
-                $(let mut out = 0.0 as $ty;
-                // SAFETY: out is a live, aligned value of the required type.
-                assert_eq!(unsafe { $ffi($($arg),+, code, &mut out, null_mut()) }, 0);
-                let expected: $ty = $core($($arg),+, when).unwrap();
-                assert_eq!(out.to_bits(), expected.to_bits());)+
+                $({
+                    fn check(code: i32, when: When) {
+                        let mut out: $ty = 0.0;
+                        // SAFETY: out is a live, aligned value of the required type.
+                        assert_eq!(unsafe { $ffi($($arg),+, code, &mut out, null_mut()) }, 0);
+                        let expected: $ty = $core($($arg),+, when).unwrap();
+                        assert_eq!(out.to_bits(), expected.to_bits());
+                    }
+                    check(code, when);
+                })+
             }
         };
     }
@@ -611,11 +609,16 @@ mod tests {
     }
     macro_rules! scalar_cash_bits {
         ($ty:ident; $( $ffi:ident, $module:ident::$core:ident, ($($args:expr),*), ($($cargs:expr),*) );+ $(;)?) => {
-            $(let mut out: $ty = 123.0;
-            // SAFETY: arrays are readable and out is separate writable storage.
-            assert_eq!(unsafe { $ffi($($cargs,)* &mut out, null_mut()) }, RM_FINITE_OK);
-            let expected: $ty = ricemath_finite_math::$module::$core($($args),*).unwrap();
-            assert_eq!(out.to_bits(), expected.to_bits(), stringify!($ffi));)+
+            $({
+                fn check() {
+                    let mut out: $ty = 123.0;
+                    // SAFETY: arrays are readable and out is separate writable storage.
+                    assert_eq!(unsafe { $ffi($($cargs,)* &mut out, null_mut()) }, RM_FINITE_OK);
+                    let expected: $ty = ricemath_finite_math::$module::$core($($args),*).unwrap();
+                    assert_eq!(out.to_bits(), expected.to_bits(), stringify!($ffi));
+                }
+                check();
+            })+
         };
     }
     #[test]
@@ -680,7 +683,7 @@ mod tests {
                     assert_eq!($irr(values.as_ptr(), 2, &mut out, null_mut()), 5);
                     assert_eq!(out, 123.0);
                     let error =
-                        ricemath_finite_math::annuity::perpetuity(0.0 as $ty, 100.0, When::End)
+                        ricemath_finite_math::annuity::perpetuity::<$ty>(0.0, 100.0, When::End)
                             .unwrap_err();
                     assert_eq!(
                         $perpetuity(0.0, 100.0, 0, &mut out, null_mut()),
@@ -699,7 +702,7 @@ mod tests {
                         262
                     );
                     let error =
-                        ricemath_finite_math::cash_flows::npv(0.08 as $ty, &[]).unwrap_err();
+                        ricemath_finite_math::cash_flows::npv::<$ty>(0.08, &[]).unwrap_err();
                     assert_eq!(
                         $npv(0.08, values.as_ptr(), 0, &mut out, null_mut()),
                         core_code(&error, &["rate", "values", "count", "out"])
@@ -739,9 +742,9 @@ mod tests {
     );
     macro_rules! compare {
                     ($ty:ident; $len:expr, $work:expr; $ffi:ident($($ca:expr),*); $core:path, ($($arg:expr),*)) => {
-                        let mut actual = [0.0 as $ty; $len];
+                        let mut actual: [$ty; $len] = [0.0; $len];
                         let mut expected = actual;
-                        let mut cw = [0.0 as $ty; $work];
+                        let mut cw: [$ty; $work] = [0.0; $work];
                         let mut rw = cw;
                         // SAFETY: input arrays are live and output/work are separate correctly sized arrays.
                         assert_eq!(unsafe { $ffi($($ca,)* actual.as_mut_ptr(), cw.as_mut_ptr(), null_mut()) }, 0);
@@ -760,7 +763,7 @@ mod tests {
                 let p: [$ty; 4] = [0.9, 0.1, 0.5, 0.5];
                 let q: [$ty; 9] = [0.0, 0.5, 0.0, 0.5, 0.0, 0.5, 0.0, 0.5, 0.0];
                 let r: [$ty; 6] = [0.5, 0.0, 0.0, 0.0, 0.0, 0.5];
-                let mut actual = [0.0 as $ty; 4];
+                let mut actual: [$ty; 4] = [0.0; 4];
                 let mut expected = actual;
                 // SAFETY: inputs are live and both output arrays have four separate writable values.
                 unsafe {
@@ -776,13 +779,13 @@ mod tests {
                 compare!($ty; 4, 8; $power(2, a.as_ptr(), 3); matrix::power, (2, &a, 3));
                 compare!($ty; 2, 4; $solve(2, a.as_ptr(), rhs.as_ptr()); linsys::solve, (2, &a, &rhs));
                 compare!($ty; 4, 4; $inverse(2, a.as_ptr()); linsys::inverse, (2, &a));
-                compare!($ty; 2, 2; $distribution(2, p.as_ptr(), [1.0 as $ty, 0.0].as_ptr(), 3); markov::distribution_after, (2, &p, &[1.0, 0.0], 3));
+                compare!($ty; 2, 2; $distribution(2, p.as_ptr(), [1.0, 0.0].as_ptr(), 3); markov::distribution_after, (2, &p, &[1.0, 0.0], 3));
                 compare!($ty; 2, 10; $stationary(2, p.as_ptr()); markov::stationary_distribution, (2, &p));
                 compare!($ty; 9, 18; $fundamental(3, q.as_ptr()); absorbing::fundamental_matrix, (3, &q));
                 compare!($ty; 3, 21; $steps(3, q.as_ptr()); absorbing::expected_steps, (3, &q));
                 compare!($ty; 6, 27; $absorption(3, 2, q.as_ptr(), r.as_ptr()); absorbing::absorption_probabilities, (3, 2, &q, &r));
-                let mut work = [0.0 as $ty; 8];
-                let mut value = 123.0 as $ty;
+                let mut work: [$ty; 8] = [0.0; 8];
+                let mut value: $ty = 123.0;
                 let mut periods = [RmFinitePeriod::<$ty>::default(); 12];
                 // SAFETY: arrays are correctly sized and disjoint; null and oversized cases are rejected before access.
                 unsafe {
@@ -794,7 +797,7 @@ mod tests {
                         assert_eq!(result, i32::from(markov::is_row_stochastic(2, &p, 0.0001).unwrap()));
                     }
                     assert_eq!($schedule(0.01, 12, 2500.0, periods.as_mut_ptr(), null_mut()), 0);
-                    for (got, want) in periods.iter().zip(amortization::schedule(0.01 as $ty, 12, 2500.0).unwrap()) {
+                    for (got, want) in periods.iter().zip(amortization::schedule::<$ty>(0.01, 12, 2500.0).unwrap()) {
                         assert_eq!(got.number, want.number);
                         assert_eq!([got.payment, got.interest, got.principal, got.balance].map($ty::to_bits), [want.payment, want.interest, want.principal, want.balance].map($ty::to_bits));
                     }
@@ -803,7 +806,7 @@ mod tests {
                     assert_eq!($schedule(0.01, 0, 2500.0, periods.as_mut_ptr(), null_mut()), 513);
                     assert_eq!(periods, saved);
                     assert_eq!($schedule(0.01, 12, 2500.0, null_mut(), null_mut()), 1030);
-                    assert_eq!($solve(2, [1.0 as $ty, 2.0, 2.0, 4.0].as_ptr(), [1.0 as $ty, 2.0].as_ptr(), actual.as_mut_ptr(), work.as_mut_ptr(), null_mut()), 3);
+                    assert_eq!($solve(2, [1.0, 2.0, 2.0, 4.0].as_ptr(), [1.0, 2.0].as_ptr(), actual.as_mut_ptr(), work.as_mut_ptr(), null_mut()), 3);
                     assert_eq!(
                         $add(0, 2, a.as_ptr(), b.as_ptr(), actual.as_mut_ptr(), null_mut()),
                         core_code(&matrix::add::<$ty>(0, 2, &[], &[], &mut []).unwrap_err(), &["rows", "cols", "a", "b", "out"])
@@ -874,7 +877,7 @@ mod tests {
         }};
     }
     #[test]
-    fn exact_codes() {
+    fn exact_codes_f64() {
         code_tests!(
             f64,
             rm_finite_fv,
@@ -884,6 +887,9 @@ mod tests {
             rm_finite_solve,
             rm_finite_schedule
         );
+    }
+    #[test]
+    fn exact_codes_f32() {
         code_tests!(
             f32,
             rm_finite_fv_f32,
@@ -910,16 +916,15 @@ mod tests {
         ];
         for (kind, name) in (0..).zip(names) {
             // SAFETY: both functions return static, nul-terminated strings.
-            unsafe {
-                assert_eq!(CStr::from_ptr(rm_finite_error_kind_name(kind)), name);
-                assert_eq!(CStr::from_ptr(rm_finite_error_kind_name(kind + 256)), name);
-            }
+            let actual = unsafe { CStr::from_ptr(rm_finite_error_kind_name(kind)) };
+            assert_eq!(actual, name);
+            // SAFETY: the function returns a static, nul-terminated string.
+            let with_argument = unsafe { CStr::from_ptr(rm_finite_error_kind_name(kind + 256)) };
+            assert_eq!(with_argument, name);
         }
-        // SAFETY: static, nul-terminated string.
-        assert_eq!(
-            unsafe { CStr::from_ptr(rm_finite_error_kind_name(99)) },
-            c"unknown"
-        );
+        // SAFETY: the function returns a static, nul-terminated string.
+        let unknown = unsafe { CStr::from_ptr(rm_finite_error_kind_name(99)) };
+        assert_eq!(unknown, c"unknown");
     }
     #[test]
     fn status_and_version() {
@@ -951,14 +956,14 @@ mod tests {
         );
         assert_eq!(when_from_code(-1), None);
         // SAFETY: both functions return static, nul-terminated strings.
-        unsafe {
-            assert_eq!(
-                CStr::from_ptr(rm_finite_version()).to_bytes(),
-                ricemath_finite_math::VERSION.as_bytes()
-            );
-            assert_eq!(CStr::from_ptr(rm_finite_status_name(8)), c"unknown_error");
-            assert_eq!(CStr::from_ptr(rm_finite_status_name(-1)), c"unknown");
-        }
+        let version = unsafe { CStr::from_ptr(rm_finite_version()) };
+        assert_eq!(version.to_bytes(), ricemath_finite_math::VERSION.as_bytes());
+        // SAFETY: the function returns a static, nul-terminated string.
+        let unknown_error = unsafe { CStr::from_ptr(rm_finite_status_name(8)) };
+        assert_eq!(unknown_error, c"unknown_error");
+        // SAFETY: the function returns a static, nul-terminated string.
+        let unknown = unsafe { CStr::from_ptr(rm_finite_status_name(-1)) };
+        assert_eq!(unknown, c"unknown");
     }
     #[test]
     fn panic_is_caught() {
