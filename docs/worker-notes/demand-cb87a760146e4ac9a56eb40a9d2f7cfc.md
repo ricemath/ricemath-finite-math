@@ -31,3 +31,4 @@ Aarch64 qemu unit tests passed (27 tests in 0.33 seconds), and the emulated batc
 The gate passed all emulated aarch64 tests and C-library smoke/header/example checks (328 smoke checks). WebAssembly release compilation and declaration checks passed; binding validation continues.
 WebAssembly replay passed 6,234 fixture rows with bit equality and 19 wrapper checks. The gate moved into Go build and lint checks; no failures have appeared.
 Go build, vet and formatting passed. Go static analysis is running; the only outstanding implementation artifact is still the report excluded by the allowed scope.
+Go static analysis reported zero issues and the gate started Go race-detector tests and benchmark smoke runs. The checked Rust regression tests remain unchanged and passing.
