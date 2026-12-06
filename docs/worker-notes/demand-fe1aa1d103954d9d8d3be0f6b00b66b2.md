@@ -21,3 +21,4 @@ PyO3 wheel tests passed (29 tests). MATLAB generated/lint checks and 6234 replay
 Excel lint/build and all 40 tests passed, including 3129 replay rows. XLL cross-build passed; gate is checking its static analysis and harness.
 Gate reached the final Wine harness but Wine could not write /run/user/1000. Retrying the unchanged gate with XDG_RUNTIME_DIR pointing to a writable build directory inside this checkout.
 Gate retry is progressing using cached builds and the writable runtime directory; Rust/lint checks pass again. No repository configuration was changed for the environment workaround.
+Retry passed standard/no_std Rust tests and is finishing SIMD tests. Waiting for the complete gate result with the runtime-directory workaround.
