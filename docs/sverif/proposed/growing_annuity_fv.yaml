@@ -1,0 +1,25 @@
+# Draft spec; not checked by tools/check_specs.py (not in spec/).
+name: growing_annuity_fv
+module: annuity
+status: proposed
+row: none
+signature: "pub fn growing_annuity_fv<T: Float>(rate: T, growth: T, nper: u32, payment: T) -> Result<T, Error>"
+summary: "Future value of a growing annuity."
+args: "rate, growth, nper, payment"
+numpy_function: "none"
+fixture: growing_annuity_fv
+formula: "growing_annuity_pv * (1 + rate)^nper, stable form by exp(nper * ln_1p(rate))"
+rules: "I1, I2, I3"
+k_min: 16
+citations:
+  - source: "Textbook formula of the growing annuity."
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 80 digits from the formula; |y - o| <= k * eps * scale"
+    test: tests/annuity.rs
+  - route: P
+    what: "with growth = 0 equals annuity_fv of the same payment"
+    test: tests/annuity.rs
+types: [f32, f64]

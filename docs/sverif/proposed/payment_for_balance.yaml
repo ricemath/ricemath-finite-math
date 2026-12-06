@@ -1,0 +1,25 @@
+# Draft spec; not checked by tools/check_specs.py (not in spec/).
+name: payment_for_balance
+module: payment_parts
+status: proposed
+row: none
+signature: "pub fn payment_for_balance<T: Float>(balance: T, rate: T, nper_left: u32, when: When) -> Result<T, Error>"
+summary: "Payment that clears a balance over the periods left."
+args: "balance, rate, nper_left, when"
+numpy_function: "none"
+fixture: payment_for_balance
+formula: "same as pmt with pv = balance (sign rule of pmt)"
+rules: "I1, I2, I3 (nper_left > 0)"
+k_min: 16
+citations:
+  - source: "Textbook formula of the loan payment."
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 80 digits from the formula; |y - o| <= k * eps * scale"
+    test: tests/payment_parts.rs
+  - route: P
+    what: "equals pmt(rate, nper_left, balance, 0, when)"
+    test: tests/payment_parts.rs
+types: [f32, f64]
