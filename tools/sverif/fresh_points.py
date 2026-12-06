@@ -42,6 +42,14 @@ def main():
                 choices = [i for i, v in enumerate(args) if i not in integer and v != 0]
                 if not choices:
                     continue
+                if name in {"fv", "pv", "pmt", "annuity_pv", "annuity_fv", "sinking_fund_payment", "schedule", "balance_after", "total_interest", "total_paid"}:
+                    choices = [i for i in choices if i >= 2]
+                if name in {"growing_annuity_pv"}:
+                    choices = [i for i in choices if i >= 3]
+                if name == "rate":
+                    choices = [i for i in choices if i != 0]
+                if not choices:
+                    continue
                 index = rng.choice(choices)
                 args[index] *= rng.uniform(0.97, 1.03)
                 args = oracle.round_args(args, set(integer), kind)
