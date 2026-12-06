@@ -120,6 +120,14 @@ def main() -> None:
     upstream = module(options.upstream_src) if options.upstream_src else None
     oracle.mpmath.mp.dps = oracle.DPS
     rows = generate(oracle, upstream, "f64") + generate(oracle, upstream, "f32")
+    for kind in ("f64", "f32"):
+        tiny = float(oracle.numpy.nextafter(oracle.NP[kind](0), oracle.NP[kind](1)))
+        for name in ("pmt", "sinking_fund_payment"):
+            args = [oracle.M(tiny), oracle.M(0.25), oracle.M(1)]
+            if name == "pmt":
+                args.append(oracle.M(0))
+            point = evaluate(oracle, upstream, (name, args, "end"), kind)
+            rows.append([kind, name, "underflow", *point])
     today = dt.datetime.now(dt.UTC).date()
     version = getattr(upstream, "__version__", "source") if upstream else "none"
     header = (f"# generator: tools/sverif/fresh_points.py {today} "
