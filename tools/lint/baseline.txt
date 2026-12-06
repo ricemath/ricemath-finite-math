@@ -1,5 +1,4 @@
 # Only shrinks; a new exception adds its line in the same change.
-capi/src/lib.rs 5
 capi/tests/replay.rs 5
 capi/tests/threads.rs 5
 excel-xll/tests/harness.c 1
