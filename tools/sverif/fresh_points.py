@@ -135,7 +135,7 @@ def check_values(oracle: ModuleType, row: list[str], old: dict[str, str]) -> Non
     """Compare independently recomputed values at the recorded tolerance."""
     kind, name, case, _, _, values, _, kmin, reference = row
     for new, key in ((values, "o"), (reference, "x")):
-        if new == "-" or old[key] == "-":
+        if "-" in (new, old[key]):
             if new != old[key]:
                 message = "fresh evidence reference availability changed"
                 raise RuntimeError(message)
