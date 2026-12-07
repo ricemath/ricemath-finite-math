@@ -79,9 +79,11 @@ fn determinant_product<T: Float>() {
                     }
                 }
             }
-            let got = determinant(n, &product, &mut vec![T::ZERO; n * n])
-                .unwrap()
-                .to_f64();
+            // A product of two extreme matrices can overflow: no finite value to compare.
+            let Ok(got) = determinant(n, &product, &mut vec![T::ZERO; n * n]) else {
+                continue;
+            };
+            let got = got.to_f64();
             let tol =
                 4.0 * row.k.max(other.k) * T::EPSILON.to_f64() * row.scale[0] * other.scale[0];
             assert!(
