@@ -3,3 +3,4 @@ Round 2: apply owner answer (hints). Exclude test files that fail in packed copy
 - 2026-12-07T19:11:33Z launcher: no commit for 60 s; 121 s elapsed. Files changed so far: Cargo.toml, docs/worker-notes/demand-78fad1af6e0f4215b05a1e9b9bca7fb6.md, tools/gate.sh.
 - 2026-12-07T19:12:34Z launcher: no commit for 60 s; 183 s elapsed. Files changed so far: Cargo.toml, docs/worker-notes/demand-78fad1af6e0f4215b05a1e9b9bca7fb6.md, tools/gate.sh.
 - Excluded 5 repo-checking tests; cargo package + cargo test in packed copy pass. Next: checklist, gate.
+- Checklist updated; running full gate.
