@@ -71,7 +71,7 @@ TITLE: Complete tolerance and mutation evidence
 SIZE: m
 DEPENDS_ON: none
 TEXT:
-F3 D7.4/D7.9/D7.10: recompute historical calibration evidence, finish the interrupted mutation report and run the four exact scratch-copy probes. Ignored tests to turn on: none.
+F3 D7.4/D7.8/D7.9/D7.10: recompute historical calibration evidence, finish the interrupted mutation report and run the four exact scratch-copy probes. Recheck the unchanged gate with a provisioned writable Wine runtime; do not change the gate to bypass the harness. Ignored tests to turn on: none.
 Files it may change: tools/sverif/, tests/sverif.rs, docs/mutants/, docs/sverif/report.md, docs/sverif/generated/.
 Limits: tests only. Do not change original fixtures, implementation or tolerance checks. Summarize evidence without reading logfiles. Each new test under one minute; no whole-board read or Petri change.
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
@@ -79,3 +79,4 @@ CRITERIA:
 1. Given the historical fixture inputs and generator calibration, when tools/sverif/ recomputes NumPy error bounds, then each k satisfies M9 or has the required recorded tolerance exception.
 2. Given the previously interrupted mutation scope, when the checks named in docs/mutants/6-annuity-depreciation.md complete, then the report gives the required score and a reason for every survivor.
 3. Given isolated scratch copies, when the four D7.10 pv/ipmt/irr/inverse mutations run, then the corresponding Rust tests fail and the original tree remains unchanged.
+4. Given a writable provisioned Wine runtime, when tools/gate.sh runs, then the XLL harness passes and the last line is GATE GREEN.
