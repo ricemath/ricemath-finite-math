@@ -12,7 +12,7 @@ Evidence keys: **N** = `tests/sverif.rs::fresh_f64/fresh_f32`, 504 fresh O/S cas
 | D1.11, D1.13 | yes | Cargo.toml: libm only, no dev dependencies, std default, publish=false, declared name/license; no_std in G. |
 | D2.1 | SKIPPED | F1 closed: pmt_subnormal_f32/f64 pass against integral-verified oracle -4. Fresh replay passes, but the requested 50 points per function remain absent (F3). |
 | D2.2, D2.3, D2.4, D2.5 | yes | N independent O/S; R periods_rate/payment_parts and P inverse/residual/parts laws. N npv and R cash_flows check the time-zero convention. |
-| D2.6, D2.21, D4.27 | SKIPPED | F3: six independent points/type/function, not 30 irr flows or 20 cross-precision comparisons; no published f64 coefficients identified and D45 docs absent. |
+| D2.6, D2.21, D4.27 | SKIPPED | F3: six independent points/type/function, not 30 irr flows or 20 cross-precision comparisons; no published f64 coefficients identified; D45 caller-type docs now present, but the numeric quota remains unchecked. |
 | D2.7, D2.8, D2.9, D2.10, D2.14 | yes | N mirr/interest and R interest/cash_flows; conversion properties in P. N depreciation and R depreciation recurrence/conservation properties. |
 | D2.11 | SKIPPED | F1 closed: sinking_subnormal_f32/f64 pass against integral-verified oracle +4. Six fresh points per function/type pass; the requested 30 remain absent (F3). |
 | D2.12, D2.13, D2.15, D2.16 | yes | N loan functions; period recurrence S; new test closes exactly 100 loans. N has fresh matrix O/S and generated NumPy X; R matrix/linsys checks products/residuals. Fresh replay asserts X with the common route-X bound. |
@@ -24,7 +24,7 @@ Evidence keys: **N** = `tests/sverif.rs::fresh_f64/fresh_f32`, 504 fresh O/S cas
 | D3.15, D3.16 | SKIPPED | F3: existing stable-form tests pass; exact requested exponent grids not independently swept. |
 | D3.17 | SKIPPED | F3: no five fresh grid-end constructions; existing solver mutation tests do not establish that exact quota. |
 | D3.18 | yes | R periods_rate/cash_flows and tests/mutants_solver.rs cover nearest-root selection. |
-| D3.19, D3.20, D3.21 | yes | E specials checks subnormals, MAX and signed zero without panic. F1 separately rejects the wrong NoValue, which D3.19 permits. |
+| D3.19, D3.20, D3.21 | yes | E specials checks subnormals, MAX and signed zero without panic. The four F1 regressions now verify finite results at their subnormal inputs. |
 | D3.22 | yes | F4 corrected amount: tests/sverif.rs::corrected_overflow_and_symmetry_statements verifies payment 1e30, rate .1, 500 periods: f32 NoValue and finite f64. |
 | D3.23 | SKIPPED | F3: E/R/P check finite successes, but no 10,000-point sweep over every scalar input domain was added. |
 | D3.24, D3.25, D3.26 | yes | R amortization edges; new 100-loan closure test; balance_after endpoint checks. |
@@ -54,7 +54,7 @@ Evidence keys: **N** = `tests/sverif.rs::fresh_f64/fresh_f32`, 504 fresh O/S cas
 | D7.1, D7.2, D7.6, D7.11, D7.12 | yes | MANIFEST checker in G; oracle imports mpmath/numpy only, never crate code. Fresh generator likewise calls no crate. Every release function has R replay and property/error coverage; fixtures.rs asserts the complete 42-name set. C/Go read shared TSVs; wasm/Python consume native-reference output generated from those TSVs. Readers compare statuses/names, not only error presence. |
 | D7.3 | no | F4: fixture row count minimum is six in both files, below the required 20. |
 | D7.4, D7.9, D7.10 | SKIPPED | F3: historical error multipliers not regenerated; mutation report 6 says full scan interrupted; four exact scratch-copy probes not run. |
-| D7.5 | yes | common replay implements k*eps*scale; property checks use their documented propagated scales/bounds. D2.20's different k_min-only requirement is F4. |
+| D7.5 | yes | common replay implements k*eps*scale; property checks use their documented propagated scales/bounds. D2.20 now distinguishes calibrated fixture k from fresh k_min. |
 | D7.7 | yes | Literal search for ignore attributes in tests/ and src/ returns none. All four former F1 tests are enabled and pass. |
 | D7.8 | SKIPPED | Full gate running for this recheck; final result recorded below. |
 
