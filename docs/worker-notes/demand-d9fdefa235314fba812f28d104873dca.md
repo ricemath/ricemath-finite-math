@@ -14,3 +14,4 @@ Plan: run the gate, find the failing node test (likely gate-prerequisites.mjs SK
 - next failure: test_layer_parity used nonexistent pyrmfinitemath.payment; now checks annuity_pv and every compiled name. Re-running gate.
 - 2026-12-07T21:43:04Z launcher: no commit for 60 s; 696 s elapsed. Files changed so far: docs/worker-notes/demand-d9fdefa235314fba812f28d104873dca.md, python/pyo3/tests/test_layer_parity.py, tools/gate.sh.
 - 2026-12-07T21:44:04Z launcher: no commit for 60 s; 757 s elapsed. Files changed so far: docs/worker-notes/demand-d9fdefa235314fba812f28d104873dca.md, python/pyo3/tests/test_layer_parity.py, tools/gate.sh.
+- 2026-12-07T21:45:05Z launcher: no commit for 60 s; 817 s elapsed. Files changed so far: docs/worker-notes/demand-d9fdefa235314fba812f28d104873dca.md, python/pyo3/tests/test_layer_parity.py, tools/gate.sh.
