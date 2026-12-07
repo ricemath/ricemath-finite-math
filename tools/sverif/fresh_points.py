@@ -135,6 +135,8 @@ def main() -> None:
     """Write dated independent evidence for both precisions."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--upstream-src", type=Path)
+    parser.add_argument("--check", action="store_true",
+                        help="recompute O/S evidence and check the recorded rows without writing")
     options = parser.parse_args()
     oracle = module(ROOT / "tools/oracle/gen_fixtures.py")
     upstream = module(options.upstream_src) if options.upstream_src else None
@@ -158,6 +160,33 @@ def main() -> None:
                 scales = oracle.row_scale((name, args, 0), fo, scale, set(integer), values)
                 rows.append([kind, name, "underflow", "end", encode(args), encode(values),
                              encode(scales), str(kmin), "-"])
+    if options.check:
+        with (ROOT / "tests/sverif/generated/fresh_points.tsv").open() as source:
+            recorded = list(csv.DictReader((s for s in source if not s.startswith("#")),
+                                           delimiter="\t"))
+        if len(rows) != len(recorded):
+            raise RuntimeError("fresh evidence row count changed")
+        for row, old in zip(rows, recorded, strict=True):
+            kind, name, case, timing, args, values, scales, kmin, reference = row
+            identity = [kind, name, case, timing, args, kmin]
+            if identity != [old[key] for key in ("type", "function", "case", "when", "args", "k")]:
+                raise RuntimeError("fresh evidence inputs or tolerance changed")
+            for new, key in ((values, "o"), (reference, "x")):
+                if new == "-" or old[key] == "-":
+                    if new != old[key]:
+                        raise RuntimeError("fresh evidence reference availability changed")
+                    continue
+                for actual, expected, scale in zip(new.split(","), old[key].split(","),
+                                                   old["scale"].split(","), strict=True):
+                    error = abs(float(actual) - float(expected))
+                    bound = int(kmin) * float(oracle.EPS[kind]) * float(scale)
+                    if error > bound:
+                        message = f"{kind} {name} case {case} {key}: {error} > {bound}"
+                        raise RuntimeError(message)
+            if scales != old["scale"]:
+                raise RuntimeError("fresh evidence condition scales changed")
+        print(f"fresh evidence: {len(rows)} O/S rows checked; X within recorded tolerances")
+        return
     today = dt.datetime.now(dt.UTC).date()
     version = getattr(upstream, "__version__", "source") if upstream else "none"
     header = (f"# generator: tools/sverif/fresh_points.py {today} "
