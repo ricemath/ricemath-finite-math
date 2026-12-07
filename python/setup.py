@@ -1,18 +1,27 @@
 # Copyright (c) 2026 Kevin J. Rice
 """Build the C library with cargo and put it into the platform wheel."""
 
+import importlib
 import os
 import shutil
 import sys
 from pathlib import Path
+from typing import Any
 
 from setuptools import Distribution, setup
-
-try:
-    from setuptools.command.bdist_wheel import bdist_wheel
-except ImportError:  # setuptools older than 70.1 keeps it in the wheel package
-    from wheel.bdist_wheel import bdist_wheel
 from setuptools.command.build_py import build_py
+
+
+def _bdist_wheel_class() -> Any:
+    """Return the bdist_wheel command class of setuptools, or of wheel before setuptools 70.1."""
+    try:
+        module = importlib.import_module("setuptools.command.bdist_wheel")
+    except ImportError:
+        module = importlib.import_module("wheel.bdist_wheel")
+    return module.bdist_wheel
+
+
+bdist_wheel: Any = _bdist_wheel_class()
 
 ROOT = Path(__file__).resolve().parent.parent
 CRATE = "ricemath-finite-math-capi"
