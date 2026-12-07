@@ -17,6 +17,9 @@ fn length(name: &'static str, rows: usize, cols: usize) -> Result<usize, Error> 
 /// Dimensions must be positive, all slices must have exactly `rows * cols`
 /// elements, and `a` and `b` must be finite. Checks occur in that order.
 ///
+/// # Precision
+/// D45 rule: caller-type computation. Every step runs in `T`, with no `f64` widening,
+/// and the result is rounded once, by the final operation in `T`.
 /// # Usage
 ///
 /// Use this for elementwise matrix addition; use [`multiply`] for a matrix product.
@@ -76,6 +79,9 @@ pub fn add<T: Float>(
 /// Dimensions must be positive, `a`, `b`, and `out` must have exactly
 /// `m*k`, `k*p`, and `m*p` elements respectively, and inputs must be finite.
 ///
+/// # Precision
+/// D45 rule: caller-type computation. Every step runs in `T`, with no `f64` widening,
+/// and the result is rounded once, by the final operation in `T`.
 /// # Usage
 ///
 /// Use this for a matrix product; use [`power`] for an integer power of one
@@ -162,6 +168,9 @@ fn product<T: Float>(
 /// elements, and `work` must have exactly `2*n*n`. Only `a` must contain
 /// finite values; output and workspace contents are overwritten.
 ///
+/// # Precision
+/// D45 rule: caller-type computation. Every step runs in `T`, with no `f64` widening,
+/// and the result is rounded once, by the final operation in `T`.
 /// # Usage
 ///
 /// Use this for a nonnegative integer power of a square matrix; use [`multiply`]

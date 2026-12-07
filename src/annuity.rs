@@ -16,6 +16,9 @@ use crate::input::{
 /// At zero rate the value is `payment * nper`; `w` is 1 for Begin, 0 for End.
 /// Source: `spec/annuity_pv.yaml`, textbook formula (not read; locator missing).
 ///
+/// # Precision
+/// D45 rule: caller-type computation. Every step runs in `T`, with no `f64` widening,
+/// and the result is rounded once, by the final operation in `T`.
 /// # Usage
 /// Use this to value level payments today; use [`annuity_fv`] for their final
 /// value or [`growing_annuity_pv`] when payments grow each period.
@@ -52,6 +55,9 @@ pub fn annuity_pv<T: Float>(rate: T, nper: T, payment: T, when: When) -> Result<
 /// At zero rate the value is `payment * nper`; `w` is 1 for Begin, 0 for End.
 /// Source: `spec/annuity_fv.yaml`, textbook formula (not read; locator missing).
 ///
+/// # Precision
+/// D45 rule: caller-type computation. Every step runs in `T`, with no `f64` widening,
+/// and the result is rounded once, by the final operation in `T`.
 /// # Usage
 /// Use this for the accumulated value of level payments; use [`annuity_pv`]
 /// for today's value or [`sinking_fund_payment`] to find the required payment.
@@ -89,6 +95,9 @@ pub fn annuity_fv<T: Float>(rate: T, nper: T, payment: T, when: When) -> Result<
 /// `payment * nper / (1+rate)`.
 /// Source: `spec/growing_annuity_pv.yaml`, textbook formula (not read; locator missing).
 ///
+/// # Precision
+/// D45 rule: caller-type computation. Every step runs in `T`, with no `f64` widening,
+/// and the result is rounded once, by the final operation in `T`.
 /// # Usage
 /// Use this for a finite stream of growing payments; use [`annuity_pv`] for
 /// level payments or [`growing_perpetuity`] for payments continuing forever.
@@ -125,6 +134,9 @@ pub fn growing_annuity_pv<T: Float>(rate: T, growth: T, nper: T, payment: T) -> 
 /// `w` is 1 for Begin, 0 for End.
 /// Source: `spec/perpetuity.yaml`, textbook formula (not read; locator missing).
 ///
+/// # Precision
+/// D45 rule: caller-type computation. Every step runs in `T`, with no `f64` widening,
+/// and the result is rounded once, by the final operation in `T`.
 /// # Usage
 /// Use this for the present value of level payments continuing forever; use
 /// [`annuity_pv`] for a finite term or [`growing_perpetuity`] for growing payments.
@@ -161,6 +173,9 @@ pub fn perpetuity<T: Float>(rate: T, payment: T, when: When) -> Result<T, Error>
 /// The first payment is at the end of period 1.
 /// Source: `spec/growing_perpetuity.yaml`, textbook formula (not read; locator missing).
 ///
+/// # Precision
+/// D45 rule: caller-type computation. Every step runs in `T`, with no `f64` widening,
+/// and the result is rounded once, by the final operation in `T`.
 /// # Usage
 /// Use this for the present value of payments growing forever; use [`perpetuity`]
 /// for level payments or [`growing_annuity_pv`] for a finite term.
@@ -198,6 +213,9 @@ pub fn growing_perpetuity<T: Float>(rate: T, growth: T, payment: T) -> Result<T,
 /// At zero rate this is `future_value / nper`; `w` is 1 for Begin, 0 for End.
 /// Source: `spec/sinking_fund_payment.yaml`, textbook formula (not read; locator missing).
 ///
+/// # Precision
+/// D45 rule: caller-type computation. Every step runs in `T`, with no `f64` widening,
+/// and the result is rounded once, by the final operation in `T`.
 /// # Usage
 /// Use this to find a level deposit for a savings target; use [`annuity_fv`]
 /// to compute the target reached by a known payment.

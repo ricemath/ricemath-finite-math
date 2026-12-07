@@ -17,6 +17,9 @@ use crate::input::{Error, When, check_finite, check_positive, check_rate, value}
 /// in `numpy_financial/_financial.py` (docstring and code), for the equation and
 /// sign and payment timing conventions.
 ///
+/// # Precision
+/// D45 rule: caller-type computation. Every step runs in `T`, with no `f64` widening,
+/// and the result is rounded once, by the final operation in `T`.
 /// # Usage
 ///
 /// Use this to solve for a period count; use [`rate`] to solve for the rate instead.
@@ -80,6 +83,9 @@ pub fn nper<T: Float>(rate: T, pmt: T, pv: T, fv: T, when: When) -> Result<T, Er
 /// sign and payment timing conventions. The grid selection rule differs from its
 /// Newton iteration starting at 0.1.
 ///
+/// # Precision
+/// D45 rule: caller-type computation. Every step runs in `T`, with no `f64` widening,
+/// and the result is rounded once, by the final operation in `T`.
 /// # Usage
 ///
 /// Use this to solve for a decimal rate per payment period; use [`nper`] to

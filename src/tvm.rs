@@ -31,6 +31,9 @@ use crate::input::{
 /// `fv = -(pv * (1 + rate)^nper + pmt * (1 + rate * w) * ((1 + rate)^nper - 1) / rate)`, and
 /// `fv = -(pv + pmt * nper)` for `rate = 0`.
 ///
+/// # Precision
+/// D45 rule: caller-type computation. Every step runs in `T`, with no `f64` widening,
+/// and the result is rounded once, by the final operation in `T`.
 /// # Usage
 ///
 /// Use this for a terminal balance; use [`pv`] for today's value or [`pmt`]
@@ -77,6 +80,9 @@ pub fn fv<T: Float>(rate: T, nper: T, pmt: T, pv: T, when: When) -> Result<T, Er
 /// `pv = -(fv + pmt * (1 + rate * w) * ((1 + rate)^nper - 1) / rate) / (1 + rate)^nper`, and
 /// `pv = -(fv + pmt * nper)` for `rate = 0`.
 ///
+/// # Precision
+/// D45 rule: caller-type computation. Every step runs in `T`, with no `f64` widening,
+/// and the result is rounded once, by the final operation in `T`.
 /// # Usage
 ///
 /// Use this for today's value of future cash flows; use [`fv`] for a terminal
@@ -127,6 +133,9 @@ pub fn pv<T: Float>(rate: T, nper: T, pmt: T, fv: T, when: When) -> Result<T, Er
 /// `pmt = -(fv + pv * (1 + rate)^nper) * rate / ((1 + rate * w) * ((1 + rate)^nper - 1))`, and
 /// `pmt = -(fv + pv) / nper` for `rate = 0`.
 ///
+/// # Precision
+/// D45 rule: caller-type computation. Every step runs in `T`, with no `f64` widening,
+/// and the result is rounded once, by the final operation in `T`.
 /// # Usage
 ///
 /// Use this for a fixed periodic payment; use [`crate::ipmt`] or [`crate::ppmt`]
