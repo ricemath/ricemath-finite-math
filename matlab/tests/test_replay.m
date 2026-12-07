@@ -29,7 +29,7 @@ function test_replay()
         end
     end
     assert(strcmp(lines{end}, sprintf('END %d', sum(counts))), 'END row count');
-    assert(isequal(counts, [3129, 3105]), 'Fixture row counts');
+    assert(isequal(counts, manifest_rows(root)), 'Fixture row counts');
     names = ricemath_finitemath_mex('functions');
     names(strcmp(names, 'version')) = [];
     assert(all(ismember(names, seen)), 'A bound function has no R line');
@@ -88,6 +88,19 @@ function replay_row(f, d)
             end
             assert(isequal(err.(fields{index}), cast(expected, class(err.(fields{index})))));
         end
+    end
+end
+
+function counts = manifest_rows(root)
+    % Data-row counts [f64, f32] from tests/fixtures/MANIFEST, written by the generator.
+    text = fileread(fullfile(root, 'tests', 'fixtures', 'MANIFEST'));
+    names = {'finite.tsv', 'finite_f32.tsv'};
+    counts = [0, 0];
+    for k = 1:2
+        tok = regexp(text, ['[0-9a-f]{64}  ([0-9]+)  tests/fixtures/', ...
+                            regexptranslate('escape', names{k})], 'tokens', 'once');
+        assert(~isempty(tok), 'MANIFEST row count');
+        counts(k) = str2double(tok{1});
     end
 end
 

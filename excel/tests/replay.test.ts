@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { load } from "../../wasm/js/finite-math.js";
 import { engine, setEngine } from "../src/engine.ts";
 import * as functions from "../src/functions.ts";
-import { fields, fromBits, results, toBits } from "./lib/fixtures.ts";
+import { fields, fromBits, manifestRows, results, toBits } from "./lib/fixtures.ts";
 const bound = functions as unknown as Record<
   string,
   (...args: (number | number[][])[]) => number | boolean | number[][]
@@ -80,10 +80,10 @@ function output(value: number | boolean | number[][], name: string, k: number): 
 }
 await test("Given fixtures and native R lines, when bound functions run, then bits or Excel errors match", (): void => {
   const fixtures = fields(new URL("../../tests/fixtures/finite.tsv", import.meta.url)).slice(1);
-  assert.equal(fixtures.length, 3129);
+  assert.equal(fixtures.length, manifestRows("finite.tsv"));
   assert.equal(
     fields(new URL("../../tests/fixtures/finite_f32.tsv", import.meta.url)).length - 1,
-    3105,
+    manifestRows("finite_f32.tsv"),
   );
   assert.equal(rows.length, fixtures.length);
   const byId = new Map(

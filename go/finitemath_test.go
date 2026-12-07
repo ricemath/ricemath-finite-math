@@ -99,7 +99,12 @@ func TestErrorTexts(t *testing.T) {
 }
 
 func TestFixtureReader(t *testing.T) {
-	for file, n := range map[string]int{"finite.tsv": 3129, "finite_f32.tsv": 3105} {
+	want := manifestRows(t)
+	for _, file := range []string{"finite.tsv", "finite_f32.tsv"} {
+		n, ok := want["tests/fixtures/"+file]
+		if !ok {
+			t.Fatalf("MANIFEST has no row count for %s", file)
+		}
 		tab, err := fixture.Read("../tests/fixtures/" + file)
 		if err != nil {
 			t.Fatal(err)
@@ -117,6 +122,25 @@ func TestFixtureReader(t *testing.T) {
 	if v != 0 || ok || err != nil || err2 != nil || len(fs) != 2 || fs[1] != 2.5 {
 		t.Fatal("float", fs, err, err2)
 	}
+}
+
+// manifestRows reads the data-row count of each file from tests/fixtures/MANIFEST,
+// which tools/oracle/gen_fixtures.py writes, so no count is typed by hand.
+func manifestRows(t *testing.T) map[string]int {
+	t.Helper()
+	b, err := os.ReadFile("../tests/fixtures/MANIFEST")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows := map[string]int{}
+	for _, m := range regexp.MustCompile(`(?m)^[0-9a-f]{64}  ([0-9]+)  (\S+)$`).FindAllSubmatch(b, -1) {
+		var n int
+		if _, err := fmt.Sscan(string(m[1]), &n); err != nil {
+			t.Fatal(err)
+		}
+		rows[string(m[2])] = n
+	}
+	return rows
 }
 
 func TestHelpers(t *testing.T) {
