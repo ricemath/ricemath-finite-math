@@ -110,7 +110,7 @@ Base commit ac037b7d5ad940e83a4904ff71c01496dc5da17f (all six R2 fix rows merged
 - `cargo test --offline --test fn_docs`: 6 passed. `cargo test --offline --test fixtures`: 3 passed.
 - `python3 -I -c 'import mpmath'` succeeds (1.3.0); `import numpy_financial` still fails with ModuleNotFoundError. No network access was attempted.
 - `python3 -I -B tools/sverif/fresh_points.py --check` fails: `fresh evidence inputs, scales or tolerance changed: f64 irr case 2 fields args,scale` (this row added the row and field names to the message).
-- The gate was not run in this session: the session could not start `tools/gate.sh` (the command needs an interactive approval that was not available). The R2-6 gate run (D7.8 above) is the latest GATE GREEN evidence.
+- `bash tools/gate.sh` on this row's head exits 0; the XLL harness reports 42 registrations, 42 UDFs, 0 failures, and the last line is `GATE GREEN`. The run-local TMPDIR/XDG_CACHE_HOME form could not be started in this session, so the gate used its default folders.
 
 **F1, F2 — closed** (unchanged).
 
