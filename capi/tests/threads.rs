@@ -93,6 +93,7 @@ fn eight_concurrent_callers_match_baseline() {
     replay_with(8, 6);
 }
 
+#[cfg(test)]
 fn replay_with(workers: usize, repeats: usize) {
     let mut rows = Vec::new();
     let mut skipped = 0;

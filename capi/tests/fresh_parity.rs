@@ -1,22 +1,22 @@
 //! Fresh independent TVM points through the C boundary and the core crate (D5.16).
 //! The test also writes the core results to `target/sverif/fresh_rust.tsv` for the wasm and Go replays.
-use ricemath_finite_math::{self as core_math, Error, When};
+use core::fmt::Write as _;
+use ricemath_finite_math::{self as core_math, Error, Float, When};
 use ricemath_finite_math_capi as capi;
-use std::fmt::Write as _;
 
 const TVM: [&str; 10] = [
     "fv", "pv", "pmt", "nper", "rate", "ipmt", "ppmt", "npv", "irr", "mirr",
 ];
 
+#[cfg(test)]
 fn numbers(text: &str) -> Vec<f64> {
-    text.split(',')
-        .map(|v| v.parse().expect("number"))
-        .collect()
+    text.split(',').map(|v| v.parse().unwrap()).collect()
 }
 
+#[cfg(test)]
 fn count(value: f64) -> u32 {
     assert!(value >= 0.0 && value.fract() == 0.0 && value < 1e9);
-    format!("{value}").parse().expect("count")
+    format!("{value}").parse().unwrap()
 }
 
 type Detail = capi::RmFiniteErrorDetail;
@@ -25,6 +25,7 @@ type Detail = capi::RmFiniteErrorDetail;
 macro_rules! surface {
     ($m:ident, $t:ty, $fv:ident, $pv:ident, $pmt:ident, $nper:ident, $rate:ident, $ipmt:ident,
      $ppmt:ident, $npv:ident, $irr:ident, $mirr:ident) => {
+        #[cfg(test)]
         mod $m {
             use super::*;
             pub(crate) type T = $t;
@@ -34,8 +35,9 @@ macro_rules! surface {
                 a: &[f64],
                 when: i32,
             ) -> (Result<T, i32>, Result<T, Error>) {
-                #[allow(trivial_numeric_casts, clippy::cast_possible_truncation)]
-                let x: Vec<T> = a.iter().map(|v| *v as T).collect();
+                let x: Vec<T> = a.iter().map(|v| <T as Float>::from_f64(*v)).collect();
+                let g = |i: usize| x.get(i).copied().unwrap_or_default();
+                let tail = |i: usize| x.get(i..).unwrap_or_default();
                 let w = if when == 1 { When::Begin } else { When::End };
                 let mut out: T = -12345.25;
                 let mut d: Detail = capi::fault_of(&Error::Singular, &[]).detail();
@@ -44,47 +46,54 @@ macro_rules! surface {
                 let (code, want) = unsafe {
                     match name {
                         "fv" => (
-                            capi::$fv(x[0], x[1], x[2], x[3], when, p, q),
-                            core_math::fv(x[0], x[1], x[2], x[3], w),
+                            capi::$fv(g(0), g(1), g(2), g(3), when, p, q),
+                            core_math::fv(g(0), g(1), g(2), g(3), w),
                         ),
                         "pv" => (
-                            capi::$pv(x[0], x[1], x[2], x[3], when, p, q),
-                            core_math::pv(x[0], x[1], x[2], x[3], w),
+                            capi::$pv(g(0), g(1), g(2), g(3), when, p, q),
+                            core_math::pv(g(0), g(1), g(2), g(3), w),
                         ),
                         "pmt" => (
-                            capi::$pmt(x[0], x[1], x[2], x[3], when, p, q),
-                            core_math::pmt(x[0], x[1], x[2], x[3], w),
+                            capi::$pmt(g(0), g(1), g(2), g(3), when, p, q),
+                            core_math::pmt(g(0), g(1), g(2), g(3), w),
                         ),
                         "nper" => (
-                            capi::$nper(x[0], x[1], x[2], x[3], when, p, q),
-                            core_math::nper(x[0], x[1], x[2], x[3], w),
+                            capi::$nper(g(0), g(1), g(2), g(3), when, p, q),
+                            core_math::nper(g(0), g(1), g(2), g(3), w),
                         ),
                         "rate" => (
-                            capi::$rate(x[0], x[1], x[2], x[3], when, p, q),
-                            core_math::rate(x[0], x[1], x[2], x[3], w),
+                            capi::$rate(g(0), g(1), g(2), g(3), when, p, q),
+                            core_math::rate(g(0), g(1), g(2), g(3), w),
                         ),
                         "ipmt" => {
-                            let n = count(a[1]);
+                            let n = count(a.get(1).copied().unwrap_or_default());
                             (
-                                capi::$ipmt(x[0], n, x[2], x[3], x[4], when, p, q),
-                                core_math::ipmt(x[0], n, x[2], x[3], x[4], w),
+                                capi::$ipmt(g(0), n, g(2), g(3), g(4), when, p, q),
+                                core_math::ipmt(g(0), n, g(2), g(3), g(4), w),
                             )
                         }
                         "ppmt" => {
-                            let n = count(a[1]);
+                            let n = count(a.get(1).copied().unwrap_or_default());
                             (
-                                capi::$ppmt(x[0], n, x[2], x[3], x[4], when, p, q),
-                                core_math::ppmt(x[0], n, x[2], x[3], x[4], w),
+                                capi::$ppmt(g(0), n, g(2), g(3), g(4), when, p, q),
+                                core_math::ppmt(g(0), n, g(2), g(3), g(4), w),
                             )
                         }
                         "npv" => (
-                            capi::$npv(x[0], x[1..].as_ptr(), x.len() - 1, p, q),
-                            core_math::npv(x[0], &x[1..]),
+                            capi::$npv(g(0), tail(1).as_ptr(), x.len().saturating_sub(1), p, q),
+                            core_math::npv(g(0), tail(1)),
                         ),
                         "irr" => (capi::$irr(x.as_ptr(), x.len(), p, q), core_math::irr(&x)),
                         "mirr" => (
-                            capi::$mirr(x[2..].as_ptr(), x.len() - 2, x[0], x[1], p, q),
-                            core_math::mirr(&x[2..], x[0], x[1]),
+                            capi::$mirr(
+                                tail(2).as_ptr(),
+                                x.len().saturating_sub(2),
+                                g(0),
+                                g(1),
+                                p,
+                                q,
+                            ),
+                            core_math::mirr(tail(2), g(0), g(1)),
                         ),
                         other => panic!("unknown function {other}"),
                     }
@@ -124,6 +133,7 @@ surface!(
 );
 
 // Distance in units in the last place between two finite values of one type.
+#[cfg(test)]
 fn ulps64(a: f64, b: f64) -> u64 {
     let key = |v: f64| {
         let bits = v.to_bits();
@@ -135,6 +145,7 @@ fn ulps64(a: f64, b: f64) -> u64 {
     };
     key(a).abs_diff(key(b))
 }
+#[cfg(test)]
 fn ulps32(a: f32, b: f32) -> u32 {
     let key = |v: f32| {
         let bits = v.to_bits();
@@ -147,6 +158,14 @@ fn ulps32(a: f32, b: f32) -> u32 {
     key(a).abs_diff(key(b))
 }
 
+fn fld<'a>(f: &[&'a str], i: usize) -> &'a str {
+    f.get(i).copied().unwrap_or_default()
+}
+#[cfg(test)]
+fn first(text: &str) -> f64 {
+    numbers(text).first().copied().unwrap_or(f64::NAN)
+}
+
 #[test]
 fn fresh_tvm_points_agree_between_c_and_core() {
     let mut report = String::new();
@@ -156,17 +175,17 @@ fn fresh_tvm_points_agree_between_c_and_core() {
         .skip(2)
     {
         let f: Vec<_> = line.split('\t').collect();
-        if !TVM.contains(&f[1]) || f[2] == "underflow" {
+        if !TVM.contains(&fld(&f, 1)) || fld(&f, 2) == "underflow" {
             continue;
         }
-        let when = i32::from(f[3] == "begin");
-        let a = numbers(f[4]);
-        let o = numbers(f[5])[0];
-        let scale = numbers(f[6])[0];
-        let k: f64 = f[7].parse().unwrap();
-        *seen.entry((f[0], f[1])).or_insert(0) += 1;
-        let (name, case) = (f[1], f[2]);
-        if f[0] == "f64" {
+        let when = i32::from(fld(&f, 3) == "begin");
+        let a = numbers(fld(&f, 4));
+        let o = first(fld(&f, 5));
+        let scale = first(fld(&f, 6));
+        let k: f64 = fld(&f, 7).parse().unwrap();
+        *seen.entry((fld(&f, 0), fld(&f, 1))).or_insert(0) += 1;
+        let (name, case) = (fld(&f, 1), fld(&f, 2));
+        if fld(&f, 0) == "f64" {
             let (c, r) = s64::run(name, &a, when);
             let (c, r) = (c.expect("C status"), r.expect("core result"));
             assert!(ulps64(c, r) <= 1, "f64 {name} {case}: C {c} core {r}");
