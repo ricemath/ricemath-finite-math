@@ -28,32 +28,32 @@ fn replay_stationary_distribution<T: Float>() -> common::Report {
 #[test]
 fn is_row_stochastic_f64() {
     let r = replay_is_row_stochastic::<f64>();
-    assert_eq!((r.rows, r.errors), (8, 2));
+    assert_eq!((r.rows, r.errors), (30, 2));
 }
 #[test]
 fn is_row_stochastic_f32() {
     let r = replay_is_row_stochastic::<f32>();
-    assert_eq!((r.rows, r.errors), (8, 2));
+    assert_eq!((r.rows, r.errors), (30, 2));
 }
 #[test]
 fn distribution_after_f64() {
     let r = replay_distribution_after::<f64>();
-    assert_eq!((r.rows, r.errors), (9, 2));
+    assert_eq!((r.rows, r.errors), (29, 2));
 }
 #[test]
 fn distribution_after_f32() {
     let r = replay_distribution_after::<f32>();
-    assert_eq!((r.rows, r.errors), (9, 2));
+    assert_eq!((r.rows, r.errors), (29, 2));
 }
 #[test]
 fn stationary_distribution_f64() {
     let r = replay_stationary_distribution::<f64>();
-    assert_eq!((r.rows, r.errors), (7, 3));
+    assert_eq!((r.rows, r.errors), (27, 3));
 }
 #[test]
 fn stationary_distribution_f32() {
     let r = replay_stationary_distribution::<f32>();
-    assert_eq!((r.rows, r.errors), (7, 3));
+    assert_eq!((r.rows, r.errors), (27, 3));
 }
 fn stochastic_property<T: Float>() {
     let r = replay_is_row_stochastic::<T>();

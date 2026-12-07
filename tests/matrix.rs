@@ -38,32 +38,32 @@ fn replay_power<T: Float>() -> common::Report {
 #[test]
 fn add_f64() {
     let r = replay_add::<f64>();
-    assert_eq!((r.rows, r.errors), (6, 4));
+    assert_eq!((r.rows, r.errors), (26, 4));
 }
 #[test]
 fn add_f32() {
     let r = replay_add::<f32>();
-    assert_eq!((r.rows, r.errors), (6, 4));
+    assert_eq!((r.rows, r.errors), (26, 4));
 }
 #[test]
 fn multiply_f64() {
     let r = replay_multiply::<f64>();
-    assert_eq!((r.rows, r.errors), (7, 2));
+    assert_eq!((r.rows, r.errors), (28, 2));
 }
 #[test]
 fn multiply_f32() {
     let r = replay_multiply::<f32>();
-    assert_eq!((r.rows, r.errors), (7, 2));
+    assert_eq!((r.rows, r.errors), (28, 2));
 }
 #[test]
 fn power_f64() {
     let r = replay_power::<f64>();
-    assert_eq!((r.rows, r.errors), (9, 2));
+    assert_eq!((r.rows, r.errors), (31, 2));
 }
 #[test]
 fn power_f32() {
     let r = replay_power::<f32>();
-    assert_eq!((r.rows, r.errors), (9, 2));
+    assert_eq!((r.rows, r.errors), (31, 2));
 }
 
 fn commutative<T: Float>() {
