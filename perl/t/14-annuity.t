@@ -47,7 +47,8 @@ for my $file (qw(finite.tsv finite_f32.tsv)) {
         ok( within_o( $y, $row->{o}, $row->{k}, $eps, $row->{scale} ), "$label O" );
     }
     is( [ sort keys %counts ], [ sort keys %call ], "$file replays every annuity function" );
-    is( [ grep { $counts{$_} < 20 } sort keys %counts ], [], "$file has at least 20 rows per function" );
+    is( [ grep { $counts{$_} < 20 } sort keys %counts ],
+        [], "$file has at least 20 rows per function" );
 }
 
 # Given boundary inputs, when evaluated, then special cases and failures match Rust.
