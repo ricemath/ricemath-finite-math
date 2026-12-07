@@ -3,6 +3,7 @@
 # A mutation passes the probe when the named Rust tests fail. The original tree is not edited:
 # the script compares `git status` before and after. Run from the repository root.
 set -uo pipefail
+export PATH="$HOME/.cargo/bin:$PATH"
 root=$PWD
 scratch="$root/target/sverif-probes"
 mkdir -p "$scratch"
@@ -32,8 +33,11 @@ open(p, "w").write(s.replace(old, new))
   if (cd "$dir" && CARGO_TARGET_DIR="$scratch/target" cargo test --offline --locked -q "${targs[@]}" >"$dir/out.txt" 2>&1); then
     echo "PROBE $name: SURVIVED (tests passed)"
     status=1
+  elif grep -q 'test result: FAILED' "$dir/out.txt"; then
+    echo "PROBE $name: KILLED ($(grep -c '^test .* FAILED' "$dir/out.txt") failing tests)"
   else
-    echo "PROBE $name: KILLED ($(grep -c 'FAILED\|failed' "$dir/out.txt") failure lines)"
+    echo "PROBE $name: BUILD-ERROR (not a kill)"
+    status=1
   fi
 }
 probe pv src/tvm.rs 'value(-(fv * (-x).exp()) + pmt' 'value(-(fv * x.exp()) + pmt' fixtures properties
