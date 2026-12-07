@@ -9,9 +9,9 @@ from time import monotonic
 from unittest import TestCase
 
 import pytest
-import ricemath_finite_math as fm
-from ricemath_finite_math import _native as c
-from ricemath_finite_math._errors import check
+import pyrmfinitemath as fm
+from pyrmfinitemath import _native as c
+from pyrmfinitemath._errors import check
 from test_replay import invoke, rows
 
 eq, ok = TestCase().assertEqual, TestCase().assertTrue

@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest import TestCase
 
 import pytest
-import ricemath_finite_math as ctypes_fm
+import pyrmfinitemath as ctypes_fm
 import ricemath_finite_math_pyo3 as fm
 
 ok = TestCase().assertTrue

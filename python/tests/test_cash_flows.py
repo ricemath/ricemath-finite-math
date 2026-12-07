@@ -5,7 +5,7 @@ import struct
 from unittest import TestCase
 
 import pytest
-import ricemath_finite_math as fm
+import pyrmfinitemath as fm
 
 eq, ok = TestCase().assertEqual, TestCase().assertTrue
 

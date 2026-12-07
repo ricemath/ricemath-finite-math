@@ -195,7 +195,7 @@ These are in this repository and are not published:
 
 ## Python
 
-The package `ricemath_finite_math` in `python/` binds the C library with ctypes
+The package `pyrmfinitemath` in `python/` binds the C library with ctypes
 (standard library only). Every function has f64 and f32 forms, replayed bit for bit
 against the fixtures. The package is not published. See [docs/python.md](docs/python.md).
 

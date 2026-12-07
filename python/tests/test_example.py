@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 from unittest import TestCase
 
-import ricemath_finite_math as fm
+import pyrmfinitemath as fm
 
 eq, ok = TestCase().assertEqual, TestCase().assertTrue
 ROOT = Path(__file__).resolve().parents[2]
