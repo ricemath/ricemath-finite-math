@@ -281,8 +281,8 @@ WHEEL_CHECK
     cd target/wheel-run
     unset RICEMATH_FINITE_MATH_LIB PYTHONPATH
     PYTHONDONTWRITEBYTECODE=1 RICEMATH_FINITE_MATH_RESULTS="$OLDPWD/target/python/fixture_results.tsv" \
-      ../wheel-venv/bin/python -m pytest -q -p no:cacheprovider --rootdir=. "$OLDPWD/python/tests/test_replay.py"
-    ../wheel-venv/bin/python -I -c 'import pyrmfinitemath, pathlib; p = pathlib.Path(pyrmfinitemath.__file__); assert "wheel-venv" in str(p), p; print("imported from", p.parent)'
+      "$OLDPWD/target/wheel-venv/bin/python" -m pytest -q -p no:cacheprovider --rootdir=. "$OLDPWD/python/tests/test_replay.py"
+    "$OLDPWD/target/wheel-venv/bin/python" -I -c 'import pyrmfinitemath, pathlib; p = pathlib.Path(pyrmfinitemath.__file__); assert "wheel-venv" in str(p), p; print("imported from", p.parent)'
   )
 else
   echo "SKIPPED: setuptools or wheel is not installed"
