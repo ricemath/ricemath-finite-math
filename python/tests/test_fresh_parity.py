@@ -6,6 +6,7 @@ import importlib.util
 import math
 import struct
 from pathlib import Path
+from types import ModuleType
 
 import pytest
 
@@ -48,7 +49,7 @@ def test_fresh_points_are_bit_repeatable(kind: str) -> None:
     check_repeatable(HELPERS, kind)
 
 
-def check_repeatable(helpers, kind: str) -> None:
+def check_repeatable(helpers: ModuleType, kind: str) -> None:
     """Replay each fresh row twice through `helpers` and require bit-equal results."""
     for row in fresh(kind):
         first = [struct.pack(">d", v) for v in helpers.invoke(record(row))]
@@ -56,7 +57,7 @@ def check_repeatable(helpers, kind: str) -> None:
         assert first == second, f"{kind} {row['function']} {row['case']}"
 
 
-def check_tolerance(helpers, kind: str) -> None:
+def check_tolerance(helpers: ModuleType, kind: str) -> None:
     """Replay every fresh row of one precision through `helpers` and check tolerance."""
     rows = fresh(kind)
     assert len({r["function"] for r in rows}) >= 40
@@ -101,7 +102,7 @@ def rust_reference() -> dict[tuple[str, str, str], tuple[int, str]]:
     return table
 
 
-def run(helpers, row: dict[str, str]) -> tuple[int, list[float]]:
+def run(helpers: ModuleType, row: dict[str, str]) -> tuple[int, list[float]]:
     """Call the binding; return (0, values) or (error kind, [])."""
     try:
         return 0, helpers.invoke(record(row))
@@ -120,7 +121,7 @@ def ulps(a: float, b: float, kind: str) -> int:
     return abs(x - y)
 
 
-def check_parity(helpers, kind: str) -> None:
+def check_parity(helpers: ModuleType, kind: str) -> None:
     """Require bit-equal results and the same error kind as the Rust reference."""
     rows, reference = parity_rows(kind), rust_reference()
     counts: dict[str, int] = {}
@@ -143,7 +144,7 @@ def check_parity(helpers, kind: str) -> None:
     assert not failures, f"{len(failures)} differ: {failures[:10]}"
 
 
-def check_tvm(helpers, kind: str) -> None:
+def check_tvm(helpers: ModuleType, kind: str) -> None:
     """Require oracle tolerance and at most one ulp from Rust for the ten TVM functions."""
     reference = rust_reference()
     rows = [r for r in parity_rows(kind) if r["function"] in TVM]

@@ -3,13 +3,14 @@
 
 import importlib.util
 from pathlib import Path
+from types import ModuleType
 
 import pytest
 
 HERE = Path(__file__).parent
 
 
-def load(name: str, path: Path):
+def load(name: str, path: Path) -> ModuleType:
     """Load a sibling test module by file path."""
     spec = importlib.util.spec_from_file_location(name, path)
     assert spec is not None
