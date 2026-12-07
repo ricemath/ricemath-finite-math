@@ -11,3 +11,4 @@ I will check the report/followups state, re-run the gate with run-local tmp/cach
 - 2026-12-07T07:48:01Z launcher: no commit for 60 s; 514 s elapsed. Files changed so far: README.md, docs/worker-notes/demand-a1848019fbfb45bdbe4d0301dee5a881.md.
 - 2026-12-07T07:49:01Z launcher: no commit for 60 s; 574 s elapsed. Files changed so far: README.md, docs/worker-notes/demand-a1848019fbfb45bdbe4d0301dee5a881.md.
 Gate running (plain bash tools/gate.sh; env-var form was blocked by the permission layer). Watching for the golangci-lint lock error.
+Gate re-run: last line GATE GREEN, no golangci-lint lock error. The earlier fail was a concurrent golangci-lint lock from another run, not this row's change. No code change needed.
