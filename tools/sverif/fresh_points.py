@@ -24,6 +24,22 @@ MONEY = {
     "compound_amount": 0, "continuous_amount": 0,
 }
 
+# Fresh points perturb only these base cases (the largest fixture case number per function
+# when the evidence was made). Rows that a later oracle change appends get higher case
+# numbers and are not bases, so the same seed gives the same fresh points.
+BASE_CASE_LIMIT = {
+    "absorption_probabilities": 6, "add": 6, "annuity_fv": 39, "annuity_pv": 39,
+    "balance_after": 48, "compound_amount": 99, "continuous_amount": 22, "declining_balance": 25,
+    "determinant": 10, "distribution_after": 9, "double_declining_balance": 25,
+    "effective_rate": 40, "expected_steps": 6, "fundamental_matrix": 6, "fv": 726,
+    "growing_annuity_pv": 20, "growing_perpetuity": 6, "inverse": 9, "ipmt": 68, "irr": 17,
+    "is_row_stochastic": 8, "mirr": 11, "multiply": 7, "nominal_rate": 37, "nper": 75, "npv": 34,
+    "perpetuity": 11, "pmt": 721, "power": 9, "ppmt": 68, "pv": 726, "rate": 22, "schedule": 43,
+    "simple_interest": 26, "sinking_fund_payment": 32, "solve": 10, "stationary_distribution": 7,
+    "straight_line": 6, "sum_of_years_digits": 13, "time_to_multiple": 23, "total_interest": 7,
+    "total_paid": 7,
+}
+
 
 def module(path: Path) -> ModuleType:
     """Load a permitted reference by path."""
@@ -109,7 +125,8 @@ def generate(oracle: ModuleType, upstream: ModuleType | None, kind: str) -> list
     rows = []
     rng = oracle.numpy.random.default_rng(20261206)
     for name in oracle.FUNCS:
-        bases = [r for r in fixtures if r["function"] == name and not r["o"].startswith("err:")]
+        bases = [r for r in fixtures if r["function"] == name and not r["o"].startswith("err:")
+                 and int(r["case"]) <= BASE_CASE_LIMIT[name]]
         count = 0
         for attempt in range(300):
             base = bases[(attempt * 7) % len(bases)]
