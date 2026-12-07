@@ -3,12 +3,15 @@
 use ricemath_finite_math::{Error, When, pmt};
 
 #[test]
-fn pmt_with_x_underflowing_to_zero_has_no_value() {
-    // rate * nper underflows to 0, so the denominator (1+rate*w)*expm1(x) is 0.
+fn pmt_with_x_underflowing_to_zero_uses_the_ratio_limit() {
+    // rate * nper underflows to 0, so rate / expm1(x) is replaced by its limit 1 / nper.
     for (pv, fv) in [(1.0_f64, 0.0), (1.0, -1.0), (0.0, 0.0)] {
-        let r = pmt(1e-300_f64, 1e-300, pv, fv, When::End);
-        assert!(matches!(r, Err(Error::NoValue { .. })), "{r:?}");
+        let r = pmt(1e-300_f64, 1e-300, pv, fv, When::End).unwrap();
+        assert_eq!(r, -(fv + pv) / 1e-300);
     }
+    // A genuinely overflowing payment keeps NoValue.
+    let r = pmt(1e-300_f64, 1e-300, 1e10, 0.0, When::End);
+    assert!(matches!(r, Err(Error::NoValue { .. })), "{r:?}");
 }
 
 #[test]
