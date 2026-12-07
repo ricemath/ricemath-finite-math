@@ -43,4 +43,13 @@ limit succeeds.
 
 ## Targeted result (R3-3)
 
-TARGETED-RESULT-PENDING
+A filtered run of the 16 mutants at `annuity.rs:257` and `depreciation.rs:14`,
+`:111`, `:116` and `:182`, tested only with `tests/mutants_6_annuity_depreciation.rs`,
+gave 9 caught, 5 missed, 1 timeout and 1 unviable. All six killing claims above
+are confirmed as caught. Missed with that single binary: `annuity.rs:257` `>=`
+and `depreciation.rs:182` `<=`-family (equivalent, above),
+`depreciation.rs:111` `>=` (the tie argument above; not yet confirmed
+by a full-suite run), and `depreciation.rs:116` `-` to `+` and
+`depreciation.rs:182` `<` to `==` and `>`. The R2-6 run did not report the
+last three as missed, so other test binaries catch them.
+A complete full-suite scan is still required to state the D7.9 score.
