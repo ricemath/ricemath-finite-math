@@ -8,10 +8,21 @@
 
 use ricemath_finite_math::{Error, When, double_declining_balance, pmt, sinking_fund_payment};
 
+fn agree<T: PartialEq + core::fmt::Debug + Copy>(
+    got: Result<T, Error>,
+    want: T,
+    no_value: Result<T, Error>,
+    finite: fn(T) -> bool,
+) {
+    let expected = if finite(want) { Ok(want) } else { no_value };
+    assert_eq!(got, expected);
+}
+
 #[test]
-fn underflowed_payment_exponents_return_no_value() {
+fn underflowed_payment_exponents_return_finite_or_no_value() {
     // Given nonzero rates and positive periods whose product rounds to signed
-    // zero, when either payment is requested, then its public error is NoValue.
+    // zero, when either payment is requested, then a finite payment succeeds
+    // and a genuinely nonfinite one is NoValue.
     // The least subnormal times one quarter rounds to zero in either format.
     macro_rules! check {
         ($float:ty) => {{
@@ -23,9 +34,15 @@ fn underflowed_payment_exponents_return_no_value() {
                 for nper in [tiny, 0.25] {
                     for amount in [0.0, -0.0, tiny, -tiny, 1.0, -1.0, <$float>::MAX] {
                         for when in [When::End, When::Begin] {
-                            assert_eq!(sinking_fund_payment(rate, nper, amount, when), expected);
+                            // The limit of rate / expm1(nper * rate) is 1 / nper
+                            // and 1 + rate * w rounds to one, so a finite
+                            // quotient succeeds and an overflow keeps NoValue.
+                            let got = sinking_fund_payment(rate, nper, amount, when);
+                            agree(got, amount / nper, expected, <$float>::is_finite);
                             for future in [0.0, -amount, amount] {
-                                assert_eq!(pmt(rate, nper, amount, future, when), expected);
+                                let got = pmt(rate, nper, amount, future, when);
+                                let want = -(future + amount) / nper;
+                                agree(got, want, expected, <$float>::is_finite);
                             }
                         }
                     }
