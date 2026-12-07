@@ -3,7 +3,7 @@
 
 import inspect
 
-from pyrmfinitemath import _cash_flows, _errors, _matrix, _native, _scalar, _tvm
+from pyrmfinitemath import _ctypes_layer, _errors
 from pyrmfinitemath import _native_pyo3 as compiled
 
 # Names of the ctypes loader only; the compiled module loads no C library.
@@ -11,15 +11,9 @@ LOADER_ONLY = {"LibraryNotFoundError", "__version__"}
 
 
 def ctypes_names() -> dict[str, object]:
-    """Return the public names of the ctypes layer, built as its __init__ builds them."""
-    error_types = (_errors.FiniteMathError, *_errors.FiniteMathError.__subclasses__())
-    functions = (
-        _native.ARGUMENTS | _native.SCALAR_ARGUMENTS | _native.CASH_ARGUMENTS | _native.MATRIX_ARGUMENTS
-    )
-    names = [cls.__name__ for cls in error_types] + ["When", "Period"]
-    names += [name + suffix for name in functions for suffix in ("", "_f32")]
-    modules = (_errors, _native, _tvm, _scalar, _cash_flows, _matrix)
-    return {name: next(getattr(m, name) for m in modules if hasattr(m, name)) for name in names}
+    """Return the public names of the ctypes layer and their values."""
+    names = [name for name in _ctypes_layer.__all__ if name not in LOADER_ONLY]
+    return {name: getattr(_ctypes_layer, name) for name in names}
 
 
 def shape(function: object) -> list[tuple[str, object, bool]]:
