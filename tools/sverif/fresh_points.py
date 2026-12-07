@@ -98,8 +98,10 @@ def evaluate(oracle: ModuleType, upstream: ModuleType | None, probe: tuple[str, 
             encode(reference) if reference is not None else "-"]
 
 
-def generate(oracle: ModuleType, upstream: ModuleType | None, kind: str) -> list[list[str]]:
-    """Draw six fresh points per function, rejecting duplicates after rounding."""
+def generate(oracle: ModuleType, upstream: ModuleType | None, kind: str,
+             plan: tuple[int, int] = (6, 20261206)) -> list[list[str]]:
+    """Draw `plan[0]` fresh points per function with seed `plan[1]`, rejecting duplicates."""
+    points, seed = plan
     suffix = "_f32" if kind == "f32" else ""
     with (ROOT / f"tests/fixtures/finite{suffix}.tsv").open() as source:
         fixtures = list(csv.DictReader((s for s in source if not s.startswith("#")),
@@ -107,11 +109,11 @@ def generate(oracle: ModuleType, upstream: ModuleType | None, kind: str) -> list
     seen = {(r["function"], r["when"], tuple(map(float, r["args"].split(","))))
             for r in fixtures}
     rows = []
-    rng = oracle.numpy.random.default_rng(20261206)
+    rng = oracle.numpy.random.default_rng(seed)
     for name in oracle.FUNCS:
         bases = [r for r in fixtures if r["function"] == name and not r["o"].startswith("err:")]
         count = 0
-        for attempt in range(300):
+        for attempt in range(300 * points):
             base = bases[(attempt * 7) % len(bases)]
             args = candidate(oracle, base, kind, rng)
             key = (name, base["when"], tuple(map(float, args)))
@@ -123,9 +125,9 @@ def generate(oracle: ModuleType, upstream: ModuleType | None, kind: str) -> list
             rows.append([kind, name, str(count), *result])
             seen.add(key)
             count += 1
-            if count == 6:
+            if count == points:
                 break
-        if count != 6:
+        if count != points:
             message = f"only {count} fresh points for {name} {kind}"
             raise RuntimeError(message)
     return rows
@@ -180,8 +182,13 @@ def main() -> None:
     parser.add_argument("--upstream-src", type=Path)
     parser.add_argument("--check", action="store_true",
                         help="recompute O/S evidence and check the recorded rows without writing")
+    parser.add_argument("--python-parity", action="store_true",
+                        help="write 20 points per function and type for the Python parity tests")
     options = parser.parse_args()
     oracle = module(ROOT / "tools/oracle/gen_fixtures.py")
+    if options.python_parity:
+        write_python_parity(oracle)
+        return
     upstream = module(options.upstream_src) if options.upstream_src else None
     with oracle.mpmath.workdps(oracle.DPS):
         rows = generate(oracle, upstream, "f64") + generate(oracle, upstream, "f32")
@@ -218,6 +225,22 @@ def main() -> None:
     rows = [row + row[4].split(",") + ["-"] * (width - len(row[4].split(","))) for row in rows]
     (ROOT / "tests/sverif/generated/fresh_points.tsv").write_text(
         header + columns + "\n".join("\t".join(row) for row in rows) + "\n")
+
+
+PYTHON_PARITY = ROOT / "tests/sverif/generated/python_fresh_points.tsv"
+
+
+def write_python_parity(oracle: ModuleType) -> None:
+    """Write 20 fresh O/S points per function and type for the binding parity tests."""
+    plan = (20, 20261207)
+    with oracle.mpmath.workdps(oracle.DPS):
+        rows = generate(oracle, None, "f64", plan) + generate(oracle, None, "f32", plan)
+    today = dt.datetime.now(dt.UTC).date()
+    header = (f"# generator: tools/sverif/fresh_points.py --python-parity {today} "
+              f"mpmath {oracle.mpmath.__version__} numpy {oracle.numpy.__version__} "
+              f"python {sys.version.split()[0]} precision {oracle.DPS} seed {plan[1]}\n")
+    columns = "type\tfunction\tcase\twhen\targs\to\tscale\tk\tx\n"
+    PYTHON_PARITY.write_text(header + columns + "\n".join("\t".join(r) for r in rows) + "\n")
 
 
 if __name__ == "__main__":
