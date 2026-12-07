@@ -18,12 +18,12 @@ def test_wheel() -> None:
     with ZipFile(wheels[0]) as wheel:
         names = wheel.namelist()
         assert any(
-            Path(name).name.startswith("ricemath_finite_math_pyo3")
+            Path(name).name.startswith("_native_pyo3")
             and name.endswith((".so", ".pyd"))
             for name in names
         )
         assert any(
-            Path(name).name in {"ricemath_finite_math_pyo3.pyi", "__init__.pyi"} for name in names
+            Path(name).name in {"_native_pyo3.pyi", "__init__.pyi"} for name in names
         )
         assert any(Path(name).name == "py.typed" for name in names)
         (metadata_name,) = [name for name in names if name.endswith(".dist-info/METADATA")]

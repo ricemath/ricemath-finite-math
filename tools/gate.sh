@@ -296,35 +296,35 @@ mkdir -p target/python
 cargo run --offline --locked $J --quiet -p ricemath-finite-math-wasm --example fixture_results > target/python/fixture_results.tsv
 PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_FINITE_MATH_LIB="$PWD/target/release/libricemath_finite_math_capi.so" RICEMATH_FINITE_MATH_RESULTS="$PWD/target/python/fixture_results.tsv" python3 -m pytest -q -p no:cacheprovider python/tests
 
-step "Python: wheel build, install and replay"
-if python3 -c 'import setuptools, wheel' >/dev/null 2>&1; then
-  python3 -c 'import shutil; [shutil.rmtree(p, ignore_errors=True) for p in ("target/wheels", "target/wheel-venv", "target/wheel-run", "target/python-build")]'
-  CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 python3 -m pip wheel --no-deps --no-build-isolation --no-index -w target/wheels ./python
+step "Python: wheel build (maturin, pyo3 module), install and replay"
+if command -v maturin >/dev/null 2>&1; then
+  python3 -c 'import shutil; [shutil.rmtree(p, ignore_errors=True) for p in ("target/wheels", "target/wheel-venv", "target/wheel-run")]'
+  (cd python && CARGO_TARGET_DIR="$OLDPWD/target/pyo3" maturin build --offline --locked --release $J -i python3 -o "$OLDPWD/target/wheels")
   python3 -I - <<'WHEEL_CHECK'
 import pathlib, zipfile
 wheels = sorted(pathlib.Path("target/wheels").glob("*.whl"))
 names = [w.name for w in wheels]
 assert len(wheels) == 1, f"expected exactly one wheel, found {names}"
 name = names[0]
-assert name.startswith("pyrmfinitemath-0.1.0-py3-none-"), name
-assert not name.endswith("-any.whl"), f"wheel is not platform specific: {name}"
+assert name.startswith("pyrmfinitemath-0.1.0-cp311-abi3-"), name
 members = zipfile.ZipFile(wheels[0]).namelist()
-libs = [m for m in members if m.startswith("pyrmfinitemath/_lib/") and "ricemath_finite_math_capi" in m]
-assert libs, f"{name} holds no pyrmfinitemath/_lib/ C library"
-print("wheel:", name, "library:", ", ".join(libs))
+native = [m for m in members if m.startswith("pyrmfinitemath/_native_pyo3") and m.endswith((".so", ".pyd"))]
+assert native, f"{name} holds no pyrmfinitemath/_native_pyo3 module"
+assert "pyrmfinitemath/_native.py" in members, f"{name} holds no ctypes layer"
+print("wheel:", name, "module:", ", ".join(native))
 WHEEL_CHECK
   python3 -m venv --system-site-packages --without-pip target/wheel-venv
-  target/wheel-venv/bin/python -m pip install --no-deps --no-index --quiet target/wheels/pyrmfinitemath-0.1.0-py3-none-*.whl
+  target/wheel-venv/bin/python -m pip install --no-deps --no-index --quiet target/wheels/pyrmfinitemath-0.1.0-cp311-abi3-*.whl
   mkdir -p target/wheel-run
   (
     cd target/wheel-run
     unset RICEMATH_FINITE_MATH_LIB PYTHONPATH
+    "$OLDPWD/target/wheel-venv/bin/python" -I -c 'import pyrmfinitemath as p, pathlib; m = p._native_pyo3; assert m is not None and p.FiniteMathError is m.FiniteMathError, "pyo3 module not in use"; f = pathlib.Path(m.__file__); assert "wheel-venv" in str(f), f; print("compiled module in use:", f.name)'
     PYTHONDONTWRITEBYTECODE=1 RICEMATH_FINITE_MATH_RESULTS="$OLDPWD/target/python/fixture_results.tsv" \
-      "$OLDPWD/target/wheel-venv/bin/python" -m pytest -q -p no:cacheprovider --rootdir=. "$OLDPWD/python/tests/test_replay.py"
-    "$OLDPWD/target/wheel-venv/bin/python" -I -c 'import pyrmfinitemath, pathlib; p = pathlib.Path(pyrmfinitemath.__file__); assert "wheel-venv" in str(p), p; print("imported from", p.parent)'
+      "$OLDPWD/target/wheel-venv/bin/python" -m pytest -q -p no:cacheprovider --rootdir=. "$OLDPWD/python/pyo3/tests/test_replay.py"
   )
 else
-  echo "SKIPPED: setuptools or wheel is not installed"
+  echo "SKIPPED: maturin is not installed"
 fi
 
 
@@ -360,9 +360,9 @@ step "Python: pyo3 package (python/pyo3): fmt, clippy, build, wheel, tests"
   cargo clippy --offline --locked $J --manifest-path python/pyo3/Cargo.toml --all-targets -- -D warnings
   cargo build --offline --locked $J --release --manifest-path python/pyo3/Cargo.toml
   python3 -c 'import shutil; [shutil.rmtree(p, ignore_errors=True) for p in ("target/pyo3/wheels", "target/pyo3/site")]'
-  maturin build --offline --locked --release $J -m python/pyo3/Cargo.toml -i python3 -o target/pyo3/wheels
+  (cd python && maturin build --offline --locked --release $J -i python3 -o "$CARGO_TARGET_DIR/wheels")
   python3 -I -m zipfile -e target/pyo3/wheels/*.whl target/pyo3/site
-  PYTHONPATH="$PWD/target/pyo3/site:$PWD/python" PYTHONDONTWRITEBYTECODE=1 RICEMATH_FINITE_MATH_LIB="$PWD/target/release/libricemath_finite_math_capi.so" RICEMATH_FINITE_MATH_RESULTS="$PWD/target/python/fixture_results.tsv" python3 -m pytest -q -p no:cacheprovider python/pyo3/tests
+  PYTHONPATH="$PWD/target/pyo3/site" PYTHONDONTWRITEBYTECODE=1 RICEMATH_FINITE_MATH_LIB="$PWD/target/release/libricemath_finite_math_capi.so" RICEMATH_FINITE_MATH_RESULTS="$PWD/target/python/fixture_results.tsv" python3 -m pytest -q -p no:cacheprovider python/pyo3/tests
 )
 
 step "MATLAB: generated files match the C header"
