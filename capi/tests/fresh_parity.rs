@@ -98,7 +98,7 @@ fn fresh_error_codes_are_mapped() {
 
 // The function-number dispatch of the wasm crate, compiled here over the same core (no new dependency).
 #[path = "../../wasm/src/lib.rs"]
-mod dispatch;
+pub mod dispatch;
 
 #[test]
 #[rustfmt::skip]
