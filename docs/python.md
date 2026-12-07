@@ -163,17 +163,23 @@ against independent oracle calculations.
 
 ## pyo3 package
 
-The compiled package lives in `python/pyo3/` and imports as
-`ricemath_finite_math_pyo3`. It has its own `Cargo.lock` and is not in the Cargo
-workspace. Build it from the repository root:
+The wheel `pyrmfinitemath` uses the compiled module `pyrmfinitemath._native_pyo3`.
+`import pyrmfinitemath` loads that module when it is present and exposes its names;
+the ctypes layer stays in the package and is used only when the compiled module is
+absent, for example with a self-built C library named by `RICEMATH_FINITE_MATH_LIB`
+and `PYTHONPATH=python`. Both layers have the same public names, parameters and
+error classes.
+
+The Rust source of the compiled module lives in `python/pyo3/`. It has its own
+`Cargo.lock` and is not in the Cargo workspace. Build the wheel from `python/`:
 
 ```sh
-maturin build --offline --release -m python/pyo3/Cargo.toml
+cd python && maturin build --offline --release
 ```
 
 This produces an abi3 wheel for Python 3.11 and newer. Install the wheel with
-`python3 -m pip install python/pyo3/target/wheels/*.whl` (or use the output path
-reported by maturin when `CARGO_TARGET_DIR` is set).
+`python3 -m pip install target/wheels/*.whl` (or use the output path reported by
+maturin when `CARGO_TARGET_DIR` is set).
 
 The mathematical functions have the same names, parameters and exception classes
 as the ctypes package, including their `_f32` forms. Use this module's
