@@ -103,10 +103,11 @@ def rust_reference() -> dict[tuple[str, str, str], tuple[int, str]]:
 
 
 def run(helpers: ModuleType, row: dict[str, str]) -> tuple[int, list[float]]:
-    """Call the binding; return (0, values) or (error kind, [])."""
+    """Call the binding; return (0, values) or (error kind, []); a bad call answers -1."""
+    expected = (helpers.fm.FiniteMathError, ArithmeticError, LookupError, TypeError, ValueError)
     try:
         return 0, helpers.invoke(record(row))
-    except Exception as error:  # noqa: BLE001 - every binding error kind is compared below
+    except expected as error:
         return int(getattr(error, "status", -1)), []
 
 
