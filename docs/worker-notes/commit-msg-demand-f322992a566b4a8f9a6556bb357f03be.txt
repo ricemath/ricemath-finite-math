@@ -1,0 +1,6 @@
+FINITEMATH-README-PROGRESS-20261207-0619: refresh factory progress block in README
+
+Replace the factory-progress block between its markers with the supplied
+finished block. No other line or file changes.
+
+Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>
