@@ -46,8 +46,10 @@ limit succeeds.
 A filtered run of the 16 mutants at `annuity.rs:257` and `depreciation.rs:14`,
 `:111`, `:116` and `:182`, tested only with `tests/mutants_6_annuity_depreciation.rs`,
 gave 9 caught, 5 missed, 1 timeout and 1 unviable. All six killing claims above
-are confirmed as caught. Missed with that single binary: `annuity.rs:257` `>=`
-and `depreciation.rs:182` `<=`-family (equivalent, above),
+are confirmed as caught. The timeout was `depreciation.rs:182` `<` to `<=`
+(listed as equivalent above; the 60 s limit on a loaded host, not a
+finding); the unviable one was `:111` `/` to `%`. Missed with that single
+binary: `annuity.rs:257` `>=` (equivalent, above),
 `depreciation.rs:111` `>=` (the tie argument above; not yet confirmed
 by a full-suite run), and `depreciation.rs:116` `-` to `+` and
 `depreciation.rs:182` `<` to `==` and `>`. The R2-6 run did not report the
