@@ -98,7 +98,6 @@ func TestFreshTVMParity(t *testing.T) {
 			t.Errorf("%s %s %s: got %v oracle %v", kind, name, id, got, o)
 		}
 		// Sum and solver functions may differ from Rust by more than one ulp (see docs/sverif/report.md);
-		// they must stay within the oracle row tolerance. Closed forms must stay within one ulp.
 		iterative := name == "npv" || name == "irr" || name == "rate" || name == "mirr"
 		if freshUlps(kind, got, rust) > 1 && (!iterative || math.Abs(got-rust) > k*eps*scale) {
 			t.Errorf("%s %s %s: got %v rust %v", kind, name, id, got, rust)
