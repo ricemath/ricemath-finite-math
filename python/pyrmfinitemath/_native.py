@@ -109,10 +109,8 @@ def candidates() -> tuple[str | None, Path, Path]:
 def load() -> ctypes.CDLL:
     """Load the explicit library path, the wheel library, or the repository library."""
     explicit, bundled, default = candidates()
-    if explicit is not None:
-        selected = explicit
-    else:
-        selected = str(bundled if bundled.is_file() else default)
+    fallback = str(bundled if bundled.is_file() else default)
+    selected = explicit if explicit is not None else fallback
     try:
         lib = ctypes.CDLL(selected)
     except OSError as exc:
