@@ -79,7 +79,7 @@ and compared as `|y - o| <= k_min * eps * scale` (M8), for f64 and for f32 (inpu
 | D2.17 | `distribution_after`, `stationary_distribution` agree with `start*P^k` and with `pi*P = pi`, `sum(pi) = 1` | spec/distribution_after.yaml, stationary_distribution.yaml | ORA route S and X |
 | D2.18 | `fundamental_matrix` is `(I-Q)^-1`, `expected_steps` is `N*1`, `absorption_probabilities` is `N*R`, each as route X | spec/fundamental_matrix.yaml etc. | X numpy.linalg |
 | D2.19 | Each function agrees with the numpy-financial function of its `numpy_function` field at the points where both define a value (sign rule and `when` rule), except the stated differences (`ipmt` for `per` out of range, `rate` and `irr` root choice) | spec `rules`, PROVENANCE.md | route X when numpy_financial exists; else SKIPPED and stated in the SVERIF-2 file |
-| D2.20 | The tolerance applied is the spec `k_min` (16, 32 or 64) and no larger | spec `k_min`; M9 | READ `tests/common/mod.rs` tolerance constants against the 42 `k_min` values |
+| D2.20 | Fresh points use the spec `k_min` (16, 32 or 64); original fixture rows use their calibrated `k` (M8), which may be larger. Both are read from `tests/common/mod.rs` and the fixture header | spec `k_min`; M9 | READ `tests/common/mod.rs` tolerance constants against the 42 `k_min` values |
 | D2.21 | For f32, formulas with published f64 coefficients compute in f64 and round once; the f32 result is the correctly rounded f64 result within `k_min * eps32 * scale` | PLAN.md M1; owner decision D45 | ORA route O at f32 points |
 
 ### D3 Edges
@@ -107,7 +107,7 @@ and compared as `|y - o| <= k_min * eps * scale` (M8), for f64 and for f32 (inpu
 | D3.19 | Subnormal inputs (f64 5e-324 and f32 1e-45) in each float input do not panic; result is a value, `NoValue` or `InvalidInput` | I1 | CMD loop |
 | D3.20 | The largest finite value (`f64::MAX`, `f32::MAX`) in each float input does not panic and gives a finite value or `NoValue` | I1; M4 | CMD loop |
 | D3.21 | `-0.0` and `+0.0` give the same result in each float input (bit equal, or equal in value where the spec has a sign) | I1 | CMD loop |
-| D3.22 | f32 overflow where f64 is finite: `fv(0.1, 500, ...)` with f32 gives `NoValue` and f64 gives a value; no f32 result is `inf` or NaN | M4 | CMD |
+| D3.22 | f32 overflow where f64 is finite: with amounts that overflow only f32 (for example a payment near 1e30 at rate 0.1 for 500 periods; unit amounts do not overflow), `fv` with f32 gives `NoValue` and f64 gives a value; no f32 result is `inf` or NaN | M4 | CMD |
 | D3.23 | `value(v)` turns a non-finite result into `NoValue` in every scalar function: no scalar function returns `Ok(inf)` or `Ok(NaN)` | PLAN.md M4 | PROP: 10000 random points, 42 functions |
 | D3.24 | `schedule` with `nper = 1` yields one item that pays the principal plus one period of interest; the last payment of a loan with rate 0 is `principal/nper` | spec/schedule.yaml | CMD |
 | D3.25 | `schedule` with `rate = 0`, rate near -1 and rate 10 gives a last balance of 0 | spec/schedule.yaml; M9 | CMD |
@@ -124,7 +124,7 @@ and compared as `|y - o| <= k_min * eps * scale` (M8), for f64 and for f32 (inpu
 
 | id | statement | input | check |
 |---|---|---|---|
-| D4.1 | `pv(fv(x)) = x`: `pv(r, n, pmt, fv(r, n, pmt, pv0, w), w) = -pv0`-type round trip holds within `4*k_min*eps*scale` | spec/pv.yaml; M10 | PROP, 1000 points |
+| D4.1 | Round trip: `pv(r, n, pmt, fv(r, n, pmt, pv0, w), w)` returns `pv0` (the same TVM equation is solved for the other unknown); the result holds within `4*k_min*eps*scale` | spec/pv.yaml; M10 | PROP, 1000 points |
 | D4.2 | `pmt` round trip: `fv(r, n, pmt(r, n, pv, fv0, w), pv, w) = fv0` | spec/pmt.yaml | PROP |
 | D4.3 | `nper(r, pmt(r, n, pv, fv, w), pv, fv, w) = n` | spec/nper.yaml | PROP |
 | D4.4 | `rate(n, pmt(r, n, pv, fv, w), pv, fv, w) = r` when `r` is the root of smallest `|r|` | spec/rate.yaml | PROP |
@@ -149,7 +149,7 @@ and compared as `|y - o| <= k_min * eps * scale` (M8), for f64 and for f32 (inpu
 | D4.23 | Closure of probability: every row of `distribution_after(P, start, k)` is a distribution (entries >= 0, sum 1) when `P` is row-stochastic and `start` a distribution | spec/distribution_after.yaml | PROP |
 | D4.24 | `stationary_distribution` has entries >= 0, sums to 1 and `pi*P = pi` for regular chains; it is the limit of `distribution_after` as `k` grows | spec/stationary_distribution.yaml | PROP |
 | D4.25 | Absorbing chains: each row of `absorption_probabilities` sums to 1 (all mass is absorbed); `expected_steps` is >= 1 and equals the row sum of `fundamental_matrix`; `N` has entries >= 0 and diagonal >= 1 | spec/absorbing specs | PROP |
-| D4.26 | Symmetry: `npv` is invariant under a common scale of `values`; `pmt(pv)` is odd in `(pv, fv)`: `pmt(r,n,-pv,-fv) = -pmt(r,n,pv,fv)` | spec/npv.yaml, pmt.yaml | PROP |
+| D4.26 | Symmetry: `npv` is homogeneous of degree 1 under a common scale c of `values`: `npv(r, c*v) = c*npv(r, v)`; `pmt(pv)` is odd in `(pv, fv)`: `pmt(r,n,-pv,-fv) = -pmt(r,n,pv,fv)` | spec/npv.yaml, pmt.yaml | PROP |
 | D4.27 | f32 and f64 agree: for each function, the f32 result equals the f64 result at the f32-rounded inputs within `k_min*eps32*scale` | M1, M8 | ORA at 20 points per function |
 | D4.28 | A repeated call with the same input gives a bit-equal result (no hidden state), and `schedule` iterated twice gives the same items | M4 | PROP |
 
