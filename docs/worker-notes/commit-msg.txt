@@ -1,6 +1,0 @@
-FINITEMATH-SVERIF-FIX-R2-2-FIXTURE-COVERAGE: prettier-format excel fixture helper
-
-Wrap two lines of excel/tests/lib/fixtures.ts that exceeded printWidth 100,
-so `prettier --check excel` in tools/gate.sh passes. Formatting only.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
