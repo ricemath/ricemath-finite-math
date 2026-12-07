@@ -235,13 +235,16 @@ impl Lcg {
             .0
             .wrapping_mul(6_364_136_223_846_793_005)
             .wrapping_add(1_442_695_040_888_963_407);
-        ((self.0 >> 11) as f64) / ((1_u64 << 53) as f64)
+        f64::from(u32::try_from(self.0 >> 32).unwrap()) / 4_294_967_296.0
     }
     fn between(&mut self, lo: f64, hi: f64) -> f64 {
         lo + (hi - lo) * self.next()
     }
     fn log_between(&mut self, lo: f64, hi: f64) -> f64 {
         (lo.ln() + (hi.ln() - lo.ln()) * self.next()).exp()
+    }
+    fn count(&mut self, lo: f64, hi: f64) -> u32 {
+        common::int(self.between(lo, hi).floor())
     }
     fn when(&mut self) -> When {
         if self.next() < 0.5 {
@@ -270,11 +273,11 @@ fn quota_tvm<T: Float>() {
     let eps = T::EPSILON.to_f64();
     for case in 0..50 {
         let r = round::<T>(rng.between(0.002, 0.12));
-        let n = f64::from(rng.between(2.0, 60.0) as u32);
+        let n = f64::from(rng.count(2.0, 60.0));
         let a = round::<T>(rng.between(50.0, 900.0));
         let b = round::<T>(rng.between(100.0, 9000.0));
         let w = rng.when();
-        let begin = timing(w) == 1.0;
+        let begin = matches!(w, When::Begin);
         let (x, y, z) = (T::from_f64(r), T::from_f64(n), T::from_f64(a));
         let bb = T::from_f64(b);
         let checks = [
@@ -311,7 +314,7 @@ fn quota_tvm<T: Float>() {
     // Thirty annuity points each are covered above for each type; extend the count with thirty more annuity-only points.
     for case in 0..30 {
         let r = round::<T>(rng.between(0.001, 0.2));
-        let n = f64::from(rng.between(1.0, 40.0) as u32);
+        let n = f64::from(rng.count(1.0, 40.0));
         let a = round::<T>(rng.log_between(1.0, 1e5));
         let g = annuity_factor(r, n);
         let got = annuity_fv(T::from_f64(r), T::from_f64(n), T::from_f64(a), When::End).unwrap();
@@ -334,7 +337,7 @@ fn npv_ref(r: f64, flows: &[f64]) -> (f64, f64) {
     let mut sum = 0.0;
     let mut scale = 0.0;
     for (i, c) in flows.iter().enumerate() {
-        let t = c / (1.0 + r).powi(i as i32);
+        let t = c / (1.0 + r).powi(i32::try_from(i).unwrap());
         sum += t;
         scale += t.abs();
     }
@@ -344,7 +347,7 @@ fn quota_irr<T: Float>() {
     let mut rng = Lcg(0x5eed_0002);
     let tol = if T::MANTISSA_DIGITS > 30 { 1e-9 } else { 1e-4 };
     for case in 0..30 {
-        let len = 3 + (rng.next() * 8.0) as usize;
+        let len = 3 + usize::try_from(rng.count(0.0, 8.0)).unwrap();
         let mut flows = vec![-round::<T>(rng.between(500.0, 5000.0))];
         for _ in 1..len {
             flows.push(round::<T>(rng.between(50.0, 2500.0)));
@@ -490,7 +493,7 @@ fn solver_cases<T: Float>() {
     let tol = if T::MANTISSA_DIGITS > 30 { 1e-9 } else { 2e-3 };
     let cell = |j: i32| 1e-3 * 1.25_f64.powi(j);
     // Case 1 to 4: rate() recovers a known root on a grid node, mid-cell, a small and a large root.
-    let roots = [cell(12), 0.5 * (cell(20) + cell(21)), 3e-6, 4.0];
+    let roots = [cell(12), f64::midpoint(cell(20), cell(21)), 3e-6, 4.0];
     for r in roots {
         let r = round::<T>(r);
         let (n, p, v) = (24.0, -100.0, 1000.0);
@@ -548,13 +551,13 @@ fn sweep<T: Float>(seed: u64) {
         let t = |v: f64| T::from_f64(v);
         let r = t(rng.between(-0.5, 2.0));
         let rp = t(rng.log_between(1e-6, 2.0));
-        let n = t((rng.between(1.0, 400.0) as u32).into());
+        let n = t((rng.count(1.0, 400.0)).into());
         let a = t(rng.log_between(1e-3, 1e8) * if rng.next() < 0.5 { -1.0 } else { 1.0 });
         let b = t(rng.log_between(1e-3, 1e8));
         let w = rng.when();
-        let per = (rng.next() * n.to_f64()) as u32 + 1;
-        let life = 1 + (rng.next() * 40.0) as u32;
-        let per_year = 1 + (rng.next() * 12.0) as u32;
+        let per = 1 + common::int((rng.next() * n.to_f64()).floor());
+        let life = 1 + common::int((rng.next() * 40.0).floor());
+        let per_year = 1 + common::int((rng.next() * 12.0).floor());
         let g = t(rng.between(-0.5, 0.5));
         let salvage = t(b.to_f64() * rng.between(0.0, 0.5));
         check("fv", fv(r, n, a, b, w));
@@ -605,7 +608,7 @@ fn sweep<T: Float>(seed: u64) {
         check("npv", npv(rp, &flows));
         check("irr", irr(&flows));
         check("mirr", mirr(&flows, rp, rp));
-        let loan = 1 + (rng.next() * 360.0) as u32;
+        let loan = 1 + common::int((rng.next() * 360.0).floor());
         check("total_interest", total_interest(rp.min_f(t(0.05)), loan, b));
         check(
             "balance_after",
@@ -631,27 +634,32 @@ fn ten_thousand_valid_points_f32() {
     sweep::<f32>(0x5eed_0004);
 }
 
+fn both<F, G>(name: &str, bound: f64, f: F, g: G)
+where
+    F: Fn() -> Result<f32, Error>,
+    G: Fn() -> Result<f64, Error>,
+{
+    let (lo, hi) = (f64::from(f().unwrap()), g().unwrap());
+    assert!(
+        (lo - hi).abs() <= bound * f64::from(f32::EPSILON) * hi.abs(),
+        "{name}: f32 {lo} f64 {hi}"
+    );
+}
 #[test]
 fn cross_precision_f32_rounded_points() {
     let mut rng = Lcg(0x5eed_0005);
-    fn both<F, G>(name: &str, bound: f64, f: F, g: G)
-    where
-        F: Fn() -> Result<f32, Error>,
-        G: Fn() -> Result<f64, Error>,
-    {
-        let (lo, hi) = (f().unwrap() as f64, g().unwrap());
-        assert!(
-            (lo - hi).abs() <= bound * f64::from(f32::EPSILON) * hi.abs(),
-            "{name}: f32 {lo} f64 {hi}"
-        );
-    }
     for _ in 0..20 {
         let r = round::<f32>(rng.between(0.002, 0.1));
-        let n = f64::from(rng.between(2.0, 48.0) as u32);
+        let n = f64::from(rng.count(2.0, 48.0));
         let a = round::<f32>(rng.between(50.0, 900.0));
         let b = round::<f32>(rng.between(100.0, 9000.0));
         let w = rng.when();
-        let (r32, n32, a32, b32) = (r as f32, n as f32, a as f32, b as f32);
+        let (r32, n32, a32, b32) = (
+            f32::from_f64(r),
+            f32::from_f64(n),
+            f32::from_f64(a),
+            f32::from_f64(b),
+        );
         both(
             "fv",
             128.0,
