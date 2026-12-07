@@ -41,6 +41,9 @@ export function results(): string[][] {
     assert.equal(row[0], "R");
     assert.ok(row[1] === "f64" || row[1] === "f32");
   }
-  assert.equal(rows.filter((row): boolean => row[1] === "f32").length, manifestRows("finite_f32.tsv"));
+  assert.equal(
+    rows.filter((row): boolean => row[1] === "f32").length,
+    manifestRows("finite_f32.tsv"),
+  );
   return rows.filter((row): boolean => row[1] === "f64");
 }

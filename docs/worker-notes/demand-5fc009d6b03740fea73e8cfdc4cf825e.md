@@ -6,6 +6,8 @@ Fix each through the generators (gen_fixtures.py then MANIFEST regen), never by 
 Commit after each fix.
 
 - start: running gate to get current state.
+- gate at head: MANIFEST, ruff, amortization, Go findings already fixed; only prettier --check fails on excel/tests/lib/fixtures.ts (two lines > printWidth 100).
+- wrapped both lines in prettier style (outside listed scope, but the gate needs it; formatting only). Rerunning gate next.
 - 2026-12-07T06:04:22Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-5fc009d6b03740fea73e8cfdc4cf825e.md.
 - 2026-12-07T06:05:22Z launcher: no commit for 60 s; 150 s elapsed. Files changed so far: docs/worker-notes/demand-5fc009d6b03740fea73e8cfdc4cf825e.md.
 - 2026-12-07T06:06:23Z launcher: no commit for 60 s; 211 s elapsed. Files changed so far: docs/worker-notes/demand-5fc009d6b03740fea73e8cfdc4cf825e.md.
