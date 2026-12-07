@@ -101,3 +101,28 @@ tests/sverif.rs now holds the F3 quotas. Its references share no code with the c
 **D7.9 — SKIPPED (still incomplete).** cargo-mutants 27.1.0 on src/annuity.rs, src/depreciation.rs and src/tvm.rs (289 mutants), with the tests annuity, depreciation, tvm, mutants_6_annuity_depreciation, mutants_4_tvm and fixtures, ran beside the gate and reached 166 of 289 before the session limit: 129 caught, 28 unviable, 0 timeouts, 9 missed. Missed: `src/annuity.rs:257` `>` to `==`, `<`, `>=` (sinking_fund_payment); `src/depreciation.rs:14` `>` to `>=` (check_asset); `src/depreciation.rs:111` `>` to `==`, `>=` and `/` to `*`, `:116` `-` to `/` (declining_balance); `src/depreciation.rs:182` `<` to `<=` (double_declining_balance, listed as equivalent in docs/mutants/6-annuity-depreciation.md). This run used a subset of the test binaries, so some misses can be caught by other tests (for example properties.rs); each needs a full-suite rerun and a reason before docs/mutants/6-annuity-depreciation.md can claim a complete score. That report is unchanged.
 
 **D7.8 — yes.** `TMPDIR="$PWD/target/sverif-tmp" XDG_CACHE_HOME="$PWD/target/sverif-cache" nice -n 10 bash tools/gate.sh` with the unchanged gate exited 0; the XLL UDF harness under Wine passed with the gate's task-local writable runtime (`target/xll/runtime`, `target/xll/wine`), and the last line was `GATE GREEN`. The run started before the R2-6 report and tools/sverif additions; those touch no gate input except docs text.
+
+## Recheck 2
+
+Base commit ac037b7d02a5b4b07fe62a1c99e5e85e0de0b5b3 (all six R2 fix rows merged). Commands and results:
+
+- `cargo test --offline --test sverif`: 25 passed, 0 failed, 0 ignored (1.67 s). No test in tests/sverif.rs has an ignore attribute, so no test was turned on.
+- `cargo test --offline --test fn_docs`: 6 passed. `cargo test --offline --test fixtures`: 3 passed.
+- `python3 -I -c 'import mpmath'` succeeds (1.3.0); `import numpy_financial` still fails with ModuleNotFoundError. No network access was attempted.
+- `python3 -I -B tools/sverif/fresh_points.py --check` fails: `fresh evidence inputs, scales or tolerance changed: f64 irr case 2 fields args,scale` (this row added the row and field names to the message).
+- The gate was not run in this session: the session could not start `tools/gate.sh` (the command needs an interactive approval that was not available). The R2-6 gate run (D7.8 above) is the latest GATE GREEN evidence.
+
+**F1, F2 — closed** (unchanged).
+
+**F3 — open — B.** Closed by the fix rows, with evidence in the table: D2.1, D2.6, D2.11, D2.21, D4.27, D3.15, D3.16, D3.17, D3.23 (R2-1); D5.19 and the C, wasm and Go part of D5.16 (R2-3); D6.3, D6.6, D6.9 (R2-1, R2-5); D7.4, D7.8, D7.10 (R2-6). Still open:
+- D1.9, D2.19 — SKIPPED: no permitted upstream source is available in the repository and no owner-authorized source route exists; numpy_financial is not installed. R2-5 did not start the upstream audit.
+- D5.13, D5.16 (Python) — partial: ctypes and pyo3 replay six fresh points per function and type, not 20, and do not compare with the Rust reference that `capi/tests/fresh_parity.rs` writes. R2-4 did not run the pyo3 tests.
+- D7.9 — SKIPPED: the cargo-mutants scan stopped at 166 of 289 with 9 missed mutants without a reason; docs/mutants/6-annuity-depreciation.md is unchanged.
+
+**F4 — closed (previously B) — D7.3.** `tests/fixtures.rs::every_function_has_at_least_20_cases_in_both_files` passes; minimum 20 rows per function in both files.
+
+**F5 — open — B — fresh evidence no longer reproducible.** `tools/sverif/fresh_points.py` draws each fresh point from a base row of the original fixture files (`bases[(attempt * 7) % len(bases)]`). The F4 fix added rows to those files, so the same seed now gives other candidates, and `--check` stops at f64 irr case 2. The stored rows in tests/sverif/generated/fresh_points.tsv still pass every replay (N above); only the reproduction of the evidence fails. Code is not wrong; the generator must fix its base set (for example the rows present before `_cases_10`) or the evidence must be regenerated and every fresh consumer rerun.
+
+Grade: the lowest grade of the open findings F3 and F5 is B.
+
+SVERIF: B 2026-12-07 ac037b7d02a5b4b07fe62a1c99e5e85e0de0b5b3
