@@ -18,3 +18,4 @@ Plan: run the gate, find the failing node test (likely gate-prerequisites.mjs SK
 - 2026-12-07T21:46:05Z launcher: no commit for 60 s; 878 s elapsed. Files changed so far: docs/worker-notes/demand-d9fdefa235314fba812f28d104873dca.md, python/pyo3/tests/test_layer_parity.py, tools/gate.sh.
 - 2026-12-07T21:47:05Z launcher: no commit for 60 s; 938 s elapsed. Files changed so far: docs/worker-notes/demand-d9fdefa235314fba812f28d104873dca.md, python/pyo3/tests/test_layer_parity.py, tools/gate.sh.
 - 2026-12-07T21:48:06Z launcher: no commit for 60 s; 998 s elapsed. Files changed so far: docs/worker-notes/demand-d9fdefa235314fba812f28d104873dca.md, python/pyo3/tests/test_layer_parity.py, tools/gate.sh.
+- done: tools/gate.sh exit 0, last line GATE GREEN; wheel step ran (compiled module in use, replay 7 passed), no SKIPPED.
