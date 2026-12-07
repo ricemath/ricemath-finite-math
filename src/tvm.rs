@@ -165,7 +165,10 @@ pub fn pmt<T: Float>(rate: T, nper: T, pv: T, fv: T, when: When) -> Result<T, Er
     }
     let c = T::ONE + rate * when.factor::<T>();
     let x = nper * rate.ln_1p();
-    if x > T::ZERO {
+    if x == T::ZERO {
+        // The exponent underflowed: rate / expm1(x) tends to 1 / nper.
+        value(-(fv + pv) / (c * nper))
+    } else if x > T::ZERO {
         value(-(fv * (-x).exp() + pv) * rate / (c * -(-x).exp_m1()))
     } else {
         value(-(fv + pv * x.exp()) * rate / (c * x.exp_m1()))

@@ -9,9 +9,10 @@
 use ricemath_finite_math::{Error, When, double_declining_balance, pmt, sinking_fund_payment};
 
 #[test]
-fn underflowed_payment_exponents_return_no_value() {
+fn underflowed_payment_exponents_return_finite_or_no_value() {
     // Given nonzero rates and positive periods whose product rounds to signed
-    // zero, when either payment is requested, then its public error is NoValue.
+    // zero, when either payment is requested, then a finite payment succeeds
+    // and a genuinely nonfinite one is NoValue.
     // The least subnormal times one quarter rounds to zero in either format.
     macro_rules! check {
         ($float:ty) => {{
@@ -23,9 +24,24 @@ fn underflowed_payment_exponents_return_no_value() {
                 for nper in [tiny, 0.25] {
                     for amount in [0.0, -0.0, tiny, -tiny, 1.0, -1.0, <$float>::MAX] {
                         for when in [When::End, When::Begin] {
-                            assert_eq!(sinking_fund_payment(rate, nper, amount, when), expected);
+                            // The limit of rate / expm1(nper * rate) is 1 / nper
+                            // and 1 + rate * w rounds to one, so a finite
+                            // quotient succeeds and an overflow keeps NoValue.
+                            let want = amount / nper;
+                            let got = sinking_fund_payment(rate, nper, amount, when);
+                            if want.is_finite() {
+                                assert_eq!(got.unwrap().to_bits(), want.to_bits());
+                            } else {
+                                assert_eq!(got, expected);
+                            }
                             for future in [0.0, -amount, amount] {
-                                assert_eq!(pmt(rate, nper, amount, future, when), expected);
+                                let want = -(future + amount) / nper;
+                                let got = pmt(rate, nper, amount, future, when);
+                                if want.is_finite() {
+                                    assert_eq!(got.unwrap().to_bits(), want.to_bits());
+                                } else {
+                                    assert_eq!(got, expected);
+                                }
                             }
                         }
                     }
