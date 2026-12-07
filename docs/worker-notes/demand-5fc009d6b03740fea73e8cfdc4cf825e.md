@@ -1,0 +1,8 @@
+# Worker notes: FINITEMATH-SVERIF-FIX-R2-2-FIXTURE-COVERAGE (demand-5fc009d6)
+
+Plan: run tools/gate.sh at the current head to see which review findings remain
+(MANIFEST sha mismatch, ruff baseline, amortization total_* tests, Go fixture test, prettier on excel fixtures.ts).
+Fix each through the generators (gen_fixtures.py then MANIFEST regen), never by typing fixture values.
+Commit after each fix.
+
+- start: running gate to get current state.
