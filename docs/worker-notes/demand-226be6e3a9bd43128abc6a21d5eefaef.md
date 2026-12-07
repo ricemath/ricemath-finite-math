@@ -2,3 +2,4 @@
 Goal: make tools/gate.sh green. Review finding: noqa suppression forbidden in python/tests/test_fresh_parity.py.
 Plan: remove noqa comments, fix underlying lint, rerun gate.
 - Replaced blind except+noqa with explicit exception tuple; running gate next.
+- 2026-12-07T10:05:06Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-226be6e3a9bd43128abc6a21d5eefaef.md, python/tests/test_fresh_parity.py.
