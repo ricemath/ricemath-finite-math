@@ -42,7 +42,7 @@ Evidence keys: **N** = `tests/sverif.rs::fresh_f64/fresh_f32`, 504 fresh O/S cas
 | D5.1, D5.5, D5.6 | yes | Header has all 42 names and f32 forms; wasm JS/TypeScript use camelCase and f32 namespace; status/error declarations and wasm/tests/check-types.mjs/replay.mjs. |
 | D5.7, D5.8, D5.10, D5.11, D5.12 | yes | Python stubs have all 84 names, errors and When; All 42 Go pure names present (NewSchedule for schedule), generic float types; go/replay_test.go tag checks errors.Is/As and all five variants. |
 | D5.9 | yes | All 42 Go cgo functions present as f64 surface; go/cgo/finitemathcgo_test.go covers mapped errors. f32 cgo is not a base surface and is not a finding. |
-| D5.13, D5.16 | SKIPPED | F3: existing Python native-reference replay compares bits; no new 20-point Python sweep or ten-function fresh cross-binding runner. |
+| D5.13, D5.16 | partial | python/tests/test_fresh_parity.py (ctypes) and python/pyo3/tests/test_fresh_parity.py (pyo3) replay the six fresh O/S points per function and type through each binding: oracle tolerance k*eps*scale and bit-repeatability. Not 20 points per function, and no Rust native reference or direct ctypes-versus-pyo3 one-ulp comparison for fresh inputs: the native results writer reads only the original fixtures. |
 | D5.14, D5.15 | yes | C replay, wasm replay, go/replay_test.go/module tests, cgo tests, ctypes/pyo3 test_replay.py replay base fixture rows; G executes binding routes. See replay limitations below. |
 | D5.18 | yes | Rust, C, wasm, Go pure, Go cgo, ctypes and pyo3 present; later surfaces excluded from D5 grading. |
 | D5.19 | SKIPPED | F3: capi/tests/threads.rs uses four concurrent workers, not the additional eight-worker loop specified here. |
