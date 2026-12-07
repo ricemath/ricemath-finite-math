@@ -26,22 +26,13 @@ func freshList(t *testing.T, s string) []float64 {
 	return out
 }
 
-func freshLines(t *testing.T, path string) []string {
-	t.Helper()
-	data, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatalf("%v (run capi/tests/fresh_parity.rs first for the Rust results)", err)
-	}
-	return strings.Split(strings.TrimSpace(string(data)), "\n")
-}
-
 func freshUlps(a, b float64) uint64 {
 	key := func(v float64) uint64 {
-		b := math.Float64bits(v)
-		if b>>63 == 1 {
-			return ^b
+		bits := math.Float64bits(v)
+		if bits>>63 == 1 {
+			return ^bits
 		}
-		return b | 1<<63
+		return bits | 1<<63
 	}
 	x, y := key(a), key(b)
 	if x > y {
@@ -77,32 +68,28 @@ func freshCgo(name string, a []float64, when fm.When) (float64, error) {
 // Given fresh f64 TVM points, when Go cgo replays them, then each result is within the oracle tolerance and one ulp of Rust.
 // The cgo surface is f64 only, so the f32 points are not used here.
 func TestFreshTVMParityCgo(t *testing.T) {
-	rust := map[string]float64{}
-	for _, line := range freshLines(t, "../../target/sverif/fresh_rust.tsv") {
-		f := strings.Split(line, "\t")
-		bits, err := strconv.ParseUint(f[3], 16, 64)
-		if err != nil || len(f) != 4 {
-			t.Fatalf("rust row %q", line)
-		}
-		rust[f[0]+"/"+f[1]+"/"+f[2]] = math.Float64frombits(bits)
+	data, err := os.ReadFile("../../target/sverif/fresh_rust.tsv")
+	if err != nil {
+		t.Fatalf("run capi/tests/fresh_parity.rs first: %v", err)
 	}
-	tvm := map[string]bool{"fv": true, "pv": true, "pmt": true, "nper": true, "rate": true,
-		"ipmt": true, "ppmt": true, "npv": true, "irr": true, "mirr": true}
 	counts := map[string]int{}
-	for i, line := range freshLines(t, "../../tests/sverif/generated/fresh_points.tsv") {
+	for _, line := range strings.Split(strings.TrimSpace(string(data)), "\n") {
 		f := strings.Split(line, "\t")
-		if i < 2 || len(f) < 8 || f[0] != "f64" || !tvm[f[1]] || f[2] == "underflow" {
+		if len(f) != 9 {
+			t.Fatalf("row %q", line)
+		}
+		bits, err := strconv.ParseUint(f[8], 16, 64)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if f[0] != "f64" {
 			continue
 		}
 		when := fm.WhenEnd
 		if f[3] == "begin" {
 			when = fm.WhenBegin
 		}
-		o, scale := freshList(t, f[5])[0], freshList(t, f[6])[0]
-		k, err := strconv.ParseFloat(f[7], 64)
-		if err != nil {
-			t.Fatal(err)
-		}
+		o, scale, k := freshList(t, f[5])[0], freshList(t, f[6])[0], freshList(t, f[7])[0]
 		got, err := freshCgo(f[1], freshList(t, f[4]), when)
 		if err != nil {
 			t.Fatalf("%s %s: %v", f[1], f[2], err)
@@ -110,7 +97,7 @@ func TestFreshTVMParityCgo(t *testing.T) {
 		if math.Abs(got-o) > k*math.Pow(2, -52)*scale {
 			t.Errorf("%s %s: got %v oracle %v", f[1], f[2], got, o)
 		}
-		if want := rust["f64/"+f[1]+"/"+f[2]]; freshUlps(got, want) > 1 {
+		if want := math.Float64frombits(bits); freshUlps(got, want) > 1 {
 			t.Errorf("%s %s: got %v rust %v", f[1], f[2], got, want)
 		}
 		counts[f[1]]++
