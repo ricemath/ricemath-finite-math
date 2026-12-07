@@ -54,4 +54,8 @@ class BinaryDistribution(Distribution):
         return True
 
 
-setup(cmdclass={"build_py": BuildPyWithLibrary}, distclass=BinaryDistribution)
+setup(
+    cmdclass={"build_py": BuildPyWithLibrary},
+    distclass=BinaryDistribution,
+    options={"build": {"build_base": str(ROOT / "target" / "python-build")}},
+)
