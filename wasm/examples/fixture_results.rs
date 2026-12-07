@@ -162,11 +162,11 @@ fn replay<T: Float>(text: &str, kind: &str, expected: usize) -> Result<(usize, u
     Ok((count, failed))
 }
 fn main() -> Result<()> {
-    let (a, af) = replay::<f64>(include_str!("../../tests/fixtures/finite.tsv"), "f64", 3129)?;
+    let (a, af) = replay::<f64>(include_str!("../../tests/fixtures/finite.tsv"), "f64", 3532)?;
     let (b, bf) = replay::<f32>(
         include_str!("../../tests/fixtures/finite_f32.tsv"),
         "f32",
-        3105,
+        3508,
     )?;
     writeln!(io::stdout(), "END {}", a + b)?;
     if af + bf != 0 {
