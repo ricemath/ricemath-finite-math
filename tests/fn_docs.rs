@@ -189,7 +189,13 @@ fn six_documentation_tables_name_all_42_functions() {
     let names = spec_names();
     assert_eq!(names.len(), 42);
     let mut texts: Vec<(String, String)> = Vec::new();
-    for doc in ["README.md", "docs/c-api.md", "docs/go.md", "docs/python.md", "docs/wasm.md"] {
+    for doc in [
+        "README.md",
+        "docs/c-api.md",
+        "docs/go.md",
+        "docs/python.md",
+        "docs/wasm.md",
+    ] {
         let text = fs::read_to_string(format!("{root}/{doc}")).expect("read doc");
         texts.push((doc.to_string(), normalized(&text)));
     }
@@ -222,10 +228,7 @@ fn tracked_text_has_no_absolute_machine_paths() {
         .output()
         .expect("git ls-files");
     assert!(out.status.success());
-    let banned = [
-        ["/", "home", "/"].concat(),
-        ["/", "Users", "/"].concat(),
-    ];
+    let banned = [["/", "home", "/"].concat(), ["/", "Users", "/"].concat()];
     let mut hits = Vec::new();
     for rel in String::from_utf8(out.stdout).expect("utf8").lines() {
         if rel.starts_with("tests/fixtures/")
