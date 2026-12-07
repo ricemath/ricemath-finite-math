@@ -15,6 +15,9 @@ fn dimension(n: usize) -> Result<usize, Error> {
 /// Source: Kemeny and Snell, Finite Markov Chains (1960), as cited in
 /// `spec/is_row_stochastic.yaml` (read: none; locator: missing).
 ///
+/// # Precision
+/// D45 rule: caller-type computation. Every step runs in `T`, with no `f64` widening,
+/// and the result is rounded once, by the final operation in `T`.
 /// # Usage
 ///
 /// Check a transition matrix before using [`distribution_after`] or
@@ -65,6 +68,9 @@ pub fn is_row_stochastic<T: Float>(n: usize, p: &[T], tol: T) -> Result<bool, Er
 /// Source: Kemeny and Snell, Finite Markov Chains (1960), as cited in
 /// `spec/distribution_after.yaml` (read: none; locator: missing).
 ///
+/// # Precision
+/// D45 rule: caller-type computation. Every step runs in `T`, with no `f64` widening,
+/// and the result is rounded once, by the final operation in `T`.
 /// # Usage
 ///
 /// Use this for the state probabilities after `steps` transitions from `start`;
@@ -133,6 +139,9 @@ pub fn distribution_after<T: Float>(
 /// Source: Kemeny and Snell, Finite Markov Chains (1960), as cited in
 /// `spec/stationary_distribution.yaml` (read: none; locator: missing).
 ///
+/// # Precision
+/// D45 rule: caller-type computation. Every step runs in `T`, with no `f64` widening,
+/// and the result is rounded once, by the final operation in `T`.
 /// # Usage
 ///
 /// Use this for a normalized stationary row vector; use [`distribution_after`]

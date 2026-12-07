@@ -69,6 +69,9 @@ pub fn batch_kernel() -> &'static str {
 }
 /// Computes simple interest per lane, bit for bit as [`crate::simple_interest`].
 ///
+/// # Precision
+/// D45 rule: caller-type computation. Every step runs in `T`, with no `f64` widening,
+/// and the result is rounded once, by the final operation in `T`.
 /// # Usage
 /// Use this for many independent interest calculations; use [`crate::simple_interest`]
 /// for one. All input slices must have exactly `out.len()` entries; empty batches succeed.
@@ -114,6 +117,9 @@ pub fn simple_interest_batch<T: Float>(
 }
 /// Computes depreciation per lane, bit for bit as [`crate::straight_line`].
 ///
+/// # Precision
+/// D45 rule: caller-type computation. Every step runs in `T`, with no `f64` widening,
+/// and the result is rounded once, by the final operation in `T`.
 /// # Usage
 /// Use this for many assets; use [`crate::straight_line`] for a single asset.
 /// All input slices must have exactly `out.len()` entries; empty batches succeed.

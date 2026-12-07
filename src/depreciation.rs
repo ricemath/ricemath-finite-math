@@ -25,6 +25,9 @@ fn check_asset<T: Float>(cost: T, salvage: T, life: u32) -> Result<(), Error> {
 /// Source: `spec/straight_line.yaml`, standard textbook formula, locator missing,
 /// `read: none` (no textbook was read).
 ///
+/// # Precision
+/// D45 rule: caller-type computation. Every step runs in `T`, with no `f64` widening,
+/// and the result is rounded once, by the final operation in `T`.
 /// # Usage
 ///
 /// Use for an equal expense each asset-life period; use [`declining_balance`] for a
@@ -63,6 +66,9 @@ pub fn straight_line<T: Float>(cost: T, salvage: T, life: u32) -> Result<T, Erro
 /// Source: `spec/declining_balance.yaml`, standard textbook formula, locator
 /// missing, `read: none` (no textbook was read).
 ///
+/// # Precision
+/// D45 rule: caller-type computation. Every step runs in `T`, with no `f64` widening,
+/// and the result is rounded once, by the final operation in `T`.
 /// # Usage
 ///
 /// Use a fixed declining rate that reaches salvage over the asset life; use
@@ -123,6 +129,9 @@ pub fn declining_balance<T: Float>(
 /// Source: `spec/double_declining_balance.yaml`, standard textbook formula,
 /// locator missing, `read: none` (no textbook was read).
 ///
+/// # Precision
+/// D45 rule: caller-type computation. Every step runs in `T`, with no `f64` widening,
+/// and the result is rounded once, by the final operation in `T`.
 /// # Usage
 ///
 /// Use accelerated depreciation at `2 / life`, capped to preserve salvage; use
@@ -187,6 +196,9 @@ pub fn double_declining_balance<T: Float>(
 /// Source: `spec/sum_of_years_digits.yaml`, standard textbook formula, locator
 /// missing, `read: none` (no textbook was read).
 ///
+/// # Precision
+/// D45 rule: caller-type computation. Every step runs in `T`, with no `f64` widening,
+/// and the result is rounded once, by the final operation in `T`.
 /// # Usage
 ///
 /// Use accelerated expenses weighted by remaining life; use [`straight_line`] for

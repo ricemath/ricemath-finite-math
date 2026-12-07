@@ -116,6 +116,9 @@ impl<T: Float> Iterator for Schedule<T> {
 /// the final principal part is the previous balance and the final balance is 0.
 /// Source: standard textbook formula, spec/schedule.yaml (read: none, locator missing).
 ///
+/// # Precision
+/// D45 rule: caller-type computation. Every step runs in `T`, with no `f64` widening,
+/// and the result is rounded once, by the final operation in `T`.
 /// # Usage
 /// Use this to inspect each loan payment; use [`balance_after`] for one balance
 /// or [`total_paid`] for the total without iterating. Payments occur at period end.
@@ -157,6 +160,9 @@ pub fn schedule<T: Float>(rate: T, nper: u32, principal: T) -> Result<Schedule<T
 /// At rate 0 this is `principal * (nper-k) / nper`; at k = nper it is exactly 0.
 /// Source: standard textbook formula, `spec/balance_after.yaml` (read: none, locator missing).
 ///
+/// # Precision
+/// D45 rule: caller-type computation. Every step runs in `T`, with no `f64` widening,
+/// and the result is rounded once, by the final operation in `T`.
 /// # Usage
 /// Use this for a loan balance after `k` payments without building a schedule;
 /// use [`schedule`] when you need each payment's interest and principal parts.
@@ -187,6 +193,9 @@ pub fn balance_after<T: Float>(rate: T, nper: u32, principal: T, k: u32) -> Resu
 /// Total interest: `nper * payment - principal`.
 /// Source: standard textbook formula, `spec/total_interest.yaml` (read: none, locator missing).
 ///
+/// # Precision
+/// D45 rule: caller-type computation. Every step runs in `T`, with no `f64` widening,
+/// and the result is rounded once, by the final operation in `T`.
 /// # Usage
 /// Use this for a loan's lifetime interest in the same currency units as the
 /// principal; use [`total_paid`] to include principal or [`schedule`] for details.
@@ -215,6 +224,9 @@ pub fn total_interest<T: Float>(rate: T, nper: u32, principal: T) -> Result<T, E
 /// Total paid: `nper * payment`.
 /// Source: standard textbook formula, `spec/total_paid.yaml` (read: none, locator missing).
 ///
+/// # Precision
+/// D45 rule: caller-type computation. Every step runs in `T`, with no `f64` widening,
+/// and the result is rounded once, by the final operation in `T`.
 /// # Usage
 /// Use this for the sum of loan payments, including principal; use
 /// [`total_interest`] for interest alone or [`schedule`] for payment details.
