@@ -3,13 +3,14 @@
 
 import importlib.util
 from pathlib import Path
+from types import ModuleType
 
 import pytest
 
 HERE = Path(__file__).parent
 
 
-def load(name: str, path: Path):
+def load(name: str, path: Path) -> ModuleType:
     """Load a sibling test module by file path."""
     spec = importlib.util.spec_from_file_location(name, path)
     assert spec is not None
@@ -33,3 +34,15 @@ def test_fresh_points_meet_oracle_tolerance(kind: str) -> None:
 def test_fresh_points_are_bit_repeatable(kind: str) -> None:
     """Given the same fresh inputs, when replayed twice by pyo3, then bits match."""
     SHARED.check_repeatable(HELPERS, kind)
+
+
+@pytest.mark.parametrize("kind", ["f64", "f32"])
+def test_twenty_fresh_points_are_bit_equal_to_rust(kind: str) -> None:
+    """Given 20 fresh points per function, when replayed by pyo3, then bits match Rust."""
+    SHARED.check_parity(HELPERS, kind)
+
+
+@pytest.mark.parametrize("kind", ["f64", "f32"])
+def test_tvm_fresh_points_meet_tolerance_and_one_ulp(kind: str) -> None:
+    """Given the ten TVM functions, when replayed by pyo3, then oracle and one-ulp checks hold."""
+    SHARED.check_tvm(HELPERS, kind)
