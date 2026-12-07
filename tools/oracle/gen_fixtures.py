@@ -1913,7 +1913,7 @@ def _quota_scalars(out: list[Case], g: random.Random) -> None:
         flows[0], flows[-1] = -abs(flows[0]) - 100.0, abs(flows[-1]) + 100.0
         out.append(("mirr", -1, [round(g.uniform(0.0, 0.2), 3), round(g.uniform(0.0, 0.2), 3),
                                  *flows]))
-    for r in [1e-12, 1e-9, 1e-6, 1e-3, 0.01, 0.05, 0.2, 1.0, 5.0, 100.0]:
+    for r in (1e-12, 1e-9, 1e-6, 1e-3, 0.01, 0.05, 0.2, 1.0, 5.0, 100.0):
         out.extend(("perpetuity", w, [r, round(g.uniform(1.0, 5000.0), 2)]) for w in BOTH)
     for _ in range(18):
         rr = round(g.uniform(0.01, 0.4), 4)
@@ -1924,8 +1924,7 @@ def _quota_scalars(out: list[Case], g: random.Random) -> None:
     for _ in range(24):
         r, n, p = (round(g.uniform(0.0, 0.02), 5), g.randint(1, 480),
                    round(g.uniform(100.0, 1e6), 2))
-        out.append(("total_interest", -1, [r, n, p]))
-        out.append(("total_paid", -1, [r, n, p]))
+        out.extend((("total_interest", -1, [r, n, p]), ("total_paid", -1, [r, n, p])))
     for _ in range(20):
         life = g.randint(1, 40)
         c = round(g.uniform(100.0, 1e7), 2)
@@ -1957,17 +1956,16 @@ def _quota_matrices(out: list[Case], g: random.Random) -> None:
         out.append(("power", -1, [n, e, *[round(v / 4, 3) for v in rnd(n * n)]]))
     out += [("power", -1, [5, 9, *_hilbert(5)]), ("power", -1, [3, 100, *P3])]
     for n in (1, 2, 3, 4, 5, 6):
-        out.append(("determinant", -1, [n, *_rand_dominant(g, n)]))
-        out.append(("determinant", -1, [n, *rnd(n * n)]))
-        out.append(("determinant", -1, [n, *_hilbert(n)]))
+        out.extend((("determinant", -1, [n, *_rand_dominant(g, n)]),
+                    ("determinant", -1, [n, *rnd(n * n)]),
+                    ("determinant", -1, [n, *_hilbert(n)])))
     out += [("determinant", -1, [5, *rnd(25, True)]), ("determinant", -1, [3, *rnd(9, True)])]
     for n in (1, 2, 3, 4, 5, 6):
         a = _rand_dominant(g, n)
         out.append(("solve", -1, [n, *a, *rnd(n)]))
         if n <= 4:  # Hilbert 5 and 6 are singular under rule I7 in binary32
             out.append(("solve", -1, [n, *_hilbert(n), *rnd(n)]))
-        out.append(("solve", -1, [n, *rnd(n * n), *rnd(n)]))
-        out.append(("inverse", -1, [n, *a]))
+        out.extend((("solve", -1, [n, *rnd(n * n), *rnd(n)]), ("inverse", -1, [n, *a])))
         if n <= 4:
             out.append(("inverse", -1, [n, *_hilbert(n)]))
         out.append(("inverse", -1, [n, *rnd(n * n)]))
