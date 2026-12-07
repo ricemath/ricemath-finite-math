@@ -8,7 +8,7 @@ from unittest import TestCase
 
 import pyrmfinitemath as ctypes_fm
 import pytest
-import ricemath_finite_math_pyo3 as fm
+from pyrmfinitemath import _native_pyo3 as fm
 
 ok = TestCase().assertTrue
 FUNCTIONS = ("fv", "pv", "pmt", "nper", "rate", "ipmt", "ppmt")

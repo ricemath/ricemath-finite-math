@@ -6,7 +6,7 @@ mod errors {
 
     macro_rules! exceptions {
         ($($class:ident: $base:ident, $doc:literal;)+) => {
-            $(create_exception!(ricemath_finite_math_pyo3, $class, $base, $doc);)+
+            $(create_exception!(pyrmfinitemath._native_pyo3, $class, $base, $doc);)+
             pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
                 $(module.add(stringify!($class), module.py().get_type::<$class>())?;)+
                 Ok(())
@@ -81,8 +81,8 @@ mod scalar;
 mod tvm;
 use pyo3::prelude::*;
 
-#[pymodule]
-fn ricemath_finite_math_pyo3(module: &Bound<'_, PyModule>) -> PyResult<()> {
+#[pymodule(name = "_native_pyo3")]
+fn native_pyo3(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add("__version__", ricemath_finite_math::VERSION)?;
     errors::register(module)?;
     tvm::register(module)?;
