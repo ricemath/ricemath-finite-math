@@ -13,6 +13,7 @@ and the numpy float reference of the oracle), then checks M9:
 Nothing is written. The exit status is 1 if a recorded k is below the recomputed k, or not a
 power of two.
 """
+
 from __future__ import annotations
 
 import collections
@@ -21,11 +22,11 @@ import dataclasses
 import importlib.util
 import sys
 from pathlib import Path
-from types import ModuleType
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
+    from types import ModuleType
 
 ROOT = Path(__file__).resolve().parents[2]
 WHEN_CODE = {"end": 0, "begin": 1, "-": -1}
