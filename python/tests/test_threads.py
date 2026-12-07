@@ -8,8 +8,8 @@ from concurrent.futures import ThreadPoolExecutor
 from time import monotonic
 from unittest import TestCase
 
-import pytest
 import pyrmfinitemath as fm
+import pytest
 from pyrmfinitemath import _native as c
 from pyrmfinitemath._errors import check
 from test_replay import invoke, rows

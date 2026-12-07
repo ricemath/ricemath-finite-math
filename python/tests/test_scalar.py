@@ -6,8 +6,8 @@ import struct
 from dataclasses import FrozenInstanceError, astuple
 from unittest import TestCase
 
-import pytest
 import pyrmfinitemath as fm
+import pytest
 from pyrmfinitemath import _native as c
 
 eq = TestCase().assertEqual

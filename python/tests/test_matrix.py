@@ -4,8 +4,8 @@
 import struct
 from unittest import TestCase
 
-import pytest
 import pyrmfinitemath as fm
+import pytest
 from pyrmfinitemath import _native as c
 from test_replay import MATRICES, invoke, rows
 

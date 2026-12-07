@@ -96,20 +96,23 @@ class PeriodF32(ctypes.Structure):
     ]
 
 
-def load() -> ctypes.CDLL:
-    """Load the explicit library path, the wheel library, or the repository library."""
+def candidates() -> tuple[str | None, Path, Path]:
+    """Return the explicit path, the installed wheel path and the repository path."""
     extension = {"darwin": "dylib", "win32": "dll"}.get(sys.platform, "so")
     prefix = "" if sys.platform == "win32" else "lib"
     filename = f"{prefix}ricemath_finite_math_capi.{extension}"
     bundled = Path(__file__).resolve().parent / "_lib" / filename
     default = Path(__file__).resolve().parents[2] / "target" / "release" / filename
-    explicit = os.environ.get("RICEMATH_FINITE_MATH_LIB")
+    return os.environ.get("RICEMATH_FINITE_MATH_LIB"), bundled, default
+
+
+def load() -> ctypes.CDLL:
+    """Load the explicit library path, the wheel library, or the repository library."""
+    explicit, bundled, default = candidates()
     if explicit is not None:
         selected = explicit
-    elif bundled.is_file():
-        selected = str(bundled)
     else:
-        selected = str(default)
+        selected = str(bundled if bundled.is_file() else default)
     try:
         lib = ctypes.CDLL(selected)
     except OSError as exc:

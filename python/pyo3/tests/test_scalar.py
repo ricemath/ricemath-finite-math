@@ -6,8 +6,8 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 from unittest import TestCase
 
-import pytest
 import pyrmfinitemath as ctypes_fm
+import pytest
 import ricemath_finite_math_pyo3 as fm
 
 ok = TestCase().assertTrue

@@ -6,8 +6,8 @@ import struct
 from concurrent.futures import ThreadPoolExecutor
 from unittest import TestCase
 
-import pytest
 import pyrmfinitemath as fm
+import pytest
 from pyrmfinitemath import _native as c
 from pyrmfinitemath._errors import check
 
