@@ -1,2 +1,3 @@
 # demand-78fad1af notes
 Round 2: apply owner answer (hints). Exclude test files that fail in packed copy via "!/tests/x.rs" in include, rerun step 7 proof, update checklist, run gate.
+- 2026-12-07T19:11:33Z launcher: no commit for 60 s; 121 s elapsed. Files changed so far: Cargo.toml, docs/worker-notes/demand-78fad1af6e0f4215b05a1e9b9bca7fb6.md, tools/gate.sh.
