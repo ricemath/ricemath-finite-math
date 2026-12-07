@@ -58,4 +58,6 @@ def test_same_error_classes() -> None:
 def test_package_uses_compiled_module() -> None:
     """Given the compiled module is importable, when the package loads, then it is in use."""
     assert pyrmfinitemath.FiniteMathError is compiled.FiniteMathError
-    assert pyrmfinitemath.payment is compiled.payment
+    assert pyrmfinitemath.annuity_pv is compiled.annuity_pv
+    for name in compiled.__all__:
+        assert getattr(pyrmfinitemath, name) is getattr(compiled, name), name
