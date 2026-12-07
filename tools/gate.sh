@@ -210,6 +210,7 @@ cp target/wasm32-unknown-unknown/release/ricemath_finite_math_wasm.wasm target/w
 node wasm/tests/check-types.mjs target/wasm/ricemath_finite_math_wasm.wasm
 cargo run --offline --locked $J --quiet -p ricemath-finite-math-wasm --example fixture_results > target/wasm/fixture_results.tsv
 node wasm/tests/replay.mjs target/wasm/ricemath_finite_math_wasm.wasm < target/wasm/fixture_results.tsv
+node wasm/tests/fresh.mjs target/wasm/ricemath_finite_math_wasm.wasm target/sverif/fresh_rust.tsv
 
 step "WebAssembly: example of docs/wasm.md, output as in the document"
 node wasm/js/example.mjs target/wasm/ricemath_finite_math_wasm.wasm > target/wasm/example.actual
