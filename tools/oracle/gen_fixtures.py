@@ -27,6 +27,7 @@ import hashlib
 import itertools
 import math
 import os
+import random
 import sys
 from collections.abc import Callable, Iterator, Sequence
 from importlib import import_module
@@ -1607,6 +1608,7 @@ def cases() -> list[Case]:
     _cases_7(out)
     _cases_8(out)
     _cases_9(out)
+    _cases_10(out)
     return out
 
 
