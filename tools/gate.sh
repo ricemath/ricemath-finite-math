@@ -260,7 +260,7 @@ PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_FINITE_MATH_LIB="$PWD/targe
 step "Python: wheel build, install and replay"
 if python3 -c 'import setuptools, wheel' >/dev/null 2>&1; then
   python3 -c 'import shutil; [shutil.rmtree(p, ignore_errors=True) for p in ("target/wheels", "target/wheel-venv", "target/wheel-run", "target/python-build")]'
-  CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 python3 -m pip wheel --no-deps --no-build-isolation --no-index -w target/wheels python
+  CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 python3 -m pip wheel --no-deps --no-build-isolation --no-index -w target/wheels ./python
   python3 -I - <<'WHEEL_CHECK'
 import pathlib, zipfile
 wheels = sorted(pathlib.Path("target/wheels").glob("*.whl"))
