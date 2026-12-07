@@ -12,7 +12,7 @@ from setuptools import Distribution, setup
 from setuptools.command.build_py import build_py
 
 
-def _bdist_wheel_class() -> Any:
+def _bdist_wheel_class() -> type:
     """Return the bdist_wheel command class of setuptools, or of wheel before setuptools 70.1."""
     try:
         module = importlib.import_module("setuptools.command.bdist_wheel")
