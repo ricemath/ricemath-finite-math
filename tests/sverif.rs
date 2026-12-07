@@ -96,3 +96,37 @@ fn sinking_subnormal_f64() { underflow::<f64>("f64", "sinking_fund_payment"); }
 #[ignore = "SVERIF F1: sinking fund exponent underflows although the payment is finite"]
 #[rustfmt::skip]
 fn sinking_subnormal_f32() { underflow::<f32>("f32", "sinking_fund_payment"); }
+// SVERIF F3: ten TVM functions have six fresh points per type; fv, pv and pmt are checked by the TVM residual, a route that shares no code with the crate.
+fn tvm_residual(r: f64, n: f64, pmt: f64, pv: f64, fv: f64, begin: bool) -> (f64, f64) {
+    let (g, ann) = if r == 0.0 { (1.0, n) } else { let m = (n * r.ln_1p()).exp_m1(); (m + 1.0, m / r) };
+    let w = if begin { 1.0 + r } else { 1.0 };
+    let terms = [pv * g, pmt * w * ann, fv];
+    (terms.iter().sum(), terms.iter().map(|t| t.abs()).sum())
+}
+#[test]
+fn tvm_fresh_points_residual_and_counts() {
+    let source = include_str!("sverif/generated/fresh_points.tsv");
+    let mut counts = std::collections::BTreeMap::new();
+    for line in source.lines().skip(2) {
+        let f: Vec<_> = line.split('\t').collect();
+        let name = f[1];
+        if !["fv", "pv", "pmt", "nper", "rate", "ipmt", "ppmt", "npv", "irr", "mirr"].contains(&name) || f[2] == "underflow" { continue; }
+        *counts.entry((f[0].to_string(), name.to_string())).or_insert(0) += 1;
+        if !["fv", "pv", "pmt"].contains(&name) || f[0] != "f64" { continue; }
+        let a = numbers(f[4]);
+        let o = numbers(f[5])[0];
+        let w = match f[3] { "begin" => Some(When::Begin), _ => Some(When::End) };
+        let got = invoke::<f64>(name, &a, w).unwrap()[0];
+        let begin = f[3] == "begin";
+        for v in [o, got] {
+            let (res, scale) = match name {
+                "fv" => tvm_residual(a[0], a[1], a[2], a[3], v, begin),
+                "pv" => tvm_residual(a[0], a[1], a[2], v, a[3], begin),
+                _ => tvm_residual(a[0], a[1], v, a[2], a[3], begin),
+            };
+            assert!(res.abs() <= 1e-6 * scale.max(f64::MIN_POSITIVE), "{name} case {} residual {res} scale {scale}", f[2]);
+        }
+    }
+    assert_eq!(counts.len(), 20);
+    assert!(counts.values().all(|n| *n == 6), "{counts:?}");
+}
