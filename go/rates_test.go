@@ -60,8 +60,8 @@ func irrReplay[T Float](t *testing.T) {
 	r := replay(t, "irr", func(a []T, _ *When) ([]T, error) {
 		return scalar(Irr(a))
 	})
-	if r.rows != 17 || r.errors != 5 {
-		t.Fatalf("irr rows %d errors %d, want 17 and 5", r.rows, r.errors)
+	if r.rows != 39 || r.errors != 5 {
+		t.Fatalf("irr rows %d errors %d, want 39 and 5", r.rows, r.errors)
 	}
 }
 
@@ -75,8 +75,8 @@ func mirrReplay[T Float](t *testing.T) {
 	r := replay(t, "mirr", func(a []T, _ *When) ([]T, error) {
 		return scalar(Mirr(a[2:], a[0], a[1]))
 	})
-	if r.rows != 11 || r.errors != 4 {
-		t.Fatalf("mirr rows %d errors %d, want 11 and 4", r.rows, r.errors)
+	if r.rows != 31 || r.errors != 4 {
+		t.Fatalf("mirr rows %d errors %d, want 31 and 4", r.rows, r.errors)
 	}
 }
 

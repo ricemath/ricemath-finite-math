@@ -29,17 +29,17 @@ func closedFormItems[T Float]() []closedForm[T] {
 		{"annuity_pv", 39, [2]int{3, 3}, func(a []T, w *When) ([]T, error) { return scalar(AnnuityPv(a[0], a[1], a[2], whenArg(w))) }},
 		{"annuity_fv", 39, [2]int{3, 5}, func(a []T, w *When) ([]T, error) { return scalar(AnnuityFv(a[0], a[1], a[2], whenArg(w))) }},
 		{"growing_annuity_pv", 20, [2]int{2, 2}, func(a []T, _ *When) ([]T, error) { return scalar(GrowingAnnuityPv(a[0], a[1], a[2], a[3])) }},
-		{"perpetuity", 11, [2]int{5, 5}, func(a []T, w *When) ([]T, error) { return scalar(Perpetuity(a[0], a[1], whenArg(w))) }},
-		{"growing_perpetuity", 6, [2]int{3, 3}, func(a []T, _ *When) ([]T, error) { return scalar(GrowingPerpetuity(a[0], a[1], a[2])) }},
+		{"perpetuity", 31, [2]int{5, 5}, func(a []T, w *When) ([]T, error) { return scalar(Perpetuity(a[0], a[1], whenArg(w))) }},
+		{"growing_perpetuity", 26, [2]int{3, 3}, func(a []T, _ *When) ([]T, error) { return scalar(GrowingPerpetuity(a[0], a[1], a[2])) }},
 		{"sinking_fund_payment", 32, [2]int{2, 2}, func(a []T, w *When) ([]T, error) { return scalar(SinkingFundPayment(a[0], a[1], a[2], whenArg(w))) }},
-		{"straight_line", 6, [2]int{3, 3}, func(a []T, _ *When) ([]T, error) { return scalar(StraightLine(a[0], a[1], u32arg(a[2]))) }},
+		{"straight_line", 26, [2]int{3, 3}, func(a []T, _ *When) ([]T, error) { return scalar(StraightLine(a[0], a[1], u32arg(a[2]))) }},
 		{"declining_balance", 25, [2]int{5, 5}, func(a []T, _ *When) ([]T, error) {
 			return scalar(DecliningBalance(a[0], a[1], u32arg(a[2]), u32arg(a[3])))
 		}},
 		{"double_declining_balance", 25, [2]int{5, 5}, func(a []T, _ *When) ([]T, error) {
 			return scalar(DoubleDecliningBalance(a[0], a[1], u32arg(a[2]), u32arg(a[3])))
 		}},
-		{"sum_of_years_digits", 13, [2]int{5, 5}, func(a []T, _ *When) ([]T, error) {
+		{"sum_of_years_digits", 27, [2]int{5, 5}, func(a []T, _ *When) ([]T, error) {
 			return scalar(SumOfYearsDigits(a[0], a[1], u32arg(a[2]), u32arg(a[3])))
 		}},
 	}

@@ -17,7 +17,7 @@ func checkMarkovReplays[T Float](t *testing.T) {
 		count, errs int
 		call        func([]T, *When) ([]T, error)
 	}{
-		{"is_row_stochastic", 8, 2, func(a []T, _ *When) ([]T, error) {
+		{"is_row_stochastic", 30, 2, func(a []T, _ *When) ([]T, error) {
 			b, err := IsRowStochastic(sizeArg(float64(a[0])), a[2:], a[1])
 			v := T(0)
 			if b {
@@ -25,28 +25,28 @@ func checkMarkovReplays[T Float](t *testing.T) {
 			}
 			return []T{v}, err
 		}},
-		{"distribution_after", 9, 2, func(a []T, _ *When) ([]T, error) {
+		{"distribution_after", 29, 2, func(a []T, _ *When) ([]T, error) {
 			n := sizeArg(float64(a[0]))
 			p, start := split(a[2:], n*n)
 			out := make([]T, n)
 			return out, DistributionAfter(n, p, start, intArg(float64(a[1])), out, make([]T, n))
 		}},
-		{"stationary_distribution", 7, 3, func(a []T, _ *When) ([]T, error) {
+		{"stationary_distribution", 27, 3, func(a []T, _ *When) ([]T, error) {
 			n := sizeArg(float64(a[0]))
 			out := make([]T, n)
 			return out, StationaryDistribution(n, a[1:], out, make([]T, 2*n*n+n))
 		}},
-		{"fundamental_matrix", 6, 3, func(a []T, _ *When) ([]T, error) {
+		{"fundamental_matrix", 26, 3, func(a []T, _ *When) ([]T, error) {
 			n := sizeArg(float64(a[0]))
 			out := make([]T, n*n)
 			return out, FundamentalMatrix(n, a[1:], out, make([]T, 2*n*n))
 		}},
-		{"expected_steps", 6, 3, func(a []T, _ *When) ([]T, error) {
+		{"expected_steps", 26, 3, func(a []T, _ *When) ([]T, error) {
 			n := sizeArg(float64(a[0]))
 			out := make([]T, n)
 			return out, ExpectedSteps(n, a[1:], out, make([]T, 2*n*n+n))
 		}},
-		{"absorption_probabilities", 6, 3, func(a []T, _ *When) ([]T, error) {
+		{"absorption_probabilities", 26, 3, func(a []T, _ *When) ([]T, error) {
 			n, m := sizeArg(float64(a[0])), sizeArg(float64(a[1]))
 			q, r := split(a[2:], n*n)
 			out := make([]T, n*m)
