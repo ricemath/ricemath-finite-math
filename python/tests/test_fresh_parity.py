@@ -39,6 +39,25 @@ def record(row: dict[str, str]) -> list[str]:
 @pytest.mark.parametrize("kind", ["f64", "f32"])
 def test_fresh_points_meet_oracle_tolerance(kind: str) -> None:
     """Given fresh O/S points, when replayed, then each value is within k*eps*scale of O."""
+    check_tolerance(HELPERS, kind)
+
+
+@pytest.mark.parametrize("kind", ["f64", "f32"])
+def test_fresh_points_are_bit_repeatable(kind: str) -> None:
+    """Given the same fresh inputs, when replayed twice, then results are bit-equal."""
+    check_repeatable(HELPERS, kind)
+
+
+def check_repeatable(helpers, kind: str) -> None:
+    """Replay each fresh row twice through `helpers` and require bit-equal results."""
+    for row in fresh(kind):
+        first = [struct.pack(">d", v) for v in helpers.invoke(record(row))]
+        second = [struct.pack(">d", v) for v in helpers.invoke(record(row))]
+        assert first == second, f"{kind} {row['function']} {row['case']}"
+
+
+def check_tolerance(helpers, kind: str) -> None:
+    """Replay every fresh row of one precision through `helpers` and check tolerance."""
     rows = fresh(kind)
     assert len({r["function"] for r in rows}) >= 40
     failures = []
@@ -47,7 +66,7 @@ def test_fresh_points_meet_oracle_tolerance(kind: str) -> None:
         scales = [float(v) for v in row["scale"].split(",")]
         if len(scales) == 1:
             scales *= len(want)
-        got = HELPERS.invoke(record(row))
+        got = helpers.invoke(record(row))
         if len(got) != len(want):
             failures.append(f"{kind} {row['function']} {row['case']}: length")
             continue
@@ -57,13 +76,4 @@ def test_fresh_points_meet_oracle_tolerance(kind: str) -> None:
             for g, w, s in zip(got, want, scales, strict=True)
             if not (abs(g - w) <= bound * s or (math.isnan(g) and math.isnan(w)))
         ]
-    assert failures[:10] == [], f"{len(failures)} out of tolerance"
-
-
-@pytest.mark.parametrize("kind", ["f64", "f32"])
-def test_fresh_points_are_bit_repeatable(kind: str) -> None:
-    """Given the same fresh inputs, when replayed twice, then results are bit-equal."""
-    for row in fresh(kind):
-        first = [struct.pack(">d", v) for v in HELPERS.invoke(record(row))]
-        second = [struct.pack(">d", v) for v in HELPERS.invoke(record(row))]
-        assert first == second, f"{kind} {row['function']} {row['case']}"
+    assert not failures[:10], f"{len(failures)} out of tolerance"
