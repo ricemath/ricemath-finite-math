@@ -1,45 +1,46 @@
-Mutants not caught before this row: 3; killed by this row: 0; listed as equivalent: 3.
+Scope: cargo-mutants 27.1.0 on `src/annuity.rs`, `src/depreciation.rs` and
+`src/tvm.rs`: 289 mutants.
 
-| Location | Mutation | Reason |
+## Status of the full scan (D7.9 not yet met)
+
+No full scan with all test binaries has completed. The R2-6 run used six test
+binaries and reached 166 of 289: 129 caught, 28 unviable, 0 timeouts, 9 missed.
+The R3-3 run (nextest, all test binaries, `-j 2`) needs a filter
+`-E 'not test(tracked_text_has_no_absolute_machine_paths)'`: that `fn_docs`
+test calls git, and the cargo-mutants scratch copy has no git repository, so
+the unfiltered baseline fails. With the filter, the scan ran at about one
+mutant per several minutes on the shared two-core host and was stopped before
+completion. The full count and score are therefore still open; 123 mutants
+have never been tested.
+
+## The nine misses of the R2-6 partial run
+
+| Location | Mutation | Killing test or reason |
 |---|---|---|
-| `src/annuity.rs:236`, `sinking_fund_payment`, `if x > T::ZERO` | `>` to `>=` | Only a rounded `x == 0` changes the branch, and both branches divide by a signed zero denominator, producing infinity or NaN that `value` converts to the same `NoValue` error. |
-| `src/depreciation.rs:173`, `double_declining_balance`, `if candidate < remaining` | `<` to `<=` | Only `candidate == remaining` changes the branch, and the preceding `remaining <= 0` return excludes zero ties, so either selection has identical positive bits and leaves the same book value. |
-| `src/tvm.rs:168`, `pmt`, `if x > T::ZERO` | `>` to `>=` | Only a rounded `x == 0` changes the branch, and both branches divide by a signed zero denominator, producing infinity or NaN that `value` converts to the same `NoValue` error. |
+| `src/annuity.rs:257`, `sinking_fund_payment`, `else if x > T::ZERO` | `>` to `==` | Killed by `positive_exponent_sinking_fund_avoids_target_times_rate_overflow`: for x > 0 the mutant uses `future_value * rate / (c * expm1(x))`, and half the largest target times rate three overflows to `NoValue`. |
+| `src/annuity.rs:257` | `>` to `<` | Killed by the same test: the positive exponent goes to the overflowing formula. |
+| `src/annuity.rs:257` | `>` to `>=` | Equivalent: the preceding `if x == T::ZERO` branch returns first, so `x >= 0` and `x > 0` select the same branch for every `x` that reaches the comparison. |
+| `src/depreciation.rs:14`, `check_asset`, `if salvage > cost` | `>` to `>=` | Killed by `salvage_equal_to_cost_is_valid`: the mutant rejects salvage equal to cost, which must give a zero straight-line expense. |
+| `src/depreciation.rs:111`, `declining_balance`, `if salvage > cost / two` | `>` to `==` | Killed by `one_period_declining_balance_equals_cost_minus_salvage`: salvage one unit below cost three then uses `ln(salvage / cost)`, whose rounded ratio loses the one-unit difference. |
+| `src/depreciation.rs:111` | `>` to `>=` | See the targeted result below. Only `salvage == cost / 2` changes the branch; then `(salvage - cost) / cost` is exactly `-0.5` and `salvage / cost` is exactly `0.5`, so both branches take the logarithm of exact half-values. |
+| `src/depreciation.rs:111` | `/` to `*` | Killed by `one_period_declining_balance_equals_cost_minus_salvage`: `salvage > cost * 2` is never true, so the precise `ln_1p` branch is never used. |
+| `src/depreciation.rs:116`, `salvage.ln() - cost.ln()` | `-` to `/` | Killed by `one_period_declining_balance_equals_cost_minus_salvage`: the largest cost with a least-subnormal salvage underflows the ratio, and the quotient of logarithms gives an expense far below cost. |
+| `src/depreciation.rs:182`, `double_declining_balance`, `if candidate < remaining` | `<` to `<=` | Equivalent: only `candidate == remaining` changes the branch, and the preceding `remaining <= 0` return excludes zero ties, so either selection has identical positive bits and leaves the same book value (`equal_depreciation_candidate_and_cap_preserve_exact_bits`). |
 
-`Float` is sealed to `f32` and `f64`; no caller can supply a custom comparison,
-observe internal branch selection, or count arithmetic operations through it.
-Nonfinite results have the same error reason in `src/input.rs::value`.
-The payment rate-zero return precedes these comparisons, so a nonzero rate and
-positive term must underflow their product to reach the changed boundary.
+All killing tests are in `tests/mutants_6_annuity_depreciation.rs`. They check
+identities, not typed fixture values: one end-of-period deposit equals its
+target, and a one-year life depreciates cost minus salvage in period one.
 
-Boundary checks are in `tests/mutants_6_annuity_depreciation.rs`:
+`Float` is sealed to `f32` and `f64`; no caller can supply a custom comparison
+or observe internal branch selection. Nonfinite results have the same error
+reason in `src/input.rs::value`.
 
-- Given signed nonzero subnormal rates and positive terms whose exponents round
-  to zero, when either payment is requested, then it returns `NoValue`
-  (`underflowed_payment_exponents_return_no_value`).
-- Given one period and signed least-subnormal rates, when unit payments are
-  requested, then their bits match the exact one-period amounts
-  (`nonzero_subnormal_exponents_keep_exact_payment_bits`).
-- Given equal depreciation candidate and cap, when the first and subsequent
-  periods are requested, then the first expense has the exact cap bits and
-  subsequent expenses are positive zero, including a subnormal tie
-  (`equal_depreciation_candidate_and_cap_preserve_exact_bits`).
+The earlier note about exponent underflow at the payment comparisons is
+obsolete: `sinking_fund_payment` and `pmt` now return
+`future_value / (c * nper)` when `x == 0`, and
+`underflowed_payment_exponents_return_finite_or_no_value` checks that a finite
+limit succeeds.
 
-These checks document the public boundary behavior; they cannot distinguish the
-three equivalent mutants. No production correction is part of this row.
+## Targeted result (R3-3)
 
-Existing implementation limitation: at `src/annuity.rs:235` and
-`src/tvm.rs:167`, multiplication can underflow the exponent to zero even when
-the mathematical payment is finite (for example, a least-subnormal positive
-rate, a quarter period, and a unit target or principal); both original and
-mutated comparisons then produce `NoValue` rather than a payment near four.
-This tests-only row leaves that numerical limitation unchanged.
-
-Validation with cargo-mutants 27.1.0: a run filtered to the three comparison
-mutations, using the full Rust test suite, completed with exactly three
-`MISSED` results and no timeouts; each result is listed above.
-The unfiltered scan and a separate scan using the affected Rust test suites
-were attempted but interrupted because they could not finish within the session
-budget; no additional misses or timeouts were reported in completed cases.
-The full unfiltered scan remains a validation limitation.
-All three boundary tests pass in under 0.01 seconds together.
+TARGETED-RESULT-PENDING
