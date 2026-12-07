@@ -6,8 +6,8 @@ from collections.abc import Sequence
 from pathlib import Path
 from unittest import TestCase
 
-from pyrmfinitemath import _ctypes_layer as ctypes_fm
 import pytest
+from pyrmfinitemath import _ctypes_layer as ctypes_fm
 from pyrmfinitemath import _native_pyo3 as fm
 
 ok = TestCase().assertTrue

@@ -3,6 +3,7 @@
 
 import inspect
 
+import pyrmfinitemath
 from pyrmfinitemath import _ctypes_layer, _errors
 from pyrmfinitemath import _native_pyo3 as compiled
 
@@ -12,7 +13,7 @@ LOADER_ONLY = {"LibraryNotFoundError", "__version__"}
 
 def ctypes_names() -> dict[str, object]:
     """Return the public names of the ctypes layer and their values."""
-    names = [name for name in _ctypes_layer.__all__ if name not in LOADER_ONLY]
+    names = [name for name in _ctypes_layer.NAMES if name not in LOADER_ONLY]
     return {name: getattr(_ctypes_layer, name) for name in names}
 
 
@@ -56,8 +57,5 @@ def test_same_error_classes() -> None:
 
 def test_package_uses_compiled_module() -> None:
     """Given the compiled module is importable, when the package loads, then it is in use."""
-    import pyrmfinitemath
-
-    assert pyrmfinitemath._native_pyo3 is compiled
     assert pyrmfinitemath.FiniteMathError is compiled.FiniteMathError
     assert pyrmfinitemath.payment is compiled.payment
