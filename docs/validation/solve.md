@@ -26,10 +26,10 @@ Integer inputs and the relation between cost and salvage must satisfy the bounds
 
 | type | fixture rows | error rows | largest error / tol |
 | --- | --- | --- | --- |
-| f64 | 10 | 5 | 8.333e-2 |
-| f32 | 10 | 5 | 1.667e-1 |
+| f64 | 27 | 5 | 3.025e-1 |
+| f32 | 27 | 5 | 2.372e-1 |
 
-Report rows: f64 10, f32 10; report errors: f64 5, f32 5
+Report rows: f64 27, f32 27; report errors: f64 5, f32 5
 
 The table copies max_o_err from docs/validation-report.json verbatim. Its units are eps * scale, as defined in tests/common/mod.rs; the route O bound is k * eps * scale. Error rows expect the named error and have no numerical error measurement.
 

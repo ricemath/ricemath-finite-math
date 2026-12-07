@@ -23,10 +23,10 @@ Input rules: `as declining_balance`
 
 | type | fixture rows | error rows | largest error / tol |
 | --- | --- | --- | --- |
-| f64 | 13 | 5 | 2.560e-1 |
-| f32 | 13 | 5 | 3.840e-1 |
+| f64 | 27 | 5 | 2.560e-1 |
+| f32 | 27 | 5 | 3.840e-1 |
 
-Report rows: f64 13, f32 13; report errors: f64 5, f32 5
+Report rows: f64 27, f32 27; report errors: f64 5, f32 5
 
 The table copies max_o_err from docs/validation-report.json verbatim. Its units are eps * scale, as defined in tests/common/mod.rs; the route O bound is k * eps * scale. Error rows expect the named error and have no numerical error measurement.
 

@@ -25,10 +25,10 @@ Float inputs must be finite; NaN and infinity are refused. The indicated rate mu
 
 | type | fixture rows | error rows | largest error / tol |
 | --- | --- | --- | --- |
-| f64 | 6 | 3 | 0.000e0 |
-| f32 | 6 | 3 | 7.726e-2 |
+| f64 | 26 | 3 | 2.893e-1 |
+| f32 | 26 | 3 | 1.626e-1 |
 
-Report rows: f64 6, f32 6; report errors: f64 3, f32 3
+Report rows: f64 26, f32 26; report errors: f64 3, f32 3
 
 The table copies max_o_err from docs/validation-report.json verbatim. Its units are eps * scale, as defined in tests/common/mod.rs; the route O bound is k * eps * scale. Error rows expect the named error and have no numerical error measurement.
 
