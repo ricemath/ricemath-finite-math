@@ -140,8 +140,11 @@ def check_values(oracle: ModuleType, row: list[str], old: dict[str, str]) -> Non
                 message = "fresh evidence reference availability changed"
                 raise RuntimeError(message)
             continue
+        scales = old["scale"].split(",")
+        if len(scales) == 1:
+            scales *= len(new.split(","))
         for actual, expected, scale in zip(new.split(","), old[key].split(","),
-                                           old["scale"].split(","), strict=True):
+                                           scales, strict=True):
             error = abs(float(actual) - float(expected))
             bound = int(kmin) * float(oracle.EPS[kind]) * float(scale)
             if not error <= bound:
@@ -159,7 +162,8 @@ def check_recorded(oracle: ModuleType, rows: list[list[str]]) -> None:
         raise RuntimeError(message)
     for row, old in zip(rows, recorded, strict=True):
         identity = row[:5] + row[6:8]
-        if identity != [old[key] for key in ("type", "function", "case", "when", "args", "scale", "k")]:
+        keys = ("type", "function", "case", "when", "args", "scale", "k")
+        if identity != [old[key] for key in keys]:
             message = "fresh evidence inputs, scales or tolerance changed"
             raise RuntimeError(message)
         check_values(oracle, row, old)
