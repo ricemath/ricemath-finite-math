@@ -107,6 +107,9 @@ fn back_substitute<T: Float>(n: usize, a: &[T], rhs: &mut [T], cols: usize) -> R
 /// An exact zero pivot returns zero; the I7 singularity threshold is not applied.
 /// Source: standard textbook formula, `spec/determinant.yaml` (read: none; locator: missing).
 ///
+/// # Precision
+/// D45 rule: caller-type computation. Every step runs in `T`, with no `f64` widening,
+/// and the result is rounded once, by the final operation in `T`.
 /// # Usage
 ///
 /// Use for the signed determinant of a square matrix; use [`solve`] for a system
@@ -146,6 +149,9 @@ pub fn determinant<T: Float>(n: usize, a: &[T], work: &mut [T]) -> Result<T, Err
 /// Inputs `a, b` must be finite. Scratch and output initial values are ignored.
 /// Source: standard textbook formula, `spec/solve.yaml` (read: none; locator: missing).
 ///
+/// # Precision
+/// D45 rule: caller-type computation. Every step runs in `T`, with no `f64` widening,
+/// and the result is rounded once, by the final operation in `T`.
 /// # Usage
 ///
 /// Use to solve `a * x = b` directly; use [`inverse`] when the inverse matrix itself
@@ -200,6 +206,9 @@ pub fn solve<T: Float>(
 /// Scratch and output initial values are ignored.
 /// Source: standard textbook formula, `spec/inverse.yaml` (read: none; locator: missing).
 ///
+/// # Precision
+/// D45 rule: caller-type computation. Every step runs in `T`, with no `f64` widening,
+/// and the result is rounded once, by the final operation in `T`.
 /// # Usage
 ///
 /// Use when the inverse matrix itself is needed; use [`solve`] to solve `a * x = b`

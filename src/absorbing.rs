@@ -49,6 +49,9 @@ fn identity_minus<T: Float>(t: usize, q: &[T], matrix: &mut [T]) -> Result<(), E
 /// Source: Kemeny and Snell, *Finite Markov Chains* (1960), as cited in
 /// `spec/fundamental_matrix.yaml` (read: none; locator: missing).
 ///
+/// # Precision
+/// D45 rule: caller-type computation. Every step runs in `T`, with no `f64` widening,
+/// and the result is rounded once, by the final operation in `T`.
 /// # Usage
 /// Use this for expected visits to each transient state; use [`expected_steps`]
 /// if you only need the time to absorption. `t >= 1` is the transient-state count.
@@ -95,6 +98,9 @@ pub fn fundamental_matrix<T: Float>(
 /// Source: Kemeny and Snell, *Finite Markov Chains* (1960), as cited in
 /// `spec/expected_steps.yaml` (read: none; locator: missing).
 ///
+/// # Precision
+/// D45 rule: caller-type computation. Every step runs in `T`, with no `f64` widening,
+/// and the result is rounded once, by the final operation in `T`.
 /// # Usage
 /// Use this for the expected number of transitions before absorption from each
 /// transient state; use [`fundamental_matrix`] for visits to individual states.
@@ -145,6 +151,9 @@ pub fn expected_steps<T: Float>(
 /// Source: Kemeny and Snell, *Finite Markov Chains* (1960), as cited in
 /// `spec/absorption_probabilities.yaml` (read: none; locator: missing).
 ///
+/// # Precision
+/// D45 rule: caller-type computation. Every step runs in `T`, with no `f64` widening,
+/// and the result is rounded once, by the final operation in `T`.
 /// # Usage
 /// Use this for the probability of ending in each absorbing state; use
 /// [`expected_steps`] for the time until absorption. State counts `t, a >= 1`.

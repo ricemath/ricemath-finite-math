@@ -13,6 +13,9 @@ use crate::input::{Error, check_rate, check_values, value};
 /// The first cash flow is at time zero. Negative values represent payments and positive
 /// values receipts. See `spec/npv.yaml` for the numpy-financial formula citation.
 ///
+/// # Precision
+/// D45 rule: caller-type computation. Every step runs in `T`, with no `f64` widening,
+/// and the result is rounded once, by the final operation in `T`.
 /// # Usage
 ///
 /// Value uneven payments and receipts at a known discount rate; use [`irr`] to find a rate.
@@ -68,6 +71,9 @@ pub fn npv<T: Float>(rate: T, values: &[T]) -> Result<T, Error> {
 /// Unlike numpy-financial, this does not first filter roots by the sign of the larger
 /// cash-flow total, and returns an error rather than `NaN`. See `spec/irr.yaml` for citations.
 ///
+/// # Precision
+/// D45 rule: caller-type computation. Every step runs in `T`, with no `f64` widening,
+/// and the result is rounded once, by the final operation in `T`.
 /// # Usage
 ///
 /// Find a per-interval return for uneven cash flows; use [`mirr`] to specify financing
@@ -110,6 +116,9 @@ pub fn irr<T: Float>(values: &[T]) -> Result<T, Error> {
 /// The final power is evaluated with logarithms and `exp_m1`.
 /// See `spec/mirr.yaml` for the numpy-financial formula and its citations.
 ///
+/// # Precision
+/// D45 rule: caller-type computation. Every step runs in `T`, with no `f64` widening,
+/// and the result is rounded once, by the final operation in `T`.
 /// # Usage
 ///
 /// Compare projects using explicit financing and reinvestment assumptions; use [`irr`]

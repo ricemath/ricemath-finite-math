@@ -42,9 +42,12 @@ Adjustments to the recommended scope, after a read of the plan and of numpy-fina
 Later, not in 0.1: linear programming (exact rational simplex, deferred); bonds (price, yield, duration);
 day-count rules and calendars; a decimal money type; counting and probability functions (they belong to the
 crate `combinatorics` of the discrete shelf and to the statistics shelf); larger linear algebra (the shelf
-module `linalg-small`); the Python package (its own repository, `ricemath-disc` per D25 and the roadmap);
-calculator pages; other languages; the platform matrix of the owner decision of 2026-11-28 (a row of
+module `linalg-small`); calculator pages; the platform matrix of the owner decision of 2026-11-28 (a row of
 its own after 0.1).
+
+Present binding surfaces (in this repository, beside the core crate): the C library `capi/`, the WebAssembly
+module `wasm/`, and the Go (`go/`), Excel (`excel/`, `excel-xll/`), MATLAB (`matlab/`), Perl (`perl/`) and
+Python (`python/`) bindings, each with its page under `docs/`.
 
 ## Design points
 

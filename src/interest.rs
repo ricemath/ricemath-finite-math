@@ -16,6 +16,9 @@ use crate::input::{
 /// Source: the standard textbook formula cited in `spec/simple_interest.yaml`
 /// (locator missing; read none).
 ///
+/// # Precision
+/// D45 rule: caller-type computation. Every step runs in `T`, with no `f64` widening,
+/// and the result is rounded once, by the final operation in `T`.
 /// # Usage
 ///
 /// Use when interest does not itself earn interest; use [`compound_amount`] for
@@ -54,6 +57,9 @@ pub fn simple_interest<T: Float>(principal: T, rate: T, time: T) -> Result<T, Er
 /// Source: the standard textbook formula cited in `spec/compound_amount.yaml`
 /// (locator missing; read none).
 ///
+/// # Precision
+/// D45 rule: caller-type computation. Every step runs in `T`, with no `f64` widening,
+/// and the result is rounded once, by the final operation in `T`.
 /// # Usage
 ///
 /// Use for a balance with periodic compounding; use [`continuous_amount`] for
@@ -102,6 +108,9 @@ pub fn compound_amount<T: Float>(
 /// Source: the standard textbook formula cited in `spec/continuous_amount.yaml`
 /// (locator missing; read none).
 ///
+/// # Precision
+/// D45 rule: caller-type computation. Every step runs in `T`, with no `f64` widening,
+/// and the result is rounded once, by the final operation in `T`.
 /// # Usage
 ///
 /// Use for a balance under continuous compounding; use [`compound_amount`] for
@@ -138,6 +147,9 @@ pub fn continuous_amount<T: Float>(principal: T, annual_rate: T, years: T) -> Re
 /// Source: the standard textbook formula cited in `spec/effective_rate.yaml`
 /// (locator missing; read none).
 ///
+/// # Precision
+/// D45 rule: caller-type computation. Every step runs in `T`, with no `f64` widening,
+/// and the result is rounded once, by the final operation in `T`.
 /// # Usage
 ///
 /// Use to compare nominal annual rates with different compounding frequencies;
@@ -177,6 +189,9 @@ pub fn effective_rate<T: Float>(nominal_rate: T, periods_per_year: u32) -> Resul
 /// Source: the standard textbook formula cited in `spec/nominal_rate.yaml`
 /// (locator missing; read none).
 ///
+/// # Precision
+/// D45 rule: caller-type computation. Every step runs in `T`, with no `f64` widening,
+/// and the result is rounded once, by the final operation in `T`.
 /// # Usage
 ///
 /// Use to recover a nominal annual rate for a chosen compounding frequency;
@@ -215,6 +230,9 @@ pub fn nominal_rate<T: Float>(effective_rate: T, periods_per_year: u32) -> Resul
 /// Source: the standard textbook formula cited in `spec/time_to_multiple.yaml`
 /// (locator missing; read none).
 ///
+/// # Precision
+/// D45 rule: caller-type computation. Every step runs in `T`, with no `f64` widening,
+/// and the result is rounded once, by the final operation in `T`.
 /// # Usage
 ///
 /// Use to find the time for a compounded balance to reach a target factor; use

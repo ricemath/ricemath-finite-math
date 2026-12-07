@@ -108,3 +108,56 @@ fn crate_public_function_docs_pass() {
         .expect("run documentation checker");
     assert!(output.status.success(), "{output:?}");
 }
+
+#[test]
+fn every_public_function_states_its_precision_rule() {
+    // Given every public function in src/*.rs, when its doc is read, then it holds a Precision
+    // section that names caller-type computation and one final rounding (D45).
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/src");
+    let mut count = 0;
+    for entry in fs::read_dir(dir).expect("read src") {
+        let path = entry.expect("entry").path();
+        if path.extension().is_none_or(|e| e != "rs") {
+            continue;
+        }
+        let text = fs::read_to_string(&path).expect("read source");
+        let lines: Vec<&str> = text.lines().collect();
+        for (n, line) in lines.iter().enumerate() {
+            if !line.starts_with("pub fn ") || line.contains("batch_kernel") {
+                continue;
+            }
+            let mut doc = String::new();
+            let mut k = n;
+            while k > 0
+                && (lines[k - 1].starts_with("///")
+                    || lines[k - 1].starts_with("#[")
+                    || lines[k - 1].starts_with(' '))
+            {
+                k -= 1;
+                doc.push_str(lines[k]);
+                doc.push('\n');
+            }
+            let at = format!("{}: {line}", path.display());
+            assert!(doc.contains("# Precision"), "{at}");
+            assert!(doc.contains("caller-type computation"), "{at}");
+            assert!(doc.contains("rounded once"), "{at}");
+            count += 1;
+        }
+    }
+    assert_eq!(count, 44);
+}
+
+#[test]
+fn plan_describes_bindings_as_present() {
+    // Given the present binding folders, when PLAN.md is read, then it lists them as present.
+    let root = env!("CARGO_MANIFEST_DIR");
+    let plan = fs::read_to_string(format!("{root}/PLAN.md")).expect("PLAN.md");
+    assert!(plan.contains("Present binding surfaces"));
+    assert!(!plan.contains("other languages;"));
+    for dir in ["capi", "wasm", "go", "excel", "matlab", "perl", "python"] {
+        assert!(
+            std::path::Path::new(&format!("{root}/{dir}")).is_dir(),
+            "{dir}"
+        );
+    }
+}
