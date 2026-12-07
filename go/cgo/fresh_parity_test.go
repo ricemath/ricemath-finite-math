@@ -42,8 +42,7 @@ func freshUlps(a, b float64) uint64 {
 	return y - x
 }
 
-// Given fresh f64 TVM points, when Go cgo replays them, then each result is within the oracle tolerance and one ulp of Rust.
-// The cgo surface is f64 only, so the f32 points are not used here.
+// The cgo surface is f64 only. Given fresh f64 TVM points, when Go cgo replays them, then each result is within the oracle tolerance and one ulp of Rust.
 func TestFreshTVMParityCgo(t *testing.T) {
 	data, err := os.ReadFile("../../target/sverif/fresh_rust.tsv")
 	if err != nil {

@@ -48,20 +48,11 @@ surface!(s64, f64, rm_finite_fv, rm_finite_pv, rm_finite_pmt, rm_finite_nper, rm
 #[rustfmt::skip]
 surface!(s32, f32, rm_finite_fv_f32, rm_finite_pv_f32, rm_finite_pmt_f32, rm_finite_nper_f32, rm_finite_rate_f32, rm_finite_ipmt_f32, rm_finite_ppmt_f32, rm_finite_npv_f32, rm_finite_irr_f32, rm_finite_mirr_f32);
 
-// Distance in units in the last place between two finite values (the f32 key uses the widened sign bit).
 #[rustfmt::skip]
 fn ulps(a: f64, b: f64, wide: bool) -> u64 {
     let key = |v: f64| {
-        let bits = if wide {
-            v.to_bits()
-        } else {
-            u64::from(<f32 as Float>::from_f64(v).to_bits()) << 32
-        };
-        if bits >> 63 == 1 {
-            !bits
-        } else {
-            bits | (1 << 63)
-        }
+        let bits = if wide { v.to_bits() } else { u64::from(<f32 as Float>::from_f64(v).to_bits()) << 32 };
+        if bits >> 63 == 1 { !bits } else { bits | (1 << 63) }
     };
     let d = key(a).abs_diff(key(b));
     if wide { d } else { d >> 32 }
@@ -70,7 +61,6 @@ fn ulps(a: f64, b: f64, wide: bool) -> u64 {
 #[test]
 #[rustfmt::skip]
 fn fresh_tvm_points_agree_between_c_and_core() {
-    // Each output row is the oracle row (fields 0 to 7) plus the core result bits.
     let (mut report, mut seen) = (String::new(), std::collections::BTreeMap::new());
     let table = include_str!("../../tests/sverif/generated/fresh_points.tsv");
     for line in table.lines().skip(2) {
@@ -88,20 +78,10 @@ fn fresh_tvm_points_agree_between_c_and_core() {
             (c.expect("C status"), r.expect("core result"), f64::EPSILON)
         } else {
             let (c, r) = s32::run(name, &a, when);
-            (
-                f64::from(c.expect("C status")),
-                f64::from(r.expect("core result")),
-                f64::from(f32::EPSILON),
-            )
+            (f64::from(c.expect("C status")), f64::from(r.expect("core result")), f64::from(f32::EPSILON))
         };
-        assert!(
-            ulps(c, r, kind == "f64") <= 1,
-            "{kind} {name} {case}: C {c} core {r}"
-        );
-        assert!(
-            (c - o).abs() <= k * eps * scale,
-            "{kind} {name} {case}: C {c} oracle {o}"
-        );
+        assert!(ulps(c, r, kind == "f64") <= 1, "{kind} {name} {case}: C {c} core {r}");
+        assert!((c - o).abs() <= k * eps * scale, "{kind} {name} {case}: C {c} oracle {o}");
         writeln!(report, "{}\t{:016x}", f[..8].join("\t"), r.to_bits()).unwrap();
     }
     assert_eq!(seen.len(), 20);
@@ -114,13 +94,8 @@ fn fresh_tvm_points_agree_between_c_and_core() {
 #[test]
 fn fresh_error_codes_are_mapped() {
     // Given invalid inputs, when called through C, then the status carries kind and argument position.
-    assert_eq!(
-        s64::run("fv", &[-1.0, 120.0, -100.0, -100.0], 0).0,
-        Err(257)
-    );
-    assert_eq!(
-        s32::run("fv", &[-1.0, 120.0, -100.0, -100.0], 0).0,
-        Err(257)
-    );
+    let bad = [-1.0, 120.0, -100.0, -100.0];
+    assert_eq!(s64::run("fv", &bad, 0).0, Err(257));
+    assert_eq!(s32::run("fv", &bad, 0).0, Err(257));
     assert!(s64::run("irr", &[1.0, 2.0, 3.0], 0).0.is_err());
 }
