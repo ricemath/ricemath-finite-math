@@ -44,13 +44,36 @@ const scalars = [
   ["sumOfYearsDigits", "sum_of_years_digits", 4, false],
 ];
 
+/** File name of the module that the npm package holds next to this file. */
+const packagedModule = "finite-math.wasm";
+
+/** Read the packaged module: node:fs in Node, fetch in a browser.
+ * @returns {Promise<BufferSource>}
+ */
+async function packagedBytes() {
+  const url = new URL(packagedModule, import.meta.url);
+  const host = /** @type {{process?: {versions?: {node?: string}}}} */ (globalThis);
+  if (url.protocol === "file:" && host.process?.versions?.node) {
+    // Specifiers in variables: the wrapper keeps no static Node import, so it also loads in a browser.
+    const fsName = "node:fs/promises", urlName = "node:url";
+    const { readFile } = await import(fsName);
+    const { fileURLToPath } = await import(urlName);
+    return /** @type {BufferSource} */ (await readFile(fileURLToPath(url)));
+  }
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`cannot fetch ${url.href}: HTTP ${response.status}`);
+  return response.arrayBuffer();
+}
+
 /** Instantiate caller-supplied bytes or a compiled module without host imports.
- * @param {BufferSource | WebAssembly.Module} source
+ * With no argument, load the module packaged next to this file (finite-math.wasm).
+ * @param {BufferSource | WebAssembly.Module} [source]
  * @returns {Promise<{version: string, exports: WebAssembly.Exports, functionNames: ReadonlyArray<string>, f64: Object<string, Function>, f32: Object<string, Function>}>}
  */
 export async function load(source) {
+  const input = source === undefined ? await packagedBytes() : source;
   const loaded = /** @type {WebAssembly.Instance | WebAssembly.WebAssemblyInstantiatedSource} */ (
-    await WebAssembly.instantiate(source, {})
+    await WebAssembly.instantiate(input, {})
   );
   const instance = loaded instanceof WebAssembly.Instance ? loaded : loaded.instance;
   const exports = /** @type {WebAssembly.Exports & {

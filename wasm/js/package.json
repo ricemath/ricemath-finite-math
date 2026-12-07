@@ -1,13 +1,28 @@
 {
   "name": "@ricemath/finite-math",
   "version": "0.1.0",
-  "private": true,
-  "description": "JavaScript wrapper of the ricemath-finite-math WebAssembly module. Not published.",
+  "description": "JavaScript wrapper of the ricemath-finite-math WebAssembly module (time value of money and finite mathematics).",
   "license": "MIT OR Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ricemath/ricemath-finite-math-rust.git",
+    "directory": "wasm/js"
+  },
   "type": "module",
   "main": "./finite-math.js",
   "types": "./finite-math.d.ts",
   "exports": {
     ".": { "types": "./finite-math.d.ts", "default": "./finite-math.js" }
-  }
+  },
+  "files": [
+    "finite-math.js",
+    "finite-math.d.ts",
+    "finite-math.wasm",
+    "README.md",
+    "LICENSE-MIT",
+    "LICENSE-APACHE",
+    "NOTICE"
+  ],
+  "engines": { "node": ">=22" },
+  "publishConfig": { "access": "public" }
 }
