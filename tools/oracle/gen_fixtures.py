@@ -1883,7 +1883,8 @@ def _rand_dominant(g: random.Random, n: int) -> list[float]:
     """Return a diagonally dominant matrix (well conditioned), entries with two decimals."""
     a = [round(g.uniform(-5.0, 5.0), 2) for _ in range(n * n)]
     for i in range(n):
-        a[i * n + i] = round(sum(abs(a[i * n + j]) for j in range(n) if j != i) + g.uniform(1.0, 4.0), 2)
+        off = sum(abs(a[i * n + j]) for j in range(n) if j != i)
+        a[i * n + i] = round(off + g.uniform(1.0, 4.0), 2)
     return a
 
 
@@ -1938,7 +1939,7 @@ def _quota_scalars(out: list[Case], g: random.Random) -> None:
 
 def _quota_matrices(out: list[Case], g: random.Random) -> None:
     """Add matrix-algebra cases, including ill-conditioned and wide-range regimes."""
-    def rnd(count: int, wide: bool = False) -> list[float]:
+    def rnd(count: int, *, wide: bool = False) -> list[float]:
         if wide:
             return [round(g.choice([-1, 1]) * 10.0 ** g.randint(-8, 8) * g.uniform(1, 9), 6)
                     for _ in range(count)]
@@ -1946,12 +1947,12 @@ def _quota_matrices(out: list[Case], g: random.Random) -> None:
 
     for i in range(20):
         r, c = g.randint(1, 5), g.randint(1, 5)
-        out.append(("add", -1, [r, c, *rnd(2 * r * c, i % 4 == 3)]))
+        out.append(("add", -1, [r, c, *rnd(2 * r * c, wide=i % 4 == 3)]))
     for i in range(20):
         m, k, p = g.randint(1, 5), g.randint(1, 5), g.randint(1, 5)
-        out.append(("multiply", -1, [m, k, p, *rnd(m * k + k * p, i % 4 == 3)]))
+        out.append(("multiply", -1, [m, k, p, *rnd(m * k + k * p, wide=i % 4 == 3)]))
     out.append(("multiply", -1, [5, 5, 5, *_hilbert(5), *_hilbert(5)]))
-    for i in range(20):
+    for _ in range(20):
         n, e = g.randint(1, 5), g.randint(0, 12)
         out.append(("power", -1, [n, e, *[round(v / 4, 3) for v in rnd(n * n)]]))
     out += [("power", -1, [5, 9, *_hilbert(5)]), ("power", -1, [3, 100, *P3])]
@@ -1959,7 +1960,7 @@ def _quota_matrices(out: list[Case], g: random.Random) -> None:
         out.extend((("determinant", -1, [n, *_rand_dominant(g, n)]),
                     ("determinant", -1, [n, *rnd(n * n)]),
                     ("determinant", -1, [n, *_hilbert(n)])))
-    out += [("determinant", -1, [5, *rnd(25, True)]), ("determinant", -1, [3, *rnd(9, True)])]
+    out += [("determinant", -1, [5, *rnd(25, wide=True)]), ("determinant", -1, [3, *rnd(9, wide=True)])]
     for n in (1, 2, 3, 4, 5, 6):
         a = _rand_dominant(g, n)
         out.append(("solve", -1, [n, *a, *rnd(n)]))
@@ -1969,7 +1970,7 @@ def _quota_matrices(out: list[Case], g: random.Random) -> None:
         if n <= 4:
             out.append(("inverse", -1, [n, *_hilbert(n)]))
         out.append(("inverse", -1, [n, *rnd(n * n)]))
-    out += [("solve", -1, [4, *_rand_dominant(g, 4), *rnd(4, True)]),
+    out += [("solve", -1, [4, *_rand_dominant(g, 4), *rnd(4, wide=True)]),
             ("inverse", -1, [4, *_rand_dominant(g, 4)])]
 
 
