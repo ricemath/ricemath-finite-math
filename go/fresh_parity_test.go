@@ -10,7 +10,6 @@ import (
 )
 
 func floats(t *testing.T, s string) []float64 {
-	t.Helper()
 	var out []float64
 	for _, p := range strings.Split(s, ",") {
 		v, err := strconv.ParseFloat(p, 64)
@@ -22,7 +21,6 @@ func floats(t *testing.T, s string) []float64 {
 	return out
 }
 
-// freshUlps is the distance in units in the last place at the precision named by kind.
 func freshUlps(kind string, a, b float64) uint64 {
 	key := func(v float64) uint64 {
 		bits := math.Float64bits(v)
@@ -44,7 +42,6 @@ func freshUlps(kind string, a, b float64) uint64 {
 	return y - x
 }
 
-// freshRun calls the named TVM function at precision T and widens the result.
 func freshRun[T Float](name string, args []float64, w When) (float64, error) {
 	x := make([]T, len(args))
 	for i, v := range args {
@@ -104,11 +101,8 @@ func TestFreshTVMParity(t *testing.T) {
 		}
 		counts[kind+name]++
 	}
-	if len(counts) != 20 {
-		t.Fatalf("function-type pairs: %d", len(counts))
-	}
 	for k, n := range counts {
-		if n != 6 {
+		if n != 6 || len(counts) != 20 {
 			t.Errorf("%s: %d points", k, n)
 		}
 	}
