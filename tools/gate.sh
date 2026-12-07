@@ -324,7 +324,9 @@ WHEEL_CHECK
       "$OLDPWD/target/wheel-venv/bin/python" -m pytest -q -p no:cacheprovider --rootdir=. "$OLDPWD/python/pyo3/tests/test_replay.py"
   )
 else
-  echo "SKIPPED: maturin is not installed"
+  # The wheel step must run: a missing maturin fails the gate.
+  echo "FAIL: maturin is not installed; the wheel step cannot run" >&2
+  exit 1
 fi
 
 
