@@ -27,9 +27,10 @@ macro_rules! surface {
      $ppmt:ident, $npv:ident, $irr:ident, $mirr:ident) => {
         mod $m {
             use super::*;
-            pub type T = $t;
+            pub(crate) type T = $t;
             // Returns the C result (or its code) and the core result.
-            pub fn run(name: &str, a: &[f64], when: i32) -> (Result<T, i32>, Result<T, Error>) {
+            pub(crate) fn run(name: &str, a: &[f64], when: i32) -> (Result<T, i32>, Result<T, Error>) {
+                #[allow(trivial_numeric_casts, clippy::cast_possible_truncation)]
                 let x: Vec<T> = a.iter().map(|v| *v as T).collect();
                 let w = if when == 1 { When::Begin } else { When::End };
                 let mut out: T = -12345.25;
