@@ -113,10 +113,10 @@ fn count(value: f64) -> u32 {
 macro_rules! scalar_replays {
     ($($module:ident::$name:ident, $c64:ident, $c32:ident => [$($args:tt)*];)+) => {
         scalar_replays!(@test scalar_f64, f64, "finite.tsv",
-            include_str!("../../tests/fixtures/finite.tsv"), 2993;
+            include_str!("../../tests/fixtures/finite.tsv"), 3157;
             $($module::$name, $c64 => [$($args)*];)+);
         scalar_replays!(@test scalar_f32, f32, "finite_f32.tsv",
-            include_str!("../../tests/fixtures/finite_f32.tsv"), 2969;
+            include_str!("../../tests/fixtures/finite_f32.tsv"), 3133;
             $($module::$name, $c32 => [$($args)*];)+);
     };
     (@test $test:ident, $ty:ident, $file:literal, $text:expr, $expected:literal;
@@ -393,7 +393,7 @@ macro_rules! array_replays {
             for name in ["schedule", $(stringify!($name)),+] {
                 if counts.get(name).copied().unwrap_or(0) == 0 { failures.push(format!("{}: no replayed {name} rows", $file)); }
             }
-            assert_eq!(replayed + skipped, 136, "{}: array row coverage", $file);
+            assert_eq!(replayed + skipped, 375, "{}: array row coverage", $file);
             assert!(replayed >= 100, "{}: only {replayed} replayed rows", $file);
             assert!(failures.is_empty(), "{} differences:\n{}", failures.len(), failures.join("\n"));
         }

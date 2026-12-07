@@ -32,32 +32,32 @@ fn replay_inverse<T: Float>() -> common::Report {
 #[test]
 fn determinant_f64() {
     let r = replay_determinant::<f64>();
-    assert_eq!((r.rows, r.errors), (10, 3));
+    assert_eq!((r.rows, r.errors), (30, 3));
 }
 #[test]
 fn determinant_f32() {
     let r = replay_determinant::<f32>();
-    assert_eq!((r.rows, r.errors), (10, 3));
+    assert_eq!((r.rows, r.errors), (30, 3));
 }
 #[test]
 fn solve_f64() {
     let r = replay_solve::<f64>();
-    assert_eq!((r.rows, r.errors), (10, 5));
+    assert_eq!((r.rows, r.errors), (27, 5));
 }
 #[test]
 fn solve_f32() {
     let r = replay_solve::<f32>();
-    assert_eq!((r.rows, r.errors), (10, 5));
+    assert_eq!((r.rows, r.errors), (27, 5));
 }
 #[test]
 fn inverse_f64() {
     let r = replay_inverse::<f64>();
-    assert_eq!((r.rows, r.errors), (9, 4));
+    assert_eq!((r.rows, r.errors), (26, 4));
 }
 #[test]
 fn inverse_f32() {
     let r = replay_inverse::<f32>();
-    assert_eq!((r.rows, r.errors), (9, 4));
+    assert_eq!((r.rows, r.errors), (26, 4));
 }
 
 fn determinant_product<T: Float>() {
@@ -79,9 +79,11 @@ fn determinant_product<T: Float>() {
                     }
                 }
             }
-            let got = determinant(n, &product, &mut vec![T::ZERO; n * n])
-                .unwrap()
-                .to_f64();
+            // A product of two extreme matrices can overflow: no finite value to compare.
+            let Ok(got) = determinant(n, &product, &mut vec![T::ZERO; n * n]) else {
+                continue;
+            };
+            let got = got.to_f64();
             let tol =
                 4.0 * row.k.max(other.k) * T::EPSILON.to_f64() * row.scale[0] * other.scale[0];
             assert!(

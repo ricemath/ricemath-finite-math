@@ -16,35 +16,35 @@ func checkMatrixReplays[T Float](t *testing.T) {
 		rows, errs int
 		call       func([]T, *When) ([]T, error)
 	}{
-		{"add", 6, 4, func(a []T, _ *When) ([]T, error) {
+		{"add", 26, 4, func(a []T, _ *When) ([]T, error) {
 			r, c := sizeArg(float64(a[0])), sizeArg(float64(a[1]))
 			x, y := split(a[2:], r*c)
 			out := make([]T, r*c)
 			return out, Add(r, c, x, y, out)
 		}},
-		{"multiply", 7, 2, func(a []T, _ *When) ([]T, error) {
+		{"multiply", 28, 2, func(a []T, _ *When) ([]T, error) {
 			m, k, p := sizeArg(float64(a[0])), sizeArg(float64(a[1])), sizeArg(float64(a[2]))
 			x, y := split(a[3:], m*k)
 			out := make([]T, m*p)
 			return out, Multiply(m, k, p, x, y, out)
 		}},
-		{"power", 9, 2, func(a []T, _ *When) ([]T, error) {
+		{"power", 31, 2, func(a []T, _ *When) ([]T, error) {
 			n := sizeArg(float64(a[0]))
 			out, work := make([]T, n*n), make([]T, 2*n*n)
 			return out, Power(n, a[2:], intArg(float64(a[1])), out, work)
 		}},
-		{"determinant", 10, 3, func(a []T, _ *When) ([]T, error) {
+		{"determinant", 30, 3, func(a []T, _ *When) ([]T, error) {
 			n := sizeArg(float64(a[0]))
 			d, err := Determinant(n, a[1:], make([]T, n*n))
 			return []T{d}, err
 		}},
-		{"solve", 10, 5, func(a []T, _ *When) ([]T, error) {
+		{"solve", 27, 5, func(a []T, _ *When) ([]T, error) {
 			n := sizeArg(float64(a[0]))
 			x, y := split(a[1:], n*n)
 			out := make([]T, n)
 			return out, Solve(n, x, y, out, make([]T, n*n))
 		}},
-		{"inverse", 9, 4, func(a []T, _ *When) ([]T, error) {
+		{"inverse", 26, 4, func(a []T, _ *When) ([]T, error) {
 			n := sizeArg(float64(a[0]))
 			out := make([]T, n*n)
 			return out, Inverse(n, a[1:], out, make([]T, n*n))

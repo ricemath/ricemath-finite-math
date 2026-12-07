@@ -31,25 +31,25 @@ fn npv_replay_f32() {
 #[test]
 fn irr_replay_f64() {
     let r = replay_irr::<f64>();
-    assert_eq!((r.rows, r.errors), (17, 5));
+    assert_eq!((r.rows, r.errors), (39, 5));
 }
 
 #[test]
 fn irr_replay_f32() {
     let r = replay_irr::<f32>();
-    assert_eq!((r.rows, r.errors), (17, 5));
+    assert_eq!((r.rows, r.errors), (39, 5));
 }
 
 #[test]
 fn mirr_replay_f64() {
     let r = replay_mirr::<f64>();
-    assert_eq!((r.rows, r.errors), (11, 4));
+    assert_eq!((r.rows, r.errors), (31, 4));
 }
 
 #[test]
 fn mirr_replay_f32() {
     let r = replay_mirr::<f32>();
-    assert_eq!((r.rows, r.errors), (11, 4));
+    assert_eq!((r.rows, r.errors), (31, 4));
 }
 
 fn check_residuals<T: Float>(r: &common::Report) {

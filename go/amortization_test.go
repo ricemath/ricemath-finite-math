@@ -23,10 +23,10 @@ func checkAmortization[T Float](t *testing.T) {
 		{"balance_after", 48, [2]int{2, 2}, func(a []T, _ *When) ([]T, error) {
 			return scalar(BalanceAfter(a[0], u32arg(a[1]), a[2], u32arg(a[3])))
 		}},
-		{"total_interest", 7, [2]int{1, 1}, func(a []T, _ *When) ([]T, error) {
+		{"total_interest", 31, [2]int{1, 1}, func(a []T, _ *When) ([]T, error) {
 			return scalar(TotalInterest(a[0], u32arg(a[1]), a[2]))
 		}},
-		{"total_paid", 7, [2]int{1, 1}, func(a []T, _ *When) ([]T, error) {
+		{"total_paid", 31, [2]int{1, 1}, func(a []T, _ *When) ([]T, error) {
 			return scalar(TotalPaid(a[0], u32arg(a[1]), a[2]))
 		}},
 	}

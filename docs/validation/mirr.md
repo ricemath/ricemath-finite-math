@@ -26,10 +26,10 @@ The indicated rate must be greater than -1. Value slices must contain only finit
 
 | type | fixture rows | error rows | largest error / tol |
 | --- | --- | --- | --- |
-| f64 | 11 | 4 | 1.413e0 |
-| f32 | 11 | 4 | 7.627e-1 |
+| f64 | 31 | 4 | 1.413e0 |
+| f32 | 31 | 4 | 9.065e-1 |
 
-Report rows: f64 11, f32 11; report errors: f64 4, f32 4
+Report rows: f64 31, f32 31; report errors: f64 4, f32 4
 
 The table copies max_o_err from docs/validation-report.json verbatim. Its units are eps * scale, as defined in tests/common/mod.rs; the route O bound is k * eps * scale. Error rows expect the named error and have no numerical error measurement.
 

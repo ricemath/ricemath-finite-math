@@ -55,22 +55,22 @@ fn balance_after_f32() {
 #[test]
 fn total_interest_f64() {
     let r = replay_total_interest::<f64>();
-    assert_eq!((r.rows, r.errors), (7, 1));
+    assert_eq!((r.rows, r.errors), (31, 1));
 }
 #[test]
 fn total_interest_f32() {
     let r = replay_total_interest::<f32>();
-    assert_eq!((r.rows, r.errors), (7, 1));
+    assert_eq!((r.rows, r.errors), (31, 1));
 }
 #[test]
 fn total_paid_f64() {
     let r = replay_total_paid::<f64>();
-    assert_eq!((r.rows, r.errors), (7, 1));
+    assert_eq!((r.rows, r.errors), (31, 1));
 }
 #[test]
 fn total_paid_f32() {
     let r = replay_total_paid::<f32>();
-    assert_eq!((r.rows, r.errors), (7, 1));
+    assert_eq!((r.rows, r.errors), (31, 1));
 }
 
 fn schedule_property<T: Float>() {
