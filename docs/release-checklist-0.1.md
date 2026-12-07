@@ -118,3 +118,38 @@ Both `tests/fixtures/` and `tools/` are included in this package.
 - `tools/gate.sh`
 - `tools/oracle/README.md`
 - `tools/oracle/gen_fixtures.py`
+
+## crates.io package
+
+Output line of the gate step `crates.io package: file list and size`:
+
+    crates.io package: 70 files, archive 578146 bytes
+
+Extra paths in the `include` list of `Cargo.toml` (outside `src/`, `tests/`, `examples/` and the release
+files), each read by a test:
+
+- `docs/sverif/report.md`: read by `include_str!` in `tests/sverif.rs`.
+- `tools/sverif/fresh_points.py`: read by `include_str!` in `tests/sverif.rs`.
+
+Owner steps for trusted publishing, after the first publish by hand:
+
+1. crates.io, crate `ricemath-finite-math`, Settings, Trusted Publishing: add repository
+   `ricemath/ricemath-finite-math-rust`, workflow `release.yml`, environment `crates-io`.
+2. GitHub, repository Settings, Environments: add the environment `crates-io` with required reviewers.
+3. Push a tag `v<version>` that is the version of `Cargo.toml`. The workflow `release.yml` publishes
+   nothing for a version that is on crates.io.
+
+Proof (run once, not a gate step). Last line of `cargo package --allow-dirty --offline`:
+
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.44s
+
+Last line of `cargo test --offline` in a copy of `package/ricemath-finite-math-0.1.0/` of the cargo target
+folder, in a temporary folder outside the repository (the folder was removed after the run):
+
+    error: 4 targets failed:
+
+Open point for the owner: the 4 targets `benchmarks_doc`, `doc_examples`, `fn_docs` and
+`validation_pages` read repository files that are not in the package (`docs/`, `spec/`, `PLAN.md`,
+`benches/batch.rs`, `tools/lint/check_fn_docs.py`, the binding folders, and `git ls-files`). Two tests
+(`plan_describes_bindings_as_present` and `tracked_text_has_no_absolute_machine_paths`) cannot pass in a
+package copy with any `include` list. Every other test target passes in the copy.
