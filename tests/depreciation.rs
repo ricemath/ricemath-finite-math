@@ -49,12 +49,12 @@ fn replay_sum_of_years_digits<T: Float>() -> common::Report {
 #[test]
 fn straight_line_f64() {
     let r = replay_straight_line::<f64>();
-    assert_eq!((r.rows, r.errors), (6, 3));
+    assert_eq!((r.rows, r.errors), (26, 3));
 }
 #[test]
 fn straight_line_f32() {
     let r = replay_straight_line::<f32>();
-    assert_eq!((r.rows, r.errors), (6, 3));
+    assert_eq!((r.rows, r.errors), (26, 3));
 }
 #[test]
 fn declining_balance_f64() {
@@ -79,12 +79,12 @@ fn double_declining_balance_f32() {
 #[test]
 fn sum_of_years_digits_f64() {
     let r = replay_sum_of_years_digits::<f64>();
-    assert_eq!((r.rows, r.errors), (13, 5));
+    assert_eq!((r.rows, r.errors), (27, 5));
 }
 #[test]
 fn sum_of_years_digits_f32() {
     let r = replay_sum_of_years_digits::<f32>();
-    assert_eq!((r.rows, r.errors), (13, 5));
+    assert_eq!((r.rows, r.errors), (27, 5));
 }
 
 fn straight_line_property<T: Float>() {
