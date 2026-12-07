@@ -26,3 +26,4 @@ Round 2: apply owner answer (hints). Exclude test files that fail in packed copy
 - 2026-12-07T19:32:39Z launcher: no commit for 60 s; 1388 s elapsed. Files changed so far: Cargo.toml, docs/release-checklist-0.1.md, docs/worker-notes/demand-78fad1af6e0f4215b05a1e9b9bca7fb6.md, tools/gate.sh.
 - Gate rerun at step 52/55, all passing so far; about 5 min left.
 - 2026-12-07T19:34:42Z launcher: no commit for 61 s; 1511 s elapsed. Files changed so far: Cargo.toml, docs/release-checklist-0.1.md, docs/worker-notes/demand-78fad1af6e0f4215b05a1e9b9bca7fb6.md, tools/gate.sh.
+- 2026-12-07T19:35:47Z launcher: no commit for 61 s; 1576 s elapsed. Files changed so far: Cargo.toml, docs/release-checklist-0.1.md, docs/worker-notes/demand-78fad1af6e0f4215b05a1e9b9bca7fb6.md, tools/gate.sh.
