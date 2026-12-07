@@ -6,3 +6,4 @@ The existing marker pair was replaced with the exact supplied block; no project 
 Next I will inspect the diff and run the declared gate only if this documentation-only change warrants it.
 - 2026-12-07T00:26:02Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: README.md, docs/worker-notes/demand-c590db34f93c4731bb6de86cb3aa8b12.md.
 - 2026-12-07T00:27:02Z launcher: no commit for 60 s; 151 s elapsed. Files changed so far: README.md, docs/worker-notes/demand-c590db34f93c4731bb6de86cb3aa8b12.md.
+- 2026-12-07T00:28:02Z launcher: no commit for 60 s; 211 s elapsed. Files changed so far: README.md, docs/worker-notes/demand-c590db34f93c4731bb6de86cb3aa8b12.md.
