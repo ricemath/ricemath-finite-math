@@ -7,7 +7,7 @@ import tomllib
 from pathlib import Path
 from unittest import TestCase
 
-import ricemath_finite_math_pyo3 as fm
+from pyrmfinitemath import _native_pyo3 as fm
 
 ok = TestCase().assertTrue
 PACKAGE = Path(__file__).resolve().parents[1]
