@@ -9,19 +9,15 @@ import (
 	"testing"
 )
 
-var freshTVM = map[string]bool{"fv": true, "pv": true, "pmt": true, "nper": true, "rate": true,
-	"ipmt": true, "ppmt": true, "npv": true, "irr": true, "mirr": true}
-
-var iterative = map[string]bool{"npv": true, "irr": true, "rate": true, "mirr": true}
-
 type freshRow struct {
 	kind, name, id string
 	when           When
 	args           []float64
 	o, scale, k    float64
+	rust           float64
 }
 
-func parseList(t *testing.T, s string) []float64 {
+func floats(t *testing.T, s string) []float64 {
 	t.Helper()
 	var out []float64
 	for _, p := range strings.Split(s, ",") {
@@ -34,19 +30,20 @@ func parseList(t *testing.T, s string) []float64 {
 	return out
 }
 
+// readFresh reads target/sverif/fresh_rust.tsv: the oracle row plus the Rust result bits (capi/tests/fresh_parity.rs).
 func readFresh(t *testing.T, path string) []freshRow {
 	t.Helper()
 	data, err := os.ReadFile(path)
 	if err != nil {
-		t.Fatal(err)
+		t.Fatalf("run capi/tests/fresh_parity.rs first: %v", err)
 	}
 	var rows []freshRow
-	for i, line := range strings.Split(string(data), "\n") {
+	for _, line := range strings.Split(strings.TrimSpace(string(data)), "\n") {
 		f := strings.Split(line, "\t")
-		if i < 2 || len(f) < 8 || !freshTVM[f[1]] || f[2] == "underflow" {
-			continue
+		if len(f) != 9 {
+			t.Fatalf("row %q", line)
 		}
-		k, err := strconv.ParseFloat(f[7], 64)
+		bits, err := strconv.ParseUint(f[8], 16, 64)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -54,61 +51,30 @@ func readFresh(t *testing.T, path string) []freshRow {
 		if f[3] == "begin" {
 			w = WhenBegin
 		}
-		rows = append(rows, freshRow{f[0], f[1], f[2], w, parseList(t, f[4]), parseList(t, f[5])[0], parseList(t, f[6])[0], k})
+		rows = append(rows, freshRow{f[0], f[1], f[2], w, floats(t, f[4]), floats(t, f[5])[0],
+			floats(t, f[6])[0], floats(t, f[7])[0], math.Float64frombits(bits)})
 	}
 	return rows
 }
 
-// readRust returns the core results written by capi/tests/fresh_parity.rs, keyed by type, function and case.
-func readRust(t *testing.T, path string) map[string]float64 {
-	t.Helper()
-	data, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatalf("run capi/tests/fresh_parity.rs first: %v", err)
-	}
-	out := map[string]float64{}
-	for _, line := range strings.Split(strings.TrimSpace(string(data)), "\n") {
-		f := strings.Split(line, "\t")
-		if len(f) != 4 {
-			t.Fatalf("rust row %q", line)
+// freshUlps is the distance in units in the last place at the precision named by kind.
+func freshUlps(kind string, a, b float64) uint64 {
+	key := func(v float64) uint64 {
+		bits := math.Float64bits(v)
+		if kind == "f32" {
+			bits = uint64(math.Float32bits(float32(v))) << 32
 		}
-		bits, err := strconv.ParseUint(f[3], 16, 64)
-		if err != nil {
-			t.Fatal(err)
+		if bits>>63 == 1 {
+			return ^bits
 		}
-		out[f[0]+"/"+f[1]+"/"+f[2]] = math.Float64frombits(bits)
+		return bits | 1<<63
 	}
-	return out
-}
-
-func ulpKey64(v float64) uint64 {
-	b := math.Float64bits(v)
-	if b>>63 == 1 {
-		return ^b
-	}
-	return b | 1<<63
-}
-
-func ulpKey32(v float32) uint32 {
-	b := math.Float32bits(v)
-	if b>>31 == 1 {
-		return ^b
-	}
-	return b | 1<<31
-}
-
-// FreshUlps is the distance in units in the last place at the precision named by kind.
-func FreshUlps(kind string, a, b float64) uint64 {
-	if kind == "f32" {
-		x, y := ulpKey32(float32(a)), ulpKey32(float32(b))
-		if x > y {
-			x, y = y, x
-		}
-		return uint64(y - x)
-	}
-	x, y := ulpKey64(a), ulpKey64(b)
+	x, y := key(a), key(b)
 	if x > y {
 		x, y = y, x
+	}
+	if kind == "f32" {
+		return (y - x) >> 32
 	}
 	return y - x
 }
@@ -148,11 +114,8 @@ func freshCall[T Float](r freshRow) (T, error) {
 
 // Given fresh TVM points, when Go pure replays them, then each result is within the oracle tolerance and one ulp of Rust.
 func TestFreshTVMParity(t *testing.T) {
-	rows := readFresh(t, "../tests/sverif/generated/fresh_points.tsv")
-	rust := readRust(t, "../target/sverif/fresh_rust.tsv")
 	counts := map[string]int{}
-	wide := 0
-	for _, r := range rows {
+	for _, r := range readFresh(t, "../target/sverif/fresh_rust.tsv") {
 		var got float64
 		var err error
 		eps := math.Pow(2, -52)
@@ -169,21 +132,14 @@ func TestFreshTVMParity(t *testing.T) {
 		if math.Abs(got-r.o) > r.k*eps*r.scale {
 			t.Errorf("%s %s %s: got %v oracle %v", r.kind, r.name, r.id, got, r.o)
 		}
-		want, ok := rust[r.kind+"/"+r.name+"/"+r.id]
-		if !ok {
-			t.Fatalf("%s %s %s: no Rust result", r.kind, r.name, r.id)
-		}
-		if FreshUlps(r.kind, got, want) > 1 {
-			// Sum and solver functions may differ from Rust by more than one ulp (measured, see docs/sverif/report.md);
-			// they must stay within the oracle row tolerance. Closed forms must stay within one ulp.
-			if !iterative[r.name] || math.Abs(got-want) > r.k*eps*r.scale {
-				t.Errorf("%s %s %s: got %v rust %v", r.kind, r.name, r.id, got, want)
-			}
-			wide++
+		// Sum and solver functions may differ from Rust by more than one ulp (see docs/sverif/report.md);
+		// they must stay within the oracle row tolerance. Closed forms must stay within one ulp.
+		iterative := r.name == "npv" || r.name == "irr" || r.name == "rate" || r.name == "mirr"
+		if freshUlps(r.kind, got, r.rust) > 1 && (!iterative || math.Abs(got-r.rust) > r.k*eps*r.scale) {
+			t.Errorf("%s %s %s: got %v rust %v", r.kind, r.name, r.id, got, r.rust)
 		}
 		counts[r.kind+r.name]++
 	}
-	t.Logf("%d points beyond one ulp of Rust, all in sum and solver functions", wide)
 	if len(counts) != 20 {
 		t.Fatalf("function-type pairs: %d", len(counts))
 	}
