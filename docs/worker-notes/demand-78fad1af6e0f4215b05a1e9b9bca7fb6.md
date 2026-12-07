@@ -6,3 +6,4 @@ Round 2: apply owner answer (hints). Exclude test files that fail in packed copy
 - Checklist updated; running full gate.
 - Gate started in background after checklist reason fixes.
 - 2026-12-07T19:14:37Z launcher: no commit for 61 s; 306 s elapsed. Files changed so far: Cargo.toml, docs/release-checklist-0.1.md, docs/worker-notes/demand-78fad1af6e0f4215b05a1e9b9bca7fb6.md, tools/gate.sh.
+- 2026-12-07T19:15:38Z launcher: no commit for 60 s; 367 s elapsed. Files changed so far: Cargo.toml, docs/release-checklist-0.1.md, docs/worker-notes/demand-78fad1af6e0f4215b05a1e9b9bca7fb6.md, tools/gate.sh.
