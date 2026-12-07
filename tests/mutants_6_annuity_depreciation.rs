@@ -8,6 +8,16 @@
 
 use ricemath_finite_math::{Error, When, double_declining_balance, pmt, sinking_fund_payment};
 
+fn agree<T: PartialEq + core::fmt::Debug + Copy>(
+    got: Result<T, Error>,
+    want: T,
+    no_value: Result<T, Error>,
+    finite: fn(T) -> bool,
+) {
+    let expected = if finite(want) { Ok(want) } else { no_value };
+    assert_eq!(got, expected);
+}
+
 #[test]
 fn underflowed_payment_exponents_return_finite_or_no_value() {
     // Given nonzero rates and positive periods whose product rounds to signed
@@ -27,21 +37,12 @@ fn underflowed_payment_exponents_return_finite_or_no_value() {
                             // The limit of rate / expm1(nper * rate) is 1 / nper
                             // and 1 + rate * w rounds to one, so a finite
                             // quotient succeeds and an overflow keeps NoValue.
-                            let want = amount / nper;
                             let got = sinking_fund_payment(rate, nper, amount, when);
-                            if want.is_finite() {
-                                assert_eq!(got.unwrap().to_bits(), want.to_bits());
-                            } else {
-                                assert_eq!(got, expected);
-                            }
+                            agree(got, amount / nper, expected, <$float>::is_finite);
                             for future in [0.0, -amount, amount] {
-                                let want = -(future + amount) / nper;
                                 let got = pmt(rate, nper, amount, future, when);
-                                if want.is_finite() {
-                                    assert_eq!(got.unwrap().to_bits(), want.to_bits());
-                                } else {
-                                    assert_eq!(got, expected);
-                                }
+                                let want = -(future + amount) / nper;
+                                agree(got, want, expected, <$float>::is_finite);
                             }
                         }
                     }
