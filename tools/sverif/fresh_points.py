@@ -164,7 +164,11 @@ def check_recorded(oracle: ModuleType, rows: list[list[str]]) -> None:
         identity = row[:5] + row[6:8]
         keys = ("type", "function", "case", "when", "args", "scale", "k")
         if identity != [old[key] for key in keys]:
-            message = "fresh evidence inputs, scales or tolerance changed"
+            changed = [key for key, new in zip(keys, identity, strict=True)
+                       if new != old[key]]
+            message = ("fresh evidence inputs, scales or tolerance changed: "
+                       f"{old['type']} {old['function']} case {old['case']} "
+                       f"fields {','.join(changed)}")
             raise RuntimeError(message)
         check_values(oracle, row, old)
     print(f"fresh evidence: {len(rows)} O/S rows checked; X within recorded tolerances")
