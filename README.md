@@ -3,20 +3,20 @@
 <!-- factory-progress:start -->
 ## Factory progress
 
-Updated: 2026-12-07 00:10:12 UTC
+Updated: 2026-12-07 06:19:49 UTC
 Development branch: `dev-002`
-Commits main..dev-002: 99
-Commits to the 500 close: 401
+Commits main..dev-002: 110
+Commits to the 500 close: 390
 
 | Done | Ready | Blocked | In work |
 | ---: | ---: | ---: | ---: |
-| 126 | 0 | 0 | 1 |
+| 137 | 1 | 0 | 1 |
 
 Last 10 merged tasks:
 - None recorded.
 
 In work now:
-- `FINITEMATH-SVERIF-2-CHECK`
+- `FINITEMATH-SVERIF-FIX-R2-2-FIXTURE-COVERAGE`
 
 Last cycle close: none recorded.
 <!-- factory-progress:end -->
