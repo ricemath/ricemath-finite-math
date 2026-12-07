@@ -131,11 +131,12 @@ files): none. `EXTRA` in `tools/gate.sh` is empty.
 Test files left out of the package by `!` entries at the end of `include` (owner answer 2026-12-07: the
 package holds the crate and the tests of its functions, not the tests of the repository):
 
-- `tests/benchmarks_doc.rs`: reads `docs/` and `benches/batch.rs`.
-- `tests/doc_examples.rs`: reads `docs/`, `spec/`, `PLAN.md` and the files that README links to.
-- `tests/fn_docs.rs`: runs `tools/lint/check_fn_docs.py`.
+- `tests/benchmarks_doc.rs`: reads `docs/benchmarks.md` and `benches/batch.rs`.
+- `tests/doc_examples.rs`: reads `docs/guide/` and the files that README links to.
+- `tests/fn_docs.rs`: runs `tools/lint/check_fn_docs.py`, reads `PLAN.md`, `docs/` and the binding
+  folders, and runs `git ls-files`.
 - `tests/sverif.rs`: reads `docs/sverif/report.md` and `tools/sverif/fresh_points.py` by `include_str!`.
-- `tests/validation_pages.rs`: reads `docs/`, `PLAN.md`, the binding folders and `git ls-files`.
+- `tests/validation_pages.rs`: reads `docs/validation/`, `docs/validation-report.json` and `spec/`.
 
 These tests still run in the repository and in `tools/gate.sh`.
 
