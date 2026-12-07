@@ -2,3 +2,4 @@
 Plan: the prior review failed only because the gate hit "parallel golangci-lint is running" (a lock held by another run).
 I will check the report/followups state, re-run the gate with run-local tmp/cache folders, and fix only what fails.
 - 2026-12-07T07:40:57Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: README.md, docs/worker-notes/demand-a1848019fbfb45bdbe4d0301dee5a881.md.
+- 2026-12-07T07:41:57Z launcher: no commit for 60 s; 150 s elapsed. Files changed so far: README.md, docs/worker-notes/demand-a1848019fbfb45bdbe4d0301dee5a881.md.
