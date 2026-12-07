@@ -131,6 +131,41 @@ def generate(oracle: ModuleType, upstream: ModuleType | None, kind: str) -> list
     return rows
 
 
+def check_values(oracle: ModuleType, row: list[str], old: dict[str, str]) -> None:
+    """Compare independently recomputed values at the recorded tolerance."""
+    kind, name, case, _, _, values, _, kmin, reference = row
+    for new, key in ((values, "o"), (reference, "x")):
+        if new == "-" or old[key] == "-":
+            if new != old[key]:
+                message = "fresh evidence reference availability changed"
+                raise RuntimeError(message)
+            continue
+        for actual, expected, scale in zip(new.split(","), old[key].split(","),
+                                           old["scale"].split(","), strict=True):
+            error = abs(float(actual) - float(expected))
+            bound = int(kmin) * float(oracle.EPS[kind]) * float(scale)
+            if not error <= bound:
+                message = f"{kind} {name} case {case} {key}: {error} > {bound}"
+                raise RuntimeError(message)
+
+
+def check_recorded(oracle: ModuleType, rows: list[list[str]]) -> None:
+    """Check stored evidence without changing the generated file."""
+    with (ROOT / "tests/sverif/generated/fresh_points.tsv").open() as source:
+        recorded = list(csv.DictReader((s for s in source if not s.startswith("#")),
+                                       delimiter="\t"))
+    if len(rows) != len(recorded):
+        message = "fresh evidence row count changed"
+        raise RuntimeError(message)
+    for row, old in zip(rows, recorded, strict=True):
+        identity = row[:5] + row[6:8]
+        if identity != [old[key] for key in ("type", "function", "case", "when", "args", "scale", "k")]:
+            message = "fresh evidence inputs, scales or tolerance changed"
+            raise RuntimeError(message)
+        check_values(oracle, row, old)
+    print(f"fresh evidence: {len(rows)} O/S rows checked; X within recorded tolerances")
+
+
 def main() -> None:
     """Write dated independent evidence for both precisions."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -161,31 +196,7 @@ def main() -> None:
                 rows.append([kind, name, "underflow", "end", encode(args), encode(values),
                              encode(scales), str(kmin), "-"])
     if options.check:
-        with (ROOT / "tests/sverif/generated/fresh_points.tsv").open() as source:
-            recorded = list(csv.DictReader((s for s in source if not s.startswith("#")),
-                                           delimiter="\t"))
-        if len(rows) != len(recorded):
-            raise RuntimeError("fresh evidence row count changed")
-        for row, old in zip(rows, recorded, strict=True):
-            kind, name, case, timing, args, values, scales, kmin, reference = row
-            identity = [kind, name, case, timing, args, kmin]
-            if identity != [old[key] for key in ("type", "function", "case", "when", "args", "k")]:
-                raise RuntimeError("fresh evidence inputs or tolerance changed")
-            for new, key in ((values, "o"), (reference, "x")):
-                if new == "-" or old[key] == "-":
-                    if new != old[key]:
-                        raise RuntimeError("fresh evidence reference availability changed")
-                    continue
-                for actual, expected, scale in zip(new.split(","), old[key].split(","),
-                                                   old["scale"].split(","), strict=True):
-                    error = abs(float(actual) - float(expected))
-                    bound = int(kmin) * float(oracle.EPS[kind]) * float(scale)
-                    if error > bound:
-                        message = f"{kind} {name} case {case} {key}: {error} > {bound}"
-                        raise RuntimeError(message)
-            if scales != old["scale"]:
-                raise RuntimeError("fresh evidence condition scales changed")
-        print(f"fresh evidence: {len(rows)} O/S rows checked; X within recorded tolerances")
+        check_recorded(oracle, rows)
         return
     today = dt.datetime.now(dt.UTC).date()
     version = getattr(upstream, "__version__", "source") if upstream else "none"
