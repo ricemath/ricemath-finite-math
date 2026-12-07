@@ -23,7 +23,7 @@ try {
   const root = members("FiniteMath");
   equalNames(root, Object.keys(m), "FiniteMath members");
   const pkg = JSON.parse(await readFile(new URL("../js/package.json", import.meta.url), "utf8"));
-  assert.equal(pkg.private, true, "package.private");
+  assert(!Object.hasOwn(pkg, "private"), "package must not be private");
   assert.equal(pkg.name, "@ricemath/finite-math", "package.name");
   assert.equal(pkg.type, "module", "package.type");
   assert(!Object.hasOwn(pkg, "dependencies"), "package must have no dependencies field");
