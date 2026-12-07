@@ -42,7 +42,7 @@ Evidence keys: **N** = `tests/sverif.rs::fresh_f64/fresh_f32`, 504 fresh O/S cas
 | D5.1, D5.5, D5.6 | yes | Header has all 42 names and f32 forms; wasm JS/TypeScript use camelCase and f32 namespace; status/error declarations and wasm/tests/check-types.mjs/replay.mjs. |
 | D5.7, D5.8, D5.10, D5.11, D5.12 | yes | Python stubs have all 84 names, errors and When; All 42 Go pure names present (NewSchedule for schedule), generic float types; go/replay_test.go tag checks errors.Is/As and all five variants. |
 | D5.9 | yes | All 42 Go cgo functions present as f64 surface; go/cgo/finitemathcgo_test.go covers mapped errors. f32 cgo is not a base surface and is not a finding. |
-| D5.13, D5.16 | SKIPPED | F3: existing Python native-reference replay compares bits; no new 20-point Python sweep or ten-function fresh cross-binding runner. |
+| D5.13, D5.16 | partial | python/tests/test_fresh_parity.py (ctypes) and python/pyo3/tests/test_fresh_parity.py (pyo3) replay the six fresh O/S points per function and type through each binding: oracle tolerance k*eps*scale and bit-repeatability. Not 20 points per function, and no Rust native reference or direct ctypes-versus-pyo3 one-ulp comparison for fresh inputs: the native results writer reads only the original fixtures. |
 | D5.14, D5.15 | yes | C replay, wasm replay, go/replay_test.go/module tests, cgo tests, ctypes/pyo3 test_replay.py replay base fixture rows; G executes binding routes. See replay limitations below. |
 | D5.18 | yes | Rust, C, wasm, Go pure, Go cgo, ctypes and pyo3 present; later surfaces excluded from D5 grading. |
 | D5.19 | SKIPPED | F3: capi/tests/threads.rs uses four concurrent workers, not the additional eight-worker loop specified here. |
@@ -84,3 +84,7 @@ All preceding gate stages passed: workspace tests/doc tests, fmt/clippy, fixture
 Final focused fmt/clippy and repository lint checks pass after the review additions. The new read-only oracle checker passes all 508 rows and direct negative probes reject NaN and out-of-tolerance evidence. Scope comparison is against the incoming base commit below, not subsequent automatic snapshots.
 
 SVERIF: B 2026-12-06 43bd806ce8a41dba17d11e1b55375778365ada67
+
+## F3 scalar oracle quotas (R2-1)
+
+tests/sverif.rs now holds the F3 quotas. Its references share no code with the crate: closed forms in f64 (`ln_1p`, `exp_m1`), residual checks and solver constructions with a known root. The numeric rows of D2.1, D2.6, D2.11 and D4.27 have 50 fv/pv/pmt points, 30 annuity points and 30 single-sign-change irr flows per float type (`quota_tvm_annuity_*`, `quota_irr_*`). D3.15 and D3.16 have the exponent grid (700 to 800 for f64, 80 to 90 for f32) and the switch neighbours (`exponent_grid_*`, `switch_neighbours_*`). D3.17 has five rate/irr constructions: grid node, mid-cell, small root, large root and two roots in one cell (`solver_cases_*`). D3.23 has 10,000 seeded valid points over the scalar functions per float type (`ten_thousand_valid_points_*`); successes are finite and each error is NoValue or NoSolution. D6.3 and D2.21 have 20 f32-rounded points against f64 (`cross_precision_f32_rounded_points`). For D2.21 no published f64 coefficients were identified, and none are claimed; the applicability evidence is the D45 caller-type rule that the module docs state (`d221_applicability_is_read_evidence`).
