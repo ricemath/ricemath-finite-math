@@ -52,7 +52,7 @@ const FUNCTIONS: [&str; 42] = [
 fn both_files_hold_the_functions_of_the_plan() {
     let mut want = FUNCTIONS.to_vec();
     want.sort_unstable();
-    for (file, total) in [("finite.tsv", 3129), ("finite_f32.tsv", 3105)] {
+    for (file, total) in [("finite.tsv", 3532), ("finite_f32.tsv", 3508)] {
         let rows = common::read(file);
         assert_eq!(rows.len(), total, "{file}");
         let mut names: Vec<&str> = rows.iter().map(|r| r.function.as_str()).collect();
@@ -72,6 +72,19 @@ fn both_files_hold_the_functions_of_the_plan() {
                 );
                 assert!(r.k >= 16.0, "{file}: {r:?}");
             }
+        }
+    }
+}
+
+#[test]
+fn every_function_has_at_least_20_cases_in_both_files() {
+    // Given both generated fixture files, when the cases are counted per function,
+    // then every release function has at least 20 cases (matrix and chain cases included).
+    for file in ["finite.tsv", "finite_f32.tsv"] {
+        let rows = common::read(file);
+        for name in FUNCTIONS {
+            let n = rows.iter().filter(|r| r.function == name).count();
+            assert!(n >= 20, "{file}: {name} has {n} cases, fewer than 20");
         }
     }
 }
