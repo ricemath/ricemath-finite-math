@@ -1852,6 +1852,156 @@ def _cases_9(out: list[Case]) -> None:
         [0, 1])]
 
 
+QUOTA_SEED = 20261207
+
+
+def _rand_stochastic(g: random.Random, n: int, floor: float = 0.05) -> list[float]:
+    """Return a row-stochastic matrix with every entry above floor (rows sum to 1 in binary)."""
+    out: list[float] = []
+    for _ in range(n):
+        w = [floor + g.random() for _ in range(n)]
+        row_ = [round(v / sum(w), 4) for v in w]
+        row_[-1] = round(1.0 - sum(row_[:-1]), 4)
+        out.extend(row_)
+    return out
+
+
+def _rand_absorbing(g: random.Random, t: int, a: int) -> tuple[list[float], list[float]]:
+    """Return transient block Q and absorbing block R of an absorbing chain (rows sum to 1)."""
+    q: list[float] = []
+    r: list[float] = []
+    for _ in range(t):
+        w = [0.05 + g.random() for _ in range(t + a)]
+        row_ = [round(v / sum(w), 4) for v in w]
+        row_[-1] = round(1.0 - sum(row_[:-1]), 4)
+        q.extend(row_[:t])
+        r.extend(row_[t:])
+    return q, r
+
+
+def _rand_dominant(g: random.Random, n: int) -> list[float]:
+    """Return a diagonally dominant matrix (well conditioned), entries with two decimals."""
+    a = [round(g.uniform(-5.0, 5.0), 2) for _ in range(n * n)]
+    for i in range(n):
+        a[i * n + i] = round(sum(abs(a[i * n + j]) for j in range(n) if j != i) + g.uniform(1.0, 4.0), 2)
+    return a
+
+
+def _hilbert(n: int) -> list[float]:
+    """Return the n by n Hilbert matrix (the ill-conditioned M9 regime)."""
+    return [1 / (i + j + 1) for i in range(n) for j in range(n)]
+
+
+def _cases_10(out: list[Case]) -> None:
+    """Append independent generated coverage for the functions below 20 rows (D7.3)."""
+    g = random.Random(QUOTA_SEED)
+    _quota_scalars(out, g)
+    _quota_matrices(out, g)
+    _quota_chains(out, g)
+
+
+def _quota_scalars(out: list[Case], g: random.Random) -> None:
+    """Add cash-flow, perpetuity, loan-total and depreciation cases."""
+    for _ in range(20):
+        n = g.randint(2, 12)
+        pay = [round(g.uniform(10.0, 500.0), 2) for _ in range(n)]
+        out.append(("irr", -1, [-round(sum(pay) * g.uniform(0.3, 0.95), 2), *pay]))
+    out += [("irr", -1, [-1000.0, 1e-6, 1e-6, 1001.0]), ("irr", -1, [-1.0, 1e6, 1e6])]
+    for _ in range(20):
+        n = g.randint(3, 10)
+        flows = [round(g.uniform(-300.0, 600.0), 2) for _ in range(n)]
+        flows[0], flows[-1] = -abs(flows[0]) - 100.0, abs(flows[-1]) + 100.0
+        out.append(("mirr", -1, [round(g.uniform(0.0, 0.2), 3), round(g.uniform(0.0, 0.2), 3),
+                                 *flows]))
+    for r in [1e-12, 1e-9, 1e-6, 1e-3, 0.01, 0.05, 0.2, 1.0, 5.0, 100.0]:
+        out.extend(("perpetuity", w, [r, round(g.uniform(1.0, 5000.0), 2)]) for w in BOTH)
+    for _ in range(18):
+        rr = round(g.uniform(0.01, 0.4), 4)
+        out.append(("growing_perpetuity", -1, [rr, round(rr * g.uniform(-0.5, 0.99), 4),
+                                               round(g.uniform(1.0, 5000.0), 2)]))
+    out += [("growing_perpetuity", -1, [0.5, 0.4999999, 100.0]),
+            ("growing_perpetuity", -1, [1e-6, -1e-6, 100.0])]
+    for _ in range(24):
+        r, n, p = (round(g.uniform(0.0, 0.02), 5), g.randint(1, 480),
+                   round(g.uniform(100.0, 1e6), 2))
+        out.append(("total_interest", -1, [r, n, p]))
+        out.append(("total_paid", -1, [r, n, p]))
+    for _ in range(20):
+        life = g.randint(1, 40)
+        c = round(g.uniform(100.0, 1e7), 2)
+        out.append(("straight_line", -1, [c, round(c * g.uniform(0.0, 0.9), 2), life]))
+    for _ in range(14):
+        life = g.randint(1, 40)
+        c = round(g.uniform(100.0, 1e7), 2)
+        out.append(("sum_of_years_digits", -1,
+                    [c, round(c * g.uniform(0.0, 0.9), 2), life, g.randint(1, life)]))
+
+
+def _quota_matrices(out: list[Case], g: random.Random) -> None:
+    """Add matrix-algebra cases, including ill-conditioned and wide-range regimes."""
+    def rnd(count: int, wide: bool = False) -> list[float]:
+        if wide:
+            return [round(g.choice([-1, 1]) * 10.0 ** g.randint(-8, 8) * g.uniform(1, 9), 6)
+                    for _ in range(count)]
+        return [round(g.uniform(-9.0, 9.0), 3) for _ in range(count)]
+
+    for i in range(20):
+        r, c = g.randint(1, 5), g.randint(1, 5)
+        out.append(("add", -1, [r, c, *rnd(2 * r * c, i % 4 == 3)]))
+    for i in range(20):
+        m, k, p = g.randint(1, 5), g.randint(1, 5), g.randint(1, 5)
+        out.append(("multiply", -1, [m, k, p, *rnd(m * k + k * p, i % 4 == 3)]))
+    out.append(("multiply", -1, [5, 5, 5, *_hilbert(5), *_hilbert(5)]))
+    for i in range(20):
+        n, e = g.randint(1, 5), g.randint(0, 12)
+        out.append(("power", -1, [n, e, *[round(v / 4, 3) for v in rnd(n * n)]]))
+    out += [("power", -1, [5, 9, *_hilbert(5)]), ("power", -1, [3, 100, *P3])]
+    for n in (1, 2, 3, 4, 5, 6):
+        out.append(("determinant", -1, [n, *_rand_dominant(g, n)]))
+        out.append(("determinant", -1, [n, *rnd(n * n)]))
+        out.append(("determinant", -1, [n, *_hilbert(n)]))
+    out += [("determinant", -1, [5, *rnd(25, True)]), ("determinant", -1, [3, *rnd(9, True)])]
+    for n in (1, 2, 3, 4, 5, 6):
+        a = _rand_dominant(g, n)
+        out.append(("solve", -1, [n, *a, *rnd(n)]))
+        out.append(("solve", -1, [n, *_hilbert(n), *rnd(n)]))
+        out.append(("solve", -1, [n, *rnd(n * n), *rnd(n)]))
+        out.append(("inverse", -1, [n, *a]))
+        out.append(("inverse", -1, [n, *_hilbert(n)]))
+        out.append(("inverse", -1, [n, *rnd(n * n)]))
+    out += [("solve", -1, [4, *_rand_dominant(g, 4), *rnd(4, True)]),
+            ("inverse", -1, [4, *_rand_dominant(g, 4)])]
+
+
+def _quota_chains(out: list[Case], g: random.Random) -> None:
+    """Add Markov-chain cases: stochastic checks, powers, stationary and absorbing chains."""
+    for _ in range(12):
+        n = g.randint(2, 6)
+        out.append(("is_row_stochastic", -1, [n, 1e-4, *_rand_stochastic(g, n)]))
+    for _ in range(10):
+        n = g.randint(2, 6)
+        p = _rand_stochastic(g, n)
+        p[g.randrange(n * n)] += round(g.choice([-1, 1]) * g.uniform(1e-6, 0.3), 6)
+        out.append(("is_row_stochastic", -1, [n, round(g.choice([1e-8, 1e-4, 1e-2]), 8), *p]))
+    for _ in range(20):
+        n = g.randint(2, 6)
+        s = _rand_stochastic(g, n)[:n]
+        out.append(("distribution_after", -1, [n, g.choice([0, 1, 2, 7, 30, 100, 500]),
+                                               *_rand_stochastic(g, n), *s]))
+    for _ in range(20):
+        n = g.randint(2, 6)
+        out.append(("stationary_distribution", -1, [n, *_rand_stochastic(g, n)]))
+    for fn in ("fundamental_matrix", "expected_steps"):
+        for _ in range(20):
+            t = g.randint(1, 6)
+            q, _r = _rand_absorbing(g, t, g.randint(1, 3))
+            out.append((fn, -1, [t, *q]))
+    for _ in range(20):
+        t, a = g.randint(1, 6), g.randint(1, 4)
+        q, r = _rand_absorbing(g, t, a)
+        out.append(("absorption_probabilities", -1, [t, a, *q, *r]))
+
+
 # function: (route O, route S, S kind, integer argument positions, k_min, scale, float ref)
 # S kind "value": S returns the value(s), compared with O; "residual": S(args, w, o) returns a
 # relative residual that must be below AGREE.
