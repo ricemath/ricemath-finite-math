@@ -104,7 +104,7 @@ tests/sverif.rs now holds the F3 quotas. Its references share no code with the c
 
 ## Recheck 2
 
-Base commit ac037b7d02a5b4b07fe62a1c99e5e85e0de0b5b3 (all six R2 fix rows merged). Commands and results:
+Base commit ac037b7d5ad940e83a4904ff71c01496dc5da17f (all six R2 fix rows merged). Commands and results:
 
 - `cargo test --offline --test sverif`: 25 passed, 0 failed, 0 ignored (1.67 s). No test in tests/sverif.rs has an ignore attribute, so no test was turned on.
 - `cargo test --offline --test fn_docs`: 6 passed. `cargo test --offline --test fixtures`: 3 passed.
@@ -125,4 +125,4 @@ Base commit ac037b7d02a5b4b07fe62a1c99e5e85e0de0b5b3 (all six R2 fix rows merged
 
 Grade: the lowest grade of the open findings F3 and F5 is B.
 
-SVERIF: B 2026-12-07 ac037b7d02a5b4b07fe62a1c99e5e85e0de0b5b3
+SVERIF: B 2026-12-07 ac037b7d5ad940e83a4904ff71c01496dc5da17f
