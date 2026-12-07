@@ -53,7 +53,8 @@ Evidence keys: **N** = `tests/sverif.rs::fresh_f64/fresh_f32`, 504 fresh O/S cas
 | D6.8, D6.10 | yes | TVM docs state sign rule, annuity/schedule use positive amounts; src/input.rs documents every error variant; rate/irr docs describe grid/root limitations. |
 | D7.1, D7.2, D7.6, D7.11, D7.12 | yes | MANIFEST checker in G; oracle imports mpmath/numpy only, never crate code. Fresh generator likewise calls no crate. Every release function has R replay and property/error coverage; fixtures.rs asserts the complete 42-name set. C/Go read shared TSVs; wasm/Python consume native-reference output generated from those TSVs. Readers compare statuses/names, not only error presence. |
 | D7.3 | no | F4: fixture row count minimum is six in both files, below the required 20. |
-| D7.4, D7.9, D7.10 | SKIPPED | F3: historical error multipliers not regenerated; mutation report 6 says full scan interrupted; four exact scratch-copy probes not run. |
+| D7.4, D7.10 | yes | R2-6: recompute_k.py finds 0 violations in 5,491 rows; probe_mutants.sh kills all four scratch-copy mutations (see F3 validation audit). |
+| D7.9 | SKIPPED | R2-6: mutation scan reached 166/289 with 9 missed mutants still needing reasons (see F3 validation audit). |
 | D7.5 | yes | common replay implements k*eps*scale; property checks use their documented propagated scales/bounds. D2.20 now distinguishes calibrated fixture k from fresh k_min. |
 | D7.7 | yes | Literal search for ignore attributes in tests/ and src/ returns none. All four former F1 tests are enabled and pass. |
 | D7.8 | SKIPPED | Recheck gate exits 1 at the final XLL Wine harness: its system runtime directory is read-only. All preceding stages pass. No GATE GREEN; see command and output below (F3). |
