@@ -190,7 +190,12 @@ fn underflowed_exponents_report_nonfinite_payments() {
     // vanishes. Check the public error rather than treating this as rate zero.
     let tiny = f64::from_bits(1);
     for rate in [tiny, -tiny] {
-        for amount in [0.0, 1.0, -1.0] {
+        for when in [When::End, When::Begin] {
+            // A zero amount has the finite payment zero.
+            assert_eq!(tvm::pmt(rate, tiny, 0.0, 0.0, when), Ok(0.0));
+            assert_eq!(sinking_fund_payment(rate, tiny, 0.0, when), Ok(0.0));
+        }
+        for amount in [1.0, -1.0] {
             for when in [When::End, When::Begin] {
                 assert!(matches!(
                     tvm::pmt(rate, tiny, amount, 0.0, when),

@@ -81,18 +81,14 @@ fn underflow<T: Float>(kind: &str, name: &str) {
     assert!((y-o).abs() <= k*T::EPSILON.to_f64()*scale);
 }
 #[test]
-#[ignore = "SVERIF F1: pmt exponent underflows although the payment is finite"]
 #[rustfmt::skip]
 fn pmt_subnormal_f64() { underflow::<f64>("f64", "pmt"); }
 #[test]
-#[ignore = "SVERIF F1: pmt exponent underflows although the payment is finite"]
 #[rustfmt::skip]
 fn pmt_subnormal_f32() { underflow::<f32>("f32", "pmt"); }
 #[test]
-#[ignore = "SVERIF F1: sinking fund exponent underflows although the payment is finite"]
 #[rustfmt::skip]
 fn sinking_subnormal_f64() { underflow::<f64>("f64", "sinking_fund_payment"); }
 #[test]
-#[ignore = "SVERIF F1: sinking fund exponent underflows although the payment is finite"]
 #[rustfmt::skip]
 fn sinking_subnormal_f32() { underflow::<f32>("f32", "sinking_fund_payment"); }

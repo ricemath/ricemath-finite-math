@@ -1,0 +1,8 @@
+FINITEMATH-SVERIF-FIX-1-PAYMENT-SUBNORMALS: finite payments when the exponent underflows
+
+When nper * ln_1p(rate) rounds to zero, pmt and sinking_fund_payment use the
+limit rate / expm1(x) = 1 / nper. The four SVERIF F1 tests are on. Three older
+tests that expected NoValue for finite results now expect the finite value; real
+overflow keeps NoValue.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>

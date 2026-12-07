@@ -251,7 +251,10 @@ pub fn sinking_fund_payment<T: Float>(
     }
     let c = T::ONE + rate * when.factor::<T>();
     let x = nper * rate.ln_1p();
-    if x > T::ZERO {
+    if x == T::ZERO {
+        // The exponent underflowed: rate / expm1(x) tends to 1 / nper.
+        value(future_value / (c * nper))
+    } else if x > T::ZERO {
         value(future_value * (-x).exp() * rate / (c * -(-x).exp_m1()))
     } else {
         value(future_value * rate / (c * x.exp_m1()))
