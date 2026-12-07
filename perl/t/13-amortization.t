@@ -50,7 +50,8 @@ for my $file (qw(finite.tsv finite_f32.tsv)) {
         }
     }
     is( [ sort keys %counts ], [ sort keys %call ], "$file replays every amortization function" );
-    is( [ grep { $counts{$_} < 20 } sort keys %counts ], [], "$file has at least 20 rows per function" );
+    is( [ grep { $counts{$_} < 20 } sort keys %counts ],
+        [], "$file has at least 20 rows per function" );
 }
 
 # Given zero rate, when iterated, then numbering, size and exact closure match Rust.
