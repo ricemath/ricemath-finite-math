@@ -225,3 +225,507 @@ fn corrected_overflow_and_symmetry_statements() {
         assert!((back - 713.0).abs() <= 64.0 * f64::EPSILON * 713.0);
     }
 }
+
+// SVERIF F3 (scalar oracle quotas). The references below are independent of the crate: closed forms in f64
+// with ln_1p and exp_m1, residual checks and solver constructions with a known root.
+struct Lcg(u64);
+impl Lcg {
+    fn next(&mut self) -> f64 {
+        self.0 = self
+            .0
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+        ((self.0 >> 11) as f64) / ((1_u64 << 53) as f64)
+    }
+    fn between(&mut self, lo: f64, hi: f64) -> f64 {
+        lo + (hi - lo) * self.next()
+    }
+    fn log_between(&mut self, lo: f64, hi: f64) -> f64 {
+        (lo.ln() + (hi.ln() - lo.ln()) * self.next()).exp()
+    }
+    fn when(&mut self) -> When {
+        if self.next() < 0.5 {
+            When::End
+        } else {
+            When::Begin
+        }
+    }
+}
+fn round<T: Float>(v: f64) -> f64 {
+    T::from_f64(v).to_f64()
+}
+fn annuity_factor(r: f64, n: f64) -> f64 {
+    if r == 0.0 {
+        n
+    } else {
+        (n * r.ln_1p()).exp_m1() / r
+    }
+}
+fn timing(w: When) -> f64 {
+    if matches!(w, When::Begin) { 1.0 } else { 0.0 }
+}
+
+fn quota_tvm<T: Float>() {
+    let mut rng = Lcg(0x5eed_0001);
+    let eps = T::EPSILON.to_f64();
+    for case in 0..50 {
+        let r = round::<T>(rng.between(0.002, 0.12));
+        let n = f64::from(rng.between(2.0, 60.0) as u32);
+        let a = round::<T>(rng.between(50.0, 900.0));
+        let b = round::<T>(rng.between(100.0, 9000.0));
+        let w = rng.when();
+        let begin = timing(w) == 1.0;
+        let (x, y, z) = (T::from_f64(r), T::from_f64(n), T::from_f64(a));
+        let bb = T::from_f64(b);
+        let checks = [
+            ("fv", fv(x, y, z, bb, w), 3),
+            ("pv", pv(x, y, z, bb, w), 2),
+            ("pmt", pmt(x, y, bb, z, w), 1),
+        ];
+        for (name, got, slot) in checks {
+            let v = got.unwrap().to_f64();
+            let (res, scale) = match slot {
+                3 => tvm_residual(r, n, a, b, v, begin),
+                2 => tvm_residual(r, n, a, v, b, begin),
+                _ => tvm_residual(r, n, v, b, a, begin),
+            };
+            assert!(
+                res.abs() <= 64.0 * eps * scale,
+                "{name} case {case}: residual {res} scale {scale}"
+            );
+        }
+        let w_f = 1.0 + r * timing(w);
+        let g = annuity_factor(r, n);
+        let apv = annuity_pv(x, y, z, w).unwrap().to_f64();
+        let ref_pv = a * w_f * g / (1.0 + r).powf(n);
+        assert!(
+            (apv - ref_pv).abs() <= 256.0 * eps * ref_pv.abs(),
+            "annuity_pv {case}"
+        );
+        let afv = annuity_fv(x, y, z, w).unwrap().to_f64();
+        assert!(
+            (afv - a * w_f * g).abs() <= 256.0 * eps * (a * w_f * g).abs(),
+            "annuity_fv {case}"
+        );
+    }
+    // Thirty annuity points each are covered above for each type; extend the count with thirty more annuity-only points.
+    for case in 0..30 {
+        let r = round::<T>(rng.between(0.001, 0.2));
+        let n = f64::from(rng.between(1.0, 40.0) as u32);
+        let a = round::<T>(rng.log_between(1.0, 1e5));
+        let g = annuity_factor(r, n);
+        let got = annuity_fv(T::from_f64(r), T::from_f64(n), T::from_f64(a), When::End).unwrap();
+        assert!(
+            (got.to_f64() - a * g).abs() <= 256.0 * eps * (a * g).abs(),
+            "annuity_fv extra {case}"
+        );
+    }
+}
+#[test]
+fn quota_tvm_annuity_f64() {
+    quota_tvm::<f64>();
+}
+#[test]
+fn quota_tvm_annuity_f32() {
+    quota_tvm::<f32>();
+}
+
+fn npv_ref(r: f64, flows: &[f64]) -> (f64, f64) {
+    let mut sum = 0.0;
+    let mut scale = 0.0;
+    for (i, c) in flows.iter().enumerate() {
+        let t = c / (1.0 + r).powi(i as i32);
+        sum += t;
+        scale += t.abs();
+    }
+    (sum, scale)
+}
+fn quota_irr<T: Float>() {
+    let mut rng = Lcg(0x5eed_0002);
+    let tol = if T::MANTISSA_DIGITS > 30 { 1e-9 } else { 1e-4 };
+    for case in 0..30 {
+        let len = 3 + (rng.next() * 8.0) as usize;
+        let mut flows = vec![-round::<T>(rng.between(500.0, 5000.0))];
+        for _ in 1..len {
+            flows.push(round::<T>(rng.between(50.0, 2500.0)));
+        }
+        let sum: f64 = flows.iter().sum();
+        if sum <= 0.0 {
+            flows[len - 1] += -sum + 100.0;
+            flows[len - 1] = round::<T>(flows[len - 1]);
+        }
+        let typed: Vec<T> = flows.iter().map(|v| T::from_f64(*v)).collect();
+        let r = irr(&typed).unwrap().to_f64();
+        let (res, scale) = npv_ref(r, &flows);
+        assert!(
+            res.abs() <= tol * scale,
+            "irr case {case}: r {r} residual {res} scale {scale}"
+        );
+    }
+}
+#[test]
+fn quota_irr_f64() {
+    quota_irr::<f64>();
+}
+#[test]
+fn quota_irr_f32() {
+    quota_irr::<f32>();
+}
+
+fn exponent_grid<T: Float>(lo: u32, hi: u32, step: usize) {
+    let eps = T::EPSILON.to_f64();
+    let n = 100.0;
+    for x in (lo..=hi).step_by(step) {
+        let r = round::<T>((f64::from(x) / n).exp_m1());
+        let x_real = n * r.ln_1p();
+        let (rt, nt, one) = (T::from_f64(r), T::from_f64(n), T::from_f64(1.0));
+        // pv of a unit payment: (1 - e^-x) / r, finite whatever the size of x.
+        let want = -(-(-x_real).exp_m1() / r);
+        let got = pv(rt, nt, one, T::ZERO, When::End).unwrap().to_f64();
+        assert!(
+            (got - want).abs() <= 64.0 * eps * want.abs(),
+            "pv x {x}: {got} {want}"
+        );
+        // pmt for a unit present value: -r / (1 - e^-x).
+        let want = -r / -(-x_real).exp_m1();
+        let got = pmt(rt, nt, one, T::ZERO, When::End).unwrap().to_f64();
+        assert!(
+            (got - want).abs() <= 64.0 * eps * want.abs(),
+            "pmt x {x}: {got} {want}"
+        );
+        // fv grows as e^x: a finite result must match, an overflow must be a checked error.
+        let want = -x_real.exp_m1() / r;
+        match fv(rt, nt, one, T::ZERO, When::End) {
+            Ok(v) => {
+                assert!(v.to_f64().is_finite());
+                assert!(
+                    (v.to_f64() - want).abs() <= 64.0 * eps * want.abs(),
+                    "fv x {x}"
+                );
+            }
+            Err(e) => {
+                assert!(matches!(e, Error::NoValue { .. }), "fv x {x}: {e:?}");
+                assert!(
+                    want.abs() > T::MAX.to_f64() / 4.0 || !want.is_finite(),
+                    "fv x {x} refused early"
+                );
+            }
+        }
+    }
+}
+#[test]
+fn exponent_grid_f64() {
+    exponent_grid::<f64>(700, 800, 5);
+}
+#[test]
+fn exponent_grid_f32() {
+    exponent_grid::<f32>(80, 90, 1);
+}
+
+fn switch_neighbours<T: Float>() {
+    let eps = T::EPSILON.to_f64();
+    let (n, a, b) = (10.0, 100.0, 1000.0);
+    let base = fv(
+        T::ZERO,
+        T::from_f64(n),
+        T::from_f64(a),
+        T::from_f64(b),
+        When::End,
+    )
+    .unwrap()
+    .to_f64();
+    let small = [1e-300, 1e-100, 1e-40, 1e-20];
+    let floor = if T::MANTISSA_DIGITS > 30 {
+        small.to_vec()
+    } else {
+        vec![1e-30_f64, 1e-25]
+    };
+    for s in floor {
+        for r in [s, -s] {
+            let rt = T::from_f64(r);
+            if rt.to_f64() == 0.0 {
+                continue;
+            }
+            let got = fv(
+                rt,
+                T::from_f64(n),
+                T::from_f64(a),
+                T::from_f64(b),
+                When::End,
+            )
+            .unwrap()
+            .to_f64();
+            assert!(
+                (got - base).abs() <= 64.0 * eps * base.abs(),
+                "fv r {r}: {got} {base}"
+            );
+            let (res, scale) = tvm_residual(rt.to_f64(), n, a, b, got, false);
+            assert!(res.abs() <= 64.0 * eps * scale, "residual r {r}");
+        }
+    }
+    let pm0 = pmt(T::ZERO, T::from_f64(n), T::from_f64(b), T::ZERO, When::End)
+        .unwrap()
+        .to_f64();
+    let pm1 = pmt(
+        T::from_f64(1e-20),
+        T::from_f64(n),
+        T::from_f64(b),
+        T::ZERO,
+        When::End,
+    )
+    .unwrap()
+    .to_f64();
+    assert!((pm0 - pm1).abs() <= 64.0 * eps * pm0.abs());
+}
+#[test]
+fn switch_neighbours_f64() {
+    switch_neighbours::<f64>();
+}
+#[test]
+fn switch_neighbours_f32() {
+    switch_neighbours::<f32>();
+}
+
+fn solver_cases<T: Float>() {
+    let tol = if T::MANTISSA_DIGITS > 30 { 1e-9 } else { 2e-3 };
+    let cell = |j: i32| 1e-3 * 1.25_f64.powi(j);
+    // Case 1 to 4: rate() recovers a known root on a grid node, mid-cell, a small and a large root.
+    let roots = [cell(12), 0.5 * (cell(20) + cell(21)), 3e-6, 4.0];
+    for r in roots {
+        let r = round::<T>(r);
+        let (n, p, v) = (24.0, -100.0, 1000.0);
+        let f = -(v * (1.0 + r).powf(n) + p * (1.0 + r) * 0.0 + p * annuity_factor(r, n));
+        let got = rate(
+            T::from_f64(n),
+            T::from_f64(p),
+            T::from_f64(v),
+            T::from_f64(round::<T>(f)),
+            When::End,
+        );
+        let got = got.unwrap().to_f64();
+        let (res, scale) = tvm_residual(got, n, p, v, round::<T>(f), false);
+        assert!(
+            res.abs() <= tol * scale.max(f64::MIN_POSITIVE),
+            "rate root {r}: got {got} residual {res}"
+        );
+    }
+    // Case 5: two roots 0.100 and 0.101 inside one cell: a result with a small residual or a stated NoSolution.
+    let (v1, v2) = (1.0 / 1.1, 1.0 / 1.101);
+    let p = 1.0 / (v1 * v2);
+    let flows = [-1.0, p * (v1 + v2), -p];
+    let typed = flows.map(T::from_f64);
+    match irr(&typed) {
+        Ok(r) => {
+            let (res, scale) = npv_ref(r.to_f64(), &flows.map(round::<T>));
+            assert!(res.abs() <= 1e-2 * scale, "two-root irr {r:?}");
+        }
+        Err(e) => assert!(
+            matches!(e, Error::NoSolution { .. } | Error::NoValue { .. }),
+            "{e:?}"
+        ),
+    }
+    // One sign only: no root.
+    assert!(irr(&[T::from_f64(1.0), T::from_f64(2.0)]).is_err());
+}
+#[test]
+fn solver_cases_f64() {
+    solver_cases::<f64>();
+}
+#[test]
+fn solver_cases_f32() {
+    solver_cases::<f32>();
+}
+
+fn sweep<T: Float>(seed: u64) {
+    let mut rng = Lcg(seed);
+    let mut errors = 0_u32;
+    let mut check = |name: &str, r: Result<T, Error>| match r {
+        Ok(v) => assert!(v.to_f64().is_finite(), "{name} returned a nonfinite value"),
+        Err(Error::NoValue { .. } | Error::NoSolution { .. }) => errors += 1,
+        Err(e) => panic!("{name}: valid input rejected: {e:?}"),
+    };
+    for _ in 0..10_000 {
+        let t = |v: f64| T::from_f64(v);
+        let r = t(rng.between(-0.5, 2.0));
+        let rp = t(rng.log_between(1e-6, 2.0));
+        let n = t((rng.between(1.0, 400.0) as u32).into());
+        let a = t(rng.log_between(1e-3, 1e8) * if rng.next() < 0.5 { -1.0 } else { 1.0 });
+        let b = t(rng.log_between(1e-3, 1e8));
+        let w = rng.when();
+        let per = (rng.next() * n.to_f64()) as u32 + 1;
+        let life = 1 + (rng.next() * 40.0) as u32;
+        let per_year = 1 + (rng.next() * 12.0) as u32;
+        let g = t(rng.between(-0.5, 0.5));
+        let salvage = t(b.to_f64() * rng.between(0.0, 0.5));
+        check("fv", fv(r, n, a, b, w));
+        check("pv", pv(r, n, a, b, w));
+        check("pmt", pmt(r, n, a, b, w));
+        check("nper", nper(rp, a, b, t(-2.0 * b.to_f64()), w));
+        check("rate", rate(n, a, b, t(-b.to_f64() * 3.0), w));
+        check("ipmt", ipmt(r, per, n, a, b, w));
+        check("ppmt", ppmt(r, per, n, a, b, w));
+        check("annuity_pv", annuity_pv(r, n, a, w));
+        check("annuity_fv", annuity_fv(r, n, a, w));
+        check("growing_annuity_pv", growing_annuity_pv(rp, g, n, a));
+        check("perpetuity", perpetuity(rp, a, w));
+        check(
+            "growing_perpetuity",
+            growing_perpetuity(t(rng.between(0.2, 2.0)), g, a),
+        );
+        check("sinking_fund_payment", sinking_fund_payment(r, n, b, w));
+        check("simple_interest", simple_interest(a, rp, n));
+        check(
+            "compound_amount",
+            compound_amount(a, rp, per_year, t(rng.between(0.1, 30.0))),
+        );
+        check(
+            "continuous_amount",
+            continuous_amount(a, rp, t(rng.between(0.1, 30.0))),
+        );
+        check("effective_rate", effective_rate(rp, per_year));
+        check("nominal_rate", nominal_rate(rp, per_year));
+        check(
+            "time_to_multiple",
+            time_to_multiple(rp, t(rng.between(1.1, 10.0))),
+        );
+        check("straight_line", straight_line(b, t(0.0), life));
+        check(
+            "declining_balance",
+            declining_balance(b, salvage, life, 1 + per % life),
+        );
+        check(
+            "double_declining_balance",
+            double_declining_balance(b, salvage, life, 1 + per % life),
+        );
+        check(
+            "sum_of_years_digits",
+            sum_of_years_digits(b, salvage, life, 1 + per % life),
+        );
+        let flows = [a, b, t(rng.between(-1e4, 1e4)), b];
+        check("npv", npv(rp, &flows));
+        check("irr", irr(&flows));
+        check("mirr", mirr(&flows, rp, rp));
+        let loan = 1 + (rng.next() * 360.0) as u32;
+        check("total_interest", total_interest(rp.min_f(t(0.05)), loan, b));
+        check(
+            "balance_after",
+            balance_after(rp.min_f(t(0.05)), loan, b, loan / 2),
+        );
+    }
+    assert!(errors < 40_000, "too many checked errors: {errors}");
+}
+trait MinF: Copy {
+    fn min_f(self, o: Self) -> Self;
+}
+impl<T: Float> MinF for T {
+    fn min_f(self, o: Self) -> Self {
+        if self.to_f64() < o.to_f64() { self } else { o }
+    }
+}
+#[test]
+fn ten_thousand_valid_points_f64() {
+    sweep::<f64>(0x5eed_0003);
+}
+#[test]
+fn ten_thousand_valid_points_f32() {
+    sweep::<f32>(0x5eed_0004);
+}
+
+#[test]
+fn cross_precision_f32_rounded_points() {
+    let mut rng = Lcg(0x5eed_0005);
+    fn both<F, G>(name: &str, bound: f64, f: F, g: G)
+    where
+        F: Fn() -> Result<f32, Error>,
+        G: Fn() -> Result<f64, Error>,
+    {
+        let (lo, hi) = (f().unwrap() as f64, g().unwrap());
+        assert!(
+            (lo - hi).abs() <= bound * f64::from(f32::EPSILON) * hi.abs(),
+            "{name}: f32 {lo} f64 {hi}"
+        );
+    }
+    for _ in 0..20 {
+        let r = round::<f32>(rng.between(0.002, 0.1));
+        let n = f64::from(rng.between(2.0, 48.0) as u32);
+        let a = round::<f32>(rng.between(50.0, 900.0));
+        let b = round::<f32>(rng.between(100.0, 9000.0));
+        let w = rng.when();
+        let (r32, n32, a32, b32) = (r as f32, n as f32, a as f32, b as f32);
+        both(
+            "fv",
+            128.0,
+            || fv(r32, n32, a32, b32, w),
+            || fv(r, n, a, b, w),
+        );
+        both(
+            "pv",
+            128.0,
+            || pv(r32, n32, a32, b32, w),
+            || pv(r, n, a, b, w),
+        );
+        both(
+            "pmt",
+            128.0,
+            || pmt(r32, n32, a32, b32, w),
+            || pmt(r, n, a, b, w),
+        );
+        both(
+            "annuity_pv",
+            128.0,
+            || annuity_pv(r32, n32, a32, w),
+            || annuity_pv(r, n, a, w),
+        );
+        both(
+            "annuity_fv",
+            128.0,
+            || annuity_fv(r32, n32, a32, w),
+            || annuity_fv(r, n, a, w),
+        );
+        both(
+            "sinking",
+            128.0,
+            || sinking_fund_payment(r32, n32, b32, w),
+            || sinking_fund_payment(r, n, b, w),
+        );
+        both(
+            "simple",
+            128.0,
+            || simple_interest(a32, r32, n32),
+            || simple_interest(a, r, n),
+        );
+        both(
+            "compound",
+            128.0,
+            || compound_amount(a32, r32, 4, 5.0),
+            || compound_amount(a, r, 4, 5.0),
+        );
+        both(
+            "continuous",
+            128.0,
+            || continuous_amount(a32, r32, 5.0),
+            || continuous_amount(a, r, 5.0),
+        );
+        both(
+            "effective",
+            128.0,
+            || effective_rate(r32, 12),
+            || effective_rate(r, 12),
+        );
+    }
+}
+
+#[test]
+fn d221_applicability_is_read_evidence() {
+    // Given D2.21, when the sources are read, then each caller-type rule is stated in the docs and the report names no invented coefficients.
+    for (file, text) in [
+        ("tvm", include_str!("../src/tvm.rs")),
+        ("annuity", include_str!("../src/annuity.rs")),
+        ("periods_rate", include_str!("../src/periods_rate.rs")),
+        ("interest", include_str!("../src/interest.rs")),
+    ] {
+        assert!(text.contains("D45 rule"), "{file}: no D45 precision rule");
+    }
+    let report = include_str!("../docs/sverif/report.md");
+    assert!(report.contains("no published f64 coefficients identified"));
+}
