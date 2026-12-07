@@ -21,7 +21,9 @@ export function fields(path: string | URL): string[][] {
 /** Data-row count of a fixture file, from tests/fixtures/MANIFEST (written by tools/oracle/gen_fixtures.py). */
 export function manifestRows(file: string): number {
   const url = new URL("../../../tests/fixtures/MANIFEST", import.meta.url);
-  const row = fields(url).find((f): boolean => f.length === 1 && f[0]?.endsWith(`  tests/fixtures/${file}`) === true);
+  const row = fields(url).find(
+    (f): boolean => f.length === 1 && f[0]?.endsWith(`  tests/fixtures/${file}`) === true,
+  );
   assert.ok(row?.[0], `MANIFEST has no row count for ${file}`);
   const count = Number(row[0].split("  ")[1]);
   assert.ok(Number.isInteger(count), `MANIFEST row count for ${file}`);
