@@ -1855,6 +1855,10 @@ def _cases_9(out: list[Case]) -> None:
 QUOTA_SEED = 20261207
 
 
+class _SeededRandom(random.Random):
+    """A seeded generator for reproducible fixture inputs, not for security."""
+
+
 def _rand_stochastic(g: random.Random, n: int, floor: float = 0.05) -> list[float]:
     """Return a row-stochastic matrix with every entry above floor (rows sum to 1 in binary)."""
     out: list[float] = []
@@ -1895,7 +1899,7 @@ def _hilbert(n: int) -> list[float]:
 
 def _cases_10(out: list[Case]) -> None:
     """Append independent generated coverage for the functions below 20 rows (D7.3)."""
-    g = random.Random(QUOTA_SEED)
+    g = _SeededRandom(QUOTA_SEED)
     _quota_scalars(out, g)
     _quota_matrices(out, g)
     _quota_chains(out, g)
@@ -1960,7 +1964,8 @@ def _quota_matrices(out: list[Case], g: random.Random) -> None:
         out.extend((("determinant", -1, [n, *_rand_dominant(g, n)]),
                     ("determinant", -1, [n, *rnd(n * n)]),
                     ("determinant", -1, [n, *_hilbert(n)])))
-    out += [("determinant", -1, [5, *rnd(25, wide=True)]), ("determinant", -1, [3, *rnd(9, wide=True)])]
+    out += [("determinant", -1, [5, *rnd(25, wide=True)]),
+            ("determinant", -1, [3, *rnd(9, wide=True)])]
     for n in (1, 2, 3, 4, 5, 6):
         a = _rand_dominant(g, n)
         out.append(("solve", -1, [n, *a, *rnd(n)]))
