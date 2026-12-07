@@ -26,6 +26,7 @@ func freshList(t *testing.T, s string) []float64 {
 	return out
 }
 
+// freshUlps is the distance in units in the last place between two f64 values.
 func freshUlps(a, b float64) uint64 {
 	key := func(v float64) uint64 {
 		bits := math.Float64bits(v)
@@ -41,30 +42,6 @@ func freshUlps(a, b float64) uint64 {
 	return y - x
 }
 
-func freshCgo(name string, a []float64, when fm.When) (float64, error) {
-	switch name {
-	case "fv":
-		return Fv(a[0], a[1], a[2], a[3], when)
-	case "pv":
-		return Pv(a[0], a[1], a[2], a[3], when)
-	case "pmt":
-		return Pmt(a[0], a[1], a[2], a[3], when)
-	case "nper":
-		return Nper(a[0], a[1], a[2], a[3], when)
-	case "rate":
-		return Rate(a[0], a[1], a[2], a[3], when)
-	case "ipmt":
-		return Ipmt(a[0], uint32(a[1]), a[2], a[3], a[4], when)
-	case "ppmt":
-		return Ppmt(a[0], uint32(a[1]), a[2], a[3], a[4], when)
-	case "npv":
-		return Npv(a[0], a[1:])
-	case "irr":
-		return Irr(a)
-	}
-	return Mirr(a[2:], a[0], a[1])
-}
-
 // Given fresh f64 TVM points, when Go cgo replays them, then each result is within the oracle tolerance and one ulp of Rust.
 // The cgo surface is f64 only, so the f32 points are not used here.
 func TestFreshTVMParityCgo(t *testing.T) {
@@ -75,25 +52,34 @@ func TestFreshTVMParityCgo(t *testing.T) {
 	counts := map[string]int{}
 	for _, line := range strings.Split(strings.TrimSpace(string(data)), "\n") {
 		f := strings.Split(line, "\t")
-		if len(f) != 9 {
+		bits, err := strconv.ParseUint(f[len(f)-1], 16, 64)
+		if len(f) != 9 || err != nil {
 			t.Fatalf("row %q", line)
-		}
-		bits, err := strconv.ParseUint(f[8], 16, 64)
-		if err != nil {
-			t.Fatal(err)
 		}
 		if f[0] != "f64" {
 			continue
 		}
-		when := fm.WhenEnd
+		w, a := fm.WhenEnd, freshList(t, f[4])
 		if f[3] == "begin" {
-			when = fm.WhenBegin
+			w = fm.WhenBegin
 		}
-		o, scale, k := freshList(t, f[5])[0], freshList(t, f[6])[0], freshList(t, f[7])[0]
-		got, err := freshCgo(f[1], freshList(t, f[4]), when)
+		calls := map[string]func() (float64, error){
+			"fv":   func() (float64, error) { return Fv(a[0], a[1], a[2], a[3], w) },
+			"pv":   func() (float64, error) { return Pv(a[0], a[1], a[2], a[3], w) },
+			"pmt":  func() (float64, error) { return Pmt(a[0], a[1], a[2], a[3], w) },
+			"nper": func() (float64, error) { return Nper(a[0], a[1], a[2], a[3], w) },
+			"rate": func() (float64, error) { return Rate(a[0], a[1], a[2], a[3], w) },
+			"ipmt": func() (float64, error) { return Ipmt(a[0], uint32(a[1]), a[2], a[3], a[4], w) },
+			"ppmt": func() (float64, error) { return Ppmt(a[0], uint32(a[1]), a[2], a[3], a[4], w) },
+			"npv":  func() (float64, error) { return Npv(a[0], a[1:]) },
+			"irr":  func() (float64, error) { return Irr(a) },
+			"mirr": func() (float64, error) { return Mirr(a[2:], a[0], a[1]) },
+		}
+		got, err := calls[f[1]]()
 		if err != nil {
 			t.Fatalf("%s %s: %v", f[1], f[2], err)
 		}
+		o, scale, k := freshList(t, f[5])[0], freshList(t, f[6])[0], freshList(t, f[7])[0]
 		if math.Abs(got-o) > k*math.Pow(2, -52)*scale {
 			t.Errorf("%s %s: got %v oracle %v", f[1], f[2], got, o)
 		}

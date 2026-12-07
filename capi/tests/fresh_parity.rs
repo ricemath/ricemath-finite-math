@@ -49,6 +49,7 @@ surface!(s64, f64, rm_finite_fv, rm_finite_pv, rm_finite_pmt, rm_finite_nper, rm
 surface!(s32, f32, rm_finite_fv_f32, rm_finite_pv_f32, rm_finite_pmt_f32, rm_finite_nper_f32, rm_finite_rate_f32, rm_finite_ipmt_f32, rm_finite_ppmt_f32, rm_finite_npv_f32, rm_finite_irr_f32, rm_finite_mirr_f32);
 
 // Distance in units in the last place between two finite values (the f32 key uses the widened sign bit).
+#[rustfmt::skip]
 fn ulps(a: f64, b: f64, wide: bool) -> u64 {
     let key = |v: f64| {
         let bits = if wide {
@@ -67,6 +68,7 @@ fn ulps(a: f64, b: f64, wide: bool) -> u64 {
 }
 
 #[test]
+#[rustfmt::skip]
 fn fresh_tvm_points_agree_between_c_and_core() {
     // Each output row is the oracle row (fields 0 to 7) plus the core result bits.
     let (mut report, mut seen) = (String::new(), std::collections::BTreeMap::new());
