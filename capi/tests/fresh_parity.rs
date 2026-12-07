@@ -4,7 +4,9 @@ use core::fmt::Write as _;
 use ricemath_finite_math::{self as core_math, Error, Float, When};
 use ricemath_finite_math_capi as capi;
 
-const TVM: [&str; 10] = ["fv", "pv", "pmt", "nper", "rate", "ipmt", "ppmt", "npv", "irr", "mirr"];
+const TVM: [&str; 10] = [
+    "fv", "pv", "pmt", "nper", "rate", "ipmt", "ppmt", "npv", "irr", "mirr",
+];
 type Detail = capi::RmFiniteErrorDetail;
 
 // One module per float type: the C names differ only by the f32 suffix. Returns the C result (or code) and the core result.
@@ -18,7 +20,7 @@ macro_rules! surface {
                 let g = |i: usize| x.get(i).copied().unwrap_or_default();
                 let tail = |i: usize| x.get(i..).unwrap_or_default();
                 let w = if when == 1 { When::Begin } else { When::End };
-                let n = if name.ends_with("pmt") && name != "pmt" { a[1] as u32 } else { 0 };
+                let n = if name.ends_with("pmt") && name != "pmt" { format!("{}", a.get(1).copied().unwrap_or_default()).parse().unwrap_or(0) } else { 0 };
                 let mut out: $t = -12345.25;
                 let mut d: Detail = capi::fault_of(&Error::Singular, &[]).detail();
                 let (p, q) = (&raw mut out, &raw mut d);
@@ -49,8 +51,16 @@ surface!(s32, f32, rm_finite_fv_f32, rm_finite_pv_f32, rm_finite_pmt_f32, rm_fin
 // Distance in units in the last place between two finite values (the f32 key uses the widened sign bit).
 fn ulps(a: f64, b: f64, wide: bool) -> u64 {
     let key = |v: f64| {
-        let bits = if wide { v.to_bits() } else { u64::from((v as f32).to_bits()) << 32 };
-        if bits >> 63 == 1 { !bits } else { bits | (1 << 63) }
+        let bits = if wide {
+            v.to_bits()
+        } else {
+            u64::from(<f32 as Float>::from_f64(v).to_bits()) << 32
+        };
+        if bits >> 63 == 1 {
+            !bits
+        } else {
+            bits | (1 << 63)
+        }
     };
     let d = key(a).abs_diff(key(b));
     if wide { d } else { d >> 32 }
@@ -76,10 +86,20 @@ fn fresh_tvm_points_agree_between_c_and_core() {
             (c.expect("C status"), r.expect("core result"), f64::EPSILON)
         } else {
             let (c, r) = s32::run(name, &a, when);
-            (f64::from(c.expect("C status")), f64::from(r.expect("core result")), f64::from(f32::EPSILON))
+            (
+                f64::from(c.expect("C status")),
+                f64::from(r.expect("core result")),
+                f64::from(f32::EPSILON),
+            )
         };
-        assert!(ulps(c, r, kind == "f64") <= 1, "{kind} {name} {case}: C {c} core {r}");
-        assert!((c - o).abs() <= k * eps * scale, "{kind} {name} {case}: C {c} oracle {o}");
+        assert!(
+            ulps(c, r, kind == "f64") <= 1,
+            "{kind} {name} {case}: C {c} core {r}"
+        );
+        assert!(
+            (c - o).abs() <= k * eps * scale,
+            "{kind} {name} {case}: C {c} oracle {o}"
+        );
         writeln!(report, "{}\t{:016x}", f[..8].join("\t"), r.to_bits()).unwrap();
     }
     assert_eq!(seen.len(), 20);
@@ -92,7 +112,13 @@ fn fresh_tvm_points_agree_between_c_and_core() {
 #[test]
 fn fresh_error_codes_are_mapped() {
     // Given invalid inputs, when called through C, then the status carries kind and argument position.
-    assert_eq!(s64::run("fv", &[-1.0, 120.0, -100.0, -100.0], 0).0, Err(257));
-    assert_eq!(s32::run("fv", &[-1.0, 120.0, -100.0, -100.0], 0).0, Err(257));
+    assert_eq!(
+        s64::run("fv", &[-1.0, 120.0, -100.0, -100.0], 0).0,
+        Err(257)
+    );
+    assert_eq!(
+        s32::run("fv", &[-1.0, 120.0, -100.0, -100.0], 0).0,
+        Err(257)
+    );
     assert!(s64::run("irr", &[1.0, 2.0, 3.0], 0).0.is_err());
 }
