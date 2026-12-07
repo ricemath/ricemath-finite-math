@@ -95,3 +95,35 @@ fn fresh_error_codes_are_mapped() {
     assert_eq!(s32::run("fv", &bad, 0).0, Err(257));
     assert!(s64::run("irr", &[1.0, 2.0, 3.0], 0).0.is_err());
 }
+
+// The function-number dispatch of the wasm crate, compiled here over the same core (no new dependency).
+#[path = "../../wasm/src/lib.rs"]
+mod dispatch;
+
+#[test]
+#[rustfmt::skip]
+fn python_fresh_points_write_the_rust_reference() {
+    // Given 20 fresh points per release function and type, when the core runs them,
+    // then the result bits (or the error status) go to target/sverif/fresh_rust_python.tsv.
+    let table = include_str!("../../tests/sverif/generated/python_fresh_points.tsv");
+    let (mut report, mut seen) = (String::new(), std::collections::BTreeMap::new());
+    for line in table.lines().filter(|l| !l.starts_with('#')).skip(1) {
+        let f: Vec<_> = line.split('\t').collect();
+        let (kind, name, case) = (f[0], f[1], f[2]);
+        let index = dispatch::FUNCTION_NAMES.iter().position(|n| n.to_bytes() == name.as_bytes()).expect("function");
+        let args: Vec<f64> = f[4].split(',').map(|v| v.parse().unwrap()).collect();
+        let when = i32::from(f[3] == "begin");
+        let mut out = Vec::new();
+        let number = u32::try_from(index).unwrap();
+        let result = if kind == "f64" { dispatch::call::<f64>(number, when, &args, &mut out) } else { dispatch::call::<f32>(number, when, &args, &mut out) };
+        let status = match &result { Ok(()) => 0, Err(dispatch::Fault::Core(e)) => capi::error_status(e), Err(dispatch::Fault::BadCall(_)) => 100 };
+        let bits: Vec<_> = out.iter().map(|v| format!("{:016x}", v.to_bits())).collect();
+        let bits = if result.is_ok() { bits.join(",") } else { "-".into() };
+        *seen.entry((kind, name)).or_insert(0) += 1;
+        writeln!(report, "{kind}\t{name}\t{case}\t{status}\t{bits}").unwrap();
+    }
+    assert!(seen.len() == 2 * dispatch::FUNCTION_NAMES.len() && seen.values().all(|n| *n == 20), "{seen:?}");
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../target/sverif");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("fresh_rust_python.tsv"), report).unwrap();
+}
