@@ -23,7 +23,10 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def load_oracle():
-    spec = importlib.util.spec_from_file_location("gen_fixtures", ROOT / "tools/oracle/gen_fixtures.py")
+    path = ROOT / "tools/oracle/gen_fixtures.py"
+    spec = importlib.util.spec_from_file_location("gen_fixtures", path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"cannot load the oracle from {path}")
     module = importlib.util.module_from_spec(spec)
     sys.modules["gen_fixtures"] = module
     spec.loader.exec_module(module)
@@ -35,33 +38,31 @@ def rows(path: Path):
         yield from csv.DictReader((s for s in source if not s.startswith("#")), delimiter="\t")
 
 
-def main() -> int:
-    oracle = load_oracle()
-    total = collections.Counter()
-    bad = []
-    exceptions = collections.defaultdict(list)
-    when_code = {"end": 0, "begin": 1, "-": -1}
-    for kind, name in (("f64", "finite.tsv"), ("f32", "finite_f32.tsv")):
-        for rec in rows(ROOT / "tests/fixtures" / name):
-            if rec["o"].startswith("err:"):
-                total[kind + " error rows"] += 1
-                continue
-            args = [oracle.M(v) for v in rec["args"].split(",")]
-            stats = collections.defaultdict(int)
-            with oracle.mpmath.workdps(oracle.DPS):
-                fresh = oracle.row(rec["function"], when_code[rec["when"]], args, kind, stats)
-            if fresh is None or fresh[3].startswith("err:"):
-                bad.append((kind, rec["function"], rec["case"], "row no longer rebuilds"))
-                continue
-            k_old, k_new = int(rec["k"]), int(fresh[5])
-            kmin = oracle.FUNCS[rec["function"]][4]
-            total[kind + " numeric rows"] += 1
-            if k_old & (k_old - 1) or k_old < kmin:
-                bad.append((kind, rec["function"], rec["case"], f"k {k_old} not a power of two >= {kmin}"))
-            elif k_old < k_new:
-                bad.append((kind, rec["function"], rec["case"], f"k {k_old} below recomputed {k_new}"))
-            elif k_old > k_new:
-                exceptions[kind, rec["function"]].append((rec["case"], k_old, k_new))
+WHEN_CODE = {"end": 0, "begin": 1, "-": -1}
+
+
+def check_row(oracle, kind, rec, total, bad, exceptions) -> None:
+    """Rebuild one numeric fixture row and record its M9 result in total, bad or exceptions."""
+    where = (kind, rec["function"], rec["case"])
+    args = [oracle.M(v) for v in rec["args"].split(",")]
+    stats = collections.defaultdict(int)
+    with oracle.mpmath.workdps(oracle.DPS):
+        fresh = oracle.row(rec["function"], WHEN_CODE[rec["when"]], args, kind, stats)
+    if fresh is None or fresh[3].startswith("err:"):
+        bad.append((*where, "row no longer rebuilds"))
+        return
+    k_old, k_new = int(rec["k"]), int(fresh[5])
+    kmin = oracle.FUNCS[rec["function"]][4]
+    total[kind + " numeric rows"] += 1
+    if k_old & (k_old - 1) or k_old < kmin:
+        bad.append((*where, f"k {k_old} not a power of two >= {kmin}"))
+    elif k_old < k_new:
+        bad.append((*where, f"k {k_old} below recomputed {k_new}"))
+    elif k_old > k_new:
+        exceptions[kind, rec["function"]].append((rec["case"], k_old, k_new))
+
+
+def report(total, bad, exceptions) -> None:
     for key, value in sorted(total.items()):
         print(f"{key}: {value}")
     for (kind, fn), items in sorted(exceptions.items()):
@@ -71,6 +72,20 @@ def main() -> int:
         print("VIOLATION", *item)
     print(f"violations: {len(bad)}; rows with k above recomputed: "
           f"{sum(len(v) for v in exceptions.values())}")
+
+
+def main() -> int:
+    oracle = load_oracle()
+    total = collections.Counter()
+    bad = []
+    exceptions = collections.defaultdict(list)
+    for kind, name in (("f64", "finite.tsv"), ("f32", "finite_f32.tsv")):
+        for rec in rows(ROOT / "tests/fixtures" / name):
+            if rec["o"].startswith("err:"):
+                total[kind + " error rows"] += 1
+            else:
+                check_row(oracle, kind, rec, total, bad, exceptions)
+    report(total, bad, exceptions)
     return 1 if bad else 0
 
 
