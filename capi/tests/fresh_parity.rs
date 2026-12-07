@@ -9,7 +9,6 @@ const TVM: [&str; 10] = [
 ];
 type Detail = capi::RmFiniteErrorDetail;
 
-// One module per float type: the C names differ only by the f32 suffix. Returns the C result (or code) and the core result.
 #[rustfmt::skip]
 macro_rules! surface {
     ($m:ident, $t:ty, $fv:ident, $pv:ident, $pmt:ident, $nper:ident, $rate:ident, $ipmt:ident, $ppmt:ident, $npv:ident, $irr:ident, $mirr:ident) => {
@@ -65,9 +64,7 @@ fn fresh_tvm_points_agree_between_c_and_core() {
     let table = include_str!("../../tests/sverif/generated/fresh_points.tsv");
     for line in table.lines().skip(2) {
         let f: Vec<_> = line.split('\t').collect();
-        if !TVM.contains(&f[1]) || f[2] == "underflow" {
-            continue;
-        }
+        if !TVM.contains(&f[1]) || f[2] == "underflow" { continue; }
         let num = |s: &str| -> Vec<f64> { s.split(',').map(|v| v.parse().unwrap()).collect() };
         let (a, o, scale, k) = (num(f[4]), num(f[5])[0], num(f[6])[0], num(f[7])[0]);
         let (kind, name, case) = (f[0], f[1], f[2]);
@@ -84,8 +81,7 @@ fn fresh_tvm_points_agree_between_c_and_core() {
         assert!((c - o).abs() <= k * eps * scale, "{kind} {name} {case}: C {c} oracle {o}");
         writeln!(report, "{}\t{:016x}", f[..8].join("\t"), r.to_bits()).unwrap();
     }
-    assert_eq!(seen.len(), 20);
-    assert!(seen.values().all(|n| *n == 6), "{seen:?}");
+    assert!(seen.len() == 20 && seen.values().all(|n| *n == 6), "{seen:?}");
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../target/sverif");
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("fresh_rust.tsv"), report).unwrap();
