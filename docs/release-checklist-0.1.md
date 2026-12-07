@@ -123,13 +123,21 @@ Both `tests/fixtures/` and `tools/` are included in this package.
 
 Output line of the gate step `crates.io package: file list and size`:
 
-    crates.io package: 70 files, archive 578146 bytes
+    crates.io package: 63 files, archive 546236 bytes
 
 Extra paths in the `include` list of `Cargo.toml` (outside `src/`, `tests/`, `examples/` and the release
-files), each read by a test:
+files): none. `EXTRA` in `tools/gate.sh` is empty.
 
-- `docs/sverif/report.md`: read by `include_str!` in `tests/sverif.rs`.
-- `tools/sverif/fresh_points.py`: read by `include_str!` in `tests/sverif.rs`.
+Test files left out of the package by `!` entries at the end of `include` (owner answer 2026-12-07: the
+package holds the crate and the tests of its functions, not the tests of the repository):
+
+- `tests/benchmarks_doc.rs`: reads `docs/` and `benches/batch.rs`.
+- `tests/doc_examples.rs`: reads `docs/`, `spec/`, `PLAN.md` and the files that README links to.
+- `tests/fn_docs.rs`: runs `tools/lint/check_fn_docs.py`.
+- `tests/sverif.rs`: reads `docs/sverif/report.md` and `tools/sverif/fresh_points.py` by `include_str!`.
+- `tests/validation_pages.rs`: reads `docs/`, `PLAN.md`, the binding folders and `git ls-files`.
+
+These tests still run in the repository and in `tools/gate.sh`.
 
 Owner steps for trusted publishing, after the first publish by hand:
 
@@ -146,10 +154,6 @@ Proof (run once, not a gate step). Last line of `cargo package --allow-dirty --o
 Last line of `cargo test --offline` in a copy of `package/ricemath-finite-math-0.1.0/` of the cargo target
 folder, in a temporary folder outside the repository (the folder was removed after the run):
 
-    error: 4 targets failed:
+    all doctests ran in 0.94s; merged doctests compilation took 0.87s
 
-Open point for the owner: the 4 targets `benchmarks_doc`, `doc_examples`, `fn_docs` and
-`validation_pages` read repository files that are not in the package (`docs/`, `spec/`, `PLAN.md`,
-`benches/batch.rs`, `tools/lint/check_fn_docs.py`, the binding folders, and `git ls-files`). Two tests
-(`plan_describes_bindings_as_present` and `tracked_text_has_no_absolute_machine_paths`) cannot pass in a
-package copy with any `include` list. Every other test target passes in the copy.
+Every test target passed in the copy (exit 0, no failed test).
