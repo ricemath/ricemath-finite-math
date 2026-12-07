@@ -25,10 +25,10 @@ The indicated time, count, amount or tolerance must satisfy the bounds stated ab
 
 | type | fixture rows | error rows | largest error / tol |
 | --- | --- | --- | --- |
-| f64 | 8 | 2 | 0.000e0 |
-| f32 | 8 | 2 | 0.000e0 |
+| f64 | 30 | 2 | 0.000e0 |
+| f32 | 30 | 2 | 0.000e0 |
 
-Report rows: f64 8, f32 8; report errors: f64 2, f32 2
+Report rows: f64 30, f32 30; report errors: f64 2, f32 2
 
 The table copies max_o_err from docs/validation-report.json verbatim. Its units are eps * scale, as defined in tests/common/mod.rs; the route O bound is k * eps * scale. Error rows expect the named error and have no numerical error measurement.
 

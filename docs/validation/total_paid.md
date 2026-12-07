@@ -25,10 +25,10 @@ As for schedule, the rate must be finite and greater than -1, the principal must
 
 | type | fixture rows | error rows | largest error / tol |
 | --- | --- | --- | --- |
-| f64 | 7 | 1 | 7.670e-1 |
-| f32 | 7 | 1 | 4.294e-1 |
+| f64 | 31 | 1 | 7.670e-1 |
+| f32 | 31 | 1 | 4.604e-1 |
 
-Report rows: f64 7, f32 7; report errors: f64 1, f32 1
+Report rows: f64 31, f32 31; report errors: f64 1, f32 1
 
 The table copies max_o_err from docs/validation-report.json verbatim. Its units are eps * scale, as defined in tests/common/mod.rs; the route O bound is k * eps * scale. Error rows expect the named error and have no numerical error measurement.
 
