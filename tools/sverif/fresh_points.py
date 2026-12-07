@@ -131,10 +131,51 @@ def generate(oracle: ModuleType, upstream: ModuleType | None, kind: str) -> list
     return rows
 
 
+def check_values(oracle: ModuleType, row: list[str], old: dict[str, str]) -> None:
+    """Compare independently recomputed values at the recorded tolerance."""
+    kind, name, case, _, _, values, _, kmin, reference = row
+    for new, key in ((values, "o"), (reference, "x")):
+        if "-" in (new, old[key]):
+            if new != old[key]:
+                message = "fresh evidence reference availability changed"
+                raise RuntimeError(message)
+            continue
+        scales = old["scale"].split(",")
+        if len(scales) == 1:
+            scales *= len(new.split(","))
+        for actual, expected, scale in zip(new.split(","), old[key].split(","),
+                                           scales, strict=True):
+            error = abs(float(actual) - float(expected))
+            bound = int(kmin) * float(oracle.EPS[kind]) * float(scale)
+            if not error <= bound:
+                message = f"{kind} {name} case {case} {key}: {error} > {bound}"
+                raise RuntimeError(message)
+
+
+def check_recorded(oracle: ModuleType, rows: list[list[str]]) -> None:
+    """Check stored evidence without changing the generated file."""
+    with (ROOT / "tests/sverif/generated/fresh_points.tsv").open() as source:
+        recorded = list(csv.DictReader((s for s in source if not s.startswith("#")),
+                                       delimiter="\t"))
+    if len(rows) != len(recorded):
+        message = "fresh evidence row count changed"
+        raise RuntimeError(message)
+    for row, old in zip(rows, recorded, strict=True):
+        identity = row[:5] + row[6:8]
+        keys = ("type", "function", "case", "when", "args", "scale", "k")
+        if identity != [old[key] for key in keys]:
+            message = "fresh evidence inputs, scales or tolerance changed"
+            raise RuntimeError(message)
+        check_values(oracle, row, old)
+    print(f"fresh evidence: {len(rows)} O/S rows checked; X within recorded tolerances")
+
+
 def main() -> None:
     """Write dated independent evidence for both precisions."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--upstream-src", type=Path)
+    parser.add_argument("--check", action="store_true",
+                        help="recompute O/S evidence and check the recorded rows without writing")
     options = parser.parse_args()
     oracle = module(ROOT / "tools/oracle/gen_fixtures.py")
     upstream = module(options.upstream_src) if options.upstream_src else None
@@ -158,6 +199,9 @@ def main() -> None:
                 scales = oracle.row_scale((name, args, 0), fo, scale, set(integer), values)
                 rows.append([kind, name, "underflow", "end", encode(args), encode(values),
                              encode(scales), str(kmin), "-"])
+    if options.check:
+        check_recorded(oracle, rows)
+        return
     today = dt.datetime.now(dt.UTC).date()
     version = getattr(upstream, "__version__", "source") if upstream else "none"
     header = (f"# generator: tools/sverif/fresh_points.py {today} "
