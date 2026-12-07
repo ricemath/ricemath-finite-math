@@ -737,3 +737,45 @@ fn d221_applicability_is_read_evidence() {
     let report = include_str!("../docs/sverif/report.md");
     assert!(report.contains("no published f64 coefficients identified"));
 }
+
+/// Fixed base set of the fresh generator: each fresh function has a case limit in
+/// `BASE_CASE_LIMIT`, and the fixtures hold a non-error base case at or under it for both
+/// precisions, so appended fixture rows (higher case numbers) do not move the fresh points.
+#[test]
+fn fresh_bases_are_a_fixed_case_set() {
+    let generator = include_str!("../tools/sverif/fresh_points.py");
+    let start = generator
+        .find("BASE_CASE_LIMIT = {")
+        .expect("generator has BASE_CASE_LIMIT");
+    let body = &generator[start..];
+    let body = &body[body.find('{').unwrap() + 1..body.find('}').unwrap()];
+    let limits: std::collections::BTreeMap<&str, u32> = body
+        .split(',')
+        .filter(|s| !s.trim().is_empty())
+        .map(|s| {
+            let (k, v) = s.split_once(':').unwrap();
+            (k.trim().trim_matches('"'), v.trim().parse().unwrap())
+        })
+        .collect();
+    assert!(generator.contains("int(r[\"case\"]) <= BASE_CASE_LIMIT[name]"));
+    let fresh: std::collections::BTreeSet<&str> = include_str!("sverif/generated/fresh_points.tsv")
+        .lines()
+        .skip(2)
+        .map(|l| l.split('\t').nth(1).unwrap())
+        .collect();
+    for rows in [
+        common::read(common::fixture_file::<f64>()),
+        common::read(common::fixture_file::<f32>()),
+    ] {
+        for name in &fresh {
+            let limit = *limits
+                .get(name)
+                .unwrap_or_else(|| panic!("{name}: no base case limit"));
+            assert!(
+                rows.iter()
+                    .any(|r| r.function == *name && r.case <= limit && r.o.is_ok()),
+                "{name}: no base case at or under {limit}"
+            );
+        }
+    }
+}
