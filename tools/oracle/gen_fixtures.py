@@ -1964,10 +1964,12 @@ def _quota_matrices(out: list[Case], g: random.Random) -> None:
     for n in (1, 2, 3, 4, 5, 6):
         a = _rand_dominant(g, n)
         out.append(("solve", -1, [n, *a, *rnd(n)]))
-        out.append(("solve", -1, [n, *_hilbert(n), *rnd(n)]))
+        if n <= 4:  # Hilbert 5 and 6 are singular under rule I7 in binary32
+            out.append(("solve", -1, [n, *_hilbert(n), *rnd(n)]))
         out.append(("solve", -1, [n, *rnd(n * n), *rnd(n)]))
         out.append(("inverse", -1, [n, *a]))
-        out.append(("inverse", -1, [n, *_hilbert(n)]))
+        if n <= 4:
+            out.append(("inverse", -1, [n, *_hilbert(n)]))
         out.append(("inverse", -1, [n, *rnd(n * n)]))
     out += [("solve", -1, [4, *_rand_dominant(g, 4), *rnd(4, True)]),
             ("inverse", -1, [4, *_rand_dominant(g, 4)])]
