@@ -6,7 +6,10 @@
 //! where selecting either operand preserves the result and subsequent book value.
 //! These equivalent mutations cannot be killed by an observable regression test.
 
-use ricemath_finite_math::{Error, When, double_declining_balance, pmt, sinking_fund_payment};
+use ricemath_finite_math::{
+    Error, When, declining_balance, double_declining_balance, pmt, sinking_fund_payment,
+    straight_line,
+};
 
 fn agree<T: PartialEq + core::fmt::Debug + Copy>(
     got: Result<T, Error>,
@@ -113,6 +116,67 @@ fn equal_depreciation_candidate_and_cap_preserve_exact_bits() {
                         <$float>::from_bits(0).to_bits()
                     );
                 }
+            }
+        }};
+    }
+    check!(f64);
+    check!(f32);
+}
+
+fn close<T: Into<f64> + Copy>(got: T, want: T, tol: f64) -> bool {
+    let (g, w) = (got.into(), want.into());
+    (g - w).abs() <= tol * w.abs()
+}
+
+#[test]
+fn positive_exponent_sinking_fund_avoids_target_times_rate_overflow() {
+    // Given one end-of-period deposit, rate three and half the largest target,
+    // when the deposit is requested, then it equals the target. Kills the
+    // `src/annuity.rs` `x > 0` to `==` and `<` mutants: the negative-exponent
+    // formula multiplies the target by the rate first and overflows.
+    macro_rules! check {
+        ($float:ty) => {{
+            let target = <$float>::MAX / 2.0;
+            let rate: $float = 3.0;
+            let got = sinking_fund_payment(rate, 1.0, target, When::End).unwrap();
+            assert!(close(got, target, 1e-5), "{got} {target}");
+        }};
+    }
+    check!(f64);
+    check!(f32);
+}
+
+#[test]
+fn salvage_equal_to_cost_is_valid() {
+    // Given salvage equal to cost, when straight-line depreciation is asked,
+    // then the expense is zero. Kills `salvage > cost` to `>=` in check_asset.
+    macro_rules! check {
+        ($float:ty) => {{
+            let zero: $float = 0.0;
+            for cost in [1.0, 3.0, <$float>::MAX] {
+                assert_eq!(straight_line(cost, cost, 4), Ok(zero));
+            }
+        }};
+    }
+    check!(f64);
+    check!(f32);
+}
+
+#[test]
+fn one_period_declining_balance_equals_cost_minus_salvage() {
+    // Given life one, when period one is depreciated, then the expense is
+    // cost minus salvage. Salvage one unit below cost three needs the ln_1p
+    // branch (kills `salvage > cost / 2` to `==` and `/` to `*`); salvage of
+    // one least subnormal with the largest cost needs ln(salvage) - ln(cost)
+    // (kills `-` to `/`).
+    macro_rules! check {
+        ($float:ty) => {{
+            let three: $float = 3.0;
+            let below = <$float>::from_bits(three.to_bits() - 1);
+            let tiny = <$float>::from_bits(1);
+            for (cost, salvage) in [(three, below), (<$float>::MAX, tiny)] {
+                let got = declining_balance(cost, salvage, 1, 1).unwrap();
+                assert!(close(got, cost - salvage, 1e-4), "{got} {cost} {salvage}");
             }
         }};
     }
