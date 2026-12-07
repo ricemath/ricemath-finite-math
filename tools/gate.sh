@@ -112,7 +112,7 @@ import tarfile
 import tempfile
 
 # Paths outside the allowed set that a test or build reads (Cargo.toml include list).
-EXTRA = ("docs/sverif/report.md", "tools/sverif/fresh_points.py")
+EXTRA = ()
 TOP = ("Cargo.toml", "Cargo.toml.orig", "Cargo.lock", ".cargo_vcs_info.json", "README.md", "LICENSE-MIT",
        "LICENSE-APACHE", "NOTICE", "PROVENANCE.md", "CHANGELOG.md", "CITATION.cff")
 REQUIRED = ("Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "src/lib.rs")
