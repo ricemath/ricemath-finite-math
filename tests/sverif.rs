@@ -182,7 +182,7 @@ fn fresh_calls_are_repeatable() {
                 .unwrap()
                 .map(|p| {
                     (
-                        p.period,
+                        p.number,
                         [p.payment, p.interest, p.principal, p.balance]
                             .map(|v| v.to_f64().to_bits()),
                     )
