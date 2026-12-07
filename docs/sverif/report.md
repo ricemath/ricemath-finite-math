@@ -57,7 +57,7 @@ Evidence keys: **N** = `tests/sverif.rs::fresh_f64/fresh_f32`, 504 fresh O/S cas
 | D7.9 | SKIPPED | R2-6: mutation scan reached 166/289 with 9 missed mutants still needing reasons (see F3 validation audit). |
 | D7.5 | yes | common replay implements k*eps*scale; property checks use their documented propagated scales/bounds. D2.20 now distinguishes calibrated fixture k from fresh k_min. |
 | D7.7 | yes | Literal search for ignore attributes in tests/ and src/ returns none. All four former F1 tests are enabled and pass. |
-| D7.8 | SKIPPED | Recheck gate exits 1 at the final XLL Wine harness: its system runtime directory is read-only. All preceding stages pass. No GATE GREEN; see command and output below (F3). |
+| D7.8 | yes | R2-6: unchanged gate exits 0 with GATE GREEN, XLL Wine harness passes. Earlier: recheck gate exited 1 at the final XLL Wine harness: its system runtime directory is read-only. All preceding stages pass. No GATE GREEN; see command and output below (F3). |
 
 
 ## Findings and limits (recheck 1)
@@ -98,4 +98,4 @@ tests/sverif.rs now holds the F3 quotas. Its references share no code with the c
 
 **D7.9 — SKIPPED (still incomplete).** cargo-mutants 27.1.0 on src/annuity.rs, src/depreciation.rs and src/tvm.rs (289 mutants), with the tests annuity, depreciation, tvm, mutants_6_annuity_depreciation, mutants_4_tvm and fixtures, ran beside the gate and reached 166 of 289 before the session limit: 129 caught, 28 unviable, 0 timeouts, 9 missed. Missed: `src/annuity.rs:257` `>` to `==`, `<`, `>=` (sinking_fund_payment); `src/depreciation.rs:14` `>` to `>=` (check_asset); `src/depreciation.rs:111` `>` to `==`, `>=` and `/` to `*`, `:116` `-` to `/` (declining_balance); `src/depreciation.rs:182` `<` to `<=` (double_declining_balance, listed as equivalent in docs/mutants/6-annuity-depreciation.md). This run used a subset of the test binaries, so some misses can be caught by other tests (for example properties.rs); each needs a full-suite rerun and a reason before docs/mutants/6-annuity-depreciation.md can claim a complete score. That report is unchanged.
 
-**D7.8 — see the gate result below.**
+**D7.8 — yes.** `TMPDIR="$PWD/target/sverif-tmp" XDG_CACHE_HOME="$PWD/target/sverif-cache" nice -n 10 bash tools/gate.sh` with the unchanged gate exited 0; the XLL UDF harness under Wine passed with the gate's task-local writable runtime (`target/xll/runtime`, `target/xll/wine`), and the last line was `GATE GREEN`. The run started before the R2-6 report and tools/sverif additions; those touch no gate input except docs text.
