@@ -29,7 +29,11 @@ macro_rules! surface {
             use super::*;
             pub(crate) type T = $t;
             // Returns the C result (or its code) and the core result.
-            pub(crate) fn run(name: &str, a: &[f64], when: i32) -> (Result<T, i32>, Result<T, Error>) {
+            pub(crate) fn run(
+                name: &str,
+                a: &[f64],
+                when: i32,
+            ) -> (Result<T, i32>, Result<T, Error>) {
                 #[allow(trivial_numeric_casts, clippy::cast_possible_truncation)]
                 let x: Vec<T> = a.iter().map(|v| *v as T).collect();
                 let w = if when == 1 { When::Begin } else { When::End };
@@ -77,10 +81,7 @@ macro_rules! surface {
                             capi::$npv(x[0], x[1..].as_ptr(), x.len() - 1, p, q),
                             core_math::npv(x[0], &x[1..]),
                         ),
-                        "irr" => (
-                            capi::$irr(x.as_ptr(), x.len(), p, q),
-                            core_math::irr(&x),
-                        ),
+                        "irr" => (capi::$irr(x.as_ptr(), x.len(), p, q), core_math::irr(&x)),
                         "mirr" => (
                             capi::$mirr(x[2..].as_ptr(), x.len() - 2, x[0], x[1], p, q),
                             core_math::mirr(&x[2..], x[0], x[1]),
@@ -94,27 +95,54 @@ macro_rules! surface {
     };
 }
 surface!(
-    s64, f64, rm_finite_fv, rm_finite_pv, rm_finite_pmt, rm_finite_nper, rm_finite_rate,
-    rm_finite_ipmt, rm_finite_ppmt, rm_finite_npv, rm_finite_irr, rm_finite_mirr
+    s64,
+    f64,
+    rm_finite_fv,
+    rm_finite_pv,
+    rm_finite_pmt,
+    rm_finite_nper,
+    rm_finite_rate,
+    rm_finite_ipmt,
+    rm_finite_ppmt,
+    rm_finite_npv,
+    rm_finite_irr,
+    rm_finite_mirr
 );
 surface!(
-    s32, f32, rm_finite_fv_f32, rm_finite_pv_f32, rm_finite_pmt_f32, rm_finite_nper_f32,
-    rm_finite_rate_f32, rm_finite_ipmt_f32, rm_finite_ppmt_f32, rm_finite_npv_f32,
-    rm_finite_irr_f32, rm_finite_mirr_f32
+    s32,
+    f32,
+    rm_finite_fv_f32,
+    rm_finite_pv_f32,
+    rm_finite_pmt_f32,
+    rm_finite_nper_f32,
+    rm_finite_rate_f32,
+    rm_finite_ipmt_f32,
+    rm_finite_ppmt_f32,
+    rm_finite_npv_f32,
+    rm_finite_irr_f32,
+    rm_finite_mirr_f32
 );
 
 // Distance in units in the last place between two finite values of one type.
 fn ulps64(a: f64, b: f64) -> u64 {
     let key = |v: f64| {
         let bits = v.to_bits();
-        if bits >> 63 == 1 { !bits } else { bits | (1 << 63) }
+        if bits >> 63 == 1 {
+            !bits
+        } else {
+            bits | (1 << 63)
+        }
     };
     key(a).abs_diff(key(b))
 }
 fn ulps32(a: f32, b: f32) -> u32 {
     let key = |v: f32| {
         let bits = v.to_bits();
-        if bits >> 31 == 1 { !bits } else { bits | (1 << 31) }
+        if bits >> 31 == 1 {
+            !bits
+        } else {
+            bits | (1 << 31)
+        }
     };
     key(a).abs_diff(key(b))
 }
@@ -155,7 +183,12 @@ fn fresh_tvm_points_agree_between_c_and_core() {
                 (f64::from(c) - o).abs() <= k * f64::from(f32::EPSILON) * scale,
                 "f32 {name} {case}: C {c} oracle {o}"
             );
-            writeln!(report, "f32\t{name}\t{case}\t{:016x}", f64::from(r).to_bits()).unwrap();
+            writeln!(
+                report,
+                "f32\t{name}\t{case}\t{:016x}",
+                f64::from(r).to_bits()
+            )
+            .unwrap();
         }
     }
     assert_eq!(seen.len(), 20);
