@@ -4,3 +4,4 @@ I will follow the project README-only exception and avoid board, logfile, and Pe
 Next I will verify the resulting diff and run the repository gate if appropriate.
 The existing marker pair was replaced with the exact supplied block; no project tests cover README text.
 Next I will inspect the diff and run the declared gate only if this documentation-only change warrants it.
+- 2026-12-07T00:26:02Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: README.md, docs/worker-notes/demand-c590db34f93c4731bb6de86cb3aa8b12.md.
