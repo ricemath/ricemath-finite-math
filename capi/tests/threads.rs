@@ -84,6 +84,16 @@ fn call(row: &Row) -> Result<Outcome, String> {
 
 #[test]
 fn concurrent_fixture_replay() {
+    replay_with(4, 5);
+}
+
+#[test]
+fn eight_concurrent_callers_match_baseline() {
+    // Given eight callers with their own detail structs, when each repeats every row, then results equal the baseline.
+    replay_with(8, 6);
+}
+
+fn replay_with(workers: usize, repeats: usize) {
     let mut rows = Vec::new();
     let mut skipped = 0;
     for line in include_str!("../../tests/fixtures/finite.tsv").lines() {
@@ -133,14 +143,14 @@ fn concurrent_fixture_replay() {
     });
     assert!(baseline.iter().any(|out| out.status != 0));
     assert!(baseline.iter().any(|out| out.status == 0));
-    let ready = Barrier::new(4);
+    let ready = Barrier::new(workers);
     thread::scope(|scope| {
         let mut handles = Vec::new();
-        for start in 0..4 {
+        for start in 0..workers {
             let (rows, baseline, ready) = (&rows, &baseline, &ready);
             handles.push(scope.spawn(move || {
                 ready.wait();
-                for _ in 0..5 {
+                for _ in 0..repeats {
                     for offset in 0..rows.len() {
                         let i = (start + offset) % rows.len();
                         assert_eq!(
@@ -159,7 +169,7 @@ fn concurrent_fixture_replay() {
         }
     });
     eprintln!(
-        "threads: {} rows, {skipped} skipped, 4 threads x 5 repeats",
+        "threads: {} rows, {skipped} skipped, {workers} threads x {repeats} repeats",
         rows.len()
     );
 }
