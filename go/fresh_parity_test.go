@@ -10,8 +10,9 @@ import (
 )
 
 func floats(t *testing.T, s string) []float64 {
-	var out []float64
-	for _, p := range strings.Split(s, ",") {
+	parts := strings.Split(s, ",")
+	out := make([]float64, 0, len(parts))
+	for _, p := range parts {
 		v, err := strconv.ParseFloat(p, 64)
 		if err != nil {
 			t.Fatal(err)
