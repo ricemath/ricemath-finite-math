@@ -149,3 +149,79 @@ fn tvm_fresh_points_residual_and_counts() {
     assert_eq!(counts.len(), 20);
     assert!(counts.values().all(|n| *n == 6), "{counts:?}");
 }
+
+#[test]
+fn fresh_calls_are_repeatable() {
+    // Given every fresh row, when called twice, then every output bit repeats (D4.28).
+    fn check<T: Float>(kind: &str) {
+        for line in include_str!("sverif/generated/fresh_points.tsv")
+            .lines()
+            .skip(2)
+        {
+            let fields: Vec<_> = line.split('\t').collect();
+            if fields[0] != kind {
+                continue;
+            }
+            let args: Vec<_> = numbers(fields[4]).into_iter().map(T::from_f64).collect();
+            let when = match fields[3] {
+                "begin" => Some(When::Begin),
+                "end" => Some(When::End),
+                _ => None,
+            };
+            let bits = || {
+                invoke(fields[1], &args, when)
+                    .unwrap()
+                    .iter()
+                    .map(|v| v.to_f64().to_bits())
+                    .collect::<Vec<_>>()
+            };
+            assert_eq!(bits(), bits(), "{kind} {} {}", fields[1], fields[2]);
+        }
+        let items = || {
+            schedule(T::from_f64(0.0037), 360, T::from_f64(713.0))
+                .unwrap()
+                .map(|p| {
+                    (
+                        p.period,
+                        [p.payment, p.interest, p.principal, p.balance]
+                            .map(|v| v.to_f64().to_bits()),
+                    )
+                })
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(items(), items());
+    }
+    check::<f64>("f64");
+    check::<f32>("f32");
+}
+
+#[test]
+fn corrected_overflow_and_symmetry_statements() {
+    // Given D3.22's explicit amount, when evaluated, then only f32 overflows.
+    assert!(matches!(
+        fv(0.1_f32, 500.0, 1e30, 0.0, When::End),
+        Err(Error::NoValue { .. })
+    ));
+    assert!(
+        fv(0.1_f64, 500.0, 1e30, 0.0, When::End)
+            .unwrap()
+            .is_finite()
+    );
+    // Given D4.26, when flows are scaled, then NPV scales and payment changes sign.
+    let flows = [-713.0, 251.0, 317.0, 401.0];
+    let scaled = flows.map(|v| 2.0 * v);
+    assert_eq!(
+        npv(0.037, &scaled).unwrap(),
+        2.0 * npv(0.037, &flows).unwrap()
+    );
+    for when in [When::End, When::Begin] {
+        assert_eq!(
+            pmt(0.037, 17.0, -713.0, -53.0, when).unwrap(),
+            -pmt(0.037, 17.0, 713.0, 53.0, when).unwrap()
+        );
+        // Given D4.1, when FV is inverted, then PV has its original sign.
+        let future = fv(0.037, 17.0, -61.0, 713.0, when).unwrap();
+        let back = pv(0.037, 17.0, -61.0, future, when).unwrap();
+        assert!((back - 713.0).abs() <= 64.0 * f64::EPSILON * 713.0);
+    }
+}
