@@ -28,6 +28,9 @@ fn check_inputs<T: Float>(rate: T, per: u32, nper: T, pv: T, fv: T) -> Result<()
 /// At zero rate, interest is zero. The TVM functions use the stable `ln_1p`
 /// and `exp_m1` forms.
 ///
+/// # Precision
+/// D45 rule: caller-type computation. Every step runs in `T`, with no `f64` widening,
+/// and the result is rounded once, by the final operation in `T`.
 /// # Usage
 ///
 /// Use this for one payment's interest; use [`ppmt`] for principal or
@@ -98,6 +101,9 @@ pub fn ipmt<T: Float>(rate: T, per: u32, nper: T, pv: T, fv: T, when: When) -> R
 /// At zero rate the whole payment is principal. Payment signs follow the
 /// numpy-financial convention, so repayment of a positive loan is negative.
 ///
+/// # Precision
+/// D45 rule: caller-type computation. Every step runs in `T`, with no `f64` widening,
+/// and the result is rounded once, by the final operation in `T`.
 /// # Usage
 ///
 /// Use this for one payment's principal; use [`ipmt`] for interest or
