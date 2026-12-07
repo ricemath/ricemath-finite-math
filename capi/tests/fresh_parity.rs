@@ -42,20 +42,46 @@ macro_rules! surface {
                 let mut out: T = -12345.25;
                 let mut d: Detail = capi::fault_of(&Error::Singular, &[]).detail();
                 let (p, q) = (&raw mut out, &raw mut d);
-                let n = if name.ends_with("pmt") && name != "pmt" { count(a[1]) } else { 0 };
+                let n = if name.ends_with("pmt") && name != "pmt" {
+                    count(a[1])
+                } else {
+                    0
+                };
+                macro_rules! five {
+                    ($c:ident, $r:ident) => {
+                        (
+                            capi::$c(g(0), g(1), g(2), g(3), when, p, q),
+                            core_math::$r(g(0), g(1), g(2), g(3), w),
+                        )
+                    };
+                }
+                macro_rules! six {
+                    ($c:ident, $r:ident) => {
+                        (
+                            capi::$c(g(0), n, g(2), g(3), g(4), when, p, q),
+                            core_math::$r(g(0), n, g(2), g(3), g(4), w),
+                        )
+                    };
+                }
                 // SAFETY: every input slice outlives the call; out and d are live and disjoint.
                 let (code, want) = unsafe {
                     match name {
-                        "fv" => (capi::$fv(g(0), g(1), g(2), g(3), when, p, q), core_math::fv(g(0), g(1), g(2), g(3), w)),
-                        "pv" => (capi::$pv(g(0), g(1), g(2), g(3), when, p, q), core_math::pv(g(0), g(1), g(2), g(3), w)),
-                        "pmt" => (capi::$pmt(g(0), g(1), g(2), g(3), when, p, q), core_math::pmt(g(0), g(1), g(2), g(3), w)),
-                        "nper" => (capi::$nper(g(0), g(1), g(2), g(3), when, p, q), core_math::nper(g(0), g(1), g(2), g(3), w)),
-                        "rate" => (capi::$rate(g(0), g(1), g(2), g(3), when, p, q), core_math::rate(g(0), g(1), g(2), g(3), w)),
-                        "ipmt" => (capi::$ipmt(g(0), n, g(2), g(3), g(4), when, p, q), core_math::ipmt(g(0), n, g(2), g(3), g(4), w)),
-                        "ppmt" => (capi::$ppmt(g(0), n, g(2), g(3), g(4), when, p, q), core_math::ppmt(g(0), n, g(2), g(3), g(4), w)),
-                        "npv" => (capi::$npv(g(0), tail(1).as_ptr(), tail(1).len(), p, q), core_math::npv(g(0), tail(1))),
+                        "fv" => five!($fv, fv),
+                        "pv" => five!($pv, pv),
+                        "pmt" => five!($pmt, pmt),
+                        "nper" => five!($nper, nper),
+                        "rate" => five!($rate, rate),
+                        "ipmt" => six!($ipmt, ipmt),
+                        "ppmt" => six!($ppmt, ppmt),
+                        "npv" => (
+                            capi::$npv(g(0), tail(1).as_ptr(), tail(1).len(), p, q),
+                            core_math::npv(g(0), tail(1)),
+                        ),
                         "irr" => (capi::$irr(x.as_ptr(), x.len(), p, q), core_math::irr(&x)),
-                        "mirr" => (capi::$mirr(tail(2).as_ptr(), tail(2).len(), g(0), g(1), p, q), core_math::mirr(tail(2), g(0), g(1))),
+                        "mirr" => (
+                            capi::$mirr(tail(2).as_ptr(), tail(2).len(), g(0), g(1), p, q),
+                            core_math::mirr(tail(2), g(0), g(1)),
+                        ),
                         other => panic!("unknown function {other}"),
                     }
                 };
@@ -64,21 +90,56 @@ macro_rules! surface {
         }
     };
 }
-surface!(s64, f64, rm_finite_fv, rm_finite_pv, rm_finite_pmt, rm_finite_nper, rm_finite_rate,
-    rm_finite_ipmt, rm_finite_ppmt, rm_finite_npv, rm_finite_irr, rm_finite_mirr);
-surface!(s32, f32, rm_finite_fv_f32, rm_finite_pv_f32, rm_finite_pmt_f32, rm_finite_nper_f32,
-    rm_finite_rate_f32, rm_finite_ipmt_f32, rm_finite_ppmt_f32, rm_finite_npv_f32, rm_finite_irr_f32,
-    rm_finite_mirr_f32);
+surface!(
+    s64,
+    f64,
+    rm_finite_fv,
+    rm_finite_pv,
+    rm_finite_pmt,
+    rm_finite_nper,
+    rm_finite_rate,
+    rm_finite_ipmt,
+    rm_finite_ppmt,
+    rm_finite_npv,
+    rm_finite_irr,
+    rm_finite_mirr
+);
+surface!(
+    s32,
+    f32,
+    rm_finite_fv_f32,
+    rm_finite_pv_f32,
+    rm_finite_pmt_f32,
+    rm_finite_nper_f32,
+    rm_finite_rate_f32,
+    rm_finite_ipmt_f32,
+    rm_finite_ppmt_f32,
+    rm_finite_npv_f32,
+    rm_finite_irr_f32,
+    rm_finite_mirr_f32
+);
 
 // Distance in units in the last place between two finite values (the f32 key uses the widened sign bit).
 #[cfg(test)]
 fn ulps(a: f64, b: f64, wide: bool) -> u64 {
     let key = |v: f64| {
-        let bits = if wide { v.to_bits() } else { u64::from((v as f32).to_bits()) << 32 };
-        if bits >> 63 == 1 { !bits } else { bits | (1 << 63) }
+        let bits = if wide {
+            v.to_bits()
+        } else {
+            u64::from((v as f32).to_bits()) << 32
+        };
+        if bits >> 63 == 1 {
+            !bits
+        } else {
+            bits | (1 << 63)
+        }
     };
     let d = key(a).abs_diff(key(b));
-    if wide { d } else { d >> 32 }
+    if wide {
+        d
+    } else {
+        d >> 32
+    }
 }
 
 fn fld<'a>(f: &[&'a str], i: usize) -> &'a str {
@@ -120,7 +181,10 @@ fn fresh_tvm_points_agree_between_c_and_core() {
         } else {
             let (c, r) = s32::run(name, &a, when);
             let (c, r) = (c.expect("C status"), r.expect("core result"));
-            assert!(ulps(f64::from(c), f64::from(r), false) <= 1, "f32 {name} {case}: C {c} core {r}");
+            assert!(
+                ulps(f64::from(c), f64::from(r), false) <= 1,
+                "f32 {name} {case}: C {c} core {r}"
+            );
             assert!(
                 (f64::from(c) - o).abs() <= k * f64::from(f32::EPSILON) * scale,
                 "f32 {name} {case}: C {c} oracle {o}"
