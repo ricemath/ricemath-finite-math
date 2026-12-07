@@ -4,9 +4,9 @@
 import struct
 from unittest import TestCase
 
+import pyrmfinitemath as fm
 import pytest
-import ricemath_finite_math as fm
-from ricemath_finite_math import _native as c
+from pyrmfinitemath import _native as c
 from test_replay import MATRICES, invoke, rows
 
 eq = TestCase().assertEqual

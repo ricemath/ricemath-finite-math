@@ -296,6 +296,37 @@ mkdir -p target/python
 cargo run --offline --locked $J --quiet -p ricemath-finite-math-wasm --example fixture_results > target/python/fixture_results.tsv
 PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_FINITE_MATH_LIB="$PWD/target/release/libricemath_finite_math_capi.so" RICEMATH_FINITE_MATH_RESULTS="$PWD/target/python/fixture_results.tsv" python3 -m pytest -q -p no:cacheprovider python/tests
 
+step "Python: wheel build, install and replay"
+if python3 -c 'import setuptools, wheel' >/dev/null 2>&1; then
+  python3 -c 'import shutil; [shutil.rmtree(p, ignore_errors=True) for p in ("target/wheels", "target/wheel-venv", "target/wheel-run", "target/python-build")]'
+  CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 python3 -m pip wheel --no-deps --no-build-isolation --no-index -w target/wheels ./python
+  python3 -I - <<'WHEEL_CHECK'
+import pathlib, zipfile
+wheels = sorted(pathlib.Path("target/wheels").glob("*.whl"))
+names = [w.name for w in wheels]
+assert len(wheels) == 1, f"expected exactly one wheel, found {names}"
+name = names[0]
+assert name.startswith("pyrmfinitemath-0.1.0-py3-none-"), name
+assert not name.endswith("-any.whl"), f"wheel is not platform specific: {name}"
+members = zipfile.ZipFile(wheels[0]).namelist()
+libs = [m for m in members if m.startswith("pyrmfinitemath/_lib/") and "ricemath_finite_math_capi" in m]
+assert libs, f"{name} holds no pyrmfinitemath/_lib/ C library"
+print("wheel:", name, "library:", ", ".join(libs))
+WHEEL_CHECK
+  python3 -m venv --system-site-packages --without-pip target/wheel-venv
+  target/wheel-venv/bin/python -m pip install --no-deps --no-index --quiet target/wheels/pyrmfinitemath-0.1.0-py3-none-*.whl
+  mkdir -p target/wheel-run
+  (
+    cd target/wheel-run
+    unset RICEMATH_FINITE_MATH_LIB PYTHONPATH
+    PYTHONDONTWRITEBYTECODE=1 RICEMATH_FINITE_MATH_RESULTS="$OLDPWD/target/python/fixture_results.tsv" \
+      "$OLDPWD/target/wheel-venv/bin/python" -m pytest -q -p no:cacheprovider --rootdir=. "$OLDPWD/python/tests/test_replay.py"
+    "$OLDPWD/target/wheel-venv/bin/python" -I -c 'import pyrmfinitemath, pathlib; p = pathlib.Path(pyrmfinitemath.__file__); assert "wheel-venv" in str(p), p; print("imported from", p.parent)'
+  )
+else
+  echo "SKIPPED: setuptools or wheel is not installed"
+fi
+
 
 perl_files() { find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name 'Makefile.PL' \) | sort; }
 

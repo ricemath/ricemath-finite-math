@@ -96,17 +96,28 @@ class PeriodF32(ctypes.Structure):
     ]
 
 
-def load() -> ctypes.CDLL:
-    """Load an explicit library path, or the repository release library."""
+def candidates() -> tuple[str | None, Path, Path]:
+    """Return the explicit path, the installed wheel path and the repository path."""
     extension = {"darwin": "dylib", "win32": "dll"}.get(sys.platform, "so")
     prefix = "" if sys.platform == "win32" else "lib"
     filename = f"{prefix}ricemath_finite_math_capi.{extension}"
+    bundled = Path(__file__).resolve().parent / "_lib" / filename
     default = Path(__file__).resolve().parents[2] / "target" / "release" / filename
-    selected = os.environ.get("RICEMATH_FINITE_MATH_LIB", str(default))
+    return os.environ.get("RICEMATH_FINITE_MATH_LIB"), bundled, default
+
+
+def load() -> ctypes.CDLL:
+    """Load the explicit library path, the wheel library, or the repository library."""
+    explicit, bundled, default = candidates()
+    fallback = str(bundled if bundled.is_file() else default)
+    selected = explicit if explicit is not None else fallback
     try:
         lib = ctypes.CDLL(selected)
     except OSError as exc:
-        message = f"RICEMATH_FINITE_MATH_LIB={selected}; repository default={default}: {exc}"
+        message = (
+            f"RICEMATH_FINITE_MATH_LIB={explicit}; installed wheel library={bundled}; "
+            f"repository default={default}: {exc}"
+        )
         raise LibraryNotFoundError(message) from exc
     for name in ("error_kind", "error_kind_name", "status_name", "version"):
         function = getattr(lib, "rm_finite_" + name)

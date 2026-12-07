@@ -9,7 +9,7 @@ from array import array
 from collections.abc import Callable
 from statistics import median
 
-import ricemath_finite_math as ctypes_fm
+import pyrmfinitemath as ctypes_fm
 import ricemath_finite_math_pyo3 as fm
 
 

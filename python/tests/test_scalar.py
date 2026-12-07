@@ -6,9 +6,9 @@ import struct
 from dataclasses import FrozenInstanceError, astuple
 from unittest import TestCase
 
+import pyrmfinitemath as fm
 import pytest
-import ricemath_finite_math as fm
-from ricemath_finite_math import _native as c
+from pyrmfinitemath import _native as c
 
 eq = TestCase().assertEqual
 

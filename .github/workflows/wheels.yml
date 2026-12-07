@@ -1,0 +1,72 @@
+# Platform wheels of the Python package pyrmfinitemath (ctypes over the C library of capi/).
+# Builds and tests only. The wheels are kept as a workflow artifact; this workflow has no
+# publish step and uses no secret. The owner uploads to PyPI by hand.
+name: wheels
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  wheels:
+    name: wheel ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux-x86_64, os: ubuntu-24.04, archs: x86_64 }
+          - { name: linux-aarch64, os: ubuntu-24.04-arm, archs: aarch64 }
+          - { name: macos-x86_64, os: macos-13, archs: x86_64 }
+          - { name: macos-arm64, os: macos-14, archs: arm64 }
+          - { name: windows-amd64, os: windows-2022, archs: AMD64 }
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: pypa/cibuildwheel@faf86a6ed7efa889faf6996aa23820831055001a # v2.23.3
+        with:
+          package-dir: python
+          output-dir: wheelhouse
+        env:
+          # The wheel is py3-none-<platform>: one CPython build per platform is enough.
+          CIBW_BUILD: "cp312-*"
+          CIBW_ARCHS: ${{ matrix.archs }}
+          # manylinux and musllinux on Linux.
+          CIBW_SKIP: "pp* *-win32 *_i686"
+          # Rust in before-all: rustup inside the Linux containers; the macOS and Windows
+          # runners have rustup, which installs the toolchain of rust-toolchain.toml.
+          CIBW_BEFORE_ALL_LINUX: >-
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none &&
+            cd {project} && $HOME/.cargo/bin/rustup show active-toolchain &&
+            mkdir -p target/python &&
+            $HOME/.cargo/bin/cargo run --locked --release --quiet -p ricemath-finite-math-wasm --example fixture_results > target/python/fixture_results.tsv
+          CIBW_BEFORE_ALL_MACOS: >-
+            cd {project} && rustup show active-toolchain &&
+            mkdir -p target/python &&
+            cargo run --locked --release --quiet -p ricemath-finite-math-wasm --example fixture_results > target/python/fixture_results.tsv
+          CIBW_BEFORE_ALL_WINDOWS: >-
+            cd {project} && rustup show active-toolchain &&
+            python -c "import pathlib; pathlib.Path('target/python').mkdir(parents=True, exist_ok=True)" &&
+            cargo run --locked --release --quiet -p ricemath-finite-math-wasm --example fixture_results > target/python/fixture_results.tsv
+          # musl targets link the C runtime statically by default, which forbids a cdylib.
+          CIBW_ENVIRONMENT_LINUX: >-
+            PATH="$HOME/.cargo/bin:$PATH"
+            RUSTFLAGS="-C target-feature=-crt-static"
+            RICEMATH_FINITE_MATH_RESULTS=/project/target/python/fixture_results.tsv
+          CIBW_ENVIRONMENT_MACOS: >-
+            RICEMATH_FINITE_MATH_RESULTS="${{ github.workspace }}/target/python/fixture_results.tsv"
+            MACOSX_DEPLOYMENT_TARGET=11.0
+          CIBW_ENVIRONMENT_WINDOWS: >-
+            RICEMATH_FINITE_MATH_RESULTS="${{ github.workspace }}\\target\\python\\fixture_results.tsv"
+          # The replay test runs from a temporary folder outside the checkout, against the
+          # installed wheel, with RICEMATH_FINITE_MATH_LIB unset.
+          CIBW_TEST_REQUIRES: pytest
+          CIBW_TEST_COMMAND: python -m pytest -q -p no:cacheprovider {project}/python/tests/test_replay.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: wheels-${{ matrix.name }}
+          path: wheelhouse/*.whl
+          if-no-files-found: error
