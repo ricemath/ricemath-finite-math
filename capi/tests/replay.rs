@@ -393,7 +393,7 @@ macro_rules! array_replays {
             for name in ["schedule", $(stringify!($name)),+] {
                 if counts.get(name).copied().unwrap_or(0) == 0 { failures.push(format!("{}: no replayed {name} rows", $file)); }
             }
-            assert_eq!(replayed + skipped, 136, "{}: array row coverage", $file);
+            assert_eq!(replayed + skipped, 375, "{}: array row coverage", $file);
             assert!(replayed >= 100, "{}: only {replayed} replayed rows", $file);
             assert!(failures.is_empty(), "{} differences:\n{}", failures.len(), failures.join("\n"));
         }
