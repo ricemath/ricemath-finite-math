@@ -11,6 +11,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <windows.h> // IWYU pragma: keep
+#include <minwindef.h>
+#include <libloaderapi.h>
 
 unsigned replay(HMODULE dll, const char *path);
 
