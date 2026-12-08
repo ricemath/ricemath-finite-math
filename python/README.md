@@ -17,6 +17,10 @@ pip install pyrmathfinitemath
 - Wheels are also built for macOS x86_64 and arm64, and for Windows x86_64.
 - A wheel has no runtime dependency.
 
+See also [Install](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/python-install.md),
+[Wheels](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/python-wheels.md) and
+[Python notes](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/python-notes.md).
+
 For a build from source, see the [Python guide](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/python.md).
 
 ## Example
