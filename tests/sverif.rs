@@ -821,7 +821,7 @@ fn sha256(data: &[u8]) -> String {
         for (x, y) in h.iter_mut().zip([a, b, c, d, e, f, g, hh]) { *x = x.wrapping_add(y); }
     }
     h.iter().fold(String::new(), |mut out, v| {
-        use std::fmt::Write as _;
+        use core::fmt::Write as _;
         write!(out, "{v:08x}").unwrap();
         out
     })
