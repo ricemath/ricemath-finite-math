@@ -42,7 +42,7 @@ Evidence keys: **N** = `tests/sverif.rs::fresh_f64/fresh_f32`, 504 fresh O/S cas
 | D5.1, D5.5, D5.6 | yes | Header has all 42 names and f32 forms; wasm JS/TypeScript use camelCase and f32 namespace; status/error declarations and wasm/tests/check-types.mjs/replay.mjs. |
 | D5.7, D5.8, D5.10, D5.11, D5.12 | yes | Python stubs have all 84 names, errors and When; All 42 Go pure names present (NewSchedule for schedule), generic float types; go/replay_test.go tag checks errors.Is/As and all five variants. |
 | D5.9 | yes | All 42 Go cgo functions present as f64 surface; go/cgo/finitemathcgo_test.go covers mapped errors. f32 cgo is not a base surface and is not a finding. |
-| D5.13, D5.16 | partial | Recheck 2: C, wasm, Go pure and Go cgo consume fresh points (`capi/tests/fresh_parity.rs` writes the Rust reference; `wasm/tests/fresh.mjs`, `go/fresh_parity_test.go`, `go/cgo/fresh_parity_test.go`). Python ctypes and pyo3 `test_fresh_parity.py` still replay only the six fresh points per function and type against oracle tolerance and bit-repeatability; no 20-point quota and no comparison with the Rust reference (F3). |
+| D5.13, D5.16 | yes | Recheck 3 (row R3-2): C, wasm, Go pure and Go cgo consume fresh points (`capi/tests/fresh_parity.rs` writes the Rust reference; `wasm/tests/fresh.mjs`, `go/fresh_parity_test.go`, `go/cgo/fresh_parity_test.go`). Python ctypes and pyo3 `test_fresh_parity.py` now read `tests/sverif/generated/python_fresh_points.tsv` (20 points per function and type, `fresh_points.py --python-parity`) and run `test_twenty_fresh_points_are_bit_equal_to_rust` and `test_tvm_fresh_points_meet_tolerance_and_one_ulp` against the Rust reference; the gate runs both binding suites. |
 | D5.14, D5.15 | yes | C replay, wasm replay, go/replay_test.go/module tests, cgo tests, ctypes/pyo3 test_replay.py replay base fixture rows; G executes binding routes. See replay limitations below. |
 | D5.18 | yes | Rust, C, wasm, Go pure, Go cgo, ctypes and pyo3 present; later surfaces excluded from D5 grading. |
 | D5.19 | yes | Recheck 2: `capi/tests/threads.rs::eight_concurrent_callers_match_baseline` calls `replay_with(8, 6)`: eight workers, six repeats, results equal to the baseline. |
@@ -54,7 +54,7 @@ Evidence keys: **N** = `tests/sverif.rs::fresh_f64/fresh_f32`, 504 fresh O/S cas
 | D7.1, D7.2, D7.6, D7.11, D7.12 | yes | MANIFEST checker in G; oracle imports mpmath/numpy only, never crate code. Fresh generator likewise calls no crate. Every release function has R replay and property/error coverage; fixtures.rs asserts the complete 42-name set. C/Go read shared TSVs; wasm/Python consume native-reference output generated from those TSVs. Readers compare statuses/names, not only error presence. |
 | D7.3 | yes | F4 closed. `cargo test --offline --test fixtures`: 3 passed, including `every_function_has_at_least_20_cases_in_both_files`; files hold 3532 (f64) and 3508 (f32) rows, minimum 20 per function. |
 | D7.4, D7.10 | yes | R2-6: recompute_k.py finds 0 violations in 5,491 rows; probe_mutants.sh kills all four scratch-copy mutations (see F3 validation audit). |
-| D7.9 | SKIPPED | R2-6: mutation scan reached 166/289 with 9 missed mutants still needing reasons (see F3 validation audit). |
+| D7.9 | SKIPPED | Recheck 3: still not checkable. docs/mutants/6-annuity-depreciation.md gives reasons or killing tests for the 9 missed mutants of the R2-6 run (R3-3), but no full scan with all test binaries completed; 123 of 289 mutants were never tested, so the score is unknown (F3). |
 | D7.5 | yes | common replay implements k*eps*scale; property checks use their documented propagated scales/bounds. D2.20 now distinguishes calibrated fixture k from fresh k_min. |
 | D7.7 | yes | Literal search for ignore attributes in tests/ and src/ returns none. All four former F1 tests are enabled and pass. |
 | D7.8 | yes | R2-6: unchanged gate exits 0 with GATE GREEN, XLL Wine harness passes. Earlier: recheck gate exited 1 at the final XLL Wine harness: its system runtime directory is read-only. All preceding stages pass. No GATE GREEN; see command and output below (F3). |
@@ -125,3 +125,23 @@ Base commit ac037b7d5ad940e83a4904ff71c01496dc5da17f (all six R2 fix rows merged
 Grade: the lowest grade of the open findings F3 and F5 is B.
 
 SVERIF: B 2026-12-07 ac037b7d5ad940e83a4904ff71c01496dc5da17f
+
+## Recheck 3
+
+Base commit bc3217f23adb86a787e3ebcc2b6e87dc8dc47fad (rows R3-1, R3-2 and R3-3 merged; R3-4 is the base head). Commands and results:
+
+- `cargo test --offline --test sverif`: 28 passed, 0 failed, 0 ignored (0.81 s), including `fresh_bases_are_a_fixed_case_set`, `upstream_names_map_to_release_functions` and `upstream_values_match_x_column_within_bound`. No test in tests/sverif.rs has an ignore attribute, so no test was turned on.
+- `python3 -I -c 'import mpmath'` succeeds (1.3.0). The isolated sverif Python (mpmath 1.4.1, numpy 2.5.5) was used for the generator, the same versions as the evidence header.
+- `fresh_points.py --check` first failed with `fresh evidence reference availability changed`: inputs, scales and k of all 508 rows matched, but the recorded upstream X of the TVM and cash-flow rows needs the upstream module, and the in-repository copy `docs/sources/numpy-financial/_financial.py` imports the compiled `numpy_financial._cfinancial`, so `--upstream-src` cannot load it. This row changed `--check` so that without `--upstream-src` it skips only that upstream X and says so. Result: `fresh evidence: 508 O/S rows checked; X within recorded tolerances; 120 upstream X values not recomputed (no upstream module)`. Those 120 X values are checked against the crate by `upstream_values_match_x_column_within_bound`.
+- `tools/gate.sh`: see the gate line below.
+
+**F1, F2, F4 — closed** (unchanged).
+
+**F5 — closed (previously B).** The generator draws from a fixed set of base cases (`BASE_CASE_LIMIT`, R3-1; `fresh_bases_are_a_fixed_case_set` passes) and `--check` reproduces every input, scale, k and O/S value of the 508 recorded rows (command above).
+
+**F3 — open — B.** Closed by this recheck: D5.13, D5.16 (R3-2: 20 Python fresh points per function and type, bit-equal to the Rust reference, see the table); D1.9, D2.19 (R3-4, see the table). Still open:
+- D7.9 — SKIPPED: docs/mutants/6-annuity-depreciation.md gives a killing test or an equivalence reason for each of the 9 missed mutants of the partial R2-6 run, but no full cargo-mutants scan with all test binaries finished; 123 of 289 mutants were never tested, so the D7.9 score cannot be stated.
+
+Grade: the only open finding is F3 (D7.9) with grade B.
+
+SVERIF: B 2026-12-07 bc3217f23adb86a787e3ebcc2b6e87dc8dc47fad

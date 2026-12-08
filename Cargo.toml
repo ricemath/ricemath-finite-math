@@ -1,6 +1,6 @@
 [package]
 name = "ricemath-finite-math"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.85"
 description = "Loan payment, future and present value, NPV, IRR, amortization, annuity, compound interest, depreciation, matrix and Markov chain math for f32 and f64; no_std, no allocation."
@@ -17,9 +17,6 @@ include = [
     "!/tests/benchmarks_doc.rs", "!/tests/doc_examples.rs", "!/tests/fn_docs.rs",
     "!/tests/sverif.rs", "!/tests/validation_pages.rs",
 ]
-# Guard: refuses `cargo publish`. The owner removes it for the first publish of the name.
-publish = false
-
 [features]
 default = ["std"]
 std = []
