@@ -17,7 +17,10 @@ fn install_example_and_citations_are_in_order() {
     let example = position("## Example").expect("no ## Example");
     let citations = position("## Citations and licence").expect("no ## Citations and licence");
     assert!(install < example, "## Install must come before ## Example");
-    assert!(example < citations, "## Example must come before ## Citations and licence");
+    assert!(
+        example < citations,
+        "## Example must come before ## Citations and licence"
+    );
     assert!(README.contains("cargo add ricemath-finite-math"));
 }
 
@@ -42,14 +45,21 @@ fn no_repository_work_text() {
 fn other_languages_come_after_the_example() {
     if let Some(other) = position("## Other languages") {
         let example = position("## Example").expect("no ## Example");
-        assert!(example < other, "## Other languages must come after ## Example");
+        assert!(
+            example < other,
+            "## Other languages must come after ## Example"
+        );
     }
 }
 
 #[test]
 fn each_language_has_a_header_status_and_link() {
-    let other = README.split_once("\n## Other languages\n").map_or("", |(_, after)| after);
-    let other = other.split_once("\n## ").map_or(other, |(section, _)| section);
+    let other = README
+        .split_once("\n## Other languages\n")
+        .map_or("", |(_, after)| after);
+    let other = other
+        .split_once("\n## ")
+        .map_or(other, |(section, _)| section);
     for (header, doc) in [
         ("### Python", "docs/python.md"),
         ("### C", "docs/c-api.md"),
@@ -60,11 +70,19 @@ fn each_language_has_a_header_status_and_link() {
         ("### Excel (XLL add-in)", "docs/excel-xll.md"),
         ("### MATLAB and Octave", "docs/matlab.md"),
     ] {
-        let body = other.split_once(&format!("{header}\n")).map(|(_, after)| after);
+        let body = other
+            .split_once(&format!("{header}\n"))
+            .map(|(_, after)| after);
         let body = body.expect(header);
-        let body = body.split_once("\n### ").map_or(body, |(section, _)| section);
-        let status_ok = body.contains("Status: complete, not yet published.") || body.contains("Status: partial.");
+        let body = body
+            .split_once("\n### ")
+            .map_or(body, |(section, _)| section);
+        let status_ok = body.contains("Status: complete, not yet published.")
+            || body.contains("Status: partial.");
         assert!(status_ok, "{header} has no status");
-        assert!(body.contains(&format!("]({doc})")), "{header} has no link to {doc}");
+        assert!(
+            body.contains(&format!("]({doc})")),
+            "{header} has no link to {doc}"
+        );
     }
 }
