@@ -1,19 +1,41 @@
 # Python
 
+## Install
+
+```sh
+pip install pyrmathfinitemath
+```
+
+The package needs Python 3.11 or newer. Wheels are built for these platforms:
+
+- Linux x86_64 and aarch64, with glibc (manylinux) or musl (musllinux).
+- macOS x86_64 and arm64.
+- Windows x86_64.
+
+A wheel has no runtime dependency.
+
+To build from source, install a Rust toolchain and maturin. Then run this command
+from the repository root:
+
+```sh
+cd python && maturin build --release --locked
+```
+
+Install the wheel with the command in [pyo3 package](#pyo3-package).
+
 ## Status
 
 Parts 1 to 4 of the ctypes binding are done: scalar and cash-flow functions,
 matrices and Markov chains, fixture replay, thread tests and a checked example.
-The ctypes package and the compiled pyo3 package are not published. The pyo3
-package builds an abi3 wheel; the ctypes package has no wheel.
+The pyo3 package builds an abi3 wheel. The ctypes package has no wheel of its
+own.
 
 ## Why ctypes
 
 `pyrmathfinitemath` in `python/` uses only the Python standard library at run
 time. Users need no compiler once the C shared library has been built for their
 platform. The binding calls that library directly and has no formulas of its own.
-The owner also ordered a compiled pyo3 package, to be added later under
-`python/pyo3/`.
+The compiled pyo3 package is in `python/pyo3/`.
 
 ## Setup
 
