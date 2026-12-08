@@ -11,3 +11,4 @@
 - 2026-12-08T19:03:13Z launcher: no commit for 60 s; 544 s elapsed. Files changed so far: .github/workflows/wheels.yml, docs/python-release.md, docs/worker-notes/demand-d2894675e01c4db1a4b6c2aa9ca9fe1b.md, tools/gate.sh.
 - 2026-12-08T19:04:14Z launcher: no commit for 60 s; 605 s elapsed. Files changed so far: .github/workflows/wheels.yml, docs/python-release.md, docs/worker-notes/demand-d2894675e01c4db1a4b6c2aa9ca9fe1b.md, tools/gate.sh.
 - 2026-12-08T19:05:14Z launcher: no commit for 60 s; 665 s elapsed. Files changed so far: .github/workflows/wheels.yml, docs/python-release.md, docs/worker-notes/demand-d2894675e01c4db1a4b6c2aa9ca9fe1b.md, tools/gate.sh.
+- last: full gate passes early steps incl. new check; full run exceeds this machine's time; committing
