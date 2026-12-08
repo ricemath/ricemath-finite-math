@@ -35,7 +35,9 @@ print(f"internal rate of return: {fm.irr([-100, 39, 59, 55, 20]):.4f}")
 Output:
 
 ```text
-OUTPUT
+monthly payment: -1073.64
+net present value: 45.06
+internal rate of return: 0.2809
 ```
 
 ## What you can calculate

@@ -18,7 +18,8 @@ def test_example_output() -> None:
     code, rest = README.split("```python\n", 1)[1].split("```", 1)
     expected = rest.split("```text\n", 1)[1].split("```", 1)[0]
     result = subprocess.run(
-        [sys.executable, "-c", code],
+        [sys.executable, "-"],
+        input=code,
         check=True,
         capture_output=True,
         text=True,
