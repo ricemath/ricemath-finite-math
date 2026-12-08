@@ -1098,3 +1098,110 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 
 == cargo test --no-default-features (no_std mode on the host)
    Compiling ricemath-finite-math v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-110228-e41a8cb4190e4da59f72fa06703507d2/demand-f271d7301bf743b6bc9455a91cf43953-20261208-154125/work)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 35.10s
+     Running unittests src/lib.rs (target/debug/build/ricemath-finite-math/03605837114c7a5f/out/ricemath_finite_math-03605837114c7a5f)
+
+running 24 tests
+test solver::mutants_3_tests::equal_endpoint_magnitudes_refine_to_the_exact_midpoint ... ok
+test float::tests::conversion_special_values_and_payloads ... ok
+test solver::mutants_3_tests::grid_visits_the_positive_limit_and_stops_before_minus_one ... ok
+test input::tests::checks ... ok
+test float::tests::libm_functions_are_used ... ok
+test float::tests::conversion_rounding_boundaries ... ok
+test float::tests::integer_conversion_rounding ... ok
+test solver::tests::refine_checks_progress_after_later_third_steps ... ok
+test solver::tests::refine_finds_a_simple_root ... ok
+test solver::tests::refine_halves_the_lower_residual_after_repeated_upper_updates ... ok
+test solver::tests::pick_compares_both_signs_and_keeps_the_first_tie ... ok
+test solver::tests::refine_half_width_equality_does_not_force_bisection ... ok
+test solver::tests::nearest_root_grid_endpoints_and_nonfinite_values ... ok
+test solver::tests::refine_rounded_midpoints_and_secant_endpoints ... ok
+test solver::tests::refine_tolerance_and_endpoint_ties ... ok
+test tests::version_is_set ... ok
+test tvm::tests::zero_rate_and_errors ... ok
+test solver::tests::refine_illinois_and_third_step_trace ... ok
+test solver::tests::refine_cubic_and_line_have_exact_roots ... ok
+test float::tests::conversions_and_flags ... ok
+test solver::tests::nearest_root_reports_no_solution ... ok
+test solver::tests::nearest_root_picks_the_smallest_magnitude ... ok
+test solver::tests::refine_nan_and_exact_zero_stop_at_the_intersection ... ok
+test solver::tests::refine_preserves_the_sign_comparison_after_halving_underflows ... ok
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/absorbing.rs (target/debug/build/ricemath-finite-math/56371facee0e6421/out/absorbing-56371facee0e6421)
+
+running 12 tests
+test absorption_probabilities_f64 ... ok
+test absorption_probabilities_f32 ... ok
+test fundamental_matrix_f64 ... ok
+test fundamental_matrix_f32 ... ok
+test expected_steps_f32 ... ok
+test validation_and_arithmetic_edges ... ok
+test expected_steps_f64 ... ok
+test fundamental_matrix_route_p ... ok
+test expected_steps_route_p ... ok
+test shared_fixture_input_contract ... ok
+test absorption_probabilities_route_p ... ok
+test fixture_coverage_accepts_additional_rows ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+
+     Running tests/amortization.rs (target/debug/build/ricemath-finite-math/e84f10d716e47c94/out/amortization-e84f10d716e47c94)
+
+running 13 tests
+test balance_after_f32 ... ok
+test balance_after_f64 ... ok
+test total_interest_f32 ... ok
+test schedule_f64 ... ok
+test total_paid_f32 ... ok
+test total_interest_f64 ... ok
+test schedule_f32 ... ok
+test total_paid_f64 ... ok
+test paid_route_p ... ok
+test untimed_fixture_rejects_timing_access - should panic ... ok
+test balance_route_p ... ok
+test schedule_route_p ... ok
+test interest_route_p ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+
+     Running tests/annuity.rs (target/debug/build/ricemath-finite-math/d60c0c8b30628a56/out/annuity-d60c0c8b30628a56)
+
+running 22 tests
+test annuity_fv_property_with_overflowing_pv ... ok
+test annuity_fv_f64 ... ok
+test growing_annuity_pv_f64 ... ok
+test annuity_fv_f32 ... ok
+test annuity_pv_f32 ... ok
+test growing_annuity_pv_f32 ... ok
+test growing_perpetuity_f32 ... ok
+test annuity_pv_f64 ... ok
+test annuity_fv_property ... ok
+test annuity_pv_property ... ok
+test replay_coverage_accepts_dense_fixture_counts ... ok
+test perpetuity_f32 ... ok
+test perpetuity_property ... ok
+test growing_perpetuity_property ... ok
+test growing_annuity_pv_property ... ok
+test perpetuity_f64 ... ok
+test growing_perpetuity_f64 ... ok
+test shared_fixture_replay_and_conversion_contract ... ok
+test sinking_fund_payment_f32 ... ok
+test sinking_fund_payment_f64 ... ok
+test replay_coverage_accepts_additional_rows_and_errors ... ok
+test sinking_fund_payment_property ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+
+     Running tests/batch.rs (target/debug/build/ricemath-finite-math/c7390941fefe2118/out/batch-c7390941fefe2118)
+
+running 9 tests
+test default_kernel_is_scalar ... ok
+test length_mismatch ... ok
+test chunk_edges ... ok
+test simple_interest_lanes_equal_scalar_f32 ... ok
+test straight_line_lanes_equal_scalar_f32 ... ok
+test shared_fixture_replay_and_conversion_contract ... ok
+test simple_interest_lanes_equal_scalar_f64 ... ok
+test straight_line_lanes_equal_scalar_f64 ... ok
