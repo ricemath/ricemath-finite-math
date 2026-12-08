@@ -40,11 +40,11 @@ class BuildPyWithLibrary(build_py):
     """Run cargo, then copy the C library into the build copy of the package."""
 
     def run(self) -> None:
-        """Build the Python files and add the C library to pyrmfinitemath/_lib/."""
+        """Build the Python files and add the C library to pyrmathfinitemath/_lib/."""
         super().run()
         cargo = shutil.which("cargo")
         if cargo is None:
-            message = "cargo is required to build the pyrmfinitemath wheel"
+            message = "cargo is required to build the pyrmathfinitemath wheel"
             raise RuntimeError(message)
         manifest = str(ROOT / "Cargo.toml")
         self.spawn(
@@ -56,7 +56,7 @@ class BuildPyWithLibrary(build_py):
         if not source.is_file():
             message = f"cargo did not produce {source}"
             raise FileNotFoundError(message)
-        destination = Path(self.build_lib) / "pyrmfinitemath" / "_lib"
+        destination = Path(self.build_lib) / "pyrmathfinitemath" / "_lib"
         destination.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, destination / source.name)
 

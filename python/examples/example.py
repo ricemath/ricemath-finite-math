@@ -3,7 +3,7 @@
 
 import sys
 
-import pyrmfinitemath as fm
+import pyrmathfinitemath as fm
 
 sys.stdout.write(f"pmt: {fm.pmt(0.05 / 12, 360, 200000, 0):.15g}\n")
 sys.stdout.write(f"fv_f32: {fm.fv_f32(0.05 / 12, 120, -100, -100):g}\n")

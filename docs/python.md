@@ -9,7 +9,7 @@ package builds an abi3 wheel; the ctypes package has no wheel.
 
 ## Why ctypes
 
-`pyrmfinitemath` in `python/` uses only the Python standard library at run
+`pyrmathfinitemath` in `python/` uses only the Python standard library at run
 time. Users need no compiler once the C shared library has been built for their
 platform. The binding calls that library directly and has no formulas of its own.
 The owner also ordered a compiled pyo3 package, to be added later under
@@ -43,7 +43,7 @@ Each function has an f64 form and an `_f32` twin. Python floats hold the results
 f32 calls round inputs to f32 and widen results exactly back to Python floats.
 The table lists Python input arguments; the wrapper owns the C output and work
 buffers and the final error-detail struct. See [the C API](c-api.md) for C
-prototypes and [the type declarations](../python/pyrmfinitemath/__init__.pyi)
+prototypes and [the type declarations](../python/pyrmathfinitemath/__init__.pyi)
 for Python signatures.
 
 | Python f64 | Python f32 | C f64 / f32 | Python inputs |
@@ -163,8 +163,8 @@ against independent oracle calculations.
 
 ## pyo3 package
 
-The wheel `pyrmfinitemath` uses the compiled module `pyrmfinitemath._native_pyo3`.
-`import pyrmfinitemath` loads that module when it is present and exposes its names;
+The wheel `pyrmathfinitemath` uses the compiled module `pyrmathfinitemath._native_pyo3`.
+`import pyrmathfinitemath` loads that module when it is present and exposes its names;
 the ctypes layer stays in the package and is used only when the compiled module is
 absent, for example with a self-built C library named by `RICEMATH_FINITE_MATH_LIB`
 and `PYTHONPATH=python`. Both layers have the same public names, parameters and
