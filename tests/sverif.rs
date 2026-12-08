@@ -779,3 +779,166 @@ fn fresh_bases_are_a_fixed_case_set() {
         }
     }
 }
+
+// D1.9/D2.19: the permitted upstream is the pinned copy docs/sources/numpy-financial/_financial.py
+// (row in PROVENANCE.md). It is read as text only; nothing is fetched, imported or run.
+#[rustfmt::skip]
+fn sha256(data: &[u8]) -> String {
+    const K: [u32; 64] = [
+        0x428a_2f98, 0x7137_4491, 0xb5c0_fbcf, 0xe9b5_dba5, 0x3956_c25b, 0x59f1_11f1, 0x923f_82a4, 0xab1c_5ed5,
+        0xd807_aa98, 0x1283_5b01, 0x2431_85be, 0x550c_7dc3, 0x72be_5d74, 0x80de_b1fe, 0x9bdc_06a7, 0xc19b_f174,
+        0xe49b_69c1, 0xefbe_4786, 0x0fc1_9dc6, 0x240c_a1cc, 0x2de9_2c6f, 0x4a74_84aa, 0x5cb0_a9dc, 0x76f9_88da,
+        0x983e_5152, 0xa831_c66d, 0xb003_27c8, 0xbf59_7fc7, 0xc6e0_0bf3, 0xd5a7_9147, 0x06ca_6351, 0x1429_2967,
+        0x27b7_0a85, 0x2e1b_2138, 0x4d2c_6dfc, 0x5338_0d13, 0x650a_7354, 0x766a_0abb, 0x81c2_c92e, 0x9272_2c85,
+        0xa2bf_e8a1, 0xa81a_664b, 0xc24b_8b70, 0xc76c_51a3, 0xd192_e819, 0xd699_0624, 0xf40e_3585, 0x106a_a070,
+        0x19a4_c116, 0x1e37_6c08, 0x2748_774c, 0x34b0_bcb5, 0x391c_0cb3, 0x4ed8_aa4a, 0x5b9c_ca4f, 0x682e_6ff3,
+        0x748f_82ee, 0x78a5_636f, 0x84c8_7814, 0x8cc7_0208, 0x90be_fffa, 0xa450_6ceb, 0xbef9_a3f7, 0xc671_78f2,
+    ];
+    let mut h: [u32; 8] = [
+        0x6a09_e667, 0xbb67_ae85, 0x3c6e_f372, 0xa54f_f53a, 0x510e_527f, 0x9b05_688c, 0x1f83_d9ab, 0x5be0_cd19,
+    ];
+    let mut m = data.to_vec();
+    let bits = (data.len() as u64).wrapping_mul(8);
+    m.push(0x80);
+    while m.len() % 64 != 56 { m.push(0); }
+    m.extend_from_slice(&bits.to_be_bytes());
+    for block in m.chunks(64) {
+        let mut w = [0u32; 64];
+        for (i, c) in block.chunks(4).enumerate() { w[i] = u32::from_be_bytes([c[0], c[1], c[2], c[3]]); }
+        for i in 16..64 {
+            let s0 = w[i - 15].rotate_right(7) ^ w[i - 15].rotate_right(18) ^ (w[i - 15] >> 3);
+            let s1 = w[i - 2].rotate_right(17) ^ w[i - 2].rotate_right(19) ^ (w[i - 2] >> 10);
+            w[i] = w[i - 16].wrapping_add(s0).wrapping_add(w[i - 7]).wrapping_add(s1);
+        }
+        let [mut a, mut b, mut c, mut d, mut e, mut f, mut g, mut hh] = h;
+        for i in 0..64 {
+            let t1 = hh.wrapping_add(e.rotate_right(6) ^ e.rotate_right(11) ^ e.rotate_right(25))
+                .wrapping_add((e & f) ^ (!e & g)).wrapping_add(K[i]).wrapping_add(w[i]);
+            let t2 = (a.rotate_right(2) ^ a.rotate_right(13) ^ a.rotate_right(22))
+                .wrapping_add((a & b) ^ (a & c) ^ (b & c));
+            hh = g; g = f; f = e; e = d.wrapping_add(t1); d = c; c = b; b = a; a = t1.wrapping_add(t2);
+        }
+        for (x, y) in h.iter_mut().zip([a, b, c, d, e, f, g, hh]) { *x = x.wrapping_add(y); }
+    }
+    h.iter().map(|v| format!("{v:08x}")).collect()
+}
+
+const UPSTREAM: &str = "docs/sources/numpy-financial/_financial.py";
+
+/// The sha256 that PROVENANCE.md records for the pinned upstream copy (route X row).
+fn provenance_sha256() -> String {
+    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/PROVENANCE.md")).unwrap();
+    let marker = format!("`{UPSTREAM}` sha256 `");
+    let start = text.find(&marker).map(|i| i + marker.len()).unwrap();
+    text[start..start + 64].to_string()
+}
+
+/// Checks the bytes against the recorded hash; a mismatch is an error, not a pass.
+fn verified_upstream(bytes: &[u8], expected: &str) -> Result<String, String> {
+    let got = sha256(bytes);
+    if got != expected {
+        return Err(format!("{UPSTREAM}: sha256 {got} does not equal PROVENANCE.md {expected}"));
+    }
+    String::from_utf8(bytes.to_vec()).map_err(|e| e.to_string())
+}
+
+/// The public names of the upstream module: the entries of its `__all__` list.
+fn upstream_public_names(text: &str) -> Vec<String> {
+    let start = text.find("__all__ = [").unwrap() + "__all__ = [".len();
+    let end = start + text[start..].find(']').unwrap();
+    text[start..end]
+        .split(',')
+        .map(|s| s.trim().trim_matches('\'').trim_matches('"').to_string())
+        .filter(|s| !s.is_empty())
+        .collect()
+}
+
+#[test]
+fn upstream_names_map_to_release_functions() {
+    // Self-test of the hash: FIPS 180-2 examples.
+    assert_eq!(sha256(b"abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+    assert_eq!(sha256(b""), "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
+    let bytes = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/docs/sources/numpy-financial/_financial.py")).unwrap();
+    let expected = provenance_sha256();
+    let text = verified_upstream(&bytes, &expected).unwrap();
+    // A changed copy fails the check.
+    let mut changed = bytes.clone();
+    changed[0] ^= 1;
+    assert!(verified_upstream(&changed, &expected).is_err());
+    assert!(verified_upstream(&bytes, &"0".repeat(64)).is_err());
+
+    // Upstream function name -> release function (same name, same argument order; `when`
+    // is the crate's `When`). Exceptions -> the documented `Error` variant.
+    let functions = ["fv", "pv", "pmt", "nper", "rate", "ipmt", "ppmt", "npv", "irr", "mirr"];
+    let exceptions: [(&str, Error); 2] = [
+        // No real root (for example all cash flows of one sign): Error::NoSolution.
+        ("NoRealSolutionError", Error::NoSolution { reason: "no real solution" }),
+        // The solver did not converge: the crate reports no root it can return, Error::NoSolution.
+        ("IterationsExceededError", Error::NoSolution { reason: "iterations exceeded" }),
+    ];
+    let names = upstream_public_names(&text);
+    assert_eq!(names.len(), functions.len() + exceptions.len(), "{names:?}");
+    let source = include_str!("sverif/generated/fresh_points.tsv");
+    for name in &names {
+        if let Some((_, e)) = exceptions.iter().find(|(n, _)| n == name) {
+            assert!(text.contains(&format!("class {name}(Exception)")), "{name}");
+            assert!(matches!(e, Error::NoSolution { .. }));
+            continue;
+        }
+        assert!(functions.contains(&name.as_str()), "upstream name {name} has no release function");
+        assert!(text.contains(&format!("\ndef {name}(")), "{name} is not defined upstream");
+        // The release function exists and takes the upstream argument order: it gives a
+        // value on a fresh row whose x column holds the upstream value.
+        let line = source.lines().skip(2).find(|l| {
+            let f: Vec<_> = l.split('\t').collect();
+            f[0] == "f64" && f[1] == name && f[8] != "-"
+        });
+        let f: Vec<_> = line.unwrap().split('\t').collect();
+        let w = match f[3] { "end" => Some(When::End), "begin" => Some(When::Begin), _ => None };
+        assert!(invoke::<f64>(name, &numbers(f[4]), w).is_ok(), "{name}");
+    }
+    for name in functions.iter().copied().chain(exceptions.iter().map(|(n, _)| *n)) {
+        assert!(names.iter().any(|n| n == name), "{name} is not public upstream");
+    }
+}
+
+/// The stated bound: |crate - upstream| <= k * EPSILON(T) * scale + |upstream - O|, where O is
+/// the 80-digit oracle value, k and scale come from the row. The crate is within its own
+/// accuracy bound of O, and the upstream is as far from O as it is measured to be.
+/// For f64 the upstream itself must also be within 4 * k * EPSILON(f64) * scale of O.
+fn upstream_parity<T: Float>(kind: &str) -> usize {
+    let source = include_str!("sverif/generated/fresh_points.tsv");
+    let functions = ["fv", "pv", "pmt", "nper", "rate", "ipmt", "ppmt", "npv", "irr", "mirr"];
+    let mut counts = std::collections::BTreeMap::new();
+    for line in source.lines().skip(2) {
+        let f: Vec<_> = line.split('\t').collect();
+        if f[0] != kind || !functions.contains(&f[1]) || f[2] == "underflow" { continue; }
+        assert_ne!(f[8], "-", "{kind} {} case {}: no upstream value", f[1], f[2]);
+        let w = match f[3] { "end" => Some(When::End), "begin" => Some(When::Begin), _ => None };
+        let inputs: Vec<T> = numbers(f[4]).into_iter().map(T::from_f64).collect();
+        let got = invoke(f[1], &inputs, w).unwrap();
+        let (o, x, scale) = (numbers(f[5]), numbers(f[8]), numbers(f[6]));
+        let k: f64 = f[7].parse().unwrap();
+        assert_eq!(got.len(), x.len());
+        for (i, y) in got.iter().enumerate() {
+            let s = scale.get(i).or(scale.first()).copied().unwrap();
+            let bound = k * T::EPSILON.to_f64() * s + (x[i] - o[i]).abs();
+            let d = (y.to_f64() - x[i]).abs();
+            assert!(d <= bound, "{kind} {} case {}: crate {y} upstream {} diff {d} bound {bound}", f[1], f[2], x[i]);
+            if kind == "f64" {
+                assert!((x[i] - o[i]).abs() <= 4.0 * k * f64::EPSILON * s,
+                    "{} case {}: upstream {} far from oracle {}", f[1], f[2], x[i], o[i]);
+            }
+        }
+        *counts.entry(f[1]).or_insert(0) += 1;
+    }
+    assert_eq!(counts.len(), functions.len(), "{counts:?}");
+    assert!(counts.values().all(|n| *n == 6), "{counts:?}");
+    counts.values().sum()
+}
+
+#[test]
+fn upstream_values_match_x_column_within_bound() {
+    assert_eq!(upstream_parity::<f64>("f64"), 60);
+    assert_eq!(upstream_parity::<f32>("f32"), 60);
+}
