@@ -3,9 +3,9 @@
 
 import inspect
 
-import pyrmfinitemath
-from pyrmfinitemath import _ctypes_layer, _errors
-from pyrmfinitemath import _native_pyo3 as compiled
+import pyrmathfinitemath
+from pyrmathfinitemath import _ctypes_layer, _errors
+from pyrmathfinitemath import _native_pyo3 as compiled
 
 # Names of the ctypes loader only; the compiled module loads no C library.
 LOADER_ONLY = {"LibraryNotFoundError", "__version__"}
@@ -57,7 +57,7 @@ def test_same_error_classes() -> None:
 
 def test_package_uses_compiled_module() -> None:
     """Given the compiled module is importable, when the package loads, then it is in use."""
-    assert pyrmfinitemath.FiniteMathError is compiled.FiniteMathError
-    assert pyrmfinitemath.annuity_pv is compiled.annuity_pv
+    assert pyrmathfinitemath.FiniteMathError is compiled.FiniteMathError
+    assert pyrmathfinitemath.annuity_pv is compiled.annuity_pv
     for name in compiled.__all__:
-        assert getattr(pyrmfinitemath, name) is getattr(compiled, name), name
+        assert getattr(pyrmathfinitemath, name) is getattr(compiled, name), name

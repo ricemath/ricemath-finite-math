@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest import TestCase
 
 import pytest
-from pyrmfinitemath import _native_pyo3 as fm
+from pyrmathfinitemath import _native_pyo3 as fm
 
 eq, ok = TestCase().assertEqual, TestCase().assertTrue
 STUB = ast.parse(

@@ -1,1 +1,1 @@
-pyrmfinitemath
+pyrmathfinitemath

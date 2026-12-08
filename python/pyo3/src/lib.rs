@@ -6,7 +6,7 @@ mod errors {
 
     macro_rules! exceptions {
         ($($class:ident: $base:ident, $doc:literal;)+) => {
-            $(create_exception!(pyrmfinitemath._native_pyo3, $class, $base, $doc);)+
+            $(create_exception!(pyrmathfinitemath._native_pyo3, $class, $base, $doc);)+
             pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
                 $(module.add(stringify!($class), module.py().get_type::<$class>())?;)+
                 Ok(())

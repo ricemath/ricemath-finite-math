@@ -4,7 +4,7 @@
 import struct
 from unittest import TestCase
 
-import pyrmfinitemath as fm
+import pyrmathfinitemath as fm
 import pytest
 
 eq, ok = TestCase().assertEqual, TestCase().assertTrue
