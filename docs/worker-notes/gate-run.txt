@@ -444,3 +444,417 @@ All checks passed!
    Compiling ricemath-finite-math v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-110228-e41a8cb4190e4da59f72fa06703507d2/demand-f271d7301bf743b6bc9455a91cf43953-20261208-154125/work)
    Compiling ricemath-finite-math-capi v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-110228-e41a8cb4190e4da59f72fa06703507d2/demand-f271d7301bf743b6bc9455a91cf43953-20261208-154125/work/capi)
    Compiling ricemath-finite-math-wasm v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-110228-e41a8cb4190e4da59f72fa06703507d2/demand-f271d7301bf743b6bc9455a91cf43953-20261208-154125/work/wasm)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 48.78s
+     Running unittests src/lib.rs (target/debug/build/ricemath-finite-math/76ea7f20da356b1f/out/ricemath_finite_math-76ea7f20da356b1f)
+
+running 25 tests
+test float::tests::integer_conversion_rounding ... ok
+test solver::mutants_3_tests::grid_visits_the_positive_limit_and_stops_before_minus_one ... ok
+test float::tests::conversion_rounding_boundaries ... ok
+test solver::mutants_3_tests::equal_endpoint_magnitudes_refine_to_the_exact_midpoint ... ok
+test solver::tests::nearest_root_picks_the_smallest_magnitude ... ok
+test input::tests::checks ... ok
+test solver::tests::nearest_root_reports_no_solution ... ok
+test solver::tests::refine_checks_progress_after_later_third_steps ... ok
+test solver::tests::refine_cubic_and_line_have_exact_roots ... ok
+test solver::tests::pick_compares_both_signs_and_keeps_the_first_tie ... ok
+test solver::tests::nearest_root_grid_endpoints_and_nonfinite_values ... ok
+test float::tests::libm_functions_are_used ... ok
+test input::tests::errors_display ... ok
+test float::tests::conversion_special_values_and_payloads ... ok
+test float::tests::conversions_and_flags ... ok
+test solver::tests::refine_finds_a_simple_root ... ok
+test solver::tests::refine_illinois_and_third_step_trace ... ok
+test solver::tests::refine_preserves_the_sign_comparison_after_halving_underflows ... ok
+test solver::tests::refine_nan_and_exact_zero_stop_at_the_intersection ... ok
+test tests::version_is_set ... ok
+test solver::tests::refine_halves_the_lower_residual_after_repeated_upper_updates ... ok
+test tvm::tests::zero_rate_and_errors ... ok
+test solver::tests::refine_tolerance_and_endpoint_ties ... ok
+test solver::tests::refine_rounded_midpoints_and_secant_endpoints ... ok
+test solver::tests::refine_half_width_equality_does_not_force_bisection ... ok
+
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/absorbing.rs (target/debug/build/ricemath-finite-math/62b7337cf3f2df53/out/absorbing-62b7337cf3f2df53)
+
+running 12 tests
+test absorption_probabilities_route_p ... ok
+test fundamental_matrix_f64 ... ok
+test expected_steps_f64 ... ok
+test expected_steps_f32 ... ok
+test validation_and_arithmetic_edges ... ok
+test fundamental_matrix_f32 ... ok
+test shared_fixture_input_contract ... ok
+test absorption_probabilities_f32 ... ok
+test absorption_probabilities_f64 ... ok
+test expected_steps_route_p ... ok
+test fundamental_matrix_route_p ... ok
+test fixture_coverage_accepts_additional_rows ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+
+     Running tests/amortization.rs (target/debug/build/ricemath-finite-math/dc708e9b5d79716e/out/amortization-dc708e9b5d79716e)
+
+running 13 tests
+test schedule_f64 ... ok
+test schedule_f32 ... ok
+test total_interest_f32 ... ok
+test balance_after_f32 ... ok
+test interest_route_p ... ok
+test balance_after_f64 ... ok
+test schedule_route_p ... ok
+test total_interest_f64 ... ok
+test paid_route_p ... ok
+test total_paid_f32 ... ok
+test untimed_fixture_rejects_timing_access - should panic ... ok
+test total_paid_f64 ... ok
+test balance_route_p ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests/annuity.rs (target/debug/build/ricemath-finite-math/b0317485cb289e98/out/annuity-b0317485cb289e98)
+
+running 22 tests
+test annuity_fv_property_with_overflowing_pv ... ok
+test annuity_fv_f64 ... ok
+test growing_annuity_pv_f64 ... ok
+test annuity_pv_f64 ... ok
+test annuity_pv_f32 ... ok
+test annuity_fv_f32 ... ok
+test growing_annuity_pv_f32 ... ok
+test growing_perpetuity_f64 ... ok
+test growing_perpetuity_f32 ... ok
+test annuity_fv_property ... ok
+test replay_coverage_accepts_dense_fixture_counts ... ok
+test perpetuity_f32 ... ok
+test perpetuity_f64 ... ok
+test replay_coverage_accepts_additional_rows_and_errors ... ok
+test annuity_pv_property ... ok
+test growing_annuity_pv_property ... ok
+test growing_perpetuity_property ... ok
+test shared_fixture_replay_and_conversion_contract ... ok
+test sinking_fund_payment_f32 ... ok
+test sinking_fund_payment_f64 ... ok
+test perpetuity_property ... ok
+test sinking_fund_payment_property ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+     Running tests/batch.rs (target/debug/build/ricemath-finite-math/dc605a5250bfaac0/out/batch-dc605a5250bfaac0)
+
+running 9 tests
+test default_kernel_is_scalar ... ok
+test length_mismatch ... ok
+test chunk_edges ... ok
+test simple_interest_lanes_equal_scalar_f64 ... ok
+test straight_line_lanes_equal_scalar_f64 ... ok
+test shared_fixture_replay_and_conversion_contract ... ok
+test simple_interest_lanes_equal_scalar_f32 ... ok
+test straight_line_lanes_equal_scalar_f32 ... ok
+test products_unchanged ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.73s
+
+     Running tests/batch_kernels.rs (target/debug/build/ricemath-finite-math/1cc6dc95a8615729/out/batch_kernels-1cc6dc95a8615729)
+
+running 4 tests
+test default_kernel_ignores_override ... ok
+test special_values ... ok
+test odd_lane_counts ... ok
+test dispatch_matches_scalar ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/benchmarks_doc.rs (target/debug/build/ricemath-finite-math/bb905e6f3b470183/out/benchmarks_doc-bb905e6f3b470183)
+
+running 3 tests
+test document_has_heading_command_machine_and_header ... ok
+test document_has_one_positive_row_per_case ... ok
+test harness_exists_and_names_the_api ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/cash_flows.rs (target/debug/build/ricemath-finite-math/77f977588b80d429/out/cash_flows-77f977588b80d429)
+
+running 12 tests
+test invalid_rates_and_overflow ... ok
+test npv_replay_f32 ... ok
+test mirr_replay_f64 ... ok
+test irr_replay_f64 ... ok
+test slice_and_rate_boundaries ... ok
+test npv_replay_f64 ... ok
+test npv_at_irr_is_zero ... ok
+test mirr_replay_f32 ... ok
+test mirr_at_irr_returns_irr ... ok
+test irr_replay_f32 ... ok
+test shared_fixture_input_contract ... ok
+test irr_solves_npv ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+     Running tests/depreciation.rs (target/debug/build/ricemath-finite-math/04c0a2559beb924b/out/depreciation-04c0a2559beb924b)
+
+running 14 tests
+test extreme_inputs_in_both_types ... ok
+test declining_balance_f32 ... ok
+test straight_line_f32 ... ok
+test shared_fixture_input_contract ... ok
+test double_declining_balance_f32 ... ok
+test double_declining_balance_f64 ... ok
+test straight_line_f64 ... ok
+test declining_balance_f64 ... ok
+test sum_of_years_digits_f64 ... ok
+test sum_of_years_digits_f32 ... ok
+test declining_balance_route_p ... ok
+test double_declining_balance_route_p ... ok
+test sum_of_years_digits_route_p ... ok
+test straight_line_route_p ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
+
+     Running tests/doc_examples.rs (target/debug/build/ricemath-finite-math/bbfa131c8ca4bee4/out/doc_examples-bbfa131c8ca4bee4)
+
+running 16 tests
+test annuity_and_perpetuity_block_1 ... ok
+test guide_index_lists_every_page ... ok
+test markov_chain_stationary_and_absorbing_block_1 ... ok
+test loan_amortization_schedule_block_1 ... ok
+test guide_pages_have_required_sections_and_tested_blocks ... ok
+test interest_rate_and_number_of_periods_block_1 ... ok
+test compound_interest_and_effective_rate_block_1 ... ok
+test matrix_solve_determinant_inverse_block_1 ... ok
+test loan_payment_future_value_present_value_block_1 ... ok
+test net_present_value_and_irr_block_1 ... ok
+test readme_errors_and_input_rules ... ok
+test depreciation_block_1 ... ok
+test readme_compute_a_monthly_loan_payment ... ok
+test readme_has_the_eight_sections_in_order ... ok
+test readme_and_guide_links_resolve ... ok
+test readme_function_index_lists_every_root_function ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/edge_inputs.rs (target/debug/build/ricemath-finite-math/2567a1fcd069857a/out/edge_inputs-2567a1fcd069857a)
+
+running 5 tests
+test cash_flow_slices ... ok
+test matrix_dimensions ... ok
+test count_arguments ... ok
+test matrix_special_entries ... ok
+test scalar_functions_special_values ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/fixtures.rs (target/debug/build/ricemath-finite-math/1d773fa263763900/out/fixtures-1d773fa263763900)
+
+running 3 tests
+test shared_fixture_replay_and_conversion_contract ... ok
+test both_files_hold_the_functions_of_the_plan ... ok
+test every_function_has_at_least_20_cases_in_both_files ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+     Running tests/fn_docs.rs (target/debug/build/ricemath-finite-math/a634006860f31b4c/out/fn_docs-a634006860f31b4c)
+
+running 6 tests
+test plan_describes_bindings_as_present ... ok
+test every_public_function_states_its_precision_rule ... ok
+test tracked_text_has_no_absolute_machine_paths ... ok
+test six_documentation_tables_name_all_42_functions ... ok
+test crate_public_function_docs_pass ... ok
+test public_function_sections_are_required ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.48s
+
+     Running tests/interest.rs (target/debug/build/ricemath-finite-math/3ef2f0236ff6e26b/out/interest-3ef2f0236ff6e26b)
+
+running 22 tests
+test compound_f64 ... ok
+test compound_f32 ... ok
+test continuous_f64 ... ok
+test effective_f64 ... ok
+test input_boundaries_both_types ... ok
+test continuous_f32 ... ok
+test fixture_integer_conversion_boundaries ... ok
+test continuous_limit ... ok
+test effective_f32 ... ok
+test nominal_f32 ... ok
+test effective_inverse ... ok
+test effective_inverse_near_minus_one ... ok
+test simple_f32 ... ok
+test compound_matches_fv ... ok
+test simple_f64 ... ok
+test time_f64 ... ok
+test time_f32 ... ok
+test untimed_fixture_rejects_timing_access - should panic ... ok
+test nominal_f64 ... ok
+test simple_linearity ... ok
+test time_residual ... ok
+test nominal_inverse ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+     Running tests/linsys.rs (target/debug/build/ricemath-finite-math/e04cdb243edcc5e4/out/linsys-e04cdb243edcc5e4)
+
+running 11 tests
+test shared_fixture_input_contract ... ok
+test determinant_f32 ... ok
+test solve_f32 ... ok
+test inverse_f64 ... ok
+test inverse_f32 ... ok
+test validation_and_pivot_edges ... ok
+test determinant_f64 ... ok
+test inverse_route_p ... ok
+test solve_f64 ... ok
+test solve_route_p ... ok
+test determinant_route_p ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+     Running tests/markov.rs (target/debug/build/ricemath-finite-math/111904fccd14b748/out/markov-111904fccd14b748)
+
+running 11 tests
+test input_and_arithmetic_edges ... ok
+test distribution_after_f32 ... ok
+test distribution_after_f64 ... ok
+test is_row_stochastic_f64 ... ok
+test untimed_fixture_rejects_timing_access - should panic ... ok
+test stationary_distribution_f32 ... ok
+test is_row_stochastic_f32 ... ok
+test stationary_distribution_f64 ... ok
+test stationary_distribution_route_p ... ok
+test is_row_stochastic_route_p ... ok
+test distribution_after_route_p ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+     Running tests/matrix.rs (target/debug/build/ricemath-finite-math/742401fd5a2a9bca/out/matrix-742401fd5a2a9bca)
+
+running 11 tests
+test checks_precede_writes_and_arithmetic_overflow_is_reported ... ok
+test add_f32 ... ok
+test add_f64 ... ok
+test multiply_f32 ... ok
+test multiply_f64 ... ok
+test power_f32 ... ok
+test power_f64 ... ok
+test shared_fixture_input_contract ... ok
+test addition_is_commutative ... ok
+test powers_preserve_row_sums ... ok
+test multiplication_preserves_identity ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+
+     Running tests/mutants_3_solver_amortization.rs (target/debug/build/ricemath-finite-math/3d8fac9ae01e738e/out/mutants_3_solver_amortization-3d8fac9ae01e738e)
+
+running 3 tests
+test pivot_search_starting_at_the_current_row_keeps_the_diagonal ... ok
+test zero_rate_loan_preserves_exact_balances_and_parts ... ok
+test finite_large_loan_and_overflowing_initial_interest ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_4_tvm.rs (target/debug/build/ricemath-finite-math/edb1b8a443439bc8/out/mutants_4_tvm-edb1b8a443439bc8)
+
+running 2 tests
+test pmt_just_above_and_below_the_boundary_is_finite ... ok
+test pmt_with_x_underflowing_to_zero_uses_the_ratio_limit ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/mutants_5_src_mod_solver.rs (target/debug/build/ricemath-finite-math/5bf61e0d35a34672/out/mutants_5_src_mod_solver-5bf61e0d35a34672)
+
+running 3 tests
+test batch_error_display_names_the_slice_and_both_lengths ... ok
+test straight_line_batch_accepts_salvage_equal_to_cost ... ok
+test ppmt_negative_exact_rate_grows_by_one_plus_rate_each_period ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_6_annuity_depreciation.rs (target/debug/build/ricemath-finite-math/cc3ae706e8b40a7c/out/mutants_6_annuity_depreciation-cc3ae706e8b40a7c)
+
+running 6 tests
+test nonzero_subnormal_exponents_keep_exact_payment_bits ... ok
+test salvage_equal_to_cost_is_valid ... ok
+test underflowed_payment_exponents_return_finite_or_no_value ... ok
+test positive_exponent_sinking_fund_avoids_target_times_rate_overflow ... ok
+test one_period_declining_balance_equals_cost_minus_salvage ... ok
+test equal_depreciation_candidate_and_cap_preserve_exact_bits ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_money.rs (target/debug/build/ricemath-finite-math/7314e5063c4684d8/out/mutants_money-7314e5063c4684d8)
+
+running 15 tests
+test compensated_cash_flows_retain_small_receipts ... ok
+test half_cost_depreciation_at_subnormal_rounding_boundaries ... ok
+test negative_rate_loan_closes_with_exact_payments ... ok
+test two_period_subnormal_depreciation_uses_exact_integer_square_root ... ok
+test second_column_pivot_uses_the_current_column ... ok
+test tied_pivot_preserves_first_row_and_singular_threshold ... ok
+test zero_period_present_value_preserves_zero_sign ... ok
+test depreciation_at_equal_cost_and_half_cost ... ok
+test zero_cash_flows_do_not_supply_either_sign ... ok
+test underflowed_exponents_report_nonfinite_payments ... ok
+test mirr_skips_zero_before_discount_overflows ... ok
+test large_positive_rates_use_finite_scaled_balances ... ok
+test zero_principal_schedule_is_a_finite_zero_loan ... ok
+test negative_rate_payment_parts_and_due_interest ... ok
+test matrix_power_zero_and_nonzero_exponents ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/mutants_solver.rs (target/debug/build/ricemath-finite-math/d86064ed059e865e/out/mutants_solver-d86064ed059e865e)
+
+running 3 tests
+test exact_zero_rates_keep_positive_zero_bits ... ok
+test irr_selects_the_nearer_root_on_the_negative_side ... ok
+test public_equations_without_roots_preserve_error_details ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/payment_parts.rs (target/debug/build/ricemath-finite-math/f32af87b97da4663/out/payment_parts-f32af87b97da4663)
+
+running 10 tests
+test exact_growth_preserves_small_principal ... ok
+test inputs_are_checked_before_beginning_payment_shortcut ... ok
+test ppmt_replays_f64 ... ok
+test ipmt_replays_f64 ... ok
+test ppmt_replays_f32 ... ok
+test ipmt_replays_f32 ... ok
+test principal_payments_repay_present_value_dense_negative_rate ... ok
+test exact_growth_principal_matches_payment_decomposition ... ok
+test principal_payments_repay_present_value ... ok
+test interest_and_principal_sum_to_payment ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+
+     Running tests/periods_rate.rs (target/debug/build/ricemath-finite-math/f517239a46a62889/out/periods_rate-f517239a46a62889)
+
+running 11 tests
+test fixture_integer_helpers_preserve_boundaries ... ok
+test fixture_integer_helper_rejects_fractional_input - should panic ... ok
+test nonfinite_inputs_are_rejected_before_evaluation ... ok
+test undefined_period_counts_report_no_value ... ok
+test negative_nper_has_a_valid_time_value_residual ... ok
+test nper_replays_f32 ... ok
+test nper_replays_f64 ... ok
+test rate_replays_f64 ... ok
+test rate_replays_f32 ... ok
+test rate_recovers_payment ... ok
+test nper_recovers_future_value ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests/properties.rs (target/debug/build/ricemath-finite-math/8b277fed15f37d29/out/properties-8b277fed15f37d29)
+
+running 9 tests
+test rate_conversions ... ok
+test tvm_balance ... ok
+test tvm_inverse_pairs ... ok
+test depreciation_totals ... ok
+test markov_invariants ... ok
+test annuity_relations ... ok
+test matrix_identities ... ok
+test schedule_conservation ... ok
