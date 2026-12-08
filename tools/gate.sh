@@ -181,6 +181,9 @@ else
   for f in $js_files; do node --check "$f"; done
   if [ -n "$(find wasm/js -name '*.js' 2>/dev/null)" ]; then tsc -p tools/lint/tsconfig.lint.json; fi
 fi
+step "Python: package name prefix is pyrmath"
+a='py''rm'; b='PY''RM'
+if git grep -n -I -P "${a}(?!ath)|${b}(?!ATH)" -- . ':!.git-msg'; then fail "old Python name prefix: rename to pyrmath"; fi
 step "Python lint v1"
 ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py' | sort)
 step "shell lint v1"
@@ -306,20 +309,20 @@ wheels = sorted(pathlib.Path("target/wheels").glob("*.whl"))
 names = [w.name for w in wheels]
 assert len(wheels) == 1, f"expected exactly one wheel, found {names}"
 name = names[0]
-assert name.startswith("pyrmfinitemath-0.1.0-cp311-abi3-"), name
+assert name.startswith("pyrmathfinitemath-0.1.0-cp311-abi3-"), name
 members = zipfile.ZipFile(wheels[0]).namelist()
-native = [m for m in members if m.startswith("pyrmfinitemath/_native_pyo3") and m.endswith((".so", ".pyd"))]
-assert native, f"{name} holds no pyrmfinitemath/_native_pyo3 module"
-assert "pyrmfinitemath/_native.py" in members, f"{name} holds no ctypes layer"
+native = [m for m in members if m.startswith("pyrmathfinitemath/_native_pyo3") and m.endswith((".so", ".pyd"))]
+assert native, f"{name} holds no pyrmathfinitemath/_native_pyo3 module"
+assert "pyrmathfinitemath/_native.py" in members, f"{name} holds no ctypes layer"
 print("wheel:", name, "module:", ", ".join(native))
 WHEEL_CHECK
   python3 -m venv --system-site-packages --without-pip target/wheel-venv
-  target/wheel-venv/bin/python -m pip install --no-deps --no-index --quiet target/wheels/pyrmfinitemath-0.1.0-cp311-abi3-*.whl
+  target/wheel-venv/bin/python -m pip install --no-deps --no-index --quiet target/wheels/pyrmathfinitemath-0.1.0-cp311-abi3-*.whl
   mkdir -p target/wheel-run
   (
     cd target/wheel-run
     unset RICEMATH_FINITE_MATH_LIB PYTHONPATH
-    "$OLDPWD/target/wheel-venv/bin/python" -I -c 'import pyrmfinitemath as p, pathlib; m = p._native_pyo3; assert m is not None and p.FiniteMathError is m.FiniteMathError, "pyo3 module not in use"; f = pathlib.Path(m.__file__); assert "wheel-venv" in str(f), f; print("compiled module in use:", f.name)'
+    "$OLDPWD/target/wheel-venv/bin/python" -I -c 'import pyrmathfinitemath as p, pathlib; m = p._native_pyo3; assert m is not None and p.FiniteMathError is m.FiniteMathError, "pyo3 module not in use"; f = pathlib.Path(m.__file__); assert "wheel-venv" in str(f), f; print("compiled module in use:", f.name)'
     PYTHONDONTWRITEBYTECODE=1 RICEMATH_FINITE_MATH_RESULTS="$OLDPWD/target/python/fixture_results.tsv" \
       "$OLDPWD/target/wheel-venv/bin/python" -m pytest -q -p no:cacheprovider --rootdir=. "$OLDPWD/python/pyo3/tests/test_replay.py"
   )
