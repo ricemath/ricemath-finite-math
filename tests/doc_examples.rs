@@ -14,7 +14,7 @@ fn readme_compute_a_monthly_loan_payment() -> Result<(), Error> {
 }
 
 #[test]
-fn readme_handle_errors_and_input_rules() {
+fn readme_errors_and_input_rules() {
     // All cash flows have one sign, so there is no internal rate of return.
     let result = irr(&[100.0_f64, 50.0]);
     assert!(matches!(result, Err(Error::NoSolution { .. })));
@@ -24,12 +24,13 @@ fn readme_handle_errors_and_input_rules() {
 fn readme_has_the_eight_sections_in_order() {
     let marks = [
         "# ricemath-finite-math",
-        "\n## What you can compute",
-        "\n## Install the crate",
+        "\n## Install",
+        "\n## Example",
+        "\n## What you can calculate",
         "\n## Function index",
-        "\n## Handle errors and input rules",
-        "\n## Check accuracy and validation",
-        "\n## Use from other languages",
+        "\n## Errors and input rules",
+        "\n## Accuracy and validation",
+        "\n## Other languages",
         "\n## Citations and licence",
     ];
     let mut rest = README;
