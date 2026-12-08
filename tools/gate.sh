@@ -64,6 +64,10 @@ node --test .github/workflows/gate-prerequisites.mjs
 step "workflow actions are pinned by full commit hash"
 workflow_actions_pinned .github/workflows
 
+step "workflow runners: no retired macOS runner (macos-13, macos-14)"
+node --test tools/check_runners.test.mjs
+bash tools/check_runners.sh .github/workflows
+
 step "Python wheels workflow: py-v tag trigger, publish job, trusted publishing, version check"
 python3 -I - <<'PY_WHEELS'
 from pathlib import Path
