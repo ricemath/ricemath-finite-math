@@ -418,3 +418,29 @@ check_specs: 42 specs, 42 public functions implemented, all consistent
 
 == lint standard v1
 lint standard v1: ok, 5 baseline exceptions
+lint standard v1: ok, 5 baseline exceptions
+
+== C lint v1
+   Compiling libm v0.2.16
+   Compiling ricemath-finite-math v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-110228-e41a8cb4190e4da59f72fa06703507d2/demand-f271d7301bf743b6bc9455a91cf43953-20261208-154125/work)
+   Compiling ricemath-finite-math-capi v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-110228-e41a8cb4190e4da59f72fa06703507d2/demand-f271d7301bf743b6bc9455a91cf43953-20261208-154125/work/capi)
+    Finished `release` profile [optimized] target(s) in 8.51s
+[1/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-110228-e41a8cb4190e4da59f72fa06703507d2/demand-f271d7301bf743b6bc9455a91cf43953-20261208-154125/work/capi/examples/example.c.
+1512 warnings generated.
+[2/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-110228-e41a8cb4190e4da59f72fa06703507d2/demand-f271d7301bf743b6bc9455a91cf43953-20261208-154125/work/capi/tests/smoke.c.
+5633 warnings generated.
+
+== JavaScript lint v1
+
+== Python: package name prefix is pyrmath
+
+== Python lint v1
+All checks passed!
+
+== shell lint v1
+
+== cargo test
+   Compiling libm v0.2.16
+   Compiling ricemath-finite-math v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-110228-e41a8cb4190e4da59f72fa06703507d2/demand-f271d7301bf743b6bc9455a91cf43953-20261208-154125/work)
+   Compiling ricemath-finite-math-capi v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-110228-e41a8cb4190e4da59f72fa06703507d2/demand-f271d7301bf743b6bc9455a91cf43953-20261208-154125/work/capi)
+   Compiling ricemath-finite-math-wasm v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-110228-e41a8cb4190e4da59f72fa06703507d2/demand-f271d7301bf743b6bc9455a91cf43953-20261208-154125/work/wasm)
