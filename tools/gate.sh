@@ -64,6 +64,50 @@ node --test .github/workflows/gate-prerequisites.mjs
 step "workflow actions are pinned by full commit hash"
 workflow_actions_pinned .github/workflows
 
+step "Python wheels workflow: py-v tag trigger, publish job, trusted publishing, version check"
+python3 -I - <<'PY_WHEELS'
+from pathlib import Path
+import re
+
+
+def require(condition, message):
+    if not condition:
+        raise SystemExit("wheels.yml: " + message)
+
+
+text = Path(".github/workflows/wheels.yml").read_text(encoding="utf-8")
+lines = text.splitlines()
+require(re.search(r'^\s*tags:\s*\["py-v\*"\]\s*$', text, re.MULTILINE) is not None, "trigger must be tags py-v*")
+require(re.search(r'"v\*"|\'v\*\'|- v\*\s*$', text, re.MULTILINE) is None, "no v* tag trigger allowed")
+require(re.search(r"^\s*workflow_dispatch:\s*$", text, re.MULTILINE) is not None, "workflow_dispatch trigger missing")
+jobs = re.split(r"^  (?=[A-Za-z0-9_-]+:\s*$)", text.split("\njobs:\n", 1)[1], flags=re.MULTILINE)
+blocks = {}
+for block in jobs:
+    if not block.strip():
+        continue
+    name = block.split(":", 1)[0].strip()
+    blocks[name] = block
+require("publish" in blocks, "job publish is missing")
+require("wheels" in blocks, "build job wheels is missing")
+publish = blocks["publish"]
+require(re.search(r"^    needs:\s*wheels\s*$", publish, re.MULTILINE) is not None, "publish must need the build job")
+require("startsWith(github.ref, 'refs/tags/py-v')" in publish, "publish must run only on refs/tags/py-v")
+require("runs-on: ubuntu-24.04" in publish, "publish must run on ubuntu-24.04")
+require("url: https://pypi.org/p/pyrmathfinitemath" in publish, "environment url must name pyrmathfinitemath")
+require(re.search(r"^      name: pypi\s*$", publish, re.MULTILINE) is not None, "environment must be pypi")
+require("pattern: wheels-*" in publish and "merge-multiple: true" in publish, "publish must download wheels-* merged")
+require("python/pyproject.toml" in publish and "tag" in publish, "publish must check the version against the tag")
+require("pyrmathfinitemath-" in publish, "publish must check the dist file prefix")
+require("pypa/gh-action-pypi-publish@" in publish and "packages-dir: dist" in publish, "publish must use pypa/gh-action-pypi-publish with packages-dir dist")
+for name, block in blocks.items():
+    has_id_token = "id-token: write" in block
+    require(has_id_token == (name == "publish"), "id-token: write only in the publish job (job " + name + ")")
+for number, line in enumerate(lines, 1):
+    if re.search(r"^\s*(-\s*)?uses:", line):
+        require(re.search(r"@[0-9a-f]{40} # \S", line) is not None, "uses line %d not pinned to 40 hex" % number)
+print("wheels.yml: trigger, publish job, environment, version check and pins OK")
+PY_WHEELS
+
 step "release files: CITATION.cff and .zenodo.json"
 python3 -I - <<'PY_RELEASE'
 import json
