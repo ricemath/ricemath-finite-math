@@ -1,19 +1,41 @@
 # Python
 
+## Install
+
+```sh
+pip install pyrmathfinitemath
+```
+
+The package needs Python 3.11 or newer. Wheels are built for these platforms:
+
+- Linux x86_64 and aarch64, with glibc (manylinux) or musl (musllinux).
+- macOS x86_64 and arm64.
+- Windows x86_64.
+
+A wheel has no runtime dependency.
+
+To build from source, install a Rust toolchain and maturin. Then run this command
+from the repository root:
+
+```sh
+cd python && maturin build --release --locked
+```
+
+Install the wheel with the command in [pyo3 package](#pyo3-package).
+
 ## Status
 
 Parts 1 to 4 of the ctypes binding are done: scalar and cash-flow functions,
 matrices and Markov chains, fixture replay, thread tests and a checked example.
-The ctypes package and the compiled pyo3 package are not published. The pyo3
-package builds an abi3 wheel; the ctypes package has no wheel.
+The pyo3 package builds an abi3 wheel. The ctypes package has no wheel of its
+own.
 
 ## Why ctypes
 
-`pyrmfinitemath` in `python/` uses only the Python standard library at run
+`pyrmathfinitemath` in `python/` uses only the Python standard library at run
 time. Users need no compiler once the C shared library has been built for their
 platform. The binding calls that library directly and has no formulas of its own.
-The owner also ordered a compiled pyo3 package, to be added later under
-`python/pyo3/`.
+The compiled pyo3 package is in `python/pyo3/`.
 
 ## Setup
 
@@ -43,7 +65,7 @@ Each function has an f64 form and an `_f32` twin. Python floats hold the results
 f32 calls round inputs to f32 and widen results exactly back to Python floats.
 The table lists Python input arguments; the wrapper owns the C output and work
 buffers and the final error-detail struct. See [the C API](c-api.md) for C
-prototypes and [the type declarations](../python/pyrmfinitemath/__init__.pyi)
+prototypes and [the type declarations](../python/pyrmathfinitemath/__init__.pyi)
 for Python signatures.
 
 | Python f64 | Python f32 | C f64 / f32 | Python inputs |
@@ -163,8 +185,8 @@ against independent oracle calculations.
 
 ## pyo3 package
 
-The wheel `pyrmfinitemath` uses the compiled module `pyrmfinitemath._native_pyo3`.
-`import pyrmfinitemath` loads that module when it is present and exposes its names;
+The wheel `pyrmathfinitemath` uses the compiled module `pyrmathfinitemath._native_pyo3`.
+`import pyrmathfinitemath` loads that module when it is present and exposes its names;
 the ctypes layer stays in the package and is used only when the compiled module is
 absent, for example with a self-built C library named by `RICEMATH_FINITE_MATH_LIB`
 and `PYTHONPATH=python`. Both layers have the same public names, parameters and

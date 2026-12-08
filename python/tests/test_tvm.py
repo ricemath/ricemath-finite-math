@@ -6,10 +6,10 @@ import struct
 from concurrent.futures import ThreadPoolExecutor
 from unittest import TestCase
 
-import pyrmfinitemath as fm
+import pyrmathfinitemath as fm
 import pytest
-from pyrmfinitemath import _native as c
-from pyrmfinitemath._errors import check
+from pyrmathfinitemath import _native as c
+from pyrmathfinitemath._errors import check
 
 eq, ok = TestCase().assertEqual, TestCase().assertTrue
 

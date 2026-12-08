@@ -64,6 +64,50 @@ node --test .github/workflows/gate-prerequisites.mjs
 step "workflow actions are pinned by full commit hash"
 workflow_actions_pinned .github/workflows
 
+step "Python wheels workflow: py-v tag trigger, publish job, trusted publishing, version check"
+python3 -I - <<'PY_WHEELS'
+from pathlib import Path
+import re
+
+
+def require(condition, message):
+    if not condition:
+        raise SystemExit("wheels.yml: " + message)
+
+
+text = Path(".github/workflows/wheels.yml").read_text(encoding="utf-8")
+lines = text.splitlines()
+require(re.search(r'^\s*tags:\s*\["py-v\*"\]\s*$', text, re.MULTILINE) is not None, "trigger must be tags py-v*")
+require(re.search(r'"v\*"|\'v\*\'|- v\*\s*$', text, re.MULTILINE) is None, "no v* tag trigger allowed")
+require(re.search(r"^\s*workflow_dispatch:\s*$", text, re.MULTILINE) is not None, "workflow_dispatch trigger missing")
+jobs = re.split(r"^  (?=[A-Za-z0-9_-]+:\s*$)", text.split("\njobs:\n", 1)[1], flags=re.MULTILINE)
+blocks = {}
+for block in jobs:
+    if not block.strip():
+        continue
+    name = block.split(":", 1)[0].strip()
+    blocks[name] = block
+require("publish" in blocks, "job publish is missing")
+require("wheels" in blocks, "build job wheels is missing")
+publish = blocks["publish"]
+require(re.search(r"^    needs:\s*wheels\s*$", publish, re.MULTILINE) is not None, "publish must need the build job")
+require("startsWith(github.ref, 'refs/tags/py-v')" in publish, "publish must run only on refs/tags/py-v")
+require("runs-on: ubuntu-24.04" in publish, "publish must run on ubuntu-24.04")
+require("url: https://pypi.org/p/pyrmathfinitemath" in publish, "environment url must name pyrmathfinitemath")
+require(re.search(r"^      name: pypi\s*$", publish, re.MULTILINE) is not None, "environment must be pypi")
+require("pattern: wheels-*" in publish and "merge-multiple: true" in publish, "publish must download wheels-* merged")
+require("python/pyproject.toml" in publish and "tag" in publish, "publish must check the version against the tag")
+require("pyrmathfinitemath-" in publish, "publish must check the dist file prefix")
+require("pypa/gh-action-pypi-publish@" in publish and "packages-dir: dist" in publish, "publish must use pypa/gh-action-pypi-publish with packages-dir dist")
+for name, block in blocks.items():
+    has_id_token = "id-token: write" in block
+    require(has_id_token == (name == "publish"), "id-token: write only in the publish job (job " + name + ")")
+for number, line in enumerate(lines, 1):
+    if re.search(r"^\s*(-\s*)?uses:", line):
+        require(re.search(r"@[0-9a-f]{40} # \S", line) is not None, "uses line %d not pinned to 40 hex" % number)
+print("wheels.yml: trigger, publish job, environment, version check and pins OK")
+PY_WHEELS
+
 step "release files: CITATION.cff and .zenodo.json"
 python3 -I - <<'PY_RELEASE'
 import json
@@ -181,6 +225,9 @@ else
   for f in $js_files; do node --check "$f"; done
   if [ -n "$(find wasm/js -name '*.js' 2>/dev/null)" ]; then tsc -p tools/lint/tsconfig.lint.json; fi
 fi
+step "Python: package name prefix is pyrmath"
+a='py''rm'; b='PY''RM'
+if git grep -n -I -P "${a}(?!ath)|${b}(?!ATH)" -- . ':!.git-msg'; then fail "old Python name prefix: rename to pyrmath"; fi
 step "Python lint v1"
 ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py' | sort)
 step "shell lint v1"
@@ -306,20 +353,20 @@ wheels = sorted(pathlib.Path("target/wheels").glob("*.whl"))
 names = [w.name for w in wheels]
 assert len(wheels) == 1, f"expected exactly one wheel, found {names}"
 name = names[0]
-assert name.startswith("pyrmfinitemath-0.1.0-cp311-abi3-"), name
+assert name.startswith("pyrmathfinitemath-0.1.0-cp311-abi3-"), name
 members = zipfile.ZipFile(wheels[0]).namelist()
-native = [m for m in members if m.startswith("pyrmfinitemath/_native_pyo3") and m.endswith((".so", ".pyd"))]
-assert native, f"{name} holds no pyrmfinitemath/_native_pyo3 module"
-assert "pyrmfinitemath/_native.py" in members, f"{name} holds no ctypes layer"
+native = [m for m in members if m.startswith("pyrmathfinitemath/_native_pyo3") and m.endswith((".so", ".pyd"))]
+assert native, f"{name} holds no pyrmathfinitemath/_native_pyo3 module"
+assert "pyrmathfinitemath/_native.py" in members, f"{name} holds no ctypes layer"
 print("wheel:", name, "module:", ", ".join(native))
 WHEEL_CHECK
   python3 -m venv --system-site-packages --without-pip target/wheel-venv
-  target/wheel-venv/bin/python -m pip install --no-deps --no-index --quiet target/wheels/pyrmfinitemath-0.1.0-cp311-abi3-*.whl
+  target/wheel-venv/bin/python -m pip install --no-deps --no-index --quiet target/wheels/pyrmathfinitemath-0.1.0-cp311-abi3-*.whl
   mkdir -p target/wheel-run
   (
     cd target/wheel-run
     unset RICEMATH_FINITE_MATH_LIB PYTHONPATH
-    "$OLDPWD/target/wheel-venv/bin/python" -I -c 'import pyrmfinitemath as p, pathlib; m = p._native_pyo3; assert m is not None and p.FiniteMathError is m.FiniteMathError, "pyo3 module not in use"; f = pathlib.Path(m.__file__); assert "wheel-venv" in str(f), f; print("compiled module in use:", f.name)'
+    "$OLDPWD/target/wheel-venv/bin/python" -I -c 'import pyrmathfinitemath as p, pathlib; m = p._native_pyo3; assert m is not None and p.FiniteMathError is m.FiniteMathError, "pyo3 module not in use"; f = pathlib.Path(m.__file__); assert "wheel-venv" in str(f), f; print("compiled module in use:", f.name)'
     PYTHONDONTWRITEBYTECODE=1 RICEMATH_FINITE_MATH_RESULTS="$OLDPWD/target/python/fixture_results.tsv" \
       "$OLDPWD/target/wheel-venv/bin/python" -m pytest -q -p no:cacheprovider --rootdir=. "$OLDPWD/python/pyo3/tests/test_replay.py"
   )
