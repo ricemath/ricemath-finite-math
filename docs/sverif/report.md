@@ -125,3 +125,23 @@ Base commit ac037b7d5ad940e83a4904ff71c01496dc5da17f (all six R2 fix rows merged
 Grade: the lowest grade of the open findings F3 and F5 is B.
 
 SVERIF: B 2026-12-07 ac037b7d5ad940e83a4904ff71c01496dc5da17f
+
+## Recheck 3
+
+Base commit bc3217f23adb86a787e3ebcc2b6e87dc8dc47fad (rows R3-1, R3-2 and R3-3 merged; R3-4 is the base head). Commands and results:
+
+- `cargo test --offline --test sverif`: 28 passed, 0 failed, 0 ignored (0.81 s), including `fresh_bases_are_a_fixed_case_set`, `upstream_names_map_to_release_functions` and `upstream_values_match_x_column_within_bound`. No test in tests/sverif.rs has an ignore attribute, so no test was turned on.
+- `python3 -I -c 'import mpmath'` succeeds (1.3.0). The isolated sverif Python (mpmath 1.4.1, numpy 2.5.5) was used for the generator, the same versions as the evidence header.
+- `fresh_points.py --check` first failed with `fresh evidence reference availability changed`: inputs, scales and k of all 508 rows matched, but the recorded upstream X of the TVM and cash-flow rows needs the upstream module, and the in-repository copy `docs/sources/numpy-financial/_financial.py` imports the compiled `numpy_financial._cfinancial`, so `--upstream-src` cannot load it. This row changed `--check` so that without `--upstream-src` it skips only that upstream X and says so. Result: `fresh evidence: 508 O/S rows checked; X within recorded tolerances; 120 upstream X values not recomputed (no upstream module)`. Those 120 X values are checked against the crate by `upstream_values_match_x_column_within_bound`.
+- `tools/gate.sh`: see the gate line below.
+
+**F1, F2, F4 — closed** (unchanged).
+
+**F5 — closed (previously B).** The generator draws from a fixed set of base cases (`BASE_CASE_LIMIT`, R3-1; `fresh_bases_are_a_fixed_case_set` passes) and `--check` reproduces every input, scale, k and O/S value of the 508 recorded rows (command above).
+
+**F3 — open — B.** Closed by this recheck: D5.13, D5.16 (R3-2: 20 Python fresh points per function and type, bit-equal to the Rust reference, see the table); D1.9, D2.19 (R3-4, see the table). Still open:
+- D7.9 — SKIPPED: docs/mutants/6-annuity-depreciation.md gives a killing test or an equivalence reason for each of the 9 missed mutants of the partial R2-6 run, but no full cargo-mutants scan with all test binaries finished; 123 of 289 mutants were never tested, so the D7.9 score cannot be stated.
+
+Grade: the only open finding is F3 (D7.9) with grade B.
+
+SVERIF: B 2026-12-07 bc3217f23adb86a787e3ebcc2b6e87dc8dc47fad

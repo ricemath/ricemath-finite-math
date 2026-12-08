@@ -153,7 +153,7 @@ def generate(oracle: ModuleType, upstream: ModuleType | None, kind: str,
 UPSTREAM_ROUTE = {"fv", "pv", "pmt", "nper", "rate", "ipmt", "ppmt", "npv", "irr", "mirr"}
 
 
-def check_values(oracle: ModuleType, row: list[str], old: dict[str, str],
+def check_values(oracle: ModuleType, row: list[str], old: dict[str, str], *,
                  upstream: bool = True) -> bool:
     """Compare independently recomputed values at the recorded tolerance.
 
@@ -184,7 +184,7 @@ def check_values(oracle: ModuleType, row: list[str], old: dict[str, str],
     return True
 
 
-def check_recorded(oracle: ModuleType, rows: list[list[str]], upstream: bool = True) -> None:
+def check_recorded(oracle: ModuleType, rows: list[list[str]], *, upstream: bool = True) -> None:
     """Check stored evidence without changing the generated file."""
     with (ROOT / "tests/sverif/generated/fresh_points.tsv").open() as source:
         recorded = list(csv.DictReader((s for s in source if not s.startswith("#")),
@@ -202,7 +202,7 @@ def check_recorded(oracle: ModuleType, rows: list[list[str]], upstream: bool = T
                        f"{old['type']} {old['function']} case {old['case']} "
                        f"fields {','.join(changed)}")
             raise RuntimeError(message)
-    skipped = sum(not check_values(oracle, row, old, upstream)
+    skipped = sum(not check_values(oracle, row, old, upstream=upstream)
                   for row, old in zip(rows, recorded, strict=True))
     print(f"fresh evidence: {len(rows)} O/S rows checked; X within recorded tolerances; "
           f"{skipped} upstream X values not recomputed (no upstream module)")
@@ -243,7 +243,7 @@ def main() -> None:
                 rows.append([kind, name, "underflow", "end", encode(args), encode(values),
                              encode(scales), str(kmin), "-"])
     if options.check:
-        check_recorded(oracle, rows, upstream is not None)
+        check_recorded(oracle, rows, upstream=upstream is not None)
         return
     today = dt.datetime.now(dt.UTC).date()
     version = getattr(upstream, "__version__", "source") if upstream else "none"
