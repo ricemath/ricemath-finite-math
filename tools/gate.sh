@@ -104,6 +104,45 @@ for creator in creators:
     require(isinstance(creator, dict) and creator.get("orcid") == "", ".zenodo.json creator orcid must be empty")
 PY_RELEASE
 
+step "crates.io package: file list and size"
+python3 -I - <<'PY_PACKAGE'
+import os
+import subprocess
+import tarfile
+import tempfile
+
+# Paths outside the allowed set that a test or build reads (Cargo.toml include list).
+EXTRA = ()
+TOP = ("Cargo.toml", "Cargo.toml.orig", "Cargo.lock", ".cargo_vcs_info.json", "README.md", "LICENSE-MIT",
+       "LICENSE-APACHE", "NOTICE", "PROVENANCE.md", "CHANGELOG.md", "CITATION.cff")
+REQUIRED = ("Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "src/lib.rs")
+LIMIT = 5000000
+
+run = subprocess.run(["cargo", "package", "--list", "--allow-dirty", "--offline"], capture_output=True, text=True)
+if run.returncode != 0:
+    raise SystemExit("crates.io package: cargo package --list failed (exit %d): %s" % (run.returncode, run.stderr.strip()))
+paths = [line.strip() for line in run.stdout.splitlines() if line.strip()]
+for path in paths:
+    if not (path in TOP or path in EXTRA or path.startswith(("src/", "tests/", "examples/"))):
+        raise SystemExit("crates.io package: path not allowed in the package: " + path)
+for path in REQUIRED:
+    if path not in paths:
+        raise SystemExit("crates.io package: required file missing from the package: " + path)
+handle, archive = tempfile.mkstemp(suffix=".tar.gz")
+os.close(handle)
+try:
+    with tarfile.open(archive, "w:gz") as tar:
+        for path in paths:
+            if os.path.isfile(path):
+                tar.add(path)
+    size = os.path.getsize(archive)
+finally:
+    os.remove(archive)
+if size > LIMIT:
+    raise SystemExit("crates.io package: archive is %d bytes, more than %d" % (size, LIMIT))
+print("crates.io package: %d files, archive %d bytes" % (len(paths), size))
+PY_PACKAGE
+
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
@@ -257,6 +296,39 @@ mkdir -p target/python
 cargo run --offline --locked $J --quiet -p ricemath-finite-math-wasm --example fixture_results > target/python/fixture_results.tsv
 PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_FINITE_MATH_LIB="$PWD/target/release/libricemath_finite_math_capi.so" RICEMATH_FINITE_MATH_RESULTS="$PWD/target/python/fixture_results.tsv" python3 -m pytest -q -p no:cacheprovider python/tests
 
+step "Python: wheel build (maturin, pyo3 module), install and replay"
+if command -v maturin >/dev/null 2>&1; then
+  python3 -c 'import shutil; [shutil.rmtree(p, ignore_errors=True) for p in ("target/wheels", "target/wheel-venv", "target/wheel-run")]'
+  (cd python && CARGO_TARGET_DIR="$OLDPWD/target/pyo3" maturin build --offline --locked --release $J -i python3 -o "$OLDPWD/target/wheels")
+  python3 -I - <<'WHEEL_CHECK'
+import pathlib, zipfile
+wheels = sorted(pathlib.Path("target/wheels").glob("*.whl"))
+names = [w.name for w in wheels]
+assert len(wheels) == 1, f"expected exactly one wheel, found {names}"
+name = names[0]
+assert name.startswith("pyrmfinitemath-0.1.0-cp311-abi3-"), name
+members = zipfile.ZipFile(wheels[0]).namelist()
+native = [m for m in members if m.startswith("pyrmfinitemath/_native_pyo3") and m.endswith((".so", ".pyd"))]
+assert native, f"{name} holds no pyrmfinitemath/_native_pyo3 module"
+assert "pyrmfinitemath/_native.py" in members, f"{name} holds no ctypes layer"
+print("wheel:", name, "module:", ", ".join(native))
+WHEEL_CHECK
+  python3 -m venv --system-site-packages --without-pip target/wheel-venv
+  target/wheel-venv/bin/python -m pip install --no-deps --no-index --quiet target/wheels/pyrmfinitemath-0.1.0-cp311-abi3-*.whl
+  mkdir -p target/wheel-run
+  (
+    cd target/wheel-run
+    unset RICEMATH_FINITE_MATH_LIB PYTHONPATH
+    "$OLDPWD/target/wheel-venv/bin/python" -I -c 'import pyrmfinitemath as p, pathlib; m = p._native_pyo3; assert m is not None and p.FiniteMathError is m.FiniteMathError, "pyo3 module not in use"; f = pathlib.Path(m.__file__); assert "wheel-venv" in str(f), f; print("compiled module in use:", f.name)'
+    PYTHONDONTWRITEBYTECODE=1 RICEMATH_FINITE_MATH_RESULTS="$OLDPWD/target/python/fixture_results.tsv" \
+      "$OLDPWD/target/wheel-venv/bin/python" -m pytest -q -p no:cacheprovider --rootdir=. "$OLDPWD/python/pyo3/tests/test_replay.py"
+  )
+else
+  # The wheel step must run: a missing maturin fails the gate.
+  echo "FAIL: maturin is not installed; the wheel step cannot run" >&2
+  exit 1
+fi
+
 
 perl_files() { find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name 'Makefile.PL' \) | sort; }
 
@@ -290,9 +362,9 @@ step "Python: pyo3 package (python/pyo3): fmt, clippy, build, wheel, tests"
   cargo clippy --offline --locked $J --manifest-path python/pyo3/Cargo.toml --all-targets -- -D warnings
   cargo build --offline --locked $J --release --manifest-path python/pyo3/Cargo.toml
   python3 -c 'import shutil; [shutil.rmtree(p, ignore_errors=True) for p in ("target/pyo3/wheels", "target/pyo3/site")]'
-  maturin build --offline --locked --release $J -m python/pyo3/Cargo.toml -i python3 -o target/pyo3/wheels
+  (cd python && maturin build --offline --locked --release $J -i python3 -o "$CARGO_TARGET_DIR/wheels")
   python3 -I -m zipfile -e target/pyo3/wheels/*.whl target/pyo3/site
-  PYTHONPATH="$PWD/target/pyo3/site:$PWD/python" PYTHONDONTWRITEBYTECODE=1 RICEMATH_FINITE_MATH_LIB="$PWD/target/release/libricemath_finite_math_capi.so" RICEMATH_FINITE_MATH_RESULTS="$PWD/target/python/fixture_results.tsv" python3 -m pytest -q -p no:cacheprovider python/pyo3/tests
+  PYTHONPATH="$PWD/target/pyo3/site" PYTHONDONTWRITEBYTECODE=1 RICEMATH_FINITE_MATH_LIB="$PWD/target/release/libricemath_finite_math_capi.so" RICEMATH_FINITE_MATH_RESULTS="$PWD/target/python/fixture_results.tsv" python3 -m pytest -q -p no:cacheprovider python/pyo3/tests
 )
 
 step "MATLAB: generated files match the C header"

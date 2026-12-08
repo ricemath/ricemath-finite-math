@@ -1,0 +1,39 @@
+Metadata-Version: 2.4
+Name: pyrmfinitemath
+Version: 0.1.0
+Summary: Finite math (loans, NPV, IRR, annuities, depreciation, matrices, Markov chains) over the ricemath C library.
+License-Expression: MIT OR Apache-2.0
+Project-URL: Repository, https://github.com/ricemath/ricemath-finite-math-rust
+Classifier: Development Status :: 4 - Beta
+Classifier: Intended Audience :: Developers
+Classifier: Intended Audience :: Financial and Insurance Industry
+Classifier: Operating System :: MacOS
+Classifier: Operating System :: Microsoft :: Windows
+Classifier: Operating System :: POSIX :: Linux
+Classifier: Programming Language :: Python :: 3
+Classifier: Programming Language :: Python :: 3 :: Only
+Classifier: Programming Language :: Rust
+Classifier: Topic :: Office/Business :: Financial
+Classifier: Topic :: Scientific/Engineering :: Mathematics
+Classifier: Typing :: Typed
+Requires-Python: >=3.10
+Description-Content-Type: text/markdown
+License-File: LICENSE-MIT
+License-File: LICENSE-APACHE
+Dynamic: license-file
+
+# pyrmfinitemath
+
+Python bindings (ctypes) for the ricemath finite math C library: time value of money, NPV, IRR,
+MIRR, annuities, depreciation, amortization, matrices and Markov chains in `f64` and `f32`.
+
+```sh
+pip install pyrmfinitemath
+```
+
+```python
+import pyrmfinitemath
+```
+
+The wheel holds the C library in `pyrmfinitemath/_lib/`. No runtime dependency.
+Licence: MIT OR Apache-2.0.

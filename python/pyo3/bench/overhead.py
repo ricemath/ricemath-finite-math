@@ -9,8 +9,8 @@ from array import array
 from collections.abc import Callable
 from statistics import median
 
-import ricemath_finite_math as ctypes_fm
-import ricemath_finite_math_pyo3 as fm
+import pyrmfinitemath as ctypes_fm
+from pyrmfinitemath import _native_pyo3 as fm
 
 
 def nanoseconds(call: Callable[[], object], number: int, lanes: int = 1) -> float:

@@ -26,7 +26,7 @@ impl Narrow<u32> for u32 {
 
 /// One loan payment.
 #[derive(Clone, Copy, Debug, PartialEq)]
-#[pyclass(frozen, eq, get_all, module = "ricemath_finite_math_pyo3")]
+#[pyclass(frozen, eq, get_all, module = "pyrmfinitemath._native_pyo3")]
 pub(crate) struct Period {
     number: u32,
     payment: f64,

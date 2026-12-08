@@ -9,7 +9,7 @@ package builds an abi3 wheel; the ctypes package has no wheel.
 
 ## Why ctypes
 
-`ricemath_finite_math` in `python/` uses only the Python standard library at run
+`pyrmfinitemath` in `python/` uses only the Python standard library at run
 time. Users need no compiler once the C shared library has been built for their
 platform. The binding calls that library directly and has no formulas of its own.
 The owner also ordered a compiled pyo3 package, to be added later under
@@ -43,7 +43,7 @@ Each function has an f64 form and an `_f32` twin. Python floats hold the results
 f32 calls round inputs to f32 and widen results exactly back to Python floats.
 The table lists Python input arguments; the wrapper owns the C output and work
 buffers and the final error-detail struct. See [the C API](c-api.md) for C
-prototypes and [the type declarations](../python/ricemath_finite_math/__init__.pyi)
+prototypes and [the type declarations](../python/pyrmfinitemath/__init__.pyi)
 for Python signatures.
 
 | Python f64 | Python f32 | C f64 / f32 | Python inputs |
@@ -163,17 +163,23 @@ against independent oracle calculations.
 
 ## pyo3 package
 
-The compiled package lives in `python/pyo3/` and imports as
-`ricemath_finite_math_pyo3`. It has its own `Cargo.lock` and is not in the Cargo
-workspace. Build it from the repository root:
+The wheel `pyrmfinitemath` uses the compiled module `pyrmfinitemath._native_pyo3`.
+`import pyrmfinitemath` loads that module when it is present and exposes its names;
+the ctypes layer stays in the package and is used only when the compiled module is
+absent, for example with a self-built C library named by `RICEMATH_FINITE_MATH_LIB`
+and `PYTHONPATH=python`. Both layers have the same public names, parameters and
+error classes.
+
+The Rust source of the compiled module lives in `python/pyo3/`. It has its own
+`Cargo.lock` and is not in the Cargo workspace. Build the wheel from `python/`:
 
 ```sh
-maturin build --offline --release -m python/pyo3/Cargo.toml
+cd python && maturin build --offline --release
 ```
 
 This produces an abi3 wheel for Python 3.11 and newer. Install the wheel with
-`python3 -m pip install python/pyo3/target/wheels/*.whl` (or use the output path
-reported by maturin when `CARGO_TARGET_DIR` is set).
+`python3 -m pip install target/wheels/*.whl` (or use the output path reported by
+maturin when `CARGO_TARGET_DIR` is set).
 
 The mathematical functions have the same names, parameters and exception classes
 as the ctypes package, including their `_f32` forms. Use this module's

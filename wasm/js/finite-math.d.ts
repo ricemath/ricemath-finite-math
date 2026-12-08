@@ -72,4 +72,5 @@ export interface FiniteMath {
   f64: Functions;
   f32: Functions;
 }
-export declare function load(source: BufferSource | WebAssembly.Module): Promise<FiniteMath>;
+/** With no argument, loads finite-math.wasm packaged next to finite-math.js. */
+export declare function load(source?: BufferSource | WebAssembly.Module): Promise<FiniteMath>;

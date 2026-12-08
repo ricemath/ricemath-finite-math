@@ -1,0 +1,39 @@
+[build-system]
+requires = ["maturin>=1.16,<2"]
+build-backend = "maturin"
+
+[project]
+name = "pyrmfinitemath"
+version = "0.1.0"
+description = "Finite math (loans, NPV, IRR, annuities, depreciation, matrices, Markov chains) over the ricemath C library."
+readme = "README.md"
+license = "MIT OR Apache-2.0"
+license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
+requires-python = ">=3.11"
+dependencies = []
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Financial and Insurance Industry",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Rust",
+    "Topic :: Office/Business :: Financial",
+    "Topic :: Scientific/Engineering :: Mathematics",
+    "Typing :: Typed",
+]
+
+[project.urls]
+Repository = "https://github.com/ricemath/ricemath-finite-math-rust"
+
+# The wheel holds the compiled pyo3 module pyrmfinitemath._native_pyo3 (abi3, CPython 3.11+)
+# and the ctypes layer, which stays as the fallback for a self-built C library.
+[tool.maturin]
+manifest-path = "pyo3/Cargo.toml"
+bindings = "pyo3"
+module-name = "pyrmfinitemath._native_pyo3"
+python-source = "."
+python-packages = ["pyrmfinitemath"]

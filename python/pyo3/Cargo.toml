@@ -7,7 +7,7 @@ license = "MIT OR Apache-2.0"
 publish = false
 
 [lib]
-name = "ricemath_finite_math_pyo3"
+name = "_native_pyo3"
 crate-type = ["cdylib"]
 
 [dependencies]
