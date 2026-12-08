@@ -187,6 +187,10 @@ if size > LIMIT:
 print("crates.io package: %d files, archive %d bytes" % (len(paths), size))
 PY_PACKAGE
 
+step "no retired macOS runner in a workflow file (standard-library check)"
+python3 -I tools/check_runners.py --self-test
+python3 -I tools/check_runners.py
+
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
