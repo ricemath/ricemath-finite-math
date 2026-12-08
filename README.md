@@ -1,62 +1,36 @@
-# ricemath-finite-math: loan payment, NPV, IRR, annuity, amortization and Markov chains in Rust
+# ricemath-finite-math
 
-<!-- factory-progress:start -->
-## Factory progress
+This crate calculates the time value of money, compound interest, annuities, amortization and depreciation.
+It also solves small matrix problems and Markov chain problems.
+It is for engineers, scientists, students and developers.
+The cash-flow functions use the sign rules and `when` rules of numpy-financial.
+The absorbing Markov chain functions use the notation of Kemeny and Snell.
 
-Updated: 2026-12-07 19:03:15 UTC
-Development branch: `dev-002`
-Commits main..dev-002: 117
-Commits to the 500 close: 383
+- `no_std`: the default feature `std` is optional.
+- No allocation: matrix functions write into slices that you supply.
+- No unsafe code in the default build.
+- Each function accepts `f32` or `f64`.
+- Same bits on every platform: transcendental math goes through `libm`.
+- Results are binary floating-point numbers. The crate has no decimal money type and does not round to a cent.
 
-| Done | Ready | Blocked | In work |
-| ---: | ---: | ---: | ---: |
-| 144 | 4 | 1 | 0 |
+## Install
 
-Last 10 merged tasks:
-- None recorded.
-
-In work now:
-- None.
-
-Last cycle close: none recorded.
-<!-- factory-progress:end -->
-
-Compute the time value of money (loan payment, future value, present value, interest rate, NPV, IRR, MIRR),
-compound interest, annuities, amortization schedules, depreciation, small matrices and Markov chains, for
-engineers, scientists, students and developers, with the sign and `when` rules of numpy-financial and with
-Kemeny and Snell notation for absorbing Markov chains.
-
-Results are binary floating-point numbers (`f32` or `f64`). There is no decimal money type, and no result is
-rounded to a currency unit: rounding to a cent is the work of the caller.
-
-## What you can compute
-
-- [Loan payment, future value and present value](docs/guide/loan-payment-future-value-present-value.md) (PMT, FV, PV; time value of money).
-- [Interest rate and number of periods](docs/guide/interest-rate-and-number-of-periods.md) (RATE, NPER).
-- [Loan amortization schedule](docs/guide/loan-amortization-schedule.md) (interest and principal parts, IPMT, PPMT, remaining balance).
-- [Net present value and internal rate of return](docs/guide/net-present-value-and-irr.md) (NPV, IRR, MIRR; discounted cash flow).
-- [Compound interest and effective annual rate](docs/guide/compound-interest-and-effective-rate.md) (simple and continuous interest, APR to EAR, doubling time).
-- [Annuity and perpetuity](docs/guide/annuity-and-perpetuity.md) (ordinary annuity, annuity due, growing annuity, sinking fund).
-- [Depreciation](docs/guide/depreciation.md) (straight line, declining balance, double declining balance, sum of the years' digits).
-- [Solve a linear system, determinant and inverse](docs/guide/matrix-solve-determinant-inverse.md) (matrix add, multiply, power; elimination with partial pivoting).
-- [Markov chain stationary distribution and absorption](docs/guide/markov-chain-stationary-and-absorbing.md) (steady state, fundamental matrix, expected steps).
-
-## Install the crate
-
-The crate is not on crates.io yet (`publish = false`). Until the first publish, use a path dependency on a
-local copy of the repository:
-
-```toml
-[dependencies]
-ricemath-finite-math = { path = "../ricemath-finite-math-rust" }
+```sh
+cargo add ricemath-finite-math
 ```
 
-After the first publish, the dependency line is `ricemath-finite-math = "0.1"`.
+Or add this line to the `[dependencies]` section of `Cargo.toml`:
 
-## Compute a monthly loan payment
+```toml
+ricemath-finite-math = "0.1"
+```
 
-A loan of 200 000 over 15 years at 7.5 % a year, paid monthly. Cash received is positive and cash paid out
-is negative, so the payment is negative.
+For `no_std`, set `default-features = false`.
+
+## Example
+
+Calculate the monthly payment of a loan of 200 000 over 15 years at 7.5 % a year.
+Cash that you receive is positive. Cash that you pay is negative. Thus the payment is negative.
 
 ```rust
 use ricemath_finite_math::{Error, When, pmt};
@@ -70,9 +44,21 @@ fn main() -> Result<(), Error> {
 }
 ```
 
+## What you can calculate
+
+- [Loan payment, future value and present value](docs/guide/loan-payment-future-value-present-value.md) (PMT, FV, PV; time value of money).
+- [Interest rate and number of periods](docs/guide/interest-rate-and-number-of-periods.md) (RATE, NPER).
+- [Loan amortization schedule](docs/guide/loan-amortization-schedule.md) (interest and principal parts, IPMT, PPMT, remaining balance).
+- [Net present value and internal rate of return](docs/guide/net-present-value-and-irr.md) (NPV, IRR, MIRR; discounted cash flow).
+- [Compound interest and effective annual rate](docs/guide/compound-interest-and-effective-rate.md) (simple and continuous interest, APR to EAR, doubling time).
+- [Annuity and perpetuity](docs/guide/annuity-and-perpetuity.md) (ordinary annuity, annuity due, growing annuity, sinking fund).
+- [Depreciation](docs/guide/depreciation.md) (straight line, declining balance, double declining balance, sum of the years' digits).
+- [Solve a linear system, determinant and inverse](docs/guide/matrix-solve-determinant-inverse.md) (matrix add, multiply, power; elimination with partial pivoting).
+- [Markov chain stationary distribution and absorption](docs/guide/markov-chain-stationary-and-absorbing.md) (steady state, fundamental matrix, expected steps).
+
 ## Function index
 
-All 42 public functions at the crate root. A rate is a decimal fraction (0.05 is 5 %). "Money" is any one
+The crate root has 42 public functions. A rate is a decimal fraction (0.05 is 5 %). "Money" is any one
 currency unit. `when` is `When::End` (default) or `When::Begin`. Each function returns a `Result`.
 
 Time value of money functions use the cash-flow sign rule (received positive, paid negative). Annuity,
@@ -127,7 +113,7 @@ The crate root also exports the types `Period`, `Schedule`, `When`, `Error` and 
 the constant `VERSION`. The module `batch` (not re-exported at the root) has `simple_interest_batch` and
 `straight_line_batch`, which take slices and use a scalar kernel.
 
-## Handle errors and input rules
+## Errors and input rules
 
 Every function returns `Error` (non-exhaustive; it implements `Display` and `core::error::Error`):
 
@@ -151,14 +137,16 @@ fn main() {
 }
 ```
 
-**f32 and f64.** Every function is generic over the sealed trait `Float`; the type of the inputs selects `f32`
+## Number types and no_std
+
+**f32 and f64.** Each function is generic over the sealed trait `Float`. The type of the inputs selects `f32`
 or `f64`.
 
-**no_std.** The crate is `no_std` without the default feature `std`, allocates nothing and has no unsafe code.
-Matrix functions write into slices that the caller provides. Transcendental math goes through `libm`, so
-results are the same bits on every platform. To switch the feature off, set `default-features = false`.
+**no_std.** Without the default feature `std`, the crate is `no_std`. It allocates nothing and has no unsafe
+code. Matrix functions write into slices that the caller supplies. Transcendental math goes through `libm`.
+Thus the results are the same bits on every platform. To remove the feature, set `default-features = false`.
 
-## Check accuracy and validation
+## Accuracy and validation
 
 [docs/validation-report.json](docs/validation-report.json) covers 42 functions in both types: 3118 `f64`
 rows (348 of them error cases) and 3094 `f32` rows (395 error cases), compared with route O (mpmath at 80
@@ -181,23 +169,39 @@ With `simd`, the kernels are: AVX2 on x86-64-v3, chosen at run time; NEON on aar
 `no_std` without the target feature. Set `RICEMATH_FINITE_MATH_BATCH_KERNEL=scalar` to force the scalar
 kernel. Measured numbers are in [docs/benchmarks.md](docs/benchmarks.md).
 
-## Use from other languages
+## Other languages
 
-These are in this repository and are not published:
+### Python
 
-- C: the library in `capi/`; see [docs/c-api.md](docs/c-api.md).
-- JavaScript and TypeScript: the WebAssembly module in `wasm/` and the wrapper in `wasm/js/`; see [docs/wasm.md](docs/wasm.md).
-- Go: the pure Go port in `go/`; see [docs/go.md](docs/go.md).
-- Perl: the pure-Perl port in `perl/`; see [docs/perl.md](docs/perl.md).
-- MATLAB and Octave: the C library binding in `matlab/`; see [docs/matlab.md](docs/matlab.md).
-- [Excel XLL](docs/excel-xll.md)
-- [Excel add-in](docs/excel.md) in `excel/` (Office.js custom functions, not published).
+The repository of this crate also contains a binding over the C library for Python. Status: complete, not yet published. See [docs/python.md](docs/python.md).
 
-## Python
+### C
 
-The package `pyrmfinitemath` in `python/` binds the C library with ctypes
-(standard library only). Every function has f64 and f32 forms, replayed bit for bit
-against the fixtures. The package is not published. See [docs/python.md](docs/python.md).
+The repository of this crate also contains a C library over this crate for C. Status: complete, not yet published. See [docs/c-api.md](docs/c-api.md).
+
+### WebAssembly and JavaScript
+
+The repository of this crate also contains a binding over this crate for WebAssembly and JavaScript. Status: complete, not yet published. See [docs/wasm.md](docs/wasm.md).
+
+### Go
+
+The repository of this crate also contains a complete port for Go. Status: complete, not yet published. See [docs/go.md](docs/go.md).
+
+### Perl
+
+The repository of this crate also contains a complete port for Perl. Status: complete, not yet published. See [docs/perl.md](docs/perl.md).
+
+### Excel (Office add-in)
+
+The repository of this crate also contains a binding over the WebAssembly module for Excel (Office add-in). Status: complete, not yet published. See [docs/excel.md](docs/excel.md).
+
+### Excel (XLL add-in)
+
+The repository of this crate also contains a binding over the C library for Excel (XLL add-in). Status: complete, not yet published. See [docs/excel-xll.md](docs/excel-xll.md).
+
+### MATLAB and Octave
+
+The repository of this crate also contains a binding over the C library for MATLAB and Octave. Status: complete, not yet published. See [docs/matlab.md](docs/matlab.md).
 
 ## Citations and licence
 
@@ -210,6 +214,7 @@ against the fixtures. The package is not published. See [docs/python.md](docs/py
 | Standard textbook formulas of finite mathematics | interest, annuity, amortization, depreciation and matrix functions | none (no textbook read) |
 
 The `spec/` folder holds one specification per function, and `NOTICE` lists third-party material.
-The owner's publish steps are in the [release checklist](docs/release-checklist-0.1.md).
+
+The `spec/` folder holds one specification for each function. `NOTICE` lists third-party material.
 
 Licence: `MIT OR Apache-2.0`.

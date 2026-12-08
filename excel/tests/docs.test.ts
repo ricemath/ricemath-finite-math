@@ -116,6 +116,6 @@ await test("Given the document, when read, then the sections, owner sideload ste
 
 await test("Given README.md, when the language section is read, then it links the Excel add-in", (): void => {
   const readme = readFileSync(join(root, "README.md"), "utf8");
-  const section = readme.split("## Use from other languages")[1]?.split("## Python")[0];
-  assert.ok(section?.includes("[Excel add-in](docs/excel.md)"), "README Excel bullet");
+  const section = readme.split("### Excel (Office add-in)")[1]?.split("\n### ")[0];
+  assert.ok(section?.includes("[docs/excel.md](docs/excel.md)"), "README Excel section");
 });
