@@ -344,6 +344,9 @@ awk '/^<!-- expected output of wasm\/js\/example.mjs -->$/ { marked = 1; next }
 test -s target/wasm/example.expected
 diff -u target/wasm/example.expected target/wasm/example.actual
 
+step "WebAssembly: npm page wasm/js/README.md, example and links"
+node --test wasm/tests/readme.mjs
+
 export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=
 
 step "Go: build, vet, standard library only (go/)"

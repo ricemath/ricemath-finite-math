@@ -14,6 +14,15 @@ One instance is for one thread. A Rust panic traps the instance and JavaScript r
 | 4 | Gate types check and fixture replay with equal bits | done |
 | 5 | Extended documentation and example | done |
 
+## Install from npm
+
+```sh
+npm install @ricemath/finite-math
+```
+
+Use Node 22 or later. The package is an ES module. The npm page is https://www.npmjs.com/package/@ricemath/finite-math.
+The source repository is https://github.com/ricemath/ricemath-finite-math.
+
 ## Build
 
 Run these commands from the repository root. Installing the target is an owner step;
