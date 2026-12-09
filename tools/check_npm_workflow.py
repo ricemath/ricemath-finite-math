@@ -178,7 +178,7 @@ def self_test() -> int:
     return 0
 
 
-def main(argv):
+def main(argv: list[str]) -> int:
     """Run the self-test or check one workflow file; return the exit status."""
     if argv == ["--self-test"]:
         return self_test()
