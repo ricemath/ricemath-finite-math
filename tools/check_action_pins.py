@@ -1,4 +1,6 @@
-"""Gate check of the action pins in the workflow files (standard library only): python3 -I tools/check_action_pins.py.
+"""Gate check of the action pins in the workflow files (standard library only).
+
+Run it as: python3 -I tools/check_action_pins.py.
 
 The pypa/gh-action-pypi-publish pin aef6c9b6e301dc803e1bc9133e9ce67ae9b0906b does not exist, so a
 publish job on it fails before it uploads. A `uses: owner/repo@<sha>` line whose sha is hex but not
@@ -23,7 +25,11 @@ def fault_lines(text: str) -> list[tuple[int, str]]:
     faults = []
     for number, line in enumerate(text.splitlines(), 1):
         if BAD_PYPI_PIN in line:
-            faults.append((number, "pins pypa/gh-action-pypi-publish to a commit that does not exist (use 7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3)"))
+            message = (
+                "pins pypa/gh-action-pypi-publish to a commit that does not exist "
+                "(use 7245906fb61fa33a13554f9d5fb856fe61758086)"
+            )
+            faults.append((number, message))
             continue
         for match in USES.finditer(line):
             ref = match.group(2)
@@ -48,7 +54,7 @@ def check_folder(folder: pathlib.Path) -> list[str]:
 
 
 def self_test() -> None:
-    """Prove that the check fails on the bad pin and on a short sha, and passes on a correct file."""
+    """Prove the check fails on the bad pin and a short sha, and passes on a correct file."""
     bad = f"      - uses: {BAD_PYPI_PIN} # v1.14.3\n"
     assert [n for n, _ in fault_lines(bad)] == [1]
     short = "steps:\n  - uses: actions/checkout@aef6c9b\n"
