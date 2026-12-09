@@ -133,7 +133,7 @@ func manifestRows(t *testing.T) map[string]int {
 		t.Fatal(err)
 	}
 	rows := map[string]int{}
-	for _, m := range regexp.MustCompile(`(?m)^[0-9a-f]{64}  ([0-9]+)  (\S+)$`).FindAllSubmatch(b, -1) {
+	for _, m := range regexp.MustCompile(`(?m)^[0-9a-f]{64}  (\d+)  (\S+)$`).FindAllSubmatch(b, -1) {
 		var n int
 		if _, err := fmt.Sscan(string(m[1]), &n); err != nil {
 			t.Fatal(err)

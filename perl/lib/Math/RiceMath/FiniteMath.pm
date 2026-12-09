@@ -3,7 +3,7 @@ package Math::RiceMath::FiniteMath;
 use strict;
 use warnings;
 
-our $VERSION = '0.1.0';
+our $VERSION = '0.1.1';
 
 use Math::RiceMath::FiniteMath::Error        ();
 use Math::RiceMath::FiniteMath::Input        ();

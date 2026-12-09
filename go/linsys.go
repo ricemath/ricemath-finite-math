@@ -91,7 +91,7 @@ func Determinant[T Float](n int, a, work []T) (T, error) {
 	if err != nil {
 		return 0, err
 	}
-	if err := checkLens(namedLen[T]{"a", a, size, true}, namedLen[T]{"work", work, size, false}); err != nil {
+	if err = checkLens(namedLen[T]{"a", a, size, true}, namedLen[T]{"work", work, size, false}); err != nil {
 		return 0, err
 	}
 	copy(work, a)
