@@ -4,7 +4,8 @@ Run it as: python3 -I tools/check_npm_workflow.py .github/workflows/npm.yml
 or:        python3 -I tools/check_npm_workflow.py --self-test
 
 The check fails, with the file and line, when:
-  - a step runs `npm publish` without `--dry-run` in a job that a manual run (workflow_dispatch) can reach;
+  - a step runs `npm publish` without `--dry-run` in a job that a manual run
+    (workflow_dispatch) can reach;
   - a job that runs the real publish has no `environment: npm`;
   - the tag pattern in `on: push: tags:` is not `npm-v*`;
   - the tag/version check (npm-v + the wasm/js/package.json version) is missing;
@@ -29,8 +30,12 @@ def job_blocks(lines: list[str]) -> list[tuple[str, int, int]]:
     start = next((i for i, line in enumerate(lines) if line.rstrip() == "jobs:"), None)
     if start is None:
         return []
-    heads = [(i, m.group(1)) for i, line in enumerate(lines) if i > start
-             for m in [JOB.match(line)] if m]
+    heads = []
+    for i, line in enumerate(lines):
+        if i > start:
+            m = JOB.match(line)
+            if m:
+                heads.append((i, m.group(1)))
     blocks = []
     for n, (index, name) in enumerate(heads):
         end = heads[n + 1][0] if n + 1 < len(heads) else len(lines)
@@ -47,17 +52,23 @@ def check(text: str) -> list[str]:
     for number, line in enumerate(lines, 1):
         match = USES.search(line)
         if match and not FULL_SHA.match(match.group(1)):
-            faults.append("line %d: action is not pinned by a 40-character sha: %s" % (number, line.strip()))
+            faults.append(
+                f"line {number}: action is not pinned by a 40-character sha: {line.strip()}"
+            )
 
     tag_patterns = [TAGS.match(line.strip()) for line in lines]
     tag_patterns = [m.group(1) for m in tag_patterns if m]
     if tag_patterns != ["npm-v*"]:
-        faults.append("tag pattern rule: the push tag pattern must be npm-v* (found %s)"
-                      % (", ".join(tag_patterns) or "none"))
+        found = ", ".join(tag_patterns) or "none"
+        faults.append(
+            f"tag pattern rule: the push tag pattern must be npm-v* (found {found})"
+        )
 
     text_joined = "\n".join(lines)
     if "package.json" not in text_joined or "npm-v$" not in text_joined:
-        faults.append("tag/version rule: no check that the tag is npm-v + the wasm/js/package.json version")
+        faults.append(
+            "tag/version rule: no check that the tag is npm-v + the wasm/js/package.json version"
+        )
 
     for name, first, end in blocks:
         body = lines[first:end]
@@ -68,10 +79,14 @@ def check(text: str) -> list[str]:
                 continue
             number = first + offset + 1
             if not is_tag_only:
-                faults.append("line %d: `npm publish` without --dry-run can run on workflow_dispatch "
-                              "(job %s has no tag guard)" % (number, name))
+                faults.append(
+                    f"line {number}: `npm publish` without --dry-run can run on "
+                    f"workflow_dispatch (job {name} has no tag guard)"
+                )
             if "environment: npm" not in job_text:
-                faults.append("line %d: the publish in job %s has no `environment: npm`" % (number, name))
+                faults.append(
+                    f"line {number}: the publish in job {name} has no `environment: npm`"
+                )
     return faults
 
 
@@ -110,10 +125,14 @@ jobs:
 
 CASES = {
     "publish on workflow_dispatch without --dry-run": (
-        GOOD.replace("        run: npm publish --provenance --access public",
-                     "        run: npm publish --access public")
-        .replace("  publish:\n    needs: build\n    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'npm-v')\n",
-                 "  publish:\n    needs: build\n"),
+        GOOD.replace(
+            "        run: npm publish --provenance --access public",
+            "        run: npm publish --access public",
+        ).replace(
+            "  publish:\n    needs: build\n"
+            "    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'npm-v')\n",
+            "  publish:\n    needs: build\n",
+        ),
         "without --dry-run",
     ),
     "publish job without environment npm": (
@@ -125,34 +144,42 @@ CASES = {
         "tag pattern rule",
     ),
     "tag/version check missing": (
-        GOOD.replace("        run: echo \"npm-v$(node -p \"require('./wasm/js/package.json').version\")\"",
-                     "        run: echo ok"),
+        GOOD.replace(
+            "        run: echo \"npm-v$(node -p \"require('./wasm/js/package.json').version\")\"",
+            "        run: echo ok",
+        ),
         "tag/version rule",
     ),
     "action not pinned by 40-character sha": (
-        GOOD.replace("actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683", "actions/checkout@v4"),
+        GOOD.replace(
+            "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+            "actions/checkout@v4",
+        ),
         "not pinned",
     ),
 }
 
 
 def self_test() -> int:
+    """Run the good file and each bad case; return 0 when all behave."""
     failures = []
-    if check(GOOD):
-        failures.append("good file was flagged: %s" % check(GOOD))
+    good_faults = check(GOOD)
+    if good_faults:
+        failures.append(f"good file was flagged: {good_faults}")
     for label, (text, expected) in CASES.items():
         found = check(text)
         if not any(expected in message for message in found):
-            failures.append("case not caught: %s (messages: %s)" % (label, found))
+            failures.append(f"case not caught: {label} (messages: {found})")
     if failures:
         for failure in failures:
             print("self-test FAILED: " + failure, file=sys.stderr)
         return 1
-    print("check_npm_workflow self-test: %d cases and one good file pass" % len(CASES))
+    print(f"check_npm_workflow self-test: {len(CASES)} cases and one good file pass")
     return 0
 
 
-def main(argv: list[str]) -> int:
+def main(argv):
+    """Run the self-test or check one workflow file; return the exit status."""
     if argv == ["--self-test"]:
         return self_test()
     if len(argv) != 1:
@@ -161,10 +188,10 @@ def main(argv: list[str]) -> int:
     path = pathlib.Path(argv[0])
     faults = check(path.read_text(encoding="utf-8"))
     for fault in faults:
-        print("%s: %s" % (path, fault), file=sys.stderr)
+        print(f"{path}: {fault}", file=sys.stderr)
     if faults:
         return 1
-    print("npm workflow check: %s passes" % path)
+    print(f"npm workflow check: {path} passes")
     return 0
 
 
