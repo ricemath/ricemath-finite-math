@@ -55,6 +55,32 @@ test("package.json: public, version of the root Cargo.toml, files list", () => {
   assert.equal(pkg.name, "@ricemath/finite-math");
 });
 
+// Checks the npm page fields against the root Cargo.toml (npm checks "repository" for provenance).
+test("package.json: repository, homepage, bugs, keywords and version match the root Cargo.toml", () => {
+  const cargo = readFileSync(join(root, "Cargo.toml"), "utf8");
+  const repo = cargo.match(/^\[package\][\s\S]*?^repository\s*=\s*"([^"]+)"/m);
+  assert(repo, "root Cargo.toml repository");
+  const repository = repo[1];
+  assert.equal(pkg.repository?.url, `git+${repository}.git`, "repository.url must be git+ + Cargo.toml repository + .git");
+  assert.equal(pkg.repository?.directory, "wasm/js", "repository.directory");
+  assert(typeof pkg.homepage === "string" && pkg.homepage.startsWith(repository), "homepage must start with the Cargo.toml repository");
+  assert(typeof pkg.bugs?.url === "string" && pkg.bugs.url.startsWith(repository), "bugs.url must start with the Cargo.toml repository");
+  assert(Array.isArray(pkg.keywords) && pkg.keywords.length > 0, "keywords must be a non-empty list");
+  const version = cargo.match(/^\[package\][\s\S]*?^version\s*=\s*"([^"]+)"/m);
+  assert(version, "root Cargo.toml version");
+  assert.equal(pkg.version, version[1], "version must equal the root Cargo.toml version");
+});
+
+test("packed files contain no text 'ricemath-finite-math-rust'", () => {
+  const dir = join(installed, "..");
+  for (const f of packed.files.map(x => x.path)) {
+    const p = join(dir, f);
+    if (!existsSync(p)) continue;
+    const text = readFileSync(p).toString("latin1");
+    assert(!text.includes("ricemath-finite-math-rust"), `file ${f} must not contain ricemath-finite-math-rust`);
+  }
+});
+
 test("tarball lists the .wasm file and no file outside the files list", () => {
   const paths = packed.files.map(f => f.path).sort();
   assert(paths.includes("finite-math.wasm"), "tarball has finite-math.wasm");
