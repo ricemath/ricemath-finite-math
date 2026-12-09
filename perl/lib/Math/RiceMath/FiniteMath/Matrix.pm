@@ -4,7 +4,7 @@ use warnings;
 use Math::BigInt                      ();
 use Math::RiceMath::FiniteMath::Input qw(check_dim check_len check_values check_count value);
 use Exporter 'import';
-our $VERSION   = '0.1.0';
+our $VERSION   = '0.1.1';
 our @EXPORT_OK = qw(add multiply power);
 
 sub matrix_length {

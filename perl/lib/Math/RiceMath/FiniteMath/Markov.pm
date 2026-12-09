@@ -6,7 +6,7 @@ use Math::RiceMath::FiniteMath::Input
 use Math::RiceMath::FiniteMath::Matrix ();
 use Math::RiceMath::FiniteMath::Linsys qw(solve);
 use Exporter 'import';
-our $VERSION   = '0.1.0';
+our $VERSION   = '0.1.1';
 our @EXPORT_OK = qw(is_row_stochastic distribution_after stationary_distribution);
 
 sub _dimension {

@@ -148,6 +148,31 @@ for creator in creators:
     require(isinstance(creator, dict) and creator.get("orcid") == "", ".zenodo.json creator orcid must be empty")
 PY_RELEASE
 
+step "Python package version equals the crate version"
+python3 -I - <<'PY_VERSION'
+from pathlib import Path
+import tomllib
+
+
+def mismatch(cargo, pyproject):
+    crate = tomllib.loads(cargo)["package"]["version"]
+    python = tomllib.loads(pyproject)["project"]["version"]
+    if crate == python:
+        return None
+    return "python/pyproject.toml version %s differs from Cargo.toml version %s" % (python, crate)
+
+
+# Self-test: equal versions pass; a different version fails, in either direction.
+cargo = '[package]\nversion = "1.2.3"\n'
+assert mismatch(cargo, '[project]\nversion = "1.2.3"\n') is None
+assert mismatch(cargo, '[project]\nversion = "1.2.2"\n') is not None
+assert mismatch(cargo, '[project]\nversion = "1.2.4"\n') is not None
+
+fault = mismatch(Path("Cargo.toml").read_text(encoding="utf-8"), Path("python/pyproject.toml").read_text(encoding="utf-8"))
+if fault:
+    raise SystemExit(fault)
+PY_VERSION
+
 step "crates.io package: file list and size"
 python3 -I - <<'PY_PACKAGE'
 import os
@@ -357,7 +382,7 @@ wheels = sorted(pathlib.Path("target/wheels").glob("*.whl"))
 names = [w.name for w in wheels]
 assert len(wheels) == 1, f"expected exactly one wheel, found {names}"
 name = names[0]
-assert name.startswith("pyrmathfinitemath-0.1.0-cp311-abi3-"), name
+assert name.startswith("pyrmathfinitemath-0.1.1-cp311-abi3-"), name
 members = zipfile.ZipFile(wheels[0]).namelist()
 native = [m for m in members if m.startswith("pyrmathfinitemath/_native_pyo3") and m.endswith((".so", ".pyd"))]
 assert native, f"{name} holds no pyrmathfinitemath/_native_pyo3 module"
@@ -365,7 +390,7 @@ assert "pyrmathfinitemath/_native.py" in members, f"{name} holds no ctypes layer
 print("wheel:", name, "module:", ", ".join(native))
 WHEEL_CHECK
   python3 -m venv --system-site-packages --without-pip target/wheel-venv
-  target/wheel-venv/bin/python -m pip install --no-deps --no-index --quiet target/wheels/pyrmathfinitemath-0.1.0-cp311-abi3-*.whl
+  target/wheel-venv/bin/python -m pip install --no-deps --no-index --quiet target/wheels/pyrmathfinitemath-0.1.1-cp311-abi3-*.whl
   mkdir -p target/wheel-run
   (
     cd target/wheel-run

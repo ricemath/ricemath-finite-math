@@ -4,7 +4,7 @@ use strict;
 use warnings;
 use Math::RiceMath::FiniteMath::Error ();
 
-our $VERSION = '0.1.0';
+our $VERSION = '0.1.1';
 
 use Exporter 'import';
 our @EXPORT_OK = qw(
@@ -96,7 +96,7 @@ package Math::RiceMath::FiniteMath::When;    ## no critic (Modules::ProhibitMult
 
 use Carp ();
 
-$Math::RiceMath::FiniteMath::When::VERSION = '0.1.0';
+$Math::RiceMath::FiniteMath::When::VERSION = '0.1.1';
 
 my %NAME = ( End => 0, Begin => 1 );
 
