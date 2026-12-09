@@ -181,7 +181,7 @@ The repository of this crate also contains a C library over this crate for C. St
 
 ### WebAssembly and JavaScript
 
-The repository of this crate also contains a binding over this crate for WebAssembly and JavaScript. Status: complete, not yet published. See [docs/wasm.md](docs/wasm.md).
+The repository of this crate also contains a binding over this crate for WebAssembly and JavaScript. Status: complete. Install it for JavaScript with `npm install @ricemath/finite-math`. See [docs/wasm.md](docs/wasm.md).
 
 ### Go
 
