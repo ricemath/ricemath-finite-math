@@ -6,7 +6,7 @@ use Math::RiceMath::FiniteMath::Input     qw(check_rate check_positive check_fin
 use Math::RiceMath::FiniteMath::Tvm       ();
 use Math::RiceMath::FiniteMath::CashFlows ();
 use Exporter "import";
-our $VERSION   = "0.1.0";
+our $VERSION   = "0.1.1";
 our @EXPORT_OK = qw(nper rate);
 
 my $E = "Math::RiceMath::FiniteMath::Error";

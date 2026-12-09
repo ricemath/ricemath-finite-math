@@ -6,7 +6,7 @@ package finitemath
 import "math"
 
 // Version is the version of the port; it equals the version of the Rust crate.
-const Version = "0.1.0"
+const Version = "0.1.1"
 
 // Float is the set of float types of the library.
 type Float interface{ ~float32 | ~float64 }

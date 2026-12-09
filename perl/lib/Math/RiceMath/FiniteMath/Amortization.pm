@@ -6,7 +6,7 @@ use POSIX                             qw(log1p expm1);
 use Math::RiceMath::FiniteMath::Input qw(check_rate check_finite check_count value);
 use Exporter 'import';
 
-our $VERSION   = '0.1.0';
+our $VERSION   = '0.1.1';
 our @EXPORT_OK = qw(schedule balance_after total_interest total_paid);
 
 sub _check_loan {
@@ -73,7 +73,7 @@ sub total_paid {
 
 package Math::RiceMath::FiniteMath::Period;    ## no critic (Modules::ProhibitMultiplePackages) -- one file per Rust module
 
-$Math::RiceMath::FiniteMath::Period::VERSION = '0.1.0';
+$Math::RiceMath::FiniteMath::Period::VERSION = '0.1.1';
 
 sub new {
     my ( $class, %fields ) = @_;
@@ -82,7 +82,7 @@ sub new {
 
 package Math::RiceMath::FiniteMath::Schedule;    ## no critic (Modules::ProhibitMultiplePackages) -- one file per Rust module
 
-$Math::RiceMath::FiniteMath::Schedule::VERSION = '0.1.0';
+$Math::RiceMath::FiniteMath::Schedule::VERSION = '0.1.1';
 
 sub new {
     my ( $class, %fields ) = @_;

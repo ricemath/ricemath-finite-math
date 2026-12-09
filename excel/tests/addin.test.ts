@@ -68,7 +68,7 @@ await test("Given a manifest, when checked, then namespace, resources, XML and v
     ["FINITEMATH", "WRONG"],
     ["functions.html", "missing.html"],
     ["</Hosts>", "</Wrong>"],
-    ["0.1.0.0", "0.2.0.0"],
+    ["0.1.1.0", "0.2.0.0"],
   ]) {
     assert.ok(from && to);
     writeFileSync(path, original.replace(from, to));

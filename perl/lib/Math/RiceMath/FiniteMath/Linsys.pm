@@ -4,7 +4,7 @@ use warnings;
 use Math::RiceMath::FiniteMath::Error ();
 use Math::RiceMath::FiniteMath::Input qw(check_dim check_len check_values value);
 use Exporter "import";
-our $VERSION   = "0.1.0";
+our $VERSION   = "0.1.1";
 our @EXPORT_OK = qw(determinant solve inverse);
 
 my $EPSILON = 2**-52;
