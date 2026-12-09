@@ -57,7 +57,11 @@ func scalarCall[F any](native, pure F, args func([]float64, *fm.When) []any) rep
 		out := f.Call(in)
 		var err error
 		if !out[1].IsNil() {
-			err = out[1].Interface().(error)
+			e, ok := out[1].Interface().(error)
+			if !ok {
+				panic("second result is not an error")
+			}
+			err = e
 		}
 		return []float64{out[0].Float()}, err
 	}

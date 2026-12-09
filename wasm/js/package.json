@@ -1,11 +1,14 @@
 {
   "name": "@ricemath/finite-math",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "JavaScript wrapper of the ricemath-finite-math WebAssembly module (time value of money and finite mathematics).",
+  "keywords": ["finance", "amortization", "annuity", "irr", "markov-chain", "webassembly", "wasm"],
   "license": "MIT OR Apache-2.0",
+  "homepage": "https://github.com/ricemath/ricemath-finite-math/blob/HEAD/docs/wasm.md",
+  "bugs": { "url": "https://github.com/ricemath/ricemath-finite-math/issues" },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ricemath/ricemath-finite-math-rust.git",
+    "url": "git+https://github.com/ricemath/ricemath-finite-math.git",
     "directory": "wasm/js"
   },
   "type": "module",
