@@ -60,6 +60,8 @@ TEXTS = {
     ),
     "tools/lint/ruff.toml": (
         "line-length = 100\n"
+        'extend-exclude = ["docs/sources/"]\n'
+        "force-exclude = true\n"
         "\n"
         "[lint]\n"
         'select = ["ALL"]\n'
