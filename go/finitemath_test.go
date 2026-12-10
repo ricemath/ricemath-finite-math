@@ -8,14 +8,11 @@ import (
 	"regexp"
 	"testing"
 
-	"github.com/ricemath/ricemath-finite-math-rust/go/internal/fixture"
+	"ricemath.com/finite-math/internal/fixture"
 )
 
 func TestVersionMatchesCargo(t *testing.T) {
-	b, err := os.ReadFile("../Cargo.toml")
-	if err != nil {
-		t.Fatal(err)
-	}
+	b := repoFile(t, "Cargo.toml")
 	m := regexp.MustCompile(`(?m)^version = "([^"]+)"`).FindSubmatch(b)
 	if len(m) != 2 || string(m[1]) != Version {
 		t.Fatalf("Version %q, Cargo.toml %q", Version, m)
@@ -105,7 +102,7 @@ func TestFixtureReader(t *testing.T) {
 		if !ok {
 			t.Fatalf("MANIFEST has no row count for %s", file)
 		}
-		tab, err := fixture.Read("../tests/fixtures/" + file)
+		tab, err := fixture.Read("testdata/fixtures/" + file)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -128,7 +125,7 @@ func TestFixtureReader(t *testing.T) {
 // which tools/oracle/gen_fixtures.py writes, so no count is typed by hand.
 func manifestRows(t *testing.T) map[string]int {
 	t.Helper()
-	b, err := os.ReadFile("../tests/fixtures/MANIFEST")
+	b, err := os.ReadFile("testdata/fixtures/MANIFEST")
 	if err != nil {
 		t.Fatal(err)
 	}
