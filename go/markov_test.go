@@ -2,13 +2,13 @@ package finitemath
 
 import (
 	"errors"
+	"io/fs"
 	"math"
-	"os"
 	"regexp"
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-finite-math-rust/go/internal/fixture"
+	"ricemath.com/finite-math/internal/fixture"
 )
 
 func checkMarkovReplays[T Float](t *testing.T) {
@@ -86,7 +86,7 @@ var goFunctions = map[string]any{
 }
 
 func TestEveryFixtureFunctionHasAGoFunction(t *testing.T) {
-	tab, err := fixture.Read("../tests/fixtures/finite.tsv")
+	tab, err := fixture.Read("testdata/fixtures/finite.tsv")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -98,7 +98,7 @@ func TestEveryFixtureFunctionHasAGoFunction(t *testing.T) {
 }
 
 func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
-	source, err := os.ReadFile("../src/lib.rs")
+	source, err := fs.ReadFile(repoDir(t, "src"), "lib.rs")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -10,14 +10,14 @@ its checked examples) are done. Part 9, the optional cgo package, is done.
 
 ## Use
 
-The module path is `github.com/ricemath/ricemath-finite-math-rust/go` and the package name is `finitemath`. It
+The module path is `ricemath.com/finite-math` and the package name is `finitemath`. It
 needs Go 1.24 or newer and the standard library only. The module is not published. Use it from a clone of the
 repository: require the module in your `go.mod` and point it at the `go/` folder with a `replace` line.
 
 ```text
-require github.com/ricemath/ricemath-finite-math-rust/go v0.0.0
+require ricemath.com/finite-math v0.0.0
 
-replace github.com/ricemath/ricemath-finite-math-rust/go => ../ricemath-finite-math-rust/go
+replace ricemath.com/finite-math => ../ricemath-finite-math-rust/go
 ```
 
 ## API
@@ -141,7 +141,7 @@ invalid input rate: must be finite and greater than -1
 
 ## cgo package
 
-Import `github.com/ricemath/ricemath-finite-math-rust/go/cgo` as `finitemathcgo`.
+Import `ricemath.com/finite-math/cgo` as `finitemathcgo`.
 It exposes all 42 functions for `float64`, with the same arguments and errors as
 the pure Go package. It uses `finitemath.When` and `finitemath.Period[float64]`.
 Its `Schedule(rate, nper, principal)` returns a slice of periods and an error.

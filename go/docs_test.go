@@ -4,8 +4,6 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
-	"io/fs"
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -16,10 +14,7 @@ const outputMarker = "<!-- expected output of go/example_test.go -->"
 // readText reads a file named from the repository root, one level above go/.
 func readText(t *testing.T, name string) string {
 	t.Helper()
-	data, err := fs.ReadFile(os.DirFS(".."), name)
-	if err != nil {
-		t.Fatal(err)
-	}
+	data := repoFile(t, name)
 	return strings.ReplaceAll(string(data), "\r\n", "\n")
 }
 

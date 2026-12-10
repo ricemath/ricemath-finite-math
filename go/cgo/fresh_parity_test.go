@@ -1,16 +1,15 @@
-//go:build cgo
+//go:build cgo && ricemath_capi
 
 package finitemathcgo
 
 import (
 	"errors"
 	"math"
-	"os"
 	"strconv"
 	"strings"
 	"testing"
 
-	fm "github.com/ricemath/ricemath-finite-math-rust/go"
+	fm "ricemath.com/finite-math"
 )
 
 func freshList(t *testing.T, s string) []float64 {
@@ -45,10 +44,7 @@ func freshUlps(a, b float64) uint64 {
 
 // The cgo surface is f64 only. Given fresh f64 TVM points, when Go cgo replays them, then each result is within the oracle tolerance and one ulp of Rust.
 func TestFreshTVMParityCgo(t *testing.T) {
-	data, err := os.ReadFile("../../target/sverif/fresh_rust.tsv")
-	if err != nil {
-		t.Fatalf("run capi/tests/fresh_parity.rs first: %v", err)
-	}
+	data := repoFile(t, "target/sverif/fresh_rust.tsv")
 	counts := map[string]int{}
 	for _, line := range strings.Split(strings.TrimSpace(string(data)), "\n") {
 		f := strings.Split(line, "\t")

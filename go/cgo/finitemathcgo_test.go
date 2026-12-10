@@ -1,4 +1,4 @@
-//go:build cgo
+//go:build cgo && ricemath_capi
 
 package finitemathcgo
 
@@ -10,8 +10,8 @@ import (
 	"sync"
 	"testing"
 
-	fm "github.com/ricemath/ricemath-finite-math-rust/go"
-	"github.com/ricemath/ricemath-finite-math-rust/go/internal/fixture"
+	fm "ricemath.com/finite-math"
+	"ricemath.com/finite-math/internal/fixture"
 )
 
 // Given an invalid rate, when Fv calls C, then the Go error retains its field.
@@ -199,7 +199,7 @@ func tag(err error) string {
 // Given every generated row, when both backends run, then error tags or values
 // agree within twice the fixture bound. Matrix results have equal bits.
 func TestFixtureAgreement(t *testing.T) {
-	tab, err := fixture.Read("../../tests/fixtures/finite.tsv")
+	tab, err := fixture.Read("../testdata/fixtures/finite.tsv")
 	if err != nil {
 		t.Fatal(err)
 	}

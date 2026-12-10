@@ -1,3 +1,3 @@
-module github.com/ricemath/ricemath-finite-math-rust/go
+module ricemath.com/finite-math
 
 go 1.24
