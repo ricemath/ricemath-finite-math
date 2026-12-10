@@ -347,12 +347,15 @@ diff -u target/wasm/example.expected target/wasm/example.actual
 step "WebAssembly: npm page wasm/js/README.md, example and links"
 node --test wasm/tests/readme.mjs
 
-export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=
+export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=-trimpath RICEMATH_REPO_TESTS=1
 
 step "Go: build, vet, standard library only (go/)"
 test ! -e go/go.sum
 ! grep -q '^require' go/go.mod
-(cd go && go build ./... && go vet ./...)
+(cd go && go build ./... && go vet -tags ricemath_capi ./...)
+for f in go/testdata/fixtures/*; do
+  cmp -s "$f" "tests/fixtures/${f##*/}" || fail "go fixture copy differs: $f and tests/fixtures/${f##*/}"
+done
 
 step "Go: gofumpt -l and goimports -l print nothing"
 for tool in gofumpt goimports; do
@@ -363,17 +366,32 @@ done
 step "Go: staticcheck and golangci-lint"
 mkdir -p target/cache
 xcache="$PWD/target/cache"
-(cd go && XDG_CACHE_HOME="$xcache" staticcheck ./...)
-(cd go && XDG_CACHE_HOME="$xcache" golangci-lint run ./...)
+(cd go && XDG_CACHE_HOME="$xcache" staticcheck -tags ricemath_capi ./...)
+(cd go && XDG_CACHE_HOME="$xcache" golangci-lint run --build-tags ricemath_capi ./...)
 
 step "Go: tests with the race detector, benchmarks once"
-(cd go && CGO_ENABLED=1 go test -race -count=1 ./... && CGO_ENABLED=1 go test -run '^$' -bench . -benchtime 1x ./...)
+(cd go && CGO_ENABLED=1 go test -tags ricemath_capi -race -count=1 ./... && CGO_ENABLED=1 go test -tags ricemath_capi -run '^$' -bench . -benchtime 1x ./...)
 
 step "Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x"
 for pair in linux/arm64 darwin/arm64 windows/amd64 js/wasm linux/s390x; do
   (cd go && CGO_ENABLED=0 GOOS="${pair%/*}" GOARCH="${pair#*/}" go build ./...)
 done
 (cd go && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...)
+
+step "Go: the module alone (a copy of go/ outside the repository)"
+gotmp=$(mktemp -d)
+git archive --format=tar HEAD go | tar -xf - -C "$gotmp"
+(
+  cd "$gotmp/go"
+  unset RICEMATH_REPO_TESTS
+  export CGO_ENABLED=0
+  test "$(go list -m)" = ricemath.com/finite-math
+  go build ./...
+  go vet ./...
+  go test -count=1 ./...
+  go mod tidy -diff
+)
+rm -rf "$gotmp"
 
 step "Python: ruff check and ruff format --check (python/)"
 # Payment APIs require six arguments; tests intentionally have no __init__.py.

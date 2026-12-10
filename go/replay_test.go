@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-finite-math-rust/go/internal/fixture"
+	"ricemath.com/finite-math/internal/fixture"
 )
 
 type row struct {
@@ -33,7 +33,7 @@ func rows[T Float](t *testing.T, function string) []row {
 	if epsilon[T]() == T(0x1p-23) {
 		file = "finite_f32.tsv"
 	}
-	tab, err := fixture.Read("../tests/fixtures/" + file)
+	tab, err := fixture.Read("testdata/fixtures/" + file)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -3,7 +3,6 @@ package finitemath
 import (
 	"errors"
 	"math"
-	"os"
 	"strconv"
 	"strings"
 	"testing"
@@ -67,10 +66,7 @@ func freshRun[T Float](name string, args []float64, w When) (float64, error) {
 // Given fresh TVM points, when Go pure replays them, then each result is within the oracle tolerance and one ulp of Rust.
 // The file target/sverif/fresh_rust.tsv holds the oracle row plus the Rust result bits (capi/tests/fresh_parity.rs).
 func TestFreshTVMParity(t *testing.T) {
-	data, err := os.ReadFile("../target/sverif/fresh_rust.tsv")
-	if err != nil {
-		t.Fatalf("run capi/tests/fresh_parity.rs first: %v", err)
-	}
+	data := repoFile(t, "target/sverif/fresh_rust.tsv")
 	counts := map[string]int{}
 	for _, line := range strings.Split(strings.TrimSpace(string(data)), "\n") {
 		f := strings.Split(line, "\t")

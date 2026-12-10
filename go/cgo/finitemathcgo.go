@@ -1,4 +1,4 @@
-//go:build cgo
+//go:build cgo && ricemath_capi
 
 package finitemathcgo
 
@@ -41,7 +41,7 @@ import "C"
 import (
 	"fmt"
 
-	fm "github.com/ricemath/ricemath-finite-math-rust/go"
+	fm "ricemath.com/finite-math"
 )
 
 // decode uses only this call's detail; the C library has no thread-local state.

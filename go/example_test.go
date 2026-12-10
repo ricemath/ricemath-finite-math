@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 
-	finitemath "github.com/ricemath/ricemath-finite-math-rust/go"
+	finitemath "ricemath.com/finite-math"
 )
 
 func ExampleFv() {
