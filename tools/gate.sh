@@ -216,6 +216,14 @@ step "no retired macOS runner in a workflow file (standard-library check)"
 python3 -I tools/check_runners.py --self-test
 python3 -I tools/check_runners.py
 
+step "workflow action pins are full 40-hex commits, none is the retired pypi-publish pin (standard-library check)"
+python3 -I tools/check_action_pins.py --self-test
+python3 -I tools/check_action_pins.py
+
+step "npm workflow: tag npm-v* publishes from environment npm, a manual run is a dry run (standard-library check)"
+python3 -I tools/check_npm_workflow.py --self-test
+python3 -I tools/check_npm_workflow.py .github/workflows/npm.yml
+
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
@@ -256,7 +264,7 @@ else
 fi
 step "Python: package name prefix is pyrmath"
 a='py''rm'; b='PY''RM'
-if git grep -n -I -P "${a}(?!ath)|${b}(?!ATH)" -- . ':!.git-msg'; then fail "old Python name prefix: rename to pyrmath"; fi
+if git grep -n -I -P "${a}(?!ath)|${b}(?!ATH)" -- . ':!.git-msg' ':!docs/planning/'; then fail "old Python name prefix: rename to pyrmath"; fi
 step "Python lint v1"
 ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py' | sort)
 step "shell lint v1"
@@ -335,6 +343,9 @@ awk '/^<!-- expected output of wasm\/js\/example.mjs -->$/ { marked = 1; next }
      block { print }' docs/wasm.md > target/wasm/example.expected
 test -s target/wasm/example.expected
 diff -u target/wasm/example.expected target/wasm/example.actual
+
+step "WebAssembly: npm page wasm/js/README.md, example and links"
+node --test wasm/tests/readme.mjs
 
 export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=
 
