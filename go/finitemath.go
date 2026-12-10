@@ -1,6 +1,3 @@
-// Package finitemath ports the public API of the Rust crate ricemath-finite-math to Go,
-// with the standard library only. It works on floats (float32 and float64); it has no
-// money type and does no rounding to a currency unit.
 package finitemath
 
 import "math"

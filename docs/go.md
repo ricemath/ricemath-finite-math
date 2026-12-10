@@ -11,14 +11,13 @@ its checked examples) are done. Part 9, the optional cgo package, is done.
 ## Use
 
 The module path is `ricemath.com/finite-math` and the package name is `finitemath`. It
-needs Go 1.24 or newer and the standard library only. The module is not published. Use it from a clone of the
-repository: require the module in your `go.mod` and point it at the `go/` folder with a `replace` line.
+needs Go 1.24 or newer and the standard library only. Install it from the module proxy:
 
 ```text
-require ricemath.com/finite-math v0.0.0
-
-replace ricemath.com/finite-math => ../ricemath-finite-math-rust/go
+go get ricemath.com/finite-math@latest
 ```
+
+See [go/README.md](../go/README.md) for an example and the list of functions.
 
 ## API
 
