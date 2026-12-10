@@ -45,4 +45,3 @@ func repoFile(t *testing.T, rel string) []byte {
 	}
 	return b
 }
-

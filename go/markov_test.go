@@ -2,8 +2,8 @@ package finitemath
 
 import (
 	"errors"
-	"math"
 	"io/fs"
+	"math"
 	"regexp"
 	"strings"
 	"testing"
