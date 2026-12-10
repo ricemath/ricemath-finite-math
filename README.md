@@ -187,6 +187,8 @@ The repository of this crate also contains a binding over this crate for WebAsse
 
 The repository of this crate also contains a complete port for Go. Status: complete, not yet published. See [docs/go.md](docs/go.md).
 
+Install line: `go get ricemath.com/finite-math@latest`. Package page: https://pkg.go.dev/ricemath.com/finite-math
+
 ### Perl
 
 The repository of this crate also contains a complete port for Perl. Status: complete, not yet published. See [docs/perl.md](docs/perl.md).
