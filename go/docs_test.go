@@ -138,7 +138,7 @@ func TestDocsGoNamesEveryFunction(t *testing.T) {
 // goFile reads a file of the module folder, with LF line ends.
 func goFile(t *testing.T, name string) string {
 	t.Helper()
-	data, err := os.ReadFile(name)
+	data, err := os.ReadFile(name) //nolint:gosec // the name is a constant file of the module folder
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -250,7 +250,7 @@ func TestNoFileNamesAReplaceLine(t *testing.T) {
 		if err != nil || d.IsDir() || path == "docs_test.go" {
 			return err
 		}
-		data, err := os.ReadFile(path)
+		data, err := os.ReadFile(path) //nolint:gosec // the path comes from walking the module folder
 		if err == nil && bad.Match(data) {
 			t.Errorf("%s names a replace line or the old module path", path)
 		}
