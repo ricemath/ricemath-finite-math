@@ -4,7 +4,10 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"io/fs"
+	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -129,5 +132,131 @@ func TestDocsGoNamesEveryFunction(t *testing.T) {
 		if !strings.Contains(doc, "`"+name+"`") {
 			t.Errorf("docs/go.md does not name `%s`", name)
 		}
+	}
+}
+
+// goFile reads a file of the module folder, with LF line ends.
+func goFile(t *testing.T, name string) string {
+	t.Helper()
+	data, err := os.ReadFile(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return strings.ReplaceAll(string(data), "\r\n", "\n")
+}
+
+func TestReadmeHasTheSectionsInOrder(t *testing.T) {
+	readme := goFile(t, "README.md")
+	want := []string{
+		"# finitemath", "[![Go Reference](https://pkg.go.dev/badge/ricemath.com/finite-math.svg)](https://pkg.go.dev/ricemath.com/finite-math)",
+		"## Install", "## Example", "## Functions", "## Errors", "## Accuracy", "## Versions", "## Documentation", "## Licence",
+	}
+	pos := 0
+	for _, w := range want {
+		i := strings.Index(readme[pos:], w)
+		if i < 0 {
+			t.Fatalf("README.md has no %q after byte %d", w, pos)
+		}
+		pos += i + len(w)
+	}
+}
+
+func TestReadmeHoldsTheFirstExample(t *testing.T) {
+	source := goFile(t, "example_test.go")
+	first, _, _ := strings.Cut(source, "\n}\n") // the first example only
+	code, output := exampleParts(first + "\n}\n")
+	if len(code) == 0 || len(output) == 0 {
+		t.Fatal("example_test.go has no marked part")
+	}
+	readme := goFile(t, "README.md")
+	goBlocks := fenced(readme, "go")
+	if len(goBlocks) == 0 {
+		t.Fatal("README.md has no go block")
+	}
+	var body strings.Builder
+	skipImport := false
+	for _, line := range strings.Split(goBlocks[0], "\n") {
+		switch {
+		case line == "package main", line == "func main() {", line == "}":
+			continue
+		case line == "import (":
+			skipImport = true
+		case skipImport:
+			skipImport = line != ")"
+		case strings.HasPrefix(line, "import "):
+		default:
+			body.WriteString(strings.TrimPrefix(line, "\t") + "\n")
+		}
+	}
+	if strings.TrimSpace(body.String()) != strings.TrimSpace(code[0]) {
+		t.Errorf("README.md go block differs from the first example:\n%s\nwant:\n%s", body.String(), code[0])
+	}
+	_, after, _ := strings.Cut(readme, "\n## Example")
+	texts := fenced(after, "text")
+	if len(texts) == 0 {
+		t.Fatal("README.md has no text block")
+	}
+	got := strings.Split(strings.TrimSuffix(texts[0], "\n"), "\n")
+	for i := range max(len(got), len(output)) {
+		var inDoc, inExample string
+		if i < len(got) {
+			inDoc = got[i]
+		}
+		if i < len(output) {
+			inExample = output[i]
+		}
+		if inDoc != inExample {
+			t.Fatalf("output line %d: README.md has %q, example_test.go has %q", i+1, inDoc, inExample)
+		}
+	}
+}
+
+func TestDocumentLinksAreRelativeOrHTTPS(t *testing.T) {
+	link := regexp.MustCompile(`\]\(([^)\s]+)\)`)
+	for _, name := range []string{"README.md", "INSTALL.md", "CONTRIBUTING.md"} {
+		for _, m := range link.FindAllStringSubmatch(goFile(t, name), -1) {
+			target := m[1]
+			if strings.HasPrefix(target, "https://") {
+				continue
+			}
+			target, _, _ = strings.Cut(target, "#")
+			if strings.Contains(target, ":") || strings.HasPrefix(target, "/") || strings.HasPrefix(target, "..") {
+				t.Errorf("%s: link %q is not relative to go/ or https", name, m[1])
+				continue
+			}
+			if _, err := os.Stat(target); err != nil {
+				t.Errorf("%s: link %q: %v", name, m[1], err)
+			}
+		}
+	}
+}
+
+func TestChangelogTopVersionIsVersion(t *testing.T) {
+	m := regexp.MustCompile(`(?m)^## \[([^\]]+)\]`).FindStringSubmatch(goFile(t, "CHANGELOG.md"))
+	if m == nil {
+		t.Fatal("CHANGELOG.md has no version entry")
+	}
+	if m[1] != Version {
+		t.Errorf("CHANGELOG.md top version is %q, Version is %q", m[1], Version)
+	}
+	if !strings.Contains(goFile(t, "CHANGELOG.md"), "go/v<version>") {
+		t.Error("CHANGELOG.md does not name the tag form go/v<version>")
+	}
+}
+
+func TestNoFileNamesAReplaceLine(t *testing.T) {
+	bad := regexp.MustCompile(`replace\s+ricemath\.com/finite-math|github\.com/ricemath/ricemath-finite-math-rust/go`)
+	err := filepath.WalkDir(".", func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || path == "docs_test.go" {
+			return err
+		}
+		data, err := os.ReadFile(path)
+		if err == nil && bad.Match(data) {
+			t.Errorf("%s names a replace line or the old module path", path)
+		}
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 }
