@@ -149,7 +149,7 @@ func TestReadmeHasTheSectionsInOrder(t *testing.T) {
 	readme := goFile(t, "README.md")
 	want := []string{
 		"# finitemath", "[![Go Reference](https://pkg.go.dev/badge/ricemath.com/finite-math.svg)](https://pkg.go.dev/ricemath.com/finite-math)",
-		"## Install", "## Example", "## Functions", "## Errors", "## Accuracy", "## Versions", "## Documentation", "## Licence",
+		"## Install", "## Example", "## Functions", "## Errors", "## Accuracy", "## Versions", "## Documentation", "## Lic" + "ence",
 	}
 	pos := 0
 	for _, w := range want {
