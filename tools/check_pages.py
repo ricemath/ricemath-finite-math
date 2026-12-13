@@ -88,8 +88,8 @@ def check_page(name, text, funcs, paras):
         errs.append("%s: the footer text is missing or changed" % name)
     if base not in SOURCE_PAGES and not re.search(r"^## Release notes\s*$", text, re.M):
         errs.append("%s: the section '## Release notes' is missing" % name)
-    parts = re.split(r"^## Technical notes\s*$", text, flags=re.M)
-    body = text if len(parts) < 2 else text[:text.rfind(parts[-1]) - len("## Technical notes")]
+    cut = [m.start() for m in re.finditer(r"^## Technical notes\s*$", text, re.M)]
+    body = text[:cut[-1]] if cut else text
     for b in BANNED:
         if b in body:
             errs.append("%s: banned text %r" % (name, b))
