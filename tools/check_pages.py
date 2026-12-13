@@ -93,7 +93,7 @@ def check_page(name, text, funcs, paras):
     for b in BANNED:
         if b in body:
             errs.append("%s: banned text %r" % (name, b))
-    if base == "functions.md":
+    if base in SOURCE_PAGES:
         return errs
     omitted = set()
     for m in re.finditer(r"^Not in this language:\s*(.+)$", text, re.M):
