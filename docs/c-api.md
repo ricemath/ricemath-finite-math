@@ -8,7 +8,7 @@ This page is for C. The C library is a thin layer over the Rust code: it has no 
 
 ## Install
 
-The C library is in this repository only. It is in no package registry, so build it from a checkout. You need a Rust toolchain with Cargo and a C99 compiler such as `gcc` or `clang`. The gate builds and tests it on Linux with `gcc`.
+Use a prebuilt archive from the release page, or build the C library from a checkout. You need a Rust toolchain with Cargo and a C99 compiler such as `gcc` or `clang`. The gate builds and tests it on Linux with `gcc`.
 
 Build from the repository root:
 
@@ -35,6 +35,45 @@ The include line:
 ```c
 #include "ricemath_finite_math.h"
 ```
+
+## Prebuilt archives
+
+Download C archives from [GitHub Releases](https://github.com/ricemath/ricemath-finite-math/releases).
+The workflow builds archives for `v*` and `c-v*` tags.
+A manual workflow run makes test artifacts only.
+
+Each archive has the name `ricemath-finite-math-capi-<version>-<target>.tar.gz`.
+Windows uses `ricemath-finite-math-capi-<version>-<target>.zip`.
+Choose the target for your system:
+
+| System | Target |
+|---|---|
+| Linux, x86-64 | `x86_64-unknown-linux-gnu` |
+| Linux, Arm64 | `aarch64-unknown-linux-gnu` |
+| macOS, Intel | `x86_64-apple-darwin` |
+| macOS, Apple silicon | `aarch64-apple-darwin` |
+| Windows, x86-64, MSVC | `x86_64-pc-windows-msvc` |
+
+The archive contains one folder with the same name as the archive, without its extension.
+The folder has the C99 header in `include/ricemath_finite_math.h`.
+It has the shared and static libraries in `lib/`.
+Windows has the DLL and its `.dll.lib` import library.
+It also has the static `.lib` library when the build produces it.
+Each folder contains `LICENSE-MIT`, `LICENSE-APACHE`, and `NOTICE`.
+
+Download `SHA256SUMS.txt` and all five archives from the same release.
+Put these files in one folder.
+Run this command in that folder:
+
+```sh
+sha256sum -c SHA256SUMS.txt
+```
+
+Each archive must report `OK`.
+Extract the archive for your target after the check passes.
+Use its `include/` and `lib/` folders when you compile and link your program.
+Linux archives use GNU libc from Ubuntu 24.04.
+Windows libraries use the MSVC toolchain.
 
 ## Quick start
 
