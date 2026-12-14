@@ -75,15 +75,11 @@ Math::RiceMath::FiniteMath::Error - the error classes of the finite-math port
 
 =head1 DESCRIPTION
 
-The base class holds C<kind> and C<message>. Each variant of the Rust
-C<Error> has one subclass: C<InvalidInput> (C<name>, C<reason>), C<LengthMismatch>
-(C<name>, C<expected>, C<found>), C<Singular>, C<NoValue> and C<NoSolution>
-(C<reason>). An object stringifies to the text of the Rust C<Display>.
+The base class holds C<kind> and C<message>. Each variant of the Rust C<Error> has one subclass: C<InvalidInput> (C<name>, C<reason>), C<LengthMismatch> (C<name>, C<expected>, C<found>), C<Singular>, C<NoValue> and C<NoSolution> (C<reason>). An object stringifies to the text of the Rust C<Display>.
 
 =head1 METHODS
 
-C<new> builds an object from field pairs, C<throw> builds it and dies, C<kind>
-gives the variant name and C<message> the C<Display> text.
+C<new> builds an object from field pairs, C<throw> builds it and dies, C<kind> gives the variant name and C<message> the C<Display> text.
 
 =head1 AUTHOR
 

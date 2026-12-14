@@ -66,8 +66,7 @@ Math::RiceMath::FiniteMath::Tvm - time value of money
 
 =head1 DESCRIPTION
 
-Cash paid out is negative. Rates are finite and greater than -1. C<when> is a
-C<Math::RiceMath::FiniteMath::When>. Throws C<InvalidInput> or C<NoValue>.
+Cash paid out is negative. Rates are finite and greater than -1. C<when> is a C<Math::RiceMath::FiniteMath::When>. Throws C<InvalidInput> or C<NoValue>.
 
 =head2 fv(rate, nper, pmt, pv, when)
 

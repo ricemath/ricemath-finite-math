@@ -132,10 +132,7 @@ Math::RiceMath::FiniteMath::Linsys - determinant, linear solve and inverse
 
 =head1 DESCRIPTION
 
-Matrices are row-major array refs; output and work refs have the exact length and
-are overwritten. Throws C<InvalidInput>, C<LengthMismatch>, C<Singular> or C<NoValue>.
-C<determinant(n, a, work)> returns the determinant, C<solve(n, a, b, x, work)> puts
-the solution of C<a x = b> into C<x>, and C<inverse(n, a, out, work)> writes the inverse.
+Matrices are row-major array refs; output and work refs have the exact length and are overwritten. Throws C<InvalidInput>, C<LengthMismatch>, C<Singular> or C<NoValue>. C<determinant(n, a, work)> returns the determinant, C<solve(n, a, b, x, work)> puts the solution of C<a x = b> into C<x>, and C<inverse(n, a, out, work)> writes the inverse.
 
 =head1 AUTHOR
 

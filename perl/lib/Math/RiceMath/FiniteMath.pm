@@ -194,12 +194,7 @@ Returns the deposit per period to reach a target in money units. Call: C<sinking
 
 =head2 schedule
 
-Returns a C<Math::RiceMath::FiniteMath::Schedule> iterator of loan payments. Call: C<schedule( $rate, $nper, $principal )>. C<rate E<gt> -1>; C<nper> is a whole number in C<1..4294967295>; C<principal> is a finite money amount. C<next> gives a C<Period> object or undef at the end. Fields are C<number>, C<payment>, C<interest>, C<principal> and C<balance>. The last balance is exactly zero. C<size_hint> returns the lower and upper remaining counts as an array reference. Errors: C<InvalidInput>, C<NoValue>.
-
-    my $schedule = schedule( 0.01, 3, 1000 );
-    while ( my $p = $schedule->next ) {
-        printf "%d %.2f %.2f %.2f %.2f\n", @{$p}{qw(number payment interest principal balance)};
-    }
+Returns a C<Math::RiceMath::FiniteMath::Schedule> iterator of loan payments. Call: C<schedule( $rate, $nper, $principal )>. C<rate E<gt> -1>; C<nper> is a whole number in C<1..4294967295>; C<principal> is a finite money amount. C<next> gives a C<Period> object or undef at the end. Fields are C<number>, C<payment>, C<interest>, C<principal> and C<balance>. The last balance is exactly zero. C<size_hint> returns the lower and upper remaining counts as an array reference. Errors: C<InvalidInput>, C<NoValue>. Example: C<my $schedule = schedule( 0.01, 3, 1000 ); while ( my $p = $schedule->next ) { printf "%d %.2f %.2f %.2f %.2f\n", @{$p}{qw(number payment interest principal balance)}; }>.
 
 =head2 balance_after
 
@@ -231,24 +226,15 @@ Returns depreciation for one period by the sum-of-years method in money units. C
 
 =head2 add
 
-Adds two matrices. It writes their sum to C<out> and returns no value. Call: C<add( $rows, $cols, $a, $b, $out )>. Positive whole dimensions C<rows> and C<cols>; C<a>, C<b> and C<out> have length C<rows * cols>. Input entries must be finite. Dimension products must fit an unsigned 64-bit integer. Errors: C<InvalidInput>, C<LengthMismatch>, C<NoValue>.
-
-    my @out = (0) x 4;
-    add( 2, 2, [ 1, 2, 3, 4 ], [ 5, 6, 7, 8 ], \@out );
+Adds two matrices. It writes their sum to C<out> and returns no value. Call: C<add( $rows, $cols, $a, $b, $out )>. Positive whole dimensions C<rows> and C<cols>; C<a>, C<b> and C<out> have length C<rows * cols>. Input entries must be finite. Dimension products must fit an unsigned 64-bit integer. Errors: C<InvalidInput>, C<LengthMismatch>, C<NoValue>. Example: C<my @out = (0) x 4; add( 2, 2, [ 1, 2, 3, 4 ], [ 5, 6, 7, 8 ], \@out );>.
 
 =head2 multiply
 
-Multiplies two matrices. It writes their product to C<out> and returns no value. Call: C<multiply( $m, $k, $p, $a, $b, $out )>. Positive whole dimensions C<m>, C<k> and C<p>. Lengths of C<a>, C<b> and C<out> are C<m*k>, C<k*p> and C<m*p>. Input entries must be finite. Dimension products must fit an unsigned 64-bit integer. Errors: C<InvalidInput>, C<LengthMismatch>, C<NoValue>.
-
-    my @out = (0) x 4;
-    multiply( 2, 2, 2, [ 1, 2, 3, 4 ], [ 5, 6, 7, 8 ], \@out );
+Multiplies two matrices. It writes their product to C<out> and returns no value. Call: C<multiply( $m, $k, $p, $a, $b, $out )>. Positive whole dimensions C<m>, C<k> and C<p>. Lengths of C<a>, C<b> and C<out> are C<m*k>, C<k*p> and C<m*p>. Input entries must be finite. Dimension products must fit an unsigned 64-bit integer. Errors: C<InvalidInput>, C<LengthMismatch>, C<NoValue>. Example: C<my @out = (0) x 4; multiply( 2, 2, 2, [ 1, 2, 3, 4 ], [ 5, 6, 7, 8 ], \@out );>.
 
 =head2 power
 
-Writes a square matrix raised to power C<e> to C<out>. It returns no value. Power zero is the identity. Call: C<power( $n, $a, $e, $out, $work )>. Positive whole C<n>; whole C<e> in C<0..4294967295>. C<a> and C<out> have length C<n*n>; C<work> has length C<2*n*n>. Input entries must be finite. Dimension products must fit an unsigned 64-bit integer. Errors: C<InvalidInput>, C<LengthMismatch>, C<NoValue>.
-
-    my @out  = (0) x 4;
-    power( 2, [ 1, 1, 1, 0 ], 10, \@out, [ (0) x 8 ] );
+Writes a square matrix raised to power C<e> to C<out>. It returns no value. Power zero is the identity. Call: C<power( $n, $a, $e, $out, $work )>. Positive whole C<n>; whole C<e> in C<0..4294967295>. C<a> and C<out> have length C<n*n>; C<work> has length C<2*n*n>. Input entries must be finite. Dimension products must fit an unsigned 64-bit integer. Errors: C<InvalidInput>, C<LengthMismatch>, C<NoValue>. Example: C<my @out  = (0) x 4; power( 2, [ 1, 1, 1, 0 ], 10, \@out, [ (0) x 8 ] );>.
 
 =head2 determinant
 
@@ -256,17 +242,11 @@ Returns the determinant as a number. A zero pivot returns zero rather than C<Sin
 
 =head2 solve
 
-Solves C<a x = b>. It writes the solution to C<x> and returns no value. Call: C<solve( $n, $a, $b, $x, $work )>. Whole C<n> in C<1..4294967295>. C<a> and C<work> have length C<n*n>; C<b> and C<x> have length C<n>. Input entries must be finite. A small pivot gives C<Singular>. Errors: C<InvalidInput>, C<LengthMismatch>, C<Singular>, C<NoValue>.
-
-    my @x    = (0) x 2;
-    solve( 2, [ 2, 1, 1, 3 ], [ 3, 5 ], \@x, [ (0) x 4 ] );
+Solves C<a x = b>. It writes the solution to C<x> and returns no value. Call: C<solve( $n, $a, $b, $x, $work )>. Whole C<n> in C<1..4294967295>. C<a> and C<work> have length C<n*n>; C<b> and C<x> have length C<n>. Input entries must be finite. A small pivot gives C<Singular>. Errors: C<InvalidInput>, C<LengthMismatch>, C<Singular>, C<NoValue>. Example: C<my @x    = (0) x 2; solve( 2, [ 2, 1, 1, 3 ], [ 3, 5 ], \@x, [ (0) x 4 ] );>.
 
 =head2 inverse
 
-Writes the inverse matrix to C<out> and returns no value. Call: C<inverse( $n, $a, $out, $work )>. Whole C<n> in C<1..4294967295>. C<a>, C<out> and C<work> have length C<n*n>. Input entries must be finite. A small pivot gives C<Singular>. Errors: C<InvalidInput>, C<LengthMismatch>, C<Singular>, C<NoValue>.
-
-    my @out  = (0) x 4;
-    inverse( 2, [ 4, 7, 2, 6 ], \@out, [ (0) x 4 ] );
+Writes the inverse matrix to C<out> and returns no value. Call: C<inverse( $n, $a, $out, $work )>. Whole C<n> in C<1..4294967295>. C<a>, C<out> and C<work> have length C<n*n>. Input entries must be finite. A small pivot gives C<Singular>. Errors: C<InvalidInput>, C<LengthMismatch>, C<Singular>, C<NoValue>. Example: C<my @out  = (0) x 4; inverse( 2, [ 4, 7, 2, 6 ], \@out, [ (0) x 4 ] );>.
 
 =head2 is_row_stochastic
 
@@ -274,38 +254,23 @@ Returns 1 if entries are nonnegative and each row sums to 1 within C<tol>. Other
 
 =head2 distribution_after
 
-Writes C<start * p^steps> to C<out> and returns no value. It does not check that C<p> is stochastic. Call: C<distribution_after( $n, $p, $start, $steps, $out, $work )>. Positive whole C<n>; whole C<steps> in C<0..4294967295>. C<p> has C<n*n> finite entries. C<start>, C<out> and C<work> have length C<n>; C<start> is finite. A dimension product must fit an unsigned 64-bit integer. Errors: C<InvalidInput>, C<LengthMismatch>, C<NoValue>.
-
-    my @out  = (0) x 2;
-    distribution_after( 2, [ 0.9, 0.1, 0.5, 0.5 ], [ 1, 0 ], 3, \@out, [ (0) x 2 ] );
+Writes C<start * p^steps> to C<out> and returns no value. It does not check that C<p> is stochastic. Call: C<distribution_after( $n, $p, $start, $steps, $out, $work )>. Positive whole C<n>; whole C<steps> in C<0..4294967295>. C<p> has C<n*n> finite entries. C<start>, C<out> and C<work> have length C<n>; C<start> is finite. A dimension product must fit an unsigned 64-bit integer. Errors: C<InvalidInput>, C<LengthMismatch>, C<NoValue>. Example: C<my @out  = (0) x 2; distribution_after( 2, [ 0.9, 0.1, 0.5, 0.5 ], [ 1, 0 ], 3, \@out, [ (0) x 2 ] );>.
 
 =head2 stationary_distribution
 
-Writes normalized stationary probabilities to C<out> and returns no value. Regularity is not checked. Call: C<stationary_distribution( $n, $p, $out, $work )>. Whole C<n> in C<1..4294967295>. C<p> has C<n*n> finite entries; C<out> has length C<n>; C<work> has length C<2*n*n+n>. Dimension products must fit an unsigned 64-bit integer. A small pivot gives C<Singular>. Errors: C<InvalidInput>, C<LengthMismatch>, C<Singular>, C<NoValue>.
-
-    my @out  = (0) x 2;
-    stationary_distribution( 2, [ 0.9, 0.1, 0.5, 0.5 ], \@out, [ (0) x 10 ] );
+Writes normalized stationary probabilities to C<out> and returns no value. Regularity is not checked. Call: C<stationary_distribution( $n, $p, $out, $work )>. Whole C<n> in C<1..4294967295>. C<p> has C<n*n> finite entries; C<out> has length C<n>; C<work> has length C<2*n*n+n>. Dimension products must fit an unsigned 64-bit integer. A small pivot gives C<Singular>. Errors: C<InvalidInput>, C<LengthMismatch>, C<Singular>, C<NoValue>. Example: C<my @out  = (0) x 2; stationary_distribution( 2, [ 0.9, 0.1, 0.5, 0.5 ], \@out, [ (0) x 10 ] );>.
 
 =head2 fundamental_matrix
 
-Writes C<(I - q)^-1> to C<out> and returns no value. Entries are expected visits before absorption. Call: C<fundamental_matrix( $t, $q, $out, $work )>. Whole C<t> in C<1..4294967295>. C<q> and C<out> have length C<t*t>; C<work> has length C<2*t*t>. C<q> must be finite and represent transient states in canonical form. A small pivot in C<I - q> gives C<Singular>. Errors: C<InvalidInput>, C<LengthMismatch>, C<Singular>, C<NoValue>.
-
-    my @out  = (0) x 4;
-    fundamental_matrix( 2, [ 0.5, 0.25, 0.25, 0.5 ], \@out, [ (0) x 8 ] );
+Writes C<(I - q)^-1> to C<out> and returns no value. Entries are expected visits before absorption. Call: C<fundamental_matrix( $t, $q, $out, $work )>. Whole C<t> in C<1..4294967295>. C<q> and C<out> have length C<t*t>; C<work> has length C<2*t*t>. C<q> must be finite and represent transient states in canonical form. A small pivot in C<I - q> gives C<Singular>. Errors: C<InvalidInput>, C<LengthMismatch>, C<Singular>, C<NoValue>. Example: C<my @out  = (0) x 4; fundamental_matrix( 2, [ 0.5, 0.25, 0.25, 0.5 ], \@out, [ (0) x 8 ] );>.
 
 =head2 expected_steps
 
-Writes expected steps to absorption for each transient state to C<out>. It returns no value. Call: C<expected_steps( $t, $q, $out, $work )>. Whole C<t> in C<1..4294967295>. C<q> has C<t*t> finite entries in canonical form. C<out> has length C<t>; C<work> has length C<2*t*t+t>. A small pivot in C<I - q> gives C<Singular>. Errors: C<InvalidInput>, C<LengthMismatch>, C<Singular>, C<NoValue>.
-
-    my @out  = (0) x 2;
-    expected_steps( 2, [ 0.5, 0.25, 0.25, 0.5 ], \@out, [ (0) x 10 ] );
+Writes expected steps to absorption for each transient state to C<out>. It returns no value. Call: C<expected_steps( $t, $q, $out, $work )>. Whole C<t> in C<1..4294967295>. C<q> has C<t*t> finite entries in canonical form. C<out> has length C<t>; C<work> has length C<2*t*t+t>. A small pivot in C<I - q> gives C<Singular>. Errors: C<InvalidInput>, C<LengthMismatch>, C<Singular>, C<NoValue>. Example: C<my @out  = (0) x 2; expected_steps( 2, [ 0.5, 0.25, 0.25, 0.5 ], \@out, [ (0) x 10 ] );>.
 
 =head2 absorption_probabilities
 
-Writes the probabilities of each absorbing state to C<out>. It returns no value. Call: C<absorption_probabilities( $t, $a, $q, $r, $out, $work )>. Whole C<t> in C<1..4294967295>; positive whole C<a>. C<q>, C<r> and C<out> have lengths C<t*t>, C<t*a> and C<t*a>. Inputs must be finite and in canonical form. C<work> has length C<3*t*t>. Dimension products must fit an unsigned 64-bit integer. A small pivot in C<I - q> gives C<Singular>. Errors: C<InvalidInput>, C<LengthMismatch>, C<Singular>, C<NoValue>.
-
-    my @out  = (0) x 2;
-    absorption_probabilities( 2, 1, [ 0.5, 0.25, 0.25, 0.5 ], [ 0.25, 0.25 ], \@out, [ (0) x 12 ] );
+Writes the probabilities of each absorbing state to C<out>. It returns no value. Call: C<absorption_probabilities( $t, $a, $q, $r, $out, $work )>. Whole C<t> in C<1..4294967295>; positive whole C<a>. C<q>, C<r> and C<out> have lengths C<t*t>, C<t*a> and C<t*a>. Inputs must be finite and in canonical form. C<work> has length C<3*t*t>. Dimension products must fit an unsigned 64-bit integer. A small pivot in C<I - q> gives C<Singular>. Errors: C<InvalidInput>, C<LengthMismatch>, C<Singular>, C<NoValue>. Example: C<my @out  = (0) x 2; absorption_probabilities( 2, 1, [ 0.5, 0.25, 0.25, 0.5 ], [ 0.25, 0.25 ], \@out, [ (0) x 12 ] );>.
 
 =head2 check_finite
 
@@ -351,40 +316,19 @@ C<is_finite($v)> returns a truth value for a defined, finite number. It returns 
 
 A failed calculation dies with an object derived from C<Math::RiceMath::FiniteMath::Error>. The five subclasses are:
 
-=over 4
+C<Math::RiceMath::FiniteMath::Error::InvalidInput>: An input is non-finite or outside its domain. Fields: C<name>, C<reason>.
 
-=item C<Math::RiceMath::FiniteMath::Error::InvalidInput>
+C<Math::RiceMath::FiniteMath::Error::LengthMismatch>: An array has the wrong length. Fields: C<name>, C<expected>, C<found>.
 
-An input is non-finite or outside its domain. Fields: C<name>, C<reason>.
+C<Math::RiceMath::FiniteMath::Error::Singular>: A linear solve or inverse finds a pivot at or below C<n * 2**-52 * max(abs(a))>. It has no fields.
 
-=item C<Math::RiceMath::FiniteMath::Error::LengthMismatch>
+C<Math::RiceMath::FiniteMath::Error::NoValue>: The formula has no finite value, or a stated mathematical value does not exist. Field: C<reason>.
 
-An array has the wrong length. Fields: C<name>, C<expected>, C<found>.
-
-=item C<Math::RiceMath::FiniteMath::Error::Singular>
-
-A linear solve or inverse finds a pivot at or below C<n * 2**-52 * max(abs(a))>. It has no fields.
-
-=item C<Math::RiceMath::FiniteMath::Error::NoValue>
-
-The formula has no finite value, or a stated mathematical value does not exist. Field: C<reason>.
-
-=item C<Math::RiceMath::FiniteMath::Error::NoSolution>
-
-A rate search finds no root, or cash flows lack both signs. Field: C<reason>.
-
-=back
+C<Math::RiceMath::FiniteMath::Error::NoSolution>: A rate search finds no root, or cash flows lack both signs. Field: C<reason>.
 
 All classes inherit C<new(%fields)>, C<throw(%fields)>, C<kind> and C<message>. C<new> makes an object. C<throw> dies with the object. C<kind> returns the variant name. C<message> returns the error text. String conversion gives the same text. Fields are hash entries, not accessors.
 
-    my $ok = eval { pmt( 0.01, 0, 1000, 0, $end ); 1 };
-    if (!$ok) {
-        my $err = $@;
-        if (ref $err && $err->isa('Math::RiceMath::FiniteMath::Error')) {
-            print $err->kind, ': ', $err->message, "\n";
-            print $err->{name}, "\n" if exists $err->{name};
-        }
-    }
+Catch an error with C<eval { ... }>. Read the object from C<$@>. Test its class with C<isa>. Read fields such as C<$err-E<gt>{name}> from the object.
 
 =head1 NUMBER TYPES AND ACCURACY
 

@@ -129,26 +129,17 @@ Math::RiceMath::FiniteMath::Amortization - loan payments and balances
 
 =head1 DESCRIPTION
 
-Pure-Perl port of C<src/amortization.rs>, using stable C<log1p> and C<expm1>
-forms. Amounts use the textbook sign convention and are never rounded.
-Rates must be finite and greater than -1, principal finite, and C<nper>
-a payment count in C<1..4294967295>. Invalid inputs throw C<InvalidInput>;
-nonfinite results throw C<NoValue>.
+Pure-Perl port of C<src/amortization.rs>, using stable C<log1p> and C<expm1> forms. Amounts use the textbook sign convention and are never rounded. Rates must be finite and greater than -1, principal finite, and C<nper> a payment count in C<1..4294967295>. Invalid inputs throw C<InvalidInput>; nonfinite results throw C<NoValue>.
 
 =head1 FUNCTIONS
 
 =head2 schedule(rate, nper, principal)
 
-Returns a C<Math::RiceMath::FiniteMath::Schedule>. C<next> returns a
-C<Math::RiceMath::FiniteMath::Period>, or undef after C<nper> payments.
-The last payment closes the balance exactly. Construction also rejects a
-nonfinite payment or initial interest. C<size_hint> returns an array reference
-with the lower and upper remaining counts.
+Returns a C<Math::RiceMath::FiniteMath::Schedule>. C<next> returns a C<Math::RiceMath::FiniteMath::Period>, or undef after C<nper> payments. The last payment closes the balance exactly. Construction also rejects a nonfinite payment or initial interest. C<size_hint> returns an array reference with the lower and upper remaining counts.
 
 =head2 balance_after(rate, nper, principal, k)
 
-Returns the balance after C<k> payments, where C<0 E<lt>= k E<lt>= nper>.
-At zero payments it returns principal; at C<nper> it returns zero.
+Returns the balance after C<k> payments, where C<0 E<lt>= k E<lt>= nper>. At zero payments it returns principal; at C<nper> it returns zero.
 
 =head2 total_interest(rate, nper, principal)
 
@@ -160,10 +151,7 @@ Returns C<nper * payment>.
 
 =head1 CLASSES
 
-C<Period> and C<Schedule> are hash based classes; C<new> takes field pairs.
-C<Period> fields are C<number>, C<payment>, C<interest>, C<principal> and
-C<balance>. C<Schedule> fields are C<rate>, C<nper>, C<principal>,
-C<payment> and C<completed>. Use C<schedule> to construct a validated iterator.
+C<Period> and C<Schedule> are hash based classes; C<new> takes field pairs. C<Period> fields are C<number>, C<payment>, C<interest>, C<principal> and C<balance>. C<Schedule> fields are C<rate>, C<nper>, C<principal>, C<payment> and C<completed>. Use C<schedule> to construct a validated iterator.
 
 =head1 AUTHOR
 

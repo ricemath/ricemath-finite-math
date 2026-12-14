@@ -88,8 +88,7 @@ Math::RiceMath::FiniteMath::Annuity - annuities and perpetuities
 
 =head1 DESCRIPTION
 
-Amounts retain their sign. Rates are finite and greater than -1; payments are finite.
-C<when> is a C<Math::RiceMath::FiniteMath::When>. Throws C<InvalidInput> or C<NoValue>.
+Amounts retain their sign. Rates are finite and greater than -1; payments are finite. C<when> is a C<Math::RiceMath::FiniteMath::When>. Throws C<InvalidInput> or C<NoValue>.
 
 =head2 annuity_pv(rate, nper, payment, when)
 
@@ -109,8 +108,7 @@ Present value of perpetual payments. A nonpositive rate throws C<NoValue>.
 
 =head2 growing_perpetuity(rate, growth, payment)
 
-Present value of growing perpetual payments starting at period 1.
-C<rate E<lt>= growth> throws C<NoValue>.
+Present value of growing perpetual payments starting at period 1. C<rate E<lt>= growth> throws C<NoValue>.
 
 =head2 sinking_fund_payment(rate, nper, future_value, when)
 

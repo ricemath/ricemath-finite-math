@@ -66,8 +66,7 @@ Math::RiceMath::FiniteMath::PeriodsRate - number of periods and rate
 
 =head1 DESCRIPTION
 
-Inputs are finite and C<when> is a C<Math::RiceMath::FiniteMath::When>.
-Throws C<InvalidInput>, C<NoValue> or C<NoSolution>.
+Inputs are finite and C<when> is a C<Math::RiceMath::FiniteMath::When>. Throws C<InvalidInput>, C<NoValue> or C<NoSolution>.
 
 =head2 nper(rate, pmt, pv, fv, when)
 

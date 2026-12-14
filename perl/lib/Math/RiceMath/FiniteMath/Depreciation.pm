@@ -75,11 +75,7 @@ Math::RiceMath::FiniteMath::Depreciation - depreciation without currency roundin
 
 =head1 DESCRIPTION
 
-Finite C<cost E<gt> 0>, C<0 E<lt>= salvage E<lt>= cost>, integer C<life E<gt>= 1>
-and integer C<period> in C<1..life>. Throws C<InvalidInput> or C<NoValue>.
-C<straight_line(cost, salvage, life)>, C<declining_balance(cost, salvage, life, period)>,
-C<double_declining_balance(cost, salvage, life, period)> and
-C<sum_of_years_digits(cost, salvage, life, period)> return the expense of one period.
+Finite C<cost E<gt> 0>, C<0 E<lt>= salvage E<lt>= cost>, integer C<life E<gt>= 1> and integer C<period> in C<1..life>. Throws C<InvalidInput> or C<NoValue>. C<straight_line(cost, salvage, life)>, C<declining_balance(cost, salvage, life, period)>, C<double_declining_balance(cost, salvage, life, period)> and C<sum_of_years_digits(cost, salvage, life, period)> return the expense of one period.
 
 =head1 AUTHOR
 

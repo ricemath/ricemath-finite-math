@@ -75,12 +75,7 @@ Math::RiceMath::FiniteMath::Absorbing - absorbing Markov chains
 
 =head1 DESCRIPTION
 
-C<fundamental_matrix(t, q, out, work)> writes C<(I-Q)^-1>: lengths C<t*t,t*t,2*t*t>.
-C<expected_steps(t, q, out, work)> solves C<(I-Q)x=1>: lengths C<t*t,t,2*t*t+t>.
-C<absorption_probabilities(t, a, q, r, out, work)> writes C<(I-Q)^-1 R>:
-lengths C<t*t,t*a,t*a,3*t*t>. Positive counts; finite, row-major input array refs.
-Exact lengths; output/scratch ignored; caller ensures valid transient blocks.
-Throws C<InvalidInput>, C<LengthMismatch>, C<Singular> or C<NoValue>.
+C<fundamental_matrix(t, q, out, work)> writes C<(I-Q)^-1>: lengths C<t*t,t*t,2*t*t>. C<expected_steps(t, q, out, work)> solves C<(I-Q)x=1>: lengths C<t*t,t,2*t*t+t>. C<absorption_probabilities(t, a, q, r, out, work)> writes C<(I-Q)^-1 R>: lengths C<t*t,t*a,t*a,3*t*t>. Positive counts; finite, row-major input array refs. Exact lengths; output/scratch ignored; caller ensures valid transient blocks. Throws C<InvalidInput>, C<LengthMismatch>, C<Singular> or C<NoValue>.
 
 =head1 AUTHOR
 

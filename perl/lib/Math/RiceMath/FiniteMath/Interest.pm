@@ -73,13 +73,7 @@ Math::RiceMath::FiniteMath::Interest - simple, compound and continuous interest
 
 =head1 DESCRIPTION
 
-Float inputs are finite; C<periods_per_year> is an integer C<E<gt>= 1>.
-Throws C<InvalidInput> or C<NoValue>. C<simple_interest(principal, rate, time)>,
-C<compound_amount(principal, annual_rate, periods_per_year, years)>,
-C<continuous_amount(principal, annual_rate, years)>,
-C<effective_rate(nominal_rate, periods_per_year)>,
-C<nominal_rate(effective_rate, periods_per_year)> and
-C<time_to_multiple(rate, multiple)> (a zero rate throws C<NoValue>).
+Float inputs are finite; C<periods_per_year> is an integer C<E<gt>= 1>. Throws C<InvalidInput> or C<NoValue>. C<simple_interest(principal, rate, time)>, C<compound_amount(principal, annual_rate, periods_per_year, years)>, C<continuous_amount(principal, annual_rate, years)>, C<effective_rate(nominal_rate, periods_per_year)>, C<nominal_rate(effective_rate, periods_per_year)> and C<time_to_multiple(rate, multiple)> (a zero rate throws C<NoValue>).
 
 =head1 AUTHOR
 
