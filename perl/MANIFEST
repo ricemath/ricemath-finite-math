@@ -1,3 +1,4 @@
+Changes
 examples/example.pl
 lib/Math/RiceMath/FiniteMath/Absorbing.pm
 lib/Math/RiceMath/FiniteMath/Amortization.pm
@@ -14,10 +15,12 @@ lib/Math/RiceMath/FiniteMath/PaymentParts.pm
 lib/Math/RiceMath/FiniteMath/PeriodsRate.pm
 lib/Math/RiceMath/FiniteMath.pm
 lib/Math/RiceMath/FiniteMath/Tvm.pm
+LICENSE
 Makefile.PL
 MANIFEST
 .perlcriticrc
 .perltidyrc
+README.md
 t/00-dist.t
 t/12-input.t
 t/13-amortization.t
@@ -26,6 +29,8 @@ t/15-depreciation.t
 t/16-absorbing.t
 t/17-periods_rate.t
 t/20-docs.t
-t/22-page-examples.t
 t/21-dist.t
+t/22-page-examples.t
+t/fixtures/finite_f32.tsv
+t/fixtures/finite.tsv
 t/lib/Fixture.pm
