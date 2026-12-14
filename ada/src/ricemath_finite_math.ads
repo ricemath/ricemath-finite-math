@@ -6,19 +6,15 @@ is
    Version : constant String := "0.1.1";
 
    Batch_Chunk : constant := 64;
-   --  Maximum number of lanes in a stack-resident kernel chunk.
 
    type When_Kind is (End_Of_Period, Begin_Of_Period);
-   --  When a payment is made in its period.
 
    Max_Text : constant := 64;
-
    subtype Text_Length is Natural range 0 .. Max_Text;
 
    type Text (Length : Text_Length := 0) is record
       Data : String (1 .. Length);
    end record;
-   --  A short fixed text for an input name or a reason.
 
    function To_Text (S : String) return Text
    with Pre => S'Length <= Max_Text;
@@ -64,7 +60,6 @@ is
    --  The text of the Rust Display of the error. Ok gives "ok".
 
    type Batch_Error_Kind is (Batch_Ok, Batch_Length_Mismatch);
-
    type Batch_Error (Kind : Batch_Error_Kind := Batch_Ok) is record
       case Kind is
          when Batch_Ok =>
@@ -97,7 +92,6 @@ is
 
       function Factor (W : When_Kind) return Real
       is (case W is when End_Of_Period => 0.0, when Begin_Of_Period => 1.0);
-      --  0 for End_Of_Period, 1 for Begin_Of_Period.
 
    end Types;
 

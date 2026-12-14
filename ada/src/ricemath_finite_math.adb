@@ -40,14 +40,13 @@ is
    function Singular_Error return Error is (Kind => Singular);
 
    function Image (N : Natural) return String is
-      Digits_Of : constant String := "0123456789";
       Buffer    : String (1 .. 10);
       First     : Positive := Buffer'Last + 1;
       Rest      : Natural := N;
    begin
       loop
          First := First - 1;
-         Buffer (First) := Digits_Of (Digits_Of'First + Rest mod 10);
+         Buffer (First) := Character'Val (48 + Rest mod 10);
          Rest := Rest / 10;
          exit when Rest = 0 or else First = 1;
       end loop;
