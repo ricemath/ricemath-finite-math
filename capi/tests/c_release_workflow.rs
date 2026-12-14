@@ -16,20 +16,6 @@ fn read(relative: &str) -> Result<String, Box<dyn core::error::Error>> {
     )?)
 }
 
-// Check the workflow's deliberately fixed indentation without a YAML dependency.
-fn job<'a>(workflow: &'a str, name: &str) -> Result<&'a str, String> {
-    let marker = format!("\n  {name}:\n");
-    let (_, tail) = workflow.split_once(&marker).ok_or("missing job")?;
-    let end = tail
-        .lines()
-        .take_while(|line| {
-            line.trim().is_empty() || line.starts_with("    ") || line.starts_with('#')
-        })
-        .map(|line| line.len() + 1)
-        .sum::<usize>();
-    tail.get(..end.min(tail.len())).ok_or("invalid job".into())
-}
-
 fn require(text: &str, requirements: &[&str]) -> Result<(), String> {
     for required in requirements {
         if !text.contains(required) {
@@ -61,11 +47,7 @@ fn check(workflow: &str) -> Result<(), String> {
             "--clobber",
         ],
     )?;
-    for target in TARGETS {
-        if !workflow.contains(&format!("target: {target}\n")) {
-            return Err(format!("missing target: {target}"));
-        }
-    }
+    require(workflow, &TARGETS)?;
     let mut actions = 0;
     for line in workflow.lines() {
         let trimmed = line.trim().trim_start_matches("- ");
@@ -81,11 +63,13 @@ fn check(workflow: &str) -> Result<(), String> {
     if actions < 4 {
         return Err("missing workflow actions".into());
     }
-    let build = job(workflow, "build")?;
+    // The workflow has two jobs; the release boundary follows the build job.
+    let (build, release) = workflow
+        .split_once("\n  release:\n")
+        .ok_or("missing release job")?;
     if build.contains("gh release") || build.contains("contents: write") {
         return Err("build must not publish".into());
     }
-    let release = job(workflow, "release")?;
     let conditions: Vec<_> = release
         .lines()
         .filter(|line| line.starts_with("    if:"))
