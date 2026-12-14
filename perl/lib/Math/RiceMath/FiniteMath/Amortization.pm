@@ -123,42 +123,20 @@ __END__
 
 Math::RiceMath::FiniteMath::Amortization - loan payments and balances
 
+=head1 SYNOPSIS
+
+    use Math::RiceMath::FiniteMath::Amortization ();
+
 =head1 DESCRIPTION
 
-Pure-Perl port of C<src/amortization.rs>, using stable C<log1p> and C<expm1>
-forms. Amounts use the textbook sign convention and are never rounded.
-Rates must be finite and greater than -1, principal finite, and C<nper>
-a payment count in C<1..4294967295>. Invalid inputs throw C<InvalidInput>;
-nonfinite results throw C<NoValue>.
+Loan schedules, remaining balances and total payments. C<schedule> returns a C<Math::RiceMath::FiniteMath::Schedule>. Its C<next> method returns a C<Math::RiceMath::FiniteMath::Period> or undef. Each period has C<number>, C<payment>, C<interest>, C<principal> and C<balance> fields. C<size_hint> returns the lower and upper remaining counts. See L<Math::RiceMath::FiniteMath/FUNCTIONS> for call forms, input limits, results and examples. See L<Math::RiceMath::FiniteMath/ERRORS> for error classes, fields and methods.
 
-=head1 FUNCTIONS
+=head1 AUTHOR
 
-=head2 schedule(rate, nper, principal)
+Kevin J. Rice E<lt>info@ricemath.comE<gt>.
 
-Returns a C<Math::RiceMath::FiniteMath::Schedule>. C<next> returns a
-C<Math::RiceMath::FiniteMath::Period>, or undef after C<nper> payments.
-The last payment closes the balance exactly. Construction also rejects a
-nonfinite payment or initial interest. C<size_hint> returns an array reference
-with the lower and upper remaining counts.
+=head1 LICENSE
 
-=head2 balance_after(rate, nper, principal, k)
-
-Returns the balance after C<k> payments, where C<0 E<lt>= k E<lt>= nper>.
-At zero payments it returns principal; at C<nper> it returns zero.
-
-=head2 total_interest(rate, nper, principal)
-
-Returns C<nper * payment - principal>.
-
-=head2 total_paid(rate, nper, principal)
-
-Returns C<nper * payment>.
-
-=head1 CLASSES
-
-C<Period> and C<Schedule> are hash based classes; C<new> takes field pairs.
-C<Period> fields are C<number>, C<payment>, C<interest>, C<principal> and
-C<balance>. C<Schedule> fields are C<rate>, C<nper>, C<principal>,
-C<payment> and C<completed>. Use C<schedule> to construct a validated iterator.
+Copyright (c) 2026 Kevin J. Rice. MIT OR Apache-2.0.
 
 =cut

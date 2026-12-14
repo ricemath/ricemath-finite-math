@@ -74,13 +74,20 @@ __END__
 
 Math::RiceMath::FiniteMath::Markov - finite Markov chains
 
-=head1 FUNCTIONS
+=head1 SYNOPSIS
 
-C<is_row_stochastic(n, p, tol)> checks nonnegative rows sum to one within finite C<tol E<gt>= 0>.
-C<distribution_after(n, p, start, steps, out, work)> computes C<start * p^steps> for u32 C<steps>.
-C<stationary_distribution(n, p, out, work)> solves normalized stationary equations.
-Positive C<n>; finite row-major C<p> of length C<n*n>. Other buffers have length C<n>,
-except stationary scratch C<2*n*n+n>. Array refs have exact lengths; output/scratch ignored.
-Throws C<InvalidInput>, C<LengthMismatch>, C<Singular> or C<NoValue>; regularity is not checked.
+    use Math::RiceMath::FiniteMath::Markov ();
+
+=head1 DESCRIPTION
+
+Stochastic matrix checks, state distributions and stationary distributions. See L<Math::RiceMath::FiniteMath/FUNCTIONS> for call forms, input limits, results and examples. See L<Math::RiceMath::FiniteMath/ERRORS> for error classes, fields and methods.
+
+=head1 AUTHOR
+
+Kevin J. Rice E<lt>info@ricemath.comE<gt>.
+
+=head1 LICENSE
+
+Copyright (c) 2026 Kevin J. Rice. MIT OR Apache-2.0.
 
 =cut

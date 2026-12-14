@@ -82,34 +82,20 @@ __END__
 
 Math::RiceMath::FiniteMath::Annuity - annuities and perpetuities
 
-=head1 FUNCTIONS
+=head1 SYNOPSIS
 
-Amounts retain their sign. Rates are finite and greater than -1; payments are finite.
-C<when> is a C<Math::RiceMath::FiniteMath::When>. Throws C<InvalidInput> or C<NoValue>.
+    use Math::RiceMath::FiniteMath::Annuity ();
 
-=head2 annuity_pv(rate, nper, payment, when)
+=head1 DESCRIPTION
 
-Present value of level payments, with finite C<nper E<gt>= 0>.
+Present values, future values and payments for annuities and perpetuities. See L<Math::RiceMath::FiniteMath/FUNCTIONS> for call forms, input limits, results and examples. See L<Math::RiceMath::FiniteMath/ERRORS> for error classes, fields and methods.
 
-=head2 annuity_fv(rate, nper, payment, when)
+=head1 AUTHOR
 
-Accumulated value of level payments, with finite C<nper E<gt>= 0>.
+Kevin J. Rice E<lt>info@ricemath.comE<gt>.
 
-=head2 growing_annuity_pv(rate, growth, nper, payment)
+=head1 LICENSE
 
-Discounts growing payments from period 1. Equal rates and finite C<nper E<gt>= 0> work.
-
-=head2 perpetuity(rate, payment, when)
-
-Present value of perpetual payments. A nonpositive rate throws C<NoValue>.
-
-=head2 growing_perpetuity(rate, growth, payment)
-
-Present value of growing perpetual payments starting at period 1.
-C<rate E<lt>= growth> throws C<NoValue>.
-
-=head2 sinking_fund_payment(rate, nper, future_value, when)
-
-Level deposit for a target amount, with finite C<nper E<gt> 0>.
+Copyright (c) 2026 Kevin J. Rice. MIT OR Apache-2.0.
 
 =cut
