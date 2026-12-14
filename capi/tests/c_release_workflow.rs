@@ -30,29 +30,37 @@ fn job<'a>(workflow: &'a str, name: &str) -> Result<&'a str, String> {
     tail.get(..end.min(tail.len())).ok_or("invalid job".into())
 }
 
-fn check(workflow: &str) -> Result<(), String> {
-    for text in [
-        "on:\n  push:\n    tags: ['v*', 'c-v*']\n  workflow_dispatch:",
-        "permissions:\n  contents: read",
-        "fail-fast: false",
-        "SHA256SUMS.txt",
-        "sha256sum -- *.tar.gz *.zip > SHA256SUMS.txt",
-        "sha256sum -c SHA256SUMS.txt",
-        "cargo build --offline --locked --release --target",
-        "-p ricemath-finite-math-capi",
-        "include/ricemath_finite_math.h",
-        "LICENSE-MIT",
-        "LICENSE-APACHE",
-        "NOTICE",
-        "gh release view",
-        "gh release create",
-        "gh release upload",
-        "--clobber",
-    ] {
-        if !workflow.contains(text) {
-            return Err(format!("missing workflow requirement: {text}"));
+fn require(text: &str, requirements: &[&str]) -> Result<(), String> {
+    for required in requirements {
+        if !text.contains(required) {
+            return Err(format!("missing requirement: {required}"));
         }
     }
+    Ok(())
+}
+
+fn check(workflow: &str) -> Result<(), String> {
+    require(
+        workflow,
+        &[
+            "on:\n  push:\n    tags: ['v*', 'c-v*']\n  workflow_dispatch:",
+            "permissions:\n  contents: read",
+            "fail-fast: false",
+            "SHA256SUMS.txt",
+            "sha256sum -- *.tar.gz *.zip > SHA256SUMS.txt",
+            "sha256sum -c SHA256SUMS.txt",
+            "cargo build --offline --locked --release --target",
+            "-p ricemath-finite-math-capi",
+            "include/ricemath_finite_math.h",
+            "LICENSE-MIT",
+            "LICENSE-APACHE",
+            "NOTICE",
+            "gh release view",
+            "gh release create",
+            "gh release upload",
+            "--clobber",
+        ],
+    )?;
     for target in TARGETS {
         if !workflow.contains(&format!("target: {target}\n")) {
             return Err(format!("missing target: {target}"));
@@ -85,19 +93,17 @@ fn check(workflow: &str) -> Result<(), String> {
     if conditions != [RELEASE_IF] {
         return Err("release requires the exact job-level tag-push guard".into());
     }
-    for text in [
-        "    needs: build",
-        "    permissions:\n      contents: write",
-        "GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}",
-        "tag=\"${GITHUB_REF_NAME#c-}\"",
-        "test \"${tag#v}\" = \"$version\"",
-        "merge-multiple: true",
-    ] {
-        if !release.contains(text) {
-            return Err(format!("missing release requirement: {text}"));
-        }
-    }
-    Ok(())
+    require(
+        release,
+        &[
+            "    needs: build",
+            "    permissions:\n      contents: write",
+            "GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}",
+            "tag=\"${GITHUB_REF_NAME#c-}\"",
+            "test \"${tag#v}\" = \"$version\"",
+            "merge-multiple: true",
+        ],
+    )
 }
 
 #[test]
@@ -149,18 +155,17 @@ fn given_missing_target_trigger_or_checksums_when_checked_then_rejected()
 fn given_c_docs_when_read_then_prebuilt_downloads_are_explained()
 -> Result<(), Box<dyn core::error::Error>> {
     let docs = read("../docs/c-api.md")?;
-    for text in [
-        "## Prebuilt archives",
-        "https://github.com/ricemath/ricemath-finite-math/releases",
-        "ricemath-finite-math-capi-<version>-<target>",
-        "sha256sum -c SHA256SUMS.txt",
-        ".tar.gz",
-        ".zip",
-    ] {
-        assert!(docs.contains(text), "missing documentation: {text}");
-    }
-    for target in TARGETS {
-        assert!(docs.contains(target), "missing documented target: {target}");
-    }
+    require(
+        &docs,
+        &[
+            "## Prebuilt archives",
+            "https://github.com/ricemath/ricemath-finite-math/releases",
+            "ricemath-finite-math-capi-<version>-<target>",
+            "sha256sum -c SHA256SUMS.txt",
+            ".tar.gz",
+            ".zip",
+        ],
+    )?;
+    require(&docs, &TARGETS)?;
     Ok(())
 }
