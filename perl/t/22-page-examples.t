@@ -17,7 +17,10 @@ my $text = do { local $/ = undef; <$dfh> };
 close $dfh or croak "close: $!";
 
 # Given each perl block of the page followed by a text block, when it runs, then its output equals the text block.
-my @pairs = $text =~ m{```perl\n(.*?)```\n\n(?:[^\n`]*\n\n)*?(?:<!--[^\n]*-->\n\n)?```text\n(.*?)```}msxg;
+my $code_open = qr{```perl\n(.*?)```\n\n}msx;
+my $between   = qr{(?:[^\n`]*\n\n)*?(?:<!--[^\n]*-->\n\n)?}msx;
+my $text_open = qr{```text\n(.*?)```}msx;
+my @pairs     = $text =~ m{$code_open$between$text_open}msxg;
 ok( @pairs >= 2 * 44, 'the page has an example for each function and the quick start' );
 
 my $count = 0;
