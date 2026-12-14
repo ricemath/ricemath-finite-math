@@ -5,6 +5,7 @@ use warnings;
 use Carp qw(croak);
 use Test2::V0;
 use Cwd        ();
+use CPAN::Meta ();
 use File::Copy ();
 use File::Find ();
 use File::Path qw(make_path);
@@ -41,7 +42,24 @@ chdir $tmp or croak "chdir: $!";
 my $perl = $^X;
 is( system( $perl, 'Makefile.PL' ), 0, 'perl Makefile.PL works' ) or diag('Makefile.PL failed');
 is( system( $make, 'distcheck' ),   0, 'make distcheck works' );
-is( system( $make, 'dist' ),        0, 'make dist works' );
+is( system( $make, 'distdir', 'distmeta' ), 0, 'make distmeta works' );
+
+# Given the distribution, when its metadata is loaded, then it validates with the release fields.
+my $meta = CPAN::Meta->load_file('Math-RiceMath-FiniteMath-v0.1.1/META.json');
+is( $meta->meta_spec_version, 2,        'metadata uses meta-spec 2' );
+is( $meta->version,           'v0.1.1', 'metadata has the strict release version' );
+is( [ $meta->authors ],       ['Kevin J. Rice <info@ricemath.com>'], 'metadata has the author' );
+is( [ $meta->licenses ],      [qw(mit apache_2_0)],                  'metadata has both licences' );
+my $repo = 'https://github.com/ricemath/ricemath-finite-math';
+is( $meta->resources,
+    {   homepage   => "$repo/blob/HEAD/docs/perl.md",
+        repository => { type => 'git', url => "$repo.git", web => $repo },
+        bugtracker => { web  => "$repo/issues" },
+    },
+    'metadata has the homepage, repository and bug tracker'
+);
+
+is( system( $make, 'dist' ), 0, 'make dist works' );
 my @tar = glob 'Math-RiceMath-FiniteMath-v0.1.1.tar.gz';
 is( scalar @tar, 1, 'make dist wrote one tarball' );
 chdir $start or croak "chdir: $!";

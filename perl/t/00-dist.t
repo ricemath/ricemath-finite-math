@@ -4,10 +4,11 @@ use strict;
 use warnings;
 use Carp qw(croak);
 use Test2::V0;
-use FindBin    qw($Bin);
-use File::Find ();
-use version ();
-use File::Spec ();
+use FindBin            qw($Bin);
+use File::Find         ();
+use version            ();
+use File::Spec         ();
+use ExtUtils::Manifest qw(maniread);
 
 my $root = File::Spec->catdir( $Bin, File::Spec->updir );
 
@@ -36,14 +37,8 @@ my $build_files = qr{\A(?:blib/|pm_to_blib\z|Makefile(?:[.]old)?\z)}msx;
 my $meta_files  = qr{\A(?:META|MYMETA)[.](?:yml|json)\z}msx;
 delete @on_disk{ grep { m{$build_files}msx || m{$meta_files}msx } keys %on_disk };
 
-open my $fh, '<', "$root/MANIFEST" or croak "MANIFEST: $!";
-my %listed;
-while ( my $line = <$fh> ) {
-    chomp $line;
-    next if $line eq q{};
-    $listed{$line} = 1;
-}
-close $fh or croak "close: $!";
+my %listed = %{ maniread("$root/MANIFEST") };
+delete @listed{ grep {m{$meta_files}msx} keys %listed };
 
 is( [ grep { !$listed{$_} } sort keys %on_disk ],  [], 'every file of perl/ is in MANIFEST' );
 is( [ grep { !-e "$root/$_" } sort keys %listed ], [], 'every MANIFEST line exists' );

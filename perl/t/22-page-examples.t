@@ -12,6 +12,8 @@ my $root = File::Spec->catdir( $Bin,  File::Spec->updir );
 my $lib  = File::Spec->catdir( $root, 'lib' );
 my $doc  = File::Spec->catfile( $root, File::Spec->updir, 'docs', 'perl.md' );
 
+skip_all(q{repository checkout required}) if !-e $doc;
+
 open my $dfh, '<', $doc or croak "$doc: $!";
 my $text = do { local $/ = undef; <$dfh> };
 close $dfh or croak "close: $!";
