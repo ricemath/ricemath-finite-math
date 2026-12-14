@@ -1,8 +1,4 @@
-"""Check the user pages of ricemath-finite-math (standard library only).
-
-Usage: tools/check_pages.py [--self-test]
-The Languages line and the footer are the constants that user pages copy.
-"""
+"""Check the user pages (Usage: check_pages.py [--self-test]). User pages copy the constants."""
 
 import re
 import sys
@@ -192,10 +188,7 @@ def main() -> int:
         self_test()
         return 0
     errs = run(Path(__file__).resolve().parent.parent)
-    for e in errs:
-        print("FAIL " + e)
-    if not errs:
-        print("check_pages ok")
+    print("\n".join("FAIL " + e for e in errs) or "check_pages ok")
     return 1 if errs else 0
 
 
