@@ -16,7 +16,11 @@ my $make = $ENV{MAKE} || 'make';
 skip_all('make is missing') if system("$make --version >/dev/null 2>&1") != 0;
 
 my $root = Cwd::abs_path( File::Spec->catdir( $Bin, File::Spec->updir ) );
-my $tmp  = tempdir( CLEANUP => 1 );
+
+skip_all(q{repository checkout required})
+    if !-e File::Spec->catfile( $root, File::Spec->updir, q{docs}, q{perl.md} )
+    || !-e File::Spec->catfile( $root, q{Makefile.PL} );
+my $tmp = tempdir( CLEANUP => 1 );
 
 # Copy perl/ into a temporary directory outside the tree.
 File::Find::find(
@@ -38,7 +42,7 @@ my $perl = $^X;
 is( system( $perl, 'Makefile.PL' ), 0, 'perl Makefile.PL works' ) or diag('Makefile.PL failed');
 is( system( $make, 'distcheck' ),   0, 'make distcheck works' );
 is( system( $make, 'dist' ),        0, 'make dist works' );
-my @tar = glob 'Math-RiceMath-FiniteMath-*.tar.gz';
+my @tar = glob 'Math-RiceMath-FiniteMath-v0.1.1.tar.gz';
 is( scalar @tar, 1, 'make dist wrote one tarball' );
 chdir $start or croak "chdir: $!";
 

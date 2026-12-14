@@ -464,6 +464,17 @@ done < <(perl_files)
 step "Perl: tests under prove"
 prove -I perl/lib -r perl/t
 
+step "Perl: standalone CPAN tarball (copy, distcheck, dist, unpack outside the repository, make test)"
+(
+  src_tmp="$(mktemp -d)"
+  out_tmp="$(mktemp -d)"
+  trap 'python3 -c "import shutil,sys; [shutil.rmtree(p, ignore_errors=True) for p in sys.argv[1:]]" "$src_tmp" "$out_tmp"' EXIT
+  python3 -c 'import shutil,sys; shutil.copytree(sys.argv[1], sys.argv[2], dirs_exist_ok=True)' perl "$src_tmp"
+  (cd "$src_tmp" && perl Makefile.PL && make distcheck && make dist)
+  tar -xzf "$src_tmp/Math-RiceMath-FiniteMath-v0.1.1.tar.gz" -C "$out_tmp"
+  (cd "$out_tmp/Math-RiceMath-FiniteMath-v0.1.1" && perl Makefile.PL && make test)
+)
+
 step "Python: pyo3 package (python/pyo3): fmt, clippy, build, wheel, tests"
 (
   export CARGO_TARGET_DIR="$PWD/target/pyo3"

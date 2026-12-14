@@ -6,6 +6,7 @@ use Carp qw(croak);
 use Test2::V0;
 use FindBin    qw($Bin);
 use File::Find ();
+use version ();
 use File::Spec ();
 
 my $root = File::Spec->catdir( $Bin, File::Spec->updir );
