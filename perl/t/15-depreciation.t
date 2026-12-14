@@ -42,7 +42,7 @@ for my $file (qw(finite.tsv finite_f32.tsv)) {
     my $f32 = $file eq 'finite_f32.tsv';
     my $eps = $f32 ? 2**-23 : 2**-52;
     my %counts;
-    for my $row ( @{ read_fixture("$Bin/../../tests/fixtures/$file") } ) {
+    for my $row ( @{ read_fixture( File::Spec->catfile( $Bin, q{fixtures}, $file ) ) } ) {
         my $fn = $call{ $row->{function} } or next;
         $counts{ $row->{function} }++;
         $replayed++;
