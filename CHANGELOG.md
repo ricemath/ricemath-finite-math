@@ -1,30 +1,34 @@
-# Changelog
+# Release notes
+
+This file lists what is new for a user of `ricemath-finite-math`, release by release.
+The newest release is first.
 
 ## Unreleased
 
-- SIMD kernels require the opt-in `simd` feature; the default scalar build forbids unsafe code.
+- The C library, the WebAssembly module and the JavaScript wrapper are in the repository. Each has a page in `docs/`.
+- The fast SIMD code is optional. You switch it on with the `simd` feature. The default build has no unsafe code.
 
-- C library `capi/` (static and shared library, header `capi/include/ricemath_finite_math.h`, every function in f64 and f32, not published).
-- WebAssembly module `wasm/` and JavaScript wrapper `wasm/js/` (`@ricemath/finite-math`, private, not published); every fixture row replays under Node with the bits of the native build.
+## Python 0.1.1 and JavaScript 0.1.1 (2026-12-11)
 
-## 0.1.0 (not yet published)
+- The Python package `pyrmathfinitemath` is on PyPI. It has the same functions as the Rust crate.
+- The JavaScript package `@ricemath/finite-math` is on npm. It runs the library as a WebAssembly module and gives the same results as the Rust build, bit for bit.
 
-- Shared API: sealed `Float` trait (`f32`, `f64`, `libm`), `When`, `Error`; `no_std`, no allocation.
-- Time-value functions follow the numpy-financial sign and `when` rules, with stable forms near rate 0.
-- `tvm`: `fv`, `pv`, `pmt`.
-- `periods_rate`: `nper`, `rate`.
-- `payment_parts`: `ipmt`, `ppmt`.
-- `cash_flows`: `npv`, `irr`, `mirr`.
-- `interest`: `simple_interest`, `compound_amount`, `continuous_amount`, `effective_rate`, `nominal_rate`, `time_to_multiple`.
-- `annuity`: `annuity_pv`, `annuity_fv`, `growing_annuity_pv`, `perpetuity`, `growing_perpetuity`, `sinking_fund_payment`.
-- `amortization`: `schedule`, `balance_after`, `total_interest`, `total_paid`.
-- `depreciation`: `straight_line`, `declining_balance`, `double_declining_balance`, `sum_of_years_digits`.
-- `matrix`: `add`, `multiply`, `power`.
-- `linsys`: `determinant`, `solve`, `inverse`.
-- `markov`: `is_row_stochastic`, `distribution_after`, `stationary_distribution`.
-- `absorbing`: `fundamental_matrix`, `expected_steps`, `absorption_probabilities`.
-- Validation: generated fixtures for both float types, mpmath routes O and S, numpy.linalg route X
-  for matrices, and route P property checks. The gate compares the measured route O errors with
-  [the validation report](docs/validation-report.json).
-- Root re-exports for all 42 public functions; owner steps in the
-  [release checklist](docs/release-checklist-0.1.md).
+## Rust 0.1.1 (2026-12-08)
+
+- The crate `ricemath-finite-math` is on crates.io. This release keeps the functions of 0.1.0 and has the new version number in the whole package.
+
+## Rust 0.1.0 (2026-12-08)
+
+First release of the crate `ricemath-finite-math`. It works with `f32` and `f64`, needs no allocation, and can run without the standard library (`no_std`).
+
+- Time value of money: `fv`, `pv`, `pmt`, `nper`, `rate`, `ipmt`, `ppmt`. They follow the sign rule and the `when` rule of numpy-financial, with stable forms near a rate of 0.
+- Cash flows: `npv`, `irr`, `mirr`.
+- Interest: `simple_interest`, `compound_amount`, `continuous_amount`, `effective_rate`, `nominal_rate`, `time_to_multiple`.
+- Annuities: `annuity_pv`, `annuity_fv`, `growing_annuity_pv`, `perpetuity`, `growing_perpetuity`, `sinking_fund_payment`.
+- Loan tables: `schedule`, `balance_after`, `total_interest`, `total_paid`.
+- Depreciation: `straight_line`, `declining_balance`, `double_declining_balance`, `sum_of_years_digits`.
+- Matrices: `add`, `multiply`, `power`, `determinant`, `solve`, `inverse`.
+- Markov chains: `is_row_stochastic`, `distribution_after`, `stationary_distribution`.
+- Absorbing chains: `fundamental_matrix`, `expected_steps`, `absorption_probabilities`.
+- All 42 functions are available at the crate root.
+- Checked results: the results agree with a calculation at 80 digits, within the stated error limits. See [the validation report](docs/validation-report.json).
