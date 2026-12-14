@@ -19,7 +19,7 @@ def test_example_output() -> None:
     """Given the README, when each Python example runs, then it prints the block after it."""
     pairs = PAIR.findall(README)
     ok(len(pairs) >= 42, len(pairs))
-    env = {**os.environ, "PYTHONPATH": str(PYTHON), "PYTHONDONTWRITEBYTECODE": "1"}
+    env = os.environ | {"PYTHONPATH": str(PYTHON)} | {"PYTHONDONTWRITEBYTECODE": "1"}
     for code, expected in pairs:
         result = subprocess.run(
             [sys.executable, "-"],
@@ -63,7 +63,7 @@ def test_each_function_has_a_section() -> None:
     for name in names:
         pattern = rf"^### `{name}`\n(.*?)(?=^##|\Z)"
         match = re.search(pattern, README, re.MULTILINE | re.DOTALL)
-        ok(match, name)
+        assert match is not None, name
         for label in labels:
             ok(f"**{label}:**" in match.group(1), f"{name} {label}")
         ok(f"](#{name})" in README, name)
