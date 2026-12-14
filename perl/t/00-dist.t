@@ -32,8 +32,9 @@ File::Find::find(
     },
     $root
 );
-delete @on_disk{ grep {m{^(?:blib|pm_to_blib|Makefile(?:[.]old)?$|META[.](?:yml|json)$|MYMETA)}msx}
-        keys %on_disk };
+my $build_files = qr{\A(?:blib/|pm_to_blib\z|Makefile(?:[.]old)?\z)}msx;
+my $meta_files  = qr{\A(?:META|MYMETA)[.](?:yml|json)\z}msx;
+delete @on_disk{ grep { m{$build_files}msx || m{$meta_files}msx } keys %on_disk };
 
 open my $fh, '<', "$root/MANIFEST" or croak "MANIFEST: $!";
 my %listed;
