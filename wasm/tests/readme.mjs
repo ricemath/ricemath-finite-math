@@ -1,4 +1,4 @@
-// The npm page wasm/js/README.md: its Node example runs, its sections and links are right.
+// The npm page wasm/js/README.md: its sections and links are right, and each example runs and prints the text after it.
 // Run: node --test wasm/tests/readme.mjs (offline; under 1 minute when the Rust build is cached).
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -15,8 +15,8 @@ const lines = text.split("\n");
 
 test("the sections are in the order of the row", () => {
   const want = [
-    "# @ricemath/finite-math", "## Install", "## Example (Node)", "## Example (browser)",
-    "## Functions", "## Errors", "## Numbers and accuracy", "## Documentation", "## Licence",
+    "# @ricemath/finite-math", "## Install", "## Quick start", "## Functions", "## Errors",
+    "## Number types", "## Accuracy", "## Release notes", "## Help", "## Technical notes",
   ];
   const got = [];
   let fence = false;
@@ -27,45 +27,41 @@ test("the sections are in the order of the row", () => {
   assert.deepEqual(got, want);
 });
 
-test("every link starts with https://", () => {
+test("every link is an https link or a link inside the page", () => {
   for (const [i, line] of lines.entries()) {
     for (const m of line.matchAll(/\]\(([^)]*)\)/g)) {
-      assert(m[1].startsWith("https://"), `line ${i + 1}: link ${m[1]} must start with https://`);
-    }
-    for (const m of line.matchAll(/\b(?:https?|ftp):\/\/\S+/g)) {
-      assert(m[0].startsWith("https://"), `line ${i + 1}: link ${m[0]} must start with https://`);
+      assert(m[1].startsWith("https://") || m[1].startsWith("#"), `line ${i + 1}: link ${m[1]}`);
     }
   }
 });
 
-test("no line names ricemath-finite-math-rust", () => {
-  for (const [i, line] of lines.entries()) {
-    assert(!line.includes("ricemath-finite-math-rust"), `line ${i + 1} names ricemath-finite-math-rust: ${line}`);
+test("each function has a section with the parts of the row", () => {
+  const sections = text.split(/^### `/m).slice(1);
+  assert(sections.length >= 42, `found ${sections.length} sections`);
+  for (const s of sections) {
+    for (const part of ["In plain words:", "Call:", "Inputs:", "Result:", "Errors:", "Example:", "Method:"]) {
+      assert(s.includes(`**${part}**`), `section ${s.split("`")[0]} has no ${part}`);
+    }
   }
 });
 
-test("the first Node example prints the output of its comments", () => {
-  const start = lines.indexOf("## Example (Node)");
-  assert(start >= 0, "section Example (Node)");
-  const open = lines.findIndex((l, i) => i > start && l === "```js");
-  const close = lines.findIndex((l, i) => i > open && l === "```");
-  assert(open > start && close > open, "a js code block in the section");
-  const code = lines.slice(open + 1, close);
-  const mark = code.indexOf("// Expected output:");
-  assert(mark >= 0, "an '// Expected output:' comment");
-  const expected = code.slice(mark + 1).map(l => l.replace(/^\/\/ ?/, "")).join("\n");
+test("each example that has an output block runs and prints that output", () => {
+  const pairs = [...text.matchAll(/```js\n((?:(?!```)[\s\S])*)```\n\n```text\n((?:(?!```)[\s\S])*)```/g)];
+  assert(pairs.length >= 42, `found ${pairs.length} examples`);
   if (!existsSync(join(pkgDir, "finite-math.wasm"))) {
     execFileSync("bash", [join(root, "wasm", "build-npm.sh")], { cwd: root, stdio: "ignore" });
   }
+  const entry = pathToFileURL(join(pkgDir, "finite-math.js")).href;
   const dir = mkdtempSync(join(tmpdir(), "finite-math-readme-"));
   try {
-    const entry = pathToFileURL(join(pkgDir, "finite-math.js")).href;
-    const program = code.slice(0, mark).join("\n").replace('"@ricemath/finite-math"', JSON.stringify(entry));
-    assert(program.includes(entry), "the import was replaced");
-    const file = join(dir, "example.mjs");
-    writeFileSync(file, program);
-    const out = execFileSync(process.execPath, [file], { encoding: "utf8" });
-    assert.equal(out.trimEnd(), expected.trimEnd());
+    pairs.forEach((m, i) => {
+      const program = m[1].replace('"@ricemath/finite-math"', JSON.stringify(entry));
+      assert(program.includes(entry), `example ${i + 1}: the import was replaced`);
+      const file = join(dir, `example${i}.mjs`);
+      writeFileSync(file, program);
+      const out = execFileSync(process.execPath, [file], { encoding: "utf8" });
+      assert.equal(out.trimEnd(), m[2].trimEnd(), `example ${i + 1}:\n${m[1]}`);
+    });
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

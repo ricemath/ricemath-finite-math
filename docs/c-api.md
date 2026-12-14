@@ -1,39 +1,111 @@
 # C library
 
-The C library `capi/` is a thin layer over the Rust crate. It has no formula of its
-own: each successful result has the bits of the corresponding Rust result for the
-same inputs and precision. The library is not published.
+**Languages:** [Rust](https://github.com/ricemath/ricemath-finite-math/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-finite-math/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-finite-math/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-finite-math/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/pages/under-construction.md#java) | [Ada (under construction)](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/pages/under-construction.md#ada) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/pages/under-construction.md#vb)
 
-## Build and link
+`ricemath-finite-math` is a library of ready-made calculations for money and for tables of numbers. It helps with the questions that people ask about loans, savings, interest and the value of equipment. It also helps with chances that change over time, such as the share of customers that move between shops. You use it when you write a program and you want correct answers without writing the formulas yourself. Students, teachers, and people who write business or finance software use it. For example, you give the library a loan of 10 000, a yearly rate of 6 % and 60 monthly payments. It tells you the amount of each payment and how much interest you pay in total. The library gives the same answer on every computer.
 
-Build from the repository root with Cargo and a C toolchain:
+This page is for C. The C library is a thin layer over the Rust code: it has no formula of its own, and each result has the same bits as the Rust result for the same inputs and precision. The header `ricemath_finite_math.h` also works in C++ (C++11 and later), because it wraps its declarations in `extern "C"`.
+
+## Install
+
+The C library is in this repository only. It is in no package registry, so build it from a checkout. You need a Rust toolchain with Cargo and a C99 compiler such as `gcc` or `clang`. The gate builds and tests it on Linux with `gcc`.
+
+Build from the repository root:
 
 ```sh
 cargo build --release -p ricemath-finite-math-capi
 ```
 
-Include `ricemath_finite_math.h` in your C99 program. On Linux, link `prog.c`
-with the static library (the default output program is `a.out`):
+Include `ricemath_finite_math.h` in your C99 program (from the folder `capi/include`). On Linux, link `prog.c` with the static library (the default output program is `a.out`):
 
 ```sh
 cc -std=c99 -I capi/include prog.c target/release/libricemath_finite_math_capi.a -ldl -lpthread -lm
 ./a.out
 ```
 
-Or link with the shared library and set its search path when running:
+Or link with the shared library and set its search path when you run the program:
 
 ```sh
 cc -std=c99 -I capi/include prog.c -L target/release -lricemath_finite_math_capi -lm
 LD_LIBRARY_PATH=target/release ./a.out
 ```
 
-The C library uses `std` for the panic boundary. A `no_std`
-build of the C library for microcontrollers is not made yet.
+The include line:
 
-## Names, arguments and results
+```c
+#include "ricemath_finite_math.h"
+```
+
+## Quick start
+
+A complete program that gets a result: the monthly payment of a loan of 200 000 at 5 % a year over 360 months.
+
+```c
+#include "ricemath_finite_math.h"
+#include <stdio.h>
+
+int main(void)
+{
+    double payment = 0;
+    int32_t status = rm_finite_pmt(0.05 / 12, 360, 200000, 0, RM_FINITE_WHEN_END, &payment, NULL);
+    if (status != RM_FINITE_OK) {
+        return 1;
+    }
+    printf("pmt: %.15g\n", payment);
+    return 0;
+}
+```
+
+```text
+pmt: -1073.64324602428
+```
+
+A positive loan amount gives a negative payment. Money that you pay and money that you receive have opposite signs.
+
+A complete program that shows an error: a rate of -1 is outside the limits of `fv`.
+
+```c
+#include "ricemath_finite_math.h"
+#include <stdio.h>
+
+int main(void)
+{
+    double amount = 0;
+    rm_finite_error_detail detail;
+    int32_t status = rm_finite_fv(-1, 12, -100, -100, RM_FINITE_WHEN_END, &amount, &detail);
+    if (status != RM_FINITE_OK) {
+        printf("error: code %d kind %s field %s\n", (int)status,
+               rm_finite_error_kind_name(rm_finite_error_kind(status)), detail.field);
+        return 0;
+    }
+    printf("fv: %.15g\n", amount);
+    return 0;
+}
+```
+
+```text
+error: code 257 kind invalid_input field rate
+```
+
+A longer program, [capi/examples/example.c](https://github.com/ricemath/ricemath-finite-math/blob/main/capi/examples/example.c), shows a loan payment, a single-precision future value, a rate of return, each period of a loan, a stationary distribution and an error code. The gate compiles and runs it with the static and the shared library and compares its output with this block:
+
+<!-- expected output of capi/examples/example.c -->
+```text
+pmt: -1073.64324602428
+fv_f32: 15692.9
+irr: 0.280948421159961
+period 1: 340.022111481469 10 330.022111481469 669.977888518531
+period 2: 340.022111481469 6.69977888518531 333.322332596284 336.655555922247
+period 3: 340.022111481469 3.36655555922247 336.655555922247 0
+stationary_distribution: 0.833333333333333 0.166666666666667
+fv error: code 257 kind invalid_input position 0
+fv detail: rate: must be finite and greater than -1
+```
+
+## Functions
 
 The name is `rm_finite_<function>` for f64 and ends in `_f32` for f32.
-Arguments follow the Rust function's order, with slices represented by pointers
+Arguments follow the order of the Rust function, with slices represented by pointers
 and dimensions or a count. A scalar result becomes an `out` pointer. Array
 functions keep their output and work arguments in the order shown below; in
 particular, `determinant` takes `work` before `out`.
@@ -45,48 +117,48 @@ The table describes both precisions: `T` means `double` for the listed name,
 
 | Rust module | C function (append `_f32` for f32) | Arguments in C order |
 |---|---|---|
-| `tvm` | `rm_finite_fv` | `T rate, T nper, T pmt, T pv, int32_t when, T *out` |
-| `tvm` | `rm_finite_pv` | `T rate, T nper, T pmt, T fv, int32_t when, T *out` |
-| `tvm` | `rm_finite_pmt` | `T rate, T nper, T pv, T fv, int32_t when, T *out` |
-| `periods_rate` | `rm_finite_nper` | `T rate, T pmt, T pv, T fv, int32_t when, T *out` |
-| `periods_rate` | `rm_finite_rate` | `T nper, T pmt, T pv, T fv, int32_t when, T *out` |
-| `payment_parts` | `rm_finite_ipmt` | `T rate, uint32_t per, T nper, T pv, T fv, int32_t when, T *out` |
-| `payment_parts` | `rm_finite_ppmt` | `T rate, uint32_t per, T nper, T pv, T fv, int32_t when, T *out` |
-| `cash_flows` | `rm_finite_npv` | `T rate, const T *values, size_t count, T *out` |
-| `cash_flows` | `rm_finite_irr` | `const T *values, size_t count, T *out` |
-| `cash_flows` | `rm_finite_mirr` | `const T *values, size_t count, T finance_rate, T reinvest_rate, T *out` |
-| `interest` | `rm_finite_simple_interest` | `T principal, T rate, T time, T *out` |
-| `interest` | `rm_finite_compound_amount` | `T principal, T annual_rate, uint32_t periods_per_year, T years, T *out` |
-| `interest` | `rm_finite_continuous_amount` | `T principal, T annual_rate, T years, T *out` |
-| `interest` | `rm_finite_effective_rate` | `T nominal_rate, uint32_t periods_per_year, T *out` |
-| `interest` | `rm_finite_nominal_rate` | `T effective_rate, uint32_t periods_per_year, T *out` |
-| `interest` | `rm_finite_time_to_multiple` | `T rate, T multiple, T *out` |
-| `annuity` | `rm_finite_annuity_pv` | `T rate, T nper, T payment, int32_t when, T *out` |
-| `annuity` | `rm_finite_annuity_fv` | `T rate, T nper, T payment, int32_t when, T *out` |
-| `annuity` | `rm_finite_growing_annuity_pv` | `T rate, T growth, T nper, T payment, T *out` |
-| `annuity` | `rm_finite_perpetuity` | `T rate, T payment, int32_t when, T *out` |
-| `annuity` | `rm_finite_growing_perpetuity` | `T rate, T growth, T payment, T *out` |
-| `annuity` | `rm_finite_sinking_fund_payment` | `T rate, T nper, T future_value, int32_t when, T *out` |
-| `amortization` | `rm_finite_schedule` | `T rate, uint32_t nper, T principal, period *out` |
-| `amortization` | `rm_finite_balance_after` | `T rate, uint32_t nper, T principal, uint32_t k, T *out` |
-| `amortization` | `rm_finite_total_interest` | `T rate, uint32_t nper, T principal, T *out` |
-| `amortization` | `rm_finite_total_paid` | `T rate, uint32_t nper, T principal, T *out` |
-| `depreciation` | `rm_finite_straight_line` | `T cost, T salvage, uint32_t life, T *out` |
-| `depreciation` | `rm_finite_declining_balance` | `T cost, T salvage, uint32_t life, uint32_t period, T *out` |
-| `depreciation` | `rm_finite_double_declining_balance` | `T cost, T salvage, uint32_t life, uint32_t period, T *out` |
-| `depreciation` | `rm_finite_sum_of_years_digits` | `T cost, T salvage, uint32_t life, uint32_t period, T *out` |
-| `matrix` | `rm_finite_add` | `size_t rows, size_t cols, const T *a, const T *b, T *out` |
-| `matrix` | `rm_finite_multiply` | `size_t m, size_t k, size_t p, const T *a, const T *b, T *out` |
-| `matrix` | `rm_finite_power` | `size_t n, const T *a, uint32_t e, T *out, T *work` |
-| `linsys` | `rm_finite_determinant` | `size_t n, const T *a, T *work, T *out` |
-| `linsys` | `rm_finite_solve` | `size_t n, const T *a, const T *b, T *x, T *work` |
-| `linsys` | `rm_finite_inverse` | `size_t n, const T *a, T *out, T *work` |
-| `markov` | `rm_finite_is_row_stochastic` | `size_t n, const T *p, T tol, int32_t *out` |
-| `markov` | `rm_finite_distribution_after` | `size_t n, const T *p, const T *start, uint32_t steps, T *out, T *work` |
-| `markov` | `rm_finite_stationary_distribution` | `size_t n, const T *p, T *out, T *work` |
-| `absorbing` | `rm_finite_fundamental_matrix` | `size_t t, const T *q, T *out, T *work` |
-| `absorbing` | `rm_finite_expected_steps` | `size_t t, const T *q, T *out, T *work` |
-| `absorbing` | `rm_finite_absorption_probabilities` | `size_t t, size_t a, const T *q, const T *r, T *out, T *work` |
+| `tvm` | [`rm_finite_fv`](#fv) | `T rate, T nper, T pmt, T pv, int32_t when, T *out` |
+| `tvm` | [`rm_finite_pv`](#pv) | `T rate, T nper, T pmt, T fv, int32_t when, T *out` |
+| `tvm` | [`rm_finite_pmt`](#pmt) | `T rate, T nper, T pv, T fv, int32_t when, T *out` |
+| `periods_rate` | [`rm_finite_nper`](#nper) | `T rate, T pmt, T pv, T fv, int32_t when, T *out` |
+| `periods_rate` | [`rm_finite_rate`](#rate) | `T nper, T pmt, T pv, T fv, int32_t when, T *out` |
+| `payment_parts` | [`rm_finite_ipmt`](#ipmt) | `T rate, uint32_t per, T nper, T pv, T fv, int32_t when, T *out` |
+| `payment_parts` | [`rm_finite_ppmt`](#ppmt) | `T rate, uint32_t per, T nper, T pv, T fv, int32_t when, T *out` |
+| `cash_flows` | [`rm_finite_npv`](#npv) | `T rate, const T *values, size_t count, T *out` |
+| `cash_flows` | [`rm_finite_irr`](#irr) | `const T *values, size_t count, T *out` |
+| `cash_flows` | [`rm_finite_mirr`](#mirr) | `const T *values, size_t count, T finance_rate, T reinvest_rate, T *out` |
+| `interest` | [`rm_finite_simple_interest`](#simpleinterest) | `T principal, T rate, T time, T *out` |
+| `interest` | [`rm_finite_compound_amount`](#compoundamount) | `T principal, T annual_rate, uint32_t periods_per_year, T years, T *out` |
+| `interest` | [`rm_finite_continuous_amount`](#continuousamount) | `T principal, T annual_rate, T years, T *out` |
+| `interest` | [`rm_finite_effective_rate`](#effectiverate) | `T nominal_rate, uint32_t periods_per_year, T *out` |
+| `interest` | [`rm_finite_nominal_rate`](#nominalrate) | `T effective_rate, uint32_t periods_per_year, T *out` |
+| `interest` | [`rm_finite_time_to_multiple`](#timetomultiple) | `T rate, T multiple, T *out` |
+| `annuity` | [`rm_finite_annuity_pv`](#annuitypv) | `T rate, T nper, T payment, int32_t when, T *out` |
+| `annuity` | [`rm_finite_annuity_fv`](#annuityfv) | `T rate, T nper, T payment, int32_t when, T *out` |
+| `annuity` | [`rm_finite_growing_annuity_pv`](#growingannuitypv) | `T rate, T growth, T nper, T payment, T *out` |
+| `annuity` | [`rm_finite_perpetuity`](#perpetuity) | `T rate, T payment, int32_t when, T *out` |
+| `annuity` | [`rm_finite_growing_perpetuity`](#growingperpetuity) | `T rate, T growth, T payment, T *out` |
+| `annuity` | [`rm_finite_sinking_fund_payment`](#sinkingfundpayment) | `T rate, T nper, T future_value, int32_t when, T *out` |
+| `amortization` | [`rm_finite_schedule`](#schedule) | `T rate, uint32_t nper, T principal, period *out` |
+| `amortization` | [`rm_finite_balance_after`](#balanceafter) | `T rate, uint32_t nper, T principal, uint32_t k, T *out` |
+| `amortization` | [`rm_finite_total_interest`](#totalinterest) | `T rate, uint32_t nper, T principal, T *out` |
+| `amortization` | [`rm_finite_total_paid`](#totalpaid) | `T rate, uint32_t nper, T principal, T *out` |
+| `depreciation` | [`rm_finite_straight_line`](#straightline) | `T cost, T salvage, uint32_t life, T *out` |
+| `depreciation` | [`rm_finite_declining_balance`](#decliningbalance) | `T cost, T salvage, uint32_t life, uint32_t period, T *out` |
+| `depreciation` | [`rm_finite_double_declining_balance`](#doubledecliningbalance) | `T cost, T salvage, uint32_t life, uint32_t period, T *out` |
+| `depreciation` | [`rm_finite_sum_of_years_digits`](#sumofyearsdigits) | `T cost, T salvage, uint32_t life, uint32_t period, T *out` |
+| `matrix` | [`rm_finite_add`](#add) | `size_t rows, size_t cols, const T *a, const T *b, T *out` |
+| `matrix` | [`rm_finite_multiply`](#multiply) | `size_t m, size_t k, size_t p, const T *a, const T *b, T *out` |
+| `matrix` | [`rm_finite_power`](#power) | `size_t n, const T *a, uint32_t e, T *out, T *work` |
+| `linsys` | [`rm_finite_determinant`](#determinant) | `size_t n, const T *a, T *work, T *out` |
+| `linsys` | [`rm_finite_solve`](#solve) | `size_t n, const T *a, const T *b, T *x, T *work` |
+| `linsys` | [`rm_finite_inverse`](#inverse) | `size_t n, const T *a, T *out, T *work` |
+| `markov` | [`rm_finite_is_row_stochastic`](#isrowstochastic) | `size_t n, const T *p, T tol, int32_t *out` |
+| `markov` | [`rm_finite_distribution_after`](#distributionafter) | `size_t n, const T *p, const T *start, uint32_t steps, T *out, T *work` |
+| `markov` | [`rm_finite_stationary_distribution`](#stationarydistribution) | `size_t n, const T *p, T *out, T *work` |
+| `absorbing` | [`rm_finite_fundamental_matrix`](#fundamentalmatrix) | `size_t t, const T *q, T *out, T *work` |
+| `absorbing` | [`rm_finite_expected_steps`](#expectedsteps) | `size_t t, const T *q, T *out, T *work` |
+| `absorbing` | [`rm_finite_absorption_probabilities`](#absorptionprobabilities) | `size_t t, size_t a, const T *q, const T *r, T *out, T *work` |
 
 `size_t` is used for array dimensions and counts. `uint32_t` is used for integer
 periods, lifetimes, exponents and step counts. Time-value `nper` is a `T`, while
@@ -102,10 +174,1433 @@ Payment timing uses these `int32_t` codes. Any other code is invalid input.
 
 Time-value cash flows follow the Rust sign rule: money paid and money received
 have opposite signs. For example, a positive loan principal gives a negative
-payment. Annuities use positive amounts. Inputs obey the Rust function's rules:
+payment. Annuities use positive amounts. Inputs obey the rules of each function:
 float inputs must be finite, and rates must be in the function's domain.
 
-## Status and output rules
+Each function below has a section with the same parts. Use the `rm_finite_` name for double precision (`double`, 64 bits) and the `_f32` name for single precision (`float`, 32 bits). All sections hold the 42 functions of the library.
+
+### `fv`
+
+- **In plain words:** Tells you how much money you will have at the end, when you save a fixed amount each period. It also works for a loan that you pay back.
+- **Call:** `int32_t rm_finite_fv(double rate, double nper, double pmt, double pv, int32_t when, double *out, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `rate` | `double` | decimal (0.05 = 5 %) | decimal rate per period | finite, greater than -1 |
+  | `nper` | `double` | periods | number of periods | finite, 0 or more |
+  | `pmt` | `double` | currency | payment in each period, in your currency | finite |
+  | `pv` | `double` | currency | amount at the start, in your currency | finite |
+  | `when` | `int32_t` | none | when each payment is made | `RM_FINITE_WHEN_END` (0) or `RM_FINITE_WHEN_BEGIN` (1) |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for 1 value; the caller owns it |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double`, written to `*out`. The future value, in your currency.
+- **Errors:** An input is not finite, `rate` is -1 or less, or `nper` is below 0. It also fails when the result is too large for the float type. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `int32_t rm_finite_fv_f32(float rate, float nper, float pmt, float pv, int32_t when, float *out, rm_finite_error_detail *detail)`. It takes `float` where the first form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+double out = 0;
+int32_t status = rm_finite_fv(0.01, 12, -100, 0, RM_FINITE_WHEN_END, &out, NULL);
+if (status != RM_FINITE_OK) return 1;
+printf("%.15g\n", out);
+```
+
+```text
+1268.2503013197
+```
+
+- **Method:** Closed form of compound growth, with a stable form when the rate is near 0.
+
+### `pv`
+
+- **In plain words:** Tells you what a series of future payments is worth today. Use it to ask how much you can borrow for a given payment.
+- **Call:** `int32_t rm_finite_pv(double rate, double nper, double pmt, double fv, int32_t when, double *out, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `rate` | `double` | decimal (0.05 = 5 %) | decimal rate per period | finite, greater than -1 |
+  | `nper` | `double` | periods | number of periods | finite, 0 or more |
+  | `pmt` | `double` | currency | payment in each period | finite |
+  | `fv` | `double` | currency | amount at the end | finite |
+  | `when` | `int32_t` | none | when each payment is made | `RM_FINITE_WHEN_END` (0) or `RM_FINITE_WHEN_BEGIN` (1) |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for 1 value; the caller owns it |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double`, written to `*out`. The present value, in your currency.
+- **Errors:** An input is not finite, `rate` is -1 or less, or `nper` is below 0. It also fails when the result is too large. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `int32_t rm_finite_pv_f32(float rate, float nper, float pmt, float fv, int32_t when, float *out, rm_finite_error_detail *detail)`. It takes `float` where the first form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+double out = 0;
+int32_t status = rm_finite_pv(0.01, 12, -100, 0, RM_FINITE_WHEN_END, &out, NULL);
+if (status != RM_FINITE_OK) return 1;
+printf("%.15g\n", out);
+```
+
+```text
+1125.50774734846
+```
+
+- **Method:** Closed form of discounting, with a stable form when the rate is near 0.
+
+### `pmt`
+
+- **In plain words:** Tells you the payment to make in each period to pay off a loan, or to reach a savings goal.
+- **Call:** `int32_t rm_finite_pmt(double rate, double nper, double pv, double fv, int32_t when, double *out, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `rate` | `double` | decimal (0.05 = 5 %) | decimal rate per period | finite, greater than -1 |
+  | `nper` | `double` | periods | number of periods | finite, greater than 0 |
+  | `pv` | `double` | currency | amount at the start | finite |
+  | `fv` | `double` | currency | amount at the end | finite |
+  | `when` | `int32_t` | none | when each payment is made | `RM_FINITE_WHEN_END` (0) or `RM_FINITE_WHEN_BEGIN` (1) |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for 1 value; the caller owns it |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double`, written to `*out`. The payment in each period, in your currency.
+- **Errors:** An input is not finite, `rate` is -1 or less, or `nper` is 0 or below. It also fails when the result is too large. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `int32_t rm_finite_pmt_f32(float rate, float nper, float pv, float fv, int32_t when, float *out, rm_finite_error_detail *detail)`. It takes `float` where the first form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+double out = 0;
+int32_t status = rm_finite_pmt(0.05 / 12, 360, 200000, 0, RM_FINITE_WHEN_END, &out, NULL);
+if (status != RM_FINITE_OK) return 1;
+printf("%.15g\n", out);
+```
+
+```text
+-1073.64324602428
+```
+
+- **Method:** Solves the time value of money equation for the payment.
+
+### `nper`
+
+- **In plain words:** Tells you how many periods it takes to pay off a loan, or to reach a savings goal, with a given payment.
+- **Call:** `int32_t rm_finite_nper(double rate, double pmt, double pv, double fv, int32_t when, double *out, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `rate` | `double` | decimal (0.05 = 5 %) | decimal rate per period | finite, greater than -1 |
+  | `pmt` | `double` | currency | payment in each period | finite |
+  | `pv` | `double` | currency | amount at the start | finite |
+  | `fv` | `double` | currency | amount at the end | finite |
+  | `when` | `int32_t` | none | when each payment is made | `RM_FINITE_WHEN_END` (0) or `RM_FINITE_WHEN_BEGIN` (1) |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for 1 value; the caller owns it |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double`, written to `*out`. The number of periods. It can have a fraction.
+- **Errors:** An input is not finite, or `rate` is -1 or less. It gives no value when the payment is 0 at a rate of 0, or when the logarithm has no real answer. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `int32_t rm_finite_nper_f32(float rate, float pmt, float pv, float fv, int32_t when, float *out, rm_finite_error_detail *detail)`. It takes `float` where the first form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+double out = 0;
+int32_t status = rm_finite_nper(0.01, -100, 1000, 0, RM_FINITE_WHEN_END, &out, NULL);
+if (status != RM_FINITE_OK) return 1;
+printf("%.15g\n", out);
+```
+
+```text
+10.5886444594232
+```
+
+- **Method:** Solves the time value of money equation for the number of periods with a logarithm.
+
+### `rate`
+
+- **In plain words:** Tells you the interest rate that a loan or a savings plan has, when you know the payments and the amounts.
+- **Call:** `int32_t rm_finite_rate(double nper, double pmt, double pv, double fv, int32_t when, double *out, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `nper` | `double` | periods | number of periods | finite, greater than 0 |
+  | `pmt` | `double` | currency | payment in each period | finite |
+  | `pv` | `double` | currency | amount at the start | finite |
+  | `fv` | `double` | currency | amount at the end | finite |
+  | `when` | `int32_t` | none | when each payment is made | `RM_FINITE_WHEN_END` (0) or `RM_FINITE_WHEN_BEGIN` (1) |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for 1 value; the caller owns it |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double`, written to `*out`. The rate for one period, as a decimal.
+- **Errors:** An input is not finite, or `nper` is 0 or below. It gives no solution when the search finds no root. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `int32_t rm_finite_rate_f32(float nper, float pmt, float pv, float fv, int32_t when, float *out, rm_finite_error_detail *detail)`. It takes `float` where the first form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+double out = 0;
+int32_t status = rm_finite_rate(60, -200, 10000, 0, RM_FINITE_WHEN_END, &out, NULL);
+if (status != RM_FINITE_OK) return 1;
+printf("%.15g\n", out);
+```
+
+```text
+0.00618341316125396
+```
+
+- **Method:** Searches for the root of the time value of money equation on a grid, then refines it.
+
+### `ipmt`
+
+- **In plain words:** Tells you how much of one payment is interest. Use it to see what a loan costs you in a given month.
+- **Call:** `int32_t rm_finite_ipmt(double rate, uint32_t per, double nper, double pv, double fv, int32_t when, double *out, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `rate` | `double` | decimal (0.05 = 5 %) | decimal rate per period | finite, greater than -1 |
+  | `per` | `uint32_t` | payment number | the payment number | a whole number from 1 to `nper` |
+  | `nper` | `double` | periods | number of periods | finite, greater than 0 |
+  | `pv` | `double` | currency | loan amount | finite |
+  | `fv` | `double` | currency | amount left at the end | finite |
+  | `when` | `int32_t` | none | when each payment is made | `RM_FINITE_WHEN_END` (0) or `RM_FINITE_WHEN_BEGIN` (1) |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for 1 value; the caller owns it |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double`, written to `*out`. The interest part of payment number `per`.
+- **Errors:** An input is not finite, `rate` is -1 or less, `nper` is 0 or below, or `per` is outside 1 to `nper`. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `int32_t rm_finite_ipmt_f32(float rate, uint32_t per, float nper, float pv, float fv, int32_t when, float *out, rm_finite_error_detail *detail)`. It takes `float` where the first form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+double out = 0;
+int32_t status = rm_finite_ipmt(0.01, 1, 12, 1000, 0, RM_FINITE_WHEN_END, &out, NULL);
+if (status != RM_FINITE_OK) return 1;
+printf("%.15g\n", out);
+```
+
+```text
+-10
+```
+
+- **Method:** Takes the balance before the payment and multiplies it by the rate.
+
+### `ppmt`
+
+- **In plain words:** Tells you how much of one payment reduces the loan. Use it to see how fast you pay off the loan.
+- **Call:** `int32_t rm_finite_ppmt(double rate, uint32_t per, double nper, double pv, double fv, int32_t when, double *out, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `rate` | `double` | decimal (0.05 = 5 %) | decimal rate per period | finite, greater than -1 |
+  | `per` | `uint32_t` | payment number | the payment number | a whole number from 1 to `nper` |
+  | `nper` | `double` | periods | number of periods | finite, greater than 0 |
+  | `pv` | `double` | currency | loan amount | finite |
+  | `fv` | `double` | currency | amount left at the end | finite |
+  | `when` | `int32_t` | none | when each payment is made | `RM_FINITE_WHEN_END` (0) or `RM_FINITE_WHEN_BEGIN` (1) |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for 1 value; the caller owns it |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double`, written to `*out`. The principal part of payment number `per`.
+- **Errors:** An input is not finite, `rate` is -1 or less, `nper` is 0 or below, or `per` is outside 1 to `nper`. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `int32_t rm_finite_ppmt_f32(float rate, uint32_t per, float nper, float pv, float fv, int32_t when, float *out, rm_finite_error_detail *detail)`. It takes `float` where the first form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+double out = 0;
+int32_t status = rm_finite_ppmt(0.01, 1, 12, 1000, 0, RM_FINITE_WHEN_END, &out, NULL);
+if (status != RM_FINITE_OK) return 1;
+printf("%.15g\n", out);
+```
+
+```text
+-78.8487886783417
+```
+
+- **Method:** Takes the whole payment and subtracts the interest part.
+
+### `npv`
+
+- **In plain words:** Tells you what a list of payments and receipts is worth today. Use it to compare two projects.
+- **Call:** `int32_t rm_finite_npv(double rate, const double *values, size_t count, double *out, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `rate` | `double` | decimal (0.05 = 5 %) | decimal rate per step | finite, greater than -1 |
+  | `values` | `const double *` | currency | the amounts | at least one, all finite; not null; the caller owns it |
+  | `count` | `size_t` | none (count) | number of values in `values` | at least 1 |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for 1 value; the caller owns it |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double`, written to `*out`. The net present value, in your currency.
+- **Errors:** `rate` is not finite or is -1 or less, `values` is empty, or an amount is not finite. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `int32_t rm_finite_npv_f32(float rate, const float *values, size_t count, float *out, rm_finite_error_detail *detail)`. It takes `float` where the first form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+const double values[] = {-100, 60, 60};
+double out = 0;
+int32_t status = rm_finite_npv(0.1, values, 3, &out, NULL);
+if (status != RM_FINITE_OK) return 1;
+printf("%.15g\n", out);
+```
+
+```text
+4.13223140495868
+```
+
+- **Method:** Divides each amount by the growth factor of its time step and adds them.
+
+### `irr`
+
+- **In plain words:** Tells you the return of a project: the rate at which its payments and receipts cancel out.
+- **Call:** `int32_t rm_finite_irr(const double *values, size_t count, double *out, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `values` | `const double *` | currency | the amounts | at least two, all finite, with both a negative and a positive amount; not null; the caller owns it |
+  | `count` | `size_t` | none (count) | number of values in `values` | at least 2 |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for 1 value; the caller owns it |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double`, written to `*out`. The internal rate of return per time step, as a decimal.
+- **Errors:** Fewer than two amounts, or an amount is not finite. It gives no solution when all amounts have one sign, or when the search finds no root. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `int32_t rm_finite_irr_f32(const float *values, size_t count, float *out, rm_finite_error_detail *detail)`. It takes `float` where the first form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+const double values[] = {-100, 39, 59, 55, 20};
+double out = 0;
+int32_t status = rm_finite_irr(values, 5, &out, NULL);
+if (status != RM_FINITE_OK) return 1;
+printf("%.15g\n", out);
+```
+
+```text
+0.280948421159961
+```
+
+- **Method:** Searches for the rate where the net present value is 0.
+
+### `mirr`
+
+- **In plain words:** Tells you the return of a project when you borrow at one rate and invest the gains at another rate.
+- **Call:** `int32_t rm_finite_mirr(const double *values, size_t count, double finance_rate, double reinvest_rate, double *out, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `values` | `const double *` | currency | the amounts | at least two, all finite, with both signs; not null; the caller owns it |
+  | `count` | `size_t` | none (count) | number of values in `values` | at least 2 |
+  | `finance_rate` | `double` | decimal (0.05 = 5 %) | decimal rate that you pay on money you borrow | finite, greater than -1 |
+  | `reinvest_rate` | `double` | decimal (0.05 = 5 %) | decimal rate that you earn on gains | finite, greater than -1 |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for 1 value; the caller owns it |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double`, written to `*out`. The modified internal rate of return per time step.
+- **Errors:** Fewer than two amounts, an amount or a rate is not finite, or a rate is -1 or less. It gives no solution when all amounts have one sign. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `int32_t rm_finite_mirr_f32(const float *values, size_t count, float finance_rate, float reinvest_rate, float *out, rm_finite_error_detail *detail)`. It takes `float` where the first form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+const double values[] = {-100, 39, 59, 55, 20};
+double out = 0;
+int32_t status = rm_finite_mirr(values, 5, 0.1, 0.12, &out, NULL);
+if (status != RM_FINITE_OK) return 1;
+printf("%.15g\n", out);
+```
+
+```text
+0.204376737674552
+```
+
+- **Method:** Compares the grown receipts with the discounted payments and takes a root.
+
+### `simpleInterest`
+
+- **In plain words:** Tells you how much interest you earn when the interest is not added to the amount. Use it for short loans.
+- **Call:** `int32_t rm_finite_simple_interest(double principal, double rate, double time, double *out, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `principal` | `double` | currency | starting amount | finite |
+  | `rate` | `double` | decimal (0.05 = 5 %) | decimal rate per time unit | finite |
+  | `time` | `double` | same unit as the rate | number of time units | finite, 0 or more |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for 1 value; the caller owns it |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double`, written to `*out`. The interest earned, in your currency.
+- **Errors:** An input is not finite or `time` is below 0. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `int32_t rm_finite_simple_interest_f32(float principal, float rate, float time, float *out, rm_finite_error_detail *detail)`. It takes `float` where the first form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+double out = 0;
+int32_t status = rm_finite_simple_interest(1000, 0.05, 2, &out, NULL);
+if (status != RM_FINITE_OK) return 1;
+printf("%.15g\n", out);
+```
+
+```text
+100
+```
+
+- **Method:** Multiplies principal, rate and time.
+
+### `compoundAmount`
+
+- **In plain words:** Tells you how much money you have after interest is added to the amount again and again.
+- **Call:** `int32_t rm_finite_compound_amount(double principal, double annual_rate, uint32_t periods_per_year, double years, double *out, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `principal` | `double` | currency | starting amount | finite |
+  | `annual_rate` | `double` | decimal (0.05 = 5 %) | decimal yearly rate | finite |
+  | `periods_per_year` | `uint32_t` | periods per year | how many times a year interest is added | a whole number, 1 or more |
+  | `years` | `double` | years | time in years | finite, 0 or more |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for 1 value; the caller owns it |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double`, written to `*out`. The total amount, in your currency.
+- **Errors:** An input is not finite, `years` is below 0, `periods_per_year` is 0, or the rate for one period is -1 or less. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `int32_t rm_finite_compound_amount_f32(float principal, float annual_rate, uint32_t periods_per_year, float years, float *out, rm_finite_error_detail *detail)`. It takes `float` where the first form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+double out = 0;
+int32_t status = rm_finite_compound_amount(1000, 0.05, 12, 2, &out, NULL);
+if (status != RM_FINITE_OK) return 1;
+printf("%.15g\n", out);
+```
+
+```text
+1104.94133555833
+```
+
+- **Method:** Raises the growth factor of one period to the number of periods.
+
+### `continuousAmount`
+
+- **In plain words:** Tells you how much money you have when interest is added at every moment.
+- **Call:** `int32_t rm_finite_continuous_amount(double principal, double annual_rate, double years, double *out, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `principal` | `double` | currency | starting amount | finite |
+  | `annual_rate` | `double` | decimal (0.05 = 5 %) | decimal yearly rate | finite |
+  | `years` | `double` | years | time in years | finite, 0 or more |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for 1 value; the caller owns it |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double`, written to `*out`. The total amount, in your currency.
+- **Errors:** An input is not finite or `years` is below 0. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `int32_t rm_finite_continuous_amount_f32(float principal, float annual_rate, float years, float *out, rm_finite_error_detail *detail)`. It takes `float` where the first form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+double out = 0;
+int32_t status = rm_finite_continuous_amount(1000, 0.05, 2, &out, NULL);
+if (status != RM_FINITE_OK) return 1;
+printf("%.15g\n", out);
+```
+
+```text
+1105.17091807565
+```
+
+- **Method:** Multiplies the principal by the exponential of rate times years.
+
+### `effectiveRate`
+
+- **In plain words:** Tells you the real yearly rate that you get when interest is added several times a year.
+- **Call:** `int32_t rm_finite_effective_rate(double nominal_rate, uint32_t periods_per_year, double *out, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `nominal_rate` | `double` | decimal (0.05 = 5 %) | the quoted decimal yearly rate | finite |
+  | `periods_per_year` | `uint32_t` | periods per year | how many times a year interest is added | a whole number, 1 or more |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for 1 value; the caller owns it |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double`, written to `*out`. The effective yearly rate, as a decimal.
+- **Errors:** `nominal_rate` is not finite, `periods_per_year` is 0, or the rate for one period is -1 or less. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `int32_t rm_finite_effective_rate_f32(float nominal_rate, uint32_t periods_per_year, float *out, rm_finite_error_detail *detail)`. It takes `float` where the first form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+double out = 0;
+int32_t status = rm_finite_effective_rate(0.05, 12, &out, NULL);
+if (status != RM_FINITE_OK) return 1;
+printf("%.15g\n", out);
+```
+
+```text
+0.0511618978817332
+```
+
+- **Method:** Raises the growth factor of one period to the number of periods and subtracts 1.
+
+### `nominalRate`
+
+- **In plain words:** Tells you the quoted yearly rate that gives a known real yearly rate. It is the reverse of `effective_rate`.
+- **Call:** `int32_t rm_finite_nominal_rate(double effective_rate, uint32_t periods_per_year, double *out, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `effective_rate` | `double` | decimal (0.05 = 5 %) | the real decimal yearly rate | finite, greater than -1 |
+  | `periods_per_year` | `uint32_t` | periods per year | how many times a year interest is added | a whole number, 1 or more |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for 1 value; the caller owns it |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double`, written to `*out`. The quoted yearly rate, as a decimal.
+- **Errors:** `effective_rate` is not finite or is -1 or less, or `periods_per_year` is 0. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `int32_t rm_finite_nominal_rate_f32(float effective_rate, uint32_t periods_per_year, float *out, rm_finite_error_detail *detail)`. It takes `float` where the first form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+double out = 0;
+int32_t status = rm_finite_nominal_rate(0.05, 12, &out, NULL);
+if (status != RM_FINITE_OK) return 1;
+printf("%.15g\n", out);
+```
+
+```text
+0.0488894854037796
+```
+
+- **Method:** Takes the root of the growth factor and scales the result.
+
+### `timeToMultiple`
+
+- **In plain words:** Tells you how long it takes for money to double, triple or grow by any other factor.
+- **Call:** `int32_t rm_finite_time_to_multiple(double rate, double multiple, double *out, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `rate` | `double` | decimal (0.05 = 5 %) | decimal rate per time unit | finite, greater than -1 |
+  | `multiple` | `double` | ratio | the growth factor you want (2 means double) | finite, greater than 0 |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for 1 value; the caller owns it |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double`, written to `*out`. The time, in the time unit of the rate.
+- **Errors:** `rate` is not finite or is -1 or less, or `multiple` is not finite or is 0 or below. It gives no value when `rate` is 0. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `int32_t rm_finite_time_to_multiple_f32(float rate, float multiple, float *out, rm_finite_error_detail *detail)`. It takes `float` where the first form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+double out = 0;
+int32_t status = rm_finite_time_to_multiple(0.07, 2, &out, NULL);
+if (status != RM_FINITE_OK) return 1;
+printf("%.15g\n", out);
+```
+
+```text
+10.2447683510587
+```
+
+- **Method:** Divides the logarithm of the multiple by the logarithm of the growth factor.
+
+### `annuityPv`
+
+- **In plain words:** Tells you what a series of equal payments is worth today.
+- **Call:** `int32_t rm_finite_annuity_pv(double rate, double nper, double payment, int32_t when, double *out, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `rate` | `double` | decimal (0.05 = 5 %) | decimal rate per period | finite, greater than -1 |
+  | `nper` | `double` | periods | number of payments | finite, 0 or more |
+  | `payment` | `double` | currency | amount of each payment | finite |
+  | `when` | `int32_t` | none | when each payment is made | `RM_FINITE_WHEN_END` (0) or `RM_FINITE_WHEN_BEGIN` (1) |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for 1 value; the caller owns it |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double`, written to `*out`. The present value, in your currency.
+- **Errors:** An input is not finite, `rate` is -1 or less, or `nper` is below 0. It gives no value when the result is too large. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `int32_t rm_finite_annuity_pv_f32(float rate, float nper, float payment, int32_t when, float *out, rm_finite_error_detail *detail)`. It takes `float` where the first form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+double out = 0;
+int32_t status = rm_finite_annuity_pv(0.05, 10, 100, RM_FINITE_WHEN_END, &out, NULL);
+if (status != RM_FINITE_OK) return 1;
+printf("%.15g\n", out);
+```
+
+```text
+772.173492918481
+```
+
+- **Method:** Sums the discounted payments with a closed form.
+
+### `annuityFv`
+
+- **In plain words:** Tells you how much a series of equal payments grows to by the end.
+- **Call:** `int32_t rm_finite_annuity_fv(double rate, double nper, double payment, int32_t when, double *out, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `rate` | `double` | decimal (0.05 = 5 %) | decimal rate per period | finite, greater than -1 |
+  | `nper` | `double` | periods | number of payments | finite, 0 or more |
+  | `payment` | `double` | currency | amount of each payment | finite |
+  | `when` | `int32_t` | none | when each payment is made | `RM_FINITE_WHEN_END` (0) or `RM_FINITE_WHEN_BEGIN` (1) |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for 1 value; the caller owns it |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double`, written to `*out`. The future value, in your currency.
+- **Errors:** An input is not finite, `rate` is -1 or less, or `nper` is below 0. It gives no value when the result is too large. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `int32_t rm_finite_annuity_fv_f32(float rate, float nper, float payment, int32_t when, float *out, rm_finite_error_detail *detail)`. It takes `float` where the first form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+double out = 0;
+int32_t status = rm_finite_annuity_fv(0.05, 10, 100, RM_FINITE_WHEN_END, &out, NULL);
+if (status != RM_FINITE_OK) return 1;
+printf("%.15g\n", out);
+```
+
+```text
+1257.78925355488
+```
+
+- **Method:** Sums the grown payments with a closed form.
+
+### `growingAnnuityPv`
+
+- **In plain words:** Tells you what a series of payments is worth today when each payment is larger than the one before.
+- **Call:** `int32_t rm_finite_growing_annuity_pv(double rate, double growth, double nper, double payment, double *out, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `rate` | `double` | decimal (0.05 = 5 %) | decimal rate per period | finite, greater than -1 |
+  | `growth` | `double` | decimal (0.05 = 5 %) | decimal growth of the payment per period | finite, greater than -1 |
+  | `nper` | `double` | periods | number of payments | finite, 0 or more |
+  | `payment` | `double` | currency | the first payment | finite |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for 1 value; the caller owns it |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double`, written to `*out`. The present value, in your currency.
+- **Errors:** An input is not finite, `rate` or `growth` is -1 or less, or `nper` is below 0. It gives no value when the result is not finite. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `int32_t rm_finite_growing_annuity_pv_f32(float rate, float growth, float nper, float payment, float *out, rm_finite_error_detail *detail)`. It takes `float` where the first form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+double out = 0;
+int32_t status = rm_finite_growing_annuity_pv(0.08, 0.03, 10, 100, &out, NULL);
+if (status != RM_FINITE_OK) return 1;
+printf("%.15g\n", out);
+```
+
+```text
+755.013369114912
+```
+
+- **Method:** Sums the discounted growing payments with a closed form.
+
+### `perpetuity`
+
+- **In plain words:** Tells you what a payment that never ends is worth today. Use it for a fixed income that lasts for ever.
+- **Call:** `int32_t rm_finite_perpetuity(double rate, double payment, int32_t when, double *out, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `rate` | `double` | decimal (0.05 = 5 %) | decimal rate per period | finite, greater than 0 |
+  | `payment` | `double` | currency | amount of each payment | finite |
+  | `when` | `int32_t` | none | when each payment is made | `RM_FINITE_WHEN_END` (0) or `RM_FINITE_WHEN_BEGIN` (1) |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for 1 value; the caller owns it |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double`, written to `*out`. The present value, in your currency.
+- **Errors:** An input is not finite or `rate` is -1 or less. It gives no value when `rate` is 0 or below. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `int32_t rm_finite_perpetuity_f32(float rate, float payment, int32_t when, float *out, rm_finite_error_detail *detail)`. It takes `float` where the first form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+double out = 0;
+int32_t status = rm_finite_perpetuity(0.05, 100, RM_FINITE_WHEN_END, &out, NULL);
+if (status != RM_FINITE_OK) return 1;
+printf("%.15g\n", out);
+```
+
+```text
+2000
+```
+
+- **Method:** Divides the payment by the rate.
+
+### `growingPerpetuity`
+
+- **In plain words:** Tells you what a never-ending payment that grows each period is worth today.
+- **Call:** `int32_t rm_finite_growing_perpetuity(double rate, double growth, double payment, double *out, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `rate` | `double` | decimal (0.05 = 5 %) | decimal rate per period | finite, greater than -1 |
+  | `growth` | `double` | decimal (0.05 = 5 %) | decimal growth per period | finite, greater than -1; less than `rate` |
+  | `payment` | `double` | currency | the first payment | finite |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for 1 value; the caller owns it |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double`, written to `*out`. The present value, in your currency.
+- **Errors:** An input is not finite, or `rate` or `growth` is -1 or less. It gives no value when `rate` is not above `growth`. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `int32_t rm_finite_growing_perpetuity_f32(float rate, float growth, float payment, float *out, rm_finite_error_detail *detail)`. It takes `float` where the first form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+double out = 0;
+int32_t status = rm_finite_growing_perpetuity(0.08, 0.03, 100, &out, NULL);
+if (status != RM_FINITE_OK) return 1;
+printf("%.15g\n", out);
+```
+
+```text
+2000
+```
+
+- **Method:** Divides the first payment by the rate minus the growth.
+
+### `sinkingFundPayment`
+
+- **In plain words:** Tells you how much to save in each period to reach a target amount.
+- **Call:** `int32_t rm_finite_sinking_fund_payment(double rate, double nper, double future_value, int32_t when, double *out, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `rate` | `double` | decimal (0.05 = 5 %) | decimal rate per period | finite, greater than -1 |
+  | `nper` | `double` | periods | number of payments | finite, greater than 0 |
+  | `future_value` | `double` | currency | the target amount | finite |
+  | `when` | `int32_t` | none | when each payment is made | `RM_FINITE_WHEN_END` (0) or `RM_FINITE_WHEN_BEGIN` (1) |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for 1 value; the caller owns it |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double`, written to `*out`. The payment in each period, in your currency.
+- **Errors:** An input is not finite, `rate` is -1 or less, or `nper` is 0 or below. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `int32_t rm_finite_sinking_fund_payment_f32(float rate, float nper, float future_value, int32_t when, float *out, rm_finite_error_detail *detail)`. It takes `float` where the first form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+double out = 0;
+int32_t status = rm_finite_sinking_fund_payment(0.05, 10, 10000, RM_FINITE_WHEN_END, &out, NULL);
+if (status != RM_FINITE_OK) return 1;
+printf("%.15g\n", out);
+```
+
+```text
+795.045749654567
+```
+
+- **Method:** Divides the target by the growth factor of an annuity.
+
+### `schedule`
+
+- **In plain words:** Gives you a table of a loan: for each payment, how much is interest, how much reduces the loan, and what you still owe.
+- **Call:** `int32_t rm_finite_schedule(double rate, uint32_t nper, double principal, rm_finite_period *out, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `rate` | `double` | decimal (0.05 = 5 %) | decimal rate per period | finite, greater than -1 |
+  | `nper` | `uint32_t` | periods | number of payments | a whole number, 1 or more |
+  | `principal` | `double` | currency | loan amount | finite |
+  | `out` | `rm_finite_period *` | see Result | where the function writes the result | not null; room for `nper` records; the caller owns it |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `rm_finite_period` array `out` with `nper` records, in period order. Each record has `number` (`uint32_t`, starts at 1) and `payment`, `interest`, `principal` and `balance` (`double`, in your currency). The last payment closes the balance to 0.
+- **Errors:** `rate` or `principal` is not finite, `rate` is -1 or less, or `nper` is 0. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `int32_t rm_finite_schedule_f32(float rate, uint32_t nper, float principal, rm_finite_period_f32 *out, rm_finite_error_detail *detail)`. It takes `float` values and writes `rm_finite_period_f32` records.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+rm_finite_period out[3];
+int32_t status = rm_finite_schedule(0.01, 3, 1000, out, NULL);
+if (status != RM_FINITE_OK) return 1;
+for (int i = 0; i < 3; ++i) {
+    printf("%u %.15g %.15g %.15g %.15g\n", (unsigned)out[i].number, out[i].payment,
+           out[i].interest, out[i].principal, out[i].balance);
+}
+```
+
+```text
+1 340.022111481469 10 330.022111481469 669.977888518531
+2 340.022111481469 6.69977888518531 333.322332596284 336.655555922247
+3 340.022111481469 3.36655555922247 336.655555922247 0
+```
+
+- **Method:** Computes the level payment, then steps through the periods one by one.
+
+### `balanceAfter`
+
+- **In plain words:** Tells you how much you still owe on a loan after some payments.
+- **Call:** `int32_t rm_finite_balance_after(double rate, uint32_t nper, double principal, uint32_t k, double *out, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `rate` | `double` | decimal (0.05 = 5 %) | decimal rate per period | finite, greater than -1 |
+  | `nper` | `uint32_t` | periods | number of payments | a whole number, 1 or more |
+  | `principal` | `double` | currency | loan amount | finite |
+  | `k` | `uint32_t` | payments made | the number of payments made | a whole number from 0 to `nper` |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for 1 value; the caller owns it |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double`, written to `*out`. The balance, in your currency. It is 0 when `k` equals `nper`.
+- **Errors:** `rate` or `principal` is not finite, `rate` is -1 or less, `nper` is 0, or `k` is above `nper`. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `int32_t rm_finite_balance_after_f32(float rate, uint32_t nper, float principal, uint32_t k, float *out, rm_finite_error_detail *detail)`. It takes `float` where the first form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+double out = 0;
+int32_t status = rm_finite_balance_after(0.01, 12, 1000, 6, &out, NULL);
+if (status != RM_FINITE_OK) return 1;
+printf("%.15g\n", out);
+```
+
+```text
+514.9210645802
+```
+
+- **Method:** Uses a closed form for the balance of a level-payment loan.
+
+### `totalInterest`
+
+- **In plain words:** Tells you how much interest you pay over the whole life of a loan.
+- **Call:** `int32_t rm_finite_total_interest(double rate, uint32_t nper, double principal, double *out, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `rate` | `double` | decimal (0.05 = 5 %) | decimal rate per period | finite, greater than -1 |
+  | `nper` | `uint32_t` | periods | number of payments | a whole number, 1 or more |
+  | `principal` | `double` | currency | loan amount | finite |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for 1 value; the caller owns it |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double`, written to `*out`. The total interest, in your currency.
+- **Errors:** `rate` or `principal` is not finite, `rate` is -1 or less, or `nper` is 0. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `int32_t rm_finite_total_interest_f32(float rate, uint32_t nper, float principal, float *out, rm_finite_error_detail *detail)`. It takes `float` where the first form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+double out = 0;
+int32_t status = rm_finite_total_interest(0.01, 12, 1000, &out, NULL);
+if (status != RM_FINITE_OK) return 1;
+printf("%.15g\n", out);
+```
+
+```text
+66.1854641401005
+```
+
+- **Method:** Multiplies the level payment by `nper` and subtracts the principal.
+
+### `totalPaid`
+
+- **In plain words:** Tells you the total of all payments of a loan.
+- **Call:** `int32_t rm_finite_total_paid(double rate, uint32_t nper, double principal, double *out, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `rate` | `double` | decimal (0.05 = 5 %) | decimal rate per period | finite, greater than -1 |
+  | `nper` | `uint32_t` | periods | number of payments | a whole number, 1 or more |
+  | `principal` | `double` | currency | loan amount | finite |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for 1 value; the caller owns it |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double`, written to `*out`. The sum of all payments, in your currency.
+- **Errors:** `rate` or `principal` is not finite, `rate` is -1 or less, or `nper` is 0. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `int32_t rm_finite_total_paid_f32(float rate, uint32_t nper, float principal, float *out, rm_finite_error_detail *detail)`. It takes `float` where the first form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+double out = 0;
+int32_t status = rm_finite_total_paid(0.01, 12, 1000, &out, NULL);
+if (status != RM_FINITE_OK) return 1;
+printf("%.15g\n", out);
+```
+
+```text
+1066.1854641401
+```
+
+- **Method:** Multiplies the level payment by `nper`.
+
+### `straightLine`
+
+- **In plain words:** Tells you the loss of value of an asset in each period when it loses the same amount every period.
+- **Call:** `int32_t rm_finite_straight_line(double cost, double salvage, uint32_t life, double *out, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `cost` | `double` | currency | price of the asset | finite, greater than 0 |
+  | `salvage` | `double` | currency | value at the end of life | finite, from 0 to `cost` |
+  | `life` | `uint32_t` | periods | number of periods | a whole number, 1 or more |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for 1 value; the caller owns it |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double`, written to `*out`. The depreciation of one period, in your currency.
+- **Errors:** `cost` is not finite or not above 0, `salvage` is outside 0 to `cost`, or `life` is 0. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `int32_t rm_finite_straight_line_f32(float cost, float salvage, uint32_t life, float *out, rm_finite_error_detail *detail)`. It takes `float` where the first form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+double out = 0;
+int32_t status = rm_finite_straight_line(10000, 1000, 5, &out, NULL);
+if (status != RM_FINITE_OK) return 1;
+printf("%.15g\n", out);
+```
+
+```text
+1800
+```
+
+- **Method:** Subtracts the salvage from the cost and divides by the life.
+
+### `decliningBalance`
+
+- **In plain words:** Tells you the loss of value of an asset in one period when it loses a fixed share of its value each period.
+- **Call:** `int32_t rm_finite_declining_balance(double cost, double salvage, uint32_t life, uint32_t period, double *out, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `cost` | `double` | currency | price of the asset | finite, greater than 0 |
+  | `salvage` | `double` | currency | value at the end of life | finite, from 0 to `cost` |
+  | `life` | `uint32_t` | periods | number of periods | a whole number, 1 or more |
+  | `period` | `uint32_t` | period number | the period you ask about | a whole number from 1 to `life` |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for 1 value; the caller owns it |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double`, written to `*out`. The depreciation of that period, in your currency.
+- **Errors:** `cost` is not finite or not above 0, `salvage` is outside 0 to `cost`, `life` is 0, or `period` is outside 1 to `life`. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `int32_t rm_finite_declining_balance_f32(float cost, float salvage, uint32_t life, uint32_t period, float *out, rm_finite_error_detail *detail)`. It takes `float` where the first form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+double out = 0;
+int32_t status = rm_finite_declining_balance(10000, 1000, 5, 1, &out, NULL);
+if (status != RM_FINITE_OK) return 1;
+printf("%.15g\n", out);
+```
+
+```text
+3690.42655519807
+```
+
+- **Method:** Uses the fixed rate that takes the cost down to the salvage.
+
+### `doubleDecliningBalance`
+
+- **In plain words:** Tells you the loss of value of an asset in one period when it loses value twice as fast as in a straight line.
+- **Call:** `int32_t rm_finite_double_declining_balance(double cost, double salvage, uint32_t life, uint32_t period, double *out, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `cost` | `double` | currency | price of the asset | finite, greater than 0 |
+  | `salvage` | `double` | currency | value at the end of life | finite, from 0 to `cost` |
+  | `life` | `uint32_t` | periods | number of periods | a whole number, 1 or more |
+  | `period` | `uint32_t` | period number | the period you ask about | a whole number from 1 to `life` |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for 1 value; the caller owns it |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double`, written to `*out`. The depreciation of that period, in your currency.
+- **Errors:** `cost` is not finite or not above 0, `salvage` is outside 0 to `cost`, `life` is 0, or `period` is outside 1 to `life`. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `int32_t rm_finite_double_declining_balance_f32(float cost, float salvage, uint32_t life, uint32_t period, float *out, rm_finite_error_detail *detail)`. It takes `float` where the first form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+double out = 0;
+int32_t status = rm_finite_double_declining_balance(10000, 1000, 5, 1, &out, NULL);
+if (status != RM_FINITE_OK) return 1;
+printf("%.15g\n", out);
+```
+
+```text
+4000
+```
+
+- **Method:** Takes twice the straight-line rate of the remaining value, and stops at the salvage.
+
+### `sumOfYearsDigits`
+
+- **In plain words:** Tells you the loss of value of an asset in one period when it loses more in the early years.
+- **Call:** `int32_t rm_finite_sum_of_years_digits(double cost, double salvage, uint32_t life, uint32_t period, double *out, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `cost` | `double` | currency | price of the asset | finite, greater than 0 |
+  | `salvage` | `double` | currency | value at the end of life | finite, from 0 to `cost` |
+  | `life` | `uint32_t` | periods | number of periods | a whole number, 1 or more |
+  | `period` | `uint32_t` | period number | the period you ask about | a whole number from 1 to `life` |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for 1 value; the caller owns it |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double`, written to `*out`. The depreciation of that period, in your currency.
+- **Errors:** `cost` is not finite or not above 0, `salvage` is outside 0 to `cost`, `life` is 0, or `period` is outside 1 to `life`. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `int32_t rm_finite_sum_of_years_digits_f32(float cost, float salvage, uint32_t life, uint32_t period, float *out, rm_finite_error_detail *detail)`. It takes `float` where the first form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+double out = 0;
+int32_t status = rm_finite_sum_of_years_digits(10000, 1000, 5, 1, &out, NULL);
+if (status != RM_FINITE_OK) return 1;
+printf("%.15g\n", out);
+```
+
+```text
+3000
+```
+
+- **Method:** Multiplies the depreciable amount by the years left over the sum of all year numbers.
+
+### `add`
+
+- **In plain words:** Adds two tables of numbers, cell by cell.
+- **Call:** `int32_t rm_finite_add(size_t rows, size_t cols, const double *a, const double *b, double *out, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `rows` | `size_t` | none (count) | number of rows | none |
+  | `cols` | `size_t` | none (count) | number of columns | none |
+  | `a` | `const double *` | none | the first table, in row order | not null; the caller owns it |
+  | `b` | `const double *` | none | the second table, in row order | not null; the caller owns it |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for `rows * cols` values; the caller owns it |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double` array `out` with `rows * cols` values. The sum is returned.
+- **Errors:** A size is 0 or too large, a list has the wrong length, or a number is not finite. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `int32_t rm_finite_add_f32(size_t rows, size_t cols, const float *a, const float *b, float *out, rm_finite_error_detail *detail)`. It takes `float` where the first form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+const double a[] = {1, 2, 3, 4};
+const double b[] = {5, 6, 7, 8};
+double out[4] = {0};
+int32_t status = rm_finite_add(2, 2, a, b, out, NULL);
+if (status != RM_FINITE_OK) return 1;
+for (int i = 0; i < 4; ++i) printf(i ? " %.15g" : "%.15g", out[i]);
+printf("\n");
+```
+
+```text
+6 8 10 12
+```
+
+- **Method:** Adds each pair of cells.
+
+### `multiply`
+
+- **In plain words:** Combines two tables of numbers into one, for example to apply a set of prices to a set of quantities.
+- **Call:** `int32_t rm_finite_multiply(size_t m, size_t k, size_t p, const double *a, const double *b, double *out, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `m` | `size_t` | none (count) | rows of `a` | none |
+  | `k` | `size_t` | payments made | columns of `a`, rows of `b` | none |
+  | `p` | `size_t` | none (count) | columns of `b` | none |
+  | `a` | `const double *` | none | the first table, in row order | not null; the caller owns it |
+  | `b` | `const double *` | none | the second table, in row order | not null; the caller owns it |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for `m * p` values; the caller owns it |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double` array `out` with `m * p` values. The product is returned.
+- **Errors:** A size is 0 or too large, a list has the wrong length, or a number is not finite. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `int32_t rm_finite_multiply_f32(size_t m, size_t k, size_t p, const float *a, const float *b, float *out, rm_finite_error_detail *detail)`. It takes `float` where the first form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+const double a[] = {1, 2, 3, 4};
+const double b[] = {5, 6, 7, 8};
+double out[4] = {0};
+int32_t status = rm_finite_multiply(2, 2, 2, a, b, out, NULL);
+if (status != RM_FINITE_OK) return 1;
+for (int i = 0; i < 4; ++i) printf(i ? " %.15g" : "%.15g", out[i]);
+printf("\n");
+```
+
+```text
+19 22 43 50
+```
+
+- **Method:** Takes the sum of products of each row of `a` with each column of `b`.
+
+### `power`
+
+- **In plain words:** Applies a table of numbers to itself several times. Use it to look many steps ahead.
+- **Call:** `int32_t rm_finite_power(size_t n, const double *a, uint32_t e, double *out, double *work, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `n` | `size_t` | none (count) | the size of the square matrix | 1 or more |
+  | `a` | `const double *` | none | the matrix | `n * n` finite numbers; not null; the caller owns it |
+  | `e` | `uint32_t` | none (exponent) | the power | a whole number, 0 or more |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for `n * n` values; the caller owns it |
+  | `work` | `double *` | none | scratch memory for the function | not null; room for 2 * n * n values; the caller owns it; the content is not defined after the call |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double` array `out` with `n * n` values. The matrix to the power `e` is returned.
+- **Errors:** `n` is 0 or too large, a list has the wrong length, or a number is not finite. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `int32_t rm_finite_power_f32(size_t n, const float *a, uint32_t e, float *out, float *work, rm_finite_error_detail *detail)`. It takes `float` where the first form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+const double a[] = {1, 1, 1, 0};
+double out[4] = {0};
+double work[8] = {0};
+int32_t status = rm_finite_power(2, a, 5, out, work, NULL);
+if (status != RM_FINITE_OK) return 1;
+for (int i = 0; i < 4; ++i) printf(i ? " %.15g" : "%.15g", out[i]);
+printf("\n");
+```
+
+```text
+8 5 5 3
+```
+
+- **Method:** Multiplies by repeated squaring.
+
+### `determinant`
+
+- **In plain words:** Tells you one number that sums up a square table. A value of 0 means that the table cannot be reversed.
+- **Call:** `int32_t rm_finite_determinant(size_t n, const double *a, double *work, double *out, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `n` | `size_t` | none (count) | the size | 1 or more |
+  | `a` | `const double *` | none | the matrix | `n * n` finite numbers; not null; the caller owns it |
+  | `work` | `double *` | none | scratch memory for the function | not null; room for n * n values; the caller owns it; the content is not defined after the call |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for 1 value; the caller owns it |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double`, written to `*out`. The determinant.
+- **Errors:** `n` is 0 or too large, a list has the wrong length, or a number is not finite. It gives no value when the arithmetic overflows. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `int32_t rm_finite_determinant_f32(size_t n, const float *a, float *work, float *out, rm_finite_error_detail *detail)`. It takes `float` where the first form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+const double a[] = {4, 3, 6, 3};
+double out = 0;
+double work[4] = {0};
+int32_t status = rm_finite_determinant(2, a, work, &out, NULL);
+if (status != RM_FINITE_OK) return 1;
+printf("%.15g\n", out);
+```
+
+```text
+-6
+```
+
+- **Method:** Eliminates row by row with pivots and multiplies the pivots.
+
+### `solve`
+
+- **In plain words:** Finds the unknown amounts that satisfy several linked equations at once. For example, it finds the prices when you know the totals of several baskets.
+- **Call:** `int32_t rm_finite_solve(size_t n, const double *a, const double *b, double *x, double *work, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `n` | `size_t` | none (count) | the number of unknowns | 1 or more |
+  | `a` | `const double *` | none | the coefficient matrix | `n * n` finite numbers; not null; the caller owns it |
+  | `b` | `const double *` | none | the right-hand side | `n` finite numbers; not null; the caller owns it |
+  | `x` | `double *` | see Result | where the function writes the solution | not null; room for `n` values; the caller owns it |
+  | `work` | `double *` | none | scratch memory for the function | not null; room for n * n values; the caller owns it; the content is not defined after the call |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double` array `out` with `n` values. The unknowns are written to `x`.
+- **Errors:** `n` is 0 or too large, a list has the wrong length, a number is not finite, or the matrix is singular (it has no single answer). The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `int32_t rm_finite_solve_f32(size_t n, const float *a, const float *b, float *x, float *work, rm_finite_error_detail *detail)`. It takes `float` where the first form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+const double a[] = {2, 1, 1, 3};
+const double b[] = {3, 5};
+double out[2] = {0};
+double work[4] = {0};
+int32_t status = rm_finite_solve(2, a, b, out, work, NULL);
+if (status != RM_FINITE_OK) return 1;
+for (int i = 0; i < 2; ++i) printf(i ? " %.15g" : "%.15g", out[i]);
+printf("\n");
+```
+
+```text
+0.8 1.4
+```
+
+- **Method:** Eliminates with pivots, then solves backwards.
+
+### `inverse`
+
+- **In plain words:** Finds the table that undoes another table.
+- **Call:** `int32_t rm_finite_inverse(size_t n, const double *a, double *out, double *work, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `n` | `size_t` | none (count) | the size | 1 or more |
+  | `a` | `const double *` | none | the matrix | `n * n` finite numbers; not null; the caller owns it |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for `n * n` values; the caller owns it |
+  | `work` | `double *` | none | scratch memory for the function | not null; room for n * n values; the caller owns it; the content is not defined after the call |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double` array `out` with `n * n` values. The inverse is returned.
+- **Errors:** `n` is 0 or too large, a list has the wrong length, a number is not finite, or the matrix is singular. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `int32_t rm_finite_inverse_f32(size_t n, const float *a, float *out, float *work, rm_finite_error_detail *detail)`. It takes `float` where the first form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+const double a[] = {4, 7, 2, 6};
+double out[4] = {0};
+double work[4] = {0};
+int32_t status = rm_finite_inverse(2, a, out, work, NULL);
+if (status != RM_FINITE_OK) return 1;
+for (int i = 0; i < 4; ++i) printf(i ? " %.15g" : "%.15g", out[i]);
+printf("\n");
+```
+
+```text
+0.6 -0.7 -0.2 0.4
+```
+
+- **Method:** Eliminates with pivots on the matrix next to the identity matrix.
+
+### `isRowStochastic`
+
+- **In plain words:** Checks that a table of chances is valid: no chance is below 0, and each row sums to 1.
+- **Call:** `int32_t rm_finite_is_row_stochastic(size_t n, const double *p, double tol, int32_t *out, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `n` | `size_t` | none (count) | the number of states | 1 or more |
+  | `p` | `const double *` | none | the matrix | `n * n` finite numbers; not null; the caller owns it |
+  | `tol` | `double` | same as the matrix entries | the allowed error of a row sum | finite, 0 or more |
+  | `out` | `int32_t *` | see Result | where the function writes the result | not null; room for `1 (int32_t)` values; the caller owns it |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `int32_t`, written to `*out`: 1 when the table is valid, 0 when it is not. A result of 0 is a successful call.
+- **Errors:** `n` is 0, a list has the wrong length, a number is not finite, or `tol` is below 0 or not finite. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `int32_t rm_finite_is_row_stochastic_f32(size_t n, const float *p, float tol, int32_t *out, rm_finite_error_detail *detail)`. It takes `float` where the first form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+const double p[] = {0.9, 0.1, 0.5, 0.5};
+int32_t out = 0;
+int32_t status = rm_finite_is_row_stochastic(2, p, 1e-9, &out, NULL);
+if (status != RM_FINITE_OK) return 1;
+printf("%d\n", (int)out);
+```
+
+```text
+1
+```
+
+- **Method:** Checks each entry and compares each row sum with 1.
+
+### `distributionAfter`
+
+- **In plain words:** Tells you how likely each state is after a number of steps. For example, it tells you the share of customers that use each shop next year.
+- **Call:** `int32_t rm_finite_distribution_after(size_t n, const double *p, const double *start, uint32_t steps, double *out, double *work, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `n` | `size_t` | none (count) | the number of states | 1 or more |
+  | `p` | `const double *` | none | the transition matrix | `n * n` finite numbers; not null; the caller owns it |
+  | `start` | `const double *` | none | the chances at the start | `n` finite numbers; not null; the caller owns it |
+  | `steps` | `uint32_t` | steps | the number of steps | a whole number, 0 or more |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for `n` values; the caller owns it |
+  | `work` | `double *` | none | scratch memory for the function | not null; room for n values; the caller owns it; the content is not defined after the call |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double` array `out` with `n` values. The chances after `steps` are returned.
+- **Errors:** `n` is 0, a list has the wrong length, or a number is not finite. It gives no value when the arithmetic overflows. It does not check that `p` is valid. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `int32_t rm_finite_distribution_after_f32(size_t n, const float *p, const float *start, uint32_t steps, float *out, float *work, rm_finite_error_detail *detail)`. It takes `float` where the first form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+const double p[] = {0.9, 0.1, 0.5, 0.5};
+const double start[] = {1, 0};
+double out[2] = {0};
+double work[2] = {0};
+int32_t status = rm_finite_distribution_after(2, p, start, 3, out, work, NULL);
+if (status != RM_FINITE_OK) return 1;
+for (int i = 0; i < 2; ++i) printf(i ? " %.15g" : "%.15g", out[i]);
+printf("\n");
+```
+
+```text
+0.844 0.156
+```
+
+- **Method:** Multiplies the start vector by the matrix power.
+
+### `stationaryDistribution`
+
+- **In plain words:** Tells you the long-term share of time in each state, when the chain runs for a very long time.
+- **Call:** `int32_t rm_finite_stationary_distribution(size_t n, const double *p, double *out, double *work, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `n` | `size_t` | none (count) | the number of states | 1 or more |
+  | `p` | `const double *` | none | the transition matrix | `n * n` finite numbers; not null; the caller owns it |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for `n` values; the caller owns it |
+  | `work` | `double *` | none | scratch memory for the function | not null; room for 2 * n * n + n values; the caller owns it; the content is not defined after the call |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double` array `out` with `n` values. The long-term chances are returned.
+- **Errors:** `n` is 0, a list has the wrong length, or a number is not finite. It fails when the system is singular, for example when the chain has more than one long-term answer. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `int32_t rm_finite_stationary_distribution_f32(size_t n, const float *p, float *out, float *work, rm_finite_error_detail *detail)`. It takes `float` where the first form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+const double p[] = {0.9, 0.1, 0.5, 0.5};
+double out[2] = {0};
+double work[10] = {0};
+int32_t status = rm_finite_stationary_distribution(2, p, out, work, NULL);
+if (status != RM_FINITE_OK) return 1;
+for (int i = 0; i < 2; ++i) printf(i ? " %.15g" : "%.15g", out[i]);
+printf("\n");
+```
+
+```text
+0.833333333333333 0.166666666666667
+```
+
+- **Method:** Solves the balance equations together with the rule that the chances sum to 1.
+
+### `fundamentalMatrix`
+
+- **In plain words:** Tells you how often the chain visits each transient state before it stops.
+- **Call:** `int32_t rm_finite_fundamental_matrix(size_t t, const double *q, double *out, double *work, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `t` | `size_t` | none (count) | the number of transient states | 1 or more |
+  | `q` | `const double *` | none | the transient matrix | `t * t` finite numbers; not null; the caller owns it |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for `t * t` values; the caller owns it |
+  | `work` | `double *` | none | scratch memory for the function | not null; room for 2 * t * t values; the caller owns it; the content is not defined after the call |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double` array `out` with `t * t` values. The fundamental matrix is returned.
+- **Errors:** `t` is 0 or too large, a list has the wrong length, or a number is not finite. It fails when the matrix is singular. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `int32_t rm_finite_fundamental_matrix_f32(size_t t, const float *q, float *out, float *work, rm_finite_error_detail *detail)`. It takes `float` where the first form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+const double q[] = {0.5, 0.25, 0.25, 0.5};
+double out[4] = {0};
+double work[8] = {0};
+int32_t status = rm_finite_fundamental_matrix(2, q, out, work, NULL);
+if (status != RM_FINITE_OK) return 1;
+for (int i = 0; i < 4; ++i) printf(i ? " %.15g" : "%.15g", out[i]);
+printf("\n");
+```
+
+```text
+2.66666666666667 1.33333333333333 1.33333333333333 2.66666666666667
+```
+
+- **Method:** Inverts the identity matrix minus `q`.
+
+### `expectedSteps`
+
+- **In plain words:** Tells you how many steps the chain takes, on average, before it stops, from each transient state.
+- **Call:** `int32_t rm_finite_expected_steps(size_t t, const double *q, double *out, double *work, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `t` | `size_t` | none (count) | the number of transient states | 1 or more |
+  | `q` | `const double *` | none | the transient matrix | `t * t` finite numbers; not null; the caller owns it |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for `t` values; the caller owns it |
+  | `work` | `double *` | none | scratch memory for the function | not null; room for 2 * t * t + t values; the caller owns it; the content is not defined after the call |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double` array `out` with `t` values. The expected number of steps for each start state is returned.
+- **Errors:** `t` is 0 or too large, a list has the wrong length, or a number is not finite. It fails when the matrix is singular. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `int32_t rm_finite_expected_steps_f32(size_t t, const float *q, float *out, float *work, rm_finite_error_detail *detail)`. It takes `float` where the first form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+const double q[] = {0.5, 0.25, 0.25, 0.5};
+double out[2] = {0};
+double work[10] = {0};
+int32_t status = rm_finite_expected_steps(2, q, out, work, NULL);
+if (status != RM_FINITE_OK) return 1;
+for (int i = 0; i < 2; ++i) printf(i ? " %.15g" : "%.15g", out[i]);
+printf("\n");
+```
+
+```text
+4 4
+```
+
+- **Method:** Sums each row of the fundamental matrix.
+
+### `absorptionProbabilities`
+
+- **In plain words:** Tells you the chance that the chain ends in each absorbing state, from each start state.
+- **Call:** `int32_t rm_finite_absorption_probabilities(size_t t, size_t a, const double *q, const double *r, double *out, double *work, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `t` | `size_t` | none (count) | the number of transient states | 1 or more |
+  | `a` | `size_t` | none (count) | the number of absorbing states | 1 or more |
+  | `q` | `const double *` | none | the transient matrix | `t * t` finite numbers; not null; the caller owns it |
+  | `r` | `const double *` | none | the exit matrix | `t * a` finite numbers; not null; the caller owns it |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for `t * a` values; the caller owns it |
+  | `work` | `double *` | none | scratch memory for the function | not null; room for 3 * t * t values; the caller owns it; the content is not defined after the call |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double` array `out` with `t * a` values. The chances are returned.
+- **Errors:** `t` or `a` is 0 or too large, a list has the wrong length, or a number is not finite. It fails when the matrix is singular. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `int32_t rm_finite_absorption_probabilities_f32(size_t t, size_t a, const float *q, const float *r, float *out, float *work, rm_finite_error_detail *detail)`. It takes `float` where the first form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+const double q[] = {0.5, 0.25, 0.25, 0.5};
+const double r[] = {0.25, 0.25};
+double out[2] = {0};
+double work[12] = {0};
+int32_t status = rm_finite_absorption_probabilities(2, 1, q, r, out, work, NULL);
+if (status != RM_FINITE_OK) return 1;
+for (int i = 0; i < 2; ++i) printf(i ? " %.15g" : "%.15g", out[i]);
+printf("\n");
+```
+
+```text
+1 1
+```
+
+- **Method:** Multiplies the fundamental matrix by `r`.
+
+## Errors
+
+### Status codes
 
 | Code | Constant | `rm_finite_status_name` | Meaning |
 |---:|---|---|---|
@@ -134,38 +1629,7 @@ An output or work array must not overlap another array or scalar output of the
 call. Input arrays may share read-only storage. These storage requirements are
 the caller's responsibility; a non-null pointer does not prove valid storage.
 
-## Array lengths
-
-Lengths below count elements, not bytes, and apply to both precisions. Matrices
-use row order. The dimensions give the lengths, so `RM_FINITE_LENGTH_MISMATCH`
-is not given by this version. There is no separate array-length argument for
-matrix functions: the caller must provide the required storage. Dimension
-arithmetic overflow or an excessive byte length gives invalid input.
-The 12 matrix and Markov functions, three cash-flow functions and schedule need:
-
-| C function | Input lengths | Output lengths | Work length |
-|---|---|---|---|
-| `rm_finite_npv` | `values`: `count` (at least 1) | `out`: 1 | None |
-| `rm_finite_irr` | `values`: `count` (at least 2) | `out`: 1 | None |
-| `rm_finite_mirr` | `values`: `count` (at least 2) | `out`: 1 | None |
-| `rm_finite_add` | `a`, `b`: `rows * cols` | `out`: `rows * cols` | None |
-| `rm_finite_multiply` | `a`: `m * k`; `b`: `k * p` | `out`: `m * p` | None |
-| `rm_finite_power` | `a`: `n * n` | `out`: `n * n` | `2 * n * n` |
-| `rm_finite_determinant` | `a`: `n * n` | `out`: 1 | `n * n` |
-| `rm_finite_solve` | `a`: `n * n`; `b`: `n` | `x`: `n` | `n * n` |
-| `rm_finite_inverse` | `a`: `n * n` | `out`: `n * n` | `n * n` |
-| `rm_finite_is_row_stochastic` | `p`: `n * n` | `out`: 1 (`int32_t`) | None |
-| `rm_finite_distribution_after` | `p`: `n * n`; `start`: `n` | `out`: `n` | `n` |
-| `rm_finite_stationary_distribution` | `p`: `n * n` | `out`: `n` | `2 * n * n + n` |
-| `rm_finite_fundamental_matrix` | `q`: `t * t` | `out`: `t * t` | `2 * t * t` |
-| `rm_finite_expected_steps` | `q`: `t * t` | `out`: `t` | `2 * t * t + t` |
-| `rm_finite_absorption_probabilities` | `q`: `t * t`; `r`: `t * a` | `out`: `t * a` | `3 * t * t` |
-| `rm_finite_schedule` | No arrays | `out`: `nper` period records | None |
-
-For absorbing chains, `t` is the number of transient states and `a` is the number
-of absorbing states; `q` and `r` are the blocks of the canonical transition matrix.
-
-## Error codes, panics and threads
+### Error codes
 
 Each computing function returns an `int32_t` that carries the error kind and
 argument position. Details are written to caller storage in the same call;
@@ -224,7 +1688,7 @@ by this mechanism. Output and work arrays remain unspecified after a panic.
 The library has no state, so no mutable library state is shared between
 threads. Callers must synchronize their own arrays if shared between threads.
 
-## Error details
+### Error details
 
 All 84 fallible functions take `rm_finite_error_detail *detail` last. Null is
 allowed and never causes a null-pointer error. The four functions without this
@@ -296,23 +1760,87 @@ Supply aligned, writable storage for one struct, with no overlap with another
 argument. Use one struct per call in progress, including concurrent calls;
 the library stores no error state and does not check overlap.
 
-## Example
+## Number types
 
-The C99 program [capi/examples/example.c](../capi/examples/example.c) demonstrates
-a monthly loan payment, an f32 future value, an internal rate of return, each
-period of a loan, a stationary distribution and an invalid-rate error code.
-The gate compiles and runs it with both the static and shared libraries and
-compares their output with the block below.
+### Pointer, size and timing types
 
-<!-- expected output of capi/examples/example.c -->
-```text
-pmt: -1073.64324602428
-fv_f32: 15692.9
-irr: 0.280948421159961
-period 1: 340.022111481469 10 330.022111481469 669.977888518531
-period 2: 340.022111481469 6.69977888518531 333.322332596284 336.655555922247
-period 3: 340.022111481469 3.36655555922247 336.655555922247 0
-stationary_distribution: 0.833333333333333 0.166666666666667
-fv error: code 257 kind invalid_input position 0
-fv detail: rate: must be finite and greater than -1
-```
+`size_t` is used for array dimensions and counts. `uint32_t` is used for integer
+periods, lifetimes, exponents and step counts. Time-value `nper` is a `T`, while
+loan `nper` is a `uint32_t`. `is_row_stochastic` writes an `int32_t`: 1 for true,
+0 for false. A false result is still a successful call.
+
+Payment timing uses these `int32_t` codes. Any other code is invalid input.
+
+| Code | Constant | Meaning |
+|---:|---|---|
+| 0 | `RM_FINITE_WHEN_END` | Payment at the end of each period |
+| 1 | `RM_FINITE_WHEN_BEGIN` | Payment at the start of each period |
+
+Time-value cash flows follow the sign rule: money paid and money received
+have opposite signs. For example, a positive loan principal gives a negative
+payment. Annuities use positive amounts. Inputs obey the rules of each function:
+float inputs must be finite, and rates must be in the function's domain.
+
+### Array lengths
+
+Lengths below count elements, not bytes, and apply to both precisions. Matrices
+use row order. The dimensions give the lengths, so `RM_FINITE_LENGTH_MISMATCH`
+is not given by this version. There is no separate array-length argument for
+matrix functions: the caller must provide the required storage. Dimension
+arithmetic overflow or an excessive byte length gives invalid input.
+The 12 matrix and Markov functions, three cash-flow functions and schedule need:
+
+| C function | Input lengths | Output lengths | Work length |
+|---|---|---|---|
+| `rm_finite_npv` | `values`: `count` (at least 1) | `out`: 1 | None |
+| `rm_finite_irr` | `values`: `count` (at least 2) | `out`: 1 | None |
+| `rm_finite_mirr` | `values`: `count` (at least 2) | `out`: 1 | None |
+| `rm_finite_add` | `a`, `b`: `rows * cols` | `out`: `rows * cols` | None |
+| `rm_finite_multiply` | `a`: `m * k`; `b`: `k * p` | `out`: `m * p` | None |
+| `rm_finite_power` | `a`: `n * n` | `out`: `n * n` | `2 * n * n` |
+| `rm_finite_determinant` | `a`: `n * n` | `out`: 1 | `n * n` |
+| `rm_finite_solve` | `a`: `n * n`; `b`: `n` | `x`: `n` | `n * n` |
+| `rm_finite_inverse` | `a`: `n * n` | `out`: `n * n` | `n * n` |
+| `rm_finite_is_row_stochastic` | `p`: `n * n` | `out`: 1 (`int32_t`) | None |
+| `rm_finite_distribution_after` | `p`: `n * n`; `start`: `n` | `out`: `n` | `n` |
+| `rm_finite_stationary_distribution` | `p`: `n * n` | `out`: `n` | `2 * n * n + n` |
+| `rm_finite_fundamental_matrix` | `q`: `t * t` | `out`: `t * t` | `2 * t * t` |
+| `rm_finite_expected_steps` | `q`: `t * t` | `out`: `t` | `2 * t * t + t` |
+| `rm_finite_absorption_probabilities` | `q`: `t * t`; `r`: `t * a` | `out`: `t * a` | `3 * t * t` |
+| `rm_finite_schedule` | No arrays | `out`: `nper` period records | None |
+
+For absorbing chains, `t` is the number of transient states and `a` is the number
+of absorbing states; `q` and `r` are the blocks of the canonical transition matrix.
+
+## Accuracy
+
+The [validation report](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/validation-report.json) covers 42 functions in double and single precision.
+It has 3118 double-precision rows (348 error cases) and 3094 single-precision rows (395 error cases).
+The reference is mpmath at 80 digits.
+The largest error is 7.2 for double precision and 11.66 for single precision, both in `distribution_after`.
+The unit is `eps * scale`, where `scale` is the condition scale of the case.
+
+Each result of the C library has the same bits as the Rust result for the same inputs and precision.
+
+## Release notes
+
+Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-finite-math/blob/main/CHANGELOG.md).
+
+- **Unreleased:** The C library and its header are in the repository, with this page. The library is in no package registry.
+
+## Help
+
+To report a fault or ask a question, open an issue at https://github.com/ricemath/ricemath-finite-math/issues
+
+## Technical notes
+
+The C library uses `std` for the panic boundary. A `no_std` build of the C library for microcontrollers is not made yet.
+The boundary catches unwinding Rust panics and returns status 7. An aborting panic or an invalid pointer cannot be recovered by this mechanism.
+The library has no state, so no mutable library state is shared between threads. The gate checks that the header is valid C++11, runs `capi/tests/smoke.c` with the address and undefined-behaviour sanitizers, and runs the examples of this page.
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->
