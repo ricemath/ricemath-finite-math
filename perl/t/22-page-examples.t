@@ -8,7 +8,7 @@ use FindBin    qw($Bin);
 use File::Spec ();
 use File::Temp qw(tempfile);
 
-my $root = File::Spec->catdir( $Bin, File::Spec->updir );
+my $root = File::Spec->catdir( $Bin,  File::Spec->updir );
 my $lib  = File::Spec->catdir( $root, 'lib' );
 my $doc  = File::Spec->catfile( $root, File::Spec->updir, 'docs', 'perl.md' );
 
@@ -28,7 +28,7 @@ while ( my ( $code, $want ) = splice @pairs, 0, 2 ) {
     $count++;
     my ( $fh, $file ) = tempfile( 'pageexampleXXXXXX', SUFFIX => '.pl', TMPDIR => 1, UNLINK => 1 );
     print {$fh} $code or croak "write: $!";
-    close $fh or croak "close: $!";
+    close $fh         or croak "close: $!";
     open my $ph, '-|', $^X, "-I$lib", $file or croak "run: $!";
     my $got = do { local $/ = undef; <$ph> };
     close $ph;
