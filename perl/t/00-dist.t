@@ -70,7 +70,7 @@ if ( -e $workflow ) {
     );
     like( $workflow_text, qr/^\s*workflow_dispatch:\s*$/msx, 'workflow supports manual test runs' );
     like( $workflow_text, qr/^\s*environment:\s*cpan\s*$/msx, 'publish uses the cpan environment' );
-    ( my $publish_condition ) = $workflow_text =~ m{^    if: (.+)$}msx;
+    ( my $publish_condition ) = $workflow_text =~ m{^    if: (.+)$}ms;
     like(
         $publish_condition,
         qr/github\.event_name\s*==\s*'push'/msx,
