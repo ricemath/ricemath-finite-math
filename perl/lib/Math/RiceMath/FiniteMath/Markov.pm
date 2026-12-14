@@ -80,10 +80,6 @@ Math::RiceMath::FiniteMath::Markov - finite Markov chains
 
 =head1 DESCRIPTION
 
-This module provides finite Markov chains. See L<Math::RiceMath::FiniteMath> for full function notes.
-
-=head1 FUNCTIONS
-
 C<is_row_stochastic(n, p, tol)> checks nonnegative rows sum to one within finite C<tol E<gt>= 0>.
 C<distribution_after(n, p, start, steps, out, work)> computes C<start * p^steps> for u32 C<steps>.
 C<stationary_distribution(n, p, out, work)> solves normalized stationary equations.

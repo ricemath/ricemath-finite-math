@@ -73,10 +73,6 @@ Math::RiceMath::FiniteMath::Interest - simple, compound and continuous interest
 
 =head1 DESCRIPTION
 
-This module provides simple, compound and continuous interest. See L<Math::RiceMath::FiniteMath> for full function notes.
-
-=head1 FUNCTIONS
-
 Float inputs are finite; C<periods_per_year> is an integer C<E<gt>= 1>.
 Throws C<InvalidInput> or C<NoValue>. C<simple_interest(principal, rate, time)>,
 C<compound_amount(principal, annual_rate, periods_per_year, years)>,

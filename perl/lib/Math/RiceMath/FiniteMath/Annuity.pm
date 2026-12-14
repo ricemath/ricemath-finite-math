@@ -88,10 +88,6 @@ Math::RiceMath::FiniteMath::Annuity - annuities and perpetuities
 
 =head1 DESCRIPTION
 
-This module provides annuities and perpetuities. See L<Math::RiceMath::FiniteMath> for full function notes.
-
-=head1 FUNCTIONS
-
 Amounts retain their sign. Rates are finite and greater than -1; payments are finite.
 C<when> is a C<Math::RiceMath::FiniteMath::When>. Throws C<InvalidInput> or C<NoValue>.
 

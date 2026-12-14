@@ -103,10 +103,6 @@ Math::RiceMath::FiniteMath::PaymentParts - interest and principal of a payment
 
 =head1 DESCRIPTION
 
-This module provides interest and principal of a payment. See L<Math::RiceMath::FiniteMath> for full function notes.
-
-=head1 FUNCTIONS
-
 C<per> is an integer from 1 to C<nper>; C<nper E<gt> 0>. Throws C<InvalidInput> or C<NoValue>.
 
 =head2 ipmt(rate, per, nper, pv, fv, when)

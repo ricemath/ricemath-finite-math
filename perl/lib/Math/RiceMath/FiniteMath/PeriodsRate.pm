@@ -66,10 +66,6 @@ Math::RiceMath::FiniteMath::PeriodsRate - number of periods and rate
 
 =head1 DESCRIPTION
 
-This module provides number of periods and rate. See L<Math::RiceMath::FiniteMath> for full function notes.
-
-=head1 FUNCTIONS
-
 Inputs are finite and C<when> is a C<Math::RiceMath::FiniteMath::When>.
 Throws C<InvalidInput>, C<NoValue> or C<NoSolution>.
 

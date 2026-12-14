@@ -75,10 +75,6 @@ Math::RiceMath::FiniteMath::Absorbing - absorbing Markov chains
 
 =head1 DESCRIPTION
 
-This module provides absorbing Markov chains. See L<Math::RiceMath::FiniteMath> for full function notes.
-
-=head1 FUNCTIONS
-
 C<fundamental_matrix(t, q, out, work)> writes C<(I-Q)^-1>: lengths C<t*t,t*t,2*t*t>.
 C<expected_steps(t, q, out, work)> solves C<(I-Q)x=1>: lengths C<t*t,t,2*t*t+t>.
 C<absorption_probabilities(t, a, q, r, out, work)> writes C<(I-Q)^-1 R>:

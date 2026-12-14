@@ -131,10 +131,6 @@ Math::RiceMath::FiniteMath::CashFlows - net present value and rates of return
 
 =head1 DESCRIPTION
 
-This module provides net present value and rates of return. See L<Math::RiceMath::FiniteMath> for full function notes.
-
-=head1 FUNCTIONS
-
 C<values> references finite flows from time zero: negative payments, positive receipts.
 Invalid inputs throw C<InvalidInput>; nonfinite results throw C<NoValue>.
 

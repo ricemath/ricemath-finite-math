@@ -89,10 +89,6 @@ Math::RiceMath::FiniteMath::Matrix - row-major matrix arithmetic
 
 =head1 DESCRIPTION
 
-This module provides row-major matrix arithmetic. See L<Math::RiceMath::FiniteMath> for full function notes.
-
-=head1 FUNCTIONS
-
 C<add(rows, cols, a, b, out)> adds entries; all lengths C<rows*cols>.
 C<multiply(m, k, p, a, b, out)> forms a product; lengths C<m*k,k*p,m*p>.
 C<power(n, a, e, out, work)> uses repeated squaring; lengths C<n*n,n*n,2*n*n>.

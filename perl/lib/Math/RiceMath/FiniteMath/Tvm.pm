@@ -66,10 +66,6 @@ Math::RiceMath::FiniteMath::Tvm - time value of money
 
 =head1 DESCRIPTION
 
-This module provides time value of money. See L<Math::RiceMath::FiniteMath> for full function notes.
-
-=head1 FUNCTIONS
-
 Cash paid out is negative. Rates are finite and greater than -1. C<when> is a
 C<Math::RiceMath::FiniteMath::When>. Throws C<InvalidInput> or C<NoValue>.
 
