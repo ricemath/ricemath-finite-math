@@ -741,7 +741,7 @@ pub fn nominal_rate<T: Float>(effective_rate: T, periods_per_year: u32) -> Resul
 
 ```rust
 use ricemath_finite_math::nominal_rate;
-let value = nominal_rate(0.0616778118644996_f64, 12).unwrap();
+let value = nominal_rate(0.061_677_811_864_499_6_f64, 12).unwrap();
 println!("{value}");
 ```
 
