@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const lib = process.argv[2] ?? join(root, "target", "release", "libricemath_finite_math_capi.a");
 const text = readFileSync(join(root, "docs", "c-api.md"), "utf8");
-const pairs = [...text.matchAll(/```c\n([\s\S]*?)```\n\n```text\n([\s\S]*?)```/g)];
+const pairs = [...text.matchAll(/```c\n((?:(?!```)[\s\S])*)```\n\n```text\n((?:(?!```)[\s\S])*)```/g)];
 assert(pairs.length >= 44, `expected 44 or more examples, found ${pairs.length}`);
 const dir = mkdtempSync(join(tmpdir(), "c-api-page-"));
 try {
