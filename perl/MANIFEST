@@ -34,3 +34,5 @@ t/22-page-examples.t
 t/fixtures/finite_f32.tsv
 t/fixtures/finite.tsv
 t/lib/Fixture.pm
+
+t/22-pod.t
