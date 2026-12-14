@@ -1,0 +1,8 @@
+name = "ricemath_finite_math"
+description = "Finite math for money: time value, annuities, loans and rates"
+version = "0.1.1"
+licenses = "MIT OR Apache-2.0"
+project-files = ["ricemath_finite_math.gpr"]
+
+[configuration]
+disabled = true
