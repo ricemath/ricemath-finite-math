@@ -121,14 +121,8 @@ fn given_manual_release_or_missing_pin_when_checked_then_rejected()
     ] {
         assert!(check(&workflow.replace(RELEASE_IF, guard)).is_err());
     }
-    assert!(
-        check(&workflow.replace("3d3c42e5aac5ba805825da76410c181273ba90b1", "v7"))
-            .is_err()
-    );
-    assert!(
-        check(&workflow.replace("3d3c42e5aac5ba805825da76410c181273ba90b1", ""))
-            .is_err()
-    );
+    assert!(check(&workflow.replace("3d3c42e5aac5ba805825da76410c181273ba90b1", "v7")).is_err());
+    assert!(check(&workflow.replace("3d3c42e5aac5ba805825da76410c181273ba90b1", "")).is_err());
     Ok(())
 }
 
