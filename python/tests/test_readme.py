@@ -12,7 +12,7 @@ from unittest import TestCase
 eq, ok = TestCase().assertEqual, TestCase().assertTrue
 PYTHON = Path(__file__).resolve().parents[1]
 README = (PYTHON / "README.md").read_text(encoding="utf-8")
-PAIR = re.compile(r"```python\n(.*?)```\n\nOutput:\n\n```text\n(.*?)```", re.DOTALL)
+PAIR = re.compile(r"```python\n((?:(?!```).)*?)```\n\nOutput:\n\n```text\n(.*?)```", re.DOTALL)
 
 
 def test_example_output() -> None:
@@ -24,12 +24,13 @@ def test_example_output() -> None:
         result = subprocess.run(
             [sys.executable, "-"],
             input=code,
-            check=True,
+            check=False,
             capture_output=True,
             text=True,
             timeout=10,
             env=env,
         )
+        eq(result.stderr, "", code)
         eq(result.stdout, expected, code)
 
 
