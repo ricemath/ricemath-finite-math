@@ -39,6 +39,8 @@ use ricemath_finite_math::{When, pmt};
 
 The release 0.1.1 is on crates.io.
 
+Perl users can install [Math::RiceMath::FiniteMath](docs/perl.md) with `cpanm Math::RiceMath::FiniteMath`.
+
 ## Quick start
 
 Calculate the monthly payment of a loan of 200 000 over 15 years at 7.5 % a year.

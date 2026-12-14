@@ -6,7 +6,9 @@
 
 ## Install
 
-The Perl module is in this repository. It is in no package registry (it is not on CPAN). Use it from a checkout:
+Install the module from CPAN with `cpanm Math::RiceMath::FiniteMath`. See [Math::RiceMath::FiniteMath on MetaCPAN](https://metacpan.org/pod/Math::RiceMath::FiniteMath).
+
+You can also use it from a checkout:
 
 ```text
 git clone https://github.com/ricemath/ricemath-finite-math.git
@@ -1644,7 +1646,7 @@ The Perl module takes the same steps as the Rust library. It uses the Perl `log`
 
 ## Release notes
 
-- **0.1.1 (in the repository):** the Perl module has all 42 functions. The version is the version of `Math::RiceMath::FiniteMath` in `perl/lib`. It is in no package registry.
+- **0.1.1:** the Perl module has all 42 functions. The version is the version of `Math::RiceMath::FiniteMath` in `perl/lib`.
 - The Rust crate `ricemath-finite-math` is on crates.io. Releases: 0.1.0 and 0.1.1, both on 2026-12-08. The Perl module has the same functions.
 
 The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-finite-math/blob/main/CHANGELOG.md).
