@@ -100,13 +100,13 @@ await test("Given functions.json, when the document is read, then every id is na
 
 await test("Given the document, when read, then the sections, owner sideload steps and no TODO are present", (): void => {
   for (const heading of [
-    "## Status",
+    "## Install",
+    "## Quick start",
     "## Functions",
     "## Errors",
-    "## How it works",
-    "## Build and sideload",
-    "## Lint and tests",
-    "## Example",
+    "## Technical notes",
+    "### How it works",
+    "### Lint and tests",
   ]) {
     assert.ok(document.includes(heading), heading);
   }
