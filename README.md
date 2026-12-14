@@ -39,7 +39,7 @@ use ricemath_finite_math::{When, pmt};
 
 The release 0.1.1 is on crates.io.
 
-Perl users can install [Math::RiceMath::FiniteMath](docs/perl.md) with `cpanm Math::RiceMath::FiniteMath`.
+Perl users can install [Math::RiceMath::FiniteMath](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/perl.md) with `cpanm Math::RiceMath::FiniteMath`.
 
 ## Quick start
 
