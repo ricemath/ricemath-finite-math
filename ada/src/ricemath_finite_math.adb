@@ -40,18 +40,21 @@ is
    function Singular_Error return Error
    is (Kind => Singular);
 
+   function Image (N : Natural) return String
+   with Post => Image'Result'Length <= Natural'Width;
+
    function Image (N : Natural) return String is
-      Buffer : String (1 .. 10);
-      First  : Positive := Buffer'Last + 1;
+      Buffer : String (1 .. Natural'Width - 1) := (others => '0');
       Rest   : Natural := N;
    begin
-      loop
-         First := First - 1;
-         Buffer (First) := Character'Val (48 + Rest mod 10);
+      for Index in reverse Buffer'Range loop
+         Buffer (Index) := Character'Val (48 + Rest mod 10);
          Rest := Rest / 10;
-         exit when Rest = 0 or else First = 1;
+         if Rest = 0 then
+            return Buffer (Index .. Buffer'Last);
+         end if;
       end loop;
-      return Buffer (First .. Buffer'Last);
+      return Buffer;
    end Image;
 
    function Message (E : Error) return String is
