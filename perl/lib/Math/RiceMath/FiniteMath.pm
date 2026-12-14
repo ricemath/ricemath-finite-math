@@ -60,52 +60,67 @@ __END__
 
 =head1 NAME
 
-Math::RiceMath::FiniteMath - pure-Perl port of the finite-math library
+Math::RiceMath::FiniteMath - calculations for loans, savings, matrices and Markov chains
+
+=head1 VERSION
+
+Version v0.1.1.
 
 =head1 SYNOPSIS
 
-    use Math::RiceMath::FiniteMath ();
-    print $Math::RiceMath::FiniteMath::VERSION, "\n";
+    use strict;
+    use warnings;
+    use Math::RiceMath::FiniteMath qw(pmt effective_rate straight_line);
+    my $end = Math::RiceMath::FiniteMath::When->end;
+    printf "payment: %.2f\n", pmt( 0.05 / 12, 360, 200_000, 0, $end );
+    printf "effective_rate: %.6f\n", effective_rate( 0.12, 12 );
+    printf "straight_line: %.2f\n", straight_line( 10_000, 1_000, 9 );
+
+This prints a payment of -1073.64, an effective rate of 0.126825,
+and depreciation of 1000.00.
 
 =head1 DESCRIPTION
 
-This distribution is a pure-Perl port of the public functions of the
-finite-math crate. It needs no compiler and no module outside the Perl core.
-Functions are added in later releases and are exported on request.
+This library calculates loan payments, savings, interest, annuities,
+cash flows and depreciation. It also calculates matrix results and
+probabilities for finite Markov chains. It is pure Perl.
+It has no runtime dependency outside the Perl core.
 
-=head1 AMORTIZATION
+=head1 INSTALLATION
 
-C<schedule(rate, nper, principal)> returns an iterator of payment periods.
-C<balance_after(rate, nper, principal, k)> returns the balance after C<k> payments.
-C<total_interest(rate, nper, principal)> returns the lifetime interest.
-C<total_paid(rate, nper, principal)> returns the lifetime payment sum.
-See L<Math::RiceMath::FiniteMath::Amortization> for fields and errors.
+Use Perl 5.20 or later. Install from CPAN:
 
-=head1 ANNUITIES AND CASH FLOWS
+    cpanm Math::RiceMath::FiniteMath
 
-C<annuity_pv>, C<annuity_fv>, C<growing_annuity_pv>, C<perpetuity>,
-C<growing_perpetuity> and C<sinking_fund_payment> use positive-payment signs.
-See L<Math::RiceMath::FiniteMath::Annuity> for signatures and input rules.
-C<npv>, C<irr>, C<mirr>: see L<Math::RiceMath::FiniteMath::CashFlows> for timing and signs.
+=head1 EXPORTS
 
-=head1 DEPRECIATION, INTEREST AND LINEAR SYSTEMS
+Nothing is exported by default. Name the functions that you need:
 
-See L<Math::RiceMath::FiniteMath::Depreciation>, L<Math::RiceMath::FiniteMath::Interest>
-and L<Math::RiceMath::FiniteMath::Linsys>.
+    use Math::RiceMath::FiniteMath qw(pmt npv);
 
-=head1 MATRICES AND MARKOV CHAINS
+C<@Math::RiceMath::FiniteMath::EXPORT_OK> lists all available exports.
+Each export has a section below. The input checks are also available.
 
-C<add>, C<multiply>, C<power>: L<Math::RiceMath::FiniteMath::Matrix>.
-C<is_row_stochastic>, C<distribution_after>, C<stationary_distribution>:
-L<Math::RiceMath::FiniteMath::Markov>. C<fundamental_matrix>, C<expected_steps>,
-C<absorption_probabilities>: L<Math::RiceMath::FiniteMath::Absorbing>.
+=head1 FUNCTIONS
 
-C<fv>, C<pv>, C<pmt>: L<Math::RiceMath::FiniteMath::Tvm>.
-C<nper>, C<rate>: L<Math::RiceMath::FiniteMath::PeriodsRate>.
-C<ipmt>, C<ppmt>: L<Math::RiceMath::FiniteMath::PaymentParts>.
+All numeric inputs must be finite unless a helper says otherwise.
+Rates are decimal fractions per period: 0.05 means 5 percent.
+Cash received is positive. Cash paid is negative in the time value and
+cash-flow functions. Annuity, interest and amortization functions use
+the textbook sign convention: positive amounts give positive amounts.
+Use consistent currency and time units.
 
-=head1 LICENSE
+C<$when> is a C<Math::RiceMath::FiniteMath::When> object.
+Set C<my $end = Math::RiceMath::FiniteMath::When-E<gt>end> for end payments.
+Use C<Math::RiceMath::FiniteMath::When-E<gt>begin> for beginning payments.
+The examples use C<$end> where timing is required.
 
-MIT OR Apache-2.0
+Matrices are flat array references in row order. Allocate output and work
+arrays to the exact lengths stated below. Their initial entries are ignored.
+Functions that write an output array return no value.
+Error names below are under C<Math::RiceMath::FiniteMath::Error::>.
+C<InvalidInput> reports inputs outside the stated limits.
+C<LengthMismatch> reports an incorrect array length.
+C<NoValue> reports a non-finite calculation result or a stated undefined value.
+See L</ERRORS> for fields and how to catch these objects.
 
-=cut
