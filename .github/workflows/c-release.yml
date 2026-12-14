@@ -33,12 +33,12 @@ jobs:
             static: libricemath_finite_math_capi.a
             extension: tar.gz
           - target: x86_64-apple-darwin
-            os: macos-14
+            os: macos-15
             shared: libricemath_finite_math_capi.dylib
             static: libricemath_finite_math_capi.a
             extension: tar.gz
           - target: aarch64-apple-darwin
-            os: macos-14
+            os: macos-15
             shared: libricemath_finite_math_capi.dylib
             static: libricemath_finite_math_capi.a
             extension: tar.gz
