@@ -7,7 +7,6 @@ with AUnit.Run;
 with AUnit.Test_Cases;
 with AUnit.Test_Suites;
 with Ricemath_Finite_Math;
-with Ricemath_Finite_Math.Types;
 
 procedure Test_Runner is
    use type AUnit.Status;
