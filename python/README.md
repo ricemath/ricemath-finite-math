@@ -1,10 +1,18 @@
 # pyrmathfinitemath
 
-`pyrmathfinitemath` calculates finite math in Python: loans, cash flows, annuities, depreciation, matrices and Markov chains.
-It is for Python users in finance, business and mathematics courses.
-It uses the standard finite math formulas.
+**Languages:** [Rust](https://github.com/ricemath/ricemath-finite-math/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-finite-math/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-finite-math/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-finite-math/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/pages/under-construction.md#java) | [Ada (under construction)](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/pages/under-construction.md#ada) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/pages/under-construction.md#vb)
+
+`pyrmathfinitemath` is a Python package of ready-made calculations for money and for tables of numbers.
+It helps with loans, savings, interest and the value of equipment.
+It also helps with chances that change over time, such as the share of customers that move between shops.
+You use it when you write a program and you want correct answers without writing the formulas yourself.
+Students, teachers, and people who write business or finance software use it.
+For example, you give it a loan of 10 000, a yearly rate of 6 % and 60 monthly payments.
+It tells you the amount of each payment and how much interest you pay in total.
+You do not need to know Rust.
+The package uses the standard finite math formulas.
 The sign rule and the `when` rule for payments agree with `numpy-financial`.
-Money that you receive is positive, and money that you pay is negative.
+The sign rule says that money that you receive is positive, and money that you pay is negative.
 
 ## Install
 
@@ -12,20 +20,26 @@ Money that you receive is positive, and money that you pay is negative.
 pip install pyrmathfinitemath
 ```
 
+- The newest release is 0.1.1 (2026-12-11) on PyPI.
 - The package needs Python 3.11 or newer.
 - Wheels are built for Linux x86_64 and aarch64, with glibc (manylinux) or musl (musllinux).
 - Wheels are also built for macOS x86_64 and arm64, and for Windows x86_64.
 - A wheel has no runtime dependency.
 
+Then import the package in your program:
+
+```python
+import pyrmathfinitemath as fm
+```
+
 See also [Install](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/python-install.md),
 [Wheels](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/python-wheels.md) and
 [Python notes](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/python-notes.md).
-
 For a build from source, see the [Python guide](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/python.md).
 
-## Example
+## Quick start
 
-This example calculates a monthly loan payment, a net present value and an internal rate of return.
+This program calculates a monthly loan payment, a net present value and an internal rate of return.
 
 ```python
 import pyrmathfinitemath as fm
@@ -44,30 +58,1596 @@ net present value: 45.06
 internal rate of return: 0.2809
 ```
 
-## What you can calculate
+A calculation that fails raises an error.
+This program gives a rate of -1, which is not allowed, and reads the error.
 
-Each calculation function in the first six groups uses `f64` numbers.
-Each of them also has an `f32` form with the suffix `_f32`, for example `fv_f32`.
+```python
+import pyrmathfinitemath as fm
+
+try:
+    fm.pmt(-1, 12, 1000, 0)
+except fm.InvalidInputError as error:
+    print(error.status, error.status_name, error.name)
+    print(error.reason)
+```
+
+Output:
+
+```text
+1 invalid_input rate
+must be finite and greater than -1
+```
+
+## Functions
+
+Each function has its own section below. Each name in the table links to its section.
+Each function also has an `_f32` form, for example `fv_f32`.
 
 | Group | Functions |
 |---|---|
-| Time value of money | `fv`, `pv`, `pmt`, `nper`, `rate`, `ipmt`, `ppmt` |
-| Interest and rates | `simple_interest`, `compound_amount`, `continuous_amount`, `effective_rate`, `nominal_rate`, `time_to_multiple` |
-| Annuities and perpetuities | `annuity_pv`, `annuity_fv`, `growing_annuity_pv`, `perpetuity`, `growing_perpetuity`, `sinking_fund_payment` |
-| Depreciation | `straight_line`, `declining_balance`, `double_declining_balance`, `sum_of_years_digits` |
-| Amortization and cash flows | `balance_after`, `total_interest`, `total_paid`, `schedule`, `npv`, `irr`, `mirr` |
-| Matrices and Markov chains | `add`, `multiply`, `power`, `determinant`, `solve`, `inverse`, `is_row_stochastic`, `distribution_after`, `stationary_distribution`, `fundamental_matrix`, `expected_steps`, `absorption_probabilities` |
-| Buffer functions (compiled module) | `simple_interest_batch`, `straight_line_batch`, `multiply_into`, `power_into`, `distribution_after_into`, their `_f32` forms, and `batch_kernel` |
+| Time value of money | [`fv`](#fv), [`pv`](#pv), [`pmt`](#pmt), [`nper`](#nper), [`rate`](#rate), [`ipmt`](#ipmt), [`ppmt`](#ppmt) |
+| Interest and rates | [`simple_interest`](#simple_interest), [`compound_amount`](#compound_amount), [`continuous_amount`](#continuous_amount), [`effective_rate`](#effective_rate), [`nominal_rate`](#nominal_rate), [`time_to_multiple`](#time_to_multiple) |
+| Annuities and perpetuities | [`annuity_pv`](#annuity_pv), [`annuity_fv`](#annuity_fv), [`growing_annuity_pv`](#growing_annuity_pv), [`perpetuity`](#perpetuity), [`growing_perpetuity`](#growing_perpetuity), [`sinking_fund_payment`](#sinking_fund_payment) |
+| Depreciation | [`straight_line`](#straight_line), [`declining_balance`](#declining_balance), [`double_declining_balance`](#double_declining_balance), [`sum_of_years_digits`](#sum_of_years_digits) |
+| Loan tables and cash flows | [`balance_after`](#balance_after), [`total_interest`](#total_interest), [`total_paid`](#total_paid), [`schedule`](#schedule), [`npv`](#npv), [`irr`](#irr), [`mirr`](#mirr) |
+| Matrices and Markov chains | [`add`](#add), [`multiply`](#multiply), [`power`](#power), [`determinant`](#determinant), [`solve`](#solve), [`inverse`](#inverse), [`is_row_stochastic`](#is_row_stochastic), [`distribution_after`](#distribution_after), [`stationary_distribution`](#stationary_distribution), [`fundamental_matrix`](#fundamental_matrix), [`expected_steps`](#expected_steps), [`absorption_probabilities`](#absorption_probabilities) |
 
 - Set the time of each payment with `When.END` (the default) or `When.BEGIN`.
-- `schedule` returns a list of `Period` objects.
-- A `Period` has `number`, `payment`, `interest`, `principal` and `balance`.
 - Give a matrix as a flat sequence in row order.
+- Each example below starts with `import pyrmathfinitemath as fm`. It rounds the printed numbers to 4 places (2 places in the loan table).
+- Money that you receive is positive. Money that you pay is negative.
 
-## Errors and number types
+### `fv`
+
+- **In plain words:** Tells you how much money you will have at the end, when you save a fixed amount each period. It also works for a loan that you pay back.
+- **Call:** `fm.fv(rate: float, nper: float, pmt: float, pv: float, when: int = 0) -> float`. `fv_f32` takes the same arguments and gives the same result type. It rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `rate` | `float` | decimal (0.05 = 5 %) | decimal rate per period | finite, greater than -1 |
+| `nper` | `float` | periods | number of periods | finite, 0 or more |
+| `pmt` | `float` | your currency | payment in each period, in your currency | finite |
+| `pv` | `float` | your currency | amount at the start, in your currency | finite |
+| `when` | `int` | none | When each payment falls: `When.END` or `When.BEGIN` (default `When.END`) | none |
+
+- **Result:** `float` (a Python `float`). The future value, in your currency.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | An input is not finite, `rate` is -1 or less, or `nper` is below 0. | Give inputs in the limits of the table above. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print(round(fm.fv(0.05 / 12, 60, -100, 0), 4))
+```
+
+Output:
+
+```text
+6800.6083
+```
+
+- **Method:** Closed form of compound growth, with a stable form when the rate is near 0.
+
+### `pv`
+
+- **In plain words:** Tells you what a series of future payments is worth today. Use it to ask how much you can borrow for a given payment.
+- **Call:** `fm.pv(rate: float, nper: float, pmt: float, fv: float, when: int = 0) -> float`. `pv_f32` takes the same arguments and gives the same result type. It rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `rate` | `float` | decimal (0.05 = 5 %) | decimal rate per period | finite, greater than -1 |
+| `nper` | `float` | periods | number of periods | finite, 0 or more |
+| `pmt` | `float` | your currency | payment in each period | finite |
+| `fv` | `float` | your currency | amount at the end | finite |
+| `when` | `int` | none | When each payment falls: `When.END` or `When.BEGIN` (default `When.END`) | none |
+
+- **Result:** `float` (a Python `float`). The present value, in your currency.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | An input is not finite, `rate` is -1 or less, or `nper` is below 0. | Give inputs in the limits of the table above. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print(round(fm.pv(0.05 / 12, 60, -100, 0), 4))
+```
+
+Output:
+
+```text
+5299.0706
+```
+
+- **Method:** Closed form of discounting, with a stable form when the rate is near 0.
+
+### `pmt`
+
+- **In plain words:** Tells you the payment to make in each period to pay off a loan, or to reach a savings goal.
+- **Call:** `fm.pmt(rate: float, nper: float, pv: float, fv: float, when: int = 0) -> float`. `pmt_f32` takes the same arguments and gives the same result type. It rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `rate` | `float` | decimal (0.05 = 5 %) | decimal rate per period | finite, greater than -1 |
+| `nper` | `float` | periods | number of periods | finite, greater than 0 |
+| `pv` | `float` | your currency | amount at the start | finite |
+| `fv` | `float` | your currency | amount at the end | finite |
+| `when` | `int` | none | When each payment falls: `When.END` or `When.BEGIN` (default `When.END`) | none |
+
+- **Result:** `float` (a Python `float`). The payment in each period, in your currency.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | An input is not finite, `rate` is -1 or less, or `nper` is 0 or below. | Give inputs in the limits of the table above. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print(round(fm.pmt(0.05 / 12, 360, 200000, 0), 4))
+```
+
+Output:
+
+```text
+-1073.6432
+```
+
+- **Method:** Solves the time value of money equation for the payment.
+
+### `nper`
+
+- **In plain words:** Tells you how many periods it takes to pay off a loan, or to reach a savings goal, with a given payment.
+- **Call:** `fm.nper(rate: float, pmt: float, pv: float, fv: float, when: int = 0) -> float`. `nper_f32` takes the same arguments and gives the same result type. It rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `rate` | `float` | decimal (0.05 = 5 %) | decimal rate per period | finite, greater than -1 |
+| `pmt` | `float` | your currency | payment in each period | finite |
+| `pv` | `float` | your currency | amount at the start | finite |
+| `fv` | `float` | your currency | amount at the end | finite |
+| `when` | `int` | none | When each payment falls: `When.END` or `When.BEGIN` (default `When.END`) | none |
+
+- **Result:** `float` (a Python `float`). The number of periods. It can have a fraction.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | An input is not finite or `rate` is -1 or less. | Give inputs in the limits of the table above. |
+| `NoValueError` | The formula has no finite result when the payment is 0 at a rate of 0, or when the logarithm has no real answer. | Change the inputs so that the result is a finite number. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print(round(fm.nper(0.05 / 12, -200, 10000, 0), 4))
+```
+
+Output:
+
+```text
+56.1843
+```
+
+- **Method:** Solves the time value of money equation for the number of periods with a logarithm.
+
+### `rate`
+
+- **In plain words:** Tells you the interest rate that a loan or a savings plan has, when you know the payments and the amounts.
+- **Call:** `fm.rate(nper: float, pmt: float, pv: float, fv: float, when: int = 0) -> float`. `rate_f32` takes the same arguments and gives the same result type. It rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `nper` | `float` | periods | number of periods | finite, greater than 0 |
+| `pmt` | `float` | your currency | payment in each period | finite |
+| `pv` | `float` | your currency | amount at the start | finite |
+| `fv` | `float` | your currency | amount at the end | finite |
+| `when` | `int` | none | When each payment falls: `When.END` or `When.BEGIN` (default `When.END`) | none |
+
+- **Result:** `float` (a Python `float`). The rate for one period, as a decimal.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | An input is not finite or `nper` is 0 or below. | Give inputs in the limits of the table above. |
+| `NoSolutionError` | An input is not finite, or `nper` is 0 or below. It gives no solution when the search finds no root. | Give other inputs or check their signs. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print(round(fm.rate(60, -200, 10000, 0), 4))
+```
+
+Output:
+
+```text
+0.0062
+```
+
+- **Method:** Searches for the root of the time value of money equation on a grid, then refines it.
+
+### `ipmt`
+
+- **In plain words:** Tells you how much of one payment is interest. Use it to see what a loan costs you in a given month.
+- **Call:** `fm.ipmt(rate: float, per: int, nper: float, pv: float, fv: float, when: int = 0) -> float`. `ipmt_f32` takes the same arguments and gives the same result type. It rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `rate` | `float` | decimal (0.05 = 5 %) | decimal rate per period | finite, greater than -1 |
+| `per` | `int` | periods | the payment number | a whole number from 1 to `nper` |
+| `nper` | `float` | periods | number of periods | finite, greater than 0 |
+| `pv` | `float` | your currency | loan amount | finite |
+| `fv` | `float` | your currency | amount left at the end | finite |
+| `when` | `int` | none | When each payment falls: `When.END` or `When.BEGIN` (default `When.END`) | none |
+
+- **Result:** `float` (a Python `float`). The interest part of payment number `per`.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | An input is not finite, `rate` is -1 or less, `nper` is 0 or below, or `per` is outside 1 to `nper`. | Give inputs in the limits of the table above. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print(round(fm.ipmt(0.05 / 12, 1, 360, 200000, 0), 4))
+```
+
+Output:
+
+```text
+-833.3333
+```
+
+- **Method:** Takes the balance before the payment and multiplies it by the rate.
+
+### `ppmt`
+
+- **In plain words:** Tells you how much of one payment reduces the loan. Use it to see how fast you pay off the loan.
+- **Call:** `fm.ppmt(rate: float, per: int, nper: float, pv: float, fv: float, when: int = 0) -> float`. `ppmt_f32` takes the same arguments and gives the same result type. It rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `rate` | `float` | decimal (0.05 = 5 %) | decimal rate per period | finite, greater than -1 |
+| `per` | `int` | periods | the payment number | a whole number from 1 to `nper` |
+| `nper` | `float` | periods | number of periods | finite, greater than 0 |
+| `pv` | `float` | your currency | loan amount | finite |
+| `fv` | `float` | your currency | amount left at the end | finite |
+| `when` | `int` | none | When each payment falls: `When.END` or `When.BEGIN` (default `When.END`) | none |
+
+- **Result:** `float` (a Python `float`). The principal part of payment number `per`.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | An input is not finite, `rate` is -1 or less, `nper` is 0 or below, or `per` is outside 1 to `nper`. | Give inputs in the limits of the table above. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print(round(fm.ppmt(0.05 / 12, 1, 360, 200000, 0), 4))
+```
+
+Output:
+
+```text
+-240.3099
+```
+
+- **Method:** Takes the whole payment and subtracts the interest part.
+
+### `simple_interest`
+
+- **In plain words:** Tells you how much interest you earn when the interest is not added to the amount. Use it for short loans.
+- **Call:** `fm.simple_interest(principal: float, rate: float, time: float) -> float`. `simple_interest_f32` takes the same arguments and gives the same result type. It rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `principal` | `float` | your currency | starting amount | finite |
+| `rate` | `float` | decimal (0.05 = 5 %) | decimal rate per time unit | finite |
+| `time` | `float` | years | number of time units | finite, 0 or more |
+
+- **Result:** `float` (a Python `float`). The interest earned, in your currency.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | An input is not finite or `time` is below 0. | Give inputs in the limits of the table above. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print(round(fm.simple_interest(1000, 0.05, 3), 4))
+```
+
+Output:
+
+```text
+150.0
+```
+
+- **Method:** Multiplies principal, rate and time.
+
+### `compound_amount`
+
+- **In plain words:** Tells you how much money you have after interest is added to the amount again and again.
+- **Call:** `fm.compound_amount(principal: float, annual_rate: float, periods_per_year: int, years: float) -> float`. `compound_amount_f32` takes the same arguments and gives the same result type. It rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `principal` | `float` | your currency | starting amount | finite |
+| `annual_rate` | `float` | decimal (0.05 = 5 %) | decimal yearly rate | finite |
+| `periods_per_year` | `int` | count | how many times a year interest is added | a whole number, 1 or more |
+| `years` | `float` | years | time in years | finite, 0 or more |
+
+- **Result:** `float` (a Python `float`). The total amount, in your currency.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | An input is not finite, `years` is below 0, `periods_per_year` is 0, or the rate for one period is -1 or less. | Give inputs in the limits of the table above. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print(round(fm.compound_amount(1000, 0.05, 12, 3), 4))
+```
+
+Output:
+
+```text
+1161.4722
+```
+
+- **Method:** Raises the growth factor of one period to the number of periods.
+
+### `continuous_amount`
+
+- **In plain words:** Tells you how much money you have when interest is added at every moment.
+- **Call:** `fm.continuous_amount(principal: float, annual_rate: float, years: float) -> float`. `continuous_amount_f32` takes the same arguments and gives the same result type. It rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `principal` | `float` | your currency | starting amount | finite |
+| `annual_rate` | `float` | decimal (0.05 = 5 %) | decimal yearly rate | finite |
+| `years` | `float` | years | time in years | finite, 0 or more |
+
+- **Result:** `float` (a Python `float`). The total amount, in your currency.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | An input is not finite or `years` is below 0. | Give inputs in the limits of the table above. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print(round(fm.continuous_amount(1000, 0.05, 3), 4))
+```
+
+Output:
+
+```text
+1161.8342
+```
+
+- **Method:** Multiplies the principal by the exponential of rate times years.
+
+### `effective_rate`
+
+- **In plain words:** Tells you the real yearly rate that you get when interest is added several times a year.
+- **Call:** `fm.effective_rate(nominal_rate: float, periods_per_year: int) -> float`. `effective_rate_f32` takes the same arguments and gives the same result type. It rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `nominal_rate` | `float` | decimal (0.05 = 5 %) | the quoted decimal yearly rate | finite |
+| `periods_per_year` | `int` | count | how many times a year interest is added | a whole number, 1 or more |
+
+- **Result:** `float` (a Python `float`). The effective yearly rate, as a decimal.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | `nominal_rate` is not finite, `periods_per_year` is 0, or the rate for one period is -1 or less. | Give inputs in the limits of the table above. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print(round(fm.effective_rate(0.12, 12), 4))
+```
+
+Output:
+
+```text
+0.1268
+```
+
+- **Method:** Raises the growth factor of one period to the number of periods and subtracts 1.
+
+### `nominal_rate`
+
+- **In plain words:** Tells you the quoted yearly rate that gives a known real yearly rate. It is the reverse of `effective_rate`.
+- **Call:** `fm.nominal_rate(effective_rate: float, periods_per_year: int) -> float`. `nominal_rate_f32` takes the same arguments and gives the same result type. It rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `effective_rate` | `float` | decimal (0.05 = 5 %) | the real decimal yearly rate | finite, greater than -1 |
+| `periods_per_year` | `int` | count | how many times a year interest is added | a whole number, 1 or more |
+
+- **Result:** `float` (a Python `float`). The quoted yearly rate, as a decimal.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | `effective_rate` is not finite or is -1 or less or `periods_per_year` is 0. | Give inputs in the limits of the table above. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print(round(fm.nominal_rate(0.1268, 12), 4))
+```
+
+Output:
+
+```text
+0.12
+```
+
+- **Method:** Takes the root of the growth factor and scales the result.
+
+### `time_to_multiple`
+
+- **In plain words:** Tells you how long it takes for money to double, triple or grow by any other factor.
+- **Call:** `fm.time_to_multiple(rate: float, multiple: float) -> float`. `time_to_multiple_f32` takes the same arguments and gives the same result type. It rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `rate` | `float` | decimal (0.05 = 5 %) | decimal rate per time unit | finite, greater than -1 |
+| `multiple` | `float` | count | the growth factor you want (2 means double) | finite, greater than 0 |
+
+- **Result:** `float` (a Python `float`). The time, in the time unit of the rate.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | `rate` is not finite or is -1 or less or `multiple` is not finite or is 0 or below. | Give inputs in the limits of the table above. |
+| `NoValueError` | The formula has no finite result when `rate` is 0. | Change the inputs so that the result is a finite number. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print(round(fm.time_to_multiple(0.07, 2), 4))
+```
+
+Output:
+
+```text
+10.2448
+```
+
+- **Method:** Divides the logarithm of the multiple by the logarithm of the growth factor.
+
+### `annuity_pv`
+
+- **In plain words:** Tells you what a series of equal payments is worth today.
+- **Call:** `fm.annuity_pv(rate: float, nper: float, payment: float, when: When = ...) -> float`. `annuity_pv_f32` takes the same arguments and gives the same result type. It rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `rate` | `float` | decimal (0.05 = 5 %) | decimal rate per period | finite, greater than -1 |
+| `nper` | `float` | periods | number of payments | finite, 0 or more |
+| `payment` | `float` | your currency | amount of each payment | finite |
+| `when` | `When` | none | When each payment falls: `When.END` or `When.BEGIN` (default `When.END`) | none |
+
+- **Result:** `float` (a Python `float`). The present value, in your currency.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | An input is not finite, `rate` is -1 or less, or `nper` is below 0. | Give inputs in the limits of the table above. |
+| `NoValueError` | The formula has no finite result when the result is too large. | Change the inputs so that the result is a finite number. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print(round(fm.annuity_pv(0.05, 10, 1000), 4))
+```
+
+Output:
+
+```text
+7721.7349
+```
+
+- **Method:** Sums the discounted payments with a closed form.
+
+### `annuity_fv`
+
+- **In plain words:** Tells you how much a series of equal payments grows to by the end.
+- **Call:** `fm.annuity_fv(rate: float, nper: float, payment: float, when: When = ...) -> float`. `annuity_fv_f32` takes the same arguments and gives the same result type. It rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `rate` | `float` | decimal (0.05 = 5 %) | decimal rate per period | finite, greater than -1 |
+| `nper` | `float` | periods | number of payments | finite, 0 or more |
+| `payment` | `float` | your currency | amount of each payment | finite |
+| `when` | `When` | none | When each payment falls: `When.END` or `When.BEGIN` (default `When.END`) | none |
+
+- **Result:** `float` (a Python `float`). The future value, in your currency.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | An input is not finite, `rate` is -1 or less, or `nper` is below 0. | Give inputs in the limits of the table above. |
+| `NoValueError` | The formula has no finite result when the result is too large. | Change the inputs so that the result is a finite number. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print(round(fm.annuity_fv(0.05, 10, 1000), 4))
+```
+
+Output:
+
+```text
+12577.8925
+```
+
+- **Method:** Sums the grown payments with a closed form.
+
+### `growing_annuity_pv`
+
+- **In plain words:** Tells you what a series of payments is worth today when each payment is larger than the one before.
+- **Call:** `fm.growing_annuity_pv(rate: float, growth: float, nper: float, payment: float) -> float`. `growing_annuity_pv_f32` takes the same arguments and gives the same result type. It rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `rate` | `float` | decimal (0.05 = 5 %) | decimal rate per period | finite, greater than -1 |
+| `growth` | `float` | decimal (0.05 = 5 %) | decimal growth of the payment per period | finite, greater than -1 |
+| `nper` | `float` | periods | number of payments | finite, 0 or more |
+| `payment` | `float` | your currency | the first payment | finite |
+
+- **Result:** `float` (a Python `float`). The present value, in your currency.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | An input is not finite, `rate` or `growth` is -1 or less, or `nper` is below 0. | Give inputs in the limits of the table above. |
+| `NoValueError` | The formula has no finite result when the result is not finite. | Change the inputs so that the result is a finite number. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print(round(fm.growing_annuity_pv(0.07, 0.03, 10, 1000), 4))
+```
+
+Output:
+
+```text
+7920.5265
+```
+
+- **Method:** Sums the discounted growing payments with a closed form.
+
+### `perpetuity`
+
+- **In plain words:** Tells you what a payment that never ends is worth today. Use it for a fixed income that lasts for ever.
+- **Call:** `fm.perpetuity(rate: float, payment: float, when: When = ...) -> float`. `perpetuity_f32` takes the same arguments and gives the same result type. It rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `rate` | `float` | decimal (0.05 = 5 %) | decimal rate per period | finite, greater than 0 |
+| `payment` | `float` | your currency | amount of each payment | finite |
+| `when` | `When` | none | When each payment falls: `When.END` or `When.BEGIN` (default `When.END`) | none |
+
+- **Result:** `float` (a Python `float`). The present value, in your currency.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | An input is not finite or `rate` is -1 or less. | Give inputs in the limits of the table above. |
+| `NoValueError` | The formula has no finite result when `rate` is 0 or below. | Change the inputs so that the result is a finite number. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print(round(fm.perpetuity(0.05, 100), 4))
+```
+
+Output:
+
+```text
+2000.0
+```
+
+- **Method:** Divides the payment by the rate.
+
+### `growing_perpetuity`
+
+- **In plain words:** Tells you what a never-ending payment that grows each period is worth today.
+- **Call:** `fm.growing_perpetuity(rate: float, growth: float, payment: float) -> float`. `growing_perpetuity_f32` takes the same arguments and gives the same result type. It rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `rate` | `float` | decimal (0.05 = 5 %) | decimal rate per period | finite, greater than -1 |
+| `growth` | `float` | decimal (0.05 = 5 %) | decimal growth per period | finite, greater than -1; less than `rate` |
+| `payment` | `float` | your currency | the first payment | finite |
+
+- **Result:** `float` (a Python `float`). The present value, in your currency.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | An input is not finite or `rate` or `growth` is -1 or less. | Give inputs in the limits of the table above. |
+| `NoValueError` | The formula has no finite result when `rate` is not above `growth`. | Change the inputs so that the result is a finite number. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print(round(fm.growing_perpetuity(0.07, 0.03, 100), 4))
+```
+
+Output:
+
+```text
+2500.0
+```
+
+- **Method:** Divides the first payment by the rate minus the growth.
+
+### `sinking_fund_payment`
+
+- **In plain words:** Tells you how much to save in each period to reach a target amount.
+- **Call:** `fm.sinking_fund_payment(rate: float, nper: float, future_value: float, when: When = ...) -> float`. `sinking_fund_payment_f32` takes the same arguments and gives the same result type. It rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `rate` | `float` | decimal (0.05 = 5 %) | decimal rate per period | finite, greater than -1 |
+| `nper` | `float` | periods | number of payments | finite, greater than 0 |
+| `future_value` | `float` | your currency | the target amount | finite |
+| `when` | `When` | none | When each payment falls: `When.END` or `When.BEGIN` (default `When.END`) | none |
+
+- **Result:** `float` (a Python `float`). The payment in each period, in your currency.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | An input is not finite, `rate` is -1 or less, or `nper` is 0 or below. | Give inputs in the limits of the table above. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print(round(fm.sinking_fund_payment(0.05, 10, 10000), 4))
+```
+
+Output:
+
+```text
+795.0457
+```
+
+- **Method:** Divides the target by the growth factor of an annuity.
+
+### `straight_line`
+
+- **In plain words:** Tells you the loss of value of an asset in each period when it loses the same amount every period.
+- **Call:** `fm.straight_line(cost: float, salvage: float, life: int) -> float`. `straight_line_f32` takes the same arguments and gives the same result type. It rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `cost` | `float` | your currency | price of the asset | finite, greater than 0 |
+| `salvage` | `float` | your currency | value at the end of life | finite, from 0 to `cost` |
+| `life` | `int` | periods | number of periods | a whole number, 1 or more |
+
+- **Result:** `float` (a Python `float`). The depreciation of one period, in your currency.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | `cost` is not finite or not above 0, `salvage` is outside 0 to `cost`, or `life` is 0. | Give inputs in the limits of the table above. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print(round(fm.straight_line(10000, 1000, 5), 4))
+```
+
+Output:
+
+```text
+1800.0
+```
+
+- **Method:** Subtracts the salvage from the cost and divides by the life.
+
+### `declining_balance`
+
+- **In plain words:** Tells you the loss of value of an asset in one period when it loses a fixed share of its value each period.
+- **Call:** `fm.declining_balance(cost: float, salvage: float, life: int, period: int) -> float`. `declining_balance_f32` takes the same arguments and gives the same result type. It rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `cost` | `float` | your currency | price of the asset | finite, greater than 0 |
+| `salvage` | `float` | your currency | value at the end of life | finite, from 0 to `cost` |
+| `life` | `int` | periods | number of periods | a whole number, 1 or more |
+| `period` | `int` | periods | the period you ask about | a whole number from 1 to `life` |
+
+- **Result:** `float` (a Python `float`). The depreciation of that period, in your currency.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | `cost` is not finite or not above 0, `salvage` is outside 0 to `cost`, `life` is 0, or `period` is outside 1 to `life`. | Give inputs in the limits of the table above. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print(round(fm.declining_balance(10000, 1000, 5, 1), 4))
+```
+
+Output:
+
+```text
+3690.4266
+```
+
+- **Method:** Uses the fixed rate that takes the cost down to the salvage.
+
+### `double_declining_balance`
+
+- **In plain words:** Tells you the loss of value of an asset in one period when it loses value twice as fast as in a straight line.
+- **Call:** `fm.double_declining_balance(cost: float, salvage: float, life: int, period: int) -> float`. `double_declining_balance_f32` takes the same arguments and gives the same result type. It rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `cost` | `float` | your currency | price of the asset | finite, greater than 0 |
+| `salvage` | `float` | your currency | value at the end of life | finite, from 0 to `cost` |
+| `life` | `int` | periods | number of periods | a whole number, 1 or more |
+| `period` | `int` | periods | the period you ask about | a whole number from 1 to `life` |
+
+- **Result:** `float` (a Python `float`). The depreciation of that period, in your currency.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | `cost` is not finite or not above 0, `salvage` is outside 0 to `cost`, `life` is 0, or `period` is outside 1 to `life`. | Give inputs in the limits of the table above. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print(round(fm.double_declining_balance(10000, 1000, 5, 1), 4))
+```
+
+Output:
+
+```text
+4000.0
+```
+
+- **Method:** Takes twice the straight-line rate of the remaining value, and stops at the salvage.
+
+### `sum_of_years_digits`
+
+- **In plain words:** Tells you the loss of value of an asset in one period when it loses more in the early years.
+- **Call:** `fm.sum_of_years_digits(cost: float, salvage: float, life: int, period: int) -> float`. `sum_of_years_digits_f32` takes the same arguments and gives the same result type. It rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `cost` | `float` | your currency | price of the asset | finite, greater than 0 |
+| `salvage` | `float` | your currency | value at the end of life | finite, from 0 to `cost` |
+| `life` | `int` | periods | number of periods | a whole number, 1 or more |
+| `period` | `int` | periods | the period you ask about | a whole number from 1 to `life` |
+
+- **Result:** `float` (a Python `float`). The depreciation of that period, in your currency.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | `cost` is not finite or not above 0, `salvage` is outside 0 to `cost`, `life` is 0, or `period` is outside 1 to `life`. | Give inputs in the limits of the table above. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print(round(fm.sum_of_years_digits(10000, 1000, 5, 1), 4))
+```
+
+Output:
+
+```text
+3000.0
+```
+
+- **Method:** Multiplies the depreciable amount by the years left over the sum of all year numbers.
+
+### `balance_after`
+
+- **In plain words:** Tells you how much you still owe on a loan after some payments.
+- **Call:** `fm.balance_after(rate: float, nper: int, principal: float, k: int) -> float`. `balance_after_f32` takes the same arguments and gives the same result type. It rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `rate` | `float` | decimal (0.05 = 5 %) | decimal rate per period | finite, greater than -1 |
+| `nper` | `int` | periods | number of payments | a whole number, 1 or more |
+| `principal` | `float` | your currency | loan amount | finite |
+| `k` | `int` | periods | the number of payments made | a whole number from 0 to `nper` |
+
+- **Result:** `float` (a Python `float`). The balance, in your currency. It is 0 when `k` equals `nper`.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | `rate` or `principal` is not finite, `rate` is -1 or less, `nper` is 0, or `k` is above `nper`. | Give inputs in the limits of the table above. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print(round(fm.balance_after(0.05 / 12, 360, 200000, 12), 4))
+```
+
+Output:
+
+```text
+197049.2693
+```
+
+- **Method:** Uses a closed form for the balance of a level-payment loan.
+
+### `total_interest`
+
+- **In plain words:** Tells you how much interest you pay over the whole life of a loan.
+- **Call:** `fm.total_interest(rate: float, nper: int, principal: float) -> float`. `total_interest_f32` takes the same arguments and gives the same result type. It rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `rate` | `float` | decimal (0.05 = 5 %) | decimal rate per period | finite, greater than -1 |
+| `nper` | `int` | periods | number of payments | a whole number, 1 or more |
+| `principal` | `float` | your currency | loan amount | finite |
+
+- **Result:** `float` (a Python `float`). The total interest, in your currency.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | `rate` or `principal` is not finite, `rate` is -1 or less, or `nper` is 0. | Give inputs in the limits of the table above. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print(round(fm.total_interest(0.05 / 12, 360, 200000), 4))
+```
+
+Output:
+
+```text
+186511.5686
+```
+
+- **Method:** Multiplies the level payment by `nper` and subtracts the principal.
+
+### `total_paid`
+
+- **In plain words:** Tells you the total of all payments of a loan.
+- **Call:** `fm.total_paid(rate: float, nper: int, principal: float) -> float`. `total_paid_f32` takes the same arguments and gives the same result type. It rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `rate` | `float` | decimal (0.05 = 5 %) | decimal rate per period | finite, greater than -1 |
+| `nper` | `int` | periods | number of payments | a whole number, 1 or more |
+| `principal` | `float` | your currency | loan amount | finite |
+
+- **Result:** `float` (a Python `float`). The sum of all payments, in your currency.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | `rate` or `principal` is not finite, `rate` is -1 or less, or `nper` is 0. | Give inputs in the limits of the table above. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print(round(fm.total_paid(0.05 / 12, 360, 200000), 4))
+```
+
+Output:
+
+```text
+386511.5686
+```
+
+- **Method:** Multiplies the level payment by `nper`.
+
+### `schedule`
+
+- **In plain words:** Gives you a table of a loan: for each payment, how much is interest, how much reduces the loan, and what you still owe.
+- **Call:** `fm.schedule(rate: float, nper: int, principal: float) -> list[Period]`. `schedule_f32` takes the same arguments and gives the same result type. It rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `rate` | `float` | decimal (0.05 = 5 %) | decimal rate per period | finite, greater than -1 |
+| `nper` | `int` | periods | number of payments | a whole number, 1 or more |
+| `principal` | `float` | your currency | loan amount | finite |
+
+- **Result:** `list[Period]`. It has one `Period` for each payment. A `Period` is a frozen dataclass. Its fields are `number` (the payment number, from 1), `payment`, `interest`, `principal` and `balance` (what you still owe after the payment), all in your currency.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | `rate` or `principal` is not finite, `rate` is -1 or less, or `nper` is 0. | Give inputs in the limits of the table above. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+for p in fm.schedule(0.01, 3, 1000):
+    print(
+        p.number,
+        round(p.payment, 2),
+        round(p.interest, 2),
+        round(p.principal, 2),
+        round(p.balance, 2),
+    )
+```
+
+Output:
+
+```text
+1 340.02 10.0 330.02 669.98
+2 340.02 6.7 333.32 336.66
+3 340.02 3.37 336.66 0.0
+```
+
+- **Method:** Computes the level payment, then steps through the periods one by one.
+
+### `npv`
+
+- **In plain words:** Tells you what a list of payments and receipts is worth today. Use it to compare two projects.
+- **Call:** `fm.npv(rate: float, values: Sequence[float]) -> float`. `npv_f32` takes the same arguments and gives the same result type. It rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `rate` | `float` | decimal (0.05 = 5 %) | decimal rate per step | finite, greater than -1 |
+| `values` | `Sequence[float]` | none | the amounts | at least one, all finite |
+
+- **Result:** `float` (a Python `float`). The net present value, in your currency.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | `rate` is not finite or is -1 or less, `values` is empty, or an amount is not finite. | Give inputs in the limits of the table above. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print(round(fm.npv(0.08, [-100, 39, 59, 55, 20]), 4))
+```
+
+Output:
+
+```text
+45.0555
+```
+
+- **Method:** Divides each amount by the growth factor of its time step and adds them.
+
+### `irr`
+
+- **In plain words:** Tells you the return of a project: the rate at which its payments and receipts cancel out.
+- **Call:** `fm.irr(values: Sequence[float]) -> float`. `irr_f32` takes the same arguments and gives the same result type. It rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `values` | `Sequence[float]` | none | the amounts | at least two, all finite, with both a negative and a positive amount |
+
+- **Result:** `float` (a Python `float`). The internal rate of return per time step, as a decimal.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | Fewer than two amounts or an amount is not finite. | Give inputs in the limits of the table above. |
+| `NoSolutionError` | Fewer than two amounts, or an amount is not finite. It gives no solution when all amounts have one sign, or when the search finds no root. | Give other inputs or check their signs. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print(round(fm.irr([-100, 39, 59, 55, 20]), 4))
+```
+
+Output:
+
+```text
+0.2809
+```
+
+- **Method:** Searches for the rate where the net present value is 0.
+
+### `mirr`
+
+- **In plain words:** Tells you the return of a project when you borrow at one rate and invest the gains at another rate.
+- **Call:** `fm.mirr(values: Sequence[float], finance_rate: float, reinvest_rate: float) -> float`. `mirr_f32` takes the same arguments and gives the same result type. It rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `values` | `Sequence[float]` | none | the amounts | at least two, all finite, with both signs |
+| `finance_rate` | `float` | decimal (0.05 = 5 %) | decimal rate that you pay on money you borrow | finite, greater than -1 |
+| `reinvest_rate` | `float` | decimal (0.05 = 5 %) | decimal rate that you earn on gains | finite, greater than -1 |
+
+- **Result:** `float` (a Python `float`). The modified internal rate of return per time step.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | Fewer than two amounts, an amount or a rate is not finite, or a rate is -1 or less. | Give inputs in the limits of the table above. |
+| `NoSolutionError` | Fewer than two amounts, an amount or a rate is not finite, or a rate is -1 or less. It gives no solution when all amounts have one sign. | Give other inputs or check their signs. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print(round(fm.mirr([-100, 39, 59, 55, 20], 0.1, 0.12), 4))
+```
+
+Output:
+
+```text
+0.2044
+```
+
+- **Method:** Compares the grown receipts with the discounted payments and takes a root.
+
+### `add`
+
+- **In plain words:** Adds two tables of numbers, cell by cell.
+- **Call:** `fm.add(rows: int, cols: int, a: Sequence[float], b: Sequence[float]) -> list[float]`. `add_f32` takes the same arguments and gives the same result type. It rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `rows` | `int` | none | the size of both matrices | 1 or more |
+| `cols` | `int` | none | the size of both matrices | 1 or more |
+| `a` | `Sequence[float]` | none | the matrices | `rows * cols` finite numbers each |
+| `b` | `Sequence[float]` | none | the matrices | `rows * cols` finite numbers each |
+
+- **Result:** `list[float]`. A new list of `float` numbers with the sum. A matrix is a flat list in row order.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | A size is 0 or too large or a number is not finite. | Give inputs in the limits of the table above. |
+| `LengthMismatchError` | A list has the wrong length. `expected` and `found` give the two lengths. | Give a list with the length that the table says. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print([round(v, 4) for v in fm.add(2, 2, [1, 2, 3, 4], [5, 6, 7, 8])])
+```
+
+Output:
+
+```text
+[6.0, 8.0, 10.0, 12.0]
+```
+
+- **Method:** Adds each pair of cells.
+
+### `multiply`
+
+- **In plain words:** Combines two tables of numbers into one, for example to apply a set of prices to a set of quantities.
+- **Call:** `fm.multiply(m: int, k: int, p: int, a: Sequence[float], b: Sequence[float]) -> list[float]`. `multiply_f32` takes the same arguments and gives the same result type. It rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `m` | `int` | none | `a` has `m` rows and `k` columns, `b` has `k` rows and `p` columns | each 1 or more |
+| `k` | `int` | periods | `a` has `m` rows and `k` columns, `b` has `k` rows and `p` columns | each 1 or more |
+| `p` | `int` | none | `a` has `m` rows and `k` columns, `b` has `k` rows and `p` columns | each 1 or more |
+| `a` | `Sequence[float]` | none | the matrices, finite | none |
+| `b` | `Sequence[float]` | none | the matrices, finite | none |
+
+- **Result:** `list[float]`. A new list of `float` numbers with the product. A matrix is a flat list in row order.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | A size is 0 or too large or a number is not finite. | Give inputs in the limits of the table above. |
+| `LengthMismatchError` | A list has the wrong length. `expected` and `found` give the two lengths. | Give a list with the length that the table says. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print([round(v, 4) for v in fm.multiply(2, 2, 2, [1, 2, 3, 4], [5, 6, 7, 8])])
+```
+
+Output:
+
+```text
+[19.0, 22.0, 43.0, 50.0]
+```
+
+- **Method:** Takes the sum of products of each row of `a` with each column of `b`.
+
+### `power`
+
+- **In plain words:** Applies a table of numbers to itself several times. Use it to look many steps ahead.
+- **Call:** `fm.power(n: int, a: Sequence[float], e: int) -> list[float]`. `power_f32` takes the same arguments and gives the same result type. It rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | `int` | none | the size of the square matrix | 1 or more |
+| `a` | `Sequence[float]` | none | the matrix | `n * n` finite numbers |
+| `e` | `int` | count | the power | a whole number, 0 or more |
+
+- **Result:** `list[float]`. A new list of `float` numbers with the matrix to the power `e`. A matrix is a flat list in row order.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | `n` is 0 or too large or a number is not finite. | Give inputs in the limits of the table above. |
+| `LengthMismatchError` | A list has the wrong length. `expected` and `found` give the two lengths. | Give a list with the length that the table says. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print([round(v, 4) for v in fm.power(2, [1, 1, 1, 0], 10)])
+```
+
+Output:
+
+```text
+[89.0, 55.0, 55.0, 34.0]
+```
+
+- **Method:** Multiplies by repeated squaring.
+
+### `determinant`
+
+- **In plain words:** Tells you one number that sums up a square table. A value of 0 means that the table cannot be reversed.
+- **Call:** `fm.determinant(n: int, a: Sequence[float]) -> float`. `determinant_f32` takes the same arguments and gives the same result type. It rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | `int` | none | the size | 1 or more |
+| `a` | `Sequence[float]` | none | the matrix | `n * n` finite numbers |
+
+- **Result:** `float` (a Python `float`). The determinant.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | `n` is 0 or too large or a number is not finite. | Give inputs in the limits of the table above. |
+| `LengthMismatchError` | A list has the wrong length. `expected` and `found` give the two lengths. | Give a list with the length that the table says. |
+| `NoValueError` | The formula has no finite result when the arithmetic overflows. | Change the inputs so that the result is a finite number. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print(round(fm.determinant(2, [1, 2, 3, 4]), 4))
+```
+
+Output:
+
+```text
+-2.0
+```
+
+- **Method:** Eliminates row by row with pivots and multiplies the pivots.
+
+### `solve`
+
+- **In plain words:** Finds the unknown amounts that satisfy several linked equations at once. For example, it finds the prices when you know the totals of several baskets.
+- **Call:** `fm.solve(n: int, a: Sequence[float], b: Sequence[float]) -> list[float]`. `solve_f32` takes the same arguments and gives the same result type. It rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | `int` | none | the number of unknowns | 1 or more |
+| `a` | `Sequence[float]` | none | the coefficient matrix | `n * n` finite numbers |
+| `b` | `Sequence[float]` | none | the right-hand side | `n` finite numbers |
+
+- **Result:** `list[float]`. A new list of `float` numbers with the unknowns. A matrix is a flat list in row order.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | `n` is 0 or too large or a number is not finite. | Give inputs in the limits of the table above. |
+| `LengthMismatchError` | A list has the wrong length. `expected` and `found` give the two lengths. | Give a list with the length that the table says. |
+| `SingularError` | The matrix is singular. It has no single answer. | Check the matrix. Change a row or a column that depends on the others. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print([round(v, 4) for v in fm.solve(2, [2, 1, 1, 3], [3, 5])])
+```
+
+Output:
+
+```text
+[0.8, 1.4]
+```
+
+- **Method:** Eliminates with pivots, then solves backwards.
+
+### `inverse`
+
+- **In plain words:** Finds the table that undoes another table.
+- **Call:** `fm.inverse(n: int, a: Sequence[float]) -> list[float]`. `inverse_f32` takes the same arguments and gives the same result type. It rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | `int` | none | the size | 1 or more |
+| `a` | `Sequence[float]` | none | the matrix | `n * n` finite numbers |
+
+- **Result:** `list[float]`. A new list of `float` numbers with the inverse. A matrix is a flat list in row order.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | `n` is 0 or too large or a number is not finite. | Give inputs in the limits of the table above. |
+| `LengthMismatchError` | A list has the wrong length. `expected` and `found` give the two lengths. | Give a list with the length that the table says. |
+| `SingularError` | The matrix is singular. It has no single answer. | Check the matrix. Change a row or a column that depends on the others. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print([round(v, 4) for v in fm.inverse(2, [4, 7, 2, 6])])
+```
+
+Output:
+
+```text
+[0.6, -0.7, -0.2, 0.4]
+```
+
+- **Method:** Eliminates with pivots on the matrix next to the identity matrix.
+
+### `is_row_stochastic`
+
+- **In plain words:** Checks that a table of chances is valid: no chance is below 0, and each row sums to 1.
+- **Call:** `fm.is_row_stochastic(n: int, p: Sequence[float], tol: float) -> bool`. `is_row_stochastic_f32` takes the same arguments and gives the same result type. It rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | `int` | none | the number of states | 1 or more |
+| `p` | `Sequence[float]` | none | the matrix | `n * n` finite numbers |
+| `tol` | `float` | none | the allowed error of a row sum | finite, 0 or more |
+
+- **Result:** `bool`. `True` when each row of `p` is a valid set of chances, within `tol`.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | `n` is 0, a number is not finite, or `tol` is below 0 or not finite. | Give inputs in the limits of the table above. |
+| `LengthMismatchError` | A list has the wrong length. `expected` and `found` give the two lengths. | Give a list with the length that the table says. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print(fm.is_row_stochastic(2, [0.9, 0.1, 0.5, 0.5], 1e-9))
+```
+
+Output:
+
+```text
+True
+```
+
+- **Method:** Checks each entry and compares each row sum with 1.
+
+### `distribution_after`
+
+- **In plain words:** Tells you how likely each state is after a number of steps. For example, it tells you the share of customers that use each shop next year.
+- **Call:** `fm.distribution_after(n: int, p: Sequence[float], start: Sequence[float], steps: int) -> list[float]`. `distribution_after_f32` takes the same arguments and gives the same result type. It rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | `int` | none | the number of states | 1 or more |
+| `p` | `Sequence[float]` | none | the transition matrix | `n * n` finite numbers |
+| `start` | `Sequence[float]` | none | the chances at the start | `n` finite numbers |
+| `steps` | `int` | periods | the number of steps | a whole number, 0 or more |
+
+- **Result:** `list[float]`. A new list of `float` numbers with the chances after `steps`. A matrix is a flat list in row order.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | `n` is 0 or a number is not finite. | Give inputs in the limits of the table above. |
+| `LengthMismatchError` | A list has the wrong length. `expected` and `found` give the two lengths. | Give a list with the length that the table says. |
+| `NoValueError` | The formula has no finite result when the arithmetic overflows. | Change the inputs so that the result is a finite number. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print([round(v, 4) for v in fm.distribution_after(2, [0.9, 0.1, 0.5, 0.5], [1, 0], 10)])
+```
+
+Output:
+
+```text
+[0.8334, 0.1666]
+```
+
+- **Method:** Multiplies the start vector by the matrix power.
+
+### `stationary_distribution`
+
+- **In plain words:** Tells you the long-term share of time in each state, when the chain runs for a very long time.
+- **Call:** `fm.stationary_distribution(n: int, p: Sequence[float]) -> list[float]`. `stationary_distribution_f32` takes the same arguments and gives the same result type. It rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | `int` | none | the number of states | 1 or more |
+| `p` | `Sequence[float]` | none | the transition matrix | `n * n` finite numbers |
+
+- **Result:** `list[float]`. A new list of `float` numbers with the long-term chances. A matrix is a flat list in row order.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | `n` is 0 or a number is not finite. | Give inputs in the limits of the table above. |
+| `LengthMismatchError` | A list has the wrong length. `expected` and `found` give the two lengths. | Give a list with the length that the table says. |
+| `SingularError` | The matrix is singular. It has no single answer. | Check the matrix. Change a row or a column that depends on the others. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print([round(v, 4) for v in fm.stationary_distribution(2, [0.9, 0.1, 0.5, 0.5])])
+```
+
+Output:
+
+```text
+[0.8333, 0.1667]
+```
+
+- **Method:** Solves the balance equations together with the rule that the chances sum to 1.
+
+### `fundamental_matrix`
+
+- **In plain words:** Tells you how often the chain visits each transient state before it stops.
+- **Call:** `fm.fundamental_matrix(t: int, q: Sequence[float]) -> list[float]`. `fundamental_matrix_f32` takes the same arguments and gives the same result type. It rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `t` | `int` | none | the number of transient states | 1 or more |
+| `q` | `Sequence[float]` | none | the transient matrix | `t * t` finite numbers |
+
+- **Result:** `list[float]`. A new list of `float` numbers with the fundamental matrix. A matrix is a flat list in row order.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | `t` is 0 or too large or a number is not finite. | Give inputs in the limits of the table above. |
+| `LengthMismatchError` | A list has the wrong length. `expected` and `found` give the two lengths. | Give a list with the length that the table says. |
+| `SingularError` | The matrix is singular. It has no single answer. | Check the matrix. Change a row or a column that depends on the others. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print([round(v, 4) for v in fm.fundamental_matrix(2, [0.5, 0.25, 0.25, 0.5])])
+```
+
+Output:
+
+```text
+[2.6667, 1.3333, 1.3333, 2.6667]
+```
+
+- **Method:** Inverts the identity matrix minus `q`.
+
+### `expected_steps`
+
+- **In plain words:** Tells you how many steps the chain takes, on average, before it stops, from each transient state.
+- **Call:** `fm.expected_steps(t: int, q: Sequence[float]) -> list[float]`. `expected_steps_f32` takes the same arguments and gives the same result type. It rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `t` | `int` | none | the number of transient states | 1 or more |
+| `q` | `Sequence[float]` | none | the transient matrix | `t * t` finite numbers |
+
+- **Result:** `list[float]`. A new list of `float` numbers with the expected number of steps for each start state. A matrix is a flat list in row order.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | `t` is 0 or too large or a number is not finite. | Give inputs in the limits of the table above. |
+| `LengthMismatchError` | A list has the wrong length. `expected` and `found` give the two lengths. | Give a list with the length that the table says. |
+| `SingularError` | The matrix is singular. It has no single answer. | Check the matrix. Change a row or a column that depends on the others. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print([round(v, 4) for v in fm.expected_steps(2, [0.5, 0.25, 0.25, 0.5])])
+```
+
+Output:
+
+```text
+[4.0, 4.0]
+```
+
+- **Method:** Sums each row of the fundamental matrix.
+
+### `absorption_probabilities`
+
+- **In plain words:** Tells you the chance that the chain ends in each absorbing state, from each start state.
+- **Call:** `fm.absorption_probabilities(t: int, a: int, q: Sequence[float], r: Sequence[float]) -> list[float]`. `absorption_probabilities_f32` takes the same arguments and gives the same result type. It rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `t` | `int` | none | the number of transient states | 1 or more |
+| `a` | `int` | none | the number of absorbing states | 1 or more |
+| `q` | `Sequence[float]` | none | the transient matrix | `t * t` finite numbers |
+| `r` | `Sequence[float]` | none | the exit matrix | `t * a` finite numbers |
+
+- **Result:** `list[float]`. A new list of `float` numbers with the chances. A matrix is a flat list in row order.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | `t` or `a` is 0 or too large or a number is not finite. | Give inputs in the limits of the table above. |
+| `LengthMismatchError` | A list has the wrong length. `expected` and `found` give the two lengths. | Give a list with the length that the table says. |
+| `SingularError` | The matrix is singular. It has no single answer. | Check the matrix. Change a row or a column that depends on the others. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print(
+    [round(v, 4) for v in fm.absorption_probabilities(2, 1, [0.5, 0.25, 0.25, 0.5], [0.25, 0.25])]
+)
+```
+
+Output:
+
+```text
+[1.0, 1.0]
+```
+
+- **Method:** Multiplies the fundamental matrix by `r`.
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->
+
+### Buffer functions
+
+The compiled module also has functions that write into a buffer that you own: `simple_interest_batch`, `straight_line_batch`, `multiply_into`, `power_into`, `distribution_after_into`, their `_f32` forms, and `batch_kernel`. See the [Python guide](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/python.md) for them.
+
+## Errors
 
 A calculation that fails raises a subclass of `FiniteMathError`.
-Each error has `status`, `status_name`, `name` (the argument) and `reason`.
+`FiniteMathError` is a subclass of the built-in `Exception`.
+Each error has these attributes:
+
+- `status`: the number of the error kind (1 to 5).
+- `status_name`: the name of the error kind, for example `invalid_input`.
+- `name`: the name of the argument that has the fault. It can be an empty string.
+- `reason`: a short explanation. It can be an empty string.
 
 | Exception | Status | Meaning |
 |---|---|---|
@@ -78,28 +1658,74 @@ Each error has `status`, `status_name`, `name` (the argument) and `reason`.
 | `NoSolutionError` | 5 | The solver found no solution. |
 
 `LibraryNotFoundError` is an `OSError`.
-It occurs only without the compiled module, when the package cannot load the C library.
-A wrong argument type or integer range can raise `TypeError`, `ValueError` or `OverflowError`.
+It occurs only in a build from source, when the package cannot load its library.
+A wrong argument type or integer range can raise the built-in `TypeError`, `ValueError` or `OverflowError`.
+
+Catch one kind of error, or catch the base class:
+
+```python
+import pyrmathfinitemath as fm
+
+try:
+    fm.add(1, 2, [1], [1, 2])
+except fm.LengthMismatchError as error:
+    print(error.name, error.expected, error.found)
+```
+
+Output:
+
+```text
+a 2 1
+```
+
+```python
+import pyrmathfinitemath as fm
+
+try:
+    fm.inverse(2, [1, 2, 2, 4])
+except fm.FiniteMathError as error:
+    print(type(error).__name__, error.status_name)
+```
+
+Output:
+
+```text
+SingularError singular
+```
+
+## Number types
 
 - Give real numbers as `float` or `int`.
 - Give counts, such as `life` or `periods_per_year`, as `int`.
 - Results are Python `float` values, lists of them, `bool` or `Period` objects.
-- An `_f32` function rounds its inputs to `f32`. It returns the result as a Python `float`.
+- An `_f32` function rounds its inputs to `f32` (a 32-bit float). It returns the result as a Python `float`.
 - The package does not use a decimal money type, and it does not round to a currency unit.
 
 ## Accuracy
 
-The [validation report](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/validation-report.json) covers 42 functions in `f64` and `f32`.
+The [validation report](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/validation-report.json) compares each function with a second calculation at 80 digits.
+It covers 42 functions in `f64` (64-bit floats) and `f32`.
 It has 3118 `f64` rows (348 error cases) and 3094 `f32` rows (395 error cases).
-The reference is mpmath at 80 digits.
 The largest error is 7.2 for `f64` and 11.66 for `f32`, both in `distribution_after`.
-The unit is `eps * scale`, where `scale` is the condition scale of the case.
+The unit is `eps * scale`, where `eps` is the smallest step of the float type and `scale` is the condition scale of the case.
 These values are maxima over the test cases, not limits for all inputs.
 
-## Rust core
+## Release notes
 
-The package calls the Rust crate [ricemath-finite-math](https://crates.io/crates/ricemath-finite-math).
+The newest release is first.
+See the full [CHANGELOG.md](https://github.com/ricemath/ricemath-finite-math/blob/main/CHANGELOG.md).
 
-## Licence
+- **Python 0.1.1 (2026-12-11):** The package `pyrmathfinitemath` is on PyPI. It has the same functions as the Rust crate.
+- **Rust core 0.1.1 (2026-12-08):** The crate `ricemath-finite-math` is on crates.io. This release has the new version number in the whole package.
+- **Rust core 0.1.0 (2026-12-08):** First release of the crate. It has all 42 functions, for `f32` and `f64`, and the results agree with a calculation at 80 digits.
 
-`MIT OR Apache-2.0`
+## Help
+
+Ask a question or report a fault on the [issues page](https://github.com/ricemath/ricemath-finite-math/issues).
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->
