@@ -1410,13 +1410,6 @@ console.log(Array.from(m.f64.absorptionProbabilities(2, 1, [0.5, 0.25, 0.25, 0.5
 
 - **Method:** Multiplies the fundamental matrix by `r`.
 
----
-**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
-
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-APACHE), at your option.
-
-<!-- user-page -->
-
 ## Errors
 
 A module error is a `FiniteMathError`. It has these fields:
