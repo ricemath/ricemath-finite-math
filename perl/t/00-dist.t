@@ -72,7 +72,7 @@ if ( -e $workflow ) {
     like( $workflow_text, qr/^\s*environment:\s*cpan\s*$/msx, 'publish uses the cpan environment' );
     like(
         $workflow_text,
-        qr/if:\s*github\.event_name\s*==\s*'push'.*startsWith\(github\.ref, 'refs\/tags\/v'\).*startsWith\(github\.ref, 'refs\/tags\/perl-v'\)/msx,
+        qr/if:\s*github\.event_name\s*==\s*'push'.*startsWith\(github\.ref, 'refs\/tags\/v'\)\s*\|\|\s*startsWith\(github\.ref, 'refs\/tags\/perl-v'\)/msx,
         'publish is restricted to tag pushes'
     );
     like(
