@@ -1062,7 +1062,13 @@ Output:
 import pyrmathfinitemath as fm
 
 for p in fm.schedule(0.01, 3, 1000):
-    print(p.number, round(p.payment, 2), round(p.interest, 2), round(p.principal, 2), round(p.balance, 2))
+    print(
+        p.number,
+        round(p.payment, 2),
+        round(p.interest, 2),
+        round(p.principal, 2),
+        round(p.balance, 2),
+    )
 ```
 
 Output:
@@ -1608,7 +1614,9 @@ Output:
 ```python
 import pyrmathfinitemath as fm
 
-print([round(v, 4) for v in fm.absorption_probabilities(2, 1, [0.5, 0.25, 0.25, 0.5], [0.25, 0.25])])
+print(
+    [round(v, 4) for v in fm.absorption_probabilities(2, 1, [0.5, 0.25, 0.25, 0.5], [0.25, 0.25])]
+)
 ```
 
 Output:
