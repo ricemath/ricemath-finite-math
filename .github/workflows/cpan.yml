@@ -1,0 +1,79 @@
+name: cpan
+
+on:
+  push:
+    tags: ["v*", "perl-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install test dependency
+        run: cpanm --notest Test2::V0
+      - name: Build standalone distribution
+        working-directory: perl
+        run: |
+          perl Makefile.PL
+          make distcheck
+          make dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cpan-dist
+          path: perl/Math-RiceMath-FiniteMath-*.tar.gz
+          if-no-files-found: error
+      - name: Test unpacked distribution
+        shell: bash
+        run: |
+          archive=$(find "$GITHUB_WORKSPACE/perl" -maxdepth 1 -name 'Math-RiceMath-FiniteMath-*.tar.gz' -print -quit)
+          test -n "$archive"
+          clean="$RUNNER_TEMP/cpan-dist"
+          mkdir -p "$clean"
+          tar -xzf "$archive" -C "$clean"
+          cd "$clean"/Math-RiceMath-FiniteMath-*
+          perl Makefile.PL
+          make test
+
+  publish:
+    needs: test
+    if: github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/perl-v'))
+    runs-on: ubuntu-latest
+    environment: cpan
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cpan-dist
+          path: dist
+      - name: Check tag and skip existing release
+        shell: bash
+        env:
+          GITHUB_REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF#refs/tags/}"
+          tag_version="${tag#perl-}"
+          tag_version="${tag_version#v}"
+          archive=$(find dist -maxdepth 1 -name 'Math-RiceMath-FiniteMath-*.tar.gz' -print -quit)
+          test -n "$archive"
+          archive_version=${archive##*Math-RiceMath-FiniteMath-}
+          archive_version=${archive_version%.tar.gz}
+          test "$tag_version" = "$archive_version"
+          slug=Math-RiceMath-FiniteMath
+          code=$(curl --silent --output /dev/null --write-out '%{http_code}' "https://fastapi.metacpan.org/v1/release/${slug}-${archive_version}")
+          if [ "$code" = 200 ]; then
+            echo "${slug}-${archive_version} already exists on MetaCPAN; skipping upload."
+            exit 0
+          fi
+          test "$code" = 404
+      - name: Install CPAN::Uploader
+        run: cpanm --notest CPAN::Uploader
+      - name: Upload to CPAN
+        working-directory: dist
+        env:
+          PAUSE_USER: ${{ secrets.PAUSE_USER }}
+          PAUSE_PASSWORD: ${{ secrets.PAUSE_PASSWORD }}
+        run: cpan-upload -u "$PAUSE_USER" -p "$PAUSE_PASSWORD" Math-RiceMath-FiniteMath-*.tar.gz
