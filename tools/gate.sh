@@ -421,7 +421,7 @@ fi
 
 step "Ada: gnatprove level 2, silver, on the SPARK units"
 if command -v gnatprove >/dev/null 2>&1 && command -v gprbuild >/dev/null 2>&1; then
-  gnatprove -P ada/ricemath_finite_math.gpr --level=2 --mode=silver --warnings=error -j2 --report=fail \
+  gnatprove -P ada/ricemath_finite_math.gpr --level=2 --mode=silver --warnings=error --checks-as-errors=on -j2 --report=fail \
     --subdirs=prove
 else
   echo "SKIPPED: gnatprove"

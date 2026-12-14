@@ -77,9 +77,7 @@ procedure Test_Runner is
          "batch");
    end Test_Texts;
 
-   procedure Test_Length_Edges
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Length_Edges (T : in out AUnit.Test_Cases.Test_Case'Class) is
       Last_Image : constant String := Natural'Image (Natural'Last);
       Last_Text  : constant String :=
         Last_Image (Last_Image'First + 1 .. Last_Image'Last);
@@ -90,17 +88,28 @@ procedure Test_Runner is
          = "slice  has length 0, the dimensions need 0",
          "zero lengths and empty name");
       Assert
-        (Message (Length_Mismatch_Error
-           (Long_Name, Natural'Last, Natural'Last))
-         = "slice " & Long_Name & " has length " & Last_Text
-           & ", the dimensions need " & Last_Text,
+        (Message
+           (Length_Mismatch_Error (Long_Name, Natural'Last, Natural'Last))
+         = "slice "
+           & Long_Name
+           & " has length "
+           & Last_Text
+           & ", the dimensions need "
+           & Last_Text,
          "maximum lengths and name");
       Assert
-        (Message (Batch_Error'
-           (Kind => Batch_Length_Mismatch, Slice => To_Text (Long_Name),
-            Expected => Natural'Last, Found => Natural'Last))
-         = "slice " & Long_Name & " has length " & Last_Text
-           & ", expected " & Last_Text,
+        (Message
+           (Batch_Error'
+              (Kind     => Batch_Length_Mismatch,
+               Slice    => To_Text (Long_Name),
+               Expected => Natural'Last,
+               Found    => Natural'Last))
+         = "slice "
+           & Long_Name
+           & " has length "
+           & Last_Text
+           & ", expected "
+           & Last_Text,
          "batch maximum lengths and name");
    end Test_Length_Edges;
 
@@ -121,11 +130,15 @@ procedure Test_Runner is
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Version'Unrestricted_Access, "Version equals Cargo.toml");
       AUnit.Test_Cases.Registration.Register_Routine
-        (T, Test_Texts'Unrestricted_Access, "error texts equal the Rust Display text");
+        (T,
+         Test_Texts'Unrestricted_Access,
+         "error texts equal the Rust Display text");
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Length_Edges'Unrestricted_Access, "length text boundaries");
       AUnit.Test_Cases.Registration.Register_Routine
-        (T, Test_Constants'Unrestricted_Access, "public constants, both float types");
+        (T,
+         Test_Constants'Unrestricted_Access,
+         "public constants, both float types");
    end Register_Tests;
 
    overriding
