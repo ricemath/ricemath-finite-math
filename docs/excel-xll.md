@@ -1,5 +1,19 @@
 # Excel XLL
 
+## In plain words
+
+An XLL is a native add-in file for Excel on Windows. After you load it, you type formulas such as
+`=FINITEMATH.PMT(0.005, 12, 1000, 0, 0)` in a cell. The formulas give the same results as the Office add-in.
+
+- Choose the XLL if you use 64-bit desktop Excel for Windows and you want speed on large sheets.
+- Choose the Office add-in if you use Excel for the web or for Mac, or if you do not want a native file.
+- Load only one of them in one Excel session.
+
+The main page for Excel has every function, with its inputs, result, errors and example:
+[docs/excel.md](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/excel.md).
+This page keeps the install steps and the technical text of the XLL. To install it, read
+"Install and unblock" below. You build the XLL from a checkout. It is in no store and in no package registry.
+
 ## Status
 
 64-bit Excel for Windows only; not signed and not published. Results use the f64 C library's binary floating-point values without currency rounding.
