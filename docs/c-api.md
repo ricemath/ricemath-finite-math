@@ -1181,7 +1181,7 @@ printf("%.15g\n", out);
   | `cols` | `size_t` | none (count) | number of columns | none |
   | `a` | `const double *` | none | the first table, in row order | not null; the caller owns it |
   | `b` | `const double *` | none | the second table, in row order | not null; the caller owns it |
-  | `out` | `double *` | see Result | where the function writes the result | not null; room for rows * cols; the caller owns it |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for `rows * cols` values; the caller owns it |
   | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
 
 - **Result:** `double` array `out` with `rows * cols` values. The sum is returned.
@@ -1218,7 +1218,7 @@ printf("\n");
   | `p` | `size_t` | none (count) | columns of `b` | none |
   | `a` | `const double *` | none | the first table, in row order | not null; the caller owns it |
   | `b` | `const double *` | none | the second table, in row order | not null; the caller owns it |
-  | `out` | `double *` | see Result | where the function writes the result | not null; room for m * p; the caller owns it |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for `m * p` values; the caller owns it |
   | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
 
 - **Result:** `double` array `out` with `m * p` values. The product is returned.
@@ -1253,7 +1253,7 @@ printf("\n");
   | `n` | `size_t` | none (count) | the size of the square matrix | 1 or more |
   | `a` | `const double *` | none | the matrix | `n * n` finite numbers; not null; the caller owns it |
   | `e` | `uint32_t` | none (exponent) | the power | a whole number, 0 or more |
-  | `out` | `double *` | see Result | where the function writes the result | not null; room for n * n; the caller owns it |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for `n * n` values; the caller owns it |
   | `work` | `double *` | none | scratch memory for the function | not null; room for 2 * n * n values; the caller owns it; the content is not defined after the call |
   | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
 
@@ -1359,7 +1359,7 @@ printf("\n");
   |---|---|---|---|---|
   | `n` | `size_t` | none (count) | the size | 1 or more |
   | `a` | `const double *` | none | the matrix | `n * n` finite numbers; not null; the caller owns it |
-  | `out` | `double *` | see Result | where the function writes the result | not null; room for n * n; the caller owns it |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for `n * n` values; the caller owns it |
   | `work` | `double *` | none | scratch memory for the function | not null; room for n * n values; the caller owns it; the content is not defined after the call |
   | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
 
@@ -1395,7 +1395,7 @@ printf("\n");
   | `n` | `size_t` | none (count) | the number of states | 1 or more |
   | `p` | `const double *` | none | the matrix | `n * n` finite numbers; not null; the caller owns it |
   | `tol` | `double` | same as the matrix entries | the allowed error of a row sum | finite, 0 or more |
-  | `out` | `int32_t *` | see Result | where the function writes the result | not null; room for 1 (int32_t); the caller owns it |
+  | `out` | `int32_t *` | see Result | where the function writes the result | not null; room for `1 (int32_t)` values; the caller owns it |
   | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
 
 - **Result:** `int32_t`, written to `*out`: 1 when the table is valid, 0 when it is not. A result of 0 is a successful call.
@@ -1429,7 +1429,7 @@ printf("%d\n", (int)out);
   | `p` | `const double *` | none | the transition matrix | `n * n` finite numbers; not null; the caller owns it |
   | `start` | `const double *` | none | the chances at the start | `n` finite numbers; not null; the caller owns it |
   | `steps` | `uint32_t` | steps | the number of steps | a whole number, 0 or more |
-  | `out` | `double *` | see Result | where the function writes the result | not null; room for n; the caller owns it |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for `n` values; the caller owns it |
   | `work` | `double *` | none | scratch memory for the function | not null; room for n values; the caller owns it; the content is not defined after the call |
   | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
 
@@ -1465,7 +1465,7 @@ printf("\n");
   |---|---|---|---|---|
   | `n` | `size_t` | none (count) | the number of states | 1 or more |
   | `p` | `const double *` | none | the transition matrix | `n * n` finite numbers; not null; the caller owns it |
-  | `out` | `double *` | see Result | where the function writes the result | not null; room for n; the caller owns it |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for `n` values; the caller owns it |
   | `work` | `double *` | none | scratch memory for the function | not null; room for 2 * n * n + n values; the caller owns it; the content is not defined after the call |
   | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
 
@@ -1500,7 +1500,7 @@ printf("\n");
   |---|---|---|---|---|
   | `t` | `size_t` | none (count) | the number of transient states | 1 or more |
   | `q` | `const double *` | none | the transient matrix | `t * t` finite numbers; not null; the caller owns it |
-  | `out` | `double *` | see Result | where the function writes the result | not null; room for t * t; the caller owns it |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for `t * t` values; the caller owns it |
   | `work` | `double *` | none | scratch memory for the function | not null; room for 2 * t * t values; the caller owns it; the content is not defined after the call |
   | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
 
@@ -1535,7 +1535,7 @@ printf("\n");
   |---|---|---|---|---|
   | `t` | `size_t` | none (count) | the number of transient states | 1 or more |
   | `q` | `const double *` | none | the transient matrix | `t * t` finite numbers; not null; the caller owns it |
-  | `out` | `double *` | see Result | where the function writes the result | not null; room for t; the caller owns it |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for `t` values; the caller owns it |
   | `work` | `double *` | none | scratch memory for the function | not null; room for 2 * t * t + t values; the caller owns it; the content is not defined after the call |
   | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
 
@@ -1572,7 +1572,7 @@ printf("\n");
   | `a` | `size_t` | none (count) | the number of absorbing states | 1 or more |
   | `q` | `const double *` | none | the transient matrix | `t * t` finite numbers; not null; the caller owns it |
   | `r` | `const double *` | none | the exit matrix | `t * a` finite numbers; not null; the caller owns it |
-  | `out` | `double *` | see Result | where the function writes the result | not null; room for t * a; the caller owns it |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for `t * a` values; the caller owns it |
   | `work` | `double *` | none | scratch memory for the function | not null; room for 3 * t * t values; the caller owns it; the content is not defined after the call |
   | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
 
@@ -1778,7 +1778,7 @@ Payment timing uses these `int32_t` codes. Any other code is invalid input.
 
 Time-value cash flows follow the sign rule: money paid and money received
 have opposite signs. For example, a positive loan principal gives a negative
-payment. Annuities use positive amounts. Inputs obey the Rust function's rules:
+payment. Annuities use positive amounts. Inputs obey the rules of each function:
 float inputs must be finite, and rates must be in the function's domain.
 
 ### Array lengths
