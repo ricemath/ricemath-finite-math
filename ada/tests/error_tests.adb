@@ -1,8 +1,6 @@
 with Ada.Text_IO;
 with Ada.Strings.Fixed;
 with AUnit.Assertions;
-with AUnit.Test_Cases;
-with Ricemath_Finite_Math;
 with Ricemath_Finite_Math.Types;
 
 package body Error_Tests is
