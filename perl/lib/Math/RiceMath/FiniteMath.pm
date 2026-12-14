@@ -357,16 +357,14 @@ whole C<n>; whole C<e> in C<0..4294967295>. C<a> and C<out> have length C<n*n>; 
 must fit an unsigned 64-bit integer. Errors: C<InvalidInput>, C<LengthMismatch>, C<NoValue>.
 
     my @out  = (0) x 4;
-    my @work = (0) x 8;
-    power( 2, [ 1, 1, 1, 0 ], 10, \@out, \@work );
+    power( 2, [ 1, 1, 1, 0 ], 10, \@out, [ (0) x 8 ] );
 
 =head2 determinant
 
 Returns the determinant as a number. A zero pivot returns zero rather than C<Singular>. Call: C<determinant( $n, $a, $work )>. Whole C<n> in C<1..4294967295>.
 C<a> and C<work> have length C<n*n>. Input entries must be finite. Errors: C<InvalidInput>, C<LengthMismatch>, C<NoValue>.
 
-    my @work = (0) x 4;
-    printf "%.2f\n", determinant( 2, [ 4, 3, 6, 3 ], \@work );
+    printf "%.2f\n", determinant( 2, [ 4, 3, 6, 3 ], [ (0) x 4 ] );
 
 =head2 solve
 
@@ -375,8 +373,7 @@ C<work> have length C<n*n>; C<b> and C<x> have length C<n>. Input entries must b
 C<LengthMismatch>, C<Singular>, C<NoValue>.
 
     my @x    = (0) x 2;
-    my @work = (0) x 4;
-    solve( 2, [ 2, 1, 1, 3 ], [ 3, 5 ], \@x, \@work );
+    solve( 2, [ 2, 1, 1, 3 ], [ 3, 5 ], \@x, [ (0) x 4 ] );
 
 =head2 inverse
 
@@ -384,8 +381,7 @@ Writes the inverse matrix to C<out> and returns no value. Call: C<inverse( $n, $
 length C<n*n>. Input entries must be finite. A small pivot gives C<Singular>. Errors: C<InvalidInput>, C<LengthMismatch>, C<Singular>, C<NoValue>.
 
     my @out  = (0) x 4;
-    my @work = (0) x 4;
-    inverse( 2, [ 4, 7, 2, 6 ], \@out, \@work );
+    inverse( 2, [ 4, 7, 2, 6 ], \@out, [ (0) x 4 ] );
 
 =head2 is_row_stochastic
 
@@ -402,8 +398,7 @@ $work )>. Positive whole C<n>; whole C<steps> in C<0..4294967295>. C<p> has C<n*
 finite. A dimension product must fit an unsigned 64-bit integer. Errors: C<InvalidInput>, C<LengthMismatch>, C<NoValue>.
 
     my @out  = (0) x 2;
-    my @work = (0) x 2;
-    distribution_after( 2, [ 0.9, 0.1, 0.5, 0.5 ], [ 1, 0 ], 3, \@out, \@work );
+    distribution_after( 2, [ 0.9, 0.1, 0.5, 0.5 ], [ 1, 0 ], 3, \@out, [ (0) x 2 ] );
 
 =head2 stationary_distribution
 
@@ -412,8 +407,7 @@ Whole C<n> in C<1..4294967295>. C<p> has C<n*n> finite entries; C<out> has lengt
 64-bit integer. A small pivot gives C<Singular>. Errors: C<InvalidInput>, C<LengthMismatch>, C<Singular>, C<NoValue>.
 
     my @out  = (0) x 2;
-    my @work = (0) x 10;
-    stationary_distribution( 2, [ 0.9, 0.1, 0.5, 0.5 ], \@out, \@work );
+    stationary_distribution( 2, [ 0.9, 0.1, 0.5, 0.5 ], \@out, [ (0) x 10 ] );
 
 =head2 fundamental_matrix
 
@@ -422,8 +416,7 @@ C<t> in C<1..4294967295>. C<q> and C<out> have length C<t*t>; C<work> has length
 A small pivot in C<I - q> gives C<Singular>. Errors: C<InvalidInput>, C<LengthMismatch>, C<Singular>, C<NoValue>.
 
     my @out  = (0) x 4;
-    my @work = (0) x 8;
-    fundamental_matrix( 2, [ 0.5, 0.25, 0.25, 0.5 ], \@out, \@work );
+    fundamental_matrix( 2, [ 0.5, 0.25, 0.25, 0.5 ], \@out, [ (0) x 8 ] );
 
 =head2 expected_steps
 
@@ -432,8 +425,7 @@ C<1..4294967295>. C<q> has C<t*t> finite entries in canonical form. C<out> has l
 C<Singular>. Errors: C<InvalidInput>, C<LengthMismatch>, C<Singular>, C<NoValue>.
 
     my @out  = (0) x 2;
-    my @work = (0) x 10;
-    expected_steps( 2, [ 0.5, 0.25, 0.25, 0.5 ], \@out, \@work );
+    expected_steps( 2, [ 0.5, 0.25, 0.25, 0.5 ], \@out, [ (0) x 10 ] );
 
 =head2 absorption_probabilities
 
@@ -443,8 +435,7 @@ length C<3*t*t>. Dimension products must fit an unsigned 64-bit integer. A small
 C<LengthMismatch>, C<Singular>, C<NoValue>.
 
     my @out  = (0) x 2;
-    my @work = (0) x 12;
-    absorption_probabilities( 2, 1, [ 0.5, 0.25, 0.25, 0.5 ], [ 0.25, 0.25 ], \@out, \@work );
+    absorption_probabilities( 2, 1, [ 0.5, 0.25, 0.25, 0.5 ], [ 0.25, 0.25 ], \@out, [ (0) x 12 ] );
 
 =head2 check_finite
 
