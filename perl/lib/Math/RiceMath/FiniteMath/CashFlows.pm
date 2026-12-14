@@ -125,23 +125,20 @@ __END__
 
 Math::RiceMath::FiniteMath::CashFlows - net present value and rates of return
 
-=head1 FUNCTIONS
+=head1 SYNOPSIS
 
-C<values> references finite flows from time zero: negative payments, positive receipts.
-Invalid inputs throw C<InvalidInput>; nonfinite results throw C<NoValue>.
+    use Math::RiceMath::FiniteMath::CashFlows ();
 
-=head2 npv(rate, values)
+=head1 DESCRIPTION
 
-Discounts at a finite rate greater than -1; compensated summation skips zeros. Needs one flow.
+Net present value and internal rates of return for periodic cash flows. See L<Math::RiceMath::FiniteMath/FUNCTIONS> for call forms, input limits, results and examples. See L<Math::RiceMath::FiniteMath/ERRORS> for error classes, fields and methods.
 
-=head2 irr(values)
+=head1 AUTHOR
 
-Requires two flows of both signs. Finds the smallest absolute root on the Rust log-rate
-grid (-40 to 14). Roots sharing a cell may be missed; missing signs/roots throw C<NoSolution>.
+Kevin J. Rice E<lt>info@ricemath.comE<gt>.
 
-=head2 mirr(values, finance_rate, reinvest_rate)
+=head1 LICENSE
 
-Requires two or more flows of both signs and finite rates greater than -1. Separate
-financing/reinvestment rates apply. Missing signs throw C<NoSolution>; zeros retain timing.
+Copyright (c) 2026 Kevin J. Rice. MIT OR Apache-2.0.
 
 =cut

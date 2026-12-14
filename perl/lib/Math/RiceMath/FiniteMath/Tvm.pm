@@ -60,21 +60,20 @@ __END__
 
 Math::RiceMath::FiniteMath::Tvm - time value of money
 
-=head1 FUNCTIONS
+=head1 SYNOPSIS
 
-Cash paid out is negative. Rates are finite and greater than -1. C<when> is a
-C<Math::RiceMath::FiniteMath::When>. Throws C<InvalidInput> or C<NoValue>.
+    use Math::RiceMath::FiniteMath::Tvm ();
 
-=head2 fv(rate, nper, pmt, pv, when)
+=head1 DESCRIPTION
 
-Future value, with finite C<nper E<gt>= 0>.
+Future values, present values and periodic payments with cash-flow signs. See L<Math::RiceMath::FiniteMath/FUNCTIONS> for call forms, input limits, results and examples. See L<Math::RiceMath::FiniteMath/ERRORS> for error classes, fields and methods.
 
-=head2 pv(rate, nper, pmt, fv, when)
+=head1 AUTHOR
 
-Present value, with finite C<nper E<gt>= 0>.
+Kevin J. Rice E<lt>info@ricemath.comE<gt>.
 
-=head2 pmt(rate, nper, pv, fv, when)
+=head1 LICENSE
 
-Level payment, with finite C<nper E<gt> 0>.
+Copyright (c) 2026 Kevin J. Rice. MIT OR Apache-2.0.
 
 =cut

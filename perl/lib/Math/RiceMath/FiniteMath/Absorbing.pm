@@ -69,13 +69,20 @@ __END__
 
 Math::RiceMath::FiniteMath::Absorbing - absorbing Markov chains
 
-=head1 FUNCTIONS
+=head1 SYNOPSIS
 
-C<fundamental_matrix(t, q, out, work)> writes C<(I-Q)^-1>: lengths C<t*t,t*t,2*t*t>.
-C<expected_steps(t, q, out, work)> solves C<(I-Q)x=1>: lengths C<t*t,t,2*t*t+t>.
-C<absorption_probabilities(t, a, q, r, out, work)> writes C<(I-Q)^-1 R>:
-lengths C<t*t,t*a,t*a,3*t*t>. Positive counts; finite, row-major input array refs.
-Exact lengths; output/scratch ignored; caller ensures valid transient blocks.
-Throws C<InvalidInput>, C<LengthMismatch>, C<Singular> or C<NoValue>.
+    use Math::RiceMath::FiniteMath::Absorbing ();
+
+=head1 DESCRIPTION
+
+Calculations for absorbing Markov chains in canonical form. See L<Math::RiceMath::FiniteMath/FUNCTIONS> for call forms, input limits, results and examples. See L<Math::RiceMath::FiniteMath/ERRORS> for error classes, fields and methods.
+
+=head1 AUTHOR
+
+Kevin J. Rice E<lt>info@ricemath.comE<gt>.
+
+=head1 LICENSE
+
+Copyright (c) 2026 Kevin J. Rice. MIT OR Apache-2.0.
 
 =cut

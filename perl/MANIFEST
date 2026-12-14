@@ -31,6 +31,7 @@ t/17-periods_rate.t
 t/20-docs.t
 t/21-dist.t
 t/22-page-examples.t
+t/22-pod.t
 t/fixtures/finite_f32.tsv
 t/fixtures/finite.tsv
 t/lib/Fixture.pm
