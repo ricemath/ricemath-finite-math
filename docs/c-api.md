@@ -105,7 +105,7 @@ fv detail: rate: must be finite and greater than -1
 ## Functions
 
 The name is `rm_finite_<function>` for f64 and ends in `_f32` for f32.
-Arguments follow the Rust function's order, with slices represented by pointers
+Arguments follow the order of the Rust function, with slices represented by pointers
 and dimensions or a count. A scalar result becomes an `out` pointer. Array
 functions keep their output and work arguments in the order shown below; in
 particular, `determinant` takes `work` before `out`.
@@ -174,7 +174,7 @@ Payment timing uses these `int32_t` codes. Any other code is invalid input.
 
 Time-value cash flows follow the Rust sign rule: money paid and money received
 have opposite signs. For example, a positive loan principal gives a negative
-payment. Annuities use positive amounts. Inputs obey the Rust function's rules:
+payment. Annuities use positive amounts. Inputs obey the rules of each function:
 float inputs must be finite, and rates must be in the function's domain.
 
 Each function below has a section with the same parts. Use the `rm_finite_` name for double precision (`double`, 64 bits) and the `_f32` name for single precision (`float`, 32 bits). All sections hold the 42 functions of the library.
