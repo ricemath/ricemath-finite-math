@@ -77,6 +77,33 @@ procedure Test_Runner is
          "batch");
    end Test_Texts;
 
+   procedure Test_Length_Edges
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      Last_Image : constant String := Natural'Image (Natural'Last);
+      Last_Text  : constant String :=
+        Last_Image (Last_Image'First + 1 .. Last_Image'Last);
+      Long_Name  : constant String (1 .. Max_Text) := (others => 'a');
+   begin
+      Assert
+        (Message (Length_Mismatch_Error ("", 0, 0))
+         = "slice  has length 0, the dimensions need 0",
+         "zero lengths and empty name");
+      Assert
+        (Message (Length_Mismatch_Error
+           (Long_Name, Natural'Last, Natural'Last))
+         = "slice " & Long_Name & " has length " & Last_Text
+           & ", the dimensions need " & Last_Text,
+         "maximum lengths and name");
+      Assert
+        (Message (Batch_Error'
+           (Kind => Batch_Length_Mismatch, Slice => To_Text (Long_Name),
+            Expected => Natural'Last, Found => Natural'Last))
+         = "slice " & Long_Name & " has length " & Last_Text
+           & ", expected " & Last_Text,
+         "batch maximum lengths and name");
+   end Test_Length_Edges;
+
    procedure Test_Constants (T : in out AUnit.Test_Cases.Test_Case'Class) is
    begin
       pragma Warnings (Off, "condition is always True", Reason => "constant");
@@ -95,6 +122,8 @@ procedure Test_Runner is
         (T, Test_Version'Unrestricted_Access, "Version equals Cargo.toml");
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Texts'Unrestricted_Access, "error texts equal the Rust Display text");
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Length_Edges'Unrestricted_Access, "length text boundaries");
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Constants'Unrestricted_Access, "public constants, both float types");
    end Register_Tests;
