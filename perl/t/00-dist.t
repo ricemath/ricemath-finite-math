@@ -61,7 +61,7 @@ if ( defined $cargo ) {
 }
 
 my $workflow = File::Spec->catfile( $root, File::Spec->updir, '.github', 'workflows', 'cpan.yml' );
-if ( -e $doc ) {
+if ( -e $workflow ) {
     my $workflow_text = slurp($workflow);
     like( $workflow_text, qr/tags:\s*\n\s*- ["']?v\*["']?\s*\n\s*- ["']?perl-v\*["']?/msx,
         'workflow triggers on v* and perl-v* tags' );
