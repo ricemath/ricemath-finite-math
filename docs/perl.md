@@ -1172,7 +1172,6 @@ printf "%.2f\n", sum_of_years_digits( 10_000, 1000, 5, 1 );
 - **Errors:** A size is 0 or too large, a list has the wrong length, or a number is not finite. The error kinds are:
   - `Math::RiceMath::FiniteMath::Error::InvalidInput` (fields `name` and `reason`). An input is outside its limits. `name` names the input. Correct that input.
   - `Math::RiceMath::FiniteMath::Error::LengthMismatch` (fields `name`, `expected` and `found`). An array has the wrong length. Make the array as long as `expected`.
-  - `Math::RiceMath::FiniteMath::Error::NoValue` (field `reason`). The inputs are valid, but no finite result exists. Read `reason`, then change the inputs.
   Catch it with `eval`, then test the object with `->isa(...)`.
 - **Example:**
 
@@ -1211,7 +1210,6 @@ print join( ' ', map { sprintf '%.4f', $_ } @out ), "\n";
 - **Errors:** A size is 0 or too large, a list has the wrong length, or a number is not finite. The error kinds are:
   - `Math::RiceMath::FiniteMath::Error::InvalidInput` (fields `name` and `reason`). An input is outside its limits. `name` names the input. Correct that input.
   - `Math::RiceMath::FiniteMath::Error::LengthMismatch` (fields `name`, `expected` and `found`). An array has the wrong length. Make the array as long as `expected`.
-  - `Math::RiceMath::FiniteMath::Error::NoValue` (field `reason`). The inputs are valid, but no finite result exists. Read `reason`, then change the inputs.
   Catch it with `eval`, then test the object with `->isa(...)`.
 - **Example:**
 
@@ -1249,7 +1247,6 @@ print join( ' ', map { sprintf '%.4f', $_ } @out ), "\n";
 - **Errors:** `n` is 0 or too large, a list has the wrong length, or a number is not finite. The error kinds are:
   - `Math::RiceMath::FiniteMath::Error::InvalidInput` (fields `name` and `reason`). An input is outside its limits. `name` names the input. Correct that input.
   - `Math::RiceMath::FiniteMath::Error::LengthMismatch` (fields `name`, `expected` and `found`). An array has the wrong length. Make the array as long as `expected`.
-  - `Math::RiceMath::FiniteMath::Error::NoValue` (field `reason`). The inputs are valid, but no finite result exists. Read `reason`, then change the inputs.
   Catch it with `eval`, then test the object with `->isa(...)`.
 - **Example:**
 
@@ -1324,7 +1321,6 @@ printf "%.2f\n", determinant( 2, [ 4, 3, 6, 3 ], \@work );
   - `Math::RiceMath::FiniteMath::Error::InvalidInput` (fields `name` and `reason`). An input is outside its limits. `name` names the input. Correct that input.
   - `Math::RiceMath::FiniteMath::Error::LengthMismatch` (fields `name`, `expected` and `found`). An array has the wrong length. Make the array as long as `expected`.
   - `Math::RiceMath::FiniteMath::Error::Singular` (no fields). The matrix has no inverse. Change the matrix, or change the problem so that it has one answer.
-  - `Math::RiceMath::FiniteMath::Error::NoValue` (field `reason`). The inputs are valid, but no finite result exists. Read `reason`, then change the inputs.
   Catch it with `eval`, then test the object with `->isa(...)`.
 - **Example:**
 
@@ -1363,7 +1359,6 @@ print join( ' ', map { sprintf '%.4f', $_ } @x ), "\n";
   - `Math::RiceMath::FiniteMath::Error::InvalidInput` (fields `name` and `reason`). An input is outside its limits. `name` names the input. Correct that input.
   - `Math::RiceMath::FiniteMath::Error::LengthMismatch` (fields `name`, `expected` and `found`). An array has the wrong length. Make the array as long as `expected`.
   - `Math::RiceMath::FiniteMath::Error::Singular` (no fields). The matrix has no inverse. Change the matrix, or change the problem so that it has one answer.
-  - `Math::RiceMath::FiniteMath::Error::NoValue` (field `reason`). The inputs are valid, but no finite result exists. Read `reason`, then change the inputs.
   Catch it with `eval`, then test the object with `->isa(...)`.
 - **Example:**
 
@@ -1513,7 +1508,6 @@ print join( ' ', map { sprintf '%.4f', $_ } @out ), "\n";
   - `Math::RiceMath::FiniteMath::Error::InvalidInput` (fields `name` and `reason`). An input is outside its limits. `name` names the input. Correct that input.
   - `Math::RiceMath::FiniteMath::Error::LengthMismatch` (fields `name`, `expected` and `found`). An array has the wrong length. Make the array as long as `expected`.
   - `Math::RiceMath::FiniteMath::Error::Singular` (no fields). The matrix has no inverse. Change the matrix, or change the problem so that it has one answer.
-  - `Math::RiceMath::FiniteMath::Error::NoValue` (field `reason`). The inputs are valid, but no finite result exists. Read `reason`, then change the inputs.
   Catch it with `eval`, then test the object with `->isa(...)`.
 - **Example:**
 
@@ -1552,7 +1546,6 @@ print join( ' ', map { sprintf '%.4f', $_ } @out ), "\n";
   - `Math::RiceMath::FiniteMath::Error::InvalidInput` (fields `name` and `reason`). An input is outside its limits. `name` names the input. Correct that input.
   - `Math::RiceMath::FiniteMath::Error::LengthMismatch` (fields `name`, `expected` and `found`). An array has the wrong length. Make the array as long as `expected`.
   - `Math::RiceMath::FiniteMath::Error::Singular` (no fields). The matrix has no inverse. Change the matrix, or change the problem so that it has one answer.
-  - `Math::RiceMath::FiniteMath::Error::NoValue` (field `reason`). The inputs are valid, but no finite result exists. Read `reason`, then change the inputs.
   Catch it with `eval`, then test the object with `->isa(...)`.
 - **Example:**
 
@@ -1593,7 +1586,6 @@ print join( ' ', map { sprintf '%.4f', $_ } @out ), "\n";
   - `Math::RiceMath::FiniteMath::Error::InvalidInput` (fields `name` and `reason`). An input is outside its limits. `name` names the input. Correct that input.
   - `Math::RiceMath::FiniteMath::Error::LengthMismatch` (fields `name`, `expected` and `found`). An array has the wrong length. Make the array as long as `expected`.
   - `Math::RiceMath::FiniteMath::Error::Singular` (no fields). The matrix has no inverse. Change the matrix, or change the problem so that it has one answer.
-  - `Math::RiceMath::FiniteMath::Error::NoValue` (field `reason`). The inputs are valid, but no finite result exists. Read `reason`, then change the inputs.
   Catch it with `eval`, then test the object with `->isa(...)`.
 - **Example:**
 

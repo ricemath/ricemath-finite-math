@@ -1179,7 +1179,6 @@ fmt.Printf("%.2f\n", v)
 - **Errors:** A size is 0 or too large, a list has the wrong length, or a number is not finite. The error kinds are:
   - `ErrInvalidInput` (type `*InvalidInputError`, fields `Name` and `Reason`). An input is outside its limits. `Name` names the input. Correct that input.
   - `ErrLengthMismatch` (type `*LengthMismatchError`, fields `Name`, `Expected` and `Found`). A slice has the wrong length. Make the slice as long as `Expected`.
-  - `ErrNoValue` (type `*NoValueError`, field `Reason`). The inputs are valid, but no finite result exists. Read `Reason`, then change the inputs.
   Test the kind with `errors.Is(err, finitemath.ErrInvalidInput)`. Read the fields with `errors.As`.
 - **Example:**
 
@@ -1220,7 +1219,6 @@ fmt.Printf("%.4f\n", out)
 - **Errors:** A size is 0 or too large, a list has the wrong length, or a number is not finite. The error kinds are:
   - `ErrInvalidInput` (type `*InvalidInputError`, fields `Name` and `Reason`). An input is outside its limits. `Name` names the input. Correct that input.
   - `ErrLengthMismatch` (type `*LengthMismatchError`, fields `Name`, `Expected` and `Found`). A slice has the wrong length. Make the slice as long as `Expected`.
-  - `ErrNoValue` (type `*NoValueError`, field `Reason`). The inputs are valid, but no finite result exists. Read `Reason`, then change the inputs.
   Test the kind with `errors.Is(err, finitemath.ErrInvalidInput)`. Read the fields with `errors.As`.
 - **Example:**
 
@@ -1260,7 +1258,6 @@ fmt.Printf("%.4f\n", out)
 - **Errors:** `n` is 0 or too large, a list has the wrong length, or a number is not finite. The error kinds are:
   - `ErrInvalidInput` (type `*InvalidInputError`, fields `Name` and `Reason`). An input is outside its limits. `Name` names the input. Correct that input.
   - `ErrLengthMismatch` (type `*LengthMismatchError`, fields `Name`, `Expected` and `Found`). A slice has the wrong length. Make the slice as long as `Expected`.
-  - `ErrNoValue` (type `*NoValueError`, field `Reason`). The inputs are valid, but no finite result exists. Read `Reason`, then change the inputs.
   Test the kind with `errors.Is(err, finitemath.ErrInvalidInput)`. Read the fields with `errors.As`.
 - **Example:**
 
@@ -1338,7 +1335,6 @@ fmt.Printf("%.2f\n", v)
   - `ErrInvalidInput` (type `*InvalidInputError`, fields `Name` and `Reason`). An input is outside its limits. `Name` names the input. Correct that input.
   - `ErrLengthMismatch` (type `*LengthMismatchError`, fields `Name`, `Expected` and `Found`). A slice has the wrong length. Make the slice as long as `Expected`.
   - `ErrSingular` (no type, no fields). The matrix has no inverse. Change the matrix, or change the problem so that it has one answer.
-  - `ErrNoValue` (type `*NoValueError`, field `Reason`). The inputs are valid, but no finite result exists. Read `Reason`, then change the inputs.
   Test the kind with `errors.Is(err, finitemath.ErrInvalidInput)`. Read the fields with `errors.As`.
 - **Example:**
 
@@ -1379,7 +1375,6 @@ fmt.Printf("%.4f\n", x)
   - `ErrInvalidInput` (type `*InvalidInputError`, fields `Name` and `Reason`). An input is outside its limits. `Name` names the input. Correct that input.
   - `ErrLengthMismatch` (type `*LengthMismatchError`, fields `Name`, `Expected` and `Found`). A slice has the wrong length. Make the slice as long as `Expected`.
   - `ErrSingular` (no type, no fields). The matrix has no inverse. Change the matrix, or change the problem so that it has one answer.
-  - `ErrNoValue` (type `*NoValueError`, field `Reason`). The inputs are valid, but no finite result exists. Read `Reason`, then change the inputs.
   Test the kind with `errors.Is(err, finitemath.ErrInvalidInput)`. Read the fields with `errors.As`.
 - **Example:**
 
@@ -1535,7 +1530,6 @@ fmt.Printf("%.4f\n", out)
   - `ErrInvalidInput` (type `*InvalidInputError`, fields `Name` and `Reason`). An input is outside its limits. `Name` names the input. Correct that input.
   - `ErrLengthMismatch` (type `*LengthMismatchError`, fields `Name`, `Expected` and `Found`). A slice has the wrong length. Make the slice as long as `Expected`.
   - `ErrSingular` (no type, no fields). The matrix has no inverse. Change the matrix, or change the problem so that it has one answer.
-  - `ErrNoValue` (type `*NoValueError`, field `Reason`). The inputs are valid, but no finite result exists. Read `Reason`, then change the inputs.
   Test the kind with `errors.Is(err, finitemath.ErrInvalidInput)`. Read the fields with `errors.As`.
 - **Example:**
 
@@ -1575,7 +1569,6 @@ fmt.Printf("%.4f\n", out)
   - `ErrInvalidInput` (type `*InvalidInputError`, fields `Name` and `Reason`). An input is outside its limits. `Name` names the input. Correct that input.
   - `ErrLengthMismatch` (type `*LengthMismatchError`, fields `Name`, `Expected` and `Found`). A slice has the wrong length. Make the slice as long as `Expected`.
   - `ErrSingular` (no type, no fields). The matrix has no inverse. Change the matrix, or change the problem so that it has one answer.
-  - `ErrNoValue` (type `*NoValueError`, field `Reason`). The inputs are valid, but no finite result exists. Read `Reason`, then change the inputs.
   Test the kind with `errors.Is(err, finitemath.ErrInvalidInput)`. Read the fields with `errors.As`.
 - **Example:**
 
@@ -1617,7 +1610,6 @@ fmt.Printf("%.4f\n", out)
   - `ErrInvalidInput` (type `*InvalidInputError`, fields `Name` and `Reason`). An input is outside its limits. `Name` names the input. Correct that input.
   - `ErrLengthMismatch` (type `*LengthMismatchError`, fields `Name`, `Expected` and `Found`). A slice has the wrong length. Make the slice as long as `Expected`.
   - `ErrSingular` (no type, no fields). The matrix has no inverse. Change the matrix, or change the problem so that it has one answer.
-  - `ErrNoValue` (type `*NoValueError`, field `Reason`). The inputs are valid, but no finite result exists. Read `Reason`, then change the inputs.
   Test the kind with `errors.Is(err, finitemath.ErrInvalidInput)`. Read the fields with `errors.As`.
 - **Example:**
 
