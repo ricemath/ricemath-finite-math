@@ -40,8 +40,8 @@ delete @on_disk{ grep { m{$build_files}msx || m{$meta_files}msx } keys %on_disk 
 my %listed = %{ maniread("$root/MANIFEST") };
 delete @listed{ grep {m{$meta_files}msx} keys %listed };
 
-is( [ grep { !$listed{$_} } sort keys %on_disk ],  [], 'every file of perl/ is in MANIFEST' );
-is( [ grep { !-e "$root/$_" } sort keys %listed ], [], 'every MANIFEST line exists' );
+is( [ grep { !exists $listed{$_} } sort keys %on_disk ], [], 'every file of perl/ is in MANIFEST' );
+is( [ grep { !-e "$root/$_" } sort keys %listed ],       [], 'every MANIFEST line exists' );
 
 my $cargo;
 my $cargo_file = File::Spec->catfile( $root, File::Spec->updir, q{Cargo.toml} );

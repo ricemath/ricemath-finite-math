@@ -49,7 +49,8 @@ my $meta = CPAN::Meta->load_file('Math-RiceMath-FiniteMath-v0.1.1/META.json');
 is( $meta->meta_spec_version, 2,        'metadata uses meta-spec 2' );
 is( $meta->version,           'v0.1.1', 'metadata has the strict release version' );
 is( [ $meta->authors ],       ['Kevin J. Rice <info@ricemath.com>'], 'metadata has the author' );
-is( [ $meta->licenses ],      [qw(mit apache_2_0)],                  'metadata has both licences' );
+my %licenses = map { $_ => 1 } $meta->licenses;
+is( [ sort keys %licenses ], [qw(apache_2_0 mit)], 'metadata has both licences' );
 my $repo = 'https://github.com/ricemath/ricemath-finite-math';
 is( $meta->resources,
     {   homepage   => "$repo/blob/HEAD/docs/perl.md",
