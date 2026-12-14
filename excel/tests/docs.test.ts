@@ -118,7 +118,9 @@ await test("Given README.md, when the language section is read, then it links th
   const readme = readFileSync(join(root, "README.md"), "utf8");
   const languages = readme.split("\n").find((line) => line.startsWith("**Languages:**"));
   assert.ok(
-    languages?.includes("[Excel](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/excel.md)"),
+    languages?.includes(
+      "[Excel](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/excel.md)",
+    ),
     "README Languages line links Excel",
   );
 });
