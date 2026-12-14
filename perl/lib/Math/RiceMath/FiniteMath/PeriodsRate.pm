@@ -66,15 +66,7 @@ Math::RiceMath::FiniteMath::PeriodsRate - number of periods and rate
 
 =head1 DESCRIPTION
 
-Inputs are finite and C<when> is a C<Math::RiceMath::FiniteMath::When>. Throws C<InvalidInput>, C<NoValue> or C<NoSolution>.
-
-=head2 nper(rate, pmt, pv, fv, when)
-
-Number of periods; the rate is greater than -1.
-
-=head2 rate(nper, pmt, pv, fv, when)
-
-Rate of smallest magnitude that balances the equation, with finite C<nper E<gt> 0>.
+The number of periods or interest rate of a loan or savings plan. See L<Math::RiceMath::FiniteMath/FUNCTIONS> for call forms, input limits, results and examples. See L<Math::RiceMath::FiniteMath/ERRORS> for error classes, fields and methods.
 
 =head1 AUTHOR
 

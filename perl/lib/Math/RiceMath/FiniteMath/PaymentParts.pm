@@ -103,15 +103,7 @@ Math::RiceMath::FiniteMath::PaymentParts - interest and principal of a payment
 
 =head1 DESCRIPTION
 
-C<per> is an integer from 1 to C<nper>; C<nper E<gt> 0>. Throws C<InvalidInput> or C<NoValue>.
-
-=head2 ipmt(rate, per, nper, pv, fv, when)
-
-Interest part of payment number C<per>.
-
-=head2 ppmt(rate, per, nper, pv, fv, when)
-
-Principal part of payment number C<per>.
+Interest and principal parts of a periodic payment. See L<Math::RiceMath::FiniteMath/FUNCTIONS> for call forms, input limits, results and examples. See L<Math::RiceMath::FiniteMath/ERRORS> for error classes, fields and methods.
 
 =head1 AUTHOR
 

@@ -89,7 +89,7 @@ Math::RiceMath::FiniteMath::Matrix - row-major matrix arithmetic
 
 =head1 DESCRIPTION
 
-C<add(rows, cols, a, b, out)> adds entries; all lengths C<rows*cols>. C<multiply(m, k, p, a, b, out)> forms a product; lengths C<m*k,k*p,m*p>. C<power(n, a, e, out, work)> uses repeated squaring; lengths C<n*n,n*n,2*n*n>. Zero power is identity. Positive dimensions; nonnegative u32 C<e>; finite row-major inputs. Array refs have exact lengths; output/scratch ignored. Throws C<InvalidInput>, C<LengthMismatch> or C<NoValue>.
+Matrix addition, multiplication and integer powers. See L<Math::RiceMath::FiniteMath/FUNCTIONS> for call forms, input limits, results and examples. See L<Math::RiceMath::FiniteMath/ERRORS> for error classes, fields and methods.
 
 =head1 AUTHOR
 

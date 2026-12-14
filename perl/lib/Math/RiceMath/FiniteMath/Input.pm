@@ -126,11 +126,7 @@ Math::RiceMath::FiniteMath::Input - input checks and the C<When> class
 
 =head1 DESCRIPTION
 
-Port of C<src/input.rs>. Each check returns 1, or throws an error object of L<Math::RiceMath::FiniteMath::Error>. C<When> is a hash based class with the C<variant> field and the C<factor> method (0 for End, 1 for Begin).
-
-=head1 FUNCTIONS
-
-C<is_finite>, C<check_finite> (I1), C<check_rate> (I2), C<check_non_negative> and C<check_positive> (I3), C<check_count> and C<check_dim> (I4), C<check_len> (I6), C<check_values> (I5, I1) and C<value> (a C<NoValue> error for a non-finite result). C<When> has C<new>, C<end>, C<begin>, C<variant> and C<factor>.
+Input checks and the C<Math::RiceMath::FiniteMath::When> class. C<When-E<gt>new> defaults to End. C<end> and C<begin> create timing objects. C<variant> gives End or Begin. C<factor> gives 0 or 1, respectively. See L<Math::RiceMath::FiniteMath/FUNCTIONS> for call forms, input limits, results and examples. See L<Math::RiceMath::FiniteMath/ERRORS> for error classes, fields and methods.
 
 =head1 AUTHOR
 
