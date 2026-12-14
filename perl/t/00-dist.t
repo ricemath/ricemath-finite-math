@@ -70,7 +70,8 @@ if ( -e $workflow ) {
     );
     like( $workflow_text, qr/^\s*workflow_dispatch:\s*$/msx, 'workflow supports manual test runs' );
     like( $workflow_text, qr/^\s*environment:\s*cpan\s*$/msx, 'publish uses the cpan environment' );
-    ( my $publish_condition ) = $workflow_text =~ m{^    if: (.+)$}ms;
+    ( my $publish_condition ) = $workflow_text =~ m{^    if: (.+)$}m;
+    $publish_condition =~ s{\s+}{}gmsx;
     like(
         $publish_condition,
         qr/github\.event_name\s*==\s*'push'/msx,
@@ -78,12 +79,12 @@ if ( -e $workflow ) {
     );
     like(
         $publish_condition,
-        qr/startsWith\(github\.ref, 'refs\/tags\/v'/msx,
+        qr/startsWith\(github\.ref,'refs\/tags\/v'\)/msx,
         'publish accepts v tags'
     );
     like(
         $publish_condition,
-        qr/startsWith\(github\.ref, 'refs\/tags\/perl-v'/msx,
+        qr/startsWith\(github\.ref,'refs\/tags\/perl-v'\)/msx,
         'publish accepts perl-v tags'
     );
     like(
