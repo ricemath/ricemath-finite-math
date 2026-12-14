@@ -63,15 +63,26 @@ if ( defined $cargo ) {
 my $workflow = File::Spec->catfile( $root, File::Spec->updir, '.github', 'workflows', 'cpan.yml' );
 if ( -e $workflow ) {
     my $workflow_text = slurp($workflow);
-    like( $workflow_text, qr/tags:\s*\n\s*- ["']?v\*["']?\s*\n\s*- ["']?perl-v\*["']?/msx,
-        'workflow triggers on v* and perl-v* tags' );
+    like(
+        $workflow_text,
+        qr/tags:\s*\["v\*",\s*"perl-v\*"\]/msx,
+        'workflow triggers on v* and perl-v* tags'
+    );
     like( $workflow_text, qr/^\s*workflow_dispatch:\s*$/msx, 'workflow supports manual test runs' );
     like( $workflow_text, qr/^\s*environment:\s*cpan\s*$/msx, 'publish uses the cpan environment' );
-    like( $workflow_text, qr/if:\s*.*github\.event_name\s*==\s*'push'.*startsWith\(github\.ref, 'refs\/tags\/v'\).*startsWith\(github\.ref, 'refs\/tags\/perl-v'\)/msx,
-        'publish is restricted to tag pushes' );
-    like( $workflow_text, qr/fastapi\.metacpan\.org\/v1\/release\//msx, 'workflow checks MetaCPAN for duplicate releases' );
+    like(
+        $workflow_text,
+        qr/if:\s*github\.event_name\s*==\s*'push'.*startsWith\(github\.ref, 'refs\/tags\/v'\).*startsWith\(github\.ref, 'refs\/tags\/perl-v'\)/msx,
+        'publish is restricted to tag pushes'
+    );
+    like(
+        $workflow_text,
+        qr/fastapi\.metacpan\.org\/v1\/release\//msx,
+        'workflow checks MetaCPAN for duplicate releases'
+    );
     like( $workflow_text, qr/cpan-upload/msx, 'workflow uploads with cpan-upload' );
-} else {
+}
+else {
     skip 'repository checkout required', 6;
 }
 
