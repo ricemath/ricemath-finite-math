@@ -1,2 +1,0 @@
-- Start: docs/matlab.md and docs/excel.md already have the section layout and user-page footer (from PAGES-1 merge); check_pages passes.
-- Plan: make docs/excel-xll.md a user page (plain words, link to excel.md), link excel.md to it, check examples are tested, run gate parts.
