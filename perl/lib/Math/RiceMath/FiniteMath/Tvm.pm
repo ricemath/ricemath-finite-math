@@ -60,6 +60,14 @@ __END__
 
 Math::RiceMath::FiniteMath::Tvm - time value of money
 
+=head1 SYNOPSIS
+
+    use Math::RiceMath::FiniteMath::Tvm ();
+
+=head1 DESCRIPTION
+
+This module provides time value of money. See L<Math::RiceMath::FiniteMath> for full function notes.
+
 =head1 FUNCTIONS
 
 Cash paid out is negative. Rates are finite and greater than -1. C<when> is a
@@ -76,5 +84,13 @@ Present value, with finite C<nper E<gt>= 0>.
 =head2 pmt(rate, nper, pv, fv, when)
 
 Level payment, with finite C<nper E<gt> 0>.
+
+=head1 AUTHOR
+
+Kevin J. Rice E<lt>info@ricemath.comE<gt>.
+
+=head1 LICENSE
+
+Copyright (c) 2026 Kevin J. Rice. MIT OR Apache-2.0.
 
 =cut

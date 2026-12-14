@@ -74,6 +74,14 @@ __END__
 
 Math::RiceMath::FiniteMath::Markov - finite Markov chains
 
+=head1 SYNOPSIS
+
+    use Math::RiceMath::FiniteMath::Markov ();
+
+=head1 DESCRIPTION
+
+This module provides finite Markov chains. See L<Math::RiceMath::FiniteMath> for full function notes.
+
 =head1 FUNCTIONS
 
 C<is_row_stochastic(n, p, tol)> checks nonnegative rows sum to one within finite C<tol E<gt>= 0>.
@@ -82,5 +90,13 @@ C<stationary_distribution(n, p, out, work)> solves normalized stationary equatio
 Positive C<n>; finite row-major C<p> of length C<n*n>. Other buffers have length C<n>,
 except stationary scratch C<2*n*n+n>. Array refs have exact lengths; output/scratch ignored.
 Throws C<InvalidInput>, C<LengthMismatch>, C<Singular> or C<NoValue>; regularity is not checked.
+
+=head1 AUTHOR
+
+Kevin J. Rice E<lt>info@ricemath.comE<gt>.
+
+=head1 LICENSE
+
+Copyright (c) 2026 Kevin J. Rice. MIT OR Apache-2.0.
 
 =cut

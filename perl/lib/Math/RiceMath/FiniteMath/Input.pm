@@ -120,6 +120,10 @@ __END__
 
 Math::RiceMath::FiniteMath::Input - input checks and the C<When> class
 
+=head1 SYNOPSIS
+
+    use Math::RiceMath::FiniteMath::Input ();
+
 =head1 DESCRIPTION
 
 Port of C<src/input.rs>. Each check returns 1, or throws an error object of
@@ -133,5 +137,13 @@ and C<check_positive> (I3), C<check_count> and C<check_dim> (I4),
 C<check_len> (I6), C<check_values> (I5, I1) and C<value> (a C<NoValue> error
 for a non-finite result). C<When> has C<new>, C<end>, C<begin>, C<variant>
 and C<factor>.
+
+=head1 AUTHOR
+
+Kevin J. Rice E<lt>info@ricemath.comE<gt>.
+
+=head1 LICENSE
+
+Copyright (c) 2026 Kevin J. Rice. MIT OR Apache-2.0.
 
 =cut

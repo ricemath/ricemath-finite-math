@@ -123,6 +123,10 @@ __END__
 
 Math::RiceMath::FiniteMath::Amortization - loan payments and balances
 
+=head1 SYNOPSIS
+
+    use Math::RiceMath::FiniteMath::Amortization ();
+
 =head1 DESCRIPTION
 
 Pure-Perl port of C<src/amortization.rs>, using stable C<log1p> and C<expm1>
@@ -160,5 +164,13 @@ C<Period> and C<Schedule> are hash based classes; C<new> takes field pairs.
 C<Period> fields are C<number>, C<payment>, C<interest>, C<principal> and
 C<balance>. C<Schedule> fields are C<rate>, C<nper>, C<principal>,
 C<payment> and C<completed>. Use C<schedule> to construct a validated iterator.
+
+=head1 AUTHOR
+
+Kevin J. Rice E<lt>info@ricemath.comE<gt>.
+
+=head1 LICENSE
+
+Copyright (c) 2026 Kevin J. Rice. MIT OR Apache-2.0.
 
 =cut

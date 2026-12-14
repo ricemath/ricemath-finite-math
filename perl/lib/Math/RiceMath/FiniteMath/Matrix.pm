@@ -83,6 +83,14 @@ __END__
 
 Math::RiceMath::FiniteMath::Matrix - row-major matrix arithmetic
 
+=head1 SYNOPSIS
+
+    use Math::RiceMath::FiniteMath::Matrix ();
+
+=head1 DESCRIPTION
+
+This module provides row-major matrix arithmetic. See L<Math::RiceMath::FiniteMath> for full function notes.
+
 =head1 FUNCTIONS
 
 C<add(rows, cols, a, b, out)> adds entries; all lengths C<rows*cols>.
@@ -91,5 +99,13 @@ C<power(n, a, e, out, work)> uses repeated squaring; lengths C<n*n,n*n,2*n*n>.
 Zero power is identity. Positive dimensions; nonnegative u32 C<e>; finite row-major inputs.
 Array refs have exact lengths; output/scratch ignored. Throws C<InvalidInput>,
 C<LengthMismatch> or C<NoValue>.
+
+=head1 AUTHOR
+
+Kevin J. Rice E<lt>info@ricemath.comE<gt>.
+
+=head1 LICENSE
+
+Copyright (c) 2026 Kevin J. Rice. MIT OR Apache-2.0.
 
 =cut

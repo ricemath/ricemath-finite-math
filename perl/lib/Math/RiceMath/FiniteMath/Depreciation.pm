@@ -69,6 +69,14 @@ __END__
 
 Math::RiceMath::FiniteMath::Depreciation - depreciation without currency rounding
 
+=head1 SYNOPSIS
+
+    use Math::RiceMath::FiniteMath::Depreciation ();
+
+=head1 DESCRIPTION
+
+This module provides depreciation without currency rounding. See L<Math::RiceMath::FiniteMath> for full function notes.
+
 =head1 FUNCTIONS
 
 Finite C<cost E<gt> 0>, C<0 E<lt>= salvage E<lt>= cost>, integer C<life E<gt>= 1>
@@ -76,5 +84,13 @@ and integer C<period> in C<1..life>. Throws C<InvalidInput> or C<NoValue>.
 C<straight_line(cost, salvage, life)>, C<declining_balance(cost, salvage, life, period)>,
 C<double_declining_balance(cost, salvage, life, period)> and
 C<sum_of_years_digits(cost, salvage, life, period)> return the expense of one period.
+
+=head1 AUTHOR
+
+Kevin J. Rice E<lt>info@ricemath.comE<gt>.
+
+=head1 LICENSE
+
+Copyright (c) 2026 Kevin J. Rice. MIT OR Apache-2.0.
 
 =cut

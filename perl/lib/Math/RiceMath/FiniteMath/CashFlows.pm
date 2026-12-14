@@ -125,6 +125,14 @@ __END__
 
 Math::RiceMath::FiniteMath::CashFlows - net present value and rates of return
 
+=head1 SYNOPSIS
+
+    use Math::RiceMath::FiniteMath::CashFlows ();
+
+=head1 DESCRIPTION
+
+This module provides net present value and rates of return. See L<Math::RiceMath::FiniteMath> for full function notes.
+
 =head1 FUNCTIONS
 
 C<values> references finite flows from time zero: negative payments, positive receipts.
@@ -143,5 +151,13 @@ grid (-40 to 14). Roots sharing a cell may be missed; missing signs/roots throw 
 
 Requires two or more flows of both signs and finite rates greater than -1. Separate
 financing/reinvestment rates apply. Missing signs throw C<NoSolution>; zeros retain timing.
+
+=head1 AUTHOR
+
+Kevin J. Rice E<lt>info@ricemath.comE<gt>.
+
+=head1 LICENSE
+
+Copyright (c) 2026 Kevin J. Rice. MIT OR Apache-2.0.
 
 =cut

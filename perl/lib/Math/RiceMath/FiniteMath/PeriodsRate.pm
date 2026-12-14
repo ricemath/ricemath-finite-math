@@ -60,6 +60,14 @@ __END__
 
 Math::RiceMath::FiniteMath::PeriodsRate - number of periods and rate
 
+=head1 SYNOPSIS
+
+    use Math::RiceMath::FiniteMath::PeriodsRate ();
+
+=head1 DESCRIPTION
+
+This module provides number of periods and rate. See L<Math::RiceMath::FiniteMath> for full function notes.
+
 =head1 FUNCTIONS
 
 Inputs are finite and C<when> is a C<Math::RiceMath::FiniteMath::When>.
@@ -72,5 +80,13 @@ Number of periods; the rate is greater than -1.
 =head2 rate(nper, pmt, pv, fv, when)
 
 Rate of smallest magnitude that balances the equation, with finite C<nper E<gt> 0>.
+
+=head1 AUTHOR
+
+Kevin J. Rice E<lt>info@ricemath.comE<gt>.
+
+=head1 LICENSE
+
+Copyright (c) 2026 Kevin J. Rice. MIT OR Apache-2.0.
 
 =cut

@@ -547,3 +547,174 @@ Errors: C<InvalidInput>, C<LengthMismatch>, C<Singular>, C<NoValue>.
     absorption_probabilities( 2, 1, [ 0.5, 0.25, 0.25, 0.5 ], [ 0.25, 0.25 ], \@out, \@work );
     print join( ' ', map { sprintf '%.4f', $_ } @out ), "\n";
 
+=head2 check_finite
+
+C<check_finite($name, $v)> returns 1 if C<v> is finite. Otherwise it throws C<InvalidInput> with the
+supplied name.
+
+    check_finite( 'amount', 100 );
+
+=head2 check_rate
+
+C<check_rate($name, $v)> returns 1 if C<v> is finite and greater than -1. Otherwise it throws
+C<InvalidInput>.
+
+    check_rate( 'rate', 0.05 );
+
+=head2 check_non_negative
+
+C<check_non_negative($name, $v)> returns 1 if C<v> is finite and at least zero. Otherwise it throws
+C<InvalidInput>.
+
+    check_non_negative( 'time', 0 );
+
+=head2 check_positive
+
+C<check_positive($name, $v)> returns 1 if C<v> is finite and greater than zero. Otherwise it throws
+C<InvalidInput>.
+
+    check_positive( 'cost', 100 );
+
+=head2 check_count
+
+C<check_count($name, $v, $lo, $hi)> returns 1 if C<lo E<lt>= v E<lt>= hi>. Otherwise it throws
+C<InvalidInput>. Supply whole-number counts and bounds. This helper checks the range, not
+integrality.
+
+    check_count( 'k', 2, 0, 12 );
+
+=head2 check_dim
+
+C<check_dim($name, $v)> returns 1 if C<v E<gt>= 1>. Otherwise it throws C<InvalidInput>. Supply a
+whole-number dimension. This helper checks the lower bound, not integrality.
+
+    check_dim( 'n', 2 );
+
+=head2 check_len
+
+C<check_len($name, $array, $expected)> returns 1 if the array reference has exactly C<expected>
+entries. Otherwise it throws C<LengthMismatch>. Supply a nonnegative whole-number length.
+
+    check_len( 'a', [ 1, 2 ], 2 );
+
+=head2 check_values
+
+C<check_values($name, $array, $least)> returns 1 if the array reference has at least C<least>
+entries and each is finite. Otherwise it throws C<InvalidInput>. Supply a nonnegative whole-number
+minimum length.
+
+    check_values( 'values', [ -100, 110 ], 2 );
+
+=head2 value
+
+C<value($v)> returns the supplied finite number unchanged. It throws C<NoValue> for an undefined or
+non-finite value.
+
+    print value(100), "\n";
+
+=head2 is_finite
+
+C<is_finite($v)> returns a truth value for a defined, finite number. It returns false for undef, NaN
+or infinity. It throws no library error. Supply a numeric scalar or undef.
+
+    print is_finite(100) ? "finite\n" : "not finite\n";
+
+=head1 ERRORS
+
+A failed calculation dies with an object derived from
+C<Math::RiceMath::FiniteMath::Error>. The five subclasses are:
+
+=over 4
+
+=item C<Math::RiceMath::FiniteMath::Error::InvalidInput>
+
+An input is non-finite or outside its domain. Fields: C<name>, C<reason>.
+
+=item C<Math::RiceMath::FiniteMath::Error::LengthMismatch>
+
+An array has the wrong length. Fields: C<name>, C<expected>, C<found>.
+
+=item C<Math::RiceMath::FiniteMath::Error::Singular>
+
+A linear solve or inverse finds a pivot at or below
+C<n * 2**-52 * max(abs(a))>. It has no fields.
+
+=item C<Math::RiceMath::FiniteMath::Error::NoValue>
+
+The formula has no finite value, or a stated mathematical value does not exist.
+Field: C<reason>.
+
+=item C<Math::RiceMath::FiniteMath::Error::NoSolution>
+
+A rate search finds no root, or cash flows lack both signs. Field: C<reason>.
+
+=back
+
+All classes inherit C<new(%fields)>, C<throw(%fields)>, C<kind> and C<message>.
+C<new> makes an object. C<throw> dies with the object.
+C<kind> returns the variant name. C<message> returns the error text.
+String conversion gives the same text. Fields are hash entries, not accessors.
+
+    my $ok = eval { pmt( 0.01, 0, 1000, 0, $end ); 1 };
+    if (!$ok) {
+        my $err = $@;
+        if (ref $err && $err->isa('Math::RiceMath::FiniteMath::Error')) {
+            print $err->kind, ': ', $err->message, "\n";
+            print $err->{name}, "\n" if exists $err->{name};
+        }
+    }
+
+=head1 NUMBER TYPES AND ACCURACY
+
+The API uses Perl numbers and double-precision calculations.
+There is no single-precision API or decimal money type.
+Counts must have no fraction. Supply exact whole-number counts within the
+stated ranges. The API does not provide an arbitrary-precision integer result
+or a separate string-number format. Numeric strings follow Perl's numeric
+conversion rules. Use numeric scalars for the documented input domains.
+Round money to currency units in your own code.
+
+Matrices use index C<i * cols + j> for entry C<(i, j)>.
+The caller supplies output and work arrays of the exact stated lengths.
+The implementation can also allocate internal arrays.
+
+The validation report covers 42 functions. It has 3118 float64 rows
+(348 error cases) and 3094 float32 rows (395 error cases).
+The reference uses mpmath at 80 digits. The largest measured errors are
+7.2 for float64 and 11.66 for float32, both in C<distribution_after>.
+The unit is C<eps * scale>, with machine epsilon and the case's condition scale.
+These are maxima over the test cases, not bounds for every input.
+Perl uses its own C<log> and C<exp>. The last bit can differ from Rust.
+See the validation report linked from the Perl guide in L</SEE ALSO>.
+
+=head1 SEE ALSO
+
+L<Math::RiceMath>, L<Math::RiceMath::FiniteMath::Input>,
+L<Math::RiceMath::FiniteMath::Error>, L<Math::RiceMath::FiniteMath::Tvm>,
+L<Math::RiceMath::FiniteMath::PeriodsRate>, L<Math::RiceMath::FiniteMath::PaymentParts>,
+L<Math::RiceMath::FiniteMath::CashFlows>, L<Math::RiceMath::FiniteMath::Interest>,
+L<Math::RiceMath::FiniteMath::Annuity>, L<Math::RiceMath::FiniteMath::Amortization>,
+L<Math::RiceMath::FiniteMath::Depreciation>, L<Math::RiceMath::FiniteMath::Matrix>,
+L<Math::RiceMath::FiniteMath::Linsys>, L<Math::RiceMath::FiniteMath::Markov>,
+L<Math::RiceMath::FiniteMath::Absorbing>.
+
+L<Perl guide|https://github.com/ricemath/ricemath-finite-math/blob/HEAD/docs/perl.md>.
+L<RiceMath|https://ricemath.com/>.
+
+=head1 SUPPORT
+
+Report faults or ask questions at
+L<GitHub issues|https://github.com/ricemath/ricemath-finite-math/issues>.
+Read the module on L<MetaCPAN|https://metacpan.org/pod/Math::RiceMath::FiniteMath>.
+
+=head1 AUTHOR
+
+Kevin J. Rice E<lt>info@ricemath.comE<gt>.
+
+=head1 COPYRIGHT AND LICENSE
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under MIT OR Apache-2.0.
+See the LICENSE file in this distribution for both license texts.
+L<https://justanyone.com> is the author's home page.
+
+=cut

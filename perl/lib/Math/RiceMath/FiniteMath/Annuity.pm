@@ -82,6 +82,14 @@ __END__
 
 Math::RiceMath::FiniteMath::Annuity - annuities and perpetuities
 
+=head1 SYNOPSIS
+
+    use Math::RiceMath::FiniteMath::Annuity ();
+
+=head1 DESCRIPTION
+
+This module provides annuities and perpetuities. See L<Math::RiceMath::FiniteMath> for full function notes.
+
 =head1 FUNCTIONS
 
 Amounts retain their sign. Rates are finite and greater than -1; payments are finite.
@@ -111,5 +119,13 @@ C<rate E<lt>= growth> throws C<NoValue>.
 =head2 sinking_fund_payment(rate, nper, future_value, when)
 
 Level deposit for a target amount, with finite C<nper E<gt> 0>.
+
+=head1 AUTHOR
+
+Kevin J. Rice E<lt>info@ricemath.comE<gt>.
+
+=head1 LICENSE
+
+Copyright (c) 2026 Kevin J. Rice. MIT OR Apache-2.0.
 
 =cut
