@@ -384,7 +384,8 @@ done
 
 step "Go: the module alone (a copy of go/ outside the repository)"
 gotmp=$(mktemp -d)
-git archive --format=tar HEAD go | tar -xf - -C "$gotmp"
+git archive --format=tar HEAD go > "$gotmp/source.tar"
+tar -xf "$gotmp/source.tar" -C "$gotmp"
 (
   cd "$gotmp/go"
   unset RICEMATH_REPO_TESTS
