@@ -124,3 +124,426 @@ C<LengthMismatch> reports an incorrect array length.
 C<NoValue> reports a non-finite calculation result or a stated undefined value.
 See L</ERRORS> for fields and how to catch these objects.
 
+=head2 fv
+
+Returns the future value as a number in currency units. Call: C<fv( $rate, $nper, $pmt, $pv, $when
+)>.
+C<rate E<gt> -1>; C<nper E<gt>= 0>. C<pmt> and C<pv> are money amounts. Errors: C<InvalidInput>,
+C<NoValue>.
+
+    printf "%.2f\n", fv( 0.05 / 12, 120, -100, -100, $end );
+
+=head2 pv
+
+Returns the present value as a number in currency units. Call: C<pv( $rate, $nper, $pmt, $fv, $when
+)>.
+C<rate E<gt> -1>; C<nper E<gt>= 0>. C<pmt> and C<fv> are money amounts. Errors: C<InvalidInput>,
+C<NoValue>.
+
+    printf "%.2f\n", pv( 0.05 / 12, 120, -100, 0, $end );
+
+=head2 pmt
+
+Returns the payment per period as a number in currency units. Call: C<pmt( $rate, $nper, $pv, $fv,
+$when )>.
+C<rate E<gt> -1>; C<nper E<gt> 0>. C<pv> and C<fv> are money amounts. Errors: C<InvalidInput>,
+C<NoValue>.
+
+    printf "%.2f\n", pmt( 0.05 / 12, 360, 200_000, 0, $end );
+
+=head2 nper
+
+Returns the number of periods. The result can have a fraction. Call: C<nper( $rate, $pmt, $pv, $fv,
+$when )>.
+C<rate E<gt> -1>. C<pmt>, C<pv> and C<fv> are money amounts. A zero payment at zero rate or a
+formula without a real logarithm gives C<NoValue>. Errors: C<InvalidInput>, C<NoValue>.
+
+    printf "%.2f\n", nper( 0.05 / 12, -100, 5000, 0, $end );
+
+=head2 rate
+
+Returns the decimal rate per period. It selects the root of smallest magnitude found on its search
+grid. Call: C<rate( $nper, $pmt, $pv, $fv, $when )>.
+C<nper E<gt> 0>. C<pmt>, C<pv> and C<fv> are money amounts. No root on the grid gives C<NoSolution>.
+Errors: C<InvalidInput>, C<NoSolution>, C<NoValue>.
+
+    printf "%.6f\n", rate( 120, -100, 9500, 0, $end );
+
+=head2 ipmt
+
+Returns the interest part of payment C<per> as a number in currency units. Call: C<ipmt( $rate,
+$per, $nper, $pv, $fv, $when )>.
+C<rate E<gt> -1>; C<nper E<gt> 0>. C<per> is a whole number in C<1..4294967295>, at most C<nper>.
+C<pv> and C<fv> are money amounts. The first beginning payment has zero interest. Errors:
+C<InvalidInput>, C<NoValue>.
+
+    printf "%.2f\n", ipmt( 0.05 / 12, 1, 360, 200_000, 0, $end );
+
+=head2 ppmt
+
+Returns the principal part of payment C<per> as a number in currency units. Call: C<ppmt( $rate,
+$per, $nper, $pv, $fv, $when )>.
+C<rate E<gt> -1>; C<nper E<gt> 0>. C<per> is a whole number in C<1..4294967295>, at most C<nper>.
+C<pv> and C<fv> are money amounts. Errors: C<InvalidInput>, C<NoValue>.
+
+    printf "%.2f\n", ppmt( 0.05 / 12, 1, 360, 200_000, 0, $end );
+
+=head2 npv
+
+Returns the net present value as a number in currency units. Call: C<npv( $rate, $values )>.
+C<rate E<gt> -1>. C<values> is an array reference with at least one finite amount. Its first entry
+is at time zero. Later entries are one period apart. Errors: C<InvalidInput>, C<NoValue>.
+
+    printf "%.2f\n", npv( 0.1, [ -1000, 300, 400, 500 ] );
+
+=head2 irr
+
+Returns the internal rate of return per period as a decimal number. Call: C<irr( $values )>.
+C<values> is an array reference with at least two finite amounts, one per period from time zero.
+Both signs are required. The root of smallest magnitude found on the grid is returned. Missing signs
+or no root gives C<NoSolution>. Errors: C<InvalidInput>, C<NoSolution>, C<NoValue>.
+
+    printf "%.6f\n", irr( [ -1000, 300, 400, 500 ] );
+
+=head2 mirr
+
+Returns the modified internal rate of return per period as a decimal number. Call: C<mirr( $values,
+$finance_rate, $reinvest_rate )>.
+C<values> is an array reference with at least two finite amounts, one per period from time zero.
+Both signs are required. C<finance_rate> and C<reinvest_rate> must exceed -1. Missing signs give
+C<NoSolution>. Errors: C<InvalidInput>, C<NoSolution>, C<NoValue>.
+
+    printf "%.6f\n", mirr( [ -1000, 300, 400, 500 ], 0.1, 0.12 );
+
+=head2 simple_interest
+
+Returns interest earned as a number in currency units. Call: C<simple_interest( $principal, $rate,
+$time )>.
+C<principal> and C<rate> are finite; C<time E<gt>= 0>. The rate and time use the same time unit. The
+rate can be below -1. Errors: C<InvalidInput>, C<NoValue>.
+
+    printf "%.2f\n", simple_interest( 1000, 0.05, 3 );
+
+=head2 compound_amount
+
+Returns principal plus compound interest as a number in currency units. Call: C<compound_amount(
+$principal, $annual_rate, $m, $years )>.
+C<principal> and C<annual_rate> are finite; C<years E<gt>= 0>. C<m> is a whole number in
+C<1..4294967295>. C<annual_rate / m E<gt> -1>. Errors: C<InvalidInput>, C<NoValue>.
+
+    printf "%.2f\n", compound_amount( 1000, 0.05, 12, 3 );
+
+=head2 continuous_amount
+
+Returns principal plus continuous interest as a number in currency units. Call: C<continuous_amount(
+$principal, $annual_rate, $years )>.
+C<principal> and C<annual_rate> are finite; C<years E<gt>= 0>. The annual rate can be below -1.
+Errors: C<InvalidInput>, C<NoValue>.
+
+    printf "%.2f\n", continuous_amount( 1000, 0.05, 3 );
+
+=head2 effective_rate
+
+Returns the effective annual rate as a decimal number. Call: C<effective_rate( $nominal, $m )>.
+C<nominal> is the finite quoted annual rate. C<m> is a whole number in C<1..4294967295>. C<nominal /
+m E<gt> -1>. Errors: C<InvalidInput>, C<NoValue>.
+
+    printf "%.6f\n", effective_rate( 0.12, 12 );
+
+=head2 nominal_rate
+
+Returns the quoted annual rate as a decimal number. Call: C<nominal_rate( $effective, $m )>.
+C<effective E<gt> -1> is the effective annual rate. C<m> is a whole number in C<1..4294967295>.
+Errors: C<InvalidInput>, C<NoValue>.
+
+    printf "%.6f\n", nominal_rate( 0.126825, 12 );
+
+=head2 time_to_multiple
+
+Returns time to reach a growth factor as a number in the rate's time unit. Call: C<time_to_multiple(
+$rate, $multiple )>.
+C<rate E<gt> -1>; C<multiple E<gt> 0>. A multiple of 2 means doubling. A zero rate gives C<NoValue>.
+Errors: C<InvalidInput>, C<NoValue>.
+
+    printf "%.4f\n", time_to_multiple( 0.07, 2 );
+
+=head2 annuity_pv
+
+Returns the present value of equal payments as a number in currency units. Call: C<annuity_pv(
+$rate, $nper, $payment, $when )>.
+C<rate E<gt> -1>; C<nper E<gt>= 0>. C<payment> is the amount per period. Errors: C<InvalidInput>,
+C<NoValue>.
+
+    printf "%.2f\n", annuity_pv( 0.01, 12, 100, $end );
+
+=head2 annuity_fv
+
+Returns the accumulated value of equal payments as a number in currency units. Call: C<annuity_fv(
+$rate, $nper, $payment, $when )>.
+C<rate E<gt> -1>; C<nper E<gt>= 0>. C<payment> is the amount per period. Errors: C<InvalidInput>,
+C<NoValue>.
+
+    printf "%.2f\n", annuity_fv( 0.01, 12, 100, $end );
+
+=head2 growing_annuity_pv
+
+Returns the present value of growing payments as a number in currency units. Call:
+C<growing_annuity_pv( $rate, $growth, $nper, $payment )>.
+C<rate> and C<growth> must exceed -1; C<nper E<gt>= 0>. C<payment> is the first payment, at period
+1. Equal rates are supported. Errors: C<InvalidInput>, C<NoValue>.
+
+    printf "%.2f\n", growing_annuity_pv( 0.08, 0.03, 10, 100 );
+
+=head2 perpetuity
+
+Returns the present value of payments that continue forever as a number in currency units. Call:
+C<perpetuity( $rate, $payment, $when )>.
+C<rate E<gt> -1>. C<payment> is the amount per period. A rate of zero or below gives C<NoValue>.
+Errors: C<InvalidInput>, C<NoValue>.
+
+    printf "%.2f\n", perpetuity( 0.05, 100, $end );
+
+=head2 growing_perpetuity
+
+Returns the present value of growing perpetual payments as a number in currency units. Call:
+C<growing_perpetuity( $rate, $growth, $payment )>.
+C<rate> and C<growth> must exceed -1. C<payment> is the first payment, at period 1. C<rate E<lt>=
+growth> gives C<NoValue>. Errors: C<InvalidInput>, C<NoValue>.
+
+    printf "%.2f\n", growing_perpetuity( 0.08, 0.03, 100 );
+
+=head2 sinking_fund_payment
+
+Returns the deposit per period to reach a target as a number in currency units. Call:
+C<sinking_fund_payment( $rate, $nper, $future_value, $when )>.
+C<rate E<gt> -1>; C<nper E<gt> 0>. C<future_value> is the target amount. Errors: C<InvalidInput>,
+C<NoValue>.
+
+    printf "%.2f\n", sinking_fund_payment( 0.01, 12, 10_000, $end );
+
+=head2 schedule
+
+Returns a C<Math::RiceMath::FiniteMath::Schedule> iterator of loan payments. Call: C<schedule(
+$rate, $nper, $principal )>.
+C<rate E<gt> -1>; C<nper> is a whole number in C<1..4294967295>; C<principal> is a finite money
+amount. C<next> gives a C<Period> object or undef at the end. Fields are C<number>, C<payment>,
+C<interest>, C<principal> and C<balance>. The last balance is exactly zero. C<size_hint> returns the
+lower and upper remaining counts as an array reference. Errors: C<InvalidInput>, C<NoValue>.
+
+    my $schedule = schedule( 0.01, 3, 1000 );
+    while ( my $p = $schedule->next ) {
+        printf "%d %.2f %.2f %.2f %.2f\n", @{$p}{qw(number payment interest principal balance)};
+    }
+
+=head2 balance_after
+
+Returns the remaining loan balance as a number in currency units. Call: C<balance_after( $rate,
+$nper, $principal, $k )>.
+C<rate E<gt> -1>; C<nper> is a whole number in C<1..4294967295>; C<principal> is a finite money
+amount. C<k> is a whole number from 0 to C<nper>. The final balance is exactly zero. Errors:
+C<InvalidInput>, C<NoValue>.
+
+    printf "%.2f\n", balance_after( 0.01, 12, 1000, 6 );
+
+=head2 total_interest
+
+Returns total loan interest as a number in currency units. Call: C<total_interest( $rate, $nper,
+$principal )>.
+C<rate E<gt> -1>; C<nper> is a whole number in C<1..4294967295>; C<principal> is a finite money
+amount. The result is C<nper * payment - principal>. Errors: C<InvalidInput>, C<NoValue>.
+
+    printf "%.2f\n", total_interest( 0.01, 12, 1000 );
+
+=head2 total_paid
+
+Returns the sum of loan payments as a number in currency units. Call: C<total_paid( $rate, $nper,
+$principal )>.
+C<rate E<gt> -1>; C<nper> is a whole number in C<1..4294967295>; C<principal> is a finite money
+amount. The result is C<nper * payment>. Errors: C<InvalidInput>, C<NoValue>.
+
+    printf "%.2f\n", total_paid( 0.01, 12, 1000 );
+
+=head2 straight_line
+
+Returns equal depreciation per period as a number in currency units. Call: C<straight_line( $cost,
+$salvage, $life )>.
+C<cost E<gt> 0>; C<0 E<lt>= salvage E<lt>= cost>. C<life> is a whole number in C<1..4294967295>.
+Errors: C<InvalidInput>, C<NoValue>.
+
+    printf "%.2f\n", straight_line( 10_000, 1000, 9 );
+
+=head2 declining_balance
+
+Returns depreciation for one period as a number in currency units. The rate is not rounded. Call:
+C<declining_balance( $cost, $salvage, $life, $period )>.
+C<cost E<gt> 0>; C<0 E<lt>= salvage E<lt>= cost>. C<life> is a whole number in C<1..4294967295>.
+C<period> is a whole number from 1 to C<life>. Errors: C<InvalidInput>, C<NoValue>.
+
+    printf "%.2f\n", declining_balance( 10_000, 1000, 5, 1 );
+
+=head2 double_declining_balance
+
+Returns depreciation at twice the straight-line rate as a number in currency units. It stops at
+salvage and does not switch to straight line. Call: C<double_declining_balance( $cost, $salvage,
+$life, $period )>.
+C<cost E<gt> 0>; C<0 E<lt>= salvage E<lt>= cost>. C<life> is a whole number in C<1..4294967295>.
+C<period> is a whole number from 1 to C<life>. Errors: C<InvalidInput>, C<NoValue>.
+
+    printf "%.2f\n", double_declining_balance( 10_000, 1000, 5, 1 );
+
+=head2 sum_of_years_digits
+
+Returns depreciation for one period by the sum-of-years method as a number in currency units. Call:
+C<sum_of_years_digits( $cost, $salvage, $life, $period )>.
+C<cost E<gt> 0>; C<0 E<lt>= salvage E<lt>= cost>. C<life> is a whole number in C<1..4294967295>.
+C<period> is a whole number from 1 to C<life>. Errors: C<InvalidInput>, C<NoValue>.
+
+    printf "%.2f\n", sum_of_years_digits( 10_000, 1000, 5, 1 );
+
+=head2 add
+
+Adds two matrices. It writes their sum to C<out> and returns no value. Call: C<add( $rows, $cols,
+$a, $b, $out )>.
+Positive whole dimensions C<rows> and C<cols>; C<a>, C<b> and C<out> have length C<rows * cols>.
+Input entries must be finite. Dimension products must fit an unsigned 64-bit integer. Errors:
+C<InvalidInput>, C<LengthMismatch>, C<NoValue>.
+
+    my @out = (0) x 4;
+    add( 2, 2, [ 1, 2, 3, 4 ], [ 5, 6, 7, 8 ], \@out );
+    print join( ' ', map { sprintf '%.4f', $_ } @out ), "\n";
+
+=head2 multiply
+
+Multiplies two matrices. It writes their product to C<out> and returns no value. Call: C<multiply(
+$m, $k, $p, $a, $b, $out )>.
+Positive whole dimensions C<m>, C<k> and C<p>. Lengths of C<a>, C<b> and C<out> are C<m*k>, C<k*p>
+and C<m*p>. Input entries must be finite. Dimension products must fit an unsigned 64-bit integer.
+Errors: C<InvalidInput>, C<LengthMismatch>, C<NoValue>.
+
+    my @out = (0) x 4;
+    multiply( 2, 2, 2, [ 1, 2, 3, 4 ], [ 5, 6, 7, 8 ], \@out );
+    print join( ' ', map { sprintf '%.4f', $_ } @out ), "\n";
+
+=head2 power
+
+Writes a square matrix raised to power C<e> to C<out>. It returns no value. Power zero is the
+identity. Call: C<power( $n, $a, $e, $out, $work )>.
+Positive whole C<n>; whole C<e> in C<0..4294967295>. C<a> and C<out> have length C<n*n>; C<work> has
+length C<2*n*n>. Input entries must be finite. Dimension products must fit an unsigned 64-bit
+integer. Errors: C<InvalidInput>, C<LengthMismatch>, C<NoValue>.
+
+    my @out  = (0) x 4;
+    my @work = (0) x 8;
+    power( 2, [ 1, 1, 1, 0 ], 10, \@out, \@work );
+    print join( ' ', map { sprintf '%.4f', $_ } @out ), "\n";
+
+=head2 determinant
+
+Returns the determinant as a number. A zero pivot returns zero rather than C<Singular>. Call:
+C<determinant( $n, $a, $work )>.
+Whole C<n> in C<1..4294967295>. C<a> and C<work> have length C<n*n>. Input entries must be finite.
+Errors: C<InvalidInput>, C<LengthMismatch>, C<NoValue>.
+
+    my @work = (0) x 4;
+    printf "%.2f\n", determinant( 2, [ 4, 3, 6, 3 ], \@work );
+
+=head2 solve
+
+Solves C<a x = b>. It writes the solution to C<x> and returns no value. Call: C<solve( $n, $a, $b,
+$x, $work )>.
+Whole C<n> in C<1..4294967295>. C<a> and C<work> have length C<n*n>; C<b> and C<x> have length C<n>.
+Input entries must be finite. A small pivot gives C<Singular>. Errors: C<InvalidInput>,
+C<LengthMismatch>, C<Singular>, C<NoValue>.
+
+    my @x    = (0) x 2;
+    my @work = (0) x 4;
+    solve( 2, [ 2, 1, 1, 3 ], [ 3, 5 ], \@x, \@work );
+    print join( ' ', map { sprintf '%.4f', $_ } @x ), "\n";
+
+=head2 inverse
+
+Writes the inverse matrix to C<out> and returns no value. Call: C<inverse( $n, $a, $out, $work )>.
+Whole C<n> in C<1..4294967295>. C<a>, C<out> and C<work> have length C<n*n>. Input entries must be
+finite. A small pivot gives C<Singular>. Errors: C<InvalidInput>, C<LengthMismatch>, C<Singular>,
+C<NoValue>.
+
+    my @out  = (0) x 4;
+    my @work = (0) x 4;
+    inverse( 2, [ 4, 7, 2, 6 ], \@out, \@work );
+    print join( ' ', map { sprintf '%.4f', $_ } @out ), "\n";
+
+=head2 is_row_stochastic
+
+Returns 1 if entries are nonnegative and each row sums to 1 within C<tol>. Otherwise it returns 0.
+Call: C<is_row_stochastic( $n, $p, $tol )>.
+Positive whole C<n>; C<p> has C<n*n> finite entries; finite C<tol E<gt>= 0>. A dimension product
+must fit an unsigned 64-bit integer. Errors: C<InvalidInput>, C<LengthMismatch>.
+
+    print is_row_stochastic( 2, [ 0.9, 0.1, 0.5, 0.5 ], 1e-9 ), "\n";
+
+=head2 distribution_after
+
+Writes C<start * p^steps> to C<out> and returns no value. It does not check that C<p> is stochastic.
+Call: C<distribution_after( $n, $p, $start, $steps, $out, $work )>.
+Positive whole C<n>; whole C<steps> in C<0..4294967295>. C<p> has C<n*n> finite entries. C<start>,
+C<out> and C<work> have length C<n>; C<start> is finite. A dimension product must fit an unsigned
+64-bit integer. Errors: C<InvalidInput>, C<LengthMismatch>, C<NoValue>.
+
+    my @out  = (0) x 2;
+    my @work = (0) x 2;
+    distribution_after( 2, [ 0.9, 0.1, 0.5, 0.5 ], [ 1, 0 ], 3, \@out, \@work );
+    print join( ' ', map { sprintf '%.4f', $_ } @out ), "\n";
+
+=head2 stationary_distribution
+
+Writes normalized stationary probabilities to C<out> and returns no value. Regularity is not
+checked. Call: C<stationary_distribution( $n, $p, $out, $work )>.
+Whole C<n> in C<1..4294967295>. C<p> has C<n*n> finite entries; C<out> has length C<n>; C<work> has
+length C<2*n*n+n>. Dimension products must fit an unsigned 64-bit integer. A small pivot gives
+C<Singular>. Errors: C<InvalidInput>, C<LengthMismatch>, C<Singular>, C<NoValue>.
+
+    my @out  = (0) x 2;
+    my @work = (0) x 10;
+    stationary_distribution( 2, [ 0.9, 0.1, 0.5, 0.5 ], \@out, \@work );
+    print join( ' ', map { sprintf '%.4f', $_ } @out ), "\n";
+
+=head2 fundamental_matrix
+
+Writes C<(I - q)^-1> to C<out> and returns no value. Entries are expected visits before absorption.
+Call: C<fundamental_matrix( $t, $q, $out, $work )>.
+Whole C<t> in C<1..4294967295>. C<q> and C<out> have length C<t*t>; C<work> has length C<2*t*t>.
+C<q> must be finite and represent transient states in canonical form. A small pivot in C<I - q>
+gives C<Singular>. Errors: C<InvalidInput>, C<LengthMismatch>, C<Singular>, C<NoValue>.
+
+    my @out  = (0) x 4;
+    my @work = (0) x 8;
+    fundamental_matrix( 2, [ 0.5, 0.25, 0.25, 0.5 ], \@out, \@work );
+    print join( ' ', map { sprintf '%.4f', $_ } @out ), "\n";
+
+=head2 expected_steps
+
+Writes expected steps to absorption for each transient state to C<out>. It returns no value. Call:
+C<expected_steps( $t, $q, $out, $work )>.
+Whole C<t> in C<1..4294967295>. C<q> has C<t*t> finite entries in canonical form. C<out> has length
+C<t>; C<work> has length C<2*t*t+t>. A small pivot in C<I - q> gives C<Singular>. Errors:
+C<InvalidInput>, C<LengthMismatch>, C<Singular>, C<NoValue>.
+
+    my @out  = (0) x 2;
+    my @work = (0) x 10;
+    expected_steps( 2, [ 0.5, 0.25, 0.25, 0.5 ], \@out, \@work );
+    print join( ' ', map { sprintf '%.4f', $_ } @out ), "\n";
+
+=head2 absorption_probabilities
+
+Writes the probabilities of each absorbing state to C<out>. It returns no value. Call:
+C<absorption_probabilities( $t, $a, $q, $r, $out, $work )>.
+Whole C<t> in C<1..4294967295>; positive whole C<a>. C<q>, C<r> and C<out> have lengths C<t*t>,
+C<t*a> and C<t*a>. Inputs must be finite and in canonical form. C<work> has length C<3*t*t>.
+Dimension products must fit an unsigned 64-bit integer. A small pivot in C<I - q> gives C<Singular>.
+Errors: C<InvalidInput>, C<LengthMismatch>, C<Singular>, C<NoValue>.
+
+    my @out  = (0) x 2;
+    my @work = (0) x 12;
+    absorption_probabilities( 2, 1, [ 0.5, 0.25, 0.25, 0.5 ], [ 0.25, 0.25 ], \@out, \@work );
+    print join( ' ', map { sprintf '%.4f', $_ } @out ), "\n";
+
