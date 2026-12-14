@@ -95,8 +95,7 @@ Nothing is exported by default. Name the functions that you need:
 
     use Math::RiceMath::FiniteMath qw(pmt npv);
 
-C<@Math::RiceMath::FiniteMath::EXPORT_OK> lists all available exports. Each export has a section below. The input checks are also available.
-
+C<@Math::RiceMath::FiniteMath::EXPORT_OK> lists all available exports. 
 =head1 FUNCTIONS
 
 All numeric inputs must be finite unless a helper says otherwise. Rates are decimal fractions per period: 0.05 means 5 percent. Cash received is
@@ -552,8 +551,7 @@ also allocate internal arrays.
 The validation report covers 42 functions. It has 3118 float64 rows (348 error cases) and 3094 float32 rows (395 error cases). The reference uses
 mpmath at 80 digits. The largest measured errors are 7.2 for float64 and 11.66 for float32, both in C<distribution_after>. The unit is C<eps * scale>,
 with machine epsilon and the case's condition scale. These are maxima over the test cases, not bounds for every input. Perl uses its own C<log> and
-C<exp>. The last bit can differ from Rust. See the validation report linked from the Perl guide in L</SEE ALSO>.
-
+C<exp>. The last bit can differ from Rust. 
 =head1 SEE ALSO
 
 L<Math::RiceMath>, L<Math::RiceMath::FiniteMath::Input>, L<Math::RiceMath::FiniteMath::Error>, L<Math::RiceMath::FiniteMath::Tvm>,
