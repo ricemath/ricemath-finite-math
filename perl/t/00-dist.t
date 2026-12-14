@@ -70,7 +70,7 @@ if ( -e $workflow ) {
     );
     like( $workflow_text, qr/^\s*workflow_dispatch:\s*$/msx, 'workflow supports manual test runs' );
     like( $workflow_text, qr/^\s*environment:\s*cpan\s*$/msx, 'publish uses the cpan environment' );
-    ( my $publish_condition ) = $workflow_text =~ m{^\s*if:\s*(.+)$}m;
+    ( my $publish_condition ) = $workflow_text =~ m{^\s*if:\s*(.+)$}mx;
     $publish_condition =~ s{\s+}{}gmsx;
     like(
         $publish_condition,
