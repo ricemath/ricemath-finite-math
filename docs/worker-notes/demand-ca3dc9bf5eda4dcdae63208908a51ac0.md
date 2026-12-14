@@ -7,3 +7,6 @@ I found no Perl README mirror check, so the root README now links directly to do
 I added workflow assertions in perl/t/00-dist.t and am running the Perl test suite now.
 The full Perl suite passes (8,303 assertions), and perlcritic/perltidy pass for the edited test.
 The project gate is running; its first prerequisite, workflow, docs, crate, and lint checks passed.
+A repeated full gate encountered an existing Cargo build lock while another gate process was still active.
+The gate passed workflow policy, docs, fixtures, specs, and formatting checks before waiting on Cargo.
+I am checking the gate process and will collect its final status before stopping.
