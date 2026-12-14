@@ -316,3 +316,32 @@ test('release workflow publishes by tag with trusted publishing only', () => {
   assert.ok(uses.length >= 5);
   for (const line of uses) assert.match(line, /@[0-9a-f]{40} # \S/);
 });
+
+test('the setup installs every tool that the gate requires', () => {
+  const setup = readFileSync(join(repo, '.github/workflows/gate-setup.sh'), 'utf8');
+  const source = {
+    'aarch64-linux-gnu-gcc': 'gcc-aarch64-linux-gnu', 'c++': 'build-essential', cargo: 'rustup', cc: 'build-essential',
+    'clang-tidy': 'clang-tidy', cppcheck: 'cppcheck', 'g++': 'build-essential', gcc: 'build-essential', go: 'setup-go',
+    gofumpt: 'gofumpt@v', goimports: 'goimports@v', 'golangci-lint': 'golangci-lint@v', maturin: 'maturin==',
+    mh_lint: 'miss-hit==', mh_metric: 'miss-hit==', mh_style: 'miss-hit==', mkoctfile: 'octave-dev', node: 'setup-node',
+    octave: ' octave ', perl: 'build-essential', perlcritic: 'libperl-critic-perl', perltidy: 'Perl::Tidy@2',
+    prove: 'build-essential', python3: 'python3-dev', 'qemu-aarch64': 'qemu-user', ruff: 'ruff==', rustup: 'rustup',
+    staticcheck: 'staticcheck@v', tsc: 'typescript@', wine: ' wine ', 'x86_64-w64-mingw32-gcc': 'gcc-mingw-w64-x86-64',
+  };
+  const ci = readFileSync(join(repo, '.github/workflows/ci.yml'), 'utf8');
+  const text = `${setup}\n${ci}`;
+  const line = readFileSync(gate, 'utf8').split('\n').find((l) => l.startsWith('for tool in '));
+  const tools = line.replace(/^for tool in /, '').replace(/; do$/, '').split(' ');
+  assert.deepEqual([...tools].sort(), [...TOOLS].sort());
+  for (const tool of tools) {
+    assert.ok(source[tool], `no setup entry is known for tool ${tool}`);
+    assert.ok(text.includes(source[tool]), `the setup does not install tool ${tool}`);
+  }
+  for (const target of TARGETS) assert.ok(setup.includes(target), `the setup does not add Rust target ${target}`);
+});
+
+test('the setup pins one Perl::Tidy version', () => {
+  const setup = readFileSync(join(repo, '.github/workflows/gate-setup.sh'), 'utf8');
+  assert.match(setup, /Perl::Tidy@\d{8}/);
+  assert.equal(/apt-get install[^\n]*perltidy/.test(setup), false);
+});
