@@ -1,4 +1,5 @@
 --  Finite math for money. Errors are values, not exceptions.
+
 package Ricemath_Finite_Math
   with SPARK_Mode => On, Pure
 is
@@ -77,8 +78,8 @@ is
    --  The public structs of the crate, generic over the float type.
    generic
       type Real is digits <>;
-   package Types
-     with SPARK_Mode => Off  --  Float arithmetic units are outside SPARK.
+   package Types with
+       SPARK_Mode => Off  --  Float arithmetic units are outside SPARK.
    is
 
       type Period is record
@@ -91,7 +92,9 @@ is
       --  One payment of an amortizing loan, textbook sign convention.
 
       function Factor (W : When_Kind) return Real
-      is (case W is when End_Of_Period => 0.0, when Begin_Of_Period => 1.0);
+      is (case W is
+            when End_Of_Period   => 0.0,
+            when Begin_Of_Period => 1.0);
 
    end Types;
 

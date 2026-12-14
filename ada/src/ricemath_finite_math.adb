@@ -37,12 +37,13 @@ is
       return (Kind => No_Solution, Why => To_Text (Reason));
    end No_Solution_Error;
 
-   function Singular_Error return Error is (Kind => Singular);
+   function Singular_Error return Error
+   is (Kind => Singular);
 
    function Image (N : Natural) return String is
-      Buffer    : String (1 .. 10);
-      First     : Positive := Buffer'Last + 1;
-      Rest      : Natural := N;
+      Buffer : String (1 .. 10);
+      First  : Positive := Buffer'Last + 1;
+      Rest   : Natural := N;
    begin
       loop
          First := First - 1;
@@ -56,24 +57,28 @@ is
    function Message (E : Error) return String is
    begin
       case E.Kind is
-         when Ok =>
+         when Ok              =>
             return "ok";
 
-         when Invalid_Input =>
+         when Invalid_Input   =>
             return "invalid input " & E.Name.Data & ": " & E.Reason.Data;
 
          when Length_Mismatch =>
             return
-              "slice " & E.Slice.Data & " has length " & Image (E.Found)
-              & ", the dimensions need " & Image (E.Expected);
+              "slice "
+              & E.Slice.Data
+              & " has length "
+              & Image (E.Found)
+              & ", the dimensions need "
+              & Image (E.Expected);
 
-         when Singular =>
+         when Singular        =>
             return "the matrix is singular";
 
-         when No_Value =>
+         when No_Value        =>
             return "no value: " & E.Why.Data;
 
-         when No_Solution =>
+         when No_Solution     =>
             return "no solution: " & E.Why.Data;
       end case;
    end Message;
@@ -81,13 +86,17 @@ is
    function Message (E : Batch_Error) return String is
    begin
       case E.Kind is
-         when Batch_Ok =>
+         when Batch_Ok              =>
             return "ok";
 
          when Batch_Length_Mismatch =>
             return
-              "slice " & E.Slice.Data & " has length " & Image (E.Found)
-              & ", expected " & Image (E.Expected);
+              "slice "
+              & E.Slice.Data
+              & " has length "
+              & Image (E.Found)
+              & ", expected "
+              & Image (E.Expected);
       end case;
    end Message;
 

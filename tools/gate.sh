@@ -400,20 +400,20 @@ rm -rf "$gotmp"
 
 step "Ada: build with warnings as errors (ada/)"
 if command -v gprbuild >/dev/null 2>&1; then
-  gprbuild -q -P ada/ricemath_finite_math.gpr
+  gprbuild -j2 -q -P ada/ricemath_finite_math.gpr
 else
   echo "SKIPPED: gprbuild"
 fi
 
 step "Ada: gnatformat --check"
-if command -v gnatformat >/dev/null 2>&1; then
+if command -v gnatformat >/dev/null 2>&1 && command -v gprbuild >/dev/null 2>&1; then
   gnatformat --check -P ada/ricemath_finite_math.gpr
 else
   echo "SKIPPED: gnatformat"
 fi
 
 step "Ada: gnatcheck"
-if command -v gnatcheck >/dev/null 2>&1; then
+if command -v gnatcheck >/dev/null 2>&1 && command -v gprbuild >/dev/null 2>&1; then
   gnatcheck -q -P ada/ricemath_finite_math.gpr -rules -from=ada/gnatcheck.rules
 else
   echo "SKIPPED: gnatcheck"
@@ -422,14 +422,14 @@ fi
 step "Ada: gnatprove level 2, silver, on the SPARK units"
 if command -v gnatprove >/dev/null 2>&1 && command -v gprbuild >/dev/null 2>&1; then
   gnatprove -P ada/ricemath_finite_math.gpr --level=2 --mode=silver --warnings=error -j2 --report=fail \
-    --output-dir="$PWD/target/ada/prove"
+    --subdirs=prove
 else
   echo "SKIPPED: gnatprove"
 fi
 
 step "Ada: AUnit tests, Float and Long_Float"
 if command -v gprbuild >/dev/null 2>&1 && [ -f /usr/share/gpr/aunit.gpr ]; then
-  gprbuild -q -P ada/tests/ricemath_tests.gpr
+  gprbuild -j2 -q -P ada/tests/ricemath_tests.gpr
   (cd ada/tests && ../../target/ada/tests/test_runner)
 else
   echo "SKIPPED: aunit"
