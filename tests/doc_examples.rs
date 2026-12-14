@@ -272,7 +272,7 @@ fn markov_chain_stationary_and_absorbing_block_1() -> Result<(), Error> {
 /// kind) or the same program (the `main` kind) and, after it, the printed result.
 /// With `--nocapture`, a test prints its result for the page builder.
 mod examples {
-    use std::cell::RefCell;
+    use core::cell::RefCell;
 
     thread_local! {
         static OUT: RefCell<String> = const { RefCell::new(String::new()) };
@@ -281,7 +281,7 @@ mod examples {
     macro_rules! println {
         ($($arg:tt)*) => {
             OUT.with(|out| {
-                use std::fmt::Write as _;
+                use core::fmt::Write as _;
                 writeln!(out.borrow_mut(), $($arg)*).unwrap();
             })
         };
@@ -475,7 +475,7 @@ mod examples {
     ex! { plain, nominal_rate,
     // @nominal_rate
     use ricemath_finite_math::nominal_rate;
-    let value = nominal_rate(0.0616778118644996_f64, 12).unwrap();
+    let value = nominal_rate(0.061_677_811_864_499_6_f64, 12).unwrap();
     println!("{value}");
     // @end
     }
