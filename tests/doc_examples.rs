@@ -321,14 +321,22 @@ mod examples {
                 lines.iter().partition(|line| line.starts_with("use "));
             let rest: Vec<String> = rest.iter().map(|line| format!("    {line}")).collect();
             let uses: Vec<&str> = uses.iter().map(|line| line.as_str()).collect();
-            format!("{}\n\nfn main() {{\n{}\n}}", uses.join("\n"), rest.join("\n"))
+            format!(
+                "{}\n\nfn main() {{\n{}\n}}",
+                uses.join("\n"),
+                rest.join("\n")
+            )
         } else {
             lines.join("\n")
         };
         // Shown only with `--nocapture`: the page builder reads these lines.
         std::eprintln!("@@{name}\n{printed}@@end");
-        let expected = format!("```rust\n{code}\n```\n\nPrinted result:\n\n```text\n{printed}```\n");
-        assert!(README.contains(&expected), "README.md lacks the example {name}");
+        let expected =
+            format!("```rust\n{code}\n```\n\nPrinted result:\n\n```text\n{printed}```\n");
+        assert!(
+            README.contains(&expected),
+            "README.md lacks the example {name}"
+        );
     }
 
     use super::README;

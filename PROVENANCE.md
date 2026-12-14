@@ -11,6 +11,18 @@ Code sources an agent may read for this repository. Add a row here first, after 
 | OpenFormula (Wheeler, Rathke, Weir 2009); Gitman, Principles of Managerial Finance (2003) | as published | not code | text | cited by numpy-financial; not read (`read: via`) |
 | Textbook formulas of interest, annuities, depreciation, matrices; Kemeny and Snell, Finite Markov Chains (1960) | as published | not code | text | the formulas; not read for the seed (`read: none`) |
 
+## Citations
+
+Each source that the README names, what it is used for, and what the authors read.
+
+| Source | Used for | Read |
+|---|---|---|
+| numpy-financial (NumPy Developers), `numpy_financial/_financial.py`, BSD-3-Clause | `fv`, `pv`, `pmt`, `nper`, `rate`, `ipmt`, `ppmt`, `npv`, `irr`, `mirr` | direct |
+| Wheeler, Rathke and Weir (Eds.) (2009), OpenDocument v1.2 Part 2: OpenFormula, Pre-Draft 12, OASIS | `fv`, `pv`, `pmt`, `nper`, `rate`, `ipmt`, `ppmt`, `mirr` | via numpy-financial; not read |
+| L. J. Gitman, Principles of Managerial Finance, Brief, 3rd ed., Addison-Wesley, 2003 | `npv`, `irr` | via numpy-financial; not read |
+| Kemeny and Snell, Finite Markov Chains, Van Nostrand, 1960 | Markov chain functions | none (not read) |
+| Standard textbook formulas of finite mathematics | interest, annuity, amortization, depreciation and matrix functions | none (no textbook read) |
+
 The Rust code is written new from the formula of each spec. numpy-financial is a reference for the sign rule,
 the `when` rule and the behaviour, not a text to translate line by line.
 
