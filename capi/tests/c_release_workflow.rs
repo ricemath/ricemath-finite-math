@@ -127,6 +127,25 @@ fn given_manual_release_or_missing_pin_when_checked_then_rejected()
 }
 
 #[test]
+fn given_missing_target_trigger_or_checksums_when_checked_then_rejected()
+-> Result<(), Box<dyn core::error::Error>> {
+    let workflow = read("../.github/workflows/c-release.yml")?;
+    for required in [
+        "'v*', ",
+        ", 'c-v*'",
+        "  workflow_dispatch:",
+        "sha256sum -c SHA256SUMS.txt",
+        "    needs: build",
+    ] {
+        assert!(check(&workflow.replace(required, "")).is_err());
+    }
+    for target in TARGETS {
+        assert!(check(&workflow.replace(target, "missing-target")).is_err());
+    }
+    Ok(())
+}
+
+#[test]
 fn given_c_docs_when_read_then_prebuilt_downloads_are_explained()
 -> Result<(), Box<dyn core::error::Error>> {
     let docs = read("../docs/c-api.md")?;
