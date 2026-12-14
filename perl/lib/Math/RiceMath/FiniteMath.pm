@@ -116,22 +116,22 @@ and how to catch these objects.
 
 =head2 fv
 
-Returns the future value as a number in currency units. Call: C<fv( $rate, $nper, $pmt, $pv, $when )>. C<rate E<gt> -1>; C<nper
-E<gt>= 0>. C<pmt> and C<pv> are money amounts. Errors: C<InvalidInput>, C<NoValue>.
+Returns the future value in money units. Call: C<fv( $rate, $nper, $pmt, $pv, $when )>. C<rate E<gt> -1>; C<nper E<gt>= 0>. C<pmt>
+and C<pv> are money amounts. Errors: C<InvalidInput>, C<NoValue>.
 
     printf "%.2f\n", fv( 0.05 / 12, 120, -100, -100, $end );
 
 =head2 pv
 
-Returns the present value as a number in currency units. Call: C<pv( $rate, $nper, $pmt, $fv, $when )>. C<rate E<gt> -1>; C<nper
-E<gt>= 0>. C<pmt> and C<fv> are money amounts. Errors: C<InvalidInput>, C<NoValue>.
+Returns the present value in money units. Call: C<pv( $rate, $nper, $pmt, $fv, $when )>. C<rate E<gt> -1>; C<nper E<gt>= 0>.
+C<pmt> and C<fv> are money amounts. Errors: C<InvalidInput>, C<NoValue>.
 
     printf "%.2f\n", pv( 0.05 / 12, 120, -100, 0, $end );
 
 =head2 pmt
 
-Returns the payment per period as a number in currency units. Call: C<pmt( $rate, $nper, $pv, $fv, $when )>. C<rate E<gt> -1>;
-C<nper E<gt> 0>. C<pv> and C<fv> are money amounts. Errors: C<InvalidInput>, C<NoValue>.
+Returns the payment per period in money units. Call: C<pmt( $rate, $nper, $pv, $fv, $when )>. C<rate E<gt> -1>; C<nper E<gt> 0>.
+C<pv> and C<fv> are money amounts. Errors: C<InvalidInput>, C<NoValue>.
 
     printf "%.2f\n", pmt( 0.05 / 12, 360, 200_000, 0, $end );
 
@@ -153,40 +153,40 @@ Errors: C<InvalidInput>, C<NoSolution>, C<NoValue>.
 
 =head2 ipmt
 
-Returns the interest part of payment C<per> as a number in currency units. Call: C<ipmt( $rate, $per, $nper, $pv, $fv, $when )>.
-C<rate E<gt> -1>; C<nper E<gt> 0>. C<per> is a whole number in C<1..4294967295>, at most C<nper>. C<pv> and C<fv> are money
-amounts. The first beginning payment has zero interest. Errors: C<InvalidInput>, C<NoValue>.
+Returns the interest part of payment C<per> in money units. Call: C<ipmt( $rate, $per, $nper, $pv, $fv, $when )>. C<rate E<gt>
+-1>; C<nper E<gt> 0>. C<per> is a whole number in C<1..4294967295>, at most C<nper>. C<pv> and C<fv> are money amounts. The first
+beginning payment has zero interest. Errors: C<InvalidInput>, C<NoValue>.
 
     printf "%.2f\n", ipmt( 0.05 / 12, 1, 360, 200_000, 0, $end );
 
 =head2 ppmt
 
-Returns the principal part of payment C<per> as a number in currency units. Call: C<ppmt( $rate, $per, $nper, $pv, $fv, $when )>.
-C<rate E<gt> -1>; C<nper E<gt> 0>. C<per> is a whole number in C<1..4294967295>, at most C<nper>. C<pv> and C<fv> are money
-amounts. Errors: C<InvalidInput>, C<NoValue>.
+Returns the principal part of payment C<per> in money units. Call: C<ppmt( $rate, $per, $nper, $pv, $fv, $when )>. C<rate E<gt>
+-1>; C<nper E<gt> 0>. C<per> is a whole number in C<1..4294967295>, at most C<nper>. C<pv> and C<fv> are money amounts. Errors:
+C<InvalidInput>, C<NoValue>.
 
     printf "%.2f\n", ppmt( 0.05 / 12, 1, 360, 200_000, 0, $end );
 
 =head2 npv
 
-Returns the net present value as a number in currency units. Call: C<npv( $rate, $values )>. C<rate E<gt> -1>. C<values> is an
-array reference with at least one finite amount. Its first entry is at time zero. Later entries are one period apart. Errors:
-C<InvalidInput>, C<NoValue>.
+Returns the net present value in money units. Call: C<npv( $rate, $values )>. C<rate E<gt> -1>. C<values> is an array reference
+with at least one finite amount. Its first entry is at time zero. Later entries are one period apart. Errors: C<InvalidInput>,
+C<NoValue>.
 
     printf "%.2f\n", npv( 0.1, [ -1000, 300, 400, 500 ] );
 
 =head2 irr
 
-Returns the internal rate of return per period as a decimal number. Call: C<irr( $values )>. C<values> is an array reference with
-at least two finite amounts, one per period from time zero. Both signs are required. The root of smallest magnitude found on the
-grid is returned. Missing signs or no root gives C<NoSolution>. Errors: C<InvalidInput>, C<NoSolution>, C<NoValue>.
+Returns the internal rate of return per period as a decimal. Call: C<irr( $values )>. C<values> is an array reference with at
+least two finite amounts, one per period from time zero. Both signs are required. The root of smallest magnitude found on the grid
+is returned. Missing signs or no root gives C<NoSolution>. Errors: C<InvalidInput>, C<NoSolution>, C<NoValue>.
 
     printf "%.6f\n", irr( [ -1000, 300, 400, 500 ] );
 
 =head2 mirr
 
-Returns the modified internal rate of return per period as a decimal number. Call: C<mirr( $values, $finance_rate, $reinvest_rate
-)>. C<values> is an array reference with at least two finite amounts, one per period from time zero. Both signs are required.
+Returns the modified internal rate of return per period as a decimal. Call: C<mirr( $values, $finance_rate, $reinvest_rate )>.
+C<values> is an array reference with at least two finite amounts, one per period from time zero. Both signs are required.
 C<finance_rate> and C<reinvest_rate> must exceed -1. Missing signs give C<NoSolution>. Errors: C<InvalidInput>, C<NoSolution>,
 C<NoValue>.
 
@@ -194,39 +194,38 @@ C<NoValue>.
 
 =head2 simple_interest
 
-Returns interest earned as a number in currency units. Call: C<simple_interest( $principal, $rate, $time )>. C<principal> and
-C<rate> are finite; C<time E<gt>= 0>. The rate and time use the same time unit. The rate can be below -1. Errors: C<InvalidInput>,
-C<NoValue>.
+Returns interest earned in money units. Call: C<simple_interest( $principal, $rate, $time )>. C<principal> and C<rate> are finite;
+C<time E<gt>= 0>. The rate and time use the same time unit. The rate can be below -1. Errors: C<InvalidInput>, C<NoValue>.
 
     printf "%.2f\n", simple_interest( 1000, 0.05, 3 );
 
 =head2 compound_amount
 
-Returns principal plus compound interest as a number in currency units. Call: C<compound_amount( $principal, $annual_rate, $m,
-$years )>. C<principal> and C<annual_rate> are finite; C<years E<gt>= 0>. C<m> is a whole number in C<1..4294967295>.
-C<annual_rate / m E<gt> -1>. Errors: C<InvalidInput>, C<NoValue>.
+Returns principal plus compound interest in money units. Call: C<compound_amount( $principal, $annual_rate, $m, $years )>.
+C<principal> and C<annual_rate> are finite; C<years E<gt>= 0>. C<m> is a whole number in C<1..4294967295>. C<annual_rate / m E<gt>
+-1>. Errors: C<InvalidInput>, C<NoValue>.
 
     printf "%.2f\n", compound_amount( 1000, 0.05, 12, 3 );
 
 =head2 continuous_amount
 
-Returns principal plus continuous interest as a number in currency units. Call: C<continuous_amount( $principal, $annual_rate,
-$years )>. C<principal> and C<annual_rate> are finite; C<years E<gt>= 0>. The annual rate can be below -1. Errors:
-C<InvalidInput>, C<NoValue>.
+Returns principal plus continuous interest in money units. Call: C<continuous_amount( $principal, $annual_rate, $years )>.
+C<principal> and C<annual_rate> are finite; C<years E<gt>= 0>. The annual rate can be below -1. Errors: C<InvalidInput>,
+C<NoValue>.
 
     printf "%.2f\n", continuous_amount( 1000, 0.05, 3 );
 
 =head2 effective_rate
 
-Returns the effective annual rate as a decimal number. Call: C<effective_rate( $nominal, $m )>. C<nominal> is the finite quoted
-annual rate. C<m> is a whole number in C<1..4294967295>. C<nominal / m E<gt> -1>. Errors: C<InvalidInput>, C<NoValue>.
+Returns the effective annual rate as a decimal. Call: C<effective_rate( $nominal, $m )>. C<nominal> is the finite quoted annual
+rate. C<m> is a whole number in C<1..4294967295>. C<nominal / m E<gt> -1>. Errors: C<InvalidInput>, C<NoValue>.
 
     printf "%.6f\n", effective_rate( 0.12, 12 );
 
 =head2 nominal_rate
 
-Returns the quoted annual rate as a decimal number. Call: C<nominal_rate( $effective, $m )>. C<effective E<gt> -1> is the
-effective annual rate. C<m> is a whole number in C<1..4294967295>. Errors: C<InvalidInput>, C<NoValue>.
+Returns the quoted annual rate as a decimal. Call: C<nominal_rate( $effective, $m )>. C<effective E<gt> -1> is the effective
+annual rate. C<m> is a whole number in C<1..4294967295>. Errors: C<InvalidInput>, C<NoValue>.
 
     printf "%.6f\n", nominal_rate( 0.126825, 12 );
 
@@ -239,47 +238,45 @@ E<gt> -1>; C<multiple E<gt> 0>. A multiple of 2 means doubling. A zero rate give
 
 =head2 annuity_pv
 
-Returns the present value of equal payments as a number in currency units. Call: C<annuity_pv( $rate, $nper, $payment, $when )>.
-C<rate E<gt> -1>; C<nper E<gt>= 0>. C<payment> is the amount per period. Errors: C<InvalidInput>, C<NoValue>.
+Returns the present value of equal payments in money units. Call: C<annuity_pv( $rate, $nper, $payment, $when )>. C<rate E<gt>
+-1>; C<nper E<gt>= 0>. C<payment> is the amount per period. Errors: C<InvalidInput>, C<NoValue>.
 
     printf "%.2f\n", annuity_pv( 0.01, 12, 100, $end );
 
 =head2 annuity_fv
 
-Returns the accumulated value of equal payments as a number in currency units. Call: C<annuity_fv( $rate, $nper, $payment, $when
-)>. C<rate E<gt> -1>; C<nper E<gt>= 0>. C<payment> is the amount per period. Errors: C<InvalidInput>, C<NoValue>.
+Returns the accumulated value of equal payments in money units. Call: C<annuity_fv( $rate, $nper, $payment, $when )>. C<rate E<gt>
+-1>; C<nper E<gt>= 0>. C<payment> is the amount per period. Errors: C<InvalidInput>, C<NoValue>.
 
     printf "%.2f\n", annuity_fv( 0.01, 12, 100, $end );
 
 =head2 growing_annuity_pv
 
-Returns the present value of growing payments as a number in currency units. Call: C<growing_annuity_pv( $rate, $growth, $nper,
-$payment )>. C<rate> and C<growth> must exceed -1; C<nper E<gt>= 0>. C<payment> is the first payment, at period 1. Equal rates are
-supported. Errors: C<InvalidInput>, C<NoValue>.
+Returns the present value of growing payments in money units. Call: C<growing_annuity_pv( $rate, $growth, $nper, $payment )>.
+C<rate> and C<growth> must exceed -1; C<nper E<gt>= 0>. C<payment> is the first payment, at period 1. Equal rates are supported.
+Errors: C<InvalidInput>, C<NoValue>.
 
     printf "%.2f\n", growing_annuity_pv( 0.08, 0.03, 10, 100 );
 
 =head2 perpetuity
 
-Returns the present value of payments that continue forever as a number in currency units. Call: C<perpetuity( $rate, $payment,
-$when )>. C<rate E<gt> -1>. C<payment> is the amount per period. A rate of zero or below gives C<NoValue>. Errors:
-C<InvalidInput>, C<NoValue>.
+Returns the present value of payments that continue forever in money units. Call: C<perpetuity( $rate, $payment, $when )>. C<rate
+E<gt> -1>. C<payment> is the amount per period. A rate of zero or below gives C<NoValue>. Errors: C<InvalidInput>, C<NoValue>.
 
     printf "%.2f\n", perpetuity( 0.05, 100, $end );
 
 =head2 growing_perpetuity
 
-Returns the present value of growing perpetual payments as a number in currency units. Call: C<growing_perpetuity( $rate, $growth,
-$payment )>. C<rate> and C<growth> must exceed -1. C<payment> is the first payment, at period 1. C<rate E<lt>= growth> gives
-C<NoValue>. Errors: C<InvalidInput>, C<NoValue>.
+Returns the present value of growing perpetual payments in money units. Call: C<growing_perpetuity( $rate, $growth, $payment )>.
+C<rate> and C<growth> must exceed -1. C<payment> is the first payment, at period 1. C<rate E<lt>= growth> gives C<NoValue>.
+Errors: C<InvalidInput>, C<NoValue>.
 
     printf "%.2f\n", growing_perpetuity( 0.08, 0.03, 100 );
 
 =head2 sinking_fund_payment
 
-Returns the deposit per period to reach a target as a number in currency units. Call: C<sinking_fund_payment( $rate, $nper,
-$future_value, $when )>. C<rate E<gt> -1>; C<nper E<gt> 0>. C<future_value> is the target amount. Errors: C<InvalidInput>,
-C<NoValue>.
+Returns the deposit per period to reach a target in money units. Call: C<sinking_fund_payment( $rate, $nper, $future_value, $when
+)>. C<rate E<gt> -1>; C<nper E<gt> 0>. C<future_value> is the target amount. Errors: C<InvalidInput>, C<NoValue>.
 
     printf "%.2f\n", sinking_fund_payment( 0.01, 12, 10_000, $end );
 
@@ -297,57 +294,56 @@ C<size_hint> returns the lower and upper remaining counts as an array reference.
 
 =head2 balance_after
 
-Returns the remaining loan balance as a number in currency units. Call: C<balance_after( $rate, $nper, $principal, $k )>. C<rate
-E<gt> -1>; C<nper> is a whole number in C<1..4294967295>; C<principal> is a finite money amount. C<k> is a whole number from 0 to
-C<nper>. The final balance is exactly zero. Errors: C<InvalidInput>, C<NoValue>.
+Returns the remaining loan balance in money units. Call: C<balance_after( $rate, $nper, $principal, $k )>. C<rate E<gt> -1>;
+C<nper> is a whole number in C<1..4294967295>; C<principal> is a finite money amount. C<k> is a whole number from 0 to C<nper>.
+The final balance is exactly zero. Errors: C<InvalidInput>, C<NoValue>.
 
     printf "%.2f\n", balance_after( 0.01, 12, 1000, 6 );
 
 =head2 total_interest
 
-Returns total loan interest as a number in currency units. Call: C<total_interest( $rate, $nper, $principal )>. C<rate E<gt> -1>;
-C<nper> is a whole number in C<1..4294967295>; C<principal> is a finite money amount. The result is C<nper * payment - principal>.
-Errors: C<InvalidInput>, C<NoValue>.
+Returns total loan interest in money units. Call: C<total_interest( $rate, $nper, $principal )>. C<rate E<gt> -1>; C<nper> is a
+whole number in C<1..4294967295>; C<principal> is a finite money amount. The result is C<nper * payment - principal>. Errors:
+C<InvalidInput>, C<NoValue>.
 
     printf "%.2f\n", total_interest( 0.01, 12, 1000 );
 
 =head2 total_paid
 
-Returns the sum of loan payments as a number in currency units. Call: C<total_paid( $rate, $nper, $principal )>. C<rate E<gt> -1>;
-C<nper> is a whole number in C<1..4294967295>; C<principal> is a finite money amount. The result is C<nper * payment>. Errors:
-C<InvalidInput>, C<NoValue>.
+Returns the sum of loan payments in money units. Call: C<total_paid( $rate, $nper, $principal )>. C<rate E<gt> -1>; C<nper> is a
+whole number in C<1..4294967295>; C<principal> is a finite money amount. The result is C<nper * payment>. Errors: C<InvalidInput>,
+C<NoValue>.
 
     printf "%.2f\n", total_paid( 0.01, 12, 1000 );
 
 =head2 straight_line
 
-Returns equal depreciation per period as a number in currency units. Call: C<straight_line( $cost, $salvage, $life )>. C<cost
-E<gt> 0>; C<0 E<lt>= salvage E<lt>= cost>. C<life> is a whole number in C<1..4294967295>. Errors: C<InvalidInput>, C<NoValue>.
+Returns equal depreciation per period in money units. Call: C<straight_line( $cost, $salvage, $life )>. C<cost E<gt> 0>; C<0
+E<lt>= salvage E<lt>= cost>. C<life> is a whole number in C<1..4294967295>. Errors: C<InvalidInput>, C<NoValue>.
 
     printf "%.2f\n", straight_line( 10_000, 1000, 9 );
 
 =head2 declining_balance
 
-Returns depreciation for one period as a number in currency units. The rate is not rounded. Call: C<declining_balance( $cost,
-$salvage, $life, $period )>. C<cost E<gt> 0>; C<0 E<lt>= salvage E<lt>= cost>. C<life> is a whole number in C<1..4294967295>.
-C<period> is a whole number from 1 to C<life>. Errors: C<InvalidInput>, C<NoValue>.
+Returns depreciation for one period in money units. The rate is not rounded. Call: C<declining_balance( $cost, $salvage, $life,
+$period )>. C<cost E<gt> 0>; C<0 E<lt>= salvage E<lt>= cost>. C<life> is a whole number in C<1..4294967295>. C<period> is a whole
+number from 1 to C<life>. Errors: C<InvalidInput>, C<NoValue>.
 
     printf "%.2f\n", declining_balance( 10_000, 1000, 5, 1 );
 
 =head2 double_declining_balance
 
-Returns depreciation at twice the straight-line rate as a number in currency units. It stops at salvage and does not switch to
-straight line. Call: C<double_declining_balance( $cost, $salvage, $life, $period )>. C<cost E<gt> 0>; C<0 E<lt>= salvage E<lt>=
-cost>. C<life> is a whole number in C<1..4294967295>. C<period> is a whole number from 1 to C<life>. Errors: C<InvalidInput>,
-C<NoValue>.
+Returns depreciation at twice the straight-line rate in money units. It stops at salvage and does not switch to straight line.
+Call: C<double_declining_balance( $cost, $salvage, $life, $period )>. C<cost E<gt> 0>; C<0 E<lt>= salvage E<lt>= cost>. C<life> is
+a whole number in C<1..4294967295>. C<period> is a whole number from 1 to C<life>. Errors: C<InvalidInput>, C<NoValue>.
 
     printf "%.2f\n", double_declining_balance( 10_000, 1000, 5, 1 );
 
 =head2 sum_of_years_digits
 
-Returns depreciation for one period by the sum-of-years method as a number in currency units. Call: C<sum_of_years_digits( $cost,
-$salvage, $life, $period )>. C<cost E<gt> 0>; C<0 E<lt>= salvage E<lt>= cost>. C<life> is a whole number in C<1..4294967295>.
-C<period> is a whole number from 1 to C<life>. Errors: C<InvalidInput>, C<NoValue>.
+Returns depreciation for one period by the sum-of-years method in money units. Call: C<sum_of_years_digits( $cost, $salvage,
+$life, $period )>. C<cost E<gt> 0>; C<0 E<lt>= salvage E<lt>= cost>. C<life> is a whole number in C<1..4294967295>. C<period> is a
+whole number from 1 to C<life>. Errors: C<InvalidInput>, C<NoValue>.
 
     printf "%.2f\n", sum_of_years_digits( 10_000, 1000, 5, 1 );
 
@@ -359,7 +355,6 @@ must fit an unsigned 64-bit integer. Errors: C<InvalidInput>, C<LengthMismatch>,
 
     my @out = (0) x 4;
     add( 2, 2, [ 1, 2, 3, 4 ], [ 5, 6, 7, 8 ], \@out );
-    print join( ' ', map { sprintf '%.4f', $_ } @out ), "\n";
 
 =head2 multiply
 
@@ -369,7 +364,6 @@ be finite. Dimension products must fit an unsigned 64-bit integer. Errors: C<Inv
 
     my @out = (0) x 4;
     multiply( 2, 2, 2, [ 1, 2, 3, 4 ], [ 5, 6, 7, 8 ], \@out );
-    print join( ' ', map { sprintf '%.4f', $_ } @out ), "\n";
 
 =head2 power
 
@@ -381,7 +375,6 @@ C<LengthMismatch>, C<NoValue>.
     my @out  = (0) x 4;
     my @work = (0) x 8;
     power( 2, [ 1, 1, 1, 0 ], 10, \@out, \@work );
-    print join( ' ', map { sprintf '%.4f', $_ } @out ), "\n";
 
 =head2 determinant
 
@@ -401,7 +394,6 @@ gives C<Singular>. Errors: C<InvalidInput>, C<LengthMismatch>, C<Singular>, C<No
     my @x    = (0) x 2;
     my @work = (0) x 4;
     solve( 2, [ 2, 1, 1, 3 ], [ 3, 5 ], \@x, \@work );
-    print join( ' ', map { sprintf '%.4f', $_ } @x ), "\n";
 
 =head2 inverse
 
@@ -412,7 +404,6 @@ C<InvalidInput>, C<LengthMismatch>, C<Singular>, C<NoValue>.
     my @out  = (0) x 4;
     my @work = (0) x 4;
     inverse( 2, [ 4, 7, 2, 6 ], \@out, \@work );
-    print join( ' ', map { sprintf '%.4f', $_ } @out ), "\n";
 
 =head2 is_row_stochastic
 
@@ -432,7 +423,6 @@ Errors: C<InvalidInput>, C<LengthMismatch>, C<NoValue>.
     my @out  = (0) x 2;
     my @work = (0) x 2;
     distribution_after( 2, [ 0.9, 0.1, 0.5, 0.5 ], [ 1, 0 ], 3, \@out, \@work );
-    print join( ' ', map { sprintf '%.4f', $_ } @out ), "\n";
 
 =head2 stationary_distribution
 
@@ -444,7 +434,6 @@ C<Singular>. Errors: C<InvalidInput>, C<LengthMismatch>, C<Singular>, C<NoValue>
     my @out  = (0) x 2;
     my @work = (0) x 10;
     stationary_distribution( 2, [ 0.9, 0.1, 0.5, 0.5 ], \@out, \@work );
-    print join( ' ', map { sprintf '%.4f', $_ } @out ), "\n";
 
 =head2 fundamental_matrix
 
@@ -456,7 +445,6 @@ C<LengthMismatch>, C<Singular>, C<NoValue>.
     my @out  = (0) x 4;
     my @work = (0) x 8;
     fundamental_matrix( 2, [ 0.5, 0.25, 0.25, 0.5 ], \@out, \@work );
-    print join( ' ', map { sprintf '%.4f', $_ } @out ), "\n";
 
 =head2 expected_steps
 
@@ -468,7 +456,6 @@ C<NoValue>.
     my @out  = (0) x 2;
     my @work = (0) x 10;
     expected_steps( 2, [ 0.5, 0.25, 0.25, 0.5 ], \@out, \@work );
-    print join( ' ', map { sprintf '%.4f', $_ } @out ), "\n";
 
 =head2 absorption_probabilities
 
@@ -480,72 +467,57 @@ A small pivot in C<I - q> gives C<Singular>. Errors: C<InvalidInput>, C<LengthMi
     my @out  = (0) x 2;
     my @work = (0) x 12;
     absorption_probabilities( 2, 1, [ 0.5, 0.25, 0.25, 0.5 ], [ 0.25, 0.25 ], \@out, \@work );
-    print join( ' ', map { sprintf '%.4f', $_ } @out ), "\n";
 
 =head2 check_finite
 
-C<check_finite($name, $v)> returns 1 if C<v> is finite. Otherwise it throws C<InvalidInput> with the supplied name.
-
-    check_finite( 'amount', 100 );
+C<check_finite($name, $v)> returns 1 if C<v> is finite. Otherwise it throws C<InvalidInput> with the supplied name. Example:
+C<check_finite( 'amount', 100 )>.
 
 =head2 check_rate
 
-C<check_rate($name, $v)> returns 1 if C<v> is finite and greater than -1. Otherwise it throws C<InvalidInput>.
-
-    check_rate( 'rate', 0.05 );
+C<check_rate($name, $v)> returns 1 if C<v> is finite and greater than -1. Otherwise it throws C<InvalidInput>. Example:
+C<check_rate( 'rate', 0.05 )>.
 
 =head2 check_non_negative
 
-C<check_non_negative($name, $v)> returns 1 if C<v> is finite and at least zero. Otherwise it throws C<InvalidInput>.
-
-    check_non_negative( 'time', 0 );
+C<check_non_negative($name, $v)> returns 1 if C<v> is finite and at least zero. Otherwise it throws C<InvalidInput>. Example:
+C<check_non_negative( 'time', 0 )>.
 
 =head2 check_positive
 
-C<check_positive($name, $v)> returns 1 if C<v> is finite and greater than zero. Otherwise it throws C<InvalidInput>.
-
-    check_positive( 'cost', 100 );
+C<check_positive($name, $v)> returns 1 if C<v> is finite and greater than zero. Otherwise it throws C<InvalidInput>. Example:
+C<check_positive( 'cost', 100 )>.
 
 =head2 check_count
 
 C<check_count($name, $v, $lo, $hi)> returns 1 if C<lo E<lt>= v E<lt>= hi>. Otherwise it throws C<InvalidInput>. Supply whole-
-number counts and bounds. This helper checks the range, not integrality.
-
-    check_count( 'k', 2, 0, 12 );
+number counts and bounds. This helper checks the range, not integrality. Example: C<check_count( 'k', 2, 0, 12 )>.
 
 =head2 check_dim
 
 C<check_dim($name, $v)> returns 1 if C<v E<gt>= 1>. Otherwise it throws C<InvalidInput>. Supply a whole-number dimension. This
-helper checks the lower bound, not integrality.
-
-    check_dim( 'n', 2 );
+helper checks the lower bound, not integrality. Example: C<check_dim( 'n', 2 )>.
 
 =head2 check_len
 
 C<check_len($name, $array, $expected)> returns 1 if the array reference has exactly C<expected> entries. Otherwise it throws
-C<LengthMismatch>. Supply a nonnegative whole-number length.
-
-    check_len( 'a', [ 1, 2 ], 2 );
+C<LengthMismatch>. Supply a nonnegative whole-number length. Example: C<check_len( 'a', [ 1, 2 ], 2 )>.
 
 =head2 check_values
 
 C<check_values($name, $array, $least)> returns 1 if the array reference has at least C<least> entries and each is finite.
-Otherwise it throws C<InvalidInput>. Supply a nonnegative whole-number minimum length.
-
-    check_values( 'values', [ -100, 110 ], 2 );
+Otherwise it throws C<InvalidInput>. Supply a nonnegative whole-number minimum length. Example: C<check_values( 'values', [ -100,
+110 ], 2 )>.
 
 =head2 value
 
-C<value($v)> returns the supplied finite number unchanged. It throws C<NoValue> for an undefined or non-finite value.
-
-    print value(100), "\n";
+C<value($v)> returns the supplied finite number unchanged. It throws C<NoValue> for an undefined or non-finite value. Example:
+C<print value(100), "\n">.
 
 =head2 is_finite
 
 C<is_finite($v)> returns a truth value for a defined, finite number. It returns false for undef, NaN or infinity. It throws no
-library error. Supply a numeric scalar or undef.
-
-    print is_finite(100) ? "finite\n" : "not finite\n";
+library error. Supply a numeric scalar or undef. Example: C<print is_finite(100) ? "finite\n" : "not finite\n">.
 
 =head1 ERRORS
 
