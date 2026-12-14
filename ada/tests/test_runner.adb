@@ -5,21 +5,22 @@ with Ada.Command_Line;
 with Error_Tests;
 
 procedure Test_Runner is
+   use type AUnit.Status;
+
+   Error_Case : aliased Error_Tests.Test_Case;
+   Main_Suite : aliased AUnit.Test_Suites.Test_Suite;
+
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
-      Result : constant AUnit.Test_Suites.Access_Test_Suite :=
-        new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test (new Error_Tests.Test_Case);
-      return Result;
+      Main_Suite.Add_Test (Error_Case'Unchecked_Access);
+      return Main_Suite'Unchecked_Access;
    end Suite;
 
-   procedure Run is new AUnit.Run.Test_Runner_With_Status (Suite);
+   function Run is new AUnit.Run.Test_Runner_With_Status (Suite);
    Reporter : AUnit.Reporter.Text.Text_Reporter;
-   Status   : AUnit.Status;
 begin
-   Run (Reporter, Status);
    Ada.Command_Line.Set_Exit_Status
-     (if Status = AUnit.Success
+     (if Run (Reporter) = AUnit.Success
       then Ada.Command_Line.Success
       else Ada.Command_Line.Failure);
 end Test_Runner;
