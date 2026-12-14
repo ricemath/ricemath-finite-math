@@ -23,8 +23,7 @@ sub slurp {
 
 my %on_disk;
 File::Find::find(
-    {
-        no_chdir => 1,
+    {   no_chdir => 1,
         wanted   => sub {
             return if -d $File::Find::name;
             my $rel = File::Spec->abs2rel( $File::Find::name, $root );
@@ -36,16 +35,16 @@ File::Find::find(
 );
 my $build_files = qr{\A(?:blib/|pm_to_blib\z|Makefile(?:[.]old)?\z)}msx;
 my $meta_files  = qr{\A(?:META|MYMETA)[.](?:yml|json)\z}msx;
-delete @on_disk{ grep { m{$build_files}msx || m{$meta_files}msx }
-      keys %on_disk };
+delete @on_disk{
+    grep { m{$build_files}msx || m{$meta_files}msx }
+        keys %on_disk
+};
 
 my %listed = %{ maniread("$root/MANIFEST") };
-delete @listed{ grep { m{$meta_files}msx } keys %listed };
+delete @listed{ grep {m{$meta_files}msx} keys %listed };
 
-is( [ grep { !exists $listed{$_} } sort keys %on_disk ],
-    [], 'every file of perl/ is in MANIFEST' );
-is( [ grep { !-e "$root/$_" } sort keys %listed ],
-    [], 'every MANIFEST line exists' );
+is( [ grep { !exists $listed{$_} } sort keys %on_disk ], [], 'every file of perl/ is in MANIFEST' );
+is( [ grep { !-e "$root/$_" } sort keys %listed ],       [], 'every MANIFEST line exists' );
 
 my $cargo;
 my $cargo_file = File::Spec->catfile( $root, File::Spec->updir, q{Cargo.toml} );
@@ -57,17 +56,14 @@ if ( -e $cargo_file ) {
     close $cfh or croak "close: $!";
 }
 
-ok( lives { require Math::RiceMath::FiniteMath }, 'the module loads' );
-ok( version::is_strict($Math::RiceMath::FiniteMath::VERSION),
-    q{VERSION is strict} );
+ok( lives { require Math::RiceMath::FiniteMath },             'the module loads' );
+ok( version::is_strict($Math::RiceMath::FiniteMath::VERSION), q{VERSION is strict} );
 if ( defined $cargo ) {
     ( my $v = $Math::RiceMath::FiniteMath::VERSION ) =~ s{\Av}{}msx;
     is( $v, $cargo, q{VERSION equals Cargo.toml} );
 }
 
-my $workflow =
-  File::Spec->catfile( $root, File::Spec->updir, '.github', 'workflows',
-    'cpan.yml' );
+my $workflow = File::Spec->catfile( $root, File::Spec->updir, '.github', 'workflows', 'cpan.yml' );
 subtest 'repository-only checks' => sub {
     skip_all(q{repository checkout required}) if !-e $workflow;
     {
@@ -109,21 +105,18 @@ subtest 'repository-only checks' => sub {
             qr/fastapi\.metacpan\.org\/v1\/release\//msx,
             'workflow checks MetaCPAN for duplicate releases'
         );
-        like( $workflow_text, qr/cpan-upload/msx,
-            'workflow uploads with cpan-upload' );
+        like( $workflow_text, qr/cpan-upload/msx, 'workflow uploads with cpan-upload' );
     }
 
-# Given the repository fixtures, when compared, then each bundled copy is byte-equal.
-    my $repo_fixtures =
-      File::Spec->catdir( $root, File::Spec->updir, q{tests}, q{fixtures} );
+    # Given the repository fixtures, when compared, then each bundled copy is byte-equal.
+    my $repo_fixtures = File::Spec->catdir( $root, File::Spec->updir, q{tests}, q{fixtures} );
     if ( -d $repo_fixtures ) {
         my $bundled = File::Spec->catdir( $root, q{t}, q{fixtures} );
         opendir my $dh, $bundled or croak "fixtures: $!";
         my @names = grep { !m{\A[.]}msx } readdir $dh;
         closedir $dh;
         for my $name ( sort @names ) {
-            is(
-                slurp( File::Spec->catfile( $bundled,       $name ) ),
+            is( slurp( File::Spec->catfile( $bundled,       $name ) ),
                 slurp( File::Spec->catfile( $repo_fixtures, $name ) ),
                 "fixture $name is byte-equal"
             );
