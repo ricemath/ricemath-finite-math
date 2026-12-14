@@ -70,10 +70,21 @@ if ( -e $workflow ) {
     );
     like( $workflow_text, qr/^\s*workflow_dispatch:\s*$/msx, 'workflow supports manual test runs' );
     like( $workflow_text, qr/^\s*environment:\s*cpan\s*$/msx, 'publish uses the cpan environment' );
+    ( my $publish_condition ) = $workflow_text =~ m{^    if: (.+)$}msx;
     like(
-        $workflow_text,
-        qr/if:\s*github\.event_name\s*==\s*'push'.*startsWith\(github\.ref, 'refs\/tags\/v'\).*\|\|.*startsWith\(github\.ref, 'refs\/tags\/perl-v'\)/msx,
-        'publish is restricted to tag pushes'
+        $publish_condition,
+        qr/github\.event_name\s*==\s*'push'/msx,
+        'publish requires a tag push event'
+    );
+    like(
+        $publish_condition,
+        qr/startsWith\(github\.ref, 'refs\/tags\/v'/msx,
+        'publish accepts v tags'
+    );
+    like(
+        $publish_condition,
+        qr/startsWith\(github\.ref, 'refs\/tags\/perl-v'/msx,
+        'publish accepts perl-v tags'
     );
     like(
         $workflow_text,
@@ -83,7 +94,7 @@ if ( -e $workflow ) {
     like( $workflow_text, qr/cpan-upload/msx, 'workflow uploads with cpan-upload' );
 }
 else {
-    skip 'repository checkout required', 6;
+    skip 'repository checkout required', 8;
 }
 
 # Given the repository fixtures, when compared, then each bundled copy is byte-equal.
