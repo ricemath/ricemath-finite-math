@@ -9,24 +9,24 @@ is
    subtype Scalar_Result is Numbers.Scalar_Result;
    --  Decimal rates per period; Nper>=0; w=1 for Begin, else 0; amounts match.
    --  Invalid_Input: nonfinite/rate<=-1/term<0; No_Value: nonfinite result.
+   --  Payment*(1+Rate*w)*(1-(1+Rate)**(-Nper))/Rate; at zero: Payment*Nper.
    function Annuity_Pv
      (Rate, Nper, Payment : Real; W : When_Kind) return Scalar_Result;
-   --  Payment*(1+Rate*w)*(1-(1+Rate)**(-Nper))/Rate; at zero: Payment*Nper.
+   --  Payment*(1+Rate*w)*((1+Rate)**Nper-1)/Rate; at zero: Payment*Nper.
    function Annuity_Fv
      (Rate, Nper, Payment : Real; W : When_Kind) return Scalar_Result;
-   --  Payment*(1+Rate*w)*((1+Rate)**Nper-1)/Rate; at zero: Payment*Nper.
-   function Growing_Annuity_Pv
-     (Rate, Growth, Nper, Payment : Real) return Scalar_Result;
    --  Payment*(1-((1+Growth)/(1+Rate))**Nper)/(Rate-Growth).
    --  Equal rates: Payment*Nper/(1+Rate); first payment at period 1.
+   function Growing_Annuity_Pv
+     (Rate, Growth, Nper, Payment : Real) return Scalar_Result;
+   --  Payment*(1+Rate*w)/Rate. No_Value for Rate <= 0.
    function Perpetuity
      (Rate, Payment : Real; W : When_Kind) return Scalar_Result;
-   --  Payment*(1+Rate*w)/Rate. No_Value for Rate <= 0.
+   --  Payment/(Rate-Growth), first at period 1; No_Value if Rate <= Growth.
    function Growing_Perpetuity
      (Rate, Growth, Payment : Real) return Scalar_Result;
-   --  Payment/(Rate-Growth), first at period 1; No_Value if Rate <= Growth.
-   function Sinking_Fund_Payment
-     (Rate, Nper, Future_Value : Real; W : When_Kind) return Scalar_Result;
    --  Future_Value*Rate/((1+Rate*w)*((1+Rate)**Nper-1)).
    --  At zero rate: Future_Value/Nper. Invalid_Input for Nper <= 0.
+   function Sinking_Fund_Payment
+     (Rate, Nper, Future_Value : Real; W : When_Kind) return Scalar_Result;
 end Ricemath_Finite_Math.Annuity;
