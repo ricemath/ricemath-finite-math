@@ -1,4 +1,5 @@
 with Ricemath_Finite_Math.Linsys;
+
 generic
    type Real is digits <>;
 package Ricemath_Finite_Math.Markov with
