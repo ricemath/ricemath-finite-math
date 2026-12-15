@@ -72,9 +72,7 @@ procedure Linsys_Checks (Path : String) is
       Sum, Scale, Target : Long_Float;
    begin
       if Name not in "determinant" | "solve" | "inverse" then return; end if;
-      for C of F (4) loop
-         if C = ',' then Count := Count + 1; end if;
-      end loop;
+      Count := 1 + Ada.Strings.Fixed.Count (F (4), ",");
       for I in 1 .. Count loop V (I) := Real (Num (Part (F (4), I))); end loop;
       N := Natural (V (1)); Size := N * N;
       if Name = "determinant" then
