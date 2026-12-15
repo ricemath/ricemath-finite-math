@@ -10,6 +10,7 @@ with Ricemath_Finite_Math.Payment_Parts;
 procedure Parts_Checks (Path : String) is
    use Ricemath_Finite_Math;
    package M is new Ricemath_Finite_Math.Matrix (Real);
+   use type M.Vector;
    package P is new Ricemath_Finite_Math.Payment_Parts (Real);
    function Part (S : String; N : Positive) return String
    is (if Ada.Strings.Fixed.Index (S, ",") = 0 then S else Fixture_Reader.Field
