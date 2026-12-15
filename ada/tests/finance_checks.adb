@@ -140,6 +140,29 @@ procedure Finance_Checks (Path : String) is
          end loop;
       end if;
    end Properties;
+   --  Given boundary inputs, when called in either type, then Rust errors and caps hold.
+   procedure Target_Edges is
+      Nan : constant Real := Real (Num ("NaN"));
+      Inf : constant Real := Real (Num ("inf"));
+      procedure Bad (R : I.Scalar_Result; Name : String) is
+      begin
+         Assert (R.Err.Kind = Invalid_Input and then R.Err.Name.Data = Name, "invalid " & Name);
+      end Bad;
+   begin
+      Bad (I.Simple_Interest (Nan, 0.0, 1.0), "principal"); Bad (I.Simple_Interest (1.0, Inf, 1.0), "rate"); Bad (I.Simple_Interest (1.0, 0.0, -1.0), "time");
+      Bad (I.Compound_Amount (1.0, Inf, 1, 1.0), "annual_rate"); Bad (I.Compound_Amount (1.0, -1.0, 1, 1.0), "annual_rate"); Bad (I.Compound_Amount (1.0, 0.0, 0, 1.0), "periods_per_year"); Bad (I.Compound_Amount (1.0, 0.0, 1, -1.0), "years");
+      Bad (I.Continuous_Amount (Nan, 0.0, 1.0), "principal"); Bad (I.Continuous_Amount (1.0, Inf, 1.0), "annual_rate"); Bad (I.Continuous_Amount (1.0, 0.0, -1.0), "years");
+      Bad (I.Effective_Rate (Inf, 1), "nominal_rate"); Bad (I.Effective_Rate (-1.0, 1), "nominal_rate"); Bad (I.Effective_Rate (0.0, 0), "periods_per_year");
+      Bad (I.Nominal_Rate (Nan, 1), "effective_rate"); Bad (I.Nominal_Rate (-1.0, 1), "effective_rate"); Bad (I.Nominal_Rate (0.0, 0), "periods_per_year");
+      Bad (I.Time_To_Multiple (Inf, 1.0), "rate"); Bad (I.Time_To_Multiple (-1.0, 1.0), "rate"); Bad (I.Time_To_Multiple (1.0, 0.0), "multiple"); Bad (I.Time_To_Multiple (1.0, Nan), "multiple");
+      Assert (I.Time_To_Multiple (0.0, 1.0).Err.Kind = No_Value and then I.Compound_Amount (1.0, 0.0, I.Count'Last, 0.0).Value = 1.0, "zero rate and full count");
+      Assert (I.Simple_Interest (1.0, -2.0, 1.0).Value = -2.0 and then I.Continuous_Amount (1.0, -2.0, 0.0).Value = 1.0, "negative rates");
+      Assert (D.Straight_Line (Real'Last, 0.0, 1).Value = Real'Last and then D.Double_Declining_Balance (Real'Last, 0.0, 1, 1).Value = Real'Last and then D.Sum_Of_Years_Digits (Real'Last, 0.0, 1, 1).Value = Real'Last, "finite extreme expenses");
+      Assert (D.Sum_Of_Years_Digits (Real'Last, 0.0, D.Count'Last, D.Count'Last).Err.Kind = Ok and then D.Declining_Balance (Real'Last, 1.0e-30, 2, 2).Value > 0.0, "large life and underflowed ratio");
+      for Cost of A.Vector'[Nan, Inf, 0.0] loop
+         Assert (D.Straight_Line (Cost, 0.0, 1).Err.Kind = Invalid_Input and then D.Declining_Balance (Cost, 0.0, 1, 1).Err.Kind = Invalid_Input and then D.Double_Declining_Balance (Cost, 0.0, 1, 1).Err.Kind = Invalid_Input and then D.Sum_Of_Years_Digits (Cost, 0.0, 1, 1).Err.Kind = Invalid_Input, "invalid costs");
+      end loop;
+   end Target_Edges;
    procedure Target_Evaluate (Name : String; V : A.Vector; Y : in out A.Vector; E : out Error) is
       Dr : D.Scalar_Result;
       Ir : I.Scalar_Result;
@@ -415,6 +438,7 @@ procedure Finance_Checks (Path : String) is
 begin
    Edges;
    Scalar_Checks;
+   Target_Edges;
    Ada.Text_IO.Open (File, Ada.Text_IO.In_File, Path);
    while not Ada.Text_IO.End_Of_File (File) loop
       declare
