@@ -12,3 +12,6 @@ Ada gate steps pass: warnings-as-errors build, gnatformat, all 50 GNATprove chec
 Python tests and wheel checks pass. Perl lint and 8457 tests pass; standalone package validation is running. No additional edits are needed.
 Standalone Perl package validation passes. The separate PyO3 package passed clippy and its release build; its wheel build is in progress.
 PyO3 wheel checks pass (41 tests). MATLAB replay passes 7040 rows with zero differences. The gate is checking Excel bindings next.
+Full gate stopped at the XLL Wine harness: wineserver attempted mkdir under read-only /run/user/1000. Ada and all preceding steps pass. Investigating a writable runtime environment without changing the gate.
+The unchanged gate already sets XDG_RUNTIME_DIR to writable target/xll/runtime, but wineserver still uses read-only /run/user/1000. This is an environment blocker at the final harness, not an Ada failure.
+Finished: 332 added Ada lines versus the 400-line limit. All seven AUnit tests, Ada build, formatting, and 50 proof checks pass. Full gate exits 1 only at the final Wine harness; gnatcheck is unavailable. No fixture or gate edits were made.
