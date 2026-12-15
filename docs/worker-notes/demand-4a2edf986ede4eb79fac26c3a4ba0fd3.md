@@ -23,3 +23,4 @@ Go race tests, benchmarks, and cross builds passed; the gate is checking the Go 
 Ada gate steps passed: warnings-as-errors build, gnatformat, all 50 SPARK checks, and all seven AUnit tests; gnatcheck was skipped because it is absent. Remaining bindings are next.
 Python ctypes tests passed all 58 cases and the Python extension wheel built; installation and replay checks follow.
 Python wheel tests and Perl tests, including the standalone package, passed; separate PyO3 package checks are running.
+Separate PyO3 clippy and release build passed; the package wheel is building next.
