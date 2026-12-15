@@ -22,8 +22,12 @@ func runPageProgram(t *testing.T, source string) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer func() { _ = os.RemoveAll(dir) }()
-	if err := os.WriteFile(filepath.Join(dir, "main.go"), []byte(source), 0o600); err != nil {
+	defer func() {
+		if cleanupErr := os.RemoveAll(dir); cleanupErr != nil {
+			t.Errorf("remove page example directory: %v", cleanupErr)
+		}
+	}()
+	if err = os.WriteFile(filepath.Join(dir, "main.go"), []byte(source), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	out, err := exec.Command("go", "run", "./"+filepath.ToSlash(dir)).CombinedOutput() //nolint:gosec // the arguments are constants and a temporary folder
