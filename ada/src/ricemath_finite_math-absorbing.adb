@@ -6,10 +6,12 @@ package body Ricemath_Finite_Math.Absorbing is
    function Size_Error (Name : String) return Error
    is (Invalid_Input_Error (Name, "matrix or workspace size overflows usize"));
    function Dimensions (T, Factor, Extra : Natural) return Error
-   is (if T = 0 then Invalid_Input_Error ("t", "must be at least 1")
+   is (if T = 0
+       then Invalid_Input_Error ("t", "must be at least 1")
        elsif T > Natural'Last / T
          or else T * T > (Natural'Last - Extra) / Factor
-       then Size_Error ("t") else (Kind => Ok));
+       then Size_Error ("t")
+       else (Kind => Ok));
    procedure Check_Length
      (Name : String; V : Vector; N : Natural; E : in out Error) is
    begin
@@ -26,11 +28,11 @@ package body Ricemath_Finite_Math.Absorbing is
    --  The augmented rows keep matrix and right-hand-side operations together.
    --  Partial pivoting and arithmetic follow src/linsys.rs.
    procedure Reduce (N, Cols : Positive; M : in out Vector; E : out Error) is
-      Width : constant Positive := N + Cols;
+      Width                           : constant Positive := N + Cols;
       function Index (I, J : Natural) return Natural
       is (M'First + I * Width + J);
       Max, Threshold, P, Factor, Temp : Real := 0.0;
-      Pivot : Natural;
+      Pivot                           : Natural;
    begin
       E := (Kind => Ok);
       for I in 0 .. N - 1 loop
@@ -87,11 +89,15 @@ package body Ricemath_Finite_Math.Absorbing is
       end loop;
    end Reduce;
    procedure Compute
-     (T : Natural; Q : Vector; Output, Work : in out Vector;
-      Steps : Boolean; Err : out Error)
+     (T            : Natural;
+      Q            : Vector;
+      Output, Work : in out Vector;
+      Steps        : Boolean;
+      Err          : out Error)
    is
-      Cols : constant Natural := (if Steps then 1 else T);
-      Width : constant Natural := (if T <= Natural'Last / 2 then T + Cols else 0);
+      Cols  : constant Natural := (if Steps then 1 else T);
+      Width : constant Natural :=
+        (if T <= Natural'Last / 2 then T + Cols else 0);
    begin
       Err := Dimensions (T, 2, (if Steps then T else 0));
       if Err.Kind /= Ok then
@@ -107,39 +113,52 @@ package body Ricemath_Finite_Math.Absorbing is
       for I in 0 .. T - 1 loop
          for J in 0 .. Width - 1 loop
             Work (Work'First + I * Width + J) :=
-              (if J < T then (if I = J then 1.0 else 0.0)
-                 - Q (Q'First + I * T + J)
-               elsif Steps or else J - T = I then 1.0 else 0.0);
+              (if J < T
+               then (if I = J then 1.0 else 0.0) - Q (Q'First + I * T + J)
+               elsif Steps or else J - T = I
+               then 1.0
+               else 0.0);
          end loop;
       end loop;
       Reduce (T, Cols, Work, Err);
       if Err.Kind = Ok then
          for I in 0 .. T - 1 loop
-            Output (Output'First + I * Cols .. Output'First + (I + 1) * Cols - 1)
-              := Work (Work'First + I * Width + T ..
-                       Work'First + (I + 1) * Width - 1);
+            Output
+              (Output'First + I * Cols .. Output'First + (I + 1) * Cols - 1) :=
+              Work
+                (Work'First
+                 + I * Width
+                 + T
+                 .. Work'First + (I + 1) * Width - 1);
          end loop;
       end if;
    end Compute;
    procedure Fundamental_Matrix
-     (T : Natural; Q : Vector; Output, Work : in out Vector; Err : out Error) is
+     (T : Natural; Q : Vector; Output, Work : in out Vector; Err : out Error)
+   is
    begin
       Compute (T, Q, Output, Work, False, Err);
    end Fundamental_Matrix;
    procedure Expected_Steps
-     (T : Natural; Q : Vector; Output, Work : in out Vector; Err : out Error) is
+     (T : Natural; Q : Vector; Output, Work : in out Vector; Err : out Error)
+   is
    begin
       Compute (T, Q, Output, Work, True, Err);
    end Expected_Steps;
    procedure Absorption_Probabilities
-     (T, A : Natural; Q, R : Vector;
-      Output, Work : in out Vector; Err : out Error)
+     (T, A         : Natural;
+      Q, R         : Vector;
+      Output, Work : in out Vector;
+      Err          : out Error)
    is
       Sum : Real;
    begin
-      Err := (if T = 0 then Invalid_Input_Error ("t", "must be at least 1")
-              elsif A = 0 then Invalid_Input_Error ("a", "must be at least 1")
-              else Dimensions (T, 3, 0));
+      Err :=
+        (if T = 0
+         then Invalid_Input_Error ("t", "must be at least 1")
+         elsif A = 0
+         then Invalid_Input_Error ("a", "must be at least 1")
+         else Dimensions (T, 3, 0));
       if Err.Kind /= Ok then
          return;
       elsif A > Natural'Last / T then
@@ -167,8 +186,9 @@ package body Ricemath_Finite_Math.Absorbing is
             for J in 0 .. A - 1 loop
                Sum := 0.0;
                for K in 0 .. T - 1 loop
-                  Sum := Sum + Inv (Inv'First + I * T + K)
-                    * R (R'First + K * A + J);
+                  Sum :=
+                    Sum
+                    + Inv (Inv'First + I * T + K) * R (R'First + K * A + J);
                end loop;
                if not Finite (Sum) then
                   Err := Arithmetic_Error;

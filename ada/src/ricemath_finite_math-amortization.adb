@@ -1,13 +1,18 @@
 with Ada.Numerics.Generic_Elementary_Functions;
 with Ricemath_Finite_Math.Solver;
+
 package body Ricemath_Finite_Math.Amortization is
    package Roots is new Ricemath_Finite_Math.Solver (Real);
    package Math is new Ada.Numerics.Generic_Elementary_Functions (Real);
    function Finite (X : Real) return Boolean
    is (X >= Real'First and then X <= Real'Last);
    function Checked (X : Real) return Scalar_Result
-   is (if Finite (X) then (X, (Kind => Ok)) else (0.0,
-       No_Value_Error ("the formula gives no finite value for these inputs")));
+   is (if Finite (X)
+       then (X, (Kind => Ok))
+       else
+         (0.0,
+          No_Value_Error
+            ("the formula gives no finite value for these inputs")));
    function Loan (Rate : Real; Nper : Count; Principal : Real) return Error
    is (if not Finite (Rate) or else Rate <= -1.0
        then Invalid_Input_Error ("rate", "must be finite and greater than -1")
@@ -22,30 +27,46 @@ package body Ricemath_Finite_Math.Amortization is
    begin
       return (if U = 1.0 then X else Math.Log (U) * (X / (U - 1.0)));
    end Log_One_Plus;
-   function Payment (Rate : Real; Nper : Count; Principal : Real) return Real is
+   function Payment (Rate : Real; Nper : Count; Principal : Real) return Real
+   is
       X : constant Real := Real (Nper) * Log_One_Plus (Rate);
    begin
-      return (if Rate = 0.0 then Principal / Real (Nper)
-              elsif Rate > 0.0 then Principal * (Rate / (-Roots.Expm1 (-X)))
-              else Principal * (Math.Exp (X) * (Rate / Roots.Expm1 (X))));
+      return
+        (if Rate = 0.0
+         then Principal / Real (Nper)
+         elsif Rate > 0.0
+         then Principal * (Rate / (-Roots.Expm1 (-X)))
+         else Principal * (Math.Exp (X) * (Rate / Roots.Expm1 (X))));
    end Payment;
    function Balance
      (Rate : Real; Nper : Count; Principal : Real; K : Count) return Real
    is
-      N : constant Real := Real (Nper);
-      Left : constant Real := Real (Nper - K);
+      N     : constant Real := Real (Nper);
+      Left  : constant Real := Real (Nper - K);
       Log_R : constant Real := Log_One_Plus (Rate);
    begin
-      return (if K = Nper then 0.0 elsif K = 0 then Principal
-              elsif Rate = 0.0 then Principal * (Left / N)
-              elsif Rate > 0.0 then Principal *
-                (Roots.Expm1 (-(Left * Log_R)) / Roots.Expm1 (-(N * Log_R)))
-              else Principal * (Math.Exp (Real (K) * Log_R) *
-                (Roots.Expm1 (Left * Log_R) / Roots.Expm1 (N * Log_R))));
+      return
+        (if K = Nper
+         then 0.0
+         elsif K = 0
+         then Principal
+         elsif Rate = 0.0
+         then Principal * (Left / N)
+         elsif Rate > 0.0
+         then
+           Principal
+           * (Roots.Expm1 (-(Left * Log_R)) / Roots.Expm1 (-(N * Log_R)))
+         else
+           Principal
+           * (Math.Exp (Real (K) * Log_R)
+              * (Roots.Expm1 (Left * Log_R) / Roots.Expm1 (N * Log_R))));
    end Balance;
    procedure Schedule
-     (Rate : Real; Nper : Count; Principal : Real;
-      State : out Schedule_State; Err : out Error)
+     (Rate      : Real;
+      Nper      : Count;
+      Principal : Real;
+      State     : out Schedule_State;
+      Err       : out Error)
    is
       R : Scalar_Result;
    begin
@@ -62,42 +83,52 @@ package body Ricemath_Finite_Math.Amortization is
       end if;
    end Schedule;
    procedure Next_Period
-     (State : in out Schedule_State; Item : out Period; Has_Value : out Boolean)
+     (State     : in out Schedule_State;
+      Item      : out Period;
+      Has_Value : out Boolean)
    is
       Previous : Real;
    begin
       Item := (others => <>);
       Has_Value := State.Completed /= State.Nper;
       if Has_Value then
-         Previous := Balance
-           (State.Rate, State.Nper, State.Principal, State.Completed);
+         Previous :=
+           Balance (State.Rate, State.Nper, State.Principal, State.Completed);
          State.Completed := State.Completed + 1;
          Item.Number := State.Completed;
          Item.Interest := State.Rate * Previous;
-         Item.Principal := (if State.Completed = State.Nper then Previous
-                            else State.Payment - Item.Interest);
-         Item.Payment := (if State.Completed = State.Nper
-                          then Previous + Item.Interest else State.Payment);
-         Item.Balance := Balance
-           (State.Rate, State.Nper, State.Principal, State.Completed);
+         Item.Principal :=
+           (if State.Completed = State.Nper
+            then Previous
+            else State.Payment - Item.Interest);
+         Item.Payment :=
+           (if State.Completed = State.Nper
+            then Previous + Item.Interest
+            else State.Payment);
+         Item.Balance :=
+           Balance (State.Rate, State.Nper, State.Principal, State.Completed);
       end if;
    end Next_Period;
    function Remaining (State : Schedule_State) return Count
    is (State.Nper - State.Completed);
    function Balance_After
-     (Rate : Real; Nper : Count; Principal : Real; K : Count) return Scalar_Result
+     (Rate : Real; Nper : Count; Principal : Real; K : Count)
+      return Scalar_Result
    is
       E : constant Error := Loan (Rate, Nper, Principal);
    begin
-      return (if E.Kind /= Ok then (0.0, E) elsif K > Nper then
-        (0.0, Invalid_Input_Error ("k", "is outside its range"))
-        else Checked (Balance (Rate, Nper, Principal, K)));
+      return
+        (if E.Kind /= Ok
+         then (0.0, E)
+         elsif K > Nper
+         then (0.0, Invalid_Input_Error ("k", "is outside its range"))
+         else Checked (Balance (Rate, Nper, Principal, K)));
    end Balance_After;
    function Total
      (Rate : Real; Nper : Count; Principal : Real; Interest : Boolean)
       return Scalar_Result
    is
-      E : constant Error := Loan (Rate, Nper, Principal);
+      E    : constant Error := Loan (Rate, Nper, Principal);
       Paid : Real;
    begin
       if E.Kind /= Ok then
