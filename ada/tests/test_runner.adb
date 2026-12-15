@@ -186,6 +186,13 @@ procedure Test_Runner is
       Assert (Libm64.Log (1.0) = 0.0, "log 1");
       Assert (Libm64.Exp (-800.0) = 0.0, "exp underflow");
       Assert (Libm64.Sqrt (2.0) = EF.Sqrt (2.0), "sqrt 2");
+      --  Given domain edges, helpers retain IEEE special values.
+      Assert (Libm64.Log (0.0) < Long_Float'First, "log zero");
+      Assert (Libm64.Exp (800.0) > Long_Float'Last, "exp overflow");
+      Assert (Libm64.Log (-1.0) /= Libm64.Log (-1.0), "log negative");
+      Assert (Libm64.Sqrt (-1.0) /= Libm64.Sqrt (-1.0), "sqrt negative");
+      Assert (Libm64.Scalbn (1.5, 3) = 12.0, "scale up");
+      Assert (Libm64.Scalbn (1.5, -3) = 0.1875, "scale down");
       while X < 700.0 loop
          Assert
            (Fixture_Reader.Within (Libm64.Exp (X), EF.Exp (X), 2.0, Eps,
@@ -211,7 +218,7 @@ procedure Test_Runner is
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Bad_Row'Unrestricted_Access, "bad row names the line");
       AUnit.Test_Cases.Registration.Register_Routine
-        (T, Test_Libm64'Unrestricted_Access, "libm64 ports, system values");
+        (T, Test_Libm64'Unrestricted_Access, "Ada float helpers, system values");
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Version'Unrestricted_Access, "Version equals Cargo.toml");
       AUnit.Test_Cases.Registration.Register_Routine
