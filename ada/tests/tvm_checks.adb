@@ -7,17 +7,13 @@ with Fixture_Reader;
 with Ricemath_Finite_Math.Periods_Rate;
 with Ricemath_Finite_Math.Tvm;
 procedure Tvm_Checks (Path : String) is
-   use Ricemath_Finite_Math;
-   use AUnit.Assertions;
-   package T is new Ricemath_Finite_Math.Tvm (Real);
-   package P is new Ricemath_Finite_Math.Periods_Rate (Real);
+   use Ricemath_Finite_Math; use AUnit.Assertions;
+   package T is new Ricemath_Finite_Math.Tvm (Real); package P is new Ricemath_Finite_Math.Periods_Rate (Real);
    Rows, Error_Rows : Natural := 0;
    type Vec is array (Positive range <>) of Real;
    function Num (S : String) return Long_Float is
       Found : Boolean;
-   begin
-      return Fixture_Reader.Parse_Float (S, Found);
-   end Num;
+   begin return Fixture_Reader.Parse_Float (S, Found); end Num;
    Nan : constant Real := Real (Num ("NaN"));
    Inf : constant Real := Real (Num ("inf"));
    function Arg (S : String; N : Positive) return Real
@@ -56,24 +52,20 @@ procedure Tvm_Checks (Path : String) is
          declare
             Kind : constant String := (case E.Kind is
               when Invalid_Input => "InvalidInput:" & E.Name.Data,
-              when No_Value => "NoValue",
-              when No_Solution => "NoSolution",
+              when No_Value => "NoValue", when No_Solution => "NoSolution",
               when others => "unexpected");
          begin
             Assert (F (5) = "err:" & Kind, Name & F (2) & " " & Message (E));
          end;
       else
          Assert (E.Kind = Ok, Name & F (2) & " " & Message (E));
-         Assert (Fixture_Reader.Within (Long_Float (V), Num (F (5)),
-           Num (F (7)), Long_Float (Real'Epsilon), Num (F (6))),
-           Name & F (2) & " value");
+         Assert (Fixture_Reader.Within (Long_Float (V), Num (F (5)), Num (F (7)), Long_Float (Real'Epsilon), Num (F (6))), Name & F (2) & " value");
       end if;
    end Row;
    --  Given the Rust unit test, when run in Ada, then it gives the same result.
    procedure Unit_Port is
       E : Error;
-   begin
-      Assert (T.Fv (0.0, 10.0, -8.0, 100.0, End_Of_Period).Value = -20.0, "fv zero rate");
+   begin Assert (T.Fv (0.0, 10.0, -8.0, 100.0, End_Of_Period).Value = -20.0, "fv zero rate");
       Assert (T.Pmt (0.0, 10.0, 100.0, -20.0, Begin_Of_Period).Value = -8.0, "pmt zero rate");
       Assert (T.Pv (0.0, 4.0, 1.0, 1.0, End_Of_Period).Value = -5.0, "pv zero rate");
       E := T.Fv (-1.0, 1.0, 1.0, 1.0, End_Of_Period).Err;
@@ -87,8 +79,7 @@ procedure Tvm_Checks (Path : String) is
    --  Given undefined period counts and bad inputs, then errors are returned.
    procedure Error_Port is
       Bad : constant Vec := [Nan, Inf, -Inf];
-      Names : constant array (1 .. 3) of String (1 .. 3) := ["pmt", "pv ", "fv "];
-      E1, E2 : Error;
+      Names : constant array (1 .. 3) of String (1 .. 3) := ["pmt", "pv ", "fv "]; E1, E2 : Error;
    begin
       for W in When_Kind loop
          Assert (P.Nper (0.0, 0.0, 0.0, 0.0, W).Err.Kind = No_Value, "zero payment");
@@ -113,35 +104,29 @@ procedure Tvm_Checks (Path : String) is
    --  Given a negative period count, when nper runs, then the TVM residual holds.
    procedure Negative_Nper is
       Rates : constant Vec := [0.0, 1.0e-9, 1.0e-4, -0.01];
-      Pay : constant Real := -640.0;
-      Fut : constant Real := Real (6_277.172_000_000_000_5);
-      N : P.Scalar_Result;
+      Fut : constant Long_Float := 6_277.172_000_000_000_5; N : P.Scalar_Result;
    begin
       for R of Rates loop
          for W in When_Kind loop
-            N := P.Nper (R, 20.0, Pay, Fut, W);
+            N := P.Nper (R, 20.0, -640.0, Real (Fut), W);
             Assert (N.Err.Kind = Ok and then N.Value < 0.0, "negative nper");
             declare
                use Ada.Numerics.Long_Elementary_Functions;
                Rl : constant Long_Float := Long_Float (R);
-               X  : constant Long_Float := Long_Float (N.Value) * (if 1.0 + Rl = 1.0 then Rl else Log (1.0 + Rl) * Rl / (Rl + 1.0 - 1.0));
-               Em : constant Long_Float :=
-                 (if abs X < 1.0e-4 then X + X * X / 2.0 + X ** 3 / 6.0 else Exp (X) - 1.0);
-               Ann : constant Long_Float := (if Rl = 0.0 then Long_Float (N.Value) else Em / Rl);
-               Pr  : constant Long_Float := Long_Float (Pay) * Exp (X);
-               Py  : constant Long_Float :=
-                 20.0 * (1.0 + (if W = Begin_Of_Period then Rl else 0.0)) * Ann;
-               Sc  : constant Long_Float := abs Long_Float (Fut) + abs Pr + abs Py;
+               Nl : constant Long_Float := Long_Float (N.Value);
+               X  : constant Long_Float := Nl * (if 1.0 + Rl = 1.0 then Rl else Log (1.0 + Rl) * Rl / (Rl + 1.0 - 1.0));
+               Em : constant Long_Float := (if abs X < 1.0e-4 then X + X * X / 2.0 + X ** 3 / 6.0 else Exp (X) - 1.0);
+               Pr : constant Long_Float := -640.0 * Exp (X);
+               Py : constant Long_Float := 20.0 * (1.0 + (if W = Begin_Of_Period then Rl else 0.0)) * (if Rl = 0.0 then Nl else Em / Rl);
             begin
-               Assert (abs (-(Pr + Py) - Long_Float (Fut)) <= 128.0 * Long_Float (Real'Epsilon) * Sc, "negative nper residual");
+               Assert (abs (-(Pr + Py) - Fut) <= 128.0 * Long_Float (Real'Epsilon) * (abs Fut + abs Pr + abs Py), "negative nper residual");
             end;
          end loop;
       end loop;
    end Negative_Nper;
    --  Given a rate and a payment, when rate solves, then fv returns the target.
    procedure Recovery is
-      Rt : P.Scalar_Result;
-      Back : T.Scalar_Result;
+      Rt : P.Scalar_Result; Back : T.Scalar_Result;
    begin
       for W in When_Kind loop
          Rt := P.Rate (120.0, -100.0, -100.0, 15692.93, W);
@@ -161,11 +146,7 @@ begin
       declare
          Line : constant String := Ada.Text_IO.Get_Line (File);
       begin
-         if Line'Length > 0 and then Line (Line'First) /= '#'
-           and then Fixture_Reader.Field (Line, 1) /= "function"
-         then
-            Row (Line);
-         end if;
+         if Line'Length > 0 and then Line (Line'First) /= '#' and then Fixture_Reader.Field (Line, 1) /= "function" then Row (Line); end if;
       end;
    end loop;
    Ada.Text_IO.Close (File);
