@@ -13,23 +13,19 @@ procedure Tvm_Checks (Path : String) is
    package P is new Ricemath_Finite_Math.Periods_Rate (Real);
    Rows, Error_Rows : Natural := 0;
    type Vec is array (Positive range <>) of Real;
-   Nan : Real;
-   Inf : Real;
-
    function Num (S : String) return Long_Float is
       Found : Boolean;
    begin
       return Fixture_Reader.Parse_Float (S, Found);
    end Num;
-
+   Nan : constant Real := Real (Num ("NaN"));
+   Inf : constant Real := Real (Num ("inf"));
    function Arg (S : String; N : Positive) return Real
    is (Real (Num (Fixture_Reader.Field
         (Ada.Strings.Fixed.Translate
            (S, Ada.Strings.Maps.To_Mapping (",", [ASCII.HT])), N))));
-
    function Timing (S : String) return When_Kind
    is (if S = "begin" then Begin_Of_Period else End_Of_Period);
-
    --  Given a fixture row, when the function runs, then value or error holds.
    procedure Row (Line : String) is
       function F (N : Positive) return String
@@ -73,7 +69,6 @@ procedure Tvm_Checks (Path : String) is
            Name & F (2) & " value");
       end if;
    end Row;
-
    --  Given the Rust unit test, when run in Ada, then it gives the same result.
    procedure Unit_Port is
       E : Error;
@@ -89,7 +84,6 @@ procedure Tvm_Checks (Path : String) is
       Assert (P.Nper (0.0, -100.0, 1200.0, 0.0, End_Of_Period).Value = 12.0, "nper doc");
       Assert (P.Rate (12.0, -100.0, 1200.0, 0.0, End_Of_Period).Value = 0.0, "rate doc");
    end Unit_Port;
-
    --  Given undefined period counts and bad inputs, then errors are returned.
    procedure Error_Port is
       Bad : constant Vec := [Nan, Inf, -Inf];
@@ -116,7 +110,6 @@ procedure Tvm_Checks (Path : String) is
          Assert (E1.Name.Data = "rate" and then E2.Name.Data = "nper", "bad rate and nper");
       end loop;
    end Error_Port;
-
    --  Given a negative period count, when nper runs, then the TVM residual holds.
    procedure Negative_Nper is
       Rates : constant Vec := [0.0, 1.0e-9, 1.0e-4, -0.01];
@@ -134,7 +127,6 @@ procedure Tvm_Checks (Path : String) is
          end loop;
       end loop;
    end Negative_Nper;
-
    --  Given a rate and a payment, when rate solves, then fv returns the target.
    procedure Recovery is
       Rt : P.Scalar_Result;
@@ -147,11 +139,8 @@ procedure Tvm_Checks (Path : String) is
          Assert (abs Long_Float (Back.Value - 15692.93) <= 1.0e4 * Long_Float (Real'Epsilon) * 15692.93, "fv at rate");
       end loop;
    end Recovery;
-
    File : Ada.Text_IO.File_Type;
 begin
-   Nan := Real (Num ("NaN"));
-   Inf := Real (Num ("inf"));
    Unit_Port;
    Error_Port;
    Negative_Nper;
