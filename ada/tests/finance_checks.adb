@@ -21,8 +21,7 @@ procedure Finance_Checks (Path : String) is
    begin
       return Fixture_Reader.Parse_Float (S, Found);
    end Num;
-   procedure Properties (Name, Args : String; Y : A.Vector; K, Scale : Long_Float) is
-      function V (I : Positive) return Real is (Real (Num (Part (Args, I))));
+   procedure Properties (Name : String; V, Y : A.Vector; K, Scale : Long_Float) is
       Tol : constant Long_Float := 4.0 * K * Long_Float (Real'Epsilon);
       S : L.Schedule_State;
       P : L.Period;
@@ -92,69 +91,57 @@ procedure Finance_Checks (Path : String) is
          end loop;
       end if;
    end Properties;
-   procedure Evaluate (Name, Args : String; Y : in out A.Vector;
+   procedure Evaluate (Name : String; V : A.Vector; Y : in out A.Vector;
      Len : out Natural; E : out Error) is
-      Count : Positive := 1;
       S : L.Schedule_State;
       P : L.Period;
       Has : Boolean;
+      Work : A.Vector (1 .. 300) := (others => 0.0);
+      N, B, Qlen : Natural;
+      R : L.Scalar_Result;
    begin
       Len := 1;
-      for C of Args loop
-         if C = ',' then
-            Count := Count + 1;
-         end if;
-      end loop;
-      declare
-         V : A.Vector (1 .. Count);
-         Work : A.Vector (1 .. 300) := (others => 0.0);
-         N, B, Qlen : Natural;
-         R : L.Scalar_Result;
-      begin
-         for I in V'Range loop
-            V (I) := Real (Num (Part (Args, I)));
-         end loop;
-         if Name in "schedule" | "balance_after" | "total_interest" | "total_paid" then
-            N := Natural (V (2));
-            if Name = "schedule" then
-               L.Schedule (V (1), L.Count (N), V (3), S, E);
-               if E.Kind = Ok then
-                  for I in 1 .. Natural (V (4)) loop
-                     L.Next_Period (S, P, Has);
-                     Assert (Has and then P.Number = L.Count (I), "schedule count");
-                  end loop;
-                  Y (1 .. 4) := (P.Payment, P.Interest, P.Principal, P.Balance);
-               end if;
-               Len := 4;
-            else
-               if Name = "balance_after" then
-                  R := L.Balance_After (V (1), L.Count (N), V (3), L.Count (V (4)));
-               elsif Name = "total_interest" then
-                  R := L.Total_Interest (V (1), L.Count (N), V (3));
-               else
-                  R := L.Total_Paid (V (1), L.Count (N), V (3));
-               end if;
-               E := R.Err;
-               Y (1) := R.Value;
+      if Name in "schedule" | "balance_after" | "total_interest" | "total_paid" then
+         N := Natural (V (2));
+         if Name = "schedule" then
+            L.Schedule (V (1), L.Count (N), V (3), S, E);
+            if E.Kind = Ok then
+               for I in 1 .. Natural (V (4)) loop
+                  L.Next_Period (S, P, Has);
+                  Assert (Has and then P.Number = L.Count (I), "schedule count");
+               end loop;
+               Y (1 .. 4) := (P.Payment, P.Interest, P.Principal, P.Balance);
             end if;
+            Len := 4;
          else
-            N := Natural (V (1));
-            Qlen := N * N;
-            if Name = "fundamental_matrix" then
-               Len := Qlen;
-               A.Fundamental_Matrix (N, V (2 .. Count), Y (1 .. Len), Work (1 .. 2 * Qlen), E);
-            elsif Name = "expected_steps" then
-               Len := N;
-               A.Expected_Steps (N, V (2 .. Count), Y (1 .. Len), Work (1 .. 2 * Qlen + N), E);
-            else
-               B := Natural (V (2));
-               Len := N * B;
-               Qlen := Natural'Min (Qlen, Count - 2);
-               A.Absorption_Probabilities (N, B, V (3 .. 2 + Qlen),
-                 V (3 + Qlen .. Count), Y (1 .. Len), Work (1 .. 3 * N * N), E);
-            end if;
+            R := (if Name = "balance_after" then
+              L.Balance_After (V (1), L.Count (N), V (3), L.Count (V (4)))
+              elsif Name = "total_interest" then
+              L.Total_Interest (V (1), L.Count (N), V (3))
+              else L.Total_Paid (V (1), L.Count (N), V (3)));
+            E := R.Err;
+            Y (1) := R.Value;
          end if;
-      end;
+      else
+         N := Natural (V (1));
+         Qlen := N * N;
+         if Name = "fundamental_matrix" then
+            Len := Qlen;
+            A.Fundamental_Matrix (N, V (2 .. V'Last), Y (1 .. Len),
+              Work (1 .. 2 * Qlen), E);
+         elsif Name = "expected_steps" then
+            Len := N;
+            A.Expected_Steps (N, V (2 .. V'Last), Y (1 .. Len),
+              Work (1 .. 2 * Qlen + N), E);
+         else
+            B := Natural (V (2));
+            Len := N * B;
+            Qlen := Natural'Min (Qlen, V'Length - 2);
+            A.Absorption_Probabilities (N, B, V (3 .. 2 + Qlen),
+              V (3 + Qlen .. V'Last), Y (1 .. Len),
+              Work (1 .. 3 * N * N), E);
+         end if;
+      end if;
    end Evaluate;
    procedure Row (Line : String) is
       function F (N : Positive) return String
@@ -164,6 +151,8 @@ procedure Finance_Checks (Path : String) is
       E : Error;
       Y : A.Vector (1 .. 100) := (others => 0.0);
       Len : Natural := 1;
+      V : A.Vector (1 .. 100);
+      Count : Positive := 1;
    begin
       if Name not in "fundamental_matrix" | "expected_steps"
         | "absorption_probabilities" | "schedule" | "balance_after"
@@ -172,7 +161,15 @@ procedure Finance_Checks (Path : String) is
          return;
       end if;
       Rows := Rows + 1;
-      Evaluate (Name, Args, Y, Len, E);
+      for C of Args loop
+         if C = ',' then
+            Count := Count + 1;
+         end if;
+      end loop;
+      for I in 1 .. Count loop
+         V (I) := Real (Num (Part (Args, I)));
+      end loop;
+      Evaluate (Name, V (1 .. Count), Y, Len, E);
       if F (5)'Length >= 4 and then F (5) (F (5)'First .. F (5)'First + 3) = "err:" then
          declare
             Expected : constant String := F (5);
@@ -186,7 +183,7 @@ procedure Finance_Checks (Path : String) is
          end;
       else
          Assert (E.Kind = Ok, Name & F (2) & Message (E));
-         Properties (Name, Args, Y (1 .. Len), Num (F (7)), Num (Part (F (6), 1)));
+         Properties (Name, V (1 .. Count), Y (1 .. Len), Num (F (7)), Num (Part (F (6), 1)));
          for I in 1 .. Len loop
             Assert (Fixture_Reader.Within (Long_Float (Y (I)), Num (Part (F (5), I)),
               Num (F (7)), Long_Float (Real'Epsilon), Num (Part (F (6), I))),
