@@ -1,5 +1,6 @@
 with Ada.Text_IO;
 with Ada.Strings.Fixed;
+with Ada.Strings.Maps;
 with AUnit.Assertions;
 with Fixture_Reader;
 with Ricemath_Finite_Math.Absorbing;
@@ -11,21 +12,10 @@ procedure Finance_Checks (Path : String) is
    package L is new Ricemath_Finite_Math.Amortization (Real);
    use type L.Count;
    Rows : Natural := 0;
-   function Part (S : String; N : Positive) return String is
-      First : Positive := S'First;
-      Last : Natural;
-   begin
-      for I in 1 .. N loop
-         Last := Ada.Strings.Fixed.Index (S, ",", First);
-         if Last = 0 then
-            return S (First .. S'Last);
-         elsif I = N then
-            return S (First .. Last - 1);
-         end if;
-         First := Last + 1;
-      end loop;
-      return S;
-   end Part;
+   function Part (S : String; N : Positive) return String
+   is (Fixture_Reader.Field
+     (Ada.Strings.Fixed.Translate (S,
+       Ada.Strings.Maps.To_Mapping (",", [ASCII.HT])), N));
    function Num (S : String) return Long_Float is
       Found : Boolean;
    begin
