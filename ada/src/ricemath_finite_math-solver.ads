@@ -17,8 +17,7 @@ is
    function Expm1 (X : Real) return Real;
    --  exp (X) - 1 without loss of accuracy near zero.
 
-   function Refine
-     (F : Residual; Lo, Hi, F_Lo, F_Hi : Real) return Real;
+   function Refine (F : Residual; Lo, Hi, F_Lo, F_Hi : Real) return Real;
    --  Root of F in [Lo, Hi] where F (Lo) and F (Hi) have opposite signs.
    --  Formula: Illinois steps (regula falsi with a halved end value); every
    --  third step is a bisection step when the last three steps did not halve
