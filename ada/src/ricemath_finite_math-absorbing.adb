@@ -5,35 +5,61 @@ package body Ricemath_Finite_Math.Absorbing is
    is (No_Value_Error ("the formula gives no finite value for these inputs"));
    function Size_Error (Name : String) return Error
    is (Invalid_Input_Error (Name, "matrix or workspace size overflows usize"));
-   function Dimensions (T, Factor, Extra : Natural) return Error is
+   function Dimensions (T, Factor, Extra : Natural) return Error
+   is (if T = 0
+       then Invalid_Input_Error ("t", "must be at least 1")
+       elsif T > Natural'Last / T
+         or else T * T > (Natural'Last - Extra) / Factor
+       then Size_Error ("t")
+       else (Kind => Ok));
+   procedure Check
+     (T, Cols            : Natural;
+      Q, R, Output, Work : Vector;
+      Steps              : Boolean;
+      E                  : out Error)
+   is
+      Probabilities                : constant Boolean := Cols /= 0;
+      Size, Result_Size, Workspace : Natural;
+      function Length_Error
+        (Name : String; V : Vector; N : Natural) return Error
+      is (if V'Length /= N
+          then Length_Mismatch_Error (Name, N, V'Length)
+          else (Kind => Ok));
    begin
-      if T = 0 then
-         return Invalid_Input_Error ("t", "must be at least 1");
-      elsif T > Natural'Last / T
-        or else T * T > (Natural'Last - Extra) / Factor
-      then
-         return Size_Error ("t");
+      E :=
+        Dimensions
+          (T, (if Probabilities then 3 else 2), (if Steps then T else 0));
+      if E.Kind /= Ok then
+         return;
+      elsif Probabilities and then Cols > Natural'Last / T then
+         E := Size_Error ("a");
+         return;
       end if;
-      return (Kind => Ok);
-   end Dimensions;
-   procedure Check_Length
-     (Name : String; V : Vector; N : Natural; E : in out Error) is
-   begin
-      if E.Kind = Ok and then V'Length /= N then
-         E := Length_Mismatch_Error (Name, N, V'Length);
+      Size := T * T;
+      Result_Size :=
+        (if Steps then T elsif Probabilities then T * Cols else Size);
+      Workspace :=
+        (if Probabilities
+         then 3 * Size
+         else 2 * Size + (if Steps then T else 0));
+      E := Length_Error ("q", Q, Size);
+      if E.Kind = Ok and then Probabilities then
+         E := Length_Error ("r", R, Result_Size);
       end if;
-   end Check_Length;
-   procedure Check_Values (Name : String; V : Vector; E : in out Error) is
-   begin
       if E.Kind = Ok then
-         for X of V loop
-            if not Finite (X) then
-               E := Invalid_Input_Error (Name, "must hold only finite values");
-               return;
-            end if;
-         end loop;
+         E := Length_Error ("out", Output, Result_Size);
       end if;
-   end Check_Values;
+      if E.Kind = Ok then
+         E := Length_Error ("work", Work, Workspace);
+      end if;
+      if E.Kind = Ok then
+         if (for some X of Q => not Finite (X)) then
+            E := Invalid_Input_Error ("q", "must hold only finite values");
+         elsif Probabilities and then (for some X of R => not Finite (X)) then
+            E := Invalid_Input_Error ("r", "must hold only finite values");
+         end if;
+      end if;
+   end Check;
    procedure Substitute
      (N, Cols : Positive; M : Vector; Rhs : in out Vector; E : out Error)
    is
@@ -146,14 +172,7 @@ package body Ricemath_Finite_Math.Absorbing is
      (T : Natural; Q : Vector; Output, Work : in out Vector; Err : out Error)
    is
    begin
-      Err := Dimensions (T, 2, 0);
-      if Err.Kind /= Ok then
-         return;
-      end if;
-      Check_Length ("q", Q, T * T, Err);
-      Check_Length ("out", Output, T * T, Err);
-      Check_Length ("work", Work, 2 * T * T, Err);
-      Check_Values ("q", Q, Err);
+      Check (T, 0, Q, [], Output, Work, False, Err);
       if Err.Kind = Ok then
          Compute (T, Q, Output, Work, False, Err);
       end if;
@@ -162,14 +181,7 @@ package body Ricemath_Finite_Math.Absorbing is
      (T : Natural; Q : Vector; Output, Work : in out Vector; Err : out Error)
    is
    begin
-      Err := Dimensions (T, 2, T);
-      if Err.Kind /= Ok then
-         return;
-      end if;
-      Check_Length ("q", Q, T * T, Err);
-      Check_Length ("out", Output, T, Err);
-      Check_Length ("work", Work, 2 * T * T + T, Err);
-      Check_Values ("q", Q, Err);
+      Check (T, 0, Q, [], Output, Work, True, Err);
       if Err.Kind = Ok then
          Compute (T, Q, Output, Work, True, Err);
       end if;
@@ -182,26 +194,14 @@ package body Ricemath_Finite_Math.Absorbing is
    is
       Sum : Real;
    begin
-      Err := Dimensions (T, 1, 0);
       if T = 0 then
+         Err := Invalid_Input_Error ("t", "must be at least 1");
          return;
       elsif A = 0 then
          Err := Invalid_Input_Error ("a", "must be at least 1");
          return;
       end if;
-      Err := Dimensions (T, 3, 0);
-      if Err.Kind /= Ok then
-         return;
-      elsif A > Natural'Last / T then
-         Err := Size_Error ("a");
-         return;
-      end if;
-      Check_Length ("q", Q, T * T, Err);
-      Check_Length ("r", R, T * A, Err);
-      Check_Length ("out", Output, T * A, Err);
-      Check_Length ("work", Work, 3 * T * T, Err);
-      Check_Values ("q", Q, Err);
-      Check_Values ("r", R, Err);
+      Check (T, A, Q, R, Output, Work, False, Err);
       if Err.Kind /= Ok then
          return;
       end if;
