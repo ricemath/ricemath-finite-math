@@ -6,3 +6,4 @@ Verified the source diff changes only whitespace; the full gate has passed prere
 - 2026-12-15T02:54:20Z launcher: no commit for 60 s; 213 s elapsed. Files changed so far: .github/workflows/gate-prerequisites.mjs, .github/workflows/release.yml, ada/src/ricemath_finite_math-libm64.adb, docs/worker-notes/demand-4a2edf986ede4eb79fac26c3a4ba0fd3.md.
 The gate passed C, JavaScript, Python, and shell lint and is compiling Rust tests; no additional source change is needed so far.
 The full gate remains in the Rust test build with no new diagnostics; waiting for the required gate result.
+Rust workspace tests and doctests passed, and the validation report matched; the gate now checks the no-default-features build.
