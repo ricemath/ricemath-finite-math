@@ -10,7 +10,6 @@ with Ada.Numerics.Long_Elementary_Functions;
 with Fixture_Reader;
 with Solver_Tests;
 with Finance_Checks;
-with Cash_Annuity_Checks;
 with Ricemath_Finite_Math;
 with Ricemath_Finite_Math.Libm64;
 
@@ -50,14 +49,6 @@ procedure Test_Runner is
          end;
       end loop;
    end Cargo_Version;
-
-   procedure Test_Cash_Annuity (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      procedure Single is new Cash_Annuity_Checks (Float);
-      procedure Double is new Cash_Annuity_Checks (Long_Float);
-   begin
-      Double ("../../tests/fixtures/finite.tsv");
-      Single ("../../tests/fixtures/finite_f32.tsv");
-   end Test_Cash_Annuity;
 
    procedure Test_Version (T : in out AUnit.Test_Cases.Test_Case'Class) is
    begin
@@ -233,9 +224,7 @@ procedure Test_Runner is
    procedure Register_Tests (T : in out Test_Case) is
    begin
       AUnit.Test_Cases.Registration.Register_Routine
-        (T, Test_Cash_Annuity'Unrestricted_Access, "annuity and cash flows");
-      AUnit.Test_Cases.Registration.Register_Routine
-        (T, Test_Finance'Unrestricted_Access, "absorbing and amortization");
+        (T, Test_Finance'Unrestricted_Access, "finance fixtures and properties, both types");
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Fixture_Rows'Unrestricted_Access, "fixture row counts");
       AUnit.Test_Cases.Registration.Register_Routine

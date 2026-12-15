@@ -3,7 +3,8 @@ with Ada.Strings.Fixed;
 with Ada.Strings.Maps;
 with AUnit.Assertions;
 with Fixture_Reader;
-with Cash_Annuity_Checks;
+with Ricemath_Finite_Math.Annuity;
+with Ricemath_Finite_Math.Cash_Flows;
 with Ricemath_Finite_Math.Absorbing;
 with Ricemath_Finite_Math.Amortization;
 procedure Finance_Checks (Path : String) is
@@ -11,8 +12,11 @@ procedure Finance_Checks (Path : String) is
    use AUnit.Assertions;
    package A is new Ricemath_Finite_Math.Absorbing (Real);
    package L is new Ricemath_Finite_Math.Amortization (Real);
+   package An is new Ricemath_Finite_Math.Annuity (Real);
+   package C is new Ricemath_Finite_Math.Cash_Flows (Real);
    use type L.Count;
    Rows : Natural := 0;
+   Current_Timing : When_Kind := End_Of_Period;
    function Part (S : String; N : Positive) return String
    is (if Ada.Strings.Fixed.Index (S, ",") = 0 then S else Fixture_Reader.Field
      (Ada.Strings.Fixed.Translate (S,
@@ -100,9 +104,28 @@ procedure Finance_Checks (Path : String) is
       Work : A.Vector (1 .. 300) := (others => 0.0);
       N, B, Qlen : Natural;
       R : L.Scalar_Result;
+      Ar : An.Scalar_Result;
+      Cr : C.Scalar_Result;
+      Timing : constant When_Kind := Current_Timing;
    begin
       Len := 1;
-      if Name in "schedule" | "balance_after" | "total_interest" | "total_paid" then
+      if Name in "annuity_pv" | "annuity_fv" | "growing_annuity_pv"
+        | "perpetuity" | "growing_perpetuity" | "sinking_fund_payment" then
+         Ar := (if Name = "annuity_pv" then An.Annuity_Pv (V (1), V (2), V (3), Timing)
+           elsif Name = "annuity_fv" then An.Annuity_Fv (V (1), V (2), V (3), Timing)
+           elsif Name = "growing_annuity_pv" then An.Growing_Annuity_Pv (V (1), V (2), V (3), V (4))
+           elsif Name = "perpetuity" then An.Perpetuity (V (1), V (2), Timing)
+           elsif Name = "growing_perpetuity" then An.Growing_Perpetuity (V (1), V (2), V (3))
+           else An.Sinking_Fund_Payment (V (1), V (2), V (3), Timing));
+         Y (1) := Ar.Value;
+         E := Ar.Err;
+      elsif Name in "npv" | "irr" | "mirr" then
+         Cr := (if Name = "npv" then C.Npv (V (1), C.Vector (V (2 .. V'Last)))
+           elsif Name = "irr" then C.Irr (C.Vector (V))
+           else C.Mirr (C.Vector (V (3 .. V'Last)), V (1), V (2)));
+         Y (1) := Cr.Value;
+         E := Cr.Err;
+      elsif Name in "schedule" | "balance_after" | "total_interest" | "total_paid" then
          N := Natural (V (2));
          if Name = "schedule" then
             L.Schedule (V (1), L.Count (N), V (3), S, E);
@@ -157,10 +180,13 @@ procedure Finance_Checks (Path : String) is
    begin
       if Name not in "fundamental_matrix" | "expected_steps"
         | "absorption_probabilities" | "schedule" | "balance_after"
-        | "total_interest" | "total_paid"
+        | "total_interest" | "total_paid" | "annuity_pv" | "annuity_fv"
+        | "growing_annuity_pv" | "perpetuity" | "growing_perpetuity"
+        | "sinking_fund_payment" | "npv" | "irr" | "mirr"
       then
          return;
       end if;
+      Current_Timing := (if F (3) = "begin" then Begin_Of_Period else End_Of_Period);
       Rows := Rows + 1;
       for C of Args loop
          if C = ',' then
@@ -178,13 +204,17 @@ procedure Finance_Checks (Path : String) is
               when Invalid_Input => "InvalidInput:" & E.Name.Data,
               when Length_Mismatch => "LengthMismatch:" & E.Slice.Data,
               when Singular => "Singular", when No_Value => "NoValue",
+              when No_Solution => "NoSolution",
               when others => "unexpected");
          begin
             Assert (Expected = "err:" & Kind, Name & F (2) & Message (E));
          end;
       else
          Assert (E.Kind = Ok, Name & F (2) & Message (E));
-         Properties (Name, V (1 .. Count), Y (1 .. Len), Num (F (7)), Num (Part (F (6), 1)));
+         if Name in "fundamental_matrix" | "expected_steps" | "absorption_probabilities"
+           | "schedule" | "balance_after" | "total_interest" | "total_paid" then
+            Properties (Name, V (1 .. Count), Y (1 .. Len), Num (F (7)), Num (Part (F (6), 1)));
+         end if;
          for I in 1 .. Len loop
             Assert (Fixture_Reader.Within (Long_Float (Y (I)), Num (Part (F (5), I)),
               Num (F (7)), Long_Float (Real'Epsilon), Num (Part (F (6), I))),
