@@ -38,7 +38,7 @@ fn readme_function_index_lists_every_root_function() {
         let names = path.split_once("::").map_or("", |(_, names)| names);
         for name in names.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_')) {
             if name.starts_with(|c: char| c.is_ascii_lowercase()) {
-                let row = format!("\n| [`{name}`](#{name}) |");
+                let row = format!("\n- [`{name}`](#{name}):");
                 assert!(README.contains(&row), "no index row for {name}");
                 count += 1;
             }
@@ -345,7 +345,8 @@ mod examples {
     // @quick_pmt
     use ricemath_finite_math::{When, pmt};
     let rate = 0.075_f64 / 12.0; // per month, as a fraction
-    let payment = pmt(rate, 180.0, 200_000.0, 0.0, When::End).expect("valid inputs");
+    let payment =
+        pmt(rate, 180.0, 200_000.0, 0.0, When::End).expect("valid inputs");
     println!("monthly payment: {payment}");
     // @end
     }
@@ -435,7 +436,8 @@ mod examples {
     ex! { plain, mirr,
     // @mirr
     use ricemath_finite_math::mirr;
-    let value = mirr(&[-1000.0_f64, 300.0, 400.0, 500.0], 0.08, 0.10).unwrap();
+    let value =
+        mirr(&[-1000.0_f64, 300.0, 400.0, 500.0], 0.08, 0.10).unwrap();
     println!("{value}");
     // @end
     }
@@ -531,7 +533,8 @@ mod examples {
     ex! { plain, sinking_fund_payment,
     // @sinking_fund_payment
     use ricemath_finite_math::{When, sinking_fund_payment};
-    let value = sinking_fund_payment(0.05_f64, 10.0, 10_000.0, When::End).unwrap();
+    let value =
+        sinking_fund_payment(0.05_f64, 10.0, 10_000.0, When::End).unwrap();
     println!("{value}");
     // @end
     }
@@ -588,7 +591,8 @@ mod examples {
     ex! { plain, double_declining_balance,
     // @double_declining_balance
     use ricemath_finite_math::double_declining_balance;
-    let value = double_declining_balance(10_000.0_f64, 1000.0, 5, 1).unwrap();
+    let value =
+        double_declining_balance(10_000.0_f64, 1000.0, 5, 1).unwrap();
     println!("{value}");
     // @end
     }
