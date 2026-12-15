@@ -157,7 +157,10 @@ package body Doc_Tests is
       N ("Expected_Steps"), N ("Absorption_Probabilities")];
 
    procedure Test_Functions (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      Text : constant String := Join (Read_Lines (Page));
+      Text   : constant String := Join (Read_Lines (Page));
+      Labels : constant Name_List :=
+        [N ("**Call:**"), N ("**Units and limits:**"), N ("**Errors:**"),
+         N ("**Example:**")];
       use Ada.Strings.Fixed;
    begin
       Assert (Names'Length = 42, "42 public functions");
@@ -169,14 +172,11 @@ package body Doc_Tests is
             Assert (Start > 0, "section for " & Item.all);
             declare
                Rest : constant String := Text (Start + 1 .. Text'Last);
-               Stop : constant Natural := Index (Rest (5 .. Rest'Last), LF & "#");
+               Stop : constant Natural := Index (Rest, LF & "#", Rest'First + 4);
                Body_Text : constant String :=
-                 (if Stop = 0 then Rest else Rest (1 .. Stop));
+                 (if Stop = 0 then Rest else Rest (Rest'First .. Stop));
             begin
-               for Label of
-                 [N ("**Call:**"), N ("**Units and limits:**"),
-                  N ("**Errors:**"), N ("**Example:**")]
-               loop
+               for Label of Labels loop
                   Assert
                     (Index (Body_Text, Label.all) > 0,
                      Item.all & " has " & Label.all);
@@ -189,6 +189,12 @@ package body Doc_Tests is
    procedure Test_Alire (T : in out AUnit.Test_Cases.Test_Case'Class) is
       Lines : constant Line_Vectors.Vector := Read_Lines (Alire);
       Prefix : constant String := "description = """;
+      Fields : constant Name_List :=
+        [N ("long-description = """), N ("website = "),
+         N ("authors = [""Kevin J. Rice""]"),
+         N ("maintainers = [""Kevin J. Rice <info@ricemath.com>""]"),
+         N ("maintainers-logins = [""justanyone""]"), N ("licenses = "),
+         N ("tags = ")];
 
       function Has (Start : String) return Boolean is
       begin
@@ -202,13 +208,7 @@ package body Doc_Tests is
          return False;
       end Has;
    begin
-      for Field of
-        [N ("long-description = """), N ("website = "),
-         N ("authors = [""Kevin J. Rice""]"),
-         N ("maintainers = [""Kevin J. Rice <info@ricemath.com>""]"),
-         N ("maintainers-logins = [""justanyone""]"), N ("licenses = "),
-         N ("tags = ")]
-      loop
+      for Field of Fields loop
          Assert (Has (Field.all), "alire.toml has " & Field.all);
       end loop;
       for L of Lines loop
