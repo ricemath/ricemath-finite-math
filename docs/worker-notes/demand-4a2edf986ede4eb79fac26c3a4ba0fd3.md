@@ -32,3 +32,4 @@ The rerun passed standard and no-default-features Rust checks again and is progr
 SIMD checks passed again; the rerun reached QEMU batch tests with no failures.
 The rerun passed Ada build, formatting, proofs, and all AUnit tests again, then Python checks; Perl checks are next.
 Perl tests and standalone package checks passed again; finishing PyO3, MATLAB, Excel, and the Wine harness rerun.
+PyO3 passed all 41 tests again and MATLAB lint passed; Octave tests are running before the final Excel and XLL checks.
