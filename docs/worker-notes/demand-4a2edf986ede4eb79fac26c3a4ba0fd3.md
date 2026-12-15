@@ -31,3 +31,4 @@ Rerunning the gate with a command-local writable runtime directory; cached prere
 The rerun passed standard and no-default-features Rust checks again and is progressing through SIMD checks.
 SIMD checks passed again; the rerun reached QEMU batch tests with no failures.
 The rerun passed Ada build, formatting, proofs, and all AUnit tests again, then Python checks; Perl checks are next.
+Perl tests and standalone package checks passed again; finishing PyO3, MATLAB, Excel, and the Wine harness rerun.
