@@ -74,6 +74,10 @@ procedure Parts_Checks (Path : String) is
       Name : constant String := F (1);
       V : M.Vector (1 .. 100);
       Count, Len, N : Natural := 1;
+      --  The values V (Lo .. Hi) that exist, as a vector.
+      function Take (Lo, Hi : Natural) return M.Vector
+      is (if Lo > Hi or else Lo > Count then M.Vector'[]
+          else V (Lo .. Natural'Min (Hi, Count)));
       Y, Work : M.Vector (1 .. 100);
       E : Error;
       S : P.Scalar_Result;
@@ -85,16 +89,15 @@ procedure Parts_Checks (Path : String) is
       Rows := Rows + 1;
       if Name = "add" then
          N := Natural (V (1)) * Natural (V (2)); Len := N;
-         M.Add (Natural (V (1)), Natural (V (2)), V (3 .. Count / 2 + 1), V (Count / 2 + 2 .. Count), Y (1 .. N), E);
-         if N = 0 then null; end if;
+         M.Add (Natural (V (1)), Natural (V (2)), Take (3, 2 + N), Take (3 + N, Count), Y (1 .. N), E);
       elsif Name = "multiply" then
          Len := Natural (V (1)) * Natural (V (3));
+         N := Natural (V (1)) * Natural (V (2));
          M.Multiply (Natural (V (1)), Natural (V (2)), Natural (V (3)),
-           V (4 .. 3 + Natural (V (1)) * Natural (V (2))),
-           V (4 + Natural (V (1)) * Natural (V (2)) .. Count), Y (1 .. Len), E);
+           Take (4, 3 + N), Take (4 + N, Count), Y (1 .. Len), E);
       elsif Name = "power" then
          N := Natural (V (1)); Len := N * N;
-         M.Power (N, V (3 .. Count), M.Exponent (V (2)), Y (1 .. Len), Work (1 .. 2 * Len), E);
+         M.Power (N, Take (3, Count), M.Exponent (V (2)), Y (1 .. Len), Work (1 .. 2 * Len), E);
       else
          Len := 1;
          S := (if Name = "ipmt" then P.Ipmt (V (1), P.Numbers.Count (V (2)), V (3), V (4), V (5), Timing)
@@ -124,5 +127,5 @@ begin
       end;
    end loop;
    Ada.Text_IO.Close (File);
-   Assert (Rows > 200 and then Errors > 10, "all matrix and payment-part rows" & Rows'Image & Errors'Image);
+   Assert (Rows = 221 and then Errors = 16, "all matrix and payment-part rows" & Rows'Image & Errors'Image);
 end Parts_Checks;
