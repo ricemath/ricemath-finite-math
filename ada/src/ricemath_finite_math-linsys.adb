@@ -171,7 +171,7 @@ package body Ricemath_Finite_Math.Linsys is
       if Op = Solve_Op then
          Output := B;
       elsif Op = Inverse_Op then
-         Output := (others => 0.0);
+         Output := [others => 0.0];
          for I in 0 .. N - 1 loop
             Output (Output'First + I * N + I) := 1.0;
          end loop;
@@ -197,7 +197,7 @@ package body Ricemath_Finite_Math.Linsys is
    is
       Empty : Vector (1 .. 0);
    begin
-      Compute (Determinant_Op, N, A, Empty, Empty, Work, Value, Err);
+      Compute (Determinant_Op, N, A, [], Empty, Work, Value, Err);
    end Determinant;
    procedure Solve
      (N : Natural; A, B : Vector; X, Work : in out Vector; Err : out Error)

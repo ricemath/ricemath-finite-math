@@ -7,7 +7,6 @@ with Ricemath_Finite_Math.Linsys;
 procedure Linsys_Checks (Path : String) is
    use Ricemath_Finite_Math;
    package L is new Ricemath_Finite_Math.Linsys (Real);
-   use type L.Vector;
    function Part (S : String; N : Positive) return String
    is (Fixture_Reader.Field (Ada.Strings.Fixed.Translate (S,
      Ada.Strings.Maps.To_Mapping (",", [ASCII.HT])), N));
@@ -89,7 +88,7 @@ procedure Linsys_Checks (Path : String) is
          L.Inverse (N, V (2 .. Count), Y (1 .. Len), W (1 .. Size), E);
       end if;
       Rows := Rows + 1;
-      if F (5)'Length >= 4 and then F (5) (1 .. 4) = "err:" then
+      if F (5)'Length >= 4 and then F (5) (F (5)'First .. F (5)'First + 3) = "err:" then
          Errors := Errors + 1;
          Assert (F (5) = "err:" & (case E.Kind is
            when Invalid_Input => "InvalidInput:" & E.Name.Data,
