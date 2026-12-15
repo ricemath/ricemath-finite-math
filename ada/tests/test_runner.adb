@@ -224,7 +224,7 @@ procedure Test_Runner is
    procedure Register_Tests (T : in out Test_Case) is
    begin
       AUnit.Test_Cases.Registration.Register_Routine
-        (T, Test_Finance'Unrestricted_Access, "absorbing and amortization");
+        (T, Test_Finance'Unrestricted_Access, "finance fixtures and properties, both types");
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Fixture_Rows'Unrestricted_Access, "fixture row counts");
       AUnit.Test_Cases.Registration.Register_Routine

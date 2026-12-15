@@ -1,8 +1,11 @@
 with Ada.Text_IO;
+with Ada.Numerics.Generic_Elementary_Functions;
 with Ada.Strings.Fixed;
 with Ada.Strings.Maps;
 with AUnit.Assertions;
 with Fixture_Reader;
+with Ricemath_Finite_Math.Annuity;
+with Ricemath_Finite_Math.Cash_Flows;
 with Ricemath_Finite_Math.Absorbing;
 with Ricemath_Finite_Math.Amortization;
 procedure Finance_Checks (Path : String) is
@@ -10,8 +13,12 @@ procedure Finance_Checks (Path : String) is
    use AUnit.Assertions;
    package A is new Ricemath_Finite_Math.Absorbing (Real);
    package L is new Ricemath_Finite_Math.Amortization (Real);
+   package An is new Ricemath_Finite_Math.Annuity (Real);
+   package C is new Ricemath_Finite_Math.Cash_Flows (Real);
    use type L.Count;
    Rows : Natural := 0;
+   package Math is new Ada.Numerics.Generic_Elementary_Functions (Real);
+   Current_Timing : When_Kind := End_Of_Period;
    function Part (S : String; N : Positive) return String
    is (if Ada.Strings.Fixed.Index (S, ",") = 0 then S else Fixture_Reader.Field
      (Ada.Strings.Fixed.Translate (S,
@@ -21,6 +28,42 @@ procedure Finance_Checks (Path : String) is
    begin
       return Fixture_Reader.Parse_Float (S, Found);
    end Num;
+   --  Given level and signed flows, when valued in either precision, then
+   --  inverse, limit, root and validation properties hold (Rust test ports).
+   procedure Scalar_Checks is
+      R, Previous : Real := 0.0;
+      Bound : constant Real := 128.0 * Real'Epsilon;
+      type Counts is array (Positive range <>) of Integer;
+   begin
+      for W in When_Kind loop
+         R := An.Annuity_Pv (0.1, 10.0, 1.0, W).Value;
+         Assert (abs (An.Annuity_Fv (0.1, 10.0, 1.0, W).Value - R * Math.Exp (10.0 * An.Numbers.Log_One_Plus (0.1))) <= Bound * R * 4.0, "FV from PV");
+         R := An.Sinking_Fund_Payment (0.1, 10.0, 1.0, W).Value;
+         Assert (abs (An.Annuity_Fv (0.1, 10.0, R, W).Value - 1.0) <= Bound, "sinking inverse");
+         Previous := 0.0;
+         for N of Counts'[10, 100, 1000] loop
+            R := An.Annuity_Pv (0.1, Real (N), 1.0, W).Value;
+            Assert (R >= Previous and then R <= An.Perpetuity (0.1, 1.0, W).Value + Bound, "perpetuity limit");
+            Previous := R;
+         end loop;
+         Assert (An.Annuity_Pv (-0.5, 2048.0, 1.0, W).Err.Kind = No_Value and then An.Annuity_Fv (-0.5, 2048.0, 1.0, W).Value = 2.0 - Real (When_Kind'Pos (W)), "finite FV despite overflowing PV");
+      end loop;
+      Assert (abs (An.Growing_Annuity_Pv (0.1, 0.0, 10.0, 1.0).Value - An.Annuity_Pv (0.1, 10.0, 1.0, End_Of_Period).Value) <= Bound, "zero annuity growth");
+      Assert (An.Growing_Perpetuity (0.1, 0.0, 1.0).Value = An.Perpetuity (0.1, 1.0, End_Of_Period).Value, "zero perpetual growth");
+      for Bad of C.Vector'[-1.0, Real (Num ("NaN")), Real (Num ("inf"))] loop
+         Assert (C.Npv (Bad, [1.0]).Err = Invalid_Input_Error ("rate", "must be finite and greater than -1"), "NPV rate");
+         Assert (C.Mirr ([-1.0, 1.0], Bad, 0.0).Err = Invalid_Input_Error ("finance_rate", "must be finite and greater than -1"), "finance rate");
+         Assert (C.Mirr ([-1.0, 1.0], 0.0, Bad).Err = Invalid_Input_Error ("reinvest_rate", "must be finite and greater than -1"), "reinvest rate");
+      end loop;
+      Assert (C.Npv (0.0, [Real'Last, 1.0, -Real'Last]).Value = 1.0, "compensated cancellation");
+      Assert (C.Mirr ([Real (Num ("NaN")), 1.0], -1.0, -1.0).Err = Invalid_Input_Error ("values", "must hold only finite values"), "values precede rates");
+      R := C.Irr ([-100.0, 50.0, 75.0]).Value;
+      Assert (abs C.Npv (R, [-100.0, 50.0, 75.0]).Value <= Bound * 225.0, "IRR residual");
+      Assert (abs (C.Mirr ([-100.0, 50.0, 75.0], R, R).Value - R) <= Bound, "MIRR at IRR");
+      Assert (C.Npv (Real'Last, [7.0]).Value = 7.0 and then C.Npv (-0.5, [Real'Last, 0.0]).Value = Real'Last, "time zero and zero flow");
+      Assert (C.Npv (-0.5, [0.0, Real'Last]).Err.Kind = No_Value, "NPV overflow");
+      Assert (C.Irr ([0.0, 0.0]).Err.Kind = No_Solution and then C.Mirr ([0.0, 0.0], 0.0, 0.0).Err.Kind = No_Solution, "missing signs");
+   end Scalar_Checks;
    procedure Properties (Name : String; V, Y : A.Vector; K, Scale : Long_Float) is
       Tol : constant Long_Float := 4.0 * K * Long_Float (Real'Epsilon);
       S : L.Schedule_State;
@@ -99,9 +142,27 @@ procedure Finance_Checks (Path : String) is
       Work : A.Vector (1 .. 300) := (others => 0.0);
       N, B, Qlen : Natural;
       R : L.Scalar_Result;
+      Ar : An.Scalar_Result;
+      Cr : C.Scalar_Result;
    begin
       Len := 1;
-      if Name in "schedule" | "balance_after" | "total_interest" | "total_paid" then
+      if Name in "annuity_pv" | "annuity_fv" | "growing_annuity_pv"
+        | "perpetuity" | "growing_perpetuity" | "sinking_fund_payment" then
+         Ar := (if Name = "annuity_pv" then An.Annuity_Pv (V (1), V (2), V (3), Current_Timing)
+           elsif Name = "annuity_fv" then An.Annuity_Fv (V (1), V (2), V (3), Current_Timing)
+           elsif Name = "growing_annuity_pv" then An.Growing_Annuity_Pv (V (1), V (2), V (3), V (4))
+           elsif Name = "perpetuity" then An.Perpetuity (V (1), V (2), Current_Timing)
+           elsif Name = "growing_perpetuity" then An.Growing_Perpetuity (V (1), V (2), V (3))
+           else An.Sinking_Fund_Payment (V (1), V (2), V (3), Current_Timing));
+         Y (1) := Ar.Value;
+         E := Ar.Err;
+      elsif Name in "npv" | "irr" | "mirr" then
+         Cr := (if Name = "npv" then C.Npv (V (1), C.Vector (V (2 .. V'Last)))
+           elsif Name = "irr" then C.Irr (C.Vector (V))
+           else C.Mirr (C.Vector (V (3 .. V'Last)), V (1), V (2)));
+         Y (1) := Cr.Value;
+         E := Cr.Err;
+      elsif Name in "schedule" | "balance_after" | "total_interest" | "total_paid" then
          N := Natural (V (2));
          if Name = "schedule" then
             L.Schedule (V (1), L.Count (N), V (3), S, E);
@@ -156,10 +217,13 @@ procedure Finance_Checks (Path : String) is
    begin
       if Name not in "fundamental_matrix" | "expected_steps"
         | "absorption_probabilities" | "schedule" | "balance_after"
-        | "total_interest" | "total_paid"
+        | "total_interest" | "total_paid" | "annuity_pv" | "annuity_fv"
+        | "growing_annuity_pv" | "perpetuity" | "growing_perpetuity"
+        | "sinking_fund_payment" | "npv" | "irr" | "mirr"
       then
          return;
       end if;
+      Current_Timing := (if F (3) = "begin" then Begin_Of_Period else End_Of_Period);
       Rows := Rows + 1;
       for C of Args loop
          if C = ',' then
@@ -177,13 +241,17 @@ procedure Finance_Checks (Path : String) is
               when Invalid_Input => "InvalidInput:" & E.Name.Data,
               when Length_Mismatch => "LengthMismatch:" & E.Slice.Data,
               when Singular => "Singular", when No_Value => "NoValue",
+              when No_Solution => "NoSolution",
               when others => "unexpected");
          begin
             Assert (Expected = "err:" & Kind, Name & F (2) & Message (E));
          end;
       else
          Assert (E.Kind = Ok, Name & F (2) & Message (E));
-         Properties (Name, V (1 .. Count), Y (1 .. Len), Num (F (7)), Num (Part (F (6), 1)));
+         if Name in "fundamental_matrix" | "expected_steps" | "absorption_probabilities"
+           | "schedule" | "balance_after" | "total_interest" | "total_paid" then
+            Properties (Name, V (1 .. Count), Y (1 .. Len), Num (F (7)), Num (Part (F (6), 1)));
+         end if;
          for I in 1 .. Len loop
             Assert (Fixture_Reader.Within (Long_Float (Y (I)), Num (Part (F (5), I)),
               Num (F (7)), Long_Float (Real'Epsilon), Num (Part (F (6), I))),
@@ -250,6 +318,7 @@ procedure Finance_Checks (Path : String) is
    File : Ada.Text_IO.File_Type;
 begin
    Edges;
+   Scalar_Checks;
    Ada.Text_IO.Open (File, Ada.Text_IO.In_File, Path);
    while not Ada.Text_IO.End_Of_File (File) loop
       declare
@@ -263,5 +332,5 @@ begin
       end;
    end loop;
    Ada.Text_IO.Close (File);
-   Assert (Rows > 150, "all target fixture groups are present");
+   Assert (Rows > 400, "all target fixture groups are present");
 end Finance_Checks;
