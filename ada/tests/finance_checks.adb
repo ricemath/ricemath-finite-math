@@ -140,20 +140,10 @@ procedure Finance_Checks (Path : String) is
          end loop;
       end if;
    end Properties;
-   procedure Evaluate (Name : String; V : A.Vector; Y : in out A.Vector;
-     Len : out Natural; E : out Error) is
-      S : L.Schedule_State;
-      P : L.Period;
-      Has : Boolean;
-      Work : A.Vector (1 .. 300) := (others => 0.0);
-      N, B, Qlen : Natural;
-      R : L.Scalar_Result;
+   procedure Target_Evaluate (Name : String; V : A.Vector; Y : in out A.Vector; E : out Error) is
       Dr : D.Scalar_Result;
       Ir : I.Scalar_Result;
-      Ar : An.Scalar_Result;
-      Cr : C.Scalar_Result;
    begin
-      Len := 1;
       if Name in "straight_line" | "declining_balance" | "double_declining_balance" | "sum_of_years_digits" then
          Dr := (if Name = "straight_line" then D.Straight_Line (V (1), V (2), D.Count (V (3)))
            elsif Name = "declining_balance" then D.Declining_Balance (V (1), V (2), D.Count (V (3)), D.Count (V (4)))
@@ -170,6 +160,24 @@ procedure Finance_Checks (Path : String) is
            else I.Time_To_Multiple (V (1), V (2)));
          Y (1) := Ir.Value;
          E := Ir.Err;
+      end if;
+   end Target_Evaluate;
+   procedure Evaluate (Name : String; V : A.Vector; Y : in out A.Vector;
+     Len : out Natural; E : out Error) is
+      S : L.Schedule_State;
+      P : L.Period;
+      Has : Boolean;
+      Work : A.Vector (1 .. 300) := (others => 0.0);
+      N, B, Qlen : Natural;
+      R : L.Scalar_Result;
+      Ar : An.Scalar_Result;
+      Cr : C.Scalar_Result;
+   begin
+      Len := 1;
+      if Name in "straight_line" | "declining_balance" | "double_declining_balance"
+        | "sum_of_years_digits" | "simple_interest" | "compound_amount"
+        | "continuous_amount" | "effective_rate" | "nominal_rate" | "time_to_multiple" then
+         Target_Evaluate (Name, V, Y, E);
       elsif Name in "annuity_pv" | "annuity_fv" | "growing_annuity_pv"
         | "perpetuity" | "growing_perpetuity" | "sinking_fund_payment" then
          Ar := (if Name = "annuity_pv" then An.Annuity_Pv (V (1), V (2), V (3), Current_Timing)
@@ -243,7 +251,7 @@ procedure Finance_Checks (Path : String) is
          Want := V (1) - V (2);
       elsif Name in "declining_balance" | "double_declining_balance" | "sum_of_years_digits" then
          N := D.Count (V (3));
-         Tol := Tol * Long_Float (N) * Long_Float (V (1)) / Scale;
+         Tol := 4.0 * K * Long_Float (Real'Epsilon) * Long_Float (N) * Long_Float (V (1));
          for P in 1 .. N loop
             R := (if Name = "declining_balance" then D.Declining_Balance (V (1), V (2), N, P)
               elsif Name = "double_declining_balance" then D.Double_Declining_Balance (V (1), V (2), N, P)
@@ -255,7 +263,7 @@ procedure Finance_Checks (Path : String) is
             end if;
          end loop;
          Sum := Sum - (Long_Float (V (1)) - Long_Float (V (2)));
-         Assert ((if Name = "double_declining_balance" then Sum <= Tol else abs Sum <= Tol), "depreciable sum");
+         Assert ((if Name = "double_declining_balance" then Sum <= Tol else abs Sum <= Tol), Name & " depreciable sum " & Sum'Image & " tolerance " & Tol'Image);
       elsif Name = "simple_interest" then
          Got := I.Simple_Interest (V (1), V (2), V (3) + V (3)).Value;
          Want := Y + Y;
@@ -275,7 +283,7 @@ procedure Finance_Checks (Path : String) is
       elsif Name = "time_to_multiple" then
          Got := Math.Exp (Y * I.Numbers.Log_One_Plus (V (1)));
          Want := V (2);
-         Tol := 8.0 * K * Long_Float (Real'Epsilon) * Long_Float (V (2));
+         Tol := 4.0 * K * Long_Float (Real'Epsilon) * Long_Float (V (2)) * (1.0 + Long_Float (abs (Y * I.Numbers.Log_One_Plus (V (1)))));
       end if;
       Assert (abs Long_Float (Got - Want) <= Tol, Name & " property");
    end Target_Properties;
@@ -420,6 +428,6 @@ begin
       end;
    end loop;
    Ada.Text_IO.Close (File);
-   Assert (Target_Rows >= 347 and then Target_Errors >= 32, "all depreciation and interest rows");
+   Assert (Target_Rows = 350 and then Target_Errors >= 32, "all depreciation and interest rows");
    Assert (Rows > 400, "all target fixture groups are present");
 end Finance_Checks;
