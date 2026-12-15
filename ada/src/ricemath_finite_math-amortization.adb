@@ -1,31 +1,27 @@
 with Ada.Numerics.Generic_Elementary_Functions;
+with Ricemath_Finite_Math.Solver;
 
 package body Ricemath_Finite_Math.Amortization is
+   package Roots is new Ricemath_Finite_Math.Solver (Real);
+   function Exp_Minus_One (X : Real) return Real renames Roots.Expm1;
    package Math is new Ada.Numerics.Generic_Elementary_Functions (Real);
    function Finite (X : Real) return Boolean
    is (X >= Real'First and then X <= Real'Last);
-   function Checked (X : Real) return Scalar_Result is
-   begin
-      if Finite (X) then
-         return (X, (Kind => Ok));
-      end if;
-      return
-        (0.0,
-         No_Value_Error
-           ("the formula gives no finite value for these inputs"));
-   end Checked;
-   function Loan (Rate : Real; Nper : Count; Principal : Real) return Error is
-   begin
-      if not Finite (Rate) or else Rate <= -1.0 then
-         return
-           Invalid_Input_Error ("rate", "must be finite and greater than -1");
-      elsif not Finite (Principal) then
-         return Invalid_Input_Error ("principal", "must be finite");
-      elsif Nper = 0 then
-         return Invalid_Input_Error ("nper", "is outside its range");
-      end if;
-      return (Kind => Ok);
-   end Loan;
+   function Checked (X : Real) return Scalar_Result
+   is (if Finite (X)
+       then (X, (Kind => Ok))
+       else
+         (0.0,
+          No_Value_Error
+            ("the formula gives no finite value for these inputs")));
+   function Loan (Rate : Real; Nper : Count; Principal : Real) return Error
+   is (if not Finite (Rate) or else Rate <= -1.0
+       then Invalid_Input_Error ("rate", "must be finite and greater than -1")
+       elsif not Finite (Principal)
+       then Invalid_Input_Error ("principal", "must be finite")
+       elsif Nper = 0
+       then Invalid_Input_Error ("nper", "is outside its range")
+       else (Kind => Ok));
    --  Correct the rounding of 1+x before using the elementary logarithm.
    function Log_One_Plus (X : Real) return Real is
       U : constant Real := 1.0 + X;
@@ -35,23 +31,6 @@ package body Ricemath_Finite_Math.Amortization is
       end if;
       return Math.Log (U) * (X / (U - 1.0));
    end Log_One_Plus;
-   --  Taylor terms avoid cancellation around zero, in the caller's type.
-   function Exp_Minus_One (X : Real) return Real is
-      Term : Real := X;
-      Sum  : Real := X;
-      Prev : Real;
-   begin
-      if abs X > 0.5 then
-         return Math.Exp (X) - 1.0;
-      end if;
-      for I in 2 .. 64 loop
-         Term := Term * (X / Real (I));
-         Prev := Sum;
-         Sum := Sum + Term;
-         exit when Sum = Prev;
-      end loop;
-      return Sum;
-   end Exp_Minus_One;
    function Payment (Rate : Real; Nper : Count; Principal : Real) return Real
    is
       X : Real;
@@ -156,8 +135,9 @@ package body Ricemath_Finite_Math.Amortization is
       end if;
       return Checked (Balance (Rate, Nper, Principal, K));
    end Balance_After;
-   function Total_Interest
-     (Rate : Real; Nper : Count; Principal : Real) return Scalar_Result
+   function Total
+     (Rate : Real; Nper : Count; Principal : Real; Interest : Boolean)
+      return Scalar_Result
    is
       E : constant Error := Loan (Rate, Nper, Principal);
    begin
@@ -165,16 +145,15 @@ package body Ricemath_Finite_Math.Amortization is
          return (0.0, E);
       end if;
       return
-        Checked (Real (Nper) * Payment (Rate, Nper, Principal) - Principal);
-   end Total_Interest;
+        Checked
+          (Real (Nper)
+           * Payment (Rate, Nper, Principal)
+           - (if Interest then Principal else 0.0));
+   end Total;
+   function Total_Interest
+     (Rate : Real; Nper : Count; Principal : Real) return Scalar_Result
+   is (Total (Rate, Nper, Principal, True));
    function Total_Paid
      (Rate : Real; Nper : Count; Principal : Real) return Scalar_Result
-   is
-      E : constant Error := Loan (Rate, Nper, Principal);
-   begin
-      if E.Kind /= Ok then
-         return (0.0, E);
-      end if;
-      return Checked (Real (Nper) * Payment (Rate, Nper, Principal));
-   end Total_Paid;
+   is (Total (Rate, Nper, Principal, False));
 end Ricemath_Finite_Math.Amortization;
