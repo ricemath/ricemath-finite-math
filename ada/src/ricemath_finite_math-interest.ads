@@ -8,8 +8,7 @@ is
    package Numbers is new Ricemath_Finite_Math.Numeric (Real);
    subtype Scalar_Result is Numbers.Scalar_Result;
    subtype Count is Numbers.Count;
-   --  All functions: Invalid_Input for nonfinite floats or invalid domains;
-   --  No_Value for a nonfinite result. Principal is a signed currency amount.
+   --  Errors: Invalid_Input for nonfinite/domain inputs; No_Value on overflow.
    --  Principal*Rate*Time; decimal rate per time unit; Time>=0.
    function Simple_Interest
      (Principal, Rate, Time : Real) return Scalar_Result;
@@ -18,8 +17,7 @@ is
    function Compound_Amount
      (Principal, Annual_Rate : Real; Periods_Per_Year : Count; Years : Real)
       return Scalar_Result;
-   --  Principal*exp(Annual_Rate*Years); annual decimal rate, Years>=0.
-   --  Returns currency; any finite annual rate is valid.
+   --  Principal*exp(Annual_Rate*Years), currency; Years>=0, finite annual rate.
    function Continuous_Amount
      (Principal, Annual_Rate, Years : Real) return Scalar_Result;
    --  expm1(m*log1p(Nominal_Rate/m)); m>=1, Nominal_Rate/m>-1.

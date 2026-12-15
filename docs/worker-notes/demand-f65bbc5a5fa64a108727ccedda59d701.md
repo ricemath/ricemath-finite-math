@@ -12,3 +12,4 @@ SIMD tests pass on the host. The gate is now running AArch64 cross tests; the Ad
 AArch64, C, WebAssembly and Go checks pass so far. Waiting for the remaining binding checks and final Ada gate steps.
 Ada gate build, formatting, SPARK proofs and all 17 AUnit tests pass; gnatcheck is unavailable. The gate continues through other bindings.
 - 2026-12-15T09:22:59Z launcher: no commit for 60 s; 724 s elapsed. Files changed so far: ada/src/ricemath_finite_math-depreciation.adb, ada/src/ricemath_finite_math-depreciation.ads, ada/src/ricemath_finite_math-interest.adb, ada/src/ricemath_finite_math-interest.ads, ada/src/ricemath_finite_math-numeric.ads, ada/tests/finance_checks.adb, docs/worker-notes/demand-f65bbc5a5fa64a108727ccedda59d701.md.
+Python and Perl checks pass so far. Shortened package comments to keep the complete row within 400 added lines, including these notes.
