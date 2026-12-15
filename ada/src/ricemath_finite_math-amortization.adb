@@ -29,7 +29,8 @@ package body Ricemath_Finite_Math.Amortization is
    end Log_One_Plus;
    function Payment (Rate : Real; Nper : Count; Principal : Real) return Real
    is
-      X : constant Real := Real (Nper) * Log_One_Plus (Rate);
+      X : constant Real :=
+        (if Rate = 0.0 then 0.0 else Real (Nper) * Log_One_Plus (Rate));
    begin
       return
         (if Rate = 0.0
@@ -43,7 +44,10 @@ package body Ricemath_Finite_Math.Amortization is
    is
       N     : constant Real := Real (Nper);
       Left  : constant Real := Real (Nper - K);
-      Log_R : constant Real := Log_One_Plus (Rate);
+      Log_R : constant Real :=
+        (if K = 0 or else K = Nper or else Rate = 0.0
+         then 0.0
+         else Log_One_Plus (Rate));
    begin
       return
         (if K = Nper
