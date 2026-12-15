@@ -15,5 +15,6 @@ is
    function Finite_Check (Name : String; X : Real) return Error;
    function Term_Check
      (X : Real; Positive_Only : Boolean := False) return Error;
+   function Log (X : Real) return Real;
    function Log_One_Plus (X : Real) return Real;
 end Ricemath_Finite_Math.Numeric;

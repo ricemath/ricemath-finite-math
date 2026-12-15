@@ -119,7 +119,7 @@ package body Ricemath_Finite_Math.Cash_Flows is
       return
         Checked
           (Roots.Expm1
-             ((Math.Log (Positive_Sum) - Math.Log (Negative_Sum))
+             ((Log (Positive_Sum) - Log (Negative_Sum))
               / Real (Long_Float (Values'Length - 1))
               + Reinvest_Log));
    end Mirr;
