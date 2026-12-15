@@ -10,6 +10,7 @@ with Ada.Numerics.Long_Elementary_Functions;
 with Fixture_Reader;
 with Solver_Tests;
 with Finance_Checks;
+with Linsys_Checks;
 with Ricemath_Finite_Math;
 with Ricemath_Finite_Math.Libm64;
 
