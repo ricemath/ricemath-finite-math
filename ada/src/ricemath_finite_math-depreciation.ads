@@ -10,7 +10,7 @@ is
    subtype Count is Numbers.Count;
    --  Results are amounts per period; cost and salvage use one currency.
    --  Each function: Invalid_Input for cost<=0, salvage outside 0..cost,
-   --  nonfinite inputs, life=0 or period outside 1..life; No_Value on overflow.
+   --  nonfinite data, life=0 or period outside 1..life; No_Value on overflow.
    --  (Cost-Salvage)/Life; constant expense in each period.
    function Straight_Line
      (Cost, Salvage : Real; Life : Count) return Scalar_Result;

@@ -17,7 +17,7 @@ is
    function Compound_Amount
      (Principal, Annual_Rate : Real; Periods_Per_Year : Count; Years : Real)
       return Scalar_Result;
-   --  Principal*exp(Annual_Rate*Years), currency; Years>=0, finite annual rate.
+   --  Principal*exp(Annual_Rate*Years), currency; Years>=0, finite rate.
    function Continuous_Amount
      (Principal, Annual_Rate, Years : Real) return Scalar_Result;
    --  expm1(m*log1p(Nominal_Rate/m)); m>=1, Nominal_Rate/m>-1.
