@@ -3,13 +3,13 @@ with AUnit.Assertions;
 with Fixture_Reader;
 with Ricemath_Finite_Math.Absorbing;
 with Ricemath_Finite_Math.Amortization;
-
 procedure Finance_Checks (Path : String) is
    use Ricemath_Finite_Math;
    use AUnit.Assertions;
    package A is new Ricemath_Finite_Math.Absorbing (Real);
    package L is new Ricemath_Finite_Math.Amortization (Real);
    use type L.Count;
+   Rows : Natural := 0;
    function Part (S : String; N : Positive) return String is
       First : Positive := S'First;
       Count : Positive := 1;
@@ -181,6 +181,7 @@ procedure Finance_Checks (Path : String) is
       then
          return;
       end if;
+      Rows := Rows + 1;
       Evaluate (Name, Args, Y, Len, E);
       if F (5)'Length >= 4 and then F (5) (F (5)'First .. F (5)'First + 3) = "err:" then
          declare
@@ -280,4 +281,5 @@ begin
       end;
    end loop;
    Ada.Text_IO.Close (File);
+   Assert (Rows > 150, "all target fixture groups are present");
 end Finance_Checks;
