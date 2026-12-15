@@ -30,3 +30,4 @@ The gate passed Ada and later binding checks but Wine failed because /run/user/1
 Rerunning the gate with a command-local writable runtime directory; cached prerequisite and Rust checks are passing again.
 The rerun passed standard and no-default-features Rust checks again and is progressing through SIMD checks.
 SIMD checks passed again; the rerun reached QEMU batch tests with no failures.
+The rerun passed Ada build, formatting, proofs, and all AUnit tests again, then Python checks; Perl checks are next.
