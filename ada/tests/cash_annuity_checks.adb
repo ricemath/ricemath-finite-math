@@ -184,8 +184,61 @@ procedure Cash_Annuity_Checks (Path : String) is
          Cash_Property (Name, V (1 .. N), Y, Num (F (7)), Num (F (6)));
       end if;
    end Row;
+   type Real_Array is array (Positive range <>) of Real;
+   procedure Edges is
+      Nan : constant Real := Real (Num ("nan"));
+      Inf : constant Real := Real (Num ("inf"));
+      Empty : C.Vector (1 .. 0);
+      R : C.Scalar_Result;
+      T : A.Scalar_Result;
+      procedure Invalid (E : Error; Name : String) is
+      begin
+         Assert (E.Kind = Invalid_Input and then E.Name.Data = Name,
+           "invalid input " & Name & ": " & Message (E));
+      end Invalid;
+   begin
+      Invalid (C.Npv (0.0, Empty).Err, "values");
+      Invalid (C.Irr (Empty).Err, "values");
+      Invalid (C.Mirr (Empty, 0.0, 0.0).Err, "values");
+      for X of Real_Array'[Nan, Inf] loop
+         Invalid (C.Npv (0.0, [X]).Err, "values");
+         Invalid (C.Irr ([X, 1.0]).Err, "values");
+         Invalid (C.Mirr ([X, 1.0], 0.0, 0.0).Err, "values");
+      end loop;
+      Assert (C.Irr ([0.0, 0.0]).Err.Kind = No_Solution, "zero IRR");
+      Assert (C.Mirr ([0.0, 0.0], 0.0, 0.0).Err.Kind = No_Solution, "zero MIRR");
+      for Rate of Real_Array'[-1.0, Nan, Inf] loop
+         Invalid (C.Npv (Rate, [1.0]).Err, "rate");
+         Invalid (C.Mirr ([-1.0, 1.0], Rate, 0.0).Err, "finance_rate");
+         Invalid (C.Mirr ([-1.0, 1.0], 0.0, Rate).Err, "reinvest_rate");
+         Invalid (A.Annuity_Pv (Rate, -1.0, Nan, End_Of_Period).Err, "rate");
+      end loop;
+      Invalid (C.Npv (-1.0, Empty).Err, "rate");
+      Invalid (C.Mirr (Empty, -1.0, -1.0).Err, "values");
+      Invalid (A.Growing_Annuity_Pv (0.0, -1.0, -1.0, Nan).Err, "growth");
+      Invalid (A.Annuity_Fv (0.0, -1.0, Nan, End_Of_Period).Err, "nper");
+      Invalid (A.Sinking_Fund_Payment (0.0, 0.0, Nan, End_Of_Period).Err, "nper");
+      Invalid (A.Perpetuity (0.0, Nan, End_Of_Period).Err, "payment");
+      R := C.Npv (Real'Last, [7.0]);
+      Assert (R.Err.Kind = Ok and then R.Value = 7.0, "time zero at max rate");
+      R := C.Npv (-0.5, [Real'Last, 0.0]);
+      Assert (R.Err.Kind = Ok and then R.Value = Real'Last, "skip zero");
+      Assert (C.Npv (-0.5, [0.0, Real'Last]).Err.Kind = No_Value, "NPV overflow");
+      for W in When_Kind loop
+         Assert (A.Annuity_Pv (-0.5, 2048.0, 1.0, W).Err.Kind = No_Value,
+           "overflowing PV");
+         T := A.Annuity_Fv (-0.5, 2048.0, 1.0, W);
+         Assert (T.Err.Kind = Ok and then T.Value = 2.0 - Types.Factor (W),
+           "finite FV despite PV overflow");
+         Assert (A.Annuity_Fv (1.0, Real'Last, 1.0, W).Err.Kind = No_Value,
+           "FV overflow");
+      end loop;
+      R := C.Mirr ([1.0, 0.0, 0.0, -1.0], Real'Last, Real'Last);
+      Assert (R.Err.Kind = No_Value, "MIRR underflow yields no finite value");
+   end Edges;
    File : Ada.Text_IO.File_Type;
 begin
+   Edges;
    Ada.Text_IO.Open (File, Ada.Text_IO.In_File, Path);
    while not Ada.Text_IO.End_Of_File (File) loop
       declare
