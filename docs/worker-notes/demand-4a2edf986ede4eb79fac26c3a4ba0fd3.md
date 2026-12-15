@@ -28,3 +28,4 @@ All 41 PyO3 tests passed; MATLAB lint and replay passed all 7040 fixture rows wi
 Excel passed all 40 tests and its add-in build; the gate is checking the native XLL binding next.
 The gate passed Ada and later binding checks but Wine failed because /run/user/1000 is read-only; rerunning with XDG_RUNTIME_DIR in writable Ada build output.
 Rerunning the gate with a command-local writable runtime directory; cached prerequisite and Rust checks are passing again.
+The rerun passed standard and no-default-features Rust checks again and is progressing through SIMD checks.
