@@ -1,4 +1,5 @@
 with AUnit.Assertions;
+with Fixture_Reader;
 with Ricemath_Finite_Math.Solver;
 
 package body Solver_Tests is
@@ -119,10 +120,11 @@ package body Solver_Tests is
    end Test_Trace;
 
    procedure Test_Nan_And_Zero (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      R : Long_Float;
+      R     : Long_Float;
+      Found : Boolean;
    begin
-      Nan := Long_Float'Last * 2.0;
-      Nan := Nan - Nan;
+      Nan := Fixture_Reader.Parse_Float ("NaN", Found);
+      Assert (Found, "NaN parsed");
       for Pass in 1 .. 2 loop
          Calls := 0;
          Bad := False;
