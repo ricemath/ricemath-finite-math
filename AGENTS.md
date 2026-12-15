@@ -99,3 +99,5 @@ Only `rm_finite_error_kind`, `rm_finite_error_kind_name`, `rm_finite_status_name
 Use `Fault`, `fault_of` for core errors and `finish` to return. Keep the write order: null checks, conversions, core call, outputs, `detail`, return.
 The code identifies the C argument; `field` is the core error name, the argument name for null, or `when` for bad timing.
 Keep no stored state; use one disjoint detail struct per call in progress.
+
+13. The Ada crate `ada/` (`ricemath_finite_math`, Ada 2022): Ada rows edit only `ada/` (the document row also `docs/` and `README.md`), never `tools/gate.sh`, keep the Ada steps of the gate green, keep each subprogram at most 80 lines, and write a lint exception only as `pragma Warnings (Off, "<text>", Reason => "<reason>")` or `pragma Annotate (Gnatcheck, Exempt_On, "<rule>", "<reason>")`. Units with float arithmetic use `SPARK_Mode => Off` with a one-line reason. Build output goes to `target/ada`, never under `ada/`.
