@@ -326,5 +326,5 @@ begin
       end;
    end loop;
    Ada.Text_IO.Close (File);
-   Assert (Rows > 150, "all target fixture groups are present");
+   Assert (Rows > 400, "all target fixture groups are present");
 end Finance_Checks;

@@ -1,5 +1,3 @@
---  Shared scalar validation and stable elementary functions.
-
 generic
    type Real is digits <>;
 package Ricemath_Finite_Math.Numeric with
