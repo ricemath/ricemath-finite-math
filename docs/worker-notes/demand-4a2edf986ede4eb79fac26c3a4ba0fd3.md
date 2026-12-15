@@ -7,3 +7,4 @@ All seven AUnit tests pass after the replacement. Added regression checks for ov
 Focused AUnit rerun passes all seven tests, including the added edges, and gnatformat --check passes. Full gate has passed prerequisite checks, fixture integrity, formatting, clippy, and lint checks; Rust tests are in progress.
 Full gate passed default Rust tests and is running the remaining configurations and bindings. No source changes are needed from those results so far.
 Gate continues through SIMD checks with no failures. The code budget remains 332 added Ada lines; no gate or fixture files were changed.
+ARM emulation tests passed. Gate reached Go checks; lint reports zero issues and race tests pass. Waiting for the Ada and remaining binding steps.
