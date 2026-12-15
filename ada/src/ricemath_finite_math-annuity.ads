@@ -9,8 +9,7 @@ is
    subtype Scalar_Result is Numbers.Scalar_Result;
    --  Rates are decimal rates per payment period; Nper counts periods.
    --  w is 1 for Begin_Of_Period and 0 for End_Of_Period.
-   --  Future_Value is an amount in the same unit as Payment.
-   --  Payment and results use the same amount unit and sign.
+   --  Amounts and results use the same unit and sign.
    --  All functions: Invalid_Input for nonfinite inputs or rates <= -1;
    --  No_Value for a nonfinite result. Finite terms must be nonnegative.
    function Annuity_Pv
@@ -22,7 +21,7 @@ is
    function Growing_Annuity_Pv
      (Rate, Growth, Nper, Payment : Real) return Scalar_Result;
    --  Payment*(1-((1+Growth)/(1+Rate))**Nper)/(Rate-Growth).
-   --  Equal rates give Payment*Nper/(1+Rate); first payment at period 1.
+   --  Equal rates: Payment*Nper/(1+Rate); first payment at period 1.
    function Perpetuity
      (Rate, Payment : Real; W : When_Kind) return Scalar_Result;
    --  Payment*(1+Rate*w)/Rate. No_Value for Rate <= 0.
