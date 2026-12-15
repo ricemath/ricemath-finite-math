@@ -15,3 +15,4 @@ The SIMD test build has no new output; focused Ada checks remain green and the f
 SIMD tests and forced-scalar checks passed; the gate moved to the aarch64 SIMD checks.
 The aarch64 build continues without new diagnostics; no additional changes have been needed.
 The aarch64 clippy check and build passed; cross-target batch tests are compiling for QEMU.
+The QEMU test build is still compiling without errors; waiting for the next gate result.
