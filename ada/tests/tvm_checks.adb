@@ -5,7 +5,6 @@ with AUnit.Assertions;
 with Fixture_Reader;
 with Ricemath_Finite_Math.Periods_Rate;
 with Ricemath_Finite_Math.Tvm;
-
 procedure Tvm_Checks (Path : String) is
    use Ricemath_Finite_Math;
    use AUnit.Assertions;
@@ -115,8 +114,7 @@ procedure Tvm_Checks (Path : String) is
       Rates : constant Vec := [0.0, 1.0e-9, 1.0e-4, -0.01];
       Pay : constant Real := -640.0;
       Fut : constant Real := Real (6_277.172_000_000_000_5);
-      N : P.Scalar_Result;
-      Back : T.Scalar_Result;
+      N : P.Scalar_Result; Back : T.Scalar_Result;
    begin
       for R of Rates loop
          for W in When_Kind loop
