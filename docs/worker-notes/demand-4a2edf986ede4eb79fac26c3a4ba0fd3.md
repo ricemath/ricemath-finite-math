@@ -18,3 +18,4 @@ The aarch64 clippy check and build passed; cross-target batch tests are compilin
 The QEMU test build is still compiling without errors; waiting for the next gate result.
 All aarch64 unit tests passed under QEMU; cross-target batch tests are running.
 Cross-target tests and C smoke tests passed; WebAssembly replay passed all 7040 fixture rows with equal bits.
+WebAssembly documentation checks and Go lint passed; Go race tests and benchmarks precede the Ada gate steps.
