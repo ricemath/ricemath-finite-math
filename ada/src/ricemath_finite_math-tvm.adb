@@ -28,7 +28,8 @@ package body Ricemath_Finite_Math.Tvm is
       X := Nper * Log_One_Plus (Rate);
       return
         Checked
-          (-(Present_Value * Math.Exp (X)
+          (-(Present_Value
+             * Math.Exp (X)
              + Payment * C * (Roots.Expm1 (X) / Rate)));
    end Fv;
 

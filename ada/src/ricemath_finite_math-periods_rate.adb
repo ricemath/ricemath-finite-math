@@ -11,7 +11,7 @@ package body Ricemath_Finite_Math.Periods_Rate is
      (Rate, Payment, Present_Value, Future_Value : Real; W : When_Kind)
       return Scalar_Result
    is
-      E : constant Error :=
+      E                     : constant Error :=
         Rate_Check ("rate", Rate)
         and Finite_Check ("pmt", Payment)
         and Finite_Check ("pv", Present_Value)
@@ -28,14 +28,12 @@ package body Ricemath_Finite_Math.Periods_Rate is
         Payment * (1.0 + Rate * Timing.Factor (W)) + Present_Value * Rate;
       if Denominator = 0.0 then
          return
-           (0.0,
-            No_Value_Error ("the period formula has a zero denominator"));
+           (0.0, No_Value_Error ("the period formula has a zero denominator"));
       end if;
       Argument := -Rate * (Future_Value + Present_Value) / Denominator;
       if Argument <= -1.0 then
          return
-           (0.0,
-            No_Value_Error ("the period formula has no real logarithm"));
+           (0.0, No_Value_Error ("the period formula has no real logarithm"));
       end if;
       return Checked (Log_One_Plus (Argument) / Log_One_Plus (Rate));
    end Nper;
@@ -44,7 +42,7 @@ package body Ricemath_Finite_Math.Periods_Rate is
      (Nper, Payment, Present_Value, Future_Value : Real; W : When_Kind)
       return Scalar_Result
    is
-      E : constant Error :=
+      E    : constant Error :=
         Bound_Check ("nper", Nper, True)
         and Finite_Check ("pmt", Payment)
         and Finite_Check ("pv", Present_Value)
