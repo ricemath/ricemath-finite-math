@@ -3,6 +3,7 @@ with Ada.Strings.Fixed;
 with Ada.Strings.Maps;
 with AUnit.Assertions;
 with Fixture_Reader;
+with Cash_Annuity_Checks;
 with Ricemath_Finite_Math.Absorbing;
 with Ricemath_Finite_Math.Amortization;
 procedure Finance_Checks (Path : String) is
@@ -143,7 +144,7 @@ procedure Finance_Checks (Path : String) is
          end if;
       end if;
    end Evaluate;
-   procedure Row (Line : String) is
+   procedure Check_Row (Line : String) is
       function F (N : Positive) return String
       is (Fixture_Reader.Field (Line, N));
       Name : constant String := F (1);
@@ -195,7 +196,7 @@ procedure Finance_Checks (Path : String) is
             end if;
          end loop;
       end if;
-   end Row;
+   end Check_Row;
    procedure Edges is
       E : Error;
       X : A.Vector (1 .. 1) := [others => 0.0];
@@ -258,7 +259,7 @@ begin
          if Line'Length > 0 and then Line (Line'First) /= '#'
            and then Fixture_Reader.Field (Line, 1) /= "function"
          then
-            Row (Line);
+            Check_Row (Line);
          end if;
       end;
    end loop;
