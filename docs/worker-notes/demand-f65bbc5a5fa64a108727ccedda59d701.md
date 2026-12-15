@@ -5,3 +5,4 @@ I will keep edits within Ada plus this required note and run the project gate.
 Tests were written first; the initial build failed for missing target packages. Added named bounds and count helpers, and both generic module ports; now checking compilation and fixture replay.
 All 350 target fixture rows pass in both precisions, with Rust route P properties. Added boundary tests; checking the 400-line budget and the full gate next.
 Boundary tests and all 17 AUnit tests pass. gnatformat and diff checks pass; all subprograms remain below 80 lines. The full gate is running.
+- 2026-12-15T09:17:27Z launcher: no commit for 60 s; 392 s elapsed. Files changed so far: ada/src/ricemath_finite_math-depreciation.adb, ada/src/ricemath_finite_math-depreciation.ads, ada/src/ricemath_finite_math-interest.adb, ada/src/ricemath_finite_math-interest.ads, ada/src/ricemath_finite_math-numeric.ads, ada/tests/finance_checks.adb, docs/worker-notes/demand-f65bbc5a5fa64a108727ccedda59d701.md.
