@@ -9,6 +9,7 @@ procedure Finance_Checks (Path : String) is
    use AUnit.Assertions;
    package A is new Ricemath_Finite_Math.Absorbing (Real);
    package L is new Ricemath_Finite_Math.Amortization (Real);
+   use type L.Count;
    function Part (S : String; N : Positive) return String is
       First : Positive := S'First;
       Count : Positive := 1;
@@ -42,11 +43,11 @@ procedure Finance_Checks (Path : String) is
       R : L.Scalar_Result;
    begin
       if Name = "schedule" then
-         L.Schedule (V (1), N, V (3), S, E);
+         L.Schedule (V (1), L.Count (N), V (3), S, E);
          for I in 1 .. N loop
-            Assert (L.Remaining (S) = N - I + 1, "size hint");
+            Assert (L.Remaining (S) = L.Count (N - I + 1), "size hint");
             L.Next_Period (S, P, Has);
-            Assert (Has and then P.Number = I, "number");
+            Assert (Has and then P.Number = L.Count (I), "number");
             Assert (abs Long_Float (P.Interest + P.Principal - P.Payment)
               <= Tol * Scale, "payment parts");
             Sum := Sum + P.Principal;
@@ -59,18 +60,18 @@ procedure Finance_Checks (Path : String) is
             Assert (not Has, "exhausted");
          end loop;
       elsif Name = "balance_after" then
-         L.Schedule (V (1), N, V (3), S, E);
+         L.Schedule (V (1), L.Count (N), V (3), S, E);
          P.Balance := V (3);
          for I in 1 .. Natural (V (4)) loop
             L.Next_Period (S, P, Has);
          end loop;
          Assert (P.Balance = Y (1), "balance agrees with schedule");
       elsif Name in "total_interest" | "total_paid" then
-         R := L.Total_Paid (V (1), N, V (3));
+         R := L.Total_Paid (V (1), L.Count (N), V (3));
          if Name = "total_interest" then
             Assert (abs Long_Float (Y (1) + V (3) - R.Value) <= Tol * Scale, "totals");
          else
-            L.Schedule (V (1), N, V (3), S, E);
+            L.Schedule (V (1), L.Count (N), V (3), S, E);
             L.Next_Period (S, P, Has);
             Assert (abs Long_Float (Y (1) - Real (N) * P.Payment) <= Tol * Scale, "paid");
          end if;
@@ -136,22 +137,22 @@ procedure Finance_Checks (Path : String) is
          if Name in "schedule" | "balance_after" | "total_interest" | "total_paid" then
             N := Natural (V (2));
             if Name = "schedule" then
-               L.Schedule (V (1), N, V (3), S, E);
+               L.Schedule (V (1), L.Count (N), V (3), S, E);
                if E.Kind = Ok then
                   for I in 1 .. Natural (V (4)) loop
                      L.Next_Period (S, P, Has);
-                     Assert (Has and then P.Number = I, "schedule count");
+                     Assert (Has and then P.Number = L.Count (I), "schedule count");
                   end loop;
                   Y (1 .. 4) := (P.Payment, P.Interest, P.Principal, P.Balance);
                end if;
                Len := 4;
             else
                if Name = "balance_after" then
-                  R := L.Balance_After (V (1), N, V (3), Natural (V (4)));
+                  R := L.Balance_After (V (1), L.Count (N), V (3), L.Count (V (4)));
                elsif Name = "total_interest" then
-                  R := L.Total_Interest (V (1), N, V (3));
+                  R := L.Total_Interest (V (1), L.Count (N), V (3));
                else
-                  R := L.Total_Paid (V (1), N, V (3));
+                  R := L.Total_Paid (V (1), L.Count (N), V (3));
                end if;
                E := R.Err;
                Y (1) := R.Value;

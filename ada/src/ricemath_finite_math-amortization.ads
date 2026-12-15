@@ -3,8 +3,11 @@ generic
 package Ricemath_Finite_Math.Amortization with
     SPARK_Mode => Off  --  Float arithmetic is outside SPARK.
 is
-   package Loan_Types is new Types (Real);
-   subtype Period is Loan_Types.Period;
+   type Count is range 0 .. 2**32 - 1;
+   type Period is record
+      Number                                : Count := 1;
+      Payment, Interest, Principal, Balance : Real := 0.0;
+   end record;
    type Scalar_Result is record
       Value : Real := 0.0;
       Err   : Error;
@@ -26,19 +29,19 @@ is
       Item      : out Period;
       Has_Value : out Boolean);
    --  Number of remaining payments; no errors or currency units.
-   function Remaining (State : Schedule_State) return Natural;
+   function Remaining (State : Schedule_State) return Count;
    --  Balance = principal*(1+r)**k*((1+r)**(n-k)-1)/((1+r)**n-1).
    --  Currency units. Invalid_Input for loan inputs or k>n.
    --  No_Value on overflow.
    function Balance_After
-     (Rate : Real; Nper : Natural; Principal : Real; K : Natural)
+     (Rate : Real; Nper : Count; Principal : Real; K : Count)
       return Scalar_Result;
    --  n*payment-principal, in currency units. Loan input and overflow errors.
    function Total_Interest
-     (Rate : Real; Nper : Natural; Principal : Real) return Scalar_Result;
+     (Rate : Real; Nper : Count; Principal : Real) return Scalar_Result;
    --  n*payment, in currency units. Loan input and overflow errors.
    function Total_Paid
-     (Rate : Real; Nper : Natural; Principal : Real) return Scalar_Result;
+     (Rate : Real; Nper : Count; Principal : Real) return Scalar_Result;
 private
    type Schedule_State is record
       Rate, Principal, Payment : Real := 0.0;

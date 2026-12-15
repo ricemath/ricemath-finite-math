@@ -14,8 +14,7 @@ package body Ricemath_Finite_Math.Amortization is
          No_Value_Error
            ("the formula gives no finite value for these inputs"));
    end Checked;
-   function Loan (Rate : Real; Nper : Natural; Principal : Real) return Error
-   is
+   function Loan (Rate : Real; Nper : Count; Principal : Real) return Error is
    begin
       if not Finite (Rate) or else Rate <= -1.0 then
          return
@@ -53,7 +52,7 @@ package body Ricemath_Finite_Math.Amortization is
       end loop;
       return Sum;
    end Exp_Minus_One;
-   function Payment (Rate : Real; Nper : Natural; Principal : Real) return Real
+   function Payment (Rate : Real; Nper : Count; Principal : Real) return Real
    is
       X : Real;
    begin
@@ -67,7 +66,7 @@ package body Ricemath_Finite_Math.Amortization is
       return Principal * (Math.Exp (X) * (Rate / Exp_Minus_One (X)));
    end Payment;
    function Balance
-     (Rate : Real; Nper : Natural; Principal : Real; K : Natural) return Real
+     (Rate : Real; Nper : Count; Principal : Real; K : Count) return Real
    is
       N            : constant Real := Real (Nper);
       Left         : constant Real := Real (Nper - K);
@@ -142,10 +141,10 @@ package body Ricemath_Finite_Math.Amortization is
       Item.Balance :=
         Balance (State.Rate, State.Nper, State.Principal, State.Completed);
    end Next_Period;
-   function Remaining (State : Schedule_State) return Natural
+   function Remaining (State : Schedule_State) return Count
    is (State.Nper - State.Completed);
    function Balance_After
-     (Rate : Real; Nper : Natural; Principal : Real; K : Natural)
+     (Rate : Real; Nper : Count; Principal : Real; K : Count)
       return Scalar_Result
    is
       E : constant Error := Loan (Rate, Nper, Principal);
@@ -158,7 +157,7 @@ package body Ricemath_Finite_Math.Amortization is
       return Checked (Balance (Rate, Nper, Principal, K));
    end Balance_After;
    function Total_Interest
-     (Rate : Real; Nper : Natural; Principal : Real) return Scalar_Result
+     (Rate : Real; Nper : Count; Principal : Real) return Scalar_Result
    is
       E : constant Error := Loan (Rate, Nper, Principal);
    begin
@@ -169,7 +168,7 @@ package body Ricemath_Finite_Math.Amortization is
         Checked (Real (Nper) * Payment (Rate, Nper, Principal) - Principal);
    end Total_Interest;
    function Total_Paid
-     (Rate : Real; Nper : Natural; Principal : Real) return Scalar_Result
+     (Rate : Real; Nper : Count; Principal : Real) return Scalar_Result
    is
       E : constant Error := Loan (Rate, Nper, Principal);
    begin
