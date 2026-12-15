@@ -12,8 +12,7 @@ package body Ricemath_Finite_Math.Libm64
 is
    use Interfaces;
 
-   function To_Bits is new
-     Ada.Unchecked_Conversion (Long_Float, Unsigned_64);
+   function To_Bits is new Ada.Unchecked_Conversion (Long_Float, Unsigned_64);
    function From_Bits is new
      Ada.Unchecked_Conversion (Unsigned_64, Long_Float);
 
@@ -24,11 +23,11 @@ is
    Nan      : constant Long_Float := From_Bits (16#7FF8_0000_0000_0000#);
 
    function Scalbn (X : Long_Float; N : Integer) return Long_Float is
-      X1p1023 : constant Long_Float := From_Bits (16#7FE0_0000_0000_0000#);
+      X1p1023  : constant Long_Float := From_Bits (16#7FE0_0000_0000_0000#);
       X1p_1022 : constant Long_Float := From_Bits (16#0010_0000_0000_0000#);
-      X1p53   : constant Long_Float := From_Bits (16#4340_0000_0000_0000#);
-      Y       : Long_Float := X;
-      K       : Integer := N;
+      X1p53    : constant Long_Float := From_Bits (16#4340_0000_0000_0000#);
+      Y        : Long_Float := X;
+      K        : Integer := N;
    begin
       if K > 1023 then
          Y := Y * X1p1023;
@@ -49,19 +48,21 @@ is
    end Scalbn;
 
    function Exp (X : Long_Float) return Long_Float is
-      Ln2_Hi : constant Long_Float := 6.93147180369123816490e-01;
-      Ln2_Lo : constant Long_Float := 1.90821492927058770002e-10;
-      Inv_Ln2 : constant Long_Float := 1.44269504088896338700e+00;
-      P1 : constant Long_Float := 1.66666666666666019037e-01;
-      P2 : constant Long_Float := -2.77777777770155933842e-03;
-      P3 : constant Long_Float := 6.61375632143793436117e-05;
-      P4 : constant Long_Float := -1.65339022054652515390e-06;
-      P5 : constant Long_Float := 4.13813679705723846039e-08;
-      Sign : constant Unsigned_32 := Shift_Right (High_Word (X), 31);
-      Hx   : constant Unsigned_32 := High_Word (X) and 16#7FFF_FFFF#;
-      Xr   : Long_Float := X;
+      Ln2_Hi           : constant Long_Float := 6.93147180369123816490e-01;
+      Ln2_Lo           : constant Long_Float := 1.90821492927058770002e-10;
+      Inv_Ln2          : constant Long_Float := 1.44269504088896338700e+00;
+      P1               : constant Long_Float := 1.66666666666666019037e-01;
+      P2               : constant Long_Float := -2.77777777770155933842e-03;
+      P3               : constant Long_Float := 6.61375632143793436117e-05;
+      P4               : constant Long_Float := -1.65339022054652515390e-06;
+      P5               : constant Long_Float := 4.13813679705723846039e-08;
+      Sign             : constant Unsigned_32 :=
+        Shift_Right (High_Word (X), 31);
+      Hx               : constant Unsigned_32 :=
+        High_Word (X) and 16#7FFF_FFFF#;
+      Xr               : Long_Float := X;
       Hi, Lo, C, Xx, Y : Long_Float;
-      K    : Integer;
+      K                : Integer;
    begin
       if Hx >= 16#4086_232B# then
          if X /= X then
@@ -76,9 +77,10 @@ is
       end if;
       if Hx > 16#3FD6_2E42# then
          if Hx >= 16#3FF0_A2B2# then
-            K := Integer
-                   (Long_Float'Truncation
-                      (Inv_Ln2 * X + (if Sign = 0 then 0.5 else -0.5)));
+            K :=
+              Integer
+                (Long_Float'Truncation
+                   (Inv_Ln2 * X + (if Sign = 0 then 0.5 else -0.5)));
          else
             K := 1 - Integer (Sign) - Integer (Sign);
          end if;
@@ -99,20 +101,31 @@ is
    end Exp;
 
    function Log (X : Long_Float) return Long_Float is
-      Ln2_Hi : constant Long_Float := 6.93147180369123816490e-01;
-      Ln2_Lo : constant Long_Float := 1.90821492927058770002e-10;
-      Lg1 : constant Long_Float := 6.666666666666735130e-01;
-      Lg2 : constant Long_Float := 3.999999999940941908e-01;
-      Lg3 : constant Long_Float := 2.857142874366239149e-01;
-      Lg4 : constant Long_Float := 2.222219843214978396e-01;
-      Lg5 : constant Long_Float := 1.818357216161805012e-01;
-      Lg6 : constant Long_Float := 1.531383769920937332e-01;
-      Lg7 : constant Long_Float := 1.479819860511658591e-01;
-      X1p54 : constant Long_Float := From_Bits (16#4350_0000_0000_0000#);
-      Xr    : Long_Float := X;
-      Ui    : Unsigned_64 := To_Bits (X);
-      Hx    : Unsigned_32 := Unsigned_32 (Shift_Right (Ui, 32));
-      K     : Integer := 0;
+      Ln2_Hi                          : constant Long_Float :=
+        6.93147180369123816490e-01;
+      Ln2_Lo                          : constant Long_Float :=
+        1.90821492927058770002e-10;
+      Lg1                             : constant Long_Float :=
+        6.666666666666735130e-01;
+      Lg2                             : constant Long_Float :=
+        3.999999999940941908e-01;
+      Lg3                             : constant Long_Float :=
+        2.857142874366239149e-01;
+      Lg4                             : constant Long_Float :=
+        2.222219843214978396e-01;
+      Lg5                             : constant Long_Float :=
+        1.818357216161805012e-01;
+      Lg6                             : constant Long_Float :=
+        1.531383769920937332e-01;
+      Lg7                             : constant Long_Float :=
+        1.479819860511658591e-01;
+      X1p54                           : constant Long_Float :=
+        From_Bits (16#4350_0000_0000_0000#);
+      Xr                              : Long_Float := X;
+      Ui                              : Unsigned_64 := To_Bits (X);
+      Hx                              : Unsigned_32 :=
+        Unsigned_32 (Shift_Right (Ui, 32));
+      K                               : Integer := 0;
       F, Hfsq, S, Z, W, T1, T2, R, Dk : Long_Float;
    begin
       if Hx < 16#0010_0000# or else Shift_Right (Hx, 31) /= 0 then
