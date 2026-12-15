@@ -5,6 +5,7 @@ package body Ricemath_Finite_Math.Cash_Flows is
    use Numbers;
    package Math is new Ada.Numerics.Generic_Elementary_Functions (Real);
    package Roots is new Ricemath_Finite_Math.Solver (Real);
+   use Roots;
    function Values_Check (Values : Vector; Least : Positive) return Error
    is (if Values'Length < Least
        then Invalid_Input_Error ("values", "has too few values")
@@ -19,29 +20,25 @@ package body Ricemath_Finite_Math.Cash_Flows is
          No_Solution_Error
            ("cash flows must contain both positive and negative values"));
    function Npv (Rate : Real; Values : Vector) return Scalar_Result is
-      E                                     : constant Error :=
+      E             : constant Error :=
         Rate_Check ("rate", Rate) and Values_Check (Values, 1);
-      Log_Rate, Term, Next, Sum, Correction : Real := 0.0;
+      L, T, N, S, C : Real := 0.0;
    begin
       if E.Kind /= Ok then
          return (0.0, E);
       end if;
-      Log_Rate := Log_One_Plus (Rate);
+      L := Log_One_Plus (Rate);
       for I in Values'Range loop
          if Values (I) /= 0.0 then
-            Term :=
+            T :=
               Values (I)
-              * Math.Exp (-Real (Long_Float (I - Values'First)) * Log_Rate);
-            Next := Sum + Term;
-            Correction :=
-              Correction
-              + (if abs Sum >= abs Term
-                 then (Sum - Next) + Term
-                 else (Term - Next) + Sum);
-            Sum := Next;
+              * Math.Exp (-Real (Long_Float (I - Values'First)) * L);
+            N := S + T;
+            C := C + (if abs S >= abs T then (S - N) + T else (T - N) + S);
+            S := N;
          end if;
       end loop;
-      return Checked (Sum + Correction);
+      return Checked (S + C);
    end Npv;
    function Irr (Values : Vector) return Scalar_Result is
       E : constant Error := Values_Check (Values, 2) and Signs (Values);
@@ -56,7 +53,7 @@ package body Ricemath_Finite_Math.Cash_Flows is
       if E.Kind /= Ok then
          return (0.0, E);
       end if;
-      R := Roots.Nearest_Root (Residual'Unrestricted_Access);
+      R := Nearest_Root (Residual'Unrestricted_Access);
       return
         (if R.Err.Kind = Ok
          then Checked (R.Value)
@@ -68,34 +65,32 @@ package body Ricemath_Finite_Math.Cash_Flows is
    function Mirr
      (Values : Vector; Finance_Rate, Reinvest_Rate : Real) return Scalar_Result
    is
-      E                               : constant Error :=
+      E         : constant Error :=
         Values_Check (Values, 2)
         and Rate_Check ("finance_rate", Finance_Rate)
         and Rate_Check ("reinvest_rate", Reinvest_Rate)
         and Signs (Values);
-      Finance_Log, Reinvest_Log, Time : Real;
-      Positive_Sum, Negative_Sum      : Real := 0.0;
+      Lf, Lr, T : Real;
+      P, N      : Real := 0.0;
    begin
       if E.Kind /= Ok then
          return (0.0, E);
       end if;
-      Finance_Log := Log_One_Plus (Finance_Rate);
-      Reinvest_Log := Log_One_Plus (Reinvest_Rate);
+      Lf := Log_One_Plus (Finance_Rate);
+      Lr := Log_One_Plus (Reinvest_Rate);
       for I in Values'Range loop
-         Time := Real (Long_Float (I - Values'First));
+         T := Real (Long_Float (I - Values'First));
          if Values (I) > 0.0 then
-            Positive_Sum :=
-              Positive_Sum + Values (I) * Math.Exp (-Time * Reinvest_Log);
+            P := P + Values (I) * Math.Exp (-T * Lr);
          elsif Values (I) < 0.0 then
-            Negative_Sum :=
-              Negative_Sum - Values (I) * Math.Exp (-Time * Finance_Log);
+            N := N - Values (I) * Math.Exp (-T * Lf);
          end if;
       end loop;
       return
         Checked
-          (Roots.Expm1
-             ((Log (Positive_Sum) - Log (Negative_Sum))
+          (Expm1
+             ((Log (P) - Log (N))
               / Real (Long_Float (Values'Length - 1))
-              + Reinvest_Log));
+              + Lr));
    end Mirr;
 end Ricemath_Finite_Math.Cash_Flows;

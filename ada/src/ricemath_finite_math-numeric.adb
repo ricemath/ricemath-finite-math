@@ -2,8 +2,6 @@ with Ada.Numerics.Generic_Elementary_Functions;
 
 package body Ricemath_Finite_Math.Numeric is
    package Math is new Ada.Numerics.Generic_Elementary_Functions (Real);
-   function Finite (X : Real) return Boolean
-   is (X >= Real'First and then X <= Real'Last);
    function Checked (X : Real) return Scalar_Result
    is (if Finite (X)
        then (X, (Kind => Ok))
@@ -15,10 +13,6 @@ package body Ricemath_Finite_Math.Numeric is
    is (if Finite (X) and then X > -1.0
        then (Kind => Ok)
        else Invalid_Input_Error (Name, "must be finite and greater than -1"));
-   function Finite_Check (Name : String; X : Real) return Error
-   is (if Finite (X)
-       then (Kind => Ok)
-       else Invalid_Input_Error (Name, "must be finite"));
    function Term_Check
      (X : Real; Positive_Only : Boolean := False) return Error
    is (if Finite (X) and then (if Positive_Only then X > 0.0 else X >= 0.0)

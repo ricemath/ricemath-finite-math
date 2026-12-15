@@ -6,6 +6,8 @@ package body Ricemath_Finite_Math.Annuity is
    package Math is new Ada.Numerics.Generic_Elementary_Functions (Real);
    package Roots is new Ricemath_Finite_Math.Solver (Real);
    package Timing is new Ricemath_Finite_Math.Types (Real);
+   use Roots;
+   use Timing;
    type Level_Kind is (Present, Future, Sinking);
    function Level
      (Rate, Nper, Payment : Real; W : When_Kind; Kind : Level_Kind)
@@ -27,7 +29,7 @@ package body Ricemath_Finite_Math.Annuity is
            Checked
              ((if Kind = Sinking then Payment / Nper else Payment * Nper));
       end if;
-      C := 1.0 + Rate * Timing.Factor (W);
+      C := 1.0 + Rate * Factor (W);
       X := (if Kind = Present then -Nper else Nper) * Log_One_Plus (Rate);
       if Kind = Sinking then
          return
@@ -35,15 +37,14 @@ package body Ricemath_Finite_Math.Annuity is
              (if X = 0.0
               then Payment / (C * Nper)
               elsif X > 0.0
-              then Payment * Math.Exp (-X) * Rate / (C * (-Roots.Expm1 (-X)))
-              else Payment * Rate / (C * Roots.Expm1 (X)));
+              then Payment * Math.Exp (-X) * Rate / (C * (-Expm1 (-X)))
+              else Payment * Rate / (C * Expm1 (X)));
       end if;
       return
         Checked
           (Payment
            * C
-           * ((if Kind = Present then -Roots.Expm1 (X) else Roots.Expm1 (X))
-              / Rate));
+           * ((if Kind = Present then -Expm1 (X) else Expm1 (X)) / Rate));
    end Level;
    function Annuity_Pv
      (Rate, Nper, Payment : Real; W : When_Kind) return Scalar_Result
@@ -72,8 +73,7 @@ package body Ricemath_Finite_Math.Annuity is
       return
         Checked
           (Payment
-           * (-Roots.Expm1
-                 (Nper * Log_One_Plus ((Growth - Rate) / (1.0 + Rate))))
+           * (-Expm1 (Nper * Log_One_Plus ((Growth - Rate) / (1.0 + Rate))))
            / (Rate - Growth));
    end Growing_Annuity_Pv;
    function Perpetuity
@@ -87,7 +87,7 @@ package body Ricemath_Finite_Math.Annuity is
          then (0.0, E)
          elsif Rate <= 0.0
          then (0.0, No_Value_Error ("perpetuity requires a positive rate"))
-         else Checked (Payment * (1.0 + Rate * Timing.Factor (W)) / Rate));
+         else Checked (Payment * (1.0 + Rate * Factor (W)) / Rate));
    end Perpetuity;
    function Growing_Perpetuity
      (Rate, Growth, Payment : Real) return Scalar_Result
