@@ -33,13 +33,10 @@ package body Ricemath_Finite_Math.Cash_Flows is
              ("cash flows must contain both positive and negative values"));
    end Signs;
    function Npv (Rate : Real; Values : Vector) return Scalar_Result is
-      E                                     : Error :=
-        Rate_Check ("rate", Rate);
+      E                                     : constant Error :=
+        Rate_Check ("rate", Rate) and Values_Check (Values, 1);
       Log_Rate, Term, Next, Sum, Correction : Real := 0.0;
    begin
-      if E.Kind = Ok then
-         E := Values_Check (Values, 1);
-      end if;
       if E.Kind /= Ok then
          return (0.0, E);
       end if;
@@ -61,7 +58,7 @@ package body Ricemath_Finite_Math.Cash_Flows is
       return Checked (Sum + Correction);
    end Npv;
    function Irr (Values : Vector) return Scalar_Result is
-      E : Error := Values_Check (Values, 2);
+      E : constant Error := Values_Check (Values, 2) and Signs (Values);
       function Residual (Rate : Real) return Real is
          R    : constant Scalar_Result := Npv (Rate, Values);
          Zero : constant Real := Rate - Rate;
@@ -70,9 +67,6 @@ package body Ricemath_Finite_Math.Cash_Flows is
       end Residual;
       R : Roots.Root_Result;
    begin
-      if E.Kind = Ok then
-         E := Signs (Values);
-      end if;
       if E.Kind /= Ok then
          return (0.0, E);
       end if;
@@ -88,19 +82,14 @@ package body Ricemath_Finite_Math.Cash_Flows is
    function Mirr
      (Values : Vector; Finance_Rate, Reinvest_Rate : Real) return Scalar_Result
    is
-      E                               : Error := Values_Check (Values, 2);
+      E                               : constant Error :=
+        Values_Check (Values, 2)
+        and Rate_Check ("finance_rate", Finance_Rate)
+        and Rate_Check ("reinvest_rate", Reinvest_Rate)
+        and Signs (Values);
       Finance_Log, Reinvest_Log, Time : Real;
       Positive_Sum, Negative_Sum      : Real := 0.0;
    begin
-      if E.Kind = Ok then
-         E := Rate_Check ("finance_rate", Finance_Rate);
-      end if;
-      if E.Kind = Ok then
-         E := Rate_Check ("reinvest_rate", Reinvest_Rate);
-      end if;
-      if E.Kind = Ok then
-         E := Signs (Values);
-      end if;
       if E.Kind /= Ok then
          return (0.0, E);
       end if;

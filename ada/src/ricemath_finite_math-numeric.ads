@@ -9,6 +9,8 @@ is
       Value : Real := 0.0;
       Err   : Error;
    end record;
+   function "and" (Left, Right : Error) return Error
+   is (if Left.Kind = Ok then Right else Left);
    function Finite (X : Real) return Boolean;
    function Checked (X : Real) return Scalar_Result;
    function Rate_Check (Name : String; X : Real) return Error;

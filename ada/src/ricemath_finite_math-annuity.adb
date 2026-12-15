@@ -11,17 +11,9 @@ package body Ricemath_Finite_Math.Annuity is
      (Rate, Nper, Payment : Real;
       Positive_Only       : Boolean := False;
       Name                : String := "payment") return Error
-   is
-      E : Error := Rate_Check ("rate", Rate);
-   begin
-      if E.Kind = Ok then
-         E := Term_Check (Nper, Positive_Only);
-      end if;
-      if E.Kind = Ok then
-         E := Finite_Check (Name, Payment);
-      end if;
-      return E;
-   end Inputs;
+   is (Rate_Check ("rate", Rate)
+       and Term_Check (Nper, Positive_Only)
+       and Finite_Check (Name, Payment));
    function Level
      (Rate, Nper, Payment : Real; W : When_Kind; Future : Boolean)
       return Scalar_Result
@@ -52,17 +44,12 @@ package body Ricemath_Finite_Math.Annuity is
    function Growing_Annuity_Pv
      (Rate, Growth, Nper, Payment : Real) return Scalar_Result
    is
-      E : Error := Rate_Check ("rate", Rate);
+      E : constant Error :=
+        Rate_Check ("rate", Rate)
+        and Rate_Check ("growth", Growth)
+        and Term_Check (Nper)
+        and Finite_Check ("payment", Payment);
    begin
-      if E.Kind = Ok then
-         E := Rate_Check ("growth", Growth);
-      end if;
-      if E.Kind = Ok then
-         E := Term_Check (Nper);
-      end if;
-      if E.Kind = Ok then
-         E := Finite_Check ("payment", Payment);
-      end if;
       if E.Kind /= Ok then
          return (0.0, E);
       end if;
@@ -79,40 +66,33 @@ package body Ricemath_Finite_Math.Annuity is
    function Perpetuity
      (Rate, Payment : Real; W : When_Kind) return Scalar_Result
    is
-      E : Error := Rate_Check ("rate", Rate);
+      E : constant Error :=
+        Rate_Check ("rate", Rate) and Finite_Check ("payment", Payment);
    begin
-      if E.Kind = Ok then
-         E := Finite_Check ("payment", Payment);
-      end if;
-      if E.Kind /= Ok then
-         return (0.0, E);
-      end if;
-      if Rate <= 0.0 then
-         return (0.0, No_Value_Error ("perpetuity requires a positive rate"));
-      end if;
-      return Checked (Payment * (1.0 + Rate * Factor (W)) / Rate);
+      return
+        (if E.Kind /= Ok
+         then (0.0, E)
+         elsif Rate <= 0.0
+         then (0.0, No_Value_Error ("perpetuity requires a positive rate"))
+         else Checked (Payment * (1.0 + Rate * Factor (W)) / Rate));
    end Perpetuity;
    function Growing_Perpetuity
      (Rate, Growth, Payment : Real) return Scalar_Result
    is
-      E : Error := Rate_Check ("rate", Rate);
+      E : constant Error :=
+        Rate_Check ("rate", Rate)
+        and Rate_Check ("growth", Growth)
+        and Finite_Check ("payment", Payment);
    begin
-      if E.Kind = Ok then
-         E := Rate_Check ("growth", Growth);
-      end if;
-      if E.Kind = Ok then
-         E := Finite_Check ("payment", Payment);
-      end if;
-      if E.Kind /= Ok then
-         return (0.0, E);
-      end if;
-      if Rate <= Growth then
-         return
+      return
+        (if E.Kind /= Ok
+         then (0.0, E)
+         elsif Rate <= Growth
+         then
            (0.0,
             No_Value_Error
-              ("rate must exceed growth for a growing perpetuity"));
-      end if;
-      return Checked (Payment / (Rate - Growth));
+              ("rate must exceed growth for a growing perpetuity"))
+         else Checked (Payment / (Rate - Growth)));
    end Growing_Perpetuity;
    function Sinking_Fund_Payment
      (Rate, Nper, Future_Value : Real; W : When_Kind) return Scalar_Result
