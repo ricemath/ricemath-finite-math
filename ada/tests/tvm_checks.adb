@@ -1,6 +1,7 @@
 with Ada.Strings.Fixed;
 with Ada.Strings.Maps;
 with Ada.Text_IO;
+with Ada.Numerics.Long_Elementary_Functions;
 with AUnit.Assertions;
 with Fixture_Reader;
 with Ricemath_Finite_Math.Periods_Rate;
@@ -114,14 +115,26 @@ procedure Tvm_Checks (Path : String) is
       Rates : constant Vec := [0.0, 1.0e-9, 1.0e-4, -0.01];
       Pay : constant Real := -640.0;
       Fut : constant Real := Real (6_277.172_000_000_000_5);
-      N : P.Scalar_Result; Back : T.Scalar_Result;
+      N : P.Scalar_Result;
    begin
       for R of Rates loop
          for W in When_Kind loop
             N := P.Nper (R, 20.0, Pay, Fut, W);
             Assert (N.Err.Kind = Ok and then N.Value < 0.0, "negative nper");
-            Back := T.Fv (R, N.Value, 20.0, Pay, W);
-            Assert (abs Long_Float (Back.Value - Fut) <= 4096.0 *Long_Float (Real'Epsilon) * (abs Long_Float (Fut) + abs Long_Float (Pay) + 20.0 * abs Long_Float (N.Value)), "negative nper residual");
+            declare
+               use Ada.Numerics.Long_Elementary_Functions;
+               Rl : constant Long_Float := Long_Float (R);
+               X  : constant Long_Float := Long_Float (N.Value) * Log (1.0 + Rl);
+               Em : constant Long_Float :=
+                 (if abs X < 1.0e-4 then X + X * X / 2.0 + X ** 3 / 6.0 else Exp (X) - 1.0);
+               Ann : constant Long_Float := (if Rl = 0.0 then Long_Float (N.Value) else Em / Rl);
+               Pr  : constant Long_Float := Long_Float (Pay) * Exp (X);
+               Py  : constant Long_Float :=
+                 20.0 * (1.0 + (if W = Begin_Of_Period then Rl else 0.0)) * Ann;
+               Sc  : constant Long_Float := abs Long_Float (Fut) + abs Pr + abs Py;
+            begin
+               Assert (abs (-(Pr + Py) - Long_Float (Fut)) <= 128.0 * Long_Float (Real'Epsilon) * Sc, "negative nper residual");
+            end;
          end loop;
       end loop;
    end Negative_Nper;
