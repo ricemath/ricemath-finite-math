@@ -133,7 +133,7 @@ procedure Tvm_Checks (Path : String) is
                  20.0 * (1.0 + (if W = Begin_Of_Period then Rl else 0.0)) * Ann;
                Sc  : constant Long_Float := abs Long_Float (Fut) + abs Pr + abs Py;
             begin
-               Assert (abs (-(Pr + Py) - Long_Float (Fut)) <= 128.0 * Long_Float (Real'Epsilon) * Sc, "negative nper residual");
+               Assert (abs (-(Pr + Py) - Long_Float (Fut)) <= 128.0 * Long_Float (Real'Epsilon) * Sc, "negative nper residual" & Long_Float'Image (Rl) & Long_Float'Image (Long_Float (N.Value)) & Long_Float'Image (-(Pr + Py) - Long_Float (Fut)) & Long_Float'Image (Sc));
             end;
          end loop;
       end loop;
