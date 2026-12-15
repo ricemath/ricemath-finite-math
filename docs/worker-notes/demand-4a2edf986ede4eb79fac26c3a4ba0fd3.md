@@ -26,3 +26,4 @@ Python wheel tests and Perl tests, including the standalone package, passed; sep
 Separate PyO3 clippy and release build passed; the package wheel is building next.
 All 41 PyO3 tests passed; MATLAB lint and replay passed all 7040 fixture rows with zero differences.
 Excel passed all 40 tests and its add-in build; the gate is checking the native XLL binding next.
+The gate passed Ada and later binding checks but Wine failed because /run/user/1000 is read-only; rerunning with XDG_RUNTIME_DIR in writable Ada build output.
