@@ -6,40 +6,54 @@ package body Ricemath_Finite_Math.Annuity is
    package Math is new Ada.Numerics.Generic_Elementary_Functions (Real);
    package Roots is new Ricemath_Finite_Math.Solver (Real);
    package Timing is new Ricemath_Finite_Math.Types (Real);
-   function Inputs
-     (Rate, Nper, Payment : Real;
-      Positive_Only       : Boolean := False;
-      Name                : String := "payment") return Error
-   is (Rate_Check ("rate", Rate)
-       and Term_Check (Nper, Positive_Only)
-       and Finite_Check (Name, Payment));
+   type Level_Kind is (Present, Future, Sinking);
    function Level
-     (Rate, Nper, Payment : Real; W : When_Kind; Future : Boolean)
+     (Rate, Nper, Payment : Real; W : When_Kind; Kind : Level_Kind)
       return Scalar_Result
    is
-      E    : constant Error := Inputs (Rate, Nper, Payment);
+      E    : constant Error :=
+        Rate_Check ("rate", Rate)
+        and Term_Check (Nper, Kind = Sinking)
+        and Finite_Check
+              ((if Kind = Sinking then "future_value" else "payment"),
+               Payment);
       C, X : Real;
    begin
       if E.Kind /= Ok then
          return (0.0, E);
       end if;
       if Rate = 0.0 then
-         return Checked (Payment * Nper);
+         return
+           Checked
+             ((if Kind = Sinking then Payment / Nper else Payment * Nper));
       end if;
       C := 1.0 + Rate * Timing.Factor (W);
-      X := (if Future then Nper else -Nper) * Log_One_Plus (Rate);
+      X := (if Kind = Present then -Nper else Nper) * Log_One_Plus (Rate);
+      if Kind = Sinking then
+         return
+           Checked
+             (if X = 0.0
+              then Payment / (C * Nper)
+              elsif X > 0.0
+              then Payment * Math.Exp (-X) * Rate / (C * (-Roots.Expm1 (-X)))
+              else Payment * Rate / (C * Roots.Expm1 (X)));
+      end if;
       return
         Checked
           (Payment
            * C
-           * ((if Future then Roots.Expm1 (X) else -Roots.Expm1 (X)) / Rate));
+           * ((if Kind = Present then -Roots.Expm1 (X) else Roots.Expm1 (X))
+              / Rate));
    end Level;
    function Annuity_Pv
      (Rate, Nper, Payment : Real; W : When_Kind) return Scalar_Result
-   is (Level (Rate, Nper, Payment, W, False));
+   is (Level (Rate, Nper, Payment, W, Present));
    function Annuity_Fv
      (Rate, Nper, Payment : Real; W : When_Kind) return Scalar_Result
-   is (Level (Rate, Nper, Payment, W, True));
+   is (Level (Rate, Nper, Payment, W, Future));
+   function Sinking_Fund_Payment
+     (Rate, Nper, Future_Value : Real; W : When_Kind) return Scalar_Result
+   is (Level (Rate, Nper, Future_Value, W, Sinking));
    function Growing_Annuity_Pv
      (Rate, Growth, Nper, Payment : Real) return Scalar_Result
    is
@@ -93,27 +107,4 @@ package body Ricemath_Finite_Math.Annuity is
               ("rate must exceed growth for a growing perpetuity"))
          else Checked (Payment / (Rate - Growth)));
    end Growing_Perpetuity;
-   function Sinking_Fund_Payment
-     (Rate, Nper, Future_Value : Real; W : When_Kind) return Scalar_Result
-   is
-      E    : constant Error :=
-        Inputs (Rate, Nper, Future_Value, True, "future_value");
-      C, X : Real;
-   begin
-      if E.Kind /= Ok then
-         return (0.0, E);
-      end if;
-      if Rate = 0.0 then
-         return Checked (Future_Value / Nper);
-      end if;
-      C := 1.0 + Rate * Timing.Factor (W);
-      X := Nper * Log_One_Plus (Rate);
-      return
-        Checked
-          (if X = 0.0
-           then Future_Value / (C * Nper)
-           elsif X > 0.0
-           then Future_Value * Math.Exp (-X) * Rate / (C * (-Roots.Expm1 (-X)))
-           else Future_Value * Rate / (C * Roots.Expm1 (X)));
-   end Sinking_Fund_Payment;
 end Ricemath_Finite_Math.Annuity;
