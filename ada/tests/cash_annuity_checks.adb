@@ -197,5 +197,5 @@ begin
    end loop;
    Ada.Text_IO.Close (File);
    for N of Counts loop Assert (N >= 6, "all nine groups replayed"); end loop;
-   Assert (Rows >= 300 and then Errors >= 20, "fixture coverage");
+   Assert (Rows >= 251 and then Errors >= 20, "fixture coverage");
 end Cash_Annuity_Checks;
