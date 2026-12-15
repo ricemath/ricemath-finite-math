@@ -216,7 +216,11 @@ procedure Test_Runner is
    procedure Test_Finance (T : in out AUnit.Test_Cases.Test_Case'Class) is
       procedure Check64 is new Finance_Checks (Long_Float);
       procedure Check32 is new Finance_Checks (Float);
+      procedure Linear64 is new Linsys_Checks (Long_Float);
+      procedure Linear32 is new Linsys_Checks (Float);
    begin
+      Linear64 ("../../tests/fixtures/finite.tsv");
+      Linear32 ("../../tests/fixtures/finite_f32.tsv");
       Check64 ("../../tests/fixtures/finite.tsv");
       Check32 ("../../tests/fixtures/finite_f32.tsv");
    end Test_Finance;

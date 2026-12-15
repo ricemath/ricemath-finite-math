@@ -25,6 +25,7 @@ procedure Linsys_Checks (Path : String) is
       Z : L.Vector (1 .. 0);
       E : Error;
       D : Real;
+      Sizes : constant array (1 .. 2) of Natural := [0, Natural'Last];
       Nan : constant Real := Real (Num ("nan"));
    begin
       L.Determinant (2, A, W, D, E);
@@ -41,7 +42,7 @@ procedure Linsys_Checks (Path : String) is
       A (3) := 0.0;
       L.Determinant (2, A, W, D, E);
       Assert (E.Kind = Ok and then D = 0.0, "zero pivot");
-      for N of [0, Natural'Last] loop
+      for N of Sizes loop
          L.Determinant (N, Z, Z, D, E);
          Assert (E.Kind = Invalid_Input and then E.Name.Data = "n", "det dimension");
          L.Solve (N, Z, Z, Z, Z, E);
@@ -88,7 +89,7 @@ procedure Linsys_Checks (Path : String) is
          L.Inverse (N, V (2 .. Count), Y (1 .. Len), W (1 .. Size), E);
       end if;
       Rows := Rows + 1;
-      if F (5) (1 .. 4) = "err:" then
+      if F (5)'Length >= 4 and then F (5) (1 .. 4) = "err:" then
          Errors := Errors + 1;
          Assert (F (5) = "err:" & (case E.Kind is
            when Invalid_Input => "InvalidInput:" & E.Name.Data,
