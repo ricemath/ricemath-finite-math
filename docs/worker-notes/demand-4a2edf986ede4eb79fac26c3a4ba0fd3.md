@@ -7,3 +7,4 @@ Verified the source diff changes only whitespace; the full gate has passed prere
 The gate passed C, JavaScript, Python, and shell lint and is compiling Rust tests; no additional source change is needed so far.
 The full gate remains in the Rust test build with no new diagnostics; waiting for the required gate result.
 Rust workspace tests and doctests passed, and the validation report matched; the gate now checks the no-default-features build.
+The no-default-features test build is still compiling without new diagnostics; continuing the required gate run.
