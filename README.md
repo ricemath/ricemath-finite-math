@@ -53,8 +53,8 @@ use ricemath_finite_math::{When, pmt};
 
 fn main() {
     let rate = 0.075_f64 / 12.0; // per month, as a fraction
-    let payment =
-        pmt(rate, 180.0, 200_000.0, 0.0, When::End).expect("valid inputs");
+    let payment = pmt(rate, 180.0, 200_000.0, 0.0, When::End)
+        .expect("valid inputs");
     println!("monthly payment: {payment}");
 }
 ```
