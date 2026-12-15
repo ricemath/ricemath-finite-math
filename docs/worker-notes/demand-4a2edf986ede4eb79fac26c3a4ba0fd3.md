@@ -8,3 +8,4 @@ Focused AUnit rerun passes all seven tests, including the added edges, and gnatf
 Full gate passed default Rust tests and is running the remaining configurations and bindings. No source changes are needed from those results so far.
 Gate continues through SIMD checks with no failures. The code budget remains 332 added Ada lines; no gate or fixture files were changed.
 ARM emulation tests passed. Gate reached Go checks; lint reports zero issues and race tests pass. Waiting for the Ada and remaining binding steps.
+Ada gate steps pass: warnings-as-errors build, gnatformat, all 50 GNATprove checks, and seven AUnit tests. gnatcheck is unavailable and is skipped by the unchanged gate. Remaining binding checks continue.
