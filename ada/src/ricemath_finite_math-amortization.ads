@@ -28,7 +28,8 @@ is
    --  Number of remaining payments; no errors or currency units.
    function Remaining (State : Schedule_State) return Natural;
    --  Balance = principal*(1+r)**k*((1+r)**(n-k)-1)/((1+r)**n-1).
-   --  Currency units. Invalid_Input for loan inputs or k>n; No_Value on overflow.
+   --  Currency units. Invalid_Input for loan inputs or k>n.
+   --  No_Value on overflow.
    function Balance_After
      (Rate : Real; Nper : Natural; Principal : Real; K : Natural)
       return Scalar_Result;

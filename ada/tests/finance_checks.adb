@@ -104,7 +104,7 @@ procedure Finance_Checks (Path : String) is
             end if;
          end if;
       end;
-      if F (5)'Length >= 4 and then F (5) (1 .. 4) = "err:" then
+      if F (5)'Length >= 4 and then F (5) (F (5)'First .. F (5)'First + 3) = "err:" then
          declare
             Expected : constant String := F (5);
             Kind : constant String := (case E.Kind is

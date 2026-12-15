@@ -34,6 +34,29 @@ package body Ricemath_Finite_Math.Absorbing is
          end loop;
       end if;
    end Check_Values;
+   procedure Substitute
+     (N, Cols : Positive; M : Vector; Rhs : in out Vector; E : out Error)
+   is
+      Temp : Real;
+   begin
+      E := (Kind => Ok);
+      for I in reverse 0 .. N - 1 loop
+         for J in 0 .. Cols - 1 loop
+            Temp := Rhs (Rhs'First + I * Cols + J);
+            for K in I + 1 .. N - 1 loop
+               Temp :=
+                 Temp
+                 - M (M'First + I * N + K) * Rhs (Rhs'First + K * Cols + J);
+            end loop;
+            Temp := Temp / M (M'First + I * N + I);
+            if not Finite (Temp) then
+               E := Arithmetic_Error;
+               return;
+            end if;
+            Rhs (Rhs'First + I * Cols + J) := Temp;
+         end loop;
+      end loop;
+   end Substitute;
    --  Elimination and substitution retain the order used by src/linsys.rs.
    procedure Reduce (N, Cols : Positive; M, Rhs : in out Vector; E : out Error)
    is
@@ -95,22 +118,7 @@ package body Ricemath_Finite_Math.Absorbing is
             end loop;
          end loop;
       end loop;
-      for I in reverse 0 .. N - 1 loop
-         for J in 0 .. Cols - 1 loop
-            Temp := Rhs (Rhs'First + I * Cols + J);
-            for K in I + 1 .. N - 1 loop
-               Temp :=
-                 Temp
-                 - M (M'First + I * N + K) * Rhs (Rhs'First + K * Cols + J);
-            end loop;
-            Temp := Temp / M (M'First + I * N + I);
-            if not Finite (Temp) then
-               E := Arithmetic_Error;
-               return;
-            end if;
-            Rhs (Rhs'First + I * Cols + J) := Temp;
-         end loop;
-      end loop;
+      Substitute (N, Cols, M, Rhs, E);
    end Reduce;
    procedure Compute
      (T            : Positive;
