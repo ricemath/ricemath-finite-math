@@ -11,6 +11,7 @@ with Fixture_Reader;
 with Solver_Tests;
 with Finance_Checks;
 with Linsys_Checks;
+with Markov_Checks;
 with Ricemath_Finite_Math;
 with Ricemath_Finite_Math.Libm64;
 
@@ -218,9 +219,13 @@ procedure Test_Runner is
       procedure Check32 is new Finance_Checks (Float);
       procedure Linear64 is new Linsys_Checks (Long_Float);
       procedure Linear32 is new Linsys_Checks (Float);
+      procedure Chain64 is new Markov_Checks (Long_Float);
+      procedure Chain32 is new Markov_Checks (Float);
    begin
       Linear64 ("../../tests/fixtures/finite.tsv");
       Linear32 ("../../tests/fixtures/finite_f32.tsv");
+      Chain64 ("../../tests/fixtures/finite.tsv");
+      Chain32 ("../../tests/fixtures/finite_f32.tsv");
       Check64 ("../../tests/fixtures/finite.tsv");
       Check32 ("../../tests/fixtures/finite_f32.tsv");
    end Test_Finance;
