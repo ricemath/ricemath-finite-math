@@ -92,7 +92,7 @@ package body Ricemath_Finite_Math.Amortization is
    end Balance;
    procedure Schedule
      (Rate      : Real;
-      Nper      : Natural;
+      Nper      : Count;
       Principal : Real;
       State     : out Schedule_State;
       Err       : out Error)

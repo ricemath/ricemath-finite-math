@@ -18,7 +18,7 @@ is
    --  principal or nper, No_Value for a nonfinite payment or first interest.
    procedure Schedule
      (Rate      : Real;
-      Nper      : Natural;
+      Nper      : Count;
       Principal : Real;
       State     : out Schedule_State;
       Err       : out Error);
@@ -45,6 +45,6 @@ is
 private
    type Schedule_State is record
       Rate, Principal, Payment : Real := 0.0;
-      Nper, Completed          : Natural := 0;
+      Nper, Completed          : Count := 0;
    end record;
 end Ricemath_Finite_Math.Amortization;

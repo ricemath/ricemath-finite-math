@@ -101,25 +101,14 @@ procedure Finance_Checks (Path : String) is
          end loop;
       end if;
    end Properties;
-   procedure Row (Line : String) is
-      function F (N : Positive) return String
-      is (Fixture_Reader.Field (Line, N));
-      Name : constant String := F (1);
-      Args : constant String := F (4);
+   procedure Evaluate (Name, Args : String; Y : in out A.Vector;
+     Len : out Natural; E : out Error) is
       Count : Positive := 1;
-      E : Error;
-      Y : A.Vector (1 .. 100) := (others => 0.0);
-      Len : Natural := 1;
       S : L.Schedule_State;
       P : L.Period;
       Has : Boolean;
    begin
-      if Name not in "fundamental_matrix" | "expected_steps"
-        | "absorption_probabilities" | "schedule" | "balance_after"
-        | "total_interest" | "total_paid"
-      then
-         return;
-      end if;
+      Len := 1;
       for C of Args loop
          if C = ',' then
             Count := Count + 1;
@@ -176,6 +165,23 @@ procedure Finance_Checks (Path : String) is
             end if;
          end if;
       end;
+   end Evaluate;
+   procedure Row (Line : String) is
+      function F (N : Positive) return String
+      is (Fixture_Reader.Field (Line, N));
+      Name : constant String := F (1);
+      Args : constant String := F (4);
+      E : Error;
+      Y : A.Vector (1 .. 100) := (others => 0.0);
+      Len : Natural := 1;
+   begin
+      if Name not in "fundamental_matrix" | "expected_steps"
+        | "absorption_probabilities" | "schedule" | "balance_after"
+        | "total_interest" | "total_paid"
+      then
+         return;
+      end if;
+      Evaluate (Name, Args, Y, Len, E);
       if F (5)'Length >= 4 and then F (5) (F (5)'First .. F (5)'First + 3) = "err:" then
          declare
             Expected : constant String := F (5);
