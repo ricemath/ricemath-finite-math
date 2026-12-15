@@ -200,6 +200,11 @@ procedure Finance_Checks (Path : String) is
             Assert (Fixture_Reader.Within (Long_Float (Y (I)), Num (Part (F (5), I)),
               Num (F (7)), Long_Float (Real'Epsilon), Num (Part (F (6), I))),
               Name & F (2) & " element" & I'Image);
+            if F (9) /= "-" then
+               Assert (Fixture_Reader.Within (Long_Float (Y (I)), Num (Part (F (9), I)),
+                 Num (F (7)), Long_Float (Real'Epsilon), Num (Part (F (6), I)),
+                 abs (Num (Part (F (9), I)) - Num (Part (F (5), I)))), "route X");
+            end if;
          end loop;
       end if;
    end Row;
@@ -249,6 +254,8 @@ procedure Finance_Checks (Path : String) is
          A.Absorption_Probabilities (2, 1, Q, [1.0, 1.0], O (1 .. 2), Work, E);
          Assert (E.Kind = Singular, "near singular probabilities");
       end;
+      R := L.Balance_After (0.0, L.Count'Last, 100.0, L.Count'Last);
+      Assert (R.Err.Kind = Ok and then R.Value = 0.0, "full u32 count");
       R := L.Balance_After (-1.0, 0, Nan, 1);
       Assert (R.Err.Kind = Invalid_Input and then R.Err.Name.Data = "rate", "loan order");
       L.Schedule (2.0, 1, Real'Last, S, E);
