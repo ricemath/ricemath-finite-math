@@ -2,8 +2,8 @@
 
 generic
    type Real is digits <>;
-package Ricemath_Finite_Math.Solver
-  with SPARK_Mode => Off  --  Float arithmetic units are outside SPARK.
+package Ricemath_Finite_Math.Solver with
+    SPARK_Mode => Off  --  Float arithmetic units are outside SPARK.
 is
 
    type Residual is access function (X : Real) return Real;
