@@ -4,7 +4,7 @@ with "../ricemath_finite_math.gpr";
 project Ricemath_Tests is
    Obj_Dir := external ("RICEMATH_ADA_OBJ", "../../target/ada");
 
-   for Source_Dirs use (".");
+   for Source_Dirs use (".", "../examples");
    for Object_Dir use Obj_Dir & "/tests";
    for Exec_Dir use Obj_Dir & "/tests";
    for Main use ("test_runner.adb");
