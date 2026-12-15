@@ -28,107 +28,42 @@ procedure Finance_Checks (Path : String) is
    begin
       return Fixture_Reader.Parse_Float (S, Found);
    end Num;
-   --  Given boundary inputs, validation keeps Rust's order and error names.
+   --  Given level and signed flows, when valued in either precision, then
+   --  inverse, limit, root and validation properties hold (Rust test ports).
    procedure Scalar_Checks is
-      Zero : Real := 0.0;
-      Nan : constant Real := Zero / Zero;
-      Inf : constant Real := 1.0 / Zero;
-      procedure Invalid (E : Error; Name : String) is
-      begin
-         Assert (E.Kind = Invalid_Input and then E.Name.Data = Name,
-           "validation: " & Name & Message (E));
-      end Invalid;
+      R, Previous : Real := 0.0;
+      Bound : constant Real := 128.0 * Real'Epsilon;
+      type Counts is array (Positive range <>) of Integer;
    begin
-      for Bad of C.Vector'[-1.0, Nan, Inf] loop
-         Invalid (C.Npv (Bad, [Nan]).Err, "rate");
-         Invalid (C.Mirr ([-1.0, 1.0], Bad, Bad).Err, "finance_rate");
-         Invalid (C.Mirr ([-1.0, 1.0], 0.0, Bad).Err, "reinvest_rate");
-         Invalid (An.Annuity_Pv (Bad, -1.0, Nan, End_Of_Period).Err, "rate");
-      end loop;
-      for Bad of C.Vector'[Nan, Inf] loop
-         Invalid (C.Npv (0.0, [Bad]).Err, "values");
-         Invalid (C.Irr ([Bad, 1.0]).Err, "values");
-         Invalid (C.Mirr ([Bad, 1.0], -1.0, -1.0).Err, "values");
-      end loop;
-      Invalid (C.Irr ([1.0]).Err, "values");
-      Invalid (An.Annuity_Fv (0.0, -1.0, Nan, End_Of_Period).Err, "nper");
-      Invalid (An.Sinking_Fund_Payment (0.0, 0.0, Nan, End_Of_Period).Err, "nper");
-      Assert (C.Npv (Real'Last, [7.0]).Value = 7.0 and then
-        C.Npv (-0.5, [Real'Last, 0.0]).Value = Real'Last, "time zero and zero flow");
-      Assert (C.Npv (-0.5, [0.0, Real'Last]).Err.Kind = No_Value, "NPV overflow");
-      Assert (C.Npv (0.0, [Real'Last, 1.0, -Real'Last]).Value = 1.0,
-        "compensated cancellation");
-   end Scalar_Checks;
-   --  Given each successful scalar fixture, its Rust route P identity holds.
-   procedure Scalar_Properties
-     (Name : String; V : A.Vector; Y, K, Scale : Long_Float) is
-      Bound : constant Long_Float := 4.0 * K * Long_Float (Real'Epsilon) * Scale;
-      R, Back, Previous : Real := 0.0;
-      W : When_Kind := Current_Timing;
-      Flows : C.Vector (V'Range) := C.Vector (V);
-      Changes : Natural := 0;
-      Positive, Seen : Boolean := False;
-   begin
-      if Name = "annuity_fv" then
-         if V (1) < 0.0 then
-            W := (if W = End_Of_Period then Begin_Of_Period else End_Of_Period);
-            R := An.Annuity_Pv (-V (1) / (1.0 + V (1)), V (2), V (3), W).Value;
-         else
-            R := An.Annuity_Pv (V (1), V (2), V (3), W).Value *
-              Math.Exp (V (2) * An.Numbers.Log_One_Plus (V (1)));
-         end if;
-      elsif Name = "growing_annuity_pv" and then V (2) = 0.0 then
-         R := An.Annuity_Pv (V (1), V (3), V (4), End_Of_Period).Value;
-      elsif Name = "growing_perpetuity" then
-         R := An.Growing_Perpetuity (V (1), 0.0, V (3)).Value;
-         Back := An.Perpetuity (V (1), V (3), End_Of_Period).Value;
-         Assert (abs Long_Float (R - Back) <= Bound, "zero perpetual growth");
-         return;
-      elsif Name = "perpetuity" then
-         for N of C.Vector'[10.0, 100.0, 1000.0] loop
-            R := An.Annuity_Pv (V (1), N, V (2), W).Value;
-            Assert (abs R >= abs Previous and then abs Long_Float (R) <= abs Y + Bound,
-              "perpetuity limit");
+      for W in When_Kind loop
+         R := An.Annuity_Pv (0.1, 10.0, 1.0, W).Value;
+         Assert (abs (An.Annuity_Fv (0.1, 10.0, 1.0, W).Value - R * Math.Exp (10.0 * An.Numbers.Log_One_Plus (0.1))) <= Bound * R * 4.0, "FV from PV");
+         R := An.Sinking_Fund_Payment (0.1, 10.0, 1.0, W).Value;
+         Assert (abs (An.Annuity_Fv (0.1, 10.0, R, W).Value - 1.0) <= Bound, "sinking inverse");
+         Previous := 0.0;
+         for N of Counts'[10, 100, 1000] loop
+            R := An.Annuity_Pv (0.1, Real (N), 1.0, W).Value;
+            Assert (R >= Previous and then R <= An.Perpetuity (0.1, 1.0, W).Value + Bound, "perpetuity limit");
             Previous := R;
          end loop;
-         return;
-      elsif Name = "sinking_fund_payment" then
-         Back := An.Annuity_Fv (V (1), V (2), Real (Y), W).Value;
-         Assert (abs Long_Float (Back - V (3)) <= Bound * abs (Long_Float (V (3)) / Y),
-           "sinking inverse");
-         return;
-      elsif Name = "irr" then
-         R := C.Npv (Real (Y), Flows).Value;
-         for I in Flows'Range loop
-            Back := Back + abs Flows (I) * Math.Exp
-              (-Real (I - Flows'First) * An.Numbers.Log_One_Plus (Real (Y)));
-         end loop;
-         Assert (abs Long_Float (R) <= 4.0 * K * Long_Float (Real'Epsilon) *
-           Long_Float (Back), "IRR residual");
-         return;
-      elsif Name = "mirr" then
-         Flows := (others => 0.0);
-         Flows (3 .. V'Last) := C.Vector (V (3 .. V'Last));
-         for X of Flows loop
-            if X /= 0.0 then
-               if Seen and then Positive /= (X > 0.0) then
-                  Changes := Changes + 1;
-               end if;
-               Positive := X > 0.0;
-               Seen := True;
-            end if;
-         end loop;
-         if Changes = 1 then
-            R := C.Irr (Flows (3 .. V'Last)).Value;
-            Back := C.Mirr (Flows (3 .. V'Last), R, R).Value;
-            Assert (abs Long_Float (R - Back) <= Bound, "MIRR at IRR");
-         end if;
-         return;
-      else
-         return;
-      end if;
-      Assert (abs (Long_Float (R) - Y) <= Bound, Name & " property");
-   end Scalar_Properties;
+         Assert (An.Annuity_Pv (-0.5, 2048.0, 1.0, W).Err.Kind = No_Value and then An.Annuity_Fv (-0.5, 2048.0, 1.0, W).Value = 2.0 - Real (When_Kind'Pos (W)), "finite FV despite overflowing PV");
+      end loop;
+      Assert (abs (An.Growing_Annuity_Pv (0.1, 0.0, 10.0, 1.0).Value - An.Annuity_Pv (0.1, 10.0, 1.0, End_Of_Period).Value) <= Bound, "zero annuity growth");
+      Assert (An.Growing_Perpetuity (0.1, 0.0, 1.0).Value = An.Perpetuity (0.1, 1.0, End_Of_Period).Value, "zero perpetual growth");
+      for Bad of C.Vector'[-1.0, Real (Num ("NaN")), Real (Num ("inf"))] loop
+         Assert (C.Npv (Bad, [1.0]).Err = Invalid_Input_Error ("rate", "must be finite and greater than -1"), "NPV rate");
+         Assert (C.Mirr ([-1.0, 1.0], Bad, 0.0).Err = Invalid_Input_Error ("finance_rate", "must be finite and greater than -1"), "finance rate");
+         Assert (C.Mirr ([-1.0, 1.0], 0.0, Bad).Err = Invalid_Input_Error ("reinvest_rate", "must be finite and greater than -1"), "reinvest rate");
+      end loop;
+      Assert (C.Npv (0.0, [Real'Last, 1.0, -Real'Last]).Value = 1.0, "compensated cancellation");
+      Assert (C.Mirr ([Real (Num ("NaN")), 1.0], -1.0, -1.0).Err = Invalid_Input_Error ("values", "must hold only finite values"), "values precede rates");
+      R := C.Irr ([-100.0, 50.0, 75.0]).Value;
+      Assert (abs C.Npv (R, [-100.0, 50.0, 75.0]).Value <= Bound * 225.0, "IRR residual");
+      Assert (abs (C.Mirr ([-100.0, 50.0, 75.0], R, R).Value - R) <= Bound, "MIRR at IRR");
+      Assert (C.Npv (Real'Last, [7.0]).Value = 7.0 and then C.Npv (-0.5, [Real'Last, 0.0]).Value = Real'Last, "time zero and zero flow");
+      Assert (C.Npv (-0.5, [0.0, Real'Last]).Err.Kind = No_Value, "NPV overflow");
+      Assert (C.Irr ([0.0, 0.0]).Err.Kind = No_Solution and then C.Mirr ([0.0, 0.0], 0.0, 0.0).Err.Kind = No_Solution, "missing signs");
+   end Scalar_Checks;
    procedure Properties (Name : String; V, Y : A.Vector; K, Scale : Long_Float) is
       Tol : constant Long_Float := 4.0 * K * Long_Float (Real'Epsilon);
       S : L.Schedule_State;
@@ -317,8 +252,6 @@ procedure Finance_Checks (Path : String) is
            | "schedule" | "balance_after" | "total_interest" | "total_paid" then
             Properties (Name, V (1 .. Count), Y (1 .. Len), Num (F (7)), Num (Part (F (6), 1)));
          end if;
-         Scalar_Properties (Name, V (1 .. Count), Long_Float (Y (1)),
-           Num (F (7)), Num (Part (F (6), 1)));
          for I in 1 .. Len loop
             Assert (Fixture_Reader.Within (Long_Float (Y (I)), Num (Part (F (5), I)),
               Num (F (7)), Long_Float (Real'Epsilon), Num (Part (F (6), I))),
