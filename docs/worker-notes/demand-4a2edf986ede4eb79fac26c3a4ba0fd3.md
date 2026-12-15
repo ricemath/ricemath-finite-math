@@ -6,3 +6,4 @@ Replaced retained libm algorithm ports with Generic_Elementary_Functions as D68 
 All seven AUnit tests pass after the replacement. Added regression checks for overflow, log/sqrt domain edges, and binary scaling. The retained row now adds 332 Ada lines, below 400; running the full gate next.
 Focused AUnit rerun passes all seven tests, including the added edges, and gnatformat --check passes. Full gate has passed prerequisite checks, fixture integrity, formatting, clippy, and lint checks; Rust tests are in progress.
 Full gate passed default Rust tests and is running the remaining configurations and bindings. No source changes are needed from those results so far.
+Gate continues through SIMD checks with no failures. The code budget remains 332 added Ada lines; no gate or fixture files were changed.
