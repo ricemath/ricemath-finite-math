@@ -124,8 +124,62 @@ procedure Finance_Checks (Path : String) is
          end loop;
       end if;
    end Row;
+   procedure Edges is
+      E : Error;
+      X : A.Vector (1 .. 1) := [others => 0.0];
+      W : A.Vector (1 .. 3) := [others => 0.0];
+      Z : A.Vector (1 .. 0);
+      R : L.Scalar_Result;
+      S : L.Schedule_State;
+      P : L.Period;
+      Has : Boolean;
+      Nan : constant Real := Real (Num ("nan"));
+   begin
+      for T of [0, Natural'Last, Natural'Last / 2] loop
+         A.Fundamental_Matrix (T, Z, Z, Z, E);
+         Assert (E.Kind = Invalid_Input and then E.Name.Data = "t", "size");
+         A.Expected_Steps (T, Z, Z, Z, E);
+         Assert (E.Kind = Invalid_Input and then E.Name.Data = "t", "size");
+         A.Absorption_Probabilities (T, 1, Z, Z, Z, Z, E);
+         Assert (E.Kind = Invalid_Input and then E.Name.Data = "t", "size");
+      end loop;
+      A.Absorption_Probabilities (1, 0, Z, Z, Z, Z, E);
+      Assert (E.Kind = Invalid_Input and then E.Name.Data = "a", "a zero");
+      A.Absorption_Probabilities (2, Natural'Last, Z, Z, Z, Z, E);
+      Assert (E.Kind = Invalid_Input and then E.Name.Data = "a", "a size");
+      A.Fundamental_Matrix (1, [Nan], X, W (1 .. 1), E);
+      Assert (E.Kind = Length_Mismatch and then E.Slice.Data = "work", "order");
+      A.Fundamental_Matrix (1, [Nan], X, W (1 .. 2), E);
+      Assert (E.Kind = Invalid_Input and then E.Name.Data = "q", "NaN q");
+      X := [others => Nan];
+      W := [others => Nan];
+      A.Fundamental_Matrix (1, [0.0], X, W (1 .. 2), E);
+      Assert (E.Kind = Ok and then X (1) = 1.0, "ignored buffers");
+      A.Absorption_Probabilities (1, 1, [0.5], [Real'Last], X, W, E);
+      Assert (E.Kind = No_Value, "probability overflow");
+      declare
+         Q : constant A.Vector := [0.0, 0.0, 0.0, 1.0 - Real'Epsilon];
+         O : A.Vector (1 .. 4);
+         Work : A.Vector (1 .. 12);
+      begin
+         A.Fundamental_Matrix (2, Q, O, Work (1 .. 8), E);
+         Assert (E.Kind = Singular, "near singular inverse");
+         A.Expected_Steps (2, Q, O (1 .. 2), Work (1 .. 10), E);
+         Assert (E.Kind = Singular, "near singular solve");
+         A.Absorption_Probabilities (2, 1, Q, [1.0, 1.0], O (1 .. 2), Work, E);
+         Assert (E.Kind = Singular, "near singular probabilities");
+      end;
+      R := L.Balance_After (-1.0, 0, Nan, 1);
+      Assert (R.Err.Kind = Invalid_Input and then R.Err.Name.Data = "rate", "loan order");
+      L.Schedule (2.0, 1, Real'Last, S, E);
+      Assert (E.Kind = No_Value, "loan overflow");
+      L.Schedule (0.0, 1, -100.0, S, E);
+      L.Next_Period (S, P, Has);
+      Assert (E.Kind = Ok and then Has and then P.Balance = 0.0, "negative loan");
+   end Edges;
    File : Ada.Text_IO.File_Type;
 begin
+   Edges;
    Ada.Text_IO.Open (File, Ada.Text_IO.In_File, Path);
    while not Ada.Text_IO.End_Of_File (File) loop
       declare
