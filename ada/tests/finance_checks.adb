@@ -1,4 +1,5 @@
 with Ada.Text_IO;
+with Ada.Strings.Fixed;
 with AUnit.Assertions;
 with Fixture_Reader;
 with Ricemath_Finite_Math.Absorbing;
@@ -12,18 +13,18 @@ procedure Finance_Checks (Path : String) is
    Rows : Natural := 0;
    function Part (S : String; N : Positive) return String is
       First : Positive := S'First;
-      Count : Positive := 1;
+      Last : Natural;
    begin
-      for I in S'Range loop
-         if S (I) = ',' then
-            if Count = N then
-               return S (First .. I - 1);
-            end if;
-            First := I + 1;
-            Count := Count + 1;
+      for I in 1 .. N loop
+         Last := Ada.Strings.Fixed.Index (S, ",", First);
+         if Last = 0 then
+            return S (First .. S'Last);
+         elsif I = N then
+            return S (First .. Last - 1);
          end if;
+         First := Last + 1;
       end loop;
-      return S (First .. S'Last);
+      return S;
    end Part;
    function Num (S : String) return Long_Float is
       Found : Boolean;
