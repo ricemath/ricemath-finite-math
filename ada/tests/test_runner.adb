@@ -8,6 +8,7 @@ with AUnit.Test_Suites;
 with Ada.Exceptions;
 with Ada.Numerics.Long_Elementary_Functions;
 with Fixture_Reader;
+with Solver_Tests;
 with Ricemath_Finite_Math;
 with Ricemath_Finite_Math.Libm64;
 
@@ -240,11 +241,13 @@ procedure Test_Runner is
    end Name;
 
    Error_Case : aliased Test_Case;
+   Solver_Case : aliased Solver_Tests.Test_Case;
    Main_Suite : aliased AUnit.Test_Suites.Test_Suite;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
    begin
       Main_Suite.Add_Test (Error_Case'Unchecked_Access);
+      Main_Suite.Add_Test (Solver_Case'Unchecked_Access);
       return Main_Suite'Unchecked_Access;
    end Suite;
 
