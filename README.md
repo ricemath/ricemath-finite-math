@@ -53,7 +53,8 @@ use ricemath_finite_math::{When, pmt};
 
 fn main() {
     let rate = 0.075_f64 / 12.0; // per month, as a fraction
-    let payment = pmt(rate, 180.0, 200_000.0, 0.0, When::End).expect("valid inputs");
+    let payment = pmt(rate, 180.0, 200_000.0, 0.0, When::End)
+        .expect("valid inputs");
     println!("monthly payment: {payment}");
 }
 ```
@@ -94,50 +95,48 @@ interest and amortization functions use the textbook convention (amounts positiv
 Each function works with `f32` and with `f64`. In the signatures, `T` stands for one of these two types.
 Each name below links to its section.
 
-| Function | Returns (units) | Main inputs (units) | Note |
-|---|---|---|---|
-| [`fv`](#fv) | future value (money) | rate (per period), nper (periods), pmt (money per period), pv (money), when | numpy-financial sign rule |
-| [`pv`](#pv) | present value (money) | rate (per period), nper (periods), pmt (money per period), fv (money), when | numpy-financial sign rule |
-| [`pmt`](#pmt) | level payment (money per period) | rate (per period), nper (periods, > 0), pv (money), fv (money), when | loan or savings payment |
-| [`nper`](#nper) | number of periods (periods) | rate (per period), pmt (money per period), pv, fv (money), when | may be a fraction |
-| [`rate`](#rate) | interest rate (fraction per period) | nper (periods), pmt (money per period), pv, fv (money), when | root with the smallest absolute value found on the search grid |
-| [`ipmt`](#ipmt) | interest part of one payment (money) | rate (per period), per (period number), nper (periods), pv, fv (money), when | `per` starts at 1 |
-| [`ppmt`](#ppmt) | principal part of one payment (money) | rate (per period), per (period number), nper (periods), pv, fv (money), when | `per` starts at 1 |
-| [`npv`](#npv) | net present value (money) | rate (per period), values (money, one per period) | first value is at time 0 |
-| [`irr`](#irr) | internal rate of return (fraction per period) | values (money, one per period) | needs both signs |
-| [`mirr`](#mirr) | modified internal rate of return (fraction per period) | values (money), finance_rate, reinvest_rate (per period) | needs both signs |
-| [`simple_interest`](#simple_interest) | interest earned (money) | principal (money), rate (per time unit), time (same time unit) | principal * rate * time |
-| [`compound_amount`](#compound_amount) | principal plus interest (money) | principal (money), annual_rate (per year), periods_per_year (count), years | compounded m times a year |
-| [`continuous_amount`](#continuous_amount) | principal plus interest (money) | principal (money), annual_rate (per year), years | continuous compounding |
-| [`effective_rate`](#effective_rate) | effective annual rate (fraction per year) | nominal_rate (per year), periods_per_year (count) | APR to EAR |
-| [`nominal_rate`](#nominal_rate) | nominal annual rate (fraction per year) | effective_rate (per year), periods_per_year (count) | EAR to APR |
-| [`time_to_multiple`](#time_to_multiple) | time to reach a multiple (periods) | rate (per period), multiple (ratio) | multiple 2 is the doubling time |
-| [`annuity_pv`](#annuity_pv) | present value of an annuity (money) | rate (per period), nper (periods), payment (money), when | ordinary or due |
-| [`annuity_fv`](#annuity_fv) | future value of an annuity (money) | rate (per period), nper (periods), payment (money), when | ordinary or due |
-| [`growing_annuity_pv`](#growing_annuity_pv) | present value of a growing annuity (money) | rate, growth (per period), nper (periods), payment (money) | first payment at the end of period 1 |
-| [`perpetuity`](#perpetuity) | present value of a perpetuity (money) | rate (per period, > 0), payment (money), when | level payments for ever |
-| [`growing_perpetuity`](#growing_perpetuity) | present value of a growing perpetuity (money) | rate, growth (per period, rate > growth), payment (money) | growing payments for ever |
-| [`sinking_fund_payment`](#sinking_fund_payment) | deposit per period (money) | rate (per period), nper (periods, > 0), future_value (money), when | reaches a target amount |
-| [`schedule`](#schedule) | iterator of `Period` (payment, interest, principal, balance in money) | rate (per period), nper (count), principal (money) | last balance is exactly 0 |
-| [`balance_after`](#balance_after) | remaining loan balance (money) | rate (per period), nper (count), principal (money), k (payments made) | closed form |
-| [`total_interest`](#total_interest) | interest over the whole loan (money) | rate (per period), nper (count), principal (money) | nper * payment - principal |
-| [`total_paid`](#total_paid) | sum of all payments (money) | rate (per period), nper (count), principal (money) | nper * payment |
-| [`straight_line`](#straight_line) | depreciation per period (money) | cost, salvage (money), life (periods) | (cost - salvage) / life |
-| [`declining_balance`](#declining_balance) | depreciation of one period (money) | cost, salvage (money), life, period (count) | the rate is not rounded |
-| [`double_declining_balance`](#double_declining_balance) | depreciation of one period (money) | cost, salvage (money), life, period (count) | rate 2 / life, stops at salvage; no change to straight line |
-| [`sum_of_years_digits`](#sum_of_years_digits) | depreciation of one period (money) | cost, salvage (money), life, period (count) | SYD method |
-| [`add`](#add) | writes `a + b` (units of the entries) to `out` | rows, cols, a, b (row order) | matrix sum |
-| [`multiply`](#multiply) | writes `a * b` (product of the entry units) to `out` | m, k, p, a (m x k), b (k x p) | matrix product |
-| [`power`](#power) | writes `a^e` (unitless for a transition matrix) to `out` | n, a (n x n), e (exponent), work (2n²) | repeated squaring |
-| [`determinant`](#determinant) | determinant (entry unit to the power n) | n, a (n x n), work (n²) | partial pivoting; no singularity error |
-| [`solve`](#solve) | writes the solution of `a x = b` to `x` (units of b / units of a) | n, a (n x n), b (n), work (n²) | linear system |
-| [`inverse`](#inverse) | writes the inverse (1 / entry unit) to `out` | n, a (n x n), work (n²) | matrix inverse |
-| [`is_row_stochastic`](#is_row_stochastic) | `bool` (no unit) | n, p (n x n probabilities), tol (probability) | entries and row sums within `tol` |
-| [`distribution_after`](#distribution_after) | writes state probabilities (no unit) to `out` | n, p (n x n), start (n), steps (count), work (n) | does not check that `p` is stochastic |
-| [`stationary_distribution`](#stationary_distribution) | writes long-run state probabilities (no unit) to `out` | n, p (n x n), work (2n² + n) | steady state; regularity is not checked |
-| [`fundamental_matrix`](#fundamental_matrix) | writes `N = (I - Q)^-1` (expected visits, steps) to `out` | t, q (t x t), work (2t²) | absorbing chain, canonical form |
-| [`expected_steps`](#expected_steps) | writes expected steps to absorption (steps) to `out` | t, q (t x t), work (2t² + t) | one value per transient state |
-| [`absorption_probabilities`](#absorption_probabilities) | writes `B = N R` (probabilities, no unit) to `out` | t, a, q (t x t), r (t x a), work (3t²) | one row per transient state |
+- [`fv`](#fv): returns future value (money); inputs rate (per period), nper (periods), pmt (money per period), pv (money), when. Numpy-financial sign rule.
+- [`pv`](#pv): returns present value (money); inputs rate (per period), nper (periods), pmt (money per period), fv (money), when. Numpy-financial sign rule.
+- [`pmt`](#pmt): returns level payment (money per period); inputs rate (per period), nper (periods, > 0), pv (money), fv (money), when. Loan or savings payment.
+- [`nper`](#nper): returns number of periods (periods); inputs rate (per period), pmt (money per period), pv, fv (money), when. May be a fraction.
+- [`rate`](#rate): returns interest rate (fraction per period); inputs nper (periods), pmt (money per period), pv, fv (money), when. Root with the smallest absolute value found on the search grid.
+- [`ipmt`](#ipmt): returns interest part of one payment (money); inputs rate (per period), per (period number), nper (periods), pv, fv (money), when. `per` starts at 1.
+- [`ppmt`](#ppmt): returns principal part of one payment (money); inputs rate (per period), per (period number), nper (periods), pv, fv (money), when. `per` starts at 1.
+- [`npv`](#npv): returns net present value (money); inputs rate (per period), values (money, one per period). First value is at time 0.
+- [`irr`](#irr): returns internal rate of return (fraction per period); inputs values (money, one per period). Needs both signs.
+- [`mirr`](#mirr): returns modified internal rate of return (fraction per period); inputs values (money), finance_rate, reinvest_rate (per period). Needs both signs.
+- [`simple_interest`](#simple_interest): returns interest earned (money); inputs principal (money), rate (per time unit), time (same time unit). Principal * rate * time.
+- [`compound_amount`](#compound_amount): returns principal plus interest (money); inputs principal (money), annual_rate (per year), periods_per_year (count), years. Compounded m times a year.
+- [`continuous_amount`](#continuous_amount): returns principal plus interest (money); inputs principal (money), annual_rate (per year), years. Continuous compounding.
+- [`effective_rate`](#effective_rate): returns effective annual rate (fraction per year); inputs nominal_rate (per year), periods_per_year (count). APR to EAR.
+- [`nominal_rate`](#nominal_rate): returns nominal annual rate (fraction per year); inputs effective_rate (per year), periods_per_year (count). EAR to APR.
+- [`time_to_multiple`](#time_to_multiple): returns time to reach a multiple (periods); inputs rate (per period), multiple (ratio). Multiple 2 is the doubling time.
+- [`annuity_pv`](#annuity_pv): returns present value of an annuity (money); inputs rate (per period), nper (periods), payment (money), when. Ordinary or due.
+- [`annuity_fv`](#annuity_fv): returns future value of an annuity (money); inputs rate (per period), nper (periods), payment (money), when. Ordinary or due.
+- [`growing_annuity_pv`](#growing_annuity_pv): returns present value of a growing annuity (money); inputs rate, growth (per period), nper (periods), payment (money). First payment at the end of period 1.
+- [`perpetuity`](#perpetuity): returns present value of a perpetuity (money); inputs rate (per period, > 0), payment (money), when. Level payments for ever.
+- [`growing_perpetuity`](#growing_perpetuity): returns present value of a growing perpetuity (money); inputs rate, growth (per period, rate > growth), payment (money). Growing payments for ever.
+- [`sinking_fund_payment`](#sinking_fund_payment): returns deposit per period (money); inputs rate (per period), nper (periods, > 0), future_value (money), when. Reaches a target amount.
+- [`schedule`](#schedule): returns iterator of `Period` (payment, interest, principal, balance in money); inputs rate (per period), nper (count), principal (money). Last balance is exactly 0.
+- [`balance_after`](#balance_after): returns remaining loan balance (money); inputs rate (per period), nper (count), principal (money), k (payments made). Closed form.
+- [`total_interest`](#total_interest): returns interest over the whole loan (money); inputs rate (per period), nper (count), principal (money). Nper * payment - principal.
+- [`total_paid`](#total_paid): returns sum of all payments (money); inputs rate (per period), nper (count), principal (money). Nper * payment.
+- [`straight_line`](#straight_line): returns depreciation per period (money); inputs cost, salvage (money), life (periods). (cost - salvage) / life.
+- [`declining_balance`](#declining_balance): returns depreciation of one period (money); inputs cost, salvage (money), life, period (count). The rate is not rounded.
+- [`double_declining_balance`](#double_declining_balance): returns depreciation of one period (money); inputs cost, salvage (money), life, period (count). Rate 2 / life, stops at salvage; no change to straight line.
+- [`sum_of_years_digits`](#sum_of_years_digits): returns depreciation of one period (money); inputs cost, salvage (money), life, period (count). SYD method.
+- [`add`](#add): returns writes `a + b` (units of the entries) to `out`; inputs rows, cols, a, b (row order). Matrix sum.
+- [`multiply`](#multiply): returns writes `a * b` (product of the entry units) to `out`; inputs m, k, p, a (m x k), b (k x p). Matrix product.
+- [`power`](#power): returns writes `a^e` (unitless for a transition matrix) to `out`; inputs n, a (n x n), e (exponent), work (2n²). Repeated squaring.
+- [`determinant`](#determinant): returns determinant (entry unit to the power n); inputs n, a (n x n), work (n²). Partial pivoting; no singularity error.
+- [`solve`](#solve): returns writes the solution of `a x = b` to `x` (units of b / units of a); inputs n, a (n x n), b (n), work (n²). Linear system.
+- [`inverse`](#inverse): returns writes the inverse (1 / entry unit) to `out`; inputs n, a (n x n), work (n²). Matrix inverse.
+- [`is_row_stochastic`](#is_row_stochastic): returns `bool` (no unit); inputs n, p (n x n probabilities), tol (probability). Entries and row sums within `tol`.
+- [`distribution_after`](#distribution_after): returns writes state probabilities (no unit) to `out`; inputs n, p (n x n), start (n), steps (count), work (n). Does not check that `p` is stochastic.
+- [`stationary_distribution`](#stationary_distribution): returns writes long-run state probabilities (no unit) to `out`; inputs n, p (n x n), work (2n² + n). Steady state; regularity is not checked.
+- [`fundamental_matrix`](#fundamental_matrix): returns writes `N = (I - Q)^-1` (expected visits, steps) to `out`; inputs t, q (t x t), work (2t²). Absorbing chain, canonical form.
+- [`expected_steps`](#expected_steps): returns writes expected steps to absorption (steps) to `out`; inputs t, q (t x t), work (2t² + t). One value per transient state.
+- [`absorption_probabilities`](#absorption_probabilities): returns writes `B = N R` (probabilities, no unit) to `out`; inputs t, a, q (t x t), r (t x a), work (3t²). One row per transient state.
 
 ### Guides
 
@@ -159,7 +158,13 @@ These pages show how to choose the function for a question:
 - **Call:**
 
 ```rust
-pub fn fv<T: Float>(rate: T, nper: T, pmt: T, pv: T, when: When) -> Result<T, Error>
+pub fn fv<T: Float>(
+    rate: T,
+    nper: T,
+    pmt: T,
+    pv: T,
+    when: When,
+) -> Result<T, Error>
 ```
 
 - **Inputs:**
@@ -202,7 +207,13 @@ Printed result:
 - **Call:**
 
 ```rust
-pub fn pv<T: Float>(rate: T, nper: T, pmt: T, fv: T, when: When) -> Result<T, Error>
+pub fn pv<T: Float>(
+    rate: T,
+    nper: T,
+    pmt: T,
+    fv: T,
+    when: When,
+) -> Result<T, Error>
 ```
 
 - **Inputs:**
@@ -243,7 +254,13 @@ Printed result:
 - **Call:**
 
 ```rust
-pub fn pmt<T: Float>(rate: T, nper: T, pv: T, fv: T, when: When) -> Result<T, Error>
+pub fn pmt<T: Float>(
+    rate: T,
+    nper: T,
+    pv: T,
+    fv: T,
+    when: When,
+) -> Result<T, Error>
 ```
 
 - **Inputs:**
@@ -284,7 +301,13 @@ Printed result:
 - **Call:**
 
 ```rust
-pub fn nper<T: Float>(rate: T, pmt: T, pv: T, fv: T, when: When) -> Result<T, Error>
+pub fn nper<T: Float>(
+    rate: T,
+    pmt: T,
+    pv: T,
+    fv: T,
+    when: When,
+) -> Result<T, Error>
 ```
 
 - **Inputs:**
@@ -325,7 +348,13 @@ Printed result:
 - **Call:**
 
 ```rust
-pub fn rate<T: Float>(nper: T, pmt: T, pv: T, fv: T, when: When) -> Result<T, Error>
+pub fn rate<T: Float>(
+    nper: T,
+    pmt: T,
+    pv: T,
+    fv: T,
+    when: When,
+) -> Result<T, Error>
 ```
 
 - **Inputs:**
@@ -366,7 +395,14 @@ Printed result:
 - **Call:**
 
 ```rust
-pub fn ipmt<T: Float>(rate: T, per: u32, nper: T, pv: T, fv: T, when: When) -> Result<T, Error>
+pub fn ipmt<T: Float>(
+    rate: T,
+    per: u32,
+    nper: T,
+    pv: T,
+    fv: T,
+    when: When,
+) -> Result<T, Error>
 ```
 
 - **Inputs:**
@@ -408,7 +444,14 @@ Printed result:
 - **Call:**
 
 ```rust
-pub fn ppmt<T: Float>(rate: T, per: u32, nper: T, pv: T, fv: T, when: When) -> Result<T, Error>
+pub fn ppmt<T: Float>(
+    rate: T,
+    per: u32,
+    nper: T,
+    pv: T,
+    fv: T,
+    when: When,
+) -> Result<T, Error>
 ```
 
 - **Inputs:**
@@ -525,7 +568,11 @@ Printed result:
 - **Call:**
 
 ```rust
-pub fn mirr<T: Float>(values: &[T], finance_rate: T, reinvest_rate: T) -> Result<T, Error>
+pub fn mirr<T: Float>(
+    values: &[T],
+    finance_rate: T,
+    reinvest_rate: T,
+) -> Result<T, Error>
 ```
 
 - **Inputs:**
@@ -546,7 +593,8 @@ pub fn mirr<T: Float>(values: &[T], finance_rate: T, reinvest_rate: T) -> Result
 
 ```rust
 use ricemath_finite_math::mirr;
-let value = mirr(&[-1000.0_f64, 300.0, 400.0, 500.0], 0.08, 0.10).unwrap();
+let value =
+    mirr(&[-1000.0_f64, 300.0, 400.0, 500.0], 0.08, 0.10).unwrap();
 println!("{value}");
 ```
 
@@ -564,7 +612,11 @@ Printed result:
 - **Call:**
 
 ```rust
-pub fn simple_interest<T: Float>(principal: T, rate: T, time: T) -> Result<T, Error>
+pub fn simple_interest<T: Float>(
+    principal: T,
+    rate: T,
+    time: T,
+) -> Result<T, Error>
 ```
 
 - **Inputs:**
@@ -648,7 +700,11 @@ Printed result:
 - **Call:**
 
 ```rust
-pub fn continuous_amount<T: Float>(principal: T, annual_rate: T, years: T) -> Result<T, Error>
+pub fn continuous_amount<T: Float>(
+    principal: T,
+    annual_rate: T,
+    years: T,
+) -> Result<T, Error>
 ```
 
 - **Inputs:**
@@ -687,7 +743,10 @@ Printed result:
 - **Call:**
 
 ```rust
-pub fn effective_rate<T: Float>(nominal_rate: T, periods_per_year: u32) -> Result<T, Error>
+pub fn effective_rate<T: Float>(
+    nominal_rate: T,
+    periods_per_year: u32,
+) -> Result<T, Error>
 ```
 
 - **Inputs:**
@@ -725,7 +784,10 @@ Printed result:
 - **Call:**
 
 ```rust
-pub fn nominal_rate<T: Float>(effective_rate: T, periods_per_year: u32) -> Result<T, Error>
+pub fn nominal_rate<T: Float>(
+    effective_rate: T,
+    periods_per_year: u32,
+) -> Result<T, Error>
 ```
 
 - **Inputs:**
@@ -763,7 +825,10 @@ Printed result:
 - **Call:**
 
 ```rust
-pub fn time_to_multiple<T: Float>(rate: T, multiple: T) -> Result<T, Error>
+pub fn time_to_multiple<T: Float>(
+    rate: T,
+    multiple: T,
+) -> Result<T, Error>
 ```
 
 - **Inputs:**
@@ -801,7 +866,12 @@ Printed result:
 - **Call:**
 
 ```rust
-pub fn annuity_pv<T: Float>(rate: T, nper: T, payment: T, when: When) -> Result<T, Error>
+pub fn annuity_pv<T: Float>(
+    rate: T,
+    nper: T,
+    payment: T,
+    when: When,
+) -> Result<T, Error>
 ```
 
 - **Inputs:**
@@ -841,7 +911,12 @@ Printed result:
 - **Call:**
 
 ```rust
-pub fn annuity_fv<T: Float>(rate: T, nper: T, payment: T, when: When) -> Result<T, Error>
+pub fn annuity_fv<T: Float>(
+    rate: T,
+    nper: T,
+    payment: T,
+    when: When,
+) -> Result<T, Error>
 ```
 
 - **Inputs:**
@@ -881,7 +956,12 @@ Printed result:
 - **Call:**
 
 ```rust
-pub fn growing_annuity_pv<T: Float>(rate: T, growth: T, nper: T, payment: T) -> Result<T, Error>
+pub fn growing_annuity_pv<T: Float>(
+    rate: T,
+    growth: T,
+    nper: T,
+    payment: T,
+) -> Result<T, Error>
 ```
 
 - **Inputs:**
@@ -921,7 +1001,11 @@ Printed result:
 - **Call:**
 
 ```rust
-pub fn perpetuity<T: Float>(rate: T, payment: T, when: When) -> Result<T, Error>
+pub fn perpetuity<T: Float>(
+    rate: T,
+    payment: T,
+    when: When,
+) -> Result<T, Error>
 ```
 
 - **Inputs:**
@@ -960,7 +1044,11 @@ Printed result:
 - **Call:**
 
 ```rust
-pub fn growing_perpetuity<T: Float>(rate: T, growth: T, payment: T) -> Result<T, Error>
+pub fn growing_perpetuity<T: Float>(
+    rate: T,
+    growth: T,
+    payment: T,
+) -> Result<T, Error>
 ```
 
 - **Inputs:**
@@ -1026,7 +1114,8 @@ pub fn sinking_fund_payment<T: Float>(
 
 ```rust
 use ricemath_finite_math::{When, sinking_fund_payment};
-let value = sinking_fund_payment(0.05_f64, 10.0, 10_000.0, When::End).unwrap();
+let value =
+    sinking_fund_payment(0.05_f64, 10.0, 10_000.0, When::End).unwrap();
 println!("{value}");
 ```
 
@@ -1044,7 +1133,11 @@ Printed result:
 - **Call:**
 
 ```rust
-pub fn schedule<T: Float>(rate: T, nper: u32, principal: T) -> Result<Schedule<T>, Error>
+pub fn schedule<T: Float>(
+    rate: T,
+    nper: u32,
+    principal: T,
+) -> Result<Schedule<T>, Error>
 ```
 
 - **Inputs:**
@@ -1096,7 +1189,12 @@ Period { number: 3, payment: 340.02211148146927, interest: 3.366555559222468, pr
 - **Call:**
 
 ```rust
-pub fn balance_after<T: Float>(rate: T, nper: u32, principal: T, k: u32) -> Result<T, Error>
+pub fn balance_after<T: Float>(
+    rate: T,
+    nper: u32,
+    principal: T,
+    k: u32,
+) -> Result<T, Error>
 ```
 
 - **Inputs:**
@@ -1136,7 +1234,11 @@ Printed result:
 - **Call:**
 
 ```rust
-pub fn total_interest<T: Float>(rate: T, nper: u32, principal: T) -> Result<T, Error>
+pub fn total_interest<T: Float>(
+    rate: T,
+    nper: u32,
+    principal: T,
+) -> Result<T, Error>
 ```
 
 - **Inputs:**
@@ -1175,7 +1277,11 @@ Printed result:
 - **Call:**
 
 ```rust
-pub fn total_paid<T: Float>(rate: T, nper: u32, principal: T) -> Result<T, Error>
+pub fn total_paid<T: Float>(
+    rate: T,
+    nper: u32,
+    principal: T,
+) -> Result<T, Error>
 ```
 
 - **Inputs:**
@@ -1214,7 +1320,11 @@ Printed result:
 - **Call:**
 
 ```rust
-pub fn straight_line<T: Float>(cost: T, salvage: T, life: u32) -> Result<T, Error>
+pub fn straight_line<T: Float>(
+    cost: T,
+    salvage: T,
+    life: u32,
+) -> Result<T, Error>
 ```
 
 - **Inputs:**
@@ -1323,7 +1433,8 @@ pub fn double_declining_balance<T: Float>(
 
 ```rust
 use ricemath_finite_math::double_declining_balance;
-let value = double_declining_balance(10_000.0_f64, 1000.0, 5, 1).unwrap();
+let value =
+    double_declining_balance(10_000.0_f64, 1000.0, 5, 1).unwrap();
 println!("{value}");
 ```
 
@@ -1537,7 +1648,11 @@ Printed result:
 - **Call:**
 
 ```rust
-pub fn determinant<T: Float>(n: usize, a: &[T], work: &mut [T]) -> Result<T, Error>
+pub fn determinant<T: Float>(
+    n: usize,
+    a: &[T],
+    work: &mut [T],
+) -> Result<T, Error>
 ```
 
 - **Inputs:**
@@ -1631,7 +1746,12 @@ Printed result:
 - **Call:**
 
 ```rust
-pub fn inverse<T: Float>(n: usize, a: &[T], out: &mut [T], work: &mut [T]) -> Result<(), Error>
+pub fn inverse<T: Float>(
+    n: usize,
+    a: &[T],
+    out: &mut [T],
+    work: &mut [T],
+) -> Result<(), Error>
 ```
 
 - **Inputs:**
@@ -1675,7 +1795,11 @@ Printed result:
 - **Call:**
 
 ```rust
-pub fn is_row_stochastic<T: Float>(n: usize, p: &[T], tol: T) -> Result<bool, Error>
+pub fn is_row_stochastic<T: Float>(
+    n: usize,
+    p: &[T],
+    tol: T,
+) -> Result<bool, Error>
 ```
 
 - **Inputs:**
