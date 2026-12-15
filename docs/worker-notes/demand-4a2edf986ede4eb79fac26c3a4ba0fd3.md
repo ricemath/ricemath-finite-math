@@ -34,3 +34,5 @@ The rerun passed Ada build, formatting, proofs, and all AUnit tests again, then 
 Perl tests and standalone package checks passed again; finishing PyO3, MATLAB, Excel, and the Wine harness rerun.
 PyO3 passed all 41 tests again and MATLAB lint passed; Octave tests are running before the final Excel and XLL checks.
 MATLAB replay and all 40 Excel tests passed again; the rerun has reached XLL with the writable runtime directory set.
+Wine ignored the command-local runtime override and again failed on read-only /run/user/1000/wine; the full gate cannot finish in this environment.
+Finished: retained Ada formatting failure is fixed; focused checks and both gate runs passed Ada build, format, 50 proofs, and seven AUnit tests. The outstanding test is the gate XLL UDF harness under Wine.
