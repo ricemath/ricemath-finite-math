@@ -134,8 +134,9 @@ procedure Finance_Checks (Path : String) is
       P : L.Period;
       Has : Boolean;
       Nan : constant Real := Real (Num ("nan"));
+      Sizes : constant array (1 .. 3) of Natural := [0, Natural'Last, Natural'Last / 2];
    begin
-      for T of [0, Natural'Last, Natural'Last / 2] loop
+      for T of Sizes loop
          A.Fundamental_Matrix (T, Z, Z, Z, E);
          Assert (E.Kind = Invalid_Input and then E.Name.Data = "t", "size");
          A.Expected_Steps (T, Z, Z, Z, E);
