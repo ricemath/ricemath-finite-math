@@ -35,11 +35,10 @@ package body Ricemath_Finite_Math.Absorbing is
       end if;
    end Check_Values;
    --  Elimination and substitution retain the order used by src/linsys.rs.
-   procedure Reduce
-     (N, Cols : Positive; M, Rhs : in out Vector; E : out Error)
+   procedure Reduce (N, Cols : Positive; M, Rhs : in out Vector; E : out Error)
    is
       Max, Threshold, P, Factor, Temp : Real := 0.0;
-      Pivot : Natural;
+      Pivot                           : Natural;
    begin
       E := (Kind => Ok);
       for X of M loop
@@ -49,83 +48,95 @@ package body Ricemath_Finite_Math.Absorbing is
       for K in 0 .. N - 1 loop
          Pivot := K;
          for I in K + 1 .. N - 1 loop
-            if abs M (I * N + K) > abs M (Pivot * N + K) then
+            if abs M (M'First + I * N + K) > abs M (M'First + Pivot * N + K)
+            then
                Pivot := I;
             end if;
          end loop;
-         P := M (Pivot * N + K);
+         P := M (M'First + Pivot * N + K);
          if abs P <= Threshold then
             E := Singular_Error;
             return;
          end if;
          if Pivot /= K then
             for J in 0 .. N - 1 loop
-               Temp := M (K * N + J);
-               M (K * N + J) := M (Pivot * N + J);
-               M (Pivot * N + J) := Temp;
+               Temp := M (M'First + K * N + J);
+               M (M'First + K * N + J) := M (M'First + Pivot * N + J);
+               M (M'First + Pivot * N + J) := Temp;
             end loop;
             for J in 0 .. Cols - 1 loop
-               Temp := Rhs (K * Cols + J);
-               Rhs (K * Cols + J) := Rhs (Pivot * Cols + J);
-               Rhs (Pivot * Cols + J) := Temp;
+               Temp := Rhs (Rhs'First + K * Cols + J);
+               Rhs (Rhs'First + K * Cols + J) :=
+                 Rhs (Rhs'First + Pivot * Cols + J);
+               Rhs (Rhs'First + Pivot * Cols + J) := Temp;
             end loop;
          end if;
          for I in K + 1 .. N - 1 loop
-            Factor := M (I * N + K) / P;
-            M (I * N + K) := 0.0;
+            Factor := M (M'First + I * N + K) / P;
+            M (M'First + I * N + K) := 0.0;
             for J in K + 1 .. N - 1 loop
-               Temp := M (I * N + J) - Factor * M (K * N + J);
+               Temp :=
+                 M (M'First + I * N + J) - Factor * M (M'First + K * N + J);
                if not Finite (Temp) then
                   E := Arithmetic_Error;
                   return;
                end if;
-               M (I * N + J) := Temp;
+               M (M'First + I * N + J) := Temp;
             end loop;
             for J in 0 .. Cols - 1 loop
-               Temp := Rhs (I * Cols + J) - Factor * Rhs (K * Cols + J);
+               Temp :=
+                 Rhs (Rhs'First + I * Cols + J)
+                 - Factor * Rhs (Rhs'First + K * Cols + J);
                if not Finite (Temp) then
                   E := Arithmetic_Error;
                   return;
                end if;
-               Rhs (I * Cols + J) := Temp;
+               Rhs (Rhs'First + I * Cols + J) := Temp;
             end loop;
          end loop;
       end loop;
       for I in reverse 0 .. N - 1 loop
          for J in 0 .. Cols - 1 loop
-            Temp := Rhs (I * Cols + J);
+            Temp := Rhs (Rhs'First + I * Cols + J);
             for K in I + 1 .. N - 1 loop
-               Temp := Temp - M (I * N + K) * Rhs (K * Cols + J);
+               Temp :=
+                 Temp
+                 - M (M'First + I * N + K) * Rhs (Rhs'First + K * Cols + J);
             end loop;
-            Temp := Temp / M (I * N + I);
+            Temp := Temp / M (M'First + I * N + I);
             if not Finite (Temp) then
                E := Arithmetic_Error;
                return;
             end if;
-            Rhs (I * Cols + J) := Temp;
+            Rhs (Rhs'First + I * Cols + J) := Temp;
          end loop;
       end loop;
    end Reduce;
    procedure Compute
-     (T : Positive; Q : Vector; Output, Work : in out Vector;
-      Steps : Boolean; Err : out Error)
+     (T            : Positive;
+      Q            : Vector;
+      Output, Work : in out Vector;
+      Steps        : Boolean;
+      Err          : out Error)
    is
-      M : Vector (0 .. T * T - 1) renames Work (Work'First .. Work'First + T * T - 1);
-      Rhs : Vector (0 .. Output'Length - 1) renames Output;
+      M   : Vector renames Work (Work'First .. Work'First + T * T - 1);
+      Rhs : Vector renames Output;
    begin
       for I in 0 .. T - 1 loop
          for J in 0 .. T - 1 loop
-            M (I * T + J) := (if I = J then 1.0 else 0.0) - Q (Q'First + I * T + J);
+            M (M'First + I * T + J) :=
+              (if I = J then 1.0 else 0.0) - Q (Q'First + I * T + J);
          end loop;
       end loop;
-      Rhs := (others => 0.0);
+      Rhs := [others => 0.0];
       for I in 0 .. T - 1 loop
-         Rhs (if Steps then I else I * T + I) := 1.0;
+         Rhs (Rhs'First + (if Steps then I else I * T + I)) := 1.0;
       end loop;
       Reduce (T, (if Steps then 1 else T), M, Rhs, Err);
    end Compute;
    procedure Fundamental_Matrix
-     (T : Natural; Q : Vector; Output, Work : in out Vector; Err : out Error) is
+     (T : Natural; Q : Vector; Output, Work : in out Vector; Err : out Error)
+   is
    begin
       Err := Dimensions (T, 2, 0);
       if Err.Kind /= Ok then
@@ -140,7 +151,8 @@ package body Ricemath_Finite_Math.Absorbing is
       end if;
    end Fundamental_Matrix;
    procedure Expected_Steps
-     (T : Natural; Q : Vector; Output, Work : in out Vector; Err : out Error) is
+     (T : Natural; Q : Vector; Output, Work : in out Vector; Err : out Error)
+   is
    begin
       Err := Dimensions (T, 2, T);
       if Err.Kind /= Ok then
@@ -155,8 +167,10 @@ package body Ricemath_Finite_Math.Absorbing is
       end if;
    end Expected_Steps;
    procedure Absorption_Probabilities
-     (T, A : Natural; Q, R : Vector;
-      Output, Work : in out Vector; Err : out Error)
+     (T, A         : Natural;
+      Q, R         : Vector;
+      Output, Work : in out Vector;
+      Err          : out Error)
    is
       Sum : Real;
    begin
@@ -184,9 +198,10 @@ package body Ricemath_Finite_Math.Absorbing is
          return;
       end if;
       declare
-         Inv : Vector (0 .. T * T - 1) renames Work (Work'First .. Work'First + T * T - 1);
+         Inv : Vector renames Work (Work'First .. Work'First + T * T - 1);
       begin
-         Fundamental_Matrix (T, Q, Inv, Work (Work'First + T * T .. Work'Last), Err);
+         Fundamental_Matrix
+           (T, Q, Inv, Work (Work'First + T * T .. Work'Last), Err);
          if Err.Kind /= Ok then
             return;
          end if;
@@ -194,7 +209,9 @@ package body Ricemath_Finite_Math.Absorbing is
             for J in 0 .. A - 1 loop
                Sum := 0.0;
                for K in 0 .. T - 1 loop
-                  Sum := Sum + Inv (I * T + K) * R (R'First + K * A + J);
+                  Sum :=
+                    Sum
+                    + Inv (Inv'First + I * T + K) * R (R'First + K * A + J);
                end loop;
                if not Finite (Sum) then
                   Err := Arithmetic_Error;

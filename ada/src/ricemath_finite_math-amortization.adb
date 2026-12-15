@@ -9,13 +9,17 @@ package body Ricemath_Finite_Math.Amortization is
       if Finite (X) then
          return (X, (Kind => Ok));
       end if;
-      return (0.0, No_Value_Error
-        ("the formula gives no finite value for these inputs"));
+      return
+        (0.0,
+         No_Value_Error
+           ("the formula gives no finite value for these inputs"));
    end Checked;
-   function Loan (Rate : Real; Nper : Natural; Principal : Real) return Error is
+   function Loan (Rate : Real; Nper : Natural; Principal : Real) return Error
+   is
    begin
       if not Finite (Rate) or else Rate <= -1.0 then
-         return Invalid_Input_Error ("rate", "must be finite and greater than -1");
+         return
+           Invalid_Input_Error ("rate", "must be finite and greater than -1");
       elsif not Finite (Principal) then
          return Invalid_Input_Error ("principal", "must be finite");
       elsif Nper = 0 then
@@ -35,7 +39,7 @@ package body Ricemath_Finite_Math.Amortization is
    --  Taylor terms avoid cancellation around zero, in the caller's type.
    function Exp_Minus_One (X : Real) return Real is
       Term : Real := X;
-      Sum : Real := X;
+      Sum  : Real := X;
       Prev : Real;
    begin
       if abs X > 0.5 then
@@ -49,7 +53,8 @@ package body Ricemath_Finite_Math.Amortization is
       end loop;
       return Sum;
    end Exp_Minus_One;
-   function Payment (Rate : Real; Nper : Natural; Principal : Real) return Real is
+   function Payment (Rate : Real; Nper : Natural; Principal : Real) return Real
+   is
       X : Real;
    begin
       if Rate = 0.0 then
@@ -64,8 +69,8 @@ package body Ricemath_Finite_Math.Amortization is
    function Balance
      (Rate : Real; Nper : Natural; Principal : Real; K : Natural) return Real
    is
-      N : constant Real := Real (Nper);
-      Left : constant Real := Real (Nper - K);
+      N            : constant Real := Real (Nper);
+      Left         : constant Real := Real (Nper - K);
       Log_R, Ratio : Real;
    begin
       if K = Nper then
@@ -77,17 +82,21 @@ package body Ricemath_Finite_Math.Amortization is
       end if;
       Log_R := Log_One_Plus (Rate);
       if Rate > 0.0 then
-         Ratio := Exp_Minus_One (-(Left * Log_R))
-           / Exp_Minus_One (-(N * Log_R));
+         Ratio :=
+           Exp_Minus_One (-(Left * Log_R)) / Exp_Minus_One (-(N * Log_R));
       else
-         Ratio := Math.Exp (Real (K) * Log_R)
+         Ratio :=
+           Math.Exp (Real (K) * Log_R)
            * (Exp_Minus_One (Left * Log_R) / Exp_Minus_One (N * Log_R));
       end if;
       return Principal * Ratio;
    end Balance;
    procedure Schedule
-     (Rate : Real; Nper : Natural; Principal : Real;
-      State : out Schedule_State; Err : out Error)
+     (Rate      : Real;
+      Nper      : Natural;
+      Principal : Real;
+      State     : out Schedule_State;
+      Err       : out Error)
    is
       R : Scalar_Result;
    begin
@@ -106,7 +115,9 @@ package body Ricemath_Finite_Math.Amortization is
       Err := R.Err;
    end Schedule;
    procedure Next_Period
-     (State : in out Schedule_State; Item : out Period; Has_Value : out Boolean)
+     (State     : in out Schedule_State;
+      Item      : out Period;
+      Has_Value : out Boolean)
    is
       Previous : Real;
    begin
@@ -115,15 +126,21 @@ package body Ricemath_Finite_Math.Amortization is
       if not Has_Value then
          return;
       end if;
-      Previous := Balance (State.Rate, State.Nper, State.Principal, State.Completed);
+      Previous :=
+        Balance (State.Rate, State.Nper, State.Principal, State.Completed);
       State.Completed := State.Completed + 1;
       Item.Number := State.Completed;
       Item.Interest := State.Rate * Previous;
-      Item.Principal := (if State.Completed = State.Nper then Previous
-                         else State.Payment - Item.Interest);
-      Item.Payment := (if State.Completed = State.Nper then Previous + Item.Interest
-                       else State.Payment);
-      Item.Balance := Balance (State.Rate, State.Nper, State.Principal, State.Completed);
+      Item.Principal :=
+        (if State.Completed = State.Nper
+         then Previous
+         else State.Payment - Item.Interest);
+      Item.Payment :=
+        (if State.Completed = State.Nper
+         then Previous + Item.Interest
+         else State.Payment);
+      Item.Balance :=
+        Balance (State.Rate, State.Nper, State.Principal, State.Completed);
    end Next_Period;
    function Remaining (State : Schedule_State) return Natural
    is (State.Nper - State.Completed);
@@ -148,7 +165,8 @@ package body Ricemath_Finite_Math.Amortization is
       if E.Kind /= Ok then
          return (0.0, E);
       end if;
-      return Checked (Real (Nper) * Payment (Rate, Nper, Principal) - Principal);
+      return
+        Checked (Real (Nper) * Payment (Rate, Nper, Principal) - Principal);
    end Total_Interest;
    function Total_Paid
      (Rate : Real; Nper : Natural; Principal : Real) return Scalar_Result
