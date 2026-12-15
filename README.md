@@ -15,6 +15,8 @@
 
 ## Install
 
+Ada programs use the [Ada port](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/ada.md): `alr with ricemath_finite_math`.
+
 Run this command in your project:
 
 ```sh

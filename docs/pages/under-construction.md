@@ -16,12 +16,6 @@ Under construction. The R package will let you call the same finance and matrix 
 
 Under construction. The Java package will let you use the same loan, savings, interest and matrix functions in Java programs. Use the [C page](../c-api.md) now.
 
-<a id="ada"></a>
-
-## Ada
-
-Under construction. The Ada package will give Ada programs the same functions, with the same checks on inputs. Use the [C page](../c-api.md) now.
-
 <a id="kotlin"></a>
 
 ## Kotlin
