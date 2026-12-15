@@ -8,9 +8,10 @@ is
    package Numbers is new Ricemath_Finite_Math.Numeric (Real);
    subtype Scalar_Result is Numbers.Scalar_Result;
    subtype Count is Numbers.Count;
-   --  All results are amounts per period, with cost and salvage in one currency.
+   --  Results are amounts per period; cost and salvage use one currency.
    --  Each function: Invalid_Input for cost<=0, salvage outside 0..cost,
-   --  nonfinite amounts, life=0 or period outside 1..life; No_Value on overflow.
+   --  nonfinite amounts, life=0 or period outside 1..life.
+   --  No_Value on overflow.
    --  (Cost-Salvage)/Life; constant expense in each period.
    function Straight_Line
      (Cost, Salvage : Real; Life : Count) return Scalar_Result;
