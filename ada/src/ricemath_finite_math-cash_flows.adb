@@ -13,10 +13,11 @@ package body Ricemath_Finite_Math.Cash_Flows is
        else (Kind => Ok));
    function Signs (Values : Vector) return Error
    is (if (for some V of Values => V > 0.0)
-       and then (for some V of Values => V < 0.0)
+         and then (for some V of Values => V < 0.0)
        then (Kind => Ok)
-       else No_Solution_Error
-         ("cash flows must contain both positive and negative values"));
+       else
+         No_Solution_Error
+           ("cash flows must contain both positive and negative values"));
    function Npv (Rate : Real; Values : Vector) return Scalar_Result is
       E                                     : constant Error :=
         Rate_Check ("rate", Rate) and Values_Check (Values, 1);
