@@ -9,6 +9,7 @@ is
       Value : Real := 0.0;
       Err   : Error;
    end record;
+   --  Preserve the first error from independent, side-effect-free checks.
    function "and" (Left, Right : Error) return Error
    is (if Left.Kind = Ok then Right else Left);
    function Finite (X : Real) return Boolean;

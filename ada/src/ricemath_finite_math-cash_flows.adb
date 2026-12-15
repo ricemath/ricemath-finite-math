@@ -5,33 +5,18 @@ package body Ricemath_Finite_Math.Cash_Flows is
    use Numbers;
    package Math is new Ada.Numerics.Generic_Elementary_Functions (Real);
    package Roots is new Ricemath_Finite_Math.Solver (Real);
-   function Values_Check (Values : Vector; Least : Positive) return Error is
-   begin
-      if Values'Length < Least then
-         return Invalid_Input_Error ("values", "has too few values");
-      end if;
-      for V of Values loop
-         if not Finite (V) then
-            return
-              Invalid_Input_Error ("values", "must hold only finite values");
-         end if;
-      end loop;
-      return (Kind => Ok);
-   end Values_Check;
-   function Signs (Values : Vector) return Error is
-      Positive_Found, Negative_Found : Boolean := False;
-   begin
-      for V of Values loop
-         Positive_Found := Positive_Found or V > 0.0;
-         Negative_Found := Negative_Found or V < 0.0;
-      end loop;
-      return
-        (if Positive_Found and Negative_Found
-         then (Kind => Ok)
-         else
-           No_Solution_Error
-             ("cash flows must contain both positive and negative values"));
-   end Signs;
+   function Values_Check (Values : Vector; Least : Positive) return Error
+   is (if Values'Length < Least
+       then Invalid_Input_Error ("values", "has too few values")
+       elsif (for some V of Values => not Finite (V))
+       then Invalid_Input_Error ("values", "must hold only finite values")
+       else (Kind => Ok));
+   function Signs (Values : Vector) return Error
+   is (if (for some V of Values => V > 0.0)
+       and then (for some V of Values => V < 0.0)
+       then (Kind => Ok)
+       else No_Solution_Error
+         ("cash flows must contain both positive and negative values"));
    function Npv (Rate : Real; Values : Vector) return Scalar_Result is
       E                                     : constant Error :=
         Rate_Check ("rate", Rate) and Values_Check (Values, 1);

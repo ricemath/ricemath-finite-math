@@ -25,34 +25,23 @@ procedure Cash_Annuity_Checks (Path : String) is
    function Part (S : String; N : Positive) return String
    is (Fixture_Reader.Field (Ada.Strings.Fixed.Translate (S,
      Ada.Strings.Maps.To_Mapping (",", [ASCII.HT])), N));
-   procedure Evaluate (Name : String; V : C.Vector; W : When_Kind;
-     Y : out Real; E : out Error) is
+   function Evaluate (Name : String; V : C.Vector; W : When_Kind)
+     return C.Scalar_Result is
+      R : A.Scalar_Result;
    begin
-      if Name = "npv" then
-         declare
-            R : constant C.Scalar_Result := C.Npv (V (1), V (2 .. V'Last));
-         begin Y := R.Value; E := R.Err; end;
-      elsif Name = "irr" then
-         declare
-            R : constant C.Scalar_Result := C.Irr (V);
-         begin Y := R.Value; E := R.Err; end;
-      elsif Name = "mirr" then
-         declare
-            R : constant C.Scalar_Result := C.Mirr (V (3 .. V'Last), V (1), V (2));
-         begin Y := R.Value; E := R.Err; end;
-      else
-         declare
-            R : constant A.Scalar_Result :=
-              (if Name = "annuity_pv" then A.Annuity_Pv (V (1), V (2), V (3), W)
-               elsif Name = "annuity_fv" then A.Annuity_Fv (V (1), V (2), V (3), W)
-               elsif Name = "growing_annuity_pv" then
-                 A.Growing_Annuity_Pv (V (1), V (2), V (3), V (4))
-               elsif Name = "perpetuity" then A.Perpetuity (V (1), V (2), W)
-               elsif Name = "growing_perpetuity" then
-                 A.Growing_Perpetuity (V (1), V (2), V (3))
-               else A.Sinking_Fund_Payment (V (1), V (2), V (3), W));
-         begin Y := R.Value; E := R.Err; end;
+      if Name = "npv" then return C.Npv (V (1), V (2 .. V'Last));
+      elsif Name = "irr" then return C.Irr (V);
+      elsif Name = "mirr" then return C.Mirr (V (3 .. V'Last), V (1), V (2));
       end if;
+      R := (if Name = "annuity_pv" then A.Annuity_Pv (V (1), V (2), V (3), W)
+        elsif Name = "annuity_fv" then A.Annuity_Fv (V (1), V (2), V (3), W)
+        elsif Name = "growing_annuity_pv" then
+          A.Growing_Annuity_Pv (V (1), V (2), V (3), V (4))
+        elsif Name = "perpetuity" then A.Perpetuity (V (1), V (2), W)
+        elsif Name = "growing_perpetuity" then
+          A.Growing_Perpetuity (V (1), V (2), V (3))
+        else A.Sinking_Fund_Payment (V (1), V (2), V (3), W));
+      return (R.Value, R.Err);
    end Evaluate;
    type Integer_Array is array (Positive range <>) of Integer;
    procedure Annuity_Property (Name : String; V : C.Vector; W : When_Kind;
@@ -167,7 +156,9 @@ procedure Cash_Annuity_Checks (Path : String) is
          if Ch = ',' then N := N + 1; end if;
       end loop;
       for I in 1 .. N loop V (I) := Real (Num (Part (Args, I))); end loop;
-      Evaluate (Name, V (1 .. N), W, Y, E);
+      declare
+         R : constant C.Scalar_Result := Evaluate (Name, V (1 .. N), W);
+      begin Y := R.Value; E := R.Err; end;
       if Expected'Length > 4 and then Expected (Expected'First .. Expected'First + 3) = "err:" then
          Errors := Errors + 1;
          declare
