@@ -1,4 +1,5 @@
 with Ricemath_Finite_Math.Numeric;
+
 generic
    type Real is digits <>;
 package Ricemath_Finite_Math.Cash_Flows with
@@ -18,8 +19,9 @@ is
    --  Root of Npv(r, Values), smallest |r| found on the shared solver grid.
    --  Invalid_Input for fewer than two or nonfinite values; No_Solution
    --  for missing positive/negative values or no root on the grid.
-   function Mirr (Values : Vector; Finance_Rate, Reinvest_Rate : Real)
-     return Scalar_Result;
+   function Mirr
+     (Values : Vector; Finance_Rate, Reinvest_Rate : Real)
+      return Scalar_Result;
    --  (positive NPV/negative NPV)**(1/(n-1))*(1+Reinvest_Rate)-1.
    --  Invalid_Input for fewer than two or nonfinite values, or invalid rates;
    --  No_Solution for missing signs; No_Value for a nonfinite calculation.

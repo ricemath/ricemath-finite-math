@@ -1,4 +1,5 @@
 --  Shared scalar validation and stable elementary functions.
+
 generic
    type Real is digits <>;
 package Ricemath_Finite_Math.Numeric with
@@ -12,6 +13,7 @@ is
    function Checked (X : Real) return Scalar_Result;
    function Rate_Check (Name : String; X : Real) return Error;
    function Finite_Check (Name : String; X : Real) return Error;
-   function Term_Check (X : Real; Positive_Only : Boolean := False) return Error;
+   function Term_Check
+     (X : Real; Positive_Only : Boolean := False) return Error;
    function Log_One_Plus (X : Real) return Real;
 end Ricemath_Finite_Math.Numeric;
