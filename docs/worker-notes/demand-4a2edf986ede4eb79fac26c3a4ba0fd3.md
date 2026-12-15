@@ -29,3 +29,4 @@ Excel passed all 40 tests and its add-in build; the gate is checking the native 
 The gate passed Ada and later binding checks but Wine failed because /run/user/1000 is read-only; rerunning with XDG_RUNTIME_DIR in writable Ada build output.
 Rerunning the gate with a command-local writable runtime directory; cached prerequisite and Rust checks are passing again.
 The rerun passed standard and no-default-features Rust checks again and is progressing through SIMD checks.
+SIMD checks passed again; the rerun reached QEMU batch tests with no failures.
