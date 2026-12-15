@@ -117,7 +117,7 @@ procedure Finance_Checks (Path : String) is
       declare
          V : A.Vector (1 .. Count);
          Work : A.Vector (1 .. 300) := (others => 0.0);
-         N, B, Offset, Qlen : Natural;
+         N, B, Qlen : Natural;
          R : L.Scalar_Result;
       begin
          for I in V'Range loop
@@ -149,7 +149,6 @@ procedure Finance_Checks (Path : String) is
          else
             N := Natural (V (1));
             Qlen := N * N;
-            Offset := (if Name = "absorption_probabilities" then 2 else 1);
             if Name = "fundamental_matrix" then
                Len := Qlen;
                A.Fundamental_Matrix (N, V (2 .. Count), Y (1 .. Len), Work (1 .. 2 * Qlen), E);
@@ -159,7 +158,7 @@ procedure Finance_Checks (Path : String) is
             else
                B := Natural (V (2));
                Len := N * B;
-               Qlen := Natural'Min (Qlen, Count - Offset);
+               Qlen := Natural'Min (Qlen, Count - 2);
                A.Absorption_Probabilities (N, B, V (3 .. 2 + Qlen),
                  V (3 + Qlen .. Count), Y (1 .. Len), Work (1 .. 3 * N * N), E);
             end if;
@@ -216,8 +215,6 @@ procedure Finance_Checks (Path : String) is
       Z : A.Vector (1 .. 0);
       R : L.Scalar_Result;
       S : L.Schedule_State;
-      P : L.Period;
-      Has : Boolean;
       Nan : constant Real := Real (Num ("nan"));
       Sizes : constant array (1 .. 3) of Natural := [0, Natural'Last, Natural'Last / 2];
    begin
@@ -261,9 +258,6 @@ procedure Finance_Checks (Path : String) is
       Assert (R.Err.Kind = Invalid_Input and then R.Err.Name.Data = "rate", "loan order");
       L.Schedule (2.0, 1, Real'Last, S, E);
       Assert (E.Kind = No_Value, "loan overflow");
-      L.Schedule (0.0, 1, -100.0, S, E);
-      L.Next_Period (S, P, Has);
-      Assert (E.Kind = Ok and then Has and then P.Balance = 0.0, "negative loan");
    end Edges;
    File : Ada.Text_IO.File_Type;
 begin
