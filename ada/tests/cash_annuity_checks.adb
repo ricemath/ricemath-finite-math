@@ -136,8 +136,7 @@ procedure Cash_Annuity_Checks (Path : String) is
       Args : constant String := F (4);
       V : C.Vector (1 .. 100);
       N : Positive := 1;
-      Y : Real;
-      E : Error;
+      R : C.Scalar_Result;
       Expected : constant String := F (5);
       W : constant When_Kind :=
         (if F (3) = "begin" then Begin_Of_Period else End_Of_Period);
@@ -150,25 +149,23 @@ procedure Cash_Annuity_Checks (Path : String) is
          if Ch = ',' then N := N + 1; end if;
       end loop;
       for I in 1 .. N loop V (I) := Real (Num (Part (Args, I))); end loop;
-      declare
-         R : constant C.Scalar_Result := Evaluate (Name, V (1 .. N), W);
-      begin Y := R.Value; E := R.Err; end;
+      R := Evaluate (Name, V (1 .. N), W);
       if Expected'Length > 4 and then Expected (Expected'First .. Expected'First + 3) = "err:" then
          Errors := Errors + 1;
          declare
-            Kind : constant String := (case E.Kind is
-              when Invalid_Input => "InvalidInput:" & E.Name.Data,
+            Kind : constant String := (case R.Err.Kind is
+              when Invalid_Input => "InvalidInput:" & R.Err.Name.Data,
               when No_Value => "NoValue", when No_Solution => "NoSolution",
               when others => "unexpected");
-         begin Assert (F (5) = "err:" & Kind, Name & F (2) & Message (E)); end;
+         begin Assert (F (5) = "err:" & Kind, Name & F (2) & Message (R.Err)); end;
       else
-         Assert (E.Kind = Ok, Name & F (2) & Message (E));
-         Assert (Fixture_Reader.Within (Long_Float (Y), Num (F (5)),
+         Assert (R.Err.Kind = Ok, Name & F (2) & Message (R.Err));
+         Assert (Fixture_Reader.Within (Long_Float (R.Value), Num (F (5)),
            Num (F (7)), Long_Float (Real'Epsilon), Num (F (6))),
-           Name & F (2) & " fixture value" & Long_Float'Image (Long_Float (Y)));
-         Annuity_Property (Name, V (1 .. N), W, Y,
+           Name & F (2) & " fixture value" & Long_Float'Image (Long_Float (R.Value)));
+         Annuity_Property (Name, V (1 .. N), W, R.Value,
            4.0 * Num (F (7)) * Long_Float (Real'Epsilon) * Num (F (6)));
-         Cash_Property (Name, V (1 .. N), Y, Num (F (7)), Num (F (6)));
+         Cash_Property (Name, V (1 .. N), R.Value, Num (F (7)), Num (F (6)));
       end if;
    end Row;
    type Real_Array is array (Positive range <>) of Real;

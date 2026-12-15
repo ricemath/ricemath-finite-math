@@ -5,8 +5,7 @@ package body Ricemath_Finite_Math.Annuity is
    use Numbers;
    package Math is new Ada.Numerics.Generic_Elementary_Functions (Real);
    package Roots is new Ricemath_Finite_Math.Solver (Real);
-   function Factor (W : When_Kind) return Real
-   is (if W = Begin_Of_Period then 1.0 else 0.0);
+   package Timing is new Ricemath_Finite_Math.Types (Real);
    function Inputs
      (Rate, Nper, Payment : Real;
       Positive_Only       : Boolean := False;
@@ -27,7 +26,7 @@ package body Ricemath_Finite_Math.Annuity is
       if Rate = 0.0 then
          return Checked (Payment * Nper);
       end if;
-      C := 1.0 + Rate * Factor (W);
+      C := 1.0 + Rate * Timing.Factor (W);
       X := (if Future then Nper else -Nper) * Log_One_Plus (Rate);
       return
         Checked
@@ -74,7 +73,7 @@ package body Ricemath_Finite_Math.Annuity is
          then (0.0, E)
          elsif Rate <= 0.0
          then (0.0, No_Value_Error ("perpetuity requires a positive rate"))
-         else Checked (Payment * (1.0 + Rate * Factor (W)) / Rate));
+         else Checked (Payment * (1.0 + Rate * Timing.Factor (W)) / Rate));
    end Perpetuity;
    function Growing_Perpetuity
      (Rate, Growth, Payment : Real) return Scalar_Result
@@ -107,7 +106,7 @@ package body Ricemath_Finite_Math.Annuity is
       if Rate = 0.0 then
          return Checked (Future_Value / Nper);
       end if;
-      C := 1.0 + Rate * Factor (W);
+      C := 1.0 + Rate * Timing.Factor (W);
       X := Nper * Log_One_Plus (Rate);
       return
         Checked
