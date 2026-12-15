@@ -1,3 +1,5 @@
+with Ricemath_Finite_Math.Depreciation;
+with Ricemath_Finite_Math.Interest;
 with Ada.Text_IO;
 with Ada.Numerics.Generic_Elementary_Functions;
 with Ada.Strings.Fixed;
@@ -16,6 +18,10 @@ procedure Finance_Checks (Path : String) is
    package An is new Ricemath_Finite_Math.Annuity (Real);
    package C is new Ricemath_Finite_Math.Cash_Flows (Real);
    use type L.Count;
+   package D is new Ricemath_Finite_Math.Depreciation (Real);
+   package I is new Ricemath_Finite_Math.Interest (Real);
+   use type D.Count;
+   Target_Rows, Target_Errors : Natural := 0;
    Rows : Natural := 0;
    package Math is new Ada.Numerics.Generic_Elementary_Functions (Real);
    Current_Timing : When_Kind := End_Of_Period;
@@ -134,6 +140,51 @@ procedure Finance_Checks (Path : String) is
          end loop;
       end if;
    end Properties;
+   --  Given boundary inputs, when called in either type, then Rust errors and caps hold.
+   procedure Target_Edges is
+      Nan : constant Real := Real (Num ("NaN"));
+      Inf : constant Real := Real (Num ("inf"));
+      procedure Bad (R : I.Scalar_Result; Name : String) is
+      begin
+         Assert (R.Err.Kind = Invalid_Input and then R.Err.Name.Data = Name, "invalid " & Name);
+      end Bad;
+   begin
+      Bad (I.Simple_Interest (Nan, 0.0, 1.0), "principal"); Bad (I.Simple_Interest (1.0, Inf, 1.0), "rate"); Bad (I.Simple_Interest (1.0, 0.0, -1.0), "time");
+      Bad (I.Compound_Amount (1.0, Inf, 1, 1.0), "annual_rate"); Bad (I.Compound_Amount (1.0, -1.0, 1, 1.0), "annual_rate"); Bad (I.Compound_Amount (1.0, 0.0, 0, 1.0), "periods_per_year"); Bad (I.Compound_Amount (1.0, 0.0, 1, -1.0), "years");
+      Bad (I.Continuous_Amount (Nan, 0.0, 1.0), "principal"); Bad (I.Continuous_Amount (1.0, Inf, 1.0), "annual_rate"); Bad (I.Continuous_Amount (1.0, 0.0, -1.0), "years");
+      Bad (I.Effective_Rate (Inf, 1), "nominal_rate"); Bad (I.Effective_Rate (-1.0, 1), "nominal_rate"); Bad (I.Effective_Rate (0.0, 0), "periods_per_year");
+      Bad (I.Nominal_Rate (Nan, 1), "effective_rate"); Bad (I.Nominal_Rate (-1.0, 1), "effective_rate"); Bad (I.Nominal_Rate (0.0, 0), "periods_per_year");
+      Bad (I.Time_To_Multiple (Inf, 1.0), "rate"); Bad (I.Time_To_Multiple (-1.0, 1.0), "rate"); Bad (I.Time_To_Multiple (1.0, 0.0), "multiple"); Bad (I.Time_To_Multiple (1.0, Nan), "multiple");
+      Assert (I.Time_To_Multiple (0.0, 1.0).Err.Kind = No_Value and then I.Compound_Amount (1.0, 0.0, I.Count'Last, 0.0).Value = 1.0, "zero rate and full count");
+      Assert (I.Simple_Interest (1.0, -2.0, 1.0).Value = -2.0 and then I.Continuous_Amount (1.0, -2.0, 0.0).Value = 1.0, "negative rates");
+      Assert (D.Straight_Line (Real'Last, 0.0, 1).Value = Real'Last and then D.Double_Declining_Balance (Real'Last, 0.0, 1, 1).Value = Real'Last and then D.Sum_Of_Years_Digits (Real'Last, 0.0, 1, 1).Value = Real'Last, "finite extreme expenses");
+      Assert (D.Sum_Of_Years_Digits (Real'Last, 0.0, D.Count'Last, D.Count'Last).Err.Kind = Ok and then D.Declining_Balance (Real'Last, 1.0e-30, 2, 2).Value > 0.0, "large life and underflowed ratio");
+      for Cost of A.Vector'[Nan, Inf, 0.0] loop
+         Assert (D.Straight_Line (Cost, 0.0, 1).Err.Kind = Invalid_Input and then D.Declining_Balance (Cost, 0.0, 1, 1).Err.Kind = Invalid_Input and then D.Double_Declining_Balance (Cost, 0.0, 1, 1).Err.Kind = Invalid_Input and then D.Sum_Of_Years_Digits (Cost, 0.0, 1, 1).Err.Kind = Invalid_Input, "invalid costs");
+      end loop;
+   end Target_Edges;
+   procedure Target_Evaluate (Name : String; V : A.Vector; Y : in out A.Vector; E : out Error) is
+      Dr : D.Scalar_Result;
+      Ir : I.Scalar_Result;
+   begin
+      if Name in "straight_line" | "declining_balance" | "double_declining_balance" | "sum_of_years_digits" then
+         Dr := (if Name = "straight_line" then D.Straight_Line (V (1), V (2), D.Count (V (3)))
+           elsif Name = "declining_balance" then D.Declining_Balance (V (1), V (2), D.Count (V (3)), D.Count (V (4)))
+           elsif Name = "double_declining_balance" then D.Double_Declining_Balance (V (1), V (2), D.Count (V (3)), D.Count (V (4)))
+           else D.Sum_Of_Years_Digits (V (1), V (2), D.Count (V (3)), D.Count (V (4))));
+         Y (1) := Dr.Value;
+         E := Dr.Err;
+      elsif Name in "simple_interest" | "compound_amount" | "continuous_amount" | "effective_rate" | "nominal_rate" | "time_to_multiple" then
+         Ir := (if Name = "simple_interest" then I.Simple_Interest (V (1), V (2), V (3))
+           elsif Name = "compound_amount" then I.Compound_Amount (V (1), V (2), I.Count (V (3)), V (4))
+           elsif Name = "continuous_amount" then I.Continuous_Amount (V (1), V (2), V (3))
+           elsif Name = "effective_rate" then I.Effective_Rate (V (1), I.Count (V (2)))
+           elsif Name = "nominal_rate" then I.Nominal_Rate (V (1), I.Count (V (2)))
+           else I.Time_To_Multiple (V (1), V (2)));
+         Y (1) := Ir.Value;
+         E := Ir.Err;
+      end if;
+   end Target_Evaluate;
    procedure Evaluate (Name : String; V : A.Vector; Y : in out A.Vector;
      Len : out Natural; E : out Error) is
       S : L.Schedule_State;
@@ -146,7 +197,11 @@ procedure Finance_Checks (Path : String) is
       Cr : C.Scalar_Result;
    begin
       Len := 1;
-      if Name in "annuity_pv" | "annuity_fv" | "growing_annuity_pv"
+      if Name in "straight_line" | "declining_balance" | "double_declining_balance"
+        | "sum_of_years_digits" | "simple_interest" | "compound_amount"
+        | "continuous_amount" | "effective_rate" | "nominal_rate" | "time_to_multiple" then
+         Target_Evaluate (Name, V, Y, E);
+      elsif Name in "annuity_pv" | "annuity_fv" | "growing_annuity_pv"
         | "perpetuity" | "growing_perpetuity" | "sinking_fund_payment" then
          Ar := (if Name = "annuity_pv" then An.Annuity_Pv (V (1), V (2), V (3), Current_Timing)
            elsif Name = "annuity_fv" then An.Annuity_Fv (V (1), V (2), V (3), Current_Timing)
@@ -204,6 +259,57 @@ procedure Finance_Checks (Path : String) is
          end if;
       end if;
    end Evaluate;
+   --  Given valid fixture inputs, when evaluated, then Rust route P holds.
+   procedure Target_Properties (Name : String; V : A.Vector; Y : Real;
+     K, Scale : Long_Float; P_Tol : String) is
+      Bound : constant Long_Float := K * Long_Float (Real'Epsilon) * Scale;
+      Got, Want : Real := Y;
+      Tol : Long_Float := 4.0 * Bound;
+      Sum : Long_Float := 0.0;
+      R : D.Scalar_Result;
+      N : D.Count;
+   begin
+      if Name = "straight_line" then
+         Got := V (3) * Y;
+         Want := V (1) - V (2);
+      elsif Name in "declining_balance" | "double_declining_balance" | "sum_of_years_digits" then
+         N := D.Count (V (3));
+         Tol := 4.0 * K * Long_Float (Real'Epsilon) * Long_Float (N) * Long_Float (V (1));
+         for P in 1 .. N loop
+            R := (if Name = "declining_balance" then D.Declining_Balance (V (1), V (2), N, P)
+              elsif Name = "double_declining_balance" then D.Double_Declining_Balance (V (1), V (2), N, P)
+              else D.Sum_Of_Years_Digits (V (1), V (2), N, P));
+            Assert (R.Err.Kind = Ok and then R.Value >= 0.0, "nonnegative expense");
+            Sum := Sum + Long_Float (R.Value);
+            if Name = "double_declining_balance" then
+               Assert (Long_Float (V (1)) - Sum >= Long_Float (V (2)) - Tol, "salvage cap");
+            end if;
+         end loop;
+         Sum := Sum - (Long_Float (V (1)) - Long_Float (V (2)));
+         Assert ((if Name = "double_declining_balance" then Sum <= Tol else abs Sum <= Tol), Name & " depreciable sum " & Sum'Image & " tolerance " & Tol'Image);
+      elsif Name = "simple_interest" then
+         Got := I.Simple_Interest (V (1), V (2), V (3) + V (3)).Value;
+         Want := Y + Y;
+      elsif Name = "compound_amount" and then V (3) = 1.0 then
+         Got := V (1) * Math.Exp (V (4) * I.Numbers.Log_One_Plus (V (2)));
+         Tol := Bound;
+      elsif Name = "continuous_amount" and then V (2) >= 0.0 then
+         Got := I.Compound_Amount (V (1), V (2), 8760, V (3)).Value;
+         Tol := Long_Float (abs (V (2) * V (2) * V (3))) / (2.0 * 8760.0) * Long_Float (abs Y) + Bound;
+      elsif Name = "effective_rate" and then Y /= -1.0 then
+         Got := I.Nominal_Rate (Y, I.Count (V (2))).Value;
+         Want := V (1);
+         if P_Tol /= "-" then Tol := Num (P_Tol); end if;
+      elsif Name = "nominal_rate" then
+         Got := I.Effective_Rate (Y, I.Count (V (2))).Value;
+         Want := V (1);
+      elsif Name = "time_to_multiple" then
+         Got := Math.Exp (Y * I.Numbers.Log_One_Plus (V (1)));
+         Want := V (2);
+         Tol := 4.0 * K * Long_Float (Real'Epsilon) * Long_Float (V (2)) * (1.0 + Long_Float (abs (Y * I.Numbers.Log_One_Plus (V (1)))));
+      end if;
+      Assert (abs Long_Float (Got - Want) <= Tol, Name & " property");
+   end Target_Properties;
    procedure Row (Line : String) is
       function F (N : Positive) return String
       is (Fixture_Reader.Field (Line, N));
@@ -220,6 +326,9 @@ procedure Finance_Checks (Path : String) is
         | "total_interest" | "total_paid" | "annuity_pv" | "annuity_fv"
         | "growing_annuity_pv" | "perpetuity" | "growing_perpetuity"
         | "sinking_fund_payment" | "npv" | "irr" | "mirr"
+        | "straight_line" | "declining_balance" | "double_declining_balance"
+        | "sum_of_years_digits" | "simple_interest" | "compound_amount"
+        | "continuous_amount" | "effective_rate" | "nominal_rate" | "time_to_multiple"
       then
          return;
       end if;
@@ -234,6 +343,16 @@ procedure Finance_Checks (Path : String) is
          V (I) := Real (Num (Part (Args, I)));
       end loop;
       Evaluate (Name, V (1 .. Count), Y, Len, E);
+      if Name in "straight_line" | "declining_balance" | "double_declining_balance"
+        | "sum_of_years_digits" | "simple_interest" | "compound_amount"
+        | "continuous_amount" | "effective_rate" | "nominal_rate" | "time_to_multiple" then
+         Target_Rows := Target_Rows + 1;
+         if E.Kind /= Ok then
+            Target_Errors := Target_Errors + 1;
+         else
+            Target_Properties (Name, V (1 .. Count), Y (1), Num (F (7)), Num (F (6)), F (8));
+         end if;
+      end if;
       if F (5)'Length >= 4 and then F (5) (F (5)'First .. F (5)'First + 3) = "err:" then
          declare
             Expected : constant String := F (5);
@@ -319,6 +438,7 @@ procedure Finance_Checks (Path : String) is
 begin
    Edges;
    Scalar_Checks;
+   Target_Edges;
    Ada.Text_IO.Open (File, Ada.Text_IO.In_File, Path);
    while not Ada.Text_IO.End_Of_File (File) loop
       declare
@@ -332,5 +452,6 @@ begin
       end;
    end loop;
    Ada.Text_IO.Close (File);
+   Assert (Target_Rows = 350 and then Target_Errors >= 32, "all depreciation and interest rows");
    Assert (Rows > 400, "all target fixture groups are present");
 end Finance_Checks;
