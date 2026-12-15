@@ -19,19 +19,14 @@ package body Solver_Tests is
 
    function Sqrt2_Residual (X : Long_Float) return Long_Float
    is (X * X - 2.0);
-
    function Double_Root (R : Long_Float) return Long_Float
    is (-100.0 + 230.0 / (1.0 + R) - 132.0 / ((1.0 + R) * (1.0 + R)));
-
    function Single_Root (R : Float) return Float
    is (-100.0 + 50.0 / (1.0 + R));
-
    function Positive_Bowl (R : Long_Float) return Long_Float
    is (1.0 + R * R);
-
    function Linear (R : Long_Float) return Long_Float
    is (R * 3.0);
-
    function Plateau (X : Long_Float) return Long_Float is
    begin
       Calls := Calls + 1;
@@ -40,43 +35,35 @@ package body Solver_Tests is
       end if;
       return (if X < 4.0 then -1.0 else 0.0);
    end Plateau;
-
    function Fixed (X : Long_Float) return Long_Float is
    begin
       Calls := Calls + 1;
       Bad := Bad or else X /= 2.0 or else Calls > 1;
       return Const;
    end Fixed;
-
    function Never (X : Long_Float) return Long_Float is
    begin
       Calls := Calls + 1;
       return 0.0 * X;
    end Never;
-
    function Const_One_64 (R : Long_Float) return Long_Float is
    begin
       Calls := Calls + 1;
       Bad := Bad or else R <= -1.0 or else Calls > 100;
       return 1.0;
    end Const_One_64;
-
    function Const_One_32 (R : Float) return Float is
    begin
       Calls := Calls + 1;
       Bad := Bad or else R <= -1.0 or else Calls > 100;
       return 1.0;
    end Const_One_32;
-
    function Cubic (X : Long_Float) return Long_Float
    is ((X - 2.0) * (X - 2.0) * (X - 2.0));
-
    function Line_Minus_Two (X : Long_Float) return Long_Float
    is (X - 2.0);
-
    function Line_Plus_Two (X : Long_Float) return Long_Float
    is (X + 2.0);
-
    procedure Test_Simple (T : in out AUnit.Test_Cases.Test_Case'Class) is
       R : constant Long_Float :=
         S64.Refine (Sqrt2_Residual'Access, 1.0, 2.0, -1.0, 2.0);
