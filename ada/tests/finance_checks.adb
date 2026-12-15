@@ -1,0 +1,142 @@
+with Ada.Text_IO;
+with AUnit.Assertions;
+with Fixture_Reader;
+with Ricemath_Finite_Math.Absorbing;
+with Ricemath_Finite_Math.Amortization;
+
+procedure Finance_Checks (Path : String) is
+   use Ricemath_Finite_Math;
+   use AUnit.Assertions;
+   package A is new Ricemath_Finite_Math.Absorbing (Real);
+   package L is new Ricemath_Finite_Math.Amortization (Real);
+   function Part (S : String; N : Positive) return String is
+      First : Positive := S'First;
+      Count : Positive := 1;
+   begin
+      for I in S'Range loop
+         if S (I) = ',' then
+            if Count = N then
+               return S (First .. I - 1);
+            end if;
+            First := I + 1;
+            Count := Count + 1;
+         end if;
+      end loop;
+      return S (First .. S'Last);
+   end Part;
+   function Num (S : String) return Long_Float is
+      Found : Boolean;
+   begin
+      return Fixture_Reader.Parse_Float (S, Found);
+   end Num;
+   procedure Row (Line : String) is
+      function F (N : Positive) return String
+      is (Fixture_Reader.Field (Line, N));
+      Name : constant String := F (1);
+      Args : constant String := F (4);
+      Count : Positive := 1;
+      E : Error;
+      Y : A.Vector (1 .. 100) := (others => 0.0);
+      Len : Natural := 1;
+      S : L.Schedule_State;
+      P : L.Period;
+      Has : Boolean;
+   begin
+      if Name not in "fundamental_matrix" | "expected_steps"
+        | "absorption_probabilities" | "schedule" | "balance_after"
+        | "total_interest" | "total_paid"
+      then
+         return;
+      end if;
+      for C of Args loop
+         if C = ',' then
+            Count := Count + 1;
+         end if;
+      end loop;
+      declare
+         V : A.Vector (1 .. Count);
+         Work : A.Vector (1 .. 300) := (others => 0.0);
+         N, B, Offset, Qlen : Natural;
+         R : L.Scalar_Result;
+      begin
+         for I in V'Range loop
+            V (I) := Real (Num (Part (Args, I)));
+         end loop;
+         if Name in "schedule" | "balance_after" | "total_interest" | "total_paid" then
+            N := Natural (V (2));
+            if Name = "schedule" then
+               L.Schedule (V (1), N, V (3), S, E);
+               if E.Kind = Ok then
+                  for I in 1 .. Natural (V (4)) loop
+                     L.Next_Period (S, P, Has);
+                     Assert (Has and then P.Number = I, "schedule count");
+                  end loop;
+                  Y (1 .. 4) := (P.Payment, P.Interest, P.Principal, P.Balance);
+               end if;
+               Len := 4;
+            else
+               if Name = "balance_after" then
+                  R := L.Balance_After (V (1), N, V (3), Natural (V (4)));
+               elsif Name = "total_interest" then
+                  R := L.Total_Interest (V (1), N, V (3));
+               else
+                  R := L.Total_Paid (V (1), N, V (3));
+               end if;
+               E := R.Err;
+               Y (1) := R.Value;
+            end if;
+         else
+            N := Natural (V (1));
+            Qlen := N * N;
+            Offset := (if Name = "absorption_probabilities" then 2 else 1);
+            if Name = "fundamental_matrix" then
+               Len := Qlen;
+               A.Fundamental_Matrix (N, V (2 .. Count), Y (1 .. Len), Work (1 .. 2 * Qlen), E);
+            elsif Name = "expected_steps" then
+               Len := N;
+               A.Expected_Steps (N, V (2 .. Count), Y (1 .. Len), Work (1 .. 2 * Qlen + N), E);
+            else
+               B := Natural (V (2));
+               Len := N * B;
+               Qlen := Natural'Min (Qlen, Count - Offset);
+               A.Absorption_Probabilities (N, B, V (3 .. 2 + Qlen),
+                 V (3 + Qlen .. Count), Y (1 .. Len), Work (1 .. 3 * N * N), E);
+            end if;
+         end if;
+      end;
+      if F (5)'Length >= 4 and then F (5) (1 .. 4) = "err:" then
+         declare
+            Expected : constant String := F (5);
+            Kind : constant String := (case E.Kind is
+              when Invalid_Input => "InvalidInput:" & E.Name.Data,
+              when Length_Mismatch => "LengthMismatch:" & E.Slice.Data,
+              when Singular => "Singular", when No_Value => "NoValue",
+              when others => "unexpected");
+         begin
+            Assert (Expected = "err:" & Kind, Name & F (2) & Message (E));
+         end;
+      else
+         Assert (E.Kind = Ok, Name & F (2) & Message (E));
+         for I in 1 .. Len loop
+            Assert (Fixture_Reader.Within (Long_Float (Y (I)), Num (Part (F (5), I)),
+              Num (F (7)), Long_Float (Real'Epsilon), Num (Part (F (6), I))),
+              Name & F (2) & " element" & I'Image);
+         end loop;
+      end if;
+   end Row;
+   File : Ada.Text_IO.File_Type;
+begin
+   Ada.Text_IO.Open (File, Ada.Text_IO.In_File, Path);
+   while not Ada.Text_IO.End_Of_File (File) loop
+      declare
+         Line : constant String := Ada.Text_IO.Get_Line (File);
+      begin
+         if Line'Length > 0 and then Line (Line'First) /= '#'
+           and then Fixture_Reader.Field (Line, 1) /= "function"
+         then
+            Row (Line);
+         end if;
+      end;
+   end loop;
+   Ada.Text_IO.Close (File);
+end Finance_Checks;

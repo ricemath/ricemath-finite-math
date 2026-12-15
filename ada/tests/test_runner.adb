@@ -9,6 +9,7 @@ with Ada.Exceptions;
 with Ada.Numerics.Long_Elementary_Functions;
 with Fixture_Reader;
 with Solver_Tests;
+with Finance_Checks;
 with Ricemath_Finite_Math;
 with Ricemath_Finite_Math.Libm64;
 
@@ -211,9 +212,19 @@ procedure Test_Runner is
       end loop;
    end Test_Libm64;
 
+   procedure Test_Finance (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      procedure Check64 is new Finance_Checks (Long_Float);
+      procedure Check32 is new Finance_Checks (Float);
+   begin
+      Check64 ("../../tests/fixtures/finite.tsv");
+      Check32 ("../../tests/fixtures/finite_f32.tsv");
+   end Test_Finance;
+
    overriding
    procedure Register_Tests (T : in out Test_Case) is
    begin
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Finance'Unrestricted_Access, "absorbing and amortization");
       AUnit.Test_Cases.Registration.Register_Routine
         (T, Test_Fixture_Rows'Unrestricted_Access, "fixture row counts");
       AUnit.Test_Cases.Registration.Register_Routine
