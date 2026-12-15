@@ -20,3 +20,4 @@ All aarch64 unit tests passed under QEMU; cross-target batch tests are running.
 Cross-target tests and C smoke tests passed; WebAssembly replay passed all 7040 fixture rows with equal bits.
 WebAssembly documentation checks and Go lint passed; Go race tests and benchmarks precede the Ada gate steps.
 Go race tests, benchmarks, and cross builds passed; the gate is checking the Go module in isolation next.
+Ada gate steps passed: warnings-as-errors build, gnatformat, all 50 SPARK checks, and all seven AUnit tests; gnatcheck was skipped because it is absent. Remaining bindings are next.
