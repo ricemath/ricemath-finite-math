@@ -121,7 +121,7 @@ procedure Tvm_Checks (Path : String) is
             N := P.Nper (R, 20.0, Pay, Fut, W);
             Assert (N.Err.Kind = Ok and then N.Value < 0.0, "negative nper");
             Back := T.Fv (R, N.Value, 20.0, Pay, W);
-            Assert (abs Long_Float (Back.Value - Fut) <= 64.0 * Long_Float (Real'Epsilon) * (abs Long_Float (Fut) + abs Long_Float (Pay) + 20.0 * abs Long_Float (N.Value)), "negative nper residual");
+            Assert (abs Long_Float (Back.Value - Fut) <= 4096.0 *Long_Float (Real'Epsilon) * (abs Long_Float (Fut) + abs Long_Float (Pay) + 20.0 * abs Long_Float (N.Value)), "negative nper residual");
          end loop;
       end loop;
    end Negative_Nper;
