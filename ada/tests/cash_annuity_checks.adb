@@ -1,4 +1,5 @@
 with Ada.Text_IO;
+with Ada.Characters.Handling;
 with Ada.Numerics.Generic_Elementary_Functions;
 with Ada.Strings.Fixed;
 with Ada.Strings.Maps;
@@ -14,8 +15,8 @@ procedure Cash_Annuity_Checks (Path : String) is
    package Math is new Ada.Numerics.Generic_Elementary_Functions (Real);
    package Types is new Ricemath_Finite_Math.Types (Real);
    Rows, Errors : Natural := 0;
-   type Group is (Pv, Fv, Growing, Level_Forever, Growing_Forever, Fund,
-     Present, Internal, Modified);
+   type Group is (Annuity_Pv, Annuity_Fv, Growing_Annuity_Pv, Perpetuity,
+     Growing_Perpetuity, Sinking_Fund_Payment, Npv, Irr, Mirr);
    Counts : array (Group) of Natural := [others => 0];
    function Num (S : String) return Long_Float is
       Found : Boolean;
@@ -141,17 +142,10 @@ procedure Cash_Annuity_Checks (Path : String) is
       W : constant When_Kind :=
         (if F (3) = "begin" then Begin_Of_Period else End_Of_Period);
    begin
-      if Name not in "annuity_pv" | "annuity_fv" | "growing_annuity_pv"
-        | "perpetuity" | "growing_perpetuity" | "sinking_fund_payment"
-        | "npv" | "irr" | "mirr" then return; end if;
+      if not (for some G in Group =>
+        Name = Ada.Characters.Handling.To_Lower (G'Image)) then return; end if;
       Rows := Rows + 1;
-      Counts ((if Name = "annuity_pv" then Pv elsif Name = "annuity_fv" then Fv
-        elsif Name = "growing_annuity_pv" then Growing
-        elsif Name = "perpetuity" then Level_Forever
-        elsif Name = "growing_perpetuity" then Growing_Forever
-        elsif Name = "sinking_fund_payment" then Fund
-        elsif Name = "npv" then Present elsif Name = "irr" then Internal
-        else Modified)) := @ + 1;
+      Counts (Group'Value (Name)) := @ + 1;
       for Ch of Args loop
          if Ch = ',' then N := N + 1; end if;
       end loop;
@@ -254,9 +248,9 @@ begin
    Ada.Text_IO.Close (File);
    for G in Group loop
       Assert (Counts (G) >= (case G is
-        when Pv | Fv | Internal => 39, when Growing => 20,
-        when Level_Forever => 11, when Growing_Forever => 6,
-        when Fund => 32, when Present => 34, when Modified => 31),
+        when Annuity_Pv | Annuity_Fv | Irr => 39, when Growing_Annuity_Pv => 20,
+        when Perpetuity => 11, when Growing_Perpetuity => 6,
+        when Sinking_Fund_Payment => 32, when Npv => 34, when Mirr => 31),
         G'Image & " fixture coverage");
    end loop;
    Assert (Rows >= 251 and then Errors >= 31, "value and error coverage");
