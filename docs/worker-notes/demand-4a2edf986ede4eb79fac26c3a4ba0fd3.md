@@ -21,3 +21,4 @@ Cross-target tests and C smoke tests passed; WebAssembly replay passed all 7040 
 WebAssembly documentation checks and Go lint passed; Go race tests and benchmarks precede the Ada gate steps.
 Go race tests, benchmarks, and cross builds passed; the gate is checking the Go module in isolation next.
 Ada gate steps passed: warnings-as-errors build, gnatformat, all 50 SPARK checks, and all seven AUnit tests; gnatcheck was skipped because it is absent. Remaining bindings are next.
+Python ctypes tests passed all 58 cases and the Python extension wheel built; installation and replay checks follow.
