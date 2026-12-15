@@ -3,6 +3,7 @@
 --  granted, provided that this notice is preserved. The code is a port of
 --  the Rust crate libm 0.2.16 (MIT licence), which ports FreeBSD msun.
 
+with Ada.Numerics.Long_Elementary_Functions;
 with Ada.Unchecked_Conversion;
 with Interfaces;
 
@@ -153,7 +154,7 @@ is
       if X < 0.0 then
          return Nan;
       end if;
-      return Long_Float'Remainder (X, X) * 0.0 + Sqrt_Core (X);
+      return Ada.Numerics.Long_Elementary_Functions.Sqrt (X);
    end Sqrt;
 
 end Ricemath_Finite_Math.Libm64;
