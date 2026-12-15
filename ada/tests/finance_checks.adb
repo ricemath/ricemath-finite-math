@@ -29,6 +29,77 @@ procedure Finance_Checks (Path : String) is
    begin
       return Fixture_Reader.Parse_Float (S, Found);
    end Num;
+   procedure Properties (Name, Args : String; Y : A.Vector; K, Scale : Long_Float) is
+      function V (I : Positive) return Real is (Real (Num (Part (Args, I))));
+      Tol : constant Long_Float := 4.0 * K * Long_Float (Real'Epsilon);
+      S : L.Schedule_State;
+      P : L.Period;
+      E : Error;
+      Has : Boolean;
+      Sum : Real := 0.0;
+      N : constant Natural := Natural (V (if Name in "schedule" | "balance_after"
+        | "total_interest" | "total_paid" then 2 else 1));
+      R : L.Scalar_Result;
+   begin
+      if Name = "schedule" then
+         L.Schedule (V (1), N, V (3), S, E);
+         for I in 1 .. N loop
+            Assert (L.Remaining (S) = N - I + 1, "size hint");
+            L.Next_Period (S, P, Has);
+            Assert (Has and then P.Number = I, "number");
+            Assert (abs Long_Float (P.Interest + P.Principal - P.Payment)
+              <= Tol * Scale, "payment parts");
+            Sum := Sum + P.Principal;
+         end loop;
+         Assert (P.Balance = 0.0 and then L.Remaining (S) = 0, "closes");
+         Assert (abs Long_Float (Sum - V (3)) <= Tol * Long_Float (N) * Scale,
+           "principal sum");
+         for I in 1 .. 2 loop
+            L.Next_Period (S, P, Has);
+            Assert (not Has, "exhausted");
+         end loop;
+      elsif Name = "balance_after" then
+         L.Schedule (V (1), N, V (3), S, E);
+         P.Balance := V (3);
+         for I in 1 .. Natural (V (4)) loop
+            L.Next_Period (S, P, Has);
+         end loop;
+         Assert (P.Balance = Y (1), "balance agrees with schedule");
+      elsif Name in "total_interest" | "total_paid" then
+         R := L.Total_Paid (V (1), N, V (3));
+         if Name = "total_interest" then
+            Assert (abs Long_Float (Y (1) + V (3) - R.Value) <= Tol * Scale, "totals");
+         else
+            L.Schedule (V (1), N, V (3), S, E);
+            L.Next_Period (S, P, Has);
+            Assert (abs Long_Float (Y (1) - Real (N) * P.Payment) <= Tol * Scale, "paid");
+         end if;
+      elsif Name = "expected_steps" then
+         for X of Y loop
+            Assert (X >= 1.0, "steps at least one");
+         end loop;
+      elsif Name = "fundamental_matrix" then
+         for I in 0 .. N - 1 loop
+            for J in 0 .. N - 1 loop
+               Sum := 0.0;
+               for H in 0 .. N - 1 loop
+                  Sum := Sum + ((if I = H then 1.0 else 0.0) - V (2 + I * N + H))
+                    * Y (1 + H * N + J);
+               end loop;
+               Assert (abs Long_Float (Sum - (if I = J then 1.0 else 0.0))
+                 <= Tol * Scale, "fundamental residual");
+            end loop;
+         end loop;
+      else
+         for I in 0 .. N - 1 loop
+            Sum := 0.0;
+            for J in 1 .. Natural (V (2)) loop
+               Sum := Sum + Y (I * Natural (V (2)) + J);
+            end loop;
+            Assert (abs Long_Float (Sum - 1.0) <= Tol * Long_Float (N), "probability sum");
+         end loop;
+      end if;
+   end Properties;
    procedure Row (Line : String) is
       function F (N : Positive) return String
       is (Fixture_Reader.Field (Line, N));
@@ -117,6 +188,7 @@ procedure Finance_Checks (Path : String) is
          end;
       else
          Assert (E.Kind = Ok, Name & F (2) & Message (E));
+         Properties (Name, Args, Y (1 .. Len), Num (F (7)), Num (Part (F (6), 1)));
          for I in 1 .. Len loop
             Assert (Fixture_Reader.Within (Long_Float (Y (I)), Num (Part (F (5), I)),
               Num (F (7)), Long_Float (Real'Epsilon), Num (Part (F (6), I))),
