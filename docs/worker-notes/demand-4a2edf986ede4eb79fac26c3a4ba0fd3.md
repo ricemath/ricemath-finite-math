@@ -17,3 +17,4 @@ The aarch64 build continues without new diagnostics; no additional changes have 
 The aarch64 clippy check and build passed; cross-target batch tests are compiling for QEMU.
 The QEMU test build is still compiling without errors; waiting for the next gate result.
 All aarch64 unit tests passed under QEMU; cross-target batch tests are running.
+Cross-target tests and C smoke tests passed; WebAssembly replay passed all 7040 fixture rows with equal bits.
