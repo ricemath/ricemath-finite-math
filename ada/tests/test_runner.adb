@@ -13,6 +13,7 @@ with Finance_Checks;
 with Linsys_Checks;
 with Markov_Checks;
 with Parts_Checks;
+with Tvm_Checks;
 with Ricemath_Finite_Math;
 with Ricemath_Finite_Math.Libm64;
 
@@ -216,6 +217,8 @@ procedure Test_Runner is
    end Test_Libm64;
 
    procedure Test_Finance (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      procedure Time64 is new Tvm_Checks (Long_Float);
+      procedure Time32 is new Tvm_Checks (Float);
       procedure Check64 is new Finance_Checks (Long_Float);
       procedure Check32 is new Finance_Checks (Float);
       procedure Linear64 is new Linsys_Checks (Long_Float);
@@ -231,6 +234,8 @@ procedure Test_Runner is
       Parts32 ("../../tests/fixtures/finite_f32.tsv");
       Chain64 ("../../tests/fixtures/finite.tsv");
       Chain32 ("../../tests/fixtures/finite_f32.tsv");
+      Time64 ("../../tests/fixtures/finite.tsv");
+      Time32 ("../../tests/fixtures/finite_f32.tsv");
       Check64 ("../../tests/fixtures/finite.tsv");
       Check32 ("../../tests/fixtures/finite_f32.tsv");
    end Test_Finance;
