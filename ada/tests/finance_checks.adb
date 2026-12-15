@@ -13,7 +13,7 @@ procedure Finance_Checks (Path : String) is
    use type L.Count;
    Rows : Natural := 0;
    function Part (S : String; N : Positive) return String
-   is (Fixture_Reader.Field
+   is (if Ada.Strings.Fixed.Index (S, ",") = 0 then S else Fixture_Reader.Field
      (Ada.Strings.Fixed.Translate (S,
        Ada.Strings.Maps.To_Mapping (",", [ASCII.HT])), N));
    function Num (S : String) return Long_Float is
