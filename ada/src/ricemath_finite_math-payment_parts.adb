@@ -37,19 +37,17 @@ package body Ricemath_Finite_Math.Payment_Parts is
          return Checked (-(Fv + Pv) / (C * Nper));
       elsif X > 0.0 then
          return
-           Checked
-             (-(Fv * Math.Exp (-X) + Pv) * Rate / (C * (-Expm1 (-X))));
+           Checked (-(Fv * Math.Exp (-X) + Pv) * Rate / (C * (-Expm1 (-X))));
       else
          return Checked (-(Fv + Pv * Math.Exp (X)) * Rate / (C * Expm1 (X)));
       end if;
    end Payment;
    function Ipmt
-     (Rate : Real;
-      Per  : Numbers.Count;
-      Nper, Pv, Fv : Real;
-      W    : When_Kind) return Scalar_Result
+     (Rate : Real; Per : Numbers.Count; Nper, Pv, Fv : Real; W : When_Kind)
+      return Scalar_Result
    is
-      E : constant Error := Input_Error (Rate, Per, Nper, Pv, Fv);
+      E                                                              :
+        constant Error := Input_Error (Rate, Per, Nper, Pv, Fv);
       Log_Rate, X, S, Before, Denominator, Present, Future, Interest : Real;
    begin
       if E.Kind /= Ok then
@@ -81,8 +79,7 @@ package body Ricemath_Finite_Math.Payment_Parts is
    end Ipmt;
    --  Rate < 0 and 1+Rate exact: integer powers of 1+Rate, no log/exp trip.
    function Exact_Principal
-     (Rate, Pv, Fv, X : Real; Per : Count; W : When_Kind)
-      return Scalar_Result
+     (Rate, Pv, Fv, X : Real; Per : Count; W : When_Kind) return Scalar_Result
    is
       Base      : Real := 1.0 + Rate;
       Exponent  : Count := Per - 1;
@@ -109,12 +106,11 @@ package body Ricemath_Finite_Math.Payment_Parts is
            else Principal);
    end Exact_Principal;
    function Ppmt
-     (Rate : Real;
-      Per  : Numbers.Count;
-      Nper, Pv, Fv : Real;
-      W    : When_Kind) return Scalar_Result
+     (Rate : Real; Per : Numbers.Count; Nper, Pv, Fv : Real; W : When_Kind)
+      return Scalar_Result
    is
-      E : constant Error := Input_Error (Rate, Per, Nper, Pv, Fv);
+      E                                   : constant Error :=
+        Input_Error (Rate, Per, Nper, Pv, Fv);
       Log_Rate, X, Factor_Part, Principal : Real;
    begin
       if E.Kind /= Ok then
@@ -126,7 +122,8 @@ package body Ricemath_Finite_Math.Payment_Parts is
       X := Nper * Log_Rate;
       if Rate > 0.0 then
          Factor_Part :=
-           Rate * Math.Exp ((Real (Per - 1) - Nper) * Log_Rate)
+           Rate
+           * Math.Exp ((Real (Per - 1) - Nper) * Log_Rate)
            / (-Expm1 (-X));
       elsif (1.0 + Rate) - 1.0 = Rate then
          return Exact_Principal (Rate, Pv, Fv, X, Per, W);

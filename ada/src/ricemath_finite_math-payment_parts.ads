@@ -15,16 +15,12 @@ is
    --  Zero rate: zero. Invalid_Input in the order rate, nper, pv, fv, per;
    --  No_Value: nonfinite result.
    function Ipmt
-     (Rate : Real;
-      Per  : Numbers.Count;
-      Nper, Pv, Fv : Real;
-      W    : When_Kind) return Scalar_Result;
+     (Rate : Real; Per : Numbers.Count; Nper, Pv, Fv : Real; W : When_Kind)
+      return Scalar_Result;
    --  Principal part of payment Per: Pmt - Ipmt, written as
    --  -(Pv+Fv)*Rate*g**(Per-1)/((1+Rate*w)*(g**Nper-1)), g = 1+Rate.
    --  Zero rate: the whole payment. Same units and errors as Ipmt.
    function Ppmt
-     (Rate : Real;
-      Per  : Numbers.Count;
-      Nper, Pv, Fv : Real;
-      W    : When_Kind) return Scalar_Result;
+     (Rate : Real; Per : Numbers.Count; Nper, Pv, Fv : Real; W : When_Kind)
+      return Scalar_Result;
 end Ricemath_Finite_Math.Payment_Parts;
