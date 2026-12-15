@@ -138,6 +138,8 @@ procedure Cash_Annuity_Checks (Path : String) is
          end if;
       end if;
    end Cash_Property;
+   --  Given a generated row, when the caller-type function runs, then its
+   --  value meets the fixture bound or its error kind and input name match.
    procedure Row (Line : String) is
       function F (N : Positive) return String is (Fixture_Reader.Field (Line, N));
       Name : constant String := F (1);
@@ -185,6 +187,8 @@ procedure Cash_Annuity_Checks (Path : String) is
       end if;
    end Row;
    type Real_Array is array (Positive range <>) of Real;
+   --  Given invalid or extreme inputs, when the APIs run, then validation
+   --  order, compensation and finite limits agree with the Rust contracts.
    procedure Edges is
       Nan : constant Real := Real (Num ("nan"));
       Inf : constant Real := Real (Num ("inf"));
@@ -233,6 +237,14 @@ procedure Cash_Annuity_Checks (Path : String) is
          Assert (A.Annuity_Fv (1.0, Real'Last, 1.0, W).Err.Kind = No_Value,
            "FV overflow");
       end loop;
+      R := C.Npv (0.0, [Real'Last, 1.0, -Real'Last]);
+      Assert (R.Err.Kind = Ok and then R.Value = 1.0, "compensated cancellation");
+      T := A.Sinking_Fund_Payment
+        (Real'Scaling (1.0, Real'Machine_Emin - Real'Machine_Mantissa),
+         0.5, 1.0, End_Of_Period);
+      Assert (T.Err.Kind = Ok and then T.Value = 2.0, "underflowed exponent limit");
+      R := C.Mirr ([-1.0, 0.0, 0.0, 1.0], Real'Last, Real'Last);
+      Assert (R.Err.Kind = Ok and then R.Value = -1.0, "zero inflow limit");
       R := C.Mirr ([1.0, 0.0, 0.0, -1.0], Real'Last, Real'Last);
       Assert (R.Err.Kind = No_Value, "MIRR underflow yields no finite value");
    end Edges;
@@ -249,6 +261,16 @@ begin
       end;
    end loop;
    Ada.Text_IO.Close (File);
-   for N of Counts loop Assert (N >= 6, "all nine groups replayed"); end loop;
-   Assert (Rows >= 251 and then Errors >= 20, "fixture coverage");
+   for G in Group loop
+      Assert (Counts (G) >= (case G is
+        when Pv | Fv | Internal => 39, when Growing => 20,
+        when Level_Forever => 11, when Growing_Forever => 6,
+        when Fund => 32, when Present => 34, when Modified => 31),
+        G'Image & " fixture coverage");
+   end loop;
+   Assert (Rows >= 251 and then Errors >= 31, "value and error coverage");
+exception
+   when others =>
+      if Ada.Text_IO.Is_Open (File) then Ada.Text_IO.Close (File); end if;
+      raise;
 end Cash_Annuity_Checks;

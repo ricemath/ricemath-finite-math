@@ -8,6 +8,8 @@ is
    package Numbers is new Ricemath_Finite_Math.Numeric (Real);
    subtype Scalar_Result is Numbers.Scalar_Result;
    --  Rates are decimal rates per payment period; Nper counts periods.
+   --  w is 1 for Begin_Of_Period and 0 for End_Of_Period.
+   --  Future_Value is an amount in the same unit as Payment.
    --  Payment and results use the same amount unit and sign.
    --  All functions: Invalid_Input for nonfinite inputs or rates <= -1;
    --  No_Value for a nonfinite result. Finite terms must be nonnegative.
