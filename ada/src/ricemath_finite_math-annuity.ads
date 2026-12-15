@@ -7,9 +7,8 @@ package Ricemath_Finite_Math.Annuity with
 is
    package Numbers is new Ricemath_Finite_Math.Numeric (Real);
    subtype Scalar_Result is Numbers.Scalar_Result;
-   --  Decimal rates per period; Nper counts periods; w=1 for Begin, else 0.
-   --  Amounts and results use the same unit and sign. Invalid_Input for
-   --  nonfinite inputs, rates <= -1 or Nper < 0; No_Value: nonfinite result.
+   --  Decimal rates per period; Nper>=0; w=1 for Begin, else 0; amounts match.
+   --  Invalid_Input: nonfinite/rate<=-1/term<0; No_Value: nonfinite result.
    function Annuity_Pv
      (Rate, Nper, Payment : Real; W : When_Kind) return Scalar_Result;
    --  Payment*(1+Rate*w)*(1-(1+Rate)**(-Nper))/Rate; at zero: Payment*Nper.
