@@ -4,6 +4,7 @@ with Ada.Unchecked_Conversion;
 with Interfaces;
 
 package body Fixture_Reader is
+   use type Interfaces.Unsigned_64;
 
    function To_Bits is new
      Ada.Unchecked_Conversion (Long_Float, Interfaces.Unsigned_64);

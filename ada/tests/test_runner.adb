@@ -7,7 +7,6 @@ with AUnit.Test_Cases;
 with AUnit.Test_Suites;
 with Ada.Exceptions;
 with Ada.Numerics.Long_Elementary_Functions;
-with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
 with Fixture_Reader;
 with Ricemath_Finite_Math;
 with Ricemath_Finite_Math.Libm64;
