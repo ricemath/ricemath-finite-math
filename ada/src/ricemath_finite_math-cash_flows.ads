@@ -12,7 +12,7 @@ is
    --  Decimal rates per interval. Npv returns amounts; Irr/Mirr return rates.
    function Npv (Rate : Real; Values : Vector) return Scalar_Result;
    --  Sum Values(t)*exp(-t*log(1+Rate)), with compensated summation.
-   --  Invalid_Input: rate <= -1, nonfinite or empty inputs; No_Value: nonfinite sum.
+   --  Invalid_Input: rate<=-1, nonfinite/empty; No_Value: nonfinite sum.
    function Irr (Values : Vector) return Scalar_Result;
    --  Root of Npv(r, Values), smallest |r| found on the shared solver grid.
    --  Invalid_Input: <2 or nonfinite values; No_Solution: missing signs/root.
@@ -20,5 +20,5 @@ is
      (Values : Vector; Finance_Rate, Reinvest_Rate : Real)
       return Scalar_Result;
    --  (positive NPV/negative NPV)**(1/(n-1))*(1+Reinvest_Rate)-1.
-   --  Invalid_Input: values/rates; No_Solution: missing signs; No_Value: nonfinite.
+   --  Invalid_Input: values/rates; No_Solution: signs; No_Value: nonfinite.
 end Ricemath_Finite_Math.Cash_Flows;

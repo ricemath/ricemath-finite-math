@@ -137,17 +137,16 @@ procedure Finance_Checks (Path : String) is
       R : L.Scalar_Result;
       Ar : An.Scalar_Result;
       Cr : C.Scalar_Result;
-      Timing : constant When_Kind := Current_Timing;
    begin
       Len := 1;
       if Name in "annuity_pv" | "annuity_fv" | "growing_annuity_pv"
         | "perpetuity" | "growing_perpetuity" | "sinking_fund_payment" then
-         Ar := (if Name = "annuity_pv" then An.Annuity_Pv (V (1), V (2), V (3), Timing)
-           elsif Name = "annuity_fv" then An.Annuity_Fv (V (1), V (2), V (3), Timing)
+         Ar := (if Name = "annuity_pv" then An.Annuity_Pv (V (1), V (2), V (3), Current_Timing)
+           elsif Name = "annuity_fv" then An.Annuity_Fv (V (1), V (2), V (3), Current_Timing)
            elsif Name = "growing_annuity_pv" then An.Growing_Annuity_Pv (V (1), V (2), V (3), V (4))
-           elsif Name = "perpetuity" then An.Perpetuity (V (1), V (2), Timing)
+           elsif Name = "perpetuity" then An.Perpetuity (V (1), V (2), Current_Timing)
            elsif Name = "growing_perpetuity" then An.Growing_Perpetuity (V (1), V (2), V (3))
-           else An.Sinking_Fund_Payment (V (1), V (2), V (3), Timing));
+           else An.Sinking_Fund_Payment (V (1), V (2), V (3), Current_Timing));
          Y (1) := Ar.Value;
          E := Ar.Err;
       elsif Name in "npv" | "irr" | "mirr" then
