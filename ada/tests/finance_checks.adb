@@ -1,4 +1,5 @@
 with Ada.Text_IO;
+with Ada.Numerics.Generic_Elementary_Functions;
 with Ada.Strings.Fixed;
 with Ada.Strings.Maps;
 with AUnit.Assertions;
@@ -16,6 +17,7 @@ procedure Finance_Checks (Path : String) is
    package C is new Ricemath_Finite_Math.Cash_Flows (Real);
    use type L.Count;
    Rows : Natural := 0;
+   package Math is new Ada.Numerics.Generic_Elementary_Functions (Real);
    Current_Timing : When_Kind := End_Of_Period;
    function Part (S : String; N : Positive) return String
    is (if Ada.Strings.Fixed.Index (S, ",") = 0 then S else Fixture_Reader.Field
@@ -26,6 +28,46 @@ procedure Finance_Checks (Path : String) is
    begin
       return Fixture_Reader.Parse_Float (S, Found);
    end Num;
+   procedure Scalar_Properties (Name : String; V : A.Vector; Y : Real;
+     Bound : Long_Float) is
+      R : An.Scalar_Result;
+      Expected, Sum : Real := 0.0;
+   begin
+      if Name = "annuity_pv" then
+         if V (2) > 100.0 or else V (2) /= Real'Truncation (V (2)) then return; end if;
+         for I in 1 .. Natural (V (2)) loop
+            Expected := Expected + V (3) * Math.Exp
+              (-(Real (I) - Real (When_Kind'Pos (Current_Timing))) * An.Numbers.Log_One_Plus (V (1)));
+         end loop;
+      elsif Name = "annuity_fv" then
+         if V (1) < 0.0 then
+            R := An.Annuity_Pv (-V (1) / (1.0 + V (1)), V (2), V (3),
+              (if Current_Timing = End_Of_Period then Begin_Of_Period else End_Of_Period));
+            Expected := R.Value;
+         else
+            Expected := An.Annuity_Pv (V (1), V (2), V (3), Current_Timing).Value
+              * Math.Exp (V (2) * An.Numbers.Log_One_Plus (V (1)));
+         end if;
+      elsif Name = "growing_annuity_pv" and then V (2) = 0.0 then
+         Expected := An.Annuity_Pv (V (1), V (3), V (4), End_Of_Period).Value;
+      elsif Name = "growing_perpetuity" then
+         Expected := An.Perpetuity (V (1), V (3), End_Of_Period).Value;
+         Assert (abs Long_Float (An.Growing_Perpetuity (V (1), 0.0, V (3)).Value - Expected) <= Bound, "zero growth");
+         return;
+      elsif Name = "sinking_fund_payment" and then Y /= 0.0 then
+         R := An.Annuity_Fv (V (1), V (2), Y, Current_Timing);
+         Assert (R.Err.Kind = Ok and then abs Long_Float (R.Value - V (3)) <= Bound * abs Long_Float (V (3) / Y), "sinking inverse");
+         return;
+      elsif Name = "irr" then
+         for I in V'Range loop
+            Sum := Sum + abs V (I) * Math.Exp (-Real (I - V'First) * C.Numbers.Log_One_Plus (Y));
+         end loop;
+         Assert (abs Long_Float (C.Npv (Y, C.Vector (V)).Value) <= Bound * Long_Float (Sum), "IRR residual");
+         return;
+      else return;
+      end if;
+      Assert (abs Long_Float (Y - Expected) <= Bound, Name & " property");
+   end Scalar_Properties;
    procedure Properties (Name : String; V, Y : A.Vector; K, Scale : Long_Float) is
       Tol : constant Long_Float := 4.0 * K * Long_Float (Real'Epsilon);
       S : L.Schedule_State;
@@ -167,7 +209,7 @@ procedure Finance_Checks (Path : String) is
          end if;
       end if;
    end Evaluate;
-   procedure Check_Row (Line : String) is
+   procedure Row (Line : String) is
       function F (N : Positive) return String
       is (Fixture_Reader.Field (Line, N));
       Name : constant String := F (1);
@@ -214,6 +256,9 @@ procedure Finance_Checks (Path : String) is
          if Name in "fundamental_matrix" | "expected_steps" | "absorption_probabilities"
            | "schedule" | "balance_after" | "total_interest" | "total_paid" then
             Properties (Name, V (1 .. Count), Y (1 .. Len), Num (F (7)), Num (Part (F (6), 1)));
+         else
+            Scalar_Properties (Name, V (1 .. Count), Y (1),
+              4.0 * Num (F (7)) * Long_Float (Real'Epsilon) * Num (F (6)));
          end if;
          for I in 1 .. Len loop
             Assert (Fixture_Reader.Within (Long_Float (Y (I)), Num (Part (F (5), I)),
@@ -226,7 +271,7 @@ procedure Finance_Checks (Path : String) is
             end if;
          end loop;
       end if;
-   end Check_Row;
+   end Row;
    procedure Edges is
       E : Error;
       X : A.Vector (1 .. 1) := [others => 0.0];
@@ -289,7 +334,7 @@ begin
          if Line'Length > 0 and then Line (Line'First) /= '#'
            and then Fixture_Reader.Field (Line, 1) /= "function"
          then
-            Check_Row (Line);
+            Row (Line);
          end if;
       end;
    end loop;
