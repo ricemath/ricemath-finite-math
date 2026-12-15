@@ -100,13 +100,13 @@ await test("Given functions.json, when the document is read, then every id is na
 
 await test("Given the document, when read, then the sections, owner sideload steps and no TODO are present", (): void => {
   for (const heading of [
-    "## Status",
+    "## Install",
+    "## Quick start",
     "## Functions",
     "## Errors",
-    "## How it works",
-    "## Build and sideload",
-    "## Lint and tests",
-    "## Example",
+    "## Technical notes",
+    "### How it works",
+    "### Lint and tests",
   ]) {
     assert.ok(document.includes(heading), heading);
   }
@@ -116,6 +116,11 @@ await test("Given the document, when read, then the sections, owner sideload ste
 
 await test("Given README.md, when the language section is read, then it links the Excel add-in", (): void => {
   const readme = readFileSync(join(root, "README.md"), "utf8");
-  const section = readme.split("### Excel (Office add-in)")[1]?.split("\n### ")[0];
-  assert.ok(section?.includes("[docs/excel.md](docs/excel.md)"), "README Excel section");
+  const languages = readme.split("\n").find((line) => line.startsWith("**Languages:**"));
+  assert.ok(
+    languages?.includes(
+      "[Excel](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/excel.md)",
+    ),
+    "README Languages line links Excel",
+  );
 });

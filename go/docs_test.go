@@ -148,8 +148,9 @@ func goFile(t *testing.T, name string) string {
 func TestReadmeHasTheSectionsInOrder(t *testing.T) {
 	readme := goFile(t, "README.md")
 	want := []string{
-		"# finitemath", "[![Go Reference](https://pkg.go.dev/badge/ricemath.com/finite-math.svg)](https://pkg.go.dev/ricemath.com/finite-math)",
-		"## Install", "## Example", "## Functions", "## Errors", "## Accuracy", "## Versions", "## Documentation", "## Licence",
+		"# finitemath, for Go", "**Languages:**",
+		"## Install", "## Quick start", "## Functions", "## Errors", "## Number types", "## Accuracy",
+		"## Release notes", "## Help", "## Technical notes", "<!-- user-page -->",
 	}
 	pos := 0
 	for _, w := range want {
@@ -191,7 +192,7 @@ func TestReadmeHoldsTheFirstExample(t *testing.T) {
 	if strings.TrimSpace(body.String()) != strings.TrimSpace(code[0]) {
 		t.Errorf("README.md go block differs from the first example:\n%s\nwant:\n%s", body.String(), code[0])
 	}
-	_, after, _ := strings.Cut(readme, "\n## Example")
+	_, after, _ := strings.Cut(readme, "\n## Quick start")
 	texts := fenced(after, "text")
 	if len(texts) == 0 {
 		t.Fatal("README.md has no text block")
@@ -220,6 +221,9 @@ func TestDocumentLinksAreRelativeOrHTTPS(t *testing.T) {
 				continue
 			}
 			target, _, _ = strings.Cut(target, "#")
+			if target == "" {
+				continue // a link inside the page
+			}
 			if strings.Contains(target, ":") || strings.HasPrefix(target, "/") || strings.HasPrefix(target, "..") {
 				t.Errorf("%s: link %q is not relative to go/ or https", name, m[1])
 				continue

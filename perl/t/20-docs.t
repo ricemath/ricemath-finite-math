@@ -11,6 +11,8 @@ my $root   = File::Spec->catdir( $Bin, File::Spec->updir );
 my $script = File::Spec->catfile( $root, 'examples', 'example.pl' );
 my $doc    = File::Spec->catfile( $root, File::Spec->updir, 'docs', 'perl.md' );
 
+skip_all(q{repository checkout required}) if !-e $doc;
+
 sub slurp {
     my ($path) = @_;
     open my $fh, '<', $path or croak "$path: $!";

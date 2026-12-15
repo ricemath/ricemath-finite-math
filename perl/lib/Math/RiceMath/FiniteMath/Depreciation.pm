@@ -5,7 +5,7 @@ use POSIX                             qw(log1p expm1);
 use Math::RiceMath::FiniteMath::Error ();
 use Math::RiceMath::FiniteMath::Input qw(check_count check_non_negative check_positive value);
 use Exporter "import";
-our $VERSION   = "0.1.1";
+our $VERSION   = 'v0.1.2';
 our @EXPORT_OK = qw(straight_line declining_balance double_declining_balance sum_of_years_digits);
 
 sub _check_asset {
@@ -69,12 +69,20 @@ __END__
 
 Math::RiceMath::FiniteMath::Depreciation - depreciation without currency rounding
 
-=head1 FUNCTIONS
+=head1 SYNOPSIS
 
-Finite C<cost E<gt> 0>, C<0 E<lt>= salvage E<lt>= cost>, integer C<life E<gt>= 1>
-and integer C<period> in C<1..life>. Throws C<InvalidInput> or C<NoValue>.
-C<straight_line(cost, salvage, life)>, C<declining_balance(cost, salvage, life, period)>,
-C<double_declining_balance(cost, salvage, life, period)> and
-C<sum_of_years_digits(cost, salvage, life, period)> return the expense of one period.
+    use Math::RiceMath::FiniteMath::Depreciation ();
+
+=head1 DESCRIPTION
+
+Straight-line, declining-balance and sum-of-years depreciation. See L<Math::RiceMath::FiniteMath/FUNCTIONS> for call forms, input limits, results and examples. See L<Math::RiceMath::FiniteMath/ERRORS> for error classes, fields and methods.
+
+=head1 AUTHOR
+
+Kevin J. Rice E<lt>info@ricemath.comE<gt>.
+
+=head1 LICENSE
+
+Copyright (c) 2026 Kevin J. Rice. MIT OR Apache-2.0.
 
 =cut

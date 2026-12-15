@@ -21,7 +21,7 @@ my %call = (
 for my $file (qw(finite.tsv finite_f32.tsv)) {
     my $eps = $file eq "finite.tsv" ? 2**-52 : 2**-23;
     my %counts;
-    for my $row ( @{ read_fixture("$Bin/../../tests/fixtures/$file") } ) {
+    for my $row ( @{ read_fixture( File::Spec->catfile( $Bin, q{fixtures}, $file ) ) } ) {
         my $fn = $call{ $row->{function} } or next;
         $counts{ $row->{function} }++;
         my $label = "$file $row->{function} $row->{case}";

@@ -227,6 +227,10 @@ python3 -I tools/check_npm_workflow.py .github/workflows/npm.yml
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
+step "user pages: plain words, footer and banned text (standard-library check)"
+python3 -I tools/check_pages.py --self-test
+python3 -I tools/check_pages.py
+
 step "each public function has a spec, each spec names a function module (standard-library check)"
 python3 -I tools/check_specs.py
 
@@ -380,7 +384,8 @@ done
 
 step "Go: the module alone (a copy of go/ outside the repository)"
 gotmp=$(mktemp -d)
-git archive --format=tar HEAD go | tar -xf - -C "$gotmp"
+git archive --format=tar HEAD go > "$gotmp/source.tar"
+tar -xf "$gotmp/source.tar" -C "$gotmp"
 (
   cd "$gotmp/go"
   unset RICEMATH_REPO_TESTS
@@ -392,6 +397,43 @@ git archive --format=tar HEAD go | tar -xf - -C "$gotmp"
   go mod tidy -diff
 )
 rm -rf "$gotmp"
+
+step "Ada: build with warnings as errors (ada/)"
+if command -v gprbuild >/dev/null 2>&1; then
+  gprbuild -j2 -q -P ada/ricemath_finite_math.gpr
+else
+  echo "SKIPPED: gprbuild"
+fi
+
+step "Ada: gnatformat --check"
+if command -v gnatformat >/dev/null 2>&1 && command -v gprbuild >/dev/null 2>&1; then
+  gnatformat --check -P ada/ricemath_finite_math.gpr
+else
+  echo "SKIPPED: gnatformat"
+fi
+
+step "Ada: gnatcheck"
+if command -v gnatcheck >/dev/null 2>&1 && command -v gprbuild >/dev/null 2>&1; then
+  gnatcheck -q -P ada/ricemath_finite_math.gpr -rules -from=ada/gnatcheck.rules
+else
+  echo "SKIPPED: gnatcheck"
+fi
+
+step "Ada: gnatprove level 2, silver, on the SPARK units"
+if command -v gnatprove >/dev/null 2>&1 && command -v gprbuild >/dev/null 2>&1; then
+  gnatprove -P ada/ricemath_finite_math.gpr --level=2 --mode=silver --warnings=error --checks-as-errors=on -j2 --report=fail \
+    --subdirs=prove
+else
+  echo "SKIPPED: gnatprove"
+fi
+
+step "Ada: AUnit tests, Float and Long_Float"
+if command -v gprbuild >/dev/null 2>&1 && [ -f /usr/share/gpr/aunit.gpr ]; then
+  gprbuild -j2 -q -P ada/tests/ricemath_tests.gpr
+  (cd ada/tests && ../../target/ada/tests/test_runner)
+else
+  echo "SKIPPED: aunit"
+fi
 
 step "Python: ruff check and ruff format --check (python/)"
 # Payment APIs require six arguments; tests intentionally have no __init__.py.
@@ -411,7 +453,7 @@ wheels = sorted(pathlib.Path("target/wheels").glob("*.whl"))
 names = [w.name for w in wheels]
 assert len(wheels) == 1, f"expected exactly one wheel, found {names}"
 name = names[0]
-assert name.startswith("pyrmathfinitemath-0.1.1-cp311-abi3-"), name
+assert name.startswith("pyrmathfinitemath-0.1.2-cp311-abi3-"), name
 members = zipfile.ZipFile(wheels[0]).namelist()
 native = [m for m in members if m.startswith("pyrmathfinitemath/_native_pyo3") and m.endswith((".so", ".pyd"))]
 assert native, f"{name} holds no pyrmathfinitemath/_native_pyo3 module"
@@ -419,7 +461,7 @@ assert "pyrmathfinitemath/_native.py" in members, f"{name} holds no ctypes layer
 print("wheel:", name, "module:", ", ".join(native))
 WHEEL_CHECK
   python3 -m venv --system-site-packages --without-pip target/wheel-venv
-  target/wheel-venv/bin/python -m pip install --no-deps --no-index --quiet target/wheels/pyrmathfinitemath-0.1.1-cp311-abi3-*.whl
+  target/wheel-venv/bin/python -m pip install --no-deps --no-index --quiet target/wheels/pyrmathfinitemath-0.1.2-cp311-abi3-*.whl
   mkdir -p target/wheel-run
   (
     cd target/wheel-run
@@ -459,6 +501,17 @@ done < <(perl_files)
 
 step "Perl: tests under prove"
 prove -I perl/lib -r perl/t
+
+step "Perl: standalone CPAN tarball (copy, distcheck, dist, unpack outside the repository, make test)"
+(
+  src_tmp="$(mktemp -d)"
+  out_tmp="$(mktemp -d)"
+  trap 'python3 -c "import shutil,sys; [shutil.rmtree(p, ignore_errors=True) for p in sys.argv[1:]]" "$src_tmp" "$out_tmp"' EXIT
+  python3 -c 'import shutil,sys; shutil.copytree(sys.argv[1], sys.argv[2], dirs_exist_ok=True)' perl "$src_tmp"
+  (cd "$src_tmp" && perl Makefile.PL && make distcheck && make dist)
+  tar -xzf "$src_tmp/Math-RiceMath-FiniteMath-v0.1.2.tar.gz" -C "$out_tmp"
+  (cd "$out_tmp/Math-RiceMath-FiniteMath-v0.1.2" && perl Makefile.PL && make test)
+)
 
 step "Python: pyo3 package (python/pyo3): fmt, clippy, build, wheel, tests"
 (

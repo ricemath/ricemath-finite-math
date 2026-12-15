@@ -73,7 +73,7 @@ test('SKIPPED lines name a repository file, not a missing tool', () => {
   const skipped = readFileSync(gate, 'utf8').split('\n').filter((line) => line.includes('SKIPPED'));
   assert.ok(skipped.length > 0);
   for (const line of skipped) {
-    assert.match(line, /no C files|no JavaScript files|excel\/manifest\.xml|excel\/tools\/addin\.mjs|setuptools or wheel is not installed/);
+    assert.match(line, /SKIPPED: (gprbuild|gnatformat|gnatcheck|gnatprove|aunit)"|no C files|no JavaScript files|excel\/manifest\.xml|excel\/tools\/addin\.mjs|setuptools or wheel is not installed/);
   }
 });
 
@@ -290,29 +290,56 @@ test('a failing cargo fails the crates.io step', () => {
   assert.match(result.stderr, /cargo package --list failed/);
 });
 
-test('release workflow publishes by tag with trusted publishing only', () => {
+test('release workflow publishes by tag with the organization token only', () => {
   const yml = readFileSync(join(repo, '.github/workflows/release.yml'), 'utf8');
   assert.match(yml, /^name: release$/m);
   assert.match(yml, /^on:\n  push:\n    tags: \["v\*"\]\npermissions:\n  contents: read\n/m);
   assert.equal(yml.includes('pull_request'), false);
   assert.equal(yml.includes('workflow_dispatch'), false);
-  assert.equal(yml.includes('secrets.'), false);
+  assert.deepEqual(yml.match(/secrets\.\w+/g), ['secrets.CARGO_REGISTRY_TOKEN']);
+  assert.doesNotMatch(yml, /id-token|crates-io-auth-action|has never run/);
   const check = yml.slice(yml.indexOf('\n  check:'), yml.indexOf('\n  publish-crate:'));
   const publish = yml.slice(yml.indexOf('\n  publish-crate:'));
   assert.ok(check.length > 0 && publish.length > 0);
-  assert.equal(check.includes('id-token'), false);
-  assert.equal(yml.split('id-token: write').length, 2);
-  assert.match(publish, /id-token: write/);
+  assert.equal(check.includes('secrets.'), false);
   assert.match(publish, /needs: check/);
   assert.match(publish, /environment: crates-io/);
   assert.match(check, /nice -n 10 tools\/gate\.sh/);
   assert.match(check, /test "\$\{GITHUB_REF_NAME\}" = "v\$\{v\}"/);
   assert.match(check, /cargo publish --dry-run --locked/);
   assert.match(publish, /id: exists/);
-  assert.match(publish, /rust-lang\/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1\.0\.6/);
-  assert.match(publish, /CARGO_REGISTRY_TOKEN: \$\{\{ steps\.auth\.outputs\.token \}\}/);
-  assert.equal((publish.match(/if: steps\.exists\.outputs\.found == 'false'/g) ?? []).length, 2);
+  assert.match(publish, /CARGO_REGISTRY_TOKEN: \$\{\{ secrets\.CARGO_REGISTRY_TOKEN \}\}/);
+  assert.equal((publish.match(/if: steps\.exists\.outputs\.found == 'false'/g) ?? []).length, 1);
   const uses = yml.split('\n').filter((line) => line.includes('uses:'));
-  assert.ok(uses.length >= 5);
+  assert.ok(uses.length >= 4);
   for (const line of uses) assert.match(line, /@[0-9a-f]{40} # \S/);
+});
+
+test('the setup installs every tool that the gate requires', () => {
+  const setup = readFileSync(join(repo, '.github/workflows/gate-setup.sh'), 'utf8');
+  const source = {
+    'aarch64-linux-gnu-gcc': 'gcc-aarch64-linux-gnu', 'c++': 'build-essential', cargo: 'rustup', cc: 'build-essential',
+    'clang-tidy': 'clang-tidy', cppcheck: 'cppcheck', 'g++': 'build-essential', gcc: 'build-essential', go: 'setup-go',
+    gofumpt: 'gofumpt@v', goimports: 'goimports@v', 'golangci-lint': 'golangci-lint@v', maturin: 'maturin==',
+    mh_lint: 'miss-hit==', mh_metric: 'miss-hit==', mh_style: 'miss-hit==', mkoctfile: 'octave-dev', node: 'setup-node',
+    octave: ' octave ', perl: 'build-essential', perlcritic: 'libperl-critic-perl', perltidy: 'Perl::Tidy@2',
+    prove: 'build-essential', python3: 'python3-dev', 'qemu-aarch64': 'qemu-user', ruff: 'ruff==', rustup: 'rustup',
+    staticcheck: 'staticcheck@v', tsc: 'typescript@', wine: ' wine ', 'x86_64-w64-mingw32-gcc': 'gcc-mingw-w64-x86-64',
+  };
+  const ci = readFileSync(join(repo, '.github/workflows/ci.yml'), 'utf8');
+  const text = `${setup}\n${ci}`;
+  const line = readFileSync(gate, 'utf8').split('\n').find((l) => l.startsWith('for tool in '));
+  const tools = line.replace(/^for tool in /, '').replace(/; do$/, '').split(' ');
+  assert.deepEqual([...tools].sort(), [...TOOLS].sort());
+  for (const tool of tools) {
+    assert.ok(source[tool], `no setup entry is known for tool ${tool}`);
+    assert.ok(text.includes(source[tool]), `the setup does not install tool ${tool}`);
+  }
+  for (const target of TARGETS) assert.ok(setup.includes(target), `the setup does not add Rust target ${target}`);
+});
+
+test('the setup pins one Perl::Tidy version', () => {
+  const setup = readFileSync(join(repo, '.github/workflows/gate-setup.sh'), 'utf8');
+  assert.match(setup, /Perl::Tidy@\d{8}/);
+  assert.equal(/apt-get install[^\n]*perltidy/.test(setup), false);
 });

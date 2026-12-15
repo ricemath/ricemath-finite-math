@@ -6,7 +6,7 @@ use Math::RiceMath::FiniteMath::Input     qw(check_rate check_positive check_fin
 use Math::RiceMath::FiniteMath::Tvm       ();
 use Math::RiceMath::FiniteMath::CashFlows ();
 use Exporter "import";
-our $VERSION   = "0.1.1";
+our $VERSION   = 'v0.1.2';
 our @EXPORT_OK = qw(nper rate);
 
 my $E = "Math::RiceMath::FiniteMath::Error";
@@ -60,17 +60,20 @@ __END__
 
 Math::RiceMath::FiniteMath::PeriodsRate - number of periods and rate
 
-=head1 FUNCTIONS
+=head1 SYNOPSIS
 
-Inputs are finite and C<when> is a C<Math::RiceMath::FiniteMath::When>.
-Throws C<InvalidInput>, C<NoValue> or C<NoSolution>.
+    use Math::RiceMath::FiniteMath::PeriodsRate ();
 
-=head2 nper(rate, pmt, pv, fv, when)
+=head1 DESCRIPTION
 
-Number of periods; the rate is greater than -1.
+The number of periods or interest rate of a loan or savings plan. See L<Math::RiceMath::FiniteMath/FUNCTIONS> for call forms, input limits, results and examples. See L<Math::RiceMath::FiniteMath/ERRORS> for error classes, fields and methods.
 
-=head2 rate(nper, pmt, pv, fv, when)
+=head1 AUTHOR
 
-Rate of smallest magnitude that balances the equation, with finite C<nper E<gt> 0>.
+Kevin J. Rice E<lt>info@ricemath.comE<gt>.
+
+=head1 LICENSE
+
+Copyright (c) 2026 Kevin J. Rice. MIT OR Apache-2.0.
 
 =cut

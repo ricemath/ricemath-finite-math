@@ -4,12 +4,13 @@ build-backend = "maturin"
 
 [project]
 name = "pyrmathfinitemath"
-version = "0.1.1"
-description = "Calculate loans, NPV, IRR, annuities, depreciation, matrices and Markov chains."
+version = "0.1.2"
+description = "Python functions for loans, savings, interest, depreciation, cash flows, matrices and Markov chains."
 readme = "README.md"
 license = "MIT OR Apache-2.0"
 license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
 requires-python = ">=3.11"
+keywords = ["finance", "loan", "mortgage", "annuity", "npv", "irr", "interest", "depreciation", "matrix", "markov-chain"]
 dependencies = []
 classifiers = [
     "Development Status :: 4 - Beta",
@@ -20,6 +21,10 @@ classifiers = [
     "Operating System :: POSIX :: Linux",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Natural Language :: English",
     "Programming Language :: Rust",
     "Topic :: Office/Business :: Financial",
     "Topic :: Scientific/Engineering :: Mathematics",
@@ -29,7 +34,7 @@ classifiers = [
 [project.urls]
 Homepage = "https://github.com/ricemath/ricemath-finite-math"
 Documentation = "https://github.com/ricemath/ricemath-finite-math/blob/main/docs/python.md"
-Repository = "https://github.com/ricemath/ricemath-finite-math-rust"
+Repository = "https://github.com/ricemath/ricemath-finite-math"
 Issues = "https://github.com/ricemath/ricemath-finite-math/issues"
 Install = "https://github.com/ricemath/ricemath-finite-math/blob/main/docs/python-install.md"
 Wheels = "https://github.com/ricemath/ricemath-finite-math/blob/main/docs/python-wheels.md"

@@ -6,7 +6,7 @@ use Math::RiceMath::FiniteMath::Error ();
 use Math::RiceMath::FiniteMath::Input
     qw(check_count check_finite check_non_negative check_positive check_rate value);
 use Exporter "import";
-our $VERSION   = "0.1.1";
+our $VERSION   = 'v0.1.2';
 our @EXPORT_OK = qw(simple_interest compound_amount continuous_amount
     effective_rate nominal_rate time_to_multiple);
 
@@ -67,14 +67,20 @@ __END__
 
 Math::RiceMath::FiniteMath::Interest - simple, compound and continuous interest
 
-=head1 FUNCTIONS
+=head1 SYNOPSIS
 
-Float inputs are finite; C<periods_per_year> is an integer C<E<gt>= 1>.
-Throws C<InvalidInput> or C<NoValue>. C<simple_interest(principal, rate, time)>,
-C<compound_amount(principal, annual_rate, periods_per_year, years)>,
-C<continuous_amount(principal, annual_rate, years)>,
-C<effective_rate(nominal_rate, periods_per_year)>,
-C<nominal_rate(effective_rate, periods_per_year)> and
-C<time_to_multiple(rate, multiple)> (a zero rate throws C<NoValue>).
+    use Math::RiceMath::FiniteMath::Interest ();
+
+=head1 DESCRIPTION
+
+Simple, compound and continuous interest and annual rate conversions. See L<Math::RiceMath::FiniteMath/FUNCTIONS> for call forms, input limits, results and examples. See L<Math::RiceMath::FiniteMath/ERRORS> for error classes, fields and methods.
+
+=head1 AUTHOR
+
+Kevin J. Rice E<lt>info@ricemath.comE<gt>.
+
+=head1 LICENSE
+
+Copyright (c) 2026 Kevin J. Rice. MIT OR Apache-2.0.
 
 =cut

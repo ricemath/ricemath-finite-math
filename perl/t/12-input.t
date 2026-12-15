@@ -3,7 +3,8 @@ package main;
 use strict;
 use warnings;
 use Test2::V0;
-use FindBin qw($Bin);
+use File::Spec ();
+use FindBin    qw($Bin);
 use lib "$Bin/lib";
 use Fixture                           qw(read_fixture parse_num parse_list within_o within_x);
 use Math::RiceMath::FiniteMath        ();
@@ -17,7 +18,7 @@ my $NAN = 9**9**9 / 9**9**9;
 my $INF = 9**9**9;
 
 # src/input.rs has no public function: the replay covers 0 fixture rows of its own.
-my $dir  = "$Bin/../../tests/fixtures";
+my $dir  = File::Spec->catdir( $Bin, q{fixtures} );
 my $rows = 0;
 for my $file (qw(finite.tsv finite_f32.tsv)) {
     my $all = read_fixture("$dir/$file");

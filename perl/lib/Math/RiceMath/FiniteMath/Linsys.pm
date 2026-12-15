@@ -4,7 +4,7 @@ use warnings;
 use Math::RiceMath::FiniteMath::Error ();
 use Math::RiceMath::FiniteMath::Input qw(check_dim check_len check_values value);
 use Exporter "import";
-our $VERSION   = "0.1.1";
+our $VERSION   = 'v0.1.2';
 our @EXPORT_OK = qw(determinant solve inverse);
 
 my $EPSILON = 2**-52;
@@ -126,11 +126,20 @@ __END__
 
 Math::RiceMath::FiniteMath::Linsys - determinant, linear solve and inverse
 
-=head1 FUNCTIONS
+=head1 SYNOPSIS
 
-Matrices are row-major array refs; output and work refs have the exact length and
-are overwritten. Throws C<InvalidInput>, C<LengthMismatch>, C<Singular> or C<NoValue>.
-C<determinant(n, a, work)> returns the determinant, C<solve(n, a, b, x, work)> puts
-the solution of C<a x = b> into C<x>, and C<inverse(n, a, out, work)> writes the inverse.
+    use Math::RiceMath::FiniteMath::Linsys ();
+
+=head1 DESCRIPTION
+
+Determinants, linear systems and inverse matrices. See L<Math::RiceMath::FiniteMath/FUNCTIONS> for call forms, input limits, results and examples. See L<Math::RiceMath::FiniteMath/ERRORS> for error classes, fields and methods.
+
+=head1 AUTHOR
+
+Kevin J. Rice E<lt>info@ricemath.comE<gt>.
+
+=head1 LICENSE
+
+Copyright (c) 2026 Kevin J. Rice. MIT OR Apache-2.0.
 
 =cut

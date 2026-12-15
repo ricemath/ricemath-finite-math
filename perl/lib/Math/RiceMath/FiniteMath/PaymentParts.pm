@@ -5,7 +5,7 @@ use POSIX                             qw(log1p expm1);
 use Math::RiceMath::FiniteMath::Input qw(check_count check_finite check_positive check_rate value);
 use Math::RiceMath::FiniteMath::Tvm   ();
 use Exporter "import";
-our $VERSION   = "0.1.1";
+our $VERSION   = 'v0.1.2';
 our @EXPORT_OK = qw(ipmt ppmt);
 
 sub _div { my ( $p, $q ) = @_; return Math::RiceMath::FiniteMath::Tvm::div_ieee( $p, $q ) }
@@ -97,16 +97,20 @@ __END__
 
 Math::RiceMath::FiniteMath::PaymentParts - interest and principal of a payment
 
-=head1 FUNCTIONS
+=head1 SYNOPSIS
 
-C<per> is an integer from 1 to C<nper>; C<nper E<gt> 0>. Throws C<InvalidInput> or C<NoValue>.
+    use Math::RiceMath::FiniteMath::PaymentParts ();
 
-=head2 ipmt(rate, per, nper, pv, fv, when)
+=head1 DESCRIPTION
 
-Interest part of payment number C<per>.
+Interest and principal parts of a periodic payment. See L<Math::RiceMath::FiniteMath/FUNCTIONS> for call forms, input limits, results and examples. See L<Math::RiceMath::FiniteMath/ERRORS> for error classes, fields and methods.
 
-=head2 ppmt(rate, per, nper, pv, fv, when)
+=head1 AUTHOR
 
-Principal part of payment number C<per>.
+Kevin J. Rice E<lt>info@ricemath.comE<gt>.
+
+=head1 LICENSE
+
+Copyright (c) 2026 Kevin J. Rice. MIT OR Apache-2.0.
 
 =cut
