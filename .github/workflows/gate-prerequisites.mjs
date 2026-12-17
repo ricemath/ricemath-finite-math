@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process';
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const gate = join(repo, 'tools', 'gate.sh');
-const TOOLS = 'aarch64-linux-gnu-gcc c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports golangci-lint maturin mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy prove python3 qemu-aarch64 ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc'.split(' ');
+const TOOLS = 'aarch64-linux-gnu-gcc c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports golangci-lint maturin mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy prove python3 qemu-aarch64 R Rscript ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc'.split(' ');
 const TARGETS = 'aarch64-unknown-linux-gnu thumbv7em-none-eabihf wasm32-unknown-unknown x86_64-pc-windows-gnu'.split(' ');
 
 function stub(dir, name, body) {
@@ -290,29 +290,45 @@ test('a failing cargo fails the crates.io step', () => {
   assert.match(result.stderr, /cargo package --list failed/);
 });
 
-test('release workflow publishes by tag with the organization token only', () => {
-  const yml = readFileSync(join(repo, '.github/workflows/release.yml'), 'utf8');
+function checkReleaseWorkflow(yml) {
   assert.match(yml, /^name: release$/m);
   assert.match(yml, /^on:\n  push:\n    tags: \["v\*"\]\npermissions:\n  contents: read\n/m);
   assert.equal(yml.includes('pull_request'), false);
   assert.equal(yml.includes('workflow_dispatch'), false);
-  assert.deepEqual(yml.match(/secrets\.\w+/g), ['secrets.CARGO_REGISTRY_TOKEN']);
-  assert.doesNotMatch(yml, /id-token|crates-io-auth-action|has never run/);
+  assert.equal(yml.includes('id-token'), false);
+  assert.equal(yml.includes('crates-io-auth-action'), false);
+  assert.equal(yml.split('secrets.').length, 2);
   const check = yml.slice(yml.indexOf('\n  check:'), yml.indexOf('\n  publish-crate:'));
   const publish = yml.slice(yml.indexOf('\n  publish-crate:'));
   assert.ok(check.length > 0 && publish.length > 0);
-  assert.equal(check.includes('secrets.'), false);
   assert.match(publish, /needs: check/);
   assert.match(publish, /environment: crates-io/);
+  assert.match(publish, /permissions:\n      contents: read\n/);
   assert.match(check, /nice -n 10 tools\/gate\.sh/);
   assert.match(check, /test "\$\{GITHUB_REF_NAME\}" = "v\$\{v\}"/);
   assert.match(check, /cargo publish --dry-run --locked/);
   assert.match(publish, /id: exists/);
-  assert.match(publish, /CARGO_REGISTRY_TOKEN: \$\{\{ secrets\.CARGO_REGISTRY_TOKEN \}\}/);
+  assert.match(
+    publish,
+    /- if: steps\.exists\.outputs\.found == 'false'\n        run: cargo publish --locked\n        env:\n          CARGO_REGISTRY_TOKEN: \$\{\{ secrets\.CARGO_REGISTRY_TOKEN \}\}\n?$/,
+  );
   assert.equal((publish.match(/if: steps\.exists\.outputs\.found == 'false'/g) ?? []).length, 1);
   const uses = yml.split('\n').filter((line) => line.includes('uses:'));
   assert.ok(uses.length >= 4);
   for (const line of uses) assert.match(line, /@[0-9a-f]{40} # \S/);
+}
+
+test('release workflow publishes by tag with the organisation token only', () => {
+  checkReleaseWorkflow(readFileSync(join(repo, '.github/workflows/release.yml'), 'utf8'));
+});
+
+test('release workflow check fails when the token is set at job level or in a second step', () => {
+  const yml = readFileSync(join(repo, '.github/workflows/release.yml'), 'utf8');
+  const job = yml.replace('    environment: crates-io\n', '    environment: crates-io\n    env:\n      CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}\n');
+  assert.notEqual(job, yml);
+  assert.throws(() => checkReleaseWorkflow(job));
+  const step = `${yml.trimEnd()}\n      - run: echo again\n        env:\n          CARGO_REGISTRY_TOKEN: \${{ secrets.CARGO_REGISTRY_TOKEN }}\n`;
+  assert.throws(() => checkReleaseWorkflow(step));
 });
 
 test('the setup installs every tool that the gate requires', () => {
@@ -323,7 +339,7 @@ test('the setup installs every tool that the gate requires', () => {
     gofumpt: 'gofumpt@v', goimports: 'goimports@v', 'golangci-lint': 'golangci-lint@v', maturin: 'maturin==',
     mh_lint: 'miss-hit==', mh_metric: 'miss-hit==', mh_style: 'miss-hit==', mkoctfile: 'octave-dev', node: 'setup-node',
     octave: ' octave ', perl: 'build-essential', perlcritic: 'libperl-critic-perl', perltidy: 'Perl::Tidy@2',
-    prove: 'build-essential', python3: 'python3-dev', 'qemu-aarch64': 'qemu-user', ruff: 'ruff==', rustup: 'rustup',
+    prove: 'build-essential', python3: 'python3-dev', 'qemu-aarch64': 'qemu-user', R: 'r-base-dev', Rscript: 'r-base-dev', ruff: 'ruff==', rustup: 'rustup',
     staticcheck: 'staticcheck@v', tsc: 'typescript@', wine: ' wine ', 'x86_64-w64-mingw32-gcc': 'gcc-mingw-w64-x86-64',
   };
   const ci = readFileSync(join(repo, '.github/workflows/ci.yml'), 'utf8');

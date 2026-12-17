@@ -1,0 +1,4 @@
+# RICEMATH_INCLUDE: the folder of ricemath_finite_math.h.
+# RICEMATH_LIB: the C library file (libricemath_finite_math_capi.a).
+PKG_CPPFLAGS = -I"$(RICEMATH_INCLUDE)"
+PKG_LIBS = "$(RICEMATH_LIB)" -lpthread -ldl -lm
