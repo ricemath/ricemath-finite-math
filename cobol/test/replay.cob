@@ -74,6 +74,9 @@
              10 FILLER PIC X(4) VALUE LOW-VALUES.
        01 BOX-TAB-D REDEFINES BOX-TAB.
           05 BOX-D COMP-2 OCCURS 16 TIMES.
+       01 HOLD COMP-2.
+       01 HOLD-X REDEFINES HOLD PIC X(8).
+       01 NEG-ZERO PIC X(8) VALUE X"0000000000000080".
        01 O-I PIC S9(9) COMP-5.
        01 W-CODE PIC S9(9) COMP-5.
        01 W-KIND PIC S9(9) COMP-5.
@@ -230,6 +233,16 @@
            END-IF
            PERFORM VARYING W-I FROM 1 BY 1 UNTIL W-I > W-NY
                MOVE W-I TO W-J
+      *> A zero of either sign is the same value: the decimal
+      *> conversion of COMP-2 does not take a negative zero.
+               MOVE Y(W-I) TO HOLD
+               IF HOLD-X = LOW-VALUES OR HOLD-X = NEG-ZERO
+                   MOVE 0 TO Y(W-I)
+               END-IF
+               MOVE WANT(W-I) TO HOLD
+               IF HOLD-X = LOW-VALUES OR HOLD-X = NEG-ZERO
+                   MOVE 0 TO WANT(W-I)
+               END-IF
                IF W-J > W-NSC MOVE W-NSC TO W-J END-IF
                COMPUTE W-BOUND = W-K * W-EPS * SCALE-V(W-J)
                COMPUTE W-DIFF = FUNCTION ABS(Y(W-I) - WANT(W-I))
