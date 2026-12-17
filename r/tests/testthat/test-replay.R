@@ -10,7 +10,11 @@ words <- function(text) {
 
 # Turn the flat input list of a case into the arguments of the R function.
 shaped <- function(name, v) {
-  m <- function(x, r, c) matrix(x, r, c, byrow = TRUE)
+  # A list of the wrong length becomes one column, which the package refuses.
+  m <- function(x, r, c) {
+    if (length(x) != r * c) return(matrix(x, ncol = 1))
+    matrix(x, r, c, byrow = TRUE)
+  }
   n <- v[1]
   switch(name,
     npv = list(v[1], v[-1]),

@@ -35,6 +35,6 @@ test_that("empty and missing values give errors", {
 })
 
 test_that("names and version come from the library", {
-  expect_identical(status_name(0), "RM_FINITE_OK")
+  expect_identical(status_name(0), "ok")
   expect_match(library_version(), "^[0-9]+\\.")
 })
