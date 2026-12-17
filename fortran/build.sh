@@ -7,7 +7,7 @@ mkdir -p target/fortran/lib
 cp target/release/libricemath_finite_math_capi.a target/fortran/lib/
 out="$PWD/target/fortran"
 cd fortran
-args=(--build-dir "$out/build" --flag "-std=f2018 -Wall -Werror" --link-flag "-L$out/lib")
+args=(--flag "-std=f2018 -Wall -Werror" --link-flag "-L$out/lib")
 fpm test "${args[@]}"
 if [ -f README.md ]; then
   fpm run --example example "${args[@]}" > "$out/example.actual"
