@@ -35,8 +35,9 @@ BANNED = re.split(
     "not yet published|names no overlap",
 )
 PAGES = re.split(
-    " ", "README.md r/README.md python/README.md wasm/js/README.md go/README.md fortran/README.md cobol/README.md "
-    "docs/*.md docs/pages/*.md"
+    " ",
+    "README.md r/README.md python/README.md wasm/js/README.md go/README.md "
+    "fortran/README.md cobol/README.md docs/*.md docs/pages/*.md",
 )
 SOURCE_PAGES = ("functions.md", "under-construction.md")
 PLAIN = "**In plain words:**"
