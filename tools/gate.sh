@@ -530,7 +530,9 @@ step "R: generated files match the C header"
 python3 -I r/tools/gen.py --check
 
 step "R: C glue lint"
-gcc -std=gnu99 -Wall -Wextra -Wshadow -Werror -Wno-cast-function-type -isystem "$(R RHOME)/include" -Icapi/include -fsyntax-only r/src/wrappers.c
+R_INC="$(R RHOME)/include"
+[ -f "$R_INC/R.h" ] || R_INC=/usr/share/R/include
+gcc -std=gnu99 -Wall -Wextra -Wshadow -Werror -Wno-cast-function-type -isystem "$R_INC" -Icapi/include -fsyntax-only r/src/wrappers.c
 
 step "R: package build, install, testthat tests, example (r/)"
 bash r/build.sh
