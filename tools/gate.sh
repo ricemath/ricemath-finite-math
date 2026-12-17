@@ -38,7 +38,7 @@ workflow_actions_pinned() {
 }
 # end workflow_actions_pinned
 
-for tool in aarch64-linux-gnu-gcc c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports golangci-lint maturin mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy prove python3 qemu-aarch64 R Rscript ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc; do
+for tool in aarch64-linux-gnu-gcc c++ cargo cc clang-tidy cppcheck fpm g++ gcc gfortran go gofumpt goimports golangci-lint maturin mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy prove python3 qemu-aarch64 R Rscript ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc; do
   require_tool "$tool"
 done
 for target in aarch64-unknown-linux-gnu thumbv7em-none-eabihf wasm32-unknown-unknown x86_64-pc-windows-gnu; do
@@ -47,6 +47,9 @@ done
 perl -MTest2::V0 -e1 >/dev/null 2>&1 || fail "required Perl module Test2::V0 is missing"
 PY_INC=$(python3 -c 'import sysconfig; print(sysconfig.get_paths()["include"])')
 [ -f "$PY_INC/Python.h" ] || fail "required Python header Python.h is missing"
+if ! Rscript -e 'library(testthat)' >/dev/null 2>&1 && [ -d "$HOME/.local/rlang/lib/R/library/testthat" ]; then
+  export R_LIBS="$HOME/.local/rlang/lib/R/library${R_LIBS:+:$R_LIBS}"
+fi
 Rscript -e 'library(testthat)' >/dev/null 2>&1 || fail "required R package testthat is missing"
 python3 -c 'import pytest' >/dev/null 2>&1 || fail "required Python module pytest is missing"
 [ -d /usr/aarch64-linux-gnu ] || fail "required sysroot /usr/aarch64-linux-gnu is missing"
@@ -530,10 +533,18 @@ step "R: generated files match the C header"
 python3 -I r/tools/gen.py --check
 
 step "R: C glue lint"
-gcc -std=gnu99 -Wall -Wextra -Wshadow -Werror -Wno-cast-function-type -isystem "$(R RHOME)/include" -Icapi/include -fsyntax-only r/src/wrappers.c
+R_INC="$(R RHOME)/include"
+[ -f "$R_INC/R.h" ] || R_INC=/usr/share/R/include
+gcc -std=gnu99 -Wall -Wextra -Wshadow -Werror -Wno-cast-function-type -isystem "$R_INC" -Icapi/include -fsyntax-only r/src/wrappers.c
 
 step "R: package build, install, testthat tests, example (r/)"
 bash r/build.sh
+
+step "Fortran: generated files match the C header"
+python3 -I fortran/tools/gen.py --check
+
+step "Fortran: module build, fpm tests, example (fortran/)"
+bash fortran/build.sh
 
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check

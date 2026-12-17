@@ -10,7 +10,7 @@ _LANGS = (
     "Rust=README.md;Go=go/README.md;Python=python/README.md;"
     "JavaScript and TypeScript=wasm/js/README.md;C=docs/c-api.md;R=r/README.md;"
     "Perl=docs/perl.md;Java (under construction)=#java;Ada=docs/ada.md;"
-    "Kotlin (under construction)=#kotlin;Fortran (under construction)=#fortran;"
+    "Kotlin (under construction)=#kotlin;Fortran=fortran/README.md;"
     "MATLAB and Octave=docs/matlab.md;C# and .NET (under construction)=#csharp;"
     "Excel=docs/excel.md;PHP (under construction)=#php;Swift (under construction)=#swift;"
     "Visual Basic (under construction)=#vb"
@@ -35,7 +35,7 @@ BANNED = re.split(
     "not yet published|names no overlap",
 )
 PAGES = re.split(
-    " ", "README.md r/README.md python/README.md wasm/js/README.md go/README.md "
+    " ", "README.md r/README.md python/README.md wasm/js/README.md go/README.md fortran/README.md "
     "docs/*.md docs/pages/*.md"
 )
 SOURCE_PAGES = ("functions.md", "under-construction.md")
