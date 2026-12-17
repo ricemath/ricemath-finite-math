@@ -50,6 +50,15 @@ SHAPES = {
                                  "by_row(res, t, a)"),
     "schedule": ("rate, nper, principal", "", "as.data.frame(r)"),
 }
+# Plain text for R where the words of functions.md do not fit an R matrix or data frame.
+R_INPUTS = {
+    "add": ["- `a`, `b`: matrices of the same size; finite numbers."],
+    "multiply": ["- `a`, `b`: matrices of finite numbers; `b` has as many rows as `a` has columns."],
+}
+R_RESULTS = {
+    "schedule": "**Result:** A data frame with one row for each payment and the columns `number`, "
+    "`payment`, `interest`, `principal` and `balance`.",
+}
 EXTRA = ["error_kind", "error_kind_name", "status_name", "library_version"]
 
 
@@ -205,6 +214,8 @@ def readme_section(name, args, text):
         keep.append(line)
     result = re.search(r"^\*\*Result:\*\*.*$", text, re.MULTILINE).group(0)
     result = re.sub(r" (is|are) written to `(out|x)`", r" \1 returned", result)
+    keep = R_INPUTS.get(name, keep)
+    result = R_RESULTS.get(name, result)
     call = ", ".join(a + (' = "end"' if a == "when" else "") for a in names)
     return (f"### {name}\n\n`{name}({call}, single = FALSE)`\n\n{plain}\n\n**Inputs:**\n\n"
             + "\n".join(keep) + f"\n\n{result}\n")

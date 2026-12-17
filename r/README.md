@@ -505,7 +505,7 @@ Money that you pay out is negative, and money that you receive is positive. Each
 
 **Inputs:**
 
-- `a`, `b`: the matrices; `rows` by `cols` finite numbers each.
+- `a`, `b`: matrices of the same size; finite numbers.
 
 **Result:** The sum is returned.
 
@@ -517,7 +517,7 @@ Money that you pay out is negative, and money that you receive is positive. Each
 
 **Inputs:**
 
-- `a`, `b`: the matrices, finite.
+- `a`, `b`: matrices of finite numbers; `b` has as many rows as `a` has columns.
 
 **Result:** The product is returned.
 
@@ -659,7 +659,7 @@ Money that you pay out is negative, and money that you receive is positive. Each
 - `nper`: number of payments; a whole number, 1 or more.
 - `principal`: loan amount; finite.
 
-**Result:** A `Schedule`, which gives one `Period` at a time. A `Period` has `number`, `payment`, `interest`, `principal` and `balance`.
+**Result:** A data frame with one row for each payment and the columns `number`, `payment`, `interest`, `principal` and `balance`.
 
 <!-- end functions -->
 
