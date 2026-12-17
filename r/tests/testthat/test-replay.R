@@ -22,10 +22,14 @@ shaped <- function(name, v) {
     mirr = list(v[-(1:2)], v[1], v[2]),
     add = {
       k <- n * v[2]
-      list(m(v[2 + seq_len(k)], n, v[2]), m(v[2 + k + seq_len(k)], n, v[2]))
+      list(m(v[2 + seq_len(k)], n, v[2]), m(v[-seq_len(2 + k)], n, v[2]))
     },
-    multiply = list(m(v[3 + seq_len(n * v[2])], n, v[2]),
-                    m(v[-seq_len(3 + n * v[2])], v[2], v[3])),
+    multiply = {
+      b <- v[-seq_len(3 + n * v[2])]
+      # With no rows, a flat case has no place for extra values: keep k * p.
+      if (n == 0) b <- head(b, v[2] * v[3])
+      list(m(v[3 + seq_len(n * v[2])], n, v[2]), m(b, v[2], v[3]))
+    },
     power = list(m(v[-(1:2)], n, n), v[2]),
     determinant = , inverse = , fundamental_matrix = , expected_steps = ,
     stationary_distribution = list(m(v[-1], n, n)),
