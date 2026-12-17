@@ -8,7 +8,7 @@ B = "https://github.com/ricemath/ricemath-finite-math/blob/main/"
 U = B + "docs/pages/under-construction.md#"
 _LANGS = (
     "Rust=README.md;Go=go/README.md;Python=python/README.md;"
-    "JavaScript and TypeScript=wasm/js/README.md;C=docs/c-api.md;R (under construction)=#r;"
+    "JavaScript and TypeScript=wasm/js/README.md;C=docs/c-api.md;R=r/README.md;"
     "Perl=docs/perl.md;Java (under construction)=#java;Ada=docs/ada.md;"
     "Kotlin (under construction)=#kotlin;Fortran (under construction)=#fortran;"
     "MATLAB and Octave=docs/matlab.md;C# and .NET (under construction)=#csharp;"
@@ -35,7 +35,8 @@ BANNED = re.split(
     "not yet published|names no overlap",
 )
 PAGES = re.split(
-    " ", "README.md python/README.md wasm/js/README.md go/README.md docs/*.md docs/pages/*.md"
+    " ", "README.md r/README.md python/README.md wasm/js/README.md go/README.md "
+    "docs/*.md docs/pages/*.md"
 )
 SOURCE_PAGES = ("functions.md", "under-construction.md")
 PLAIN = "**In plain words:**"

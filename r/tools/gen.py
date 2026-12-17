@@ -1,0 +1,314 @@
+"""Write the R wrappers, C glue, help pages and README function list from the C header.
+
+Usage: gen.py [--check]. Sources: capi/include/ricemath_finite_math.h and docs/pages/functions.md.
+"""
+
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+HEADER = ROOT / "capi/include/ricemath_finite_math.h"
+# C lengths of the array arguments of each function that has arrays.
+LENGTHS = {
+    "npv": {"values": "count"},
+    "irr": {"values": "count"},
+    "mirr": {"values": "count"},
+    "add": {"a": "rows*cols", "b": "rows*cols", "out": "rows*cols"},
+    "multiply": {"a": "m*k", "b": "k*p", "out": "m*p"},
+    "power": {"a": "n*n", "out": "n*n", "work": "2*n*n"},
+    "determinant": {"a": "n*n", "work": "n*n"},
+    "solve": {"a": "n*n", "b": "n", "x": "n", "work": "n*n"},
+    "inverse": {"a": "n*n", "out": "n*n", "work": "n*n"},
+    "is_row_stochastic": {"p": "n*n"},
+    "distribution_after": {"p": "n*n", "start": "n", "out": "n", "work": "n"},
+    "stationary_distribution": {"p": "n*n", "out": "n", "work": "2*n*n+n"},
+    "fundamental_matrix": {"q": "t*t", "out": "t*t", "work": "2*t*t"},
+    "expected_steps": {"q": "t*t", "out": "t", "work": "2*t*t+t"},
+    "absorption_probabilities": {"q": "t*t", "r": "t*a", "out": "t*a", "work": "3*t*t"},
+    "schedule": {"out": "nper"},
+}
+# R arguments, R checks that make the C sizes, and the result, for the array functions.
+SHAPES = {
+    "npv": ("rate, values", "count <- NULL", "r"),
+    "irr": ("values", "count <- NULL", "r"),
+    "mirr": ("values, finance_rate, reinvest_rate", "count <- NULL", "r"),
+    "add": (
+        "a, b",
+        "rows <- nr(a, 'a'); cols <- ncol(a); shape(b, rows, cols, 'b')",
+        "by_row(r, rows, cols)",
+    ),
+    "multiply": (
+        "a, b",
+        "m <- nr(a, 'a'); k <- ncol(a); p <- ncol_of(b, 'b'); shape(b, k, p, 'b')",
+        "by_row(r, m, p)",
+    ),
+    "power": ("a, e", "n <- square(a, 'a')", "by_row(r, n, n)"),
+    "determinant": ("a", "n <- square(a, 'a')", "r"),
+    "solve": ("a, b", "n <- square(a, 'a'); size(b, n, 'b')", "r"),
+    "inverse": ("a", "n <- square(a, 'a')", "by_row(r, n, n)"),
+    "is_row_stochastic": ("p, tol", "n <- square(p, 'p')", "r == 1L"),
+    "distribution_after": ("p, start, steps", "n <- square(p, 'p'); size(start, n, 'start')", "r"),
+    "stationary_distribution": ("p", "n <- square(p, 'p')", "r"),
+    "fundamental_matrix": ("q", "t <- square(q, 'q')", "by_row(r, t, t)"),
+    "expected_steps": ("q", "t <- square(q, 'q')", "r"),
+    "absorption_probabilities": (
+        "q, r",
+        "t <- square(q, 'q'); a <- ncol_of(r, 'r'); shape(r, t, a, 'r')",
+        "by_row(res, t, a)",
+    ),
+    "schedule": ("rate, nper, principal", "", "as.data.frame(r)"),
+}
+# Plain text for R where the words of functions.md do not fit an R matrix or data frame.
+R_INPUTS = {
+    "add": ["- `a`, `b`: matrices of the same size; finite numbers."],
+    "multiply": [
+        "- `a`, `b`: matrices of finite numbers; `b` has as many rows as `a` has columns."
+    ],
+}
+R_RESULTS = {
+    "is_row_stochastic": "**Result:** `TRUE` when the matrix is valid, `FALSE` when it is not.",
+    "schedule": "**Result:** A data frame with one row for each payment and the columns `number`, "
+    "`payment`, `interest`, `principal` and `balance`.",
+}
+EXTRA = ["error_kind", "error_kind_name", "status_name", "library_version"]
+
+
+def functions():
+    """Return (name, [(ctype, argument)]) for each f64 computing function."""
+    text = HEADER.read_text()
+    out = []
+    for m in re.finditer(r"^int32_t rm_finite_(\w+)\((.*)\);$", text, re.MULTILINE):
+        if m.group(1).endswith("_f32") or m.group(1) == "error_kind":
+            continue
+        args = [a.strip().rsplit(" ", 1) for a in m.group(2).split(",")]
+        out.append((m.group(1), [(t + " *" if a[0] == "*" else t, a.lstrip("*")) for t, a in args]))
+    return out
+
+
+def c_wrapper(name, args, single):
+    """Return the C wrapper of one function and its number of SEXP arguments."""
+    lengths = LENGTHS.get(name, {})
+    flt = "float" if single else "double"
+    suffix = "_f32" if single else ""
+    sexps, body, call, result = [], [], [], None
+    for ctype, arg in args:
+        kind = ctype.replace("double", flt)
+        if arg == "detail":
+            call.append("&detail")
+        elif arg == "count":
+            body.append("size_t count = (size_t)XLENGTH(s_values);")
+            call.append("count")
+        elif arg in ("out", "x") and "*" in ctype:
+            n = lengths.get(arg, "1")
+            if "period" in ctype:
+                body.append(f"rm_finite_period{suffix} *out = zeros({n}, sizeof *out);")
+                result = f"periods{suffix}(out, (R_xlen_t)({n}))"
+            elif "int32_t" in ctype:
+                body.append(f"int32_t *{arg} = zeros(1, sizeof *{arg});")
+                result = f"Rf_ScalarInteger(*{arg})"
+            else:
+                body.append(f"{flt} *{arg} = zeros({n}, sizeof *{arg});")
+                result = f"numbers{suffix}({arg}, (R_xlen_t)({n}))"
+            call.append(arg)
+        elif arg == "work":
+            body.append(f"{flt} *work = zeros({lengths[arg]}, sizeof *work);")
+            call.append("work")
+        else:
+            sexps.append(arg)
+            call.append(arg)
+            if "*" in ctype:
+                n = lengths[arg]
+                if n != "count":
+                    body.append(f"need(s_{arg}, {n});")
+                body.append(f"const {flt} *{arg} = input{suffix}(s_{arg});")
+            elif ctype == "int32_t":
+                body.append(f"int32_t {arg} = Rf_asInteger(s_{arg});")
+            else:
+                body.append(f"{kind} {arg} = ({kind})Rf_asReal(s_{arg});")
+    params = ", ".join(f"SEXP s_{a}" for a in sexps)
+    lines = "".join(f"    {line}\n" for line in body)
+    return (
+        f"static SEXP w_{name}{suffix}({params}) {{\n{lines}"
+        "    rm_finite_error_detail detail;\n"
+        f"    int32_t code = rm_finite_{name}{suffix}({', '.join(call)});\n"
+        f"    return code != 0 ? failure(code, &detail) : {result};\n}}\n"
+    ), sexps
+
+
+def c_file():
+    """Return src/wrappers.c."""
+    parts = ['/* Made by r/tools/gen.py. Do not edit. */\n#include "glue.h"\n']
+    table = []
+    for name, args in functions():
+        for single in (False, True):
+            code, sexps = c_wrapper(name, args, single)
+            parts.append(code)
+            full = name + ("_f32" if single else "")
+            table.append(f'    {{"w_{full}", (DL_FUNC)&w_{full}, {len(sexps)}}},')
+    parts.append(
+        "static const R_CallMethodDef calls[] = {\n" + "\n".join(table) + "\n"
+        '    {"w_error_kind", (DL_FUNC)&w_error_kind, 1},\n'
+        '    {"w_error_kind_name", (DL_FUNC)&w_error_kind_name, 1},\n'
+        '    {"w_status_name", (DL_FUNC)&w_status_name, 1},\n'
+        '    {"w_library_version", (DL_FUNC)&w_library_version, 0},\n'
+        "    {NULL, NULL, 0}\n};\n\n"
+        "void R_init_ricemathfinitemath(DllInfo *dll) {\n"
+        "    R_registerRoutines(dll, NULL, calls, NULL, NULL);\n"
+        "    R_useDynamicSymbols(dll, FALSE);\n}\n"
+    )
+    return "\n".join(parts)
+
+
+def signature(name, args):
+    """Return the R argument names of one function."""
+    if name in SHAPES:
+        return SHAPES[name][0].split(", ")
+    return [a for _, a in args if a not in ("out", "detail")]
+
+
+def r_function(name, args):
+    """Return the R code of one function."""
+    names = signature(name, args)
+    formals = ", ".join(a + (' = "end"' if a == "when" else "") for a in names)
+    lines = []
+    if name in SHAPES and SHAPES[name][1] not in ("", "count <- NULL"):
+        lines.append(SHAPES[name][1])
+    passed = []
+    for ctype, arg in args:
+        if arg in ("out", "x", "work", "detail", "count"):
+            continue
+        if "*" in ctype:
+            flat = (
+                f"rows_of({arg}, '{arg}')"
+                if arg in ("a", "b", "p", "q", "r")
+                else f"vec({arg}, '{arg}')"
+            )
+            if arg == "b" and name == "solve":
+                flat = "vec(b, 'b')"
+            passed.append(flat)
+        elif arg in ("rows", "cols", "m", "k", "n", "t") or (
+            name in ("multiply", "absorption_probabilities") and arg in ("p", "a")
+        ):
+            passed.append(arg)
+        elif ctype in ("uint32_t", "size_t"):
+            passed.append(f"whole({arg}, '{arg}')")
+        elif arg == "when":
+            passed.append("timing(when)")
+        else:
+            passed.append(f"num({arg}, '{arg}')")
+    values = ", ".join(passed)
+    call = f"run(single, C_w_{name}, C_w_{name}_f32{', ' if values else ''}{values})"
+    result = SHAPES[name][2] if name in SHAPES else "r"
+    target = "res" if name == "absorption_probabilities" else "r"
+    lines.append(f"{target} <- {call}")
+    lines.append(result)
+    body = "".join(f"  {line}\n" for line in lines)
+    return f"{name} <- function({formals}, single = FALSE) {{\n{body}}}\n"
+
+
+def sections():
+    """Map each function name to its section of functions.md."""
+    text = (ROOT / "docs/pages/functions.md").read_text()
+    pat = r"^### (\w+)\n(.*?)(?=^#{2,3} |\Z)"
+    return {m.group(1): m.group(2) for m in re.finditer(pat, text, re.MULTILINE | re.DOTALL)}
+
+
+def readme_section(name, args, text):
+    """Return the README section of one function."""
+    names = signature(name, args)
+    plain = re.search(r"^\*\*In plain words:\*\*.*$", text, re.MULTILINE).group(0)
+    bullets = re.search(r"\*\*Inputs:\*\*\n\n(.*?)\n\n", text, re.DOTALL).group(1).split("\n")
+    hidden = {"rows", "cols", "out", "work", "m", "k", "n", "t", "x"}
+    if name in ("multiply", "absorption_probabilities"):
+        hidden |= {"p", "a"} - set(names)
+    keep = []
+    for line in bullets:
+        found = re.findall(r"`(\w+)`", line.split(":")[0])
+        if found and set(found) <= hidden - set(names):
+            continue
+        line = line.replace("`When::End` or `When::Begin`", '`"end"` (the default) or `"begin"`')
+        line = re.sub(r"`(rows|m|k|n|t|a|p) \* (cols|k|p|n|t|a)`", r"`\1` by `\2`", line)
+        keep.append(line)
+    result = re.search(r"^\*\*Result:\*\*.*$", text, re.MULTILINE).group(0)
+    result = re.sub(r" (is|are) written to `(out|x)`", r" \1 returned", result)
+    keep = R_INPUTS.get(name, keep)
+    result = R_RESULTS.get(name, result)
+    call = ", ".join(a + (' = "end"' if a == "when" else "") for a in names)
+    return (
+        f"### {name}\n\n`{name}({call}, single = FALSE)`\n\n{plain}\n\n**Inputs:**\n\n"
+        + "\n".join(keep)
+        + f"\n\n{result}\n"
+    )
+
+
+def rd(name, usage, params, title):
+    """Return one help page."""
+    items = "".join(
+        f"\\item{{{p}}}{{Input \\code{{{p}}}. See the package README.}}\n" for p in params
+    )
+    args = f"\\arguments{{\n{items}}}\n" if params else ""
+    return (
+        f"% Made by r/tools/gen.py. Do not edit.\n\\name{{{name}}}\n\\alias{{{name}}}\n"
+        f"\\title{{{title}}}\n\\usage{{\n{usage}\n}}\n{args}"
+        f"\\description{{\n{title}\n}}\n"
+    )
+
+
+def outputs():
+    """Return every made file as {path: text}."""
+    docs = sections()
+    funcs = functions()
+    r_dir = ROOT / "r"
+    out = {r_dir / "src/wrappers.c": c_file()}
+    out[r_dir / "R/functions.R"] = "# Made by r/tools/gen.py. Do not edit.\n\n" + "\n".join(
+        r_function(n, a) for n, a in funcs
+    )
+    exports = [n for n, _ in funcs] + EXTRA
+    out[r_dir / "NAMESPACE"] = (
+        "# Made by r/tools/gen.py. Do not edit.\n"
+        'useDynLib(ricemathfinitemath, .registration = TRUE, .fixes = "C_")\n'
+        + "".join(f"export({n})\n" for n in exports)
+    )
+    for name, args in funcs:
+        names = signature(name, args)
+        usage = ", ".join(a + (' = "end"' if a == "when" else "") for a in names)
+        plain = re.search(r"\*\*In plain words:\*\* (.*)", docs[name]).group(1).replace("%", "\\%")
+        out[r_dir / f"man/{name}.Rd"] = rd(
+            name, f"{name}({usage}, single = FALSE)", names + ["single"], plain
+        )
+    for name, params, title in (
+        ("error_kind", ["code"], "Give the error kind number of a code."),
+        ("error_kind_name", ["code"], "Give the error kind name of a code."),
+        ("status_name", ["status"], "Give the name of a status number."),
+        ("library_version", [], "Give the version of the C library."),
+    ):
+        out[r_dir / f"man/{name}.Rd"] = rd(name, f"{name}({', '.join(params)})", params, title)
+    readme = r_dir / "README.md"
+    if readme.exists():
+        block = "\n".join(readme_section(n, a, docs[n]) for n, a in funcs)
+        out[readme] = re.sub(
+            r"(<!-- functions -->\n).*?(<!-- end functions -->)",
+            lambda m: m.group(1) + "\n" + block + "\n" + m.group(2),
+            readme.read_text(),
+            flags=re.DOTALL,
+        )
+    return out
+
+
+def main():
+    """Write the files, or with --check fail when one differs."""
+    check = "--check" in sys.argv
+    bad = []
+    for path, text in outputs().items():
+        if check:
+            if not path.exists() or path.read_text() != text:
+                bad.append(str(path.relative_to(ROOT)))
+        else:
+            path.write_text(text)
+    if bad:
+        sys.exit("gen.py: out of date: " + ", ".join(bad))
+
+
+if __name__ == "__main__":
+    main()

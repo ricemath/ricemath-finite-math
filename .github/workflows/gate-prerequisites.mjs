@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process';
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const gate = join(repo, 'tools', 'gate.sh');
-const TOOLS = 'aarch64-linux-gnu-gcc c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports golangci-lint maturin mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy prove python3 qemu-aarch64 ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc'.split(' ');
+const TOOLS = 'aarch64-linux-gnu-gcc c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports golangci-lint maturin mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy prove python3 qemu-aarch64 R Rscript ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc'.split(' ');
 const TARGETS = 'aarch64-unknown-linux-gnu thumbv7em-none-eabihf wasm32-unknown-unknown x86_64-pc-windows-gnu'.split(' ');
 
 function stub(dir, name, body) {
@@ -339,7 +339,7 @@ test('the setup installs every tool that the gate requires', () => {
     gofumpt: 'gofumpt@v', goimports: 'goimports@v', 'golangci-lint': 'golangci-lint@v', maturin: 'maturin==',
     mh_lint: 'miss-hit==', mh_metric: 'miss-hit==', mh_style: 'miss-hit==', mkoctfile: 'octave-dev', node: 'setup-node',
     octave: ' octave ', perl: 'build-essential', perlcritic: 'libperl-critic-perl', perltidy: 'Perl::Tidy@2',
-    prove: 'build-essential', python3: 'python3-dev', 'qemu-aarch64': 'qemu-user', ruff: 'ruff==', rustup: 'rustup',
+    prove: 'build-essential', python3: 'python3-dev', 'qemu-aarch64': 'qemu-user', R: 'r-base-dev', Rscript: 'r-base-dev', ruff: 'ruff==', rustup: 'rustup',
     staticcheck: 'staticcheck@v', tsc: 'typescript@', wine: ' wine ', 'x86_64-w64-mingw32-gcc': 'gcc-mingw-w64-x86-64',
   };
   const ci = readFileSync(join(repo, '.github/workflows/ci.yml'), 'utf8');
