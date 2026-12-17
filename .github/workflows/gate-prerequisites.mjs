@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process';
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const gate = join(repo, 'tools', 'gate.sh');
-const TOOLS = 'aarch64-linux-gnu-gcc c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports golangci-lint maturin mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy prove python3 qemu-aarch64 R Rscript ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc'.split(' ');
+const TOOLS = 'aarch64-linux-gnu-gcc c++ cargo cc clang-tidy cppcheck fpm g++ gcc gfortran go gofumpt goimports golangci-lint maturin mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy prove python3 qemu-aarch64 R Rscript ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc'.split(' ');
 const TARGETS = 'aarch64-unknown-linux-gnu thumbv7em-none-eabihf wasm32-unknown-unknown x86_64-pc-windows-gnu'.split(' ');
 
 function stub(dir, name, body) {
@@ -335,7 +335,7 @@ test('the setup installs every tool that the gate requires', () => {
   const setup = readFileSync(join(repo, '.github/workflows/gate-setup.sh'), 'utf8');
   const source = {
     'aarch64-linux-gnu-gcc': 'gcc-aarch64-linux-gnu', 'c++': 'build-essential', cargo: 'rustup', cc: 'build-essential',
-    'clang-tidy': 'clang-tidy', cppcheck: 'cppcheck', 'g++': 'build-essential', gcc: 'build-essential', go: 'setup-go',
+    'clang-tidy': 'clang-tidy', cppcheck: 'cppcheck', fpm: 'fortran-fpm', gfortran: ' gfortran ', 'g++': 'build-essential', gcc: 'build-essential', go: 'setup-go',
     gofumpt: 'gofumpt@v', goimports: 'goimports@v', 'golangci-lint': 'golangci-lint@v', maturin: 'maturin==',
     mh_lint: 'miss-hit==', mh_metric: 'miss-hit==', mh_style: 'miss-hit==', mkoctfile: 'octave-dev', node: 'setup-node',
     octave: ' octave ', perl: 'build-essential', perlcritic: 'libperl-critic-perl', perltidy: 'Perl::Tidy@2',
