@@ -1,0 +1,50 @@
+      *> A loan of 10 000 at 6 % a year, paid in 60 monthly payments.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. EXAMPLE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       COPY "rmfinite.cpy".
+       01 MONTHLY-RATE COMP-2.
+       01 NPER COMP-2 VALUE 60.
+       01 PRINCIPAL COMP-2 VALUE 10000.
+       01 ZERO-VALUE COMP-2 VALUE 0.
+       01 BAD-RATE COMP-2 VALUE -2.
+       01 NPER-INT PIC 9(9) COMP-5 VALUE 60.
+       01 WHEN-FLAG PIC S9(9) COMP-5 VALUE RM-FINITE-WHEN-END.
+       01 RESULT-VALUE COMP-2.
+       01 CODE-VALUE PIC S9(9) COMP-5.
+       01 SHOWN PIC -(7)9.99.
+       01 KIND-PTR USAGE POINTER.
+       01 KIND-NAME PIC X(40) BASED.
+       01 KIND-TEXT PIC X(40).
+       PROCEDURE DIVISION.
+           COMPUTE MONTHLY-RATE = 0.06 / 12
+           CALL "rm_finite_pmt" USING BY VALUE MONTHLY-RATE NPER
+               PRINCIPAL ZERO-VALUE WHEN-FLAG
+               BY REFERENCE RESULT-VALUE RM-DETAIL
+               RETURNING CODE-VALUE
+           COMPUTE SHOWN ROUNDED = RESULT-VALUE
+           DISPLAY "monthly payment: " FUNCTION TRIM(SHOWN)
+           CALL "rm_finite_total_interest" USING BY VALUE MONTHLY-RATE
+               NPER-INT PRINCIPAL
+               BY REFERENCE RESULT-VALUE RM-DETAIL
+               RETURNING CODE-VALUE
+           COMPUTE SHOWN ROUNDED = RESULT-VALUE
+           DISPLAY "total interest: " FUNCTION TRIM(SHOWN)
+      *> A rate of -200 % is not accepted.
+           CALL "rm_finite_pmt" USING BY VALUE BAD-RATE NPER
+               PRINCIPAL ZERO-VALUE WHEN-FLAG
+               BY REFERENCE RESULT-VALUE RM-DETAIL
+               RETURNING CODE-VALUE
+           IF CODE-VALUE NOT = RM-FINITE-OK
+               CALL "rm_finite_error_kind_name" USING BY VALUE
+                   CODE-VALUE RETURNING KIND-PTR
+               SET ADDRESS OF KIND-NAME TO KIND-PTR
+               UNSTRING KIND-NAME DELIMITED BY X"00" INTO KIND-TEXT
+               INSPECT RM-DETAIL-FIELD REPLACING ALL X"00" BY SPACE
+               INSPECT RM-DETAIL-REASON REPLACING ALL X"00" BY SPACE
+               DISPLAY FUNCTION TRIM(KIND-TEXT) " ("
+                   FUNCTION TRIM(RM-DETAIL-FIELD) "): "
+                   FUNCTION TRIM(RM-DETAIL-REASON)
+           END-IF
+           STOP RUN.
