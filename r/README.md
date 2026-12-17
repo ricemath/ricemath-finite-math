@@ -582,7 +582,7 @@ Money that you pay out is negative, and money that you receive is positive. Each
 - `p`: the matrix; `n` by `n` finite numbers.
 - `tol`: the allowed error of a row sum; finite, 0 or more.
 
-**Result:** `true` when the matrix is valid, `false` when it is not.
+**Result:** `TRUE` when the matrix is valid, `FALSE` when it is not.
 
 ### distribution_after
 

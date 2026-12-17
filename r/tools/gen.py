@@ -56,6 +56,7 @@ R_INPUTS = {
     "multiply": ["- `a`, `b`: matrices of finite numbers; `b` has as many rows as `a` has columns."],
 }
 R_RESULTS = {
+    "is_row_stochastic": "**Result:** `TRUE` when the matrix is valid, `FALSE` when it is not.",
     "schedule": "**Result:** A data frame with one row for each payment and the columns `number`, "
     "`payment`, `interest`, `principal` and `balance`.",
 }
