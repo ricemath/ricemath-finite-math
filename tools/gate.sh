@@ -38,7 +38,7 @@ workflow_actions_pinned() {
 }
 # end workflow_actions_pinned
 
-for tool in aarch64-linux-gnu-gcc c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports golangci-lint maturin mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy prove python3 qemu-aarch64 R Rscript ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc; do
+for tool in aarch64-linux-gnu-gcc c++ cargo cc clang-tidy cppcheck fpm g++ gcc gfortran go gofumpt goimports golangci-lint maturin mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy prove python3 qemu-aarch64 R Rscript ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc; do
   require_tool "$tool"
 done
 for target in aarch64-unknown-linux-gnu thumbv7em-none-eabihf wasm32-unknown-unknown x86_64-pc-windows-gnu; do
@@ -534,6 +534,12 @@ gcc -std=gnu99 -Wall -Wextra -Wshadow -Werror -Wno-cast-function-type -isystem "
 
 step "R: package build, install, testthat tests, example (r/)"
 bash r/build.sh
+
+step "Fortran: generated files match the C header"
+python3 -I fortran/tools/gen.py --check
+
+step "Fortran: module build, fpm tests, example (fortran/)"
+bash fortran/build.sh
 
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check
