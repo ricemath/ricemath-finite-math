@@ -31,8 +31,7 @@ def case(name, args, single):
     tag = "F" if single else "D"
     ctypes = {a: t.replace("const ", "").replace(" *", "") for t, a in args}
     isptr = {a: "*" in t for t, a in args}
-    names = FG.inputs(name, args)
-    lines, at, boxes, idx = [], 1, {}, {}
+    lines, at, idx = [], 1, {}
     tokens = layout(name, args)
     scalars = [t for t in tokens if "(" not in t and not t.endswith("*")]
     arrays = [t for t in tokens if "(" in t or t.endswith("*")]
@@ -89,7 +88,7 @@ def case(name, args, single):
             else:
                 call.append(f"BY VALUE V-D({idx[arg]})")
         else:
-            key = arg if arg in dims else arg
+            key = arg
             prefix = "Z" if base == "size_t" else "U"
             call.append(f"BY VALUE {prefix}-{key.upper().replace("_", "-")}")
     # The boxes are set before the call: move their lines ahead of it.
@@ -109,7 +108,7 @@ def case(name, args, single):
         out += ["   MOVE O-I TO Y(1)", "   MOVE 1 TO W-NY"]
     else:
         out.append("   MOVE W-NWANT TO W-NY")
-        out.append(f"   PERFORM VARYING W-I FROM 1 BY 1 UNTIL W-I > W-NY")
+        out.append("   PERFORM VARYING W-I FROM 1 BY 1 UNTIL W-I > W-NY")
         out.append(f"      MOVE OUT-{tag}(W-I) TO Y(W-I)")
         out.append("   END-PERFORM")
     out.append("END-IF")
@@ -161,7 +160,7 @@ def readme_functions():
             c_args.append(f"{by} {arg}")
         del sig
         call = f'`CALL "rm_finite_{name}" USING {" ".join(c_args)} RETURNING code`'
-        text = re.sub(r"^`call .*`$", lambda m: call, text, count=1, flags=re.MULTILINE)
+        text = re.sub(r"^`call .*`$", lambda _m, call=call: call, text, count=1, flags=re.MULTILINE)
         text = text.replace("`RM_END` (the default) or `RM_BEGIN`",
                             "`RM-FINITE-WHEN-END` (0) or `RM-FINITE-WHEN-BEGIN` (1)")
         text = re.sub(r"given in `res`", "written to `out`", text)
