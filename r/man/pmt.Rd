@@ -1,0 +1,18 @@
+% Made by r/tools/gen.py. Do not edit.
+\name{pmt}
+\alias{pmt}
+\title{Tells you the payment to make in each period to pay off a loan, or to reach a savings goal.}
+\usage{
+pmt(rate, nper, pv, fv, when = "end", single = FALSE)
+}
+\arguments{
+\item{rate}{Input \code{rate}. See the package README.}
+\item{nper}{Input \code{nper}. See the package README.}
+\item{pv}{Input \code{pv}. See the package README.}
+\item{fv}{Input \code{fv}. See the package README.}
+\item{when}{Input \code{when}. See the package README.}
+\item{single}{Input \code{single}. See the package README.}
+}
+\description{
+Tells you the payment to make in each period to pay off a loan, or to reach a savings goal.
+}
