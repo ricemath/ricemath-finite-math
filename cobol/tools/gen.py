@@ -44,16 +44,16 @@ def case(name, args, single):
         if tok in ctypes and ctypes[tok] in FLOATS:
             continue
         wide = ctypes.get(tok) == "size_t" or tok not in ctypes
-        lines.append(f"COMPUTE Z-{tok.upper()} = V-D({idx[tok]})")
-        lines.append(f"MOVE Z-{tok.upper()} TO U-{tok.upper()}")
-        dims[tok] = f"Z-{tok.upper()}"
+        lines.append(f"COMPUTE Z-{tok.upper().replace("_", "-")} = V-D({idx[tok]})")
+        lines.append(f"MOVE Z-{tok.upper().replace("_", "-")} TO U-{tok.upper().replace("_", "-")}")
+        dims[tok] = f"Z-{tok.upper().replace("_", "-")}"
         del wide
     lines.append(f"COMPUTE W-AT = {at}")
     start = {}
     for tok in arrays:
         base = tok.split("(")[0].rstrip("*")
-        start[base] = f"W-AT-{base.upper()}"
-        lines.append(f"MOVE W-AT TO W-AT-{base.upper()}")
+        start[base] = f"W-AT-{base.upper().replace("_", "-")}"
+        lines.append(f"MOVE W-AT TO W-AT-{base.upper().replace("_", "-")}")
         if tok.endswith("*"):
             lines.append("COMPUTE Z-COUNT = W-NV - W-AT + 1")
             lines.append("MOVE Z-COUNT TO U-COUNT")
@@ -72,15 +72,15 @@ def case(name, args, single):
         elif arg == "when":
             call.append("BY VALUE W-WHEN")
         elif arg in start:
-            call.append(f"BY REFERENCE V-{tag}(W-AT-{arg.upper()})")
+            call.append(f"BY REFERENCE V-{tag}(W-AT-{arg.upper().replace("_", "-")})")
         elif name == "schedule" and arg == "out":
             call.append("BY REFERENCE RM-PERIODS-F32" if single else "BY REFERENCE RM-PERIODS")
         elif name == "is_row_stochastic" and arg == "out":
             call.append("BY REFERENCE O-I")
         elif arg == "work":
-            call.append(f"BY REFERENCE WORK-{tag}")
+            call.append(f"BY REFERENCE WORK-{tag}-TAB")
         elif isptr[arg]:
-            call.append(f"BY REFERENCE OUT-{tag}")
+            call.append(f"BY REFERENCE OUT-{tag}-TAB")
         elif base in FLOATS:
             if single:
                 box += 1
@@ -91,7 +91,7 @@ def case(name, args, single):
         else:
             key = arg if arg in dims else arg
             prefix = "Z" if base == "size_t" else "U"
-            call.append(f"BY VALUE {prefix}-{key.upper()}")
+            call.append(f"BY VALUE {prefix}-{key.upper().replace("_", "-")}")
     # The boxes are set before the call: move their lines ahead of it.
     moves = [x for x in lines if x.startswith("MOVE V-F(")]
     lines = [x for x in lines if x not in moves]
@@ -102,7 +102,7 @@ def case(name, args, single):
         out.append("   MOVE V-D(4) TO W-NUMBER")
         out.append("   IF W-CODE = 0")
         for i, part in enumerate(("PAYMENT", "INTEREST", "PRINCIPAL", "BALANCE"), 1):
-            out.append(f"      COMPUTE Y({i}) = {n}{part}(W-NUMBER)")
+            out.append(f"      MOVE {n}{part}(W-NUMBER) TO Y({i})")
         out.append("   END-IF")
         out.append("   MOVE 4 TO W-NY")
     elif name == "is_row_stochastic":
@@ -110,7 +110,7 @@ def case(name, args, single):
     else:
         out.append("   MOVE W-NWANT TO W-NY")
         out.append(f"   PERFORM VARYING W-I FROM 1 BY 1 UNTIL W-I > W-NY")
-        out.append(f"      COMPUTE Y(W-I) = OUT-{tag}(W-I)")
+        out.append(f"      MOVE OUT-{tag}(W-I) TO Y(W-I)")
         out.append("   END-PERFORM")
     out.append("END-IF")
     return out
@@ -124,7 +124,7 @@ def dispatch():
             test = "W-SINGLE" if single else "NOT W-SINGLE"
             out.append(f'WHEN F-NAME(1:{len(name) + 1}) = "{name}" AND {test}')
             out += ["   " + x for x in case(name, args, single)]
-    out += ["WHEN OTHER", "   SET W-UNKNOWN TO TRUE", "END-EVALUATE"]
+    out += ["WHEN OTHER", "   SET W-UNKNOWN TO TRUE", "END-EVALUATE."]
     return "\n".join(out) + "\n"
 
 
@@ -132,7 +132,7 @@ def names_used():
     """Return the integer names that the dispatch needs as variables."""
     found = set()
     for line in dispatch().splitlines():
-        found |= set(re.findall(r"\b([UZ])-([A-Z0-9]+)\b", line))
+        found |= set(re.findall(r"\b([UZ])-([A-Z0-9](?:[A-Z0-9-]*[A-Z0-9])?)\b", line))
     return sorted(found)
 
 
@@ -142,7 +142,7 @@ def declarations():
     for kind, nm in names_used():
         pic = "PIC 9(9) COMP-5" if kind == "U" else "PIC 9(18) COMP-5"
         out.append(f"       01 {kind}-{nm} {pic}.")
-    ats = sorted({m for m in re.findall(r"W-AT-[A-Z0-9]+", dispatch())})
+    ats = sorted({m for m in re.findall(r"W-AT-[A-Z0-9-]*[A-Z0-9]", dispatch())})
     out += [f"       01 {a} PIC 9(9) COMP-5." for a in ats]
     return "\n".join(out) + "\n"
 

@@ -12,6 +12,7 @@
        01 U-P PIC 9(9) COMP-5.
        01 U-PER PIC 9(9) COMP-5.
        01 U-PERIOD PIC 9(9) COMP-5.
+       01 U-PERIODS-PER-YEAR PIC 9(9) COMP-5.
        01 U-ROWS PIC 9(9) COMP-5.
        01 U-STEPS PIC 9(9) COMP-5.
        01 U-T PIC 9(9) COMP-5.
@@ -28,6 +29,7 @@
        01 Z-P PIC 9(18) COMP-5.
        01 Z-PER PIC 9(18) COMP-5.
        01 Z-PERIOD PIC 9(18) COMP-5.
+       01 Z-PERIODS-PER-YEAR PIC 9(18) COMP-5.
        01 Z-ROWS PIC 9(18) COMP-5.
        01 Z-STEPS PIC 9(18) COMP-5.
        01 Z-T PIC 9(18) COMP-5.
