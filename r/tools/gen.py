@@ -33,10 +33,16 @@ SHAPES = {
     "npv": ("rate, values", "count <- NULL", "r"),
     "irr": ("values", "count <- NULL", "r"),
     "mirr": ("values, finance_rate, reinvest_rate", "count <- NULL", "r"),
-    "add": ("a, b", "rows <- nr(a, 'a'); cols <- ncol(a); shape(b, rows, cols, 'b')",
-            "by_row(r, rows, cols)"),
-    "multiply": ("a, b", "m <- nr(a, 'a'); k <- ncol(a); p <- ncol_of(b, 'b'); shape(b, k, p, 'b')",
-                 "by_row(r, m, p)"),
+    "add": (
+        "a, b",
+        "rows <- nr(a, 'a'); cols <- ncol(a); shape(b, rows, cols, 'b')",
+        "by_row(r, rows, cols)",
+    ),
+    "multiply": (
+        "a, b",
+        "m <- nr(a, 'a'); k <- ncol(a); p <- ncol_of(b, 'b'); shape(b, k, p, 'b')",
+        "by_row(r, m, p)",
+    ),
     "power": ("a, e", "n <- square(a, 'a')", "by_row(r, n, n)"),
     "determinant": ("a", "n <- square(a, 'a')", "r"),
     "solve": ("a, b", "n <- square(a, 'a'); size(b, n, 'b')", "r"),
@@ -46,14 +52,19 @@ SHAPES = {
     "stationary_distribution": ("p", "n <- square(p, 'p')", "r"),
     "fundamental_matrix": ("q", "t <- square(q, 'q')", "by_row(r, t, t)"),
     "expected_steps": ("q", "t <- square(q, 'q')", "r"),
-    "absorption_probabilities": ("q, r", "t <- square(q, 'q'); a <- ncol_of(r, 'r'); shape(r, t, a, 'r')",
-                                 "by_row(res, t, a)"),
+    "absorption_probabilities": (
+        "q, r",
+        "t <- square(q, 'q'); a <- ncol_of(r, 'r'); shape(r, t, a, 'r')",
+        "by_row(res, t, a)",
+    ),
     "schedule": ("rate, nper, principal", "", "as.data.frame(r)"),
 }
 # Plain text for R where the words of functions.md do not fit an R matrix or data frame.
 R_INPUTS = {
     "add": ["- `a`, `b`: matrices of the same size; finite numbers."],
-    "multiply": ["- `a`, `b`: matrices of finite numbers; `b` has as many rows as `a` has columns."],
+    "multiply": [
+        "- `a`, `b`: matrices of finite numbers; `b` has as many rows as `a` has columns."
+    ],
 }
 R_RESULTS = {
     "is_row_stochastic": "**Result:** `TRUE` when the matrix is valid, `FALSE` when it is not.",
@@ -127,7 +138,7 @@ def c_wrapper(name, args, single):
 
 def c_file():
     """Return src/wrappers.c."""
-    parts = ["/* Made by r/tools/gen.py. Do not edit. */\n#include \"glue.h\"\n"]
+    parts = ['/* Made by r/tools/gen.py. Do not edit. */\n#include "glue.h"\n']
     table = []
     for name, args in functions():
         for single in (False, True):
@@ -168,11 +179,17 @@ def r_function(name, args):
         if arg in ("out", "x", "work", "detail", "count"):
             continue
         if "*" in ctype:
-            flat = f"rows_of({arg}, '{arg}')" if arg in ("a", "b", "p", "q", "r") else f"vec({arg}, '{arg}')"
+            flat = (
+                f"rows_of({arg}, '{arg}')"
+                if arg in ("a", "b", "p", "q", "r")
+                else f"vec({arg}, '{arg}')"
+            )
             if arg == "b" and name == "solve":
                 flat = "vec(b, 'b')"
             passed.append(flat)
-        elif arg in ("rows", "cols", "m", "k", "n", "t") or (name in ("multiply", "absorption_probabilities") and arg in ("p", "a")):
+        elif arg in ("rows", "cols", "m", "k", "n", "t") or (
+            name in ("multiply", "absorption_probabilities") and arg in ("p", "a")
+        ):
             passed.append(arg)
         elif ctype in ("uint32_t", "size_t"):
             passed.append(f"whole({arg}, '{arg}')")
@@ -218,17 +235,24 @@ def readme_section(name, args, text):
     keep = R_INPUTS.get(name, keep)
     result = R_RESULTS.get(name, result)
     call = ", ".join(a + (' = "end"' if a == "when" else "") for a in names)
-    return (f"### {name}\n\n`{name}({call}, single = FALSE)`\n\n{plain}\n\n**Inputs:**\n\n"
-            + "\n".join(keep) + f"\n\n{result}\n")
+    return (
+        f"### {name}\n\n`{name}({call}, single = FALSE)`\n\n{plain}\n\n**Inputs:**\n\n"
+        + "\n".join(keep)
+        + f"\n\n{result}\n"
+    )
 
 
 def rd(name, usage, params, title):
     """Return one help page."""
-    items = "".join(f"\\item{{{p}}}{{Input \\code{{{p}}}. See the package README.}}\n" for p in params)
+    items = "".join(
+        f"\\item{{{p}}}{{Input \\code{{{p}}}. See the package README.}}\n" for p in params
+    )
     args = f"\\arguments{{\n{items}}}\n" if params else ""
-    return (f"% Made by r/tools/gen.py. Do not edit.\n\\name{{{name}}}\n\\alias{{{name}}}\n"
-            f"\\title{{{title}}}\n\\usage{{\n{usage}\n}}\n{args}"
-            f"\\description{{\n{title}\n}}\n")
+    return (
+        f"% Made by r/tools/gen.py. Do not edit.\n\\name{{{name}}}\n\\alias{{{name}}}\n"
+        f"\\title{{{title}}}\n\\usage{{\n{usage}\n}}\n{args}"
+        f"\\description{{\n{title}\n}}\n"
+    )
 
 
 def outputs():
@@ -238,17 +262,21 @@ def outputs():
     r_dir = ROOT / "r"
     out = {r_dir / "src/wrappers.c": c_file()}
     out[r_dir / "R/functions.R"] = "# Made by r/tools/gen.py. Do not edit.\n\n" + "\n".join(
-        r_function(n, a) for n, a in funcs)
+        r_function(n, a) for n, a in funcs
+    )
     exports = [n for n, _ in funcs] + EXTRA
     out[r_dir / "NAMESPACE"] = (
         "# Made by r/tools/gen.py. Do not edit.\n"
         'useDynLib(ricemathfinitemath, .registration = TRUE, .fixes = "C_")\n'
-        + "".join(f"export({n})\n" for n in exports))
+        + "".join(f"export({n})\n" for n in exports)
+    )
     for name, args in funcs:
         names = signature(name, args)
         usage = ", ".join(a + (' = "end"' if a == "when" else "") for a in names)
         plain = re.search(r"\*\*In plain words:\*\* (.*)", docs[name]).group(1).replace("%", "\\%")
-        out[r_dir / f"man/{name}.Rd"] = rd(name, f"{name}({usage}, single = FALSE)", names + ["single"], plain)
+        out[r_dir / f"man/{name}.Rd"] = rd(
+            name, f"{name}({usage}, single = FALSE)", names + ["single"], plain
+        )
     for name, params, title in (
         ("error_kind", ["code"], "Give the error kind number of a code."),
         ("error_kind_name", ["code"], "Give the error kind name of a code."),
@@ -262,7 +290,9 @@ def outputs():
         out[readme] = re.sub(
             r"(<!-- functions -->\n).*?(<!-- end functions -->)",
             lambda m: m.group(1) + "\n" + block + "\n" + m.group(2),
-            readme.read_text(), flags=re.DOTALL)
+            readme.read_text(),
+            flags=re.DOTALL,
+        )
     return out
 
 
