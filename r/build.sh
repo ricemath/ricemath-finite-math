@@ -8,7 +8,7 @@ export RICEMATH_INCLUDE="$PWD/capi/include"
 export RICEMATH_LIB="$PWD/target/release/libricemath_finite_math_capi.a"
 export RICEMATH_HEADER="$RICEMATH_INCLUDE/ricemath_finite_math.h"
 (cd target/r/build && R CMD build ../../../r)
-R CMD INSTALL --library=target/r/lib target/r/build/ricemathfinitemath_*.tar.gz
+R CMD INSTALL --no-lock --library=target/r/lib target/r/build/ricemathfinitemath_*.tar.gz
 cargo run --offline --locked -j 2 --quiet -p ricemath-finite-math-wasm --example fixture_results > target/r/fixture_results.tsv
 export R_LIBS="$PWD/target/r/lib${R_LIBS:+:$R_LIBS}"
 export RICEMATH_FINITE_MATH_RESULTS="$PWD/target/r/fixture_results.tsv"
