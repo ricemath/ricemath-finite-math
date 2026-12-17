@@ -42,7 +42,7 @@ Output:
 ```text
 monthly payment: -193.33
 total interest: 1599.68
-ricemath: invalid input (rate): x
+ricemath: invalid_input (rate): must be finite and greater than -1
 ```
 
 ## How to use it

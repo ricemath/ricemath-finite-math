@@ -1,2 +1,3 @@
 ^examples$
 ^tools$
+^tests/testthat/_problems$
