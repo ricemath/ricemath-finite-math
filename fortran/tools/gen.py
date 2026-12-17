@@ -100,7 +100,9 @@ def interface(name, args, suf, kind):
             continue
         base = {"size_t": "integer(c_size_t)", "uint32_t": "integer(c_int32_t)",
                 "int32_t": "integer(c_int32_t)"}.get(word, f"real({kind})")
-        if "*" not in ctype:
+        if ctype.startswith("const "):
+            decls.append(f"{base}, intent(in) :: {arg}(*)")
+        elif "*" not in ctype:
             decls.append(f"{base}, value :: {arg}")
         elif a == "out" and (name not in ARRAYS or not ARRAYS[name][3]):
             decls.append(f"{base}, intent(inout) :: {arg}")
