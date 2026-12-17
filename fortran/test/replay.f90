@@ -47,6 +47,19 @@ contains
       read (text, *) v
    end subroutine numbers
 
+   !> The matrix of a row, which holds it in row order. A row with too few values gives a
+   !> matrix of one row, so that the shape is wrong as the row intends.
+   function table(v, first, rows, cols) result(a)
+      real(real64), intent(in) :: v(:)
+      integer, intent(in) :: first, rows, cols
+      real(real64), allocatable :: a(:, :)
+      if (first + rows * cols - 1 > size(v)) then
+         a = reshape(v(first:), [1, size(v) - first + 1])
+      else
+         a = transpose(reshape(v(first:first + rows * cols - 1), [cols, rows]))
+      end if
+   end function table
+
    subroutine run_file(path, single)
       character(len=*), intent(in) :: path
       logical, intent(in) :: single

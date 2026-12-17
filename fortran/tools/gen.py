@@ -257,9 +257,9 @@ def replay_case(name, args, single):
             dims = item[item.index("(") + 1:-1].split(",")
             decl.append(f"real({kind}), allocatable :: {base}({','.join(':' * len(dims))})")
             total = "*".join(f"d_{d}" for d in dims)
-            chunk = f"real(v(at:at+{total}-1), {kind})"
+            chunk = f"real(v(at:min(at+{total}-1, size(v))), {kind})"
             if len(dims) == 2:
-                chunk = f"transpose(reshape({chunk}, [d_{dims[1]}, d_{dims[0]}]))"
+                chunk = f"real(table(v, at, d_{dims[0]}, d_{dims[1]}), {kind})"
             body += [f"{base} = {chunk}", f"at = at + {total}"]
         else:
             if base not in names:

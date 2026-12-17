@@ -914,9 +914,9 @@ case ('add')
             d_rows = nint(v(1))
             d_cols = nint(v(2))
             at = 3
-            a = transpose(reshape(real(v(at:at+d_rows*d_cols-1), real32), [d_cols, d_rows]))
+            a = real(table(v, at, d_rows, d_cols), real32)
             at = at + d_rows*d_cols
-            b = transpose(reshape(real(v(at:at+d_rows*d_cols-1), real32), [d_cols, d_rows]))
+            b = real(table(v, at, d_rows, d_cols), real32)
             at = at + d_rows*d_cols
             call add(a, b, res, err)
             if (.not. err%failed()) y = real(reshape(transpose(res), [size(res)]), real64)
@@ -932,9 +932,9 @@ case ('add')
             d_rows = nint(v(1))
             d_cols = nint(v(2))
             at = 3
-            a = transpose(reshape(real(v(at:at+d_rows*d_cols-1), real64), [d_cols, d_rows]))
+            a = real(table(v, at, d_rows, d_cols), real64)
             at = at + d_rows*d_cols
-            b = transpose(reshape(real(v(at:at+d_rows*d_cols-1), real64), [d_cols, d_rows]))
+            b = real(table(v, at, d_rows, d_cols), real64)
             at = at + d_rows*d_cols
             call add(a, b, res, err)
             if (.not. err%failed()) y = real(reshape(transpose(res), [size(res)]), real64)
@@ -954,9 +954,9 @@ case ('multiply')
             d_k = nint(v(2))
             d_p = nint(v(3))
             at = 4
-            a = transpose(reshape(real(v(at:at+d_m*d_k-1), real32), [d_k, d_m]))
+            a = real(table(v, at, d_m, d_k), real32)
             at = at + d_m*d_k
-            b = transpose(reshape(real(v(at:at+d_k*d_p-1), real32), [d_p, d_k]))
+            b = real(table(v, at, d_k, d_p), real32)
             at = at + d_k*d_p
             call multiply(a, b, res, err)
             if (.not. err%failed()) y = real(reshape(transpose(res), [size(res)]), real64)
@@ -974,9 +974,9 @@ case ('multiply')
             d_k = nint(v(2))
             d_p = nint(v(3))
             at = 4
-            a = transpose(reshape(real(v(at:at+d_m*d_k-1), real64), [d_k, d_m]))
+            a = real(table(v, at, d_m, d_k), real64)
             at = at + d_m*d_k
-            b = transpose(reshape(real(v(at:at+d_k*d_p-1), real64), [d_p, d_k]))
+            b = real(table(v, at, d_k, d_p), real64)
             at = at + d_k*d_p
             call multiply(a, b, res, err)
             if (.not. err%failed()) y = real(reshape(transpose(res), [size(res)]), real64)
@@ -993,7 +993,7 @@ case ('power')
             d_n = nint(v(1))
             e = nint(v(2))
             at = 3
-            a = transpose(reshape(real(v(at:at+d_n*d_n-1), real32), [d_n, d_n]))
+            a = real(table(v, at, d_n, d_n), real32)
             at = at + d_n*d_n
             call power(a, e, res, err)
             if (.not. err%failed()) y = real(reshape(transpose(res), [size(res)]), real64)
@@ -1008,7 +1008,7 @@ case ('power')
             d_n = nint(v(1))
             e = nint(v(2))
             at = 3
-            a = transpose(reshape(real(v(at:at+d_n*d_n-1), real64), [d_n, d_n]))
+            a = real(table(v, at, d_n, d_n), real64)
             at = at + d_n*d_n
             call power(a, e, res, err)
             if (.not. err%failed()) y = real(reshape(transpose(res), [size(res)]), real64)
@@ -1023,7 +1023,7 @@ case ('determinant')
             real(real32) :: res
             d_n = nint(v(1))
             at = 2
-            a = transpose(reshape(real(v(at:at+d_n*d_n-1), real32), [d_n, d_n]))
+            a = real(table(v, at, d_n, d_n), real32)
             at = at + d_n*d_n
             call determinant(a, res, err)
             y = [real(res, real64)]
@@ -1036,7 +1036,7 @@ case ('determinant')
             real(real64) :: res
             d_n = nint(v(1))
             at = 2
-            a = transpose(reshape(real(v(at:at+d_n*d_n-1), real64), [d_n, d_n]))
+            a = real(table(v, at, d_n, d_n), real64)
             at = at + d_n*d_n
             call determinant(a, res, err)
             y = [real(res, real64)]
@@ -1052,9 +1052,9 @@ case ('solve')
             real(real32), allocatable :: res(:)
             d_n = nint(v(1))
             at = 2
-            a = transpose(reshape(real(v(at:at+d_n*d_n-1), real32), [d_n, d_n]))
+            a = real(table(v, at, d_n, d_n), real32)
             at = at + d_n*d_n
-            b = real(v(at:at+d_n-1), real32)
+            b = real(v(at:min(at+d_n-1, size(v))), real32)
             at = at + d_n
             call solve(a, b, res, err)
             if (.not. err%failed()) y = real(reshape(res, [size(res)]), real64)
@@ -1068,9 +1068,9 @@ case ('solve')
             real(real64), allocatable :: res(:)
             d_n = nint(v(1))
             at = 2
-            a = transpose(reshape(real(v(at:at+d_n*d_n-1), real64), [d_n, d_n]))
+            a = real(table(v, at, d_n, d_n), real64)
             at = at + d_n*d_n
-            b = real(v(at:at+d_n-1), real64)
+            b = real(v(at:min(at+d_n-1, size(v))), real64)
             at = at + d_n
             call solve(a, b, res, err)
             if (.not. err%failed()) y = real(reshape(res, [size(res)]), real64)
@@ -1085,7 +1085,7 @@ case ('inverse')
             real(real32), allocatable :: res(:,:)
             d_n = nint(v(1))
             at = 2
-            a = transpose(reshape(real(v(at:at+d_n*d_n-1), real32), [d_n, d_n]))
+            a = real(table(v, at, d_n, d_n), real32)
             at = at + d_n*d_n
             call inverse(a, res, err)
             if (.not. err%failed()) y = real(reshape(transpose(res), [size(res)]), real64)
@@ -1098,7 +1098,7 @@ case ('inverse')
             real(real64), allocatable :: res(:,:)
             d_n = nint(v(1))
             at = 2
-            a = transpose(reshape(real(v(at:at+d_n*d_n-1), real64), [d_n, d_n]))
+            a = real(table(v, at, d_n, d_n), real64)
             at = at + d_n*d_n
             call inverse(a, res, err)
             if (.not. err%failed()) y = real(reshape(transpose(res), [size(res)]), real64)
@@ -1115,7 +1115,7 @@ case ('is_row_stochastic')
             d_n = nint(v(1))
             tol = real(v(2), real32)
             at = 3
-            p = transpose(reshape(real(v(at:at+d_n*d_n-1), real32), [d_n, d_n]))
+            p = real(table(v, at, d_n, d_n), real32)
             at = at + d_n*d_n
             call is_row_stochastic(p, tol, res, err)
             y = [merge(1.0_real64, 0.0_real64, res)]
@@ -1130,7 +1130,7 @@ case ('is_row_stochastic')
             d_n = nint(v(1))
             tol = real(v(2), real64)
             at = 3
-            p = transpose(reshape(real(v(at:at+d_n*d_n-1), real64), [d_n, d_n]))
+            p = real(table(v, at, d_n, d_n), real64)
             at = at + d_n*d_n
             call is_row_stochastic(p, tol, res, err)
             y = [merge(1.0_real64, 0.0_real64, res)]
@@ -1148,9 +1148,9 @@ case ('distribution_after')
             d_n = nint(v(1))
             steps = nint(v(2))
             at = 3
-            p = transpose(reshape(real(v(at:at+d_n*d_n-1), real32), [d_n, d_n]))
+            p = real(table(v, at, d_n, d_n), real32)
             at = at + d_n*d_n
-            start = real(v(at:at+d_n-1), real32)
+            start = real(v(at:min(at+d_n-1, size(v))), real32)
             at = at + d_n
             call distribution_after(p, start, steps, res, err)
             if (.not. err%failed()) y = real(reshape(res, [size(res)]), real64)
@@ -1166,9 +1166,9 @@ case ('distribution_after')
             d_n = nint(v(1))
             steps = nint(v(2))
             at = 3
-            p = transpose(reshape(real(v(at:at+d_n*d_n-1), real64), [d_n, d_n]))
+            p = real(table(v, at, d_n, d_n), real64)
             at = at + d_n*d_n
-            start = real(v(at:at+d_n-1), real64)
+            start = real(v(at:min(at+d_n-1, size(v))), real64)
             at = at + d_n
             call distribution_after(p, start, steps, res, err)
             if (.not. err%failed()) y = real(reshape(res, [size(res)]), real64)
@@ -1183,7 +1183,7 @@ case ('stationary_distribution')
             real(real32), allocatable :: res(:)
             d_n = nint(v(1))
             at = 2
-            p = transpose(reshape(real(v(at:at+d_n*d_n-1), real32), [d_n, d_n]))
+            p = real(table(v, at, d_n, d_n), real32)
             at = at + d_n*d_n
             call stationary_distribution(p, res, err)
             if (.not. err%failed()) y = real(reshape(res, [size(res)]), real64)
@@ -1196,7 +1196,7 @@ case ('stationary_distribution')
             real(real64), allocatable :: res(:)
             d_n = nint(v(1))
             at = 2
-            p = transpose(reshape(real(v(at:at+d_n*d_n-1), real64), [d_n, d_n]))
+            p = real(table(v, at, d_n, d_n), real64)
             at = at + d_n*d_n
             call stationary_distribution(p, res, err)
             if (.not. err%failed()) y = real(reshape(res, [size(res)]), real64)
@@ -1211,7 +1211,7 @@ case ('fundamental_matrix')
             real(real32), allocatable :: res(:,:)
             d_t = nint(v(1))
             at = 2
-            q = transpose(reshape(real(v(at:at+d_t*d_t-1), real32), [d_t, d_t]))
+            q = real(table(v, at, d_t, d_t), real32)
             at = at + d_t*d_t
             call fundamental_matrix(q, res, err)
             if (.not. err%failed()) y = real(reshape(transpose(res), [size(res)]), real64)
@@ -1224,7 +1224,7 @@ case ('fundamental_matrix')
             real(real64), allocatable :: res(:,:)
             d_t = nint(v(1))
             at = 2
-            q = transpose(reshape(real(v(at:at+d_t*d_t-1), real64), [d_t, d_t]))
+            q = real(table(v, at, d_t, d_t), real64)
             at = at + d_t*d_t
             call fundamental_matrix(q, res, err)
             if (.not. err%failed()) y = real(reshape(transpose(res), [size(res)]), real64)
@@ -1239,7 +1239,7 @@ case ('expected_steps')
             real(real32), allocatable :: res(:)
             d_t = nint(v(1))
             at = 2
-            q = transpose(reshape(real(v(at:at+d_t*d_t-1), real32), [d_t, d_t]))
+            q = real(table(v, at, d_t, d_t), real32)
             at = at + d_t*d_t
             call expected_steps(q, res, err)
             if (.not. err%failed()) y = real(reshape(res, [size(res)]), real64)
@@ -1252,7 +1252,7 @@ case ('expected_steps')
             real(real64), allocatable :: res(:)
             d_t = nint(v(1))
             at = 2
-            q = transpose(reshape(real(v(at:at+d_t*d_t-1), real64), [d_t, d_t]))
+            q = real(table(v, at, d_t, d_t), real64)
             at = at + d_t*d_t
             call expected_steps(q, res, err)
             if (.not. err%failed()) y = real(reshape(res, [size(res)]), real64)
@@ -1270,9 +1270,9 @@ case ('absorption_probabilities')
             d_t = nint(v(1))
             d_a = nint(v(2))
             at = 3
-            q = transpose(reshape(real(v(at:at+d_t*d_t-1), real32), [d_t, d_t]))
+            q = real(table(v, at, d_t, d_t), real32)
             at = at + d_t*d_t
-            r = transpose(reshape(real(v(at:at+d_t*d_a-1), real32), [d_a, d_t]))
+            r = real(table(v, at, d_t, d_a), real32)
             at = at + d_t*d_a
             call absorption_probabilities(q, r, res, err)
             if (.not. err%failed()) y = real(reshape(transpose(res), [size(res)]), real64)
@@ -1288,9 +1288,9 @@ case ('absorption_probabilities')
             d_t = nint(v(1))
             d_a = nint(v(2))
             at = 3
-            q = transpose(reshape(real(v(at:at+d_t*d_t-1), real64), [d_t, d_t]))
+            q = real(table(v, at, d_t, d_t), real64)
             at = at + d_t*d_t
-            r = transpose(reshape(real(v(at:at+d_t*d_a-1), real64), [d_a, d_t]))
+            r = real(table(v, at, d_t, d_a), real64)
             at = at + d_t*d_a
             call absorption_probabilities(q, r, res, err)
             if (.not. err%failed()) y = real(reshape(transpose(res), [size(res)]), real64)
