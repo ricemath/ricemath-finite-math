@@ -1,7 +1,7 @@
 """Write the COBOL call dispatch and the README function list from the C header.
 
-Usage: gen.py [--check]. Sources: capi/include/ricemath_finite_math.h, docs/pages/functions.md and the
-layout table of fortran/tools/gen.py (the order of the numbers in a row of tests/fixtures).
+Usage: gen.py [--check]. Sources: capi/include/ricemath_finite_math.h, docs/pages/functions.md
+and the layout table of fortran/tools/gen.py (the order of the numbers in a row of tests/fixtures).
 """
 
 import importlib.util
@@ -16,7 +16,7 @@ _SPEC.loader.exec_module(FG)
 FLOATS = ("double", "float")
 
 
-def layout(name, args):
+def layout(name: str, args: list[tuple[str, str]]) -> list[str]:
     """Return the tokens of a fixture row layout."""
     if name in FG.ARRAYS:
         return FG.ARRAYS[name][5].split()
@@ -25,45 +25,67 @@ def layout(name, args):
     return [a for _, a in args if a not in ("out", "detail", "when")]
 
 
-def case(name, args, single):
-    """Return the COBOL lines that call one function for one precision."""
-    suf = "_f32" if single else ""
-    tag = "F" if single else "D"
-    ctypes = {a: t.replace("const ", "").replace(" *", "") for t, a in args}
-    isptr = {a: "*" in t for t, a in args}
-    lines, at, idx = [], 1, {}
-    tokens = layout(name, args)
-    scalars = [t for t in tokens if "(" not in t and not t.endswith("*")]
-    arrays = [t for t in tokens if "(" in t or t.endswith("*")]
-    for tok in scalars:
-        idx[tok] = at
-        at += 1
-    dims = {}
+def cobol_name(text: str) -> str:
+    """Return a name in upper case with hyphens in place of underscores."""
+    return text.upper().replace("_", "-")
+
+
+def scalar_lines(
+    scalars: list[str], idx: dict[str, int], ctypes: dict[str, str]
+) -> tuple[list[str], dict[str, str]]:
+    """Return the lines that read the integer arguments and the COBOL name of each."""
+    lines, dims = [], {}
     for tok in scalars:
         if tok in ctypes and ctypes[tok] in FLOATS:
             continue
-        wide = ctypes.get(tok) == "size_t" or tok not in ctypes
-        lines.append(f"COMPUTE Z-{tok.upper().replace("_", "-")} = V-D({idx[tok]})")
-        lines.append(f"MOVE Z-{tok.upper().replace("_", "-")} TO U-{tok.upper().replace("_", "-")}")
-        dims[tok] = f"Z-{tok.upper().replace("_", "-")}"
-        del wide
-    lines.append(f"COMPUTE W-AT = {at}")
+        z = f"Z-{cobol_name(tok)}"
+        lines.append(f"COMPUTE {z} = V-D({idx[tok]})")
+        lines.append(f"MOVE {z} TO U-{cobol_name(tok)}")
+        dims[tok] = z
+    return lines, dims
+
+
+def array_lines(
+    arrays: list[str], at: int, dims: dict[str, str]
+) -> tuple[list[str], dict[str, str]]:
+    """Return the lines that place each array in the number row and the start name of each."""
+    lines = [f"COMPUTE W-AT = {at}"]
     start = {}
     for tok in arrays:
         base = tok.split("(")[0].rstrip("*")
-        start[base] = f"W-AT-{base.upper().replace("_", "-")}"
-        lines.append(f"MOVE W-AT TO W-AT-{base.upper().replace("_", "-")}")
+        start[base] = f"W-AT-{cobol_name(base)}"
+        lines.append(f"MOVE W-AT TO W-AT-{cobol_name(base)}")
         if tok.endswith("*"):
             lines.append("COMPUTE Z-COUNT = W-NV - W-AT + 1")
             lines.append("MOVE Z-COUNT TO U-COUNT")
             lines.append("ADD Z-COUNT TO W-AT")
         else:
-            ds = tok[tok.index("(") + 1:-1].split(",")
+            ds = tok[tok.index("(") + 1 : -1].split(",")
             lines.append(f"COMPUTE W-AT = W-AT + {' * '.join(dims[d] for d in ds)}")
-    lines.insert(len(lines) - 0, "IF W-AT - 1 > W-NV SET W-SHORT TO TRUE END-IF")
-    lines.append("IF NOT W-SHORT")
-    call = [f'CALL "rm_finite_{name}{suf}" USING']
-    box = 0
+    return lines, start
+
+
+def float_word(arg: str, idx: dict[str, int], boxes: list[str], *, single: bool) -> str:
+    """Return the CALL word of a float argument; add a box line for single precision."""
+    if not single:
+        return f"BY VALUE V-D({idx[arg]})"
+    boxes.append(f"MOVE V-F({idx[arg]}) TO BOX-F({len(boxes) + 1})")
+    return f"BY VALUE BOX-D({len(boxes)})"
+
+
+def call_parts(
+    name: str,
+    args: list[tuple[str, str]],
+    start: dict[str, str],
+    idx: dict[str, int],
+    *,
+    single: bool,
+) -> tuple[list[str], list[str]]:
+    """Return the CALL words and the lines that set the single precision boxes."""
+    tag = "F" if single else "D"
+    isptr = {a: "*" in t for t, a in args}
+    call = [f'CALL "rm_finite_{name}{"_f32" if single else ""}" USING']
+    boxes = []
     for ctype, arg in args:
         base = ctype.replace("const ", "").replace(" *", "")
         if arg == "detail":
@@ -71,7 +93,7 @@ def case(name, args, single):
         elif arg == "when":
             call.append("BY VALUE W-WHEN")
         elif arg in start:
-            call.append(f"BY REFERENCE V-{tag}(W-AT-{arg.upper().replace("_", "-")})")
+            call.append(f"BY REFERENCE V-{tag}(W-AT-{cobol_name(arg)})")
         elif name == "schedule" and arg == "out":
             call.append("BY REFERENCE RM-PERIODS-F32" if single else "BY REFERENCE RM-PERIODS")
         elif name == "is_row_stochastic" and arg == "out":
@@ -81,53 +103,66 @@ def case(name, args, single):
         elif isptr[arg]:
             call.append(f"BY REFERENCE OUT-{tag}-TAB")
         elif base in FLOATS:
-            if single:
-                box += 1
-                lines.append(f"MOVE V-F({idx[arg]}) TO BOX-F({box})")
-                call.append(f"BY VALUE BOX-D({box})")
-            else:
-                call.append(f"BY VALUE V-D({idx[arg]})")
+            call.append(float_word(arg, idx, boxes, single=single))
         else:
-            key = arg
             prefix = "Z" if base == "size_t" else "U"
-            call.append(f"BY VALUE {prefix}-{key.upper().replace("_", "-")}")
-    # The boxes are set before the call: move their lines ahead of it.
-    moves = [x for x in lines if x.startswith("MOVE V-F(")]
-    lines = [x for x in lines if x not in moves]
-    out = lines[:-1] + moves + [lines[-1]]
-    out.append("   " + " ".join(call) + " RETURNING W-CODE")
+            call.append(f"BY VALUE {prefix}-{cobol_name(arg)}")
+    return call, boxes
+
+
+def result_lines(name: str, *, single: bool) -> list[str]:
+    """Return the lines that copy the result of the call to Y."""
+    tag = "F" if single else "D"
     if name == "schedule":
         n = "RM-PERIOD-F32-" if single else "RM-PERIOD-"
-        out.append("   MOVE V-D(4) TO W-NUMBER")
-        out.append("   IF W-CODE = 0")
+        out = ["   MOVE V-D(4) TO W-NUMBER", "   IF W-CODE = 0"]
         for i, part in enumerate(("PAYMENT", "INTEREST", "PRINCIPAL", "BALANCE"), 1):
             out.append(f"      MOVE {n}{part}(W-NUMBER) TO Y({i})")
-        out.append("   END-IF")
-        out.append("   MOVE 4 TO W-NY")
-    elif name == "is_row_stochastic":
-        out += ["   MOVE O-I TO Y(1)", "   MOVE 1 TO W-NY"]
-    else:
-        out.append("   MOVE W-NWANT TO W-NY")
-        out.append("   PERFORM VARYING W-I FROM 1 BY 1 UNTIL W-I > W-NY")
-        out.append(f"      MOVE OUT-{tag}(W-I) TO Y(W-I)")
-        out.append("   END-PERFORM")
+        return [*out, "   END-IF", "   MOVE 4 TO W-NY"]
+    if name == "is_row_stochastic":
+        return ["   MOVE O-I TO Y(1)", "   MOVE 1 TO W-NY"]
+    return [
+        "   MOVE W-NWANT TO W-NY",
+        "   PERFORM VARYING W-I FROM 1 BY 1 UNTIL W-I > W-NY",
+        f"      MOVE OUT-{tag}(W-I) TO Y(W-I)",
+        "   END-PERFORM",
+    ]
+
+
+def case(name: str, args: list[tuple[str, str]], *, single: bool) -> list[str]:
+    """Return the COBOL lines that call one function for one precision."""
+    ctypes = {a: t.replace("const ", "").replace(" *", "") for t, a in args}
+    tokens = layout(name, args)
+    scalars = [t for t in tokens if "(" not in t and not t.endswith("*")]
+    arrays = [t for t in tokens if "(" in t or t.endswith("*")]
+    idx = {tok: at for at, tok in enumerate(scalars, 1)}
+    lines, dims = scalar_lines(scalars, idx, ctypes)
+    more, start = array_lines(arrays, len(scalars) + 1, dims)
+    lines += more
+    lines.append("IF W-AT - 1 > W-NV SET W-SHORT TO TRUE END-IF")
+    lines.append("IF NOT W-SHORT")
+    call, boxes = call_parts(name, args, start, idx, single=single)
+    # The boxes are set before the call: move their lines ahead of it.
+    out = lines[:-1] + boxes + [lines[-1]]
+    out.append("   " + " ".join(call) + " RETURNING W-CODE")
+    out += result_lines(name, single=single)
     out.append("END-IF")
     return out
 
 
-def dispatch():
+def dispatch() -> str:
     """Return cobol/test/cases.cpy."""
     out = ["      *> Made by cobol/tools/gen.py. Do not edit.", "EVALUATE TRUE"]
     for name, args in FG.functions():
         for single in (False, True):
             test = "W-SINGLE" if single else "NOT W-SINGLE"
             out.append(f'WHEN F-NAME(1:{len(name) + 1}) = "{name}" AND {test}')
-            out += ["   " + x for x in case(name, args, single)]
+            out += ["   " + x for x in case(name, args, single=single)]
     out += ["WHEN OTHER", "   SET W-UNKNOWN TO TRUE", "END-EVALUATE."]
     return "\n".join(out) + "\n"
 
 
-def names_used():
+def names_used() -> list[tuple[str, str]]:
     """Return the integer names that the dispatch needs as variables."""
     found = set()
     for line in dispatch().splitlines():
@@ -135,18 +170,18 @@ def names_used():
     return sorted(found)
 
 
-def declarations():
+def declarations() -> str:
     """Return cobol/test/ints.cpy: one variable for each integer argument name."""
     out = ["      *> Made by cobol/tools/gen.py. Do not edit."]
     for kind, nm in names_used():
         pic = "PIC 9(9) COMP-5" if kind == "U" else "PIC 9(18) COMP-5"
         out.append(f"       01 {kind}-{nm} {pic}.")
-    ats = sorted({m for m in re.findall(r"W-AT-[A-Z0-9-]*[A-Z0-9]", dispatch())})
+    ats = sorted(set(re.findall(r"W-AT-[A-Z0-9-]*[A-Z0-9]", dispatch())))
     out += [f"       01 {a} PIC 9(9) COMP-5." for a in ats]
     return "\n".join(out) + "\n"
 
 
-def readme_functions():
+def readme_functions() -> str:
     """Return the function sections of the README."""
     docs = FG.sections()
     parts = []
@@ -171,7 +206,7 @@ def readme_functions():
     return "\n".join(parts)
 
 
-def outputs():
+def outputs() -> dict[Path, str]:
     """Return every made file as {path: text}."""
     base = ROOT / "cobol"
     out = {base / "test/cases.cpy": dispatch(), base / "test/ints.cpy": declarations()}
@@ -184,7 +219,7 @@ def outputs():
     return out
 
 
-def main():
+def main() -> None:
     """Write the files, or with --check fail when one differs."""
     check = "--check" in sys.argv
     bad = []
