@@ -4,7 +4,7 @@
         clippy::expect_used,
         clippy::indexing_slicing,
         clippy::panic,
-        reason = "lint standard v1 baseline: refactory clears it"
+        reason = "stays: the examples include this reader outside cfg(test), its helpers panic by design on a bad fixture, and AGENTS.md section 2 bars a row from changing tests/common/ helper signatures"
     )
 )]
 //! The fixture reader and the replay helper, shared by every test file (`mod common;`).
