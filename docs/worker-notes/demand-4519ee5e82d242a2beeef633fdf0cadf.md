@@ -6,3 +6,4 @@ Plan: fix ruff findings in r/tools/gen.py, cobol/tools/gen.py, go shadow err in 
 - 2026-12-18T05:56:01Z launcher: no commit for 60 s; 393 s elapsed. Files changed so far: cobol/tools/gen.py, docs/worker-notes/demand-4519ee5e82d242a2beeef633fdf0cadf.md, go/absorbing.go, go/linsys.go, r/tools/gen.py.
 - 2026-12-18T05:57:02Z launcher: no commit for 60 s; 453 s elapsed. Files changed so far: cobol/tools/gen.py, docs/worker-notes/demand-4519ee5e82d242a2beeef633fdf0cadf.md, go/absorbing.go, go/linsys.go, r/tools/gen.py.
 - 2026-12-18T05:58:02Z launcher: no commit for 60 s; 514 s elapsed. Files changed so far: cobol/tools/gen.py, docs/worker-notes/demand-4519ee5e82d242a2beeef633fdf0cadf.md, go/absorbing.go, go/linsys.go, r/tools/gen.py.
+- 2026-12-18T05:59:02Z launcher: no commit for 60 s; 574 s elapsed. Files changed so far: cobol/tools/gen.py, docs/worker-notes/demand-4519ee5e82d242a2beeef633fdf0cadf.md, go/absorbing.go, go/linsys.go, r/tools/gen.py.
