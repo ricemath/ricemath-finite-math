@@ -74,7 +74,7 @@ R_RESULTS = {
 EXTRA = ["error_kind", "error_kind_name", "status_name", "library_version"]
 
 
-def functions():
+def functions() -> list[tuple[str, list[tuple[str, str]]]]:
     """Return (name, [(ctype, argument)]) for each f64 computing function."""
     text = HEADER.read_text()
     out = []
@@ -86,7 +86,25 @@ def functions():
     return out
 
 
-def c_wrapper(name, args, single):
+def out_argument(arg: str, ctype: str, n: str, flt: str, suffix: str) -> tuple[str, str]:
+    """Return the C declaration of an output argument and the C expression of the result."""
+    if "period" in ctype:
+        return (
+            f"rm_finite_period{suffix} *out = zeros({n}, sizeof *out);",
+            f"periods{suffix}(out, (R_xlen_t)({n}))",
+        )
+    if "int32_t" in ctype:
+        return (
+            f"int32_t *{arg} = zeros(1, sizeof *{arg});",
+            f"Rf_ScalarInteger(*{arg})",
+        )
+    return (
+        f"{flt} *{arg} = zeros({n}, sizeof *{arg});",
+        f"numbers{suffix}({arg}, (R_xlen_t)({n}))",
+    )
+
+
+def c_wrapper(name: str, args: list[tuple[str, str]], *, single: bool) -> tuple[str, list[str]]:
     """Return the C wrapper of one function and its number of SEXP arguments."""
     lengths = LENGTHS.get(name, {})
     flt = "float" if single else "double"
@@ -100,16 +118,8 @@ def c_wrapper(name, args, single):
             body.append("size_t count = (size_t)XLENGTH(s_values);")
             call.append("count")
         elif arg in ("out", "x") and "*" in ctype:
-            n = lengths.get(arg, "1")
-            if "period" in ctype:
-                body.append(f"rm_finite_period{suffix} *out = zeros({n}, sizeof *out);")
-                result = f"periods{suffix}(out, (R_xlen_t)({n}))"
-            elif "int32_t" in ctype:
-                body.append(f"int32_t *{arg} = zeros(1, sizeof *{arg});")
-                result = f"Rf_ScalarInteger(*{arg})"
-            else:
-                body.append(f"{flt} *{arg} = zeros({n}, sizeof *{arg});")
-                result = f"numbers{suffix}({arg}, (R_xlen_t)({n}))"
+            declaration, result = out_argument(arg, ctype, lengths.get(arg, "1"), flt, suffix)
+            body.append(declaration)
             call.append(arg)
         elif arg == "work":
             body.append(f"{flt} *work = zeros({lengths[arg]}, sizeof *work);")
@@ -136,13 +146,13 @@ def c_wrapper(name, args, single):
     ), sexps
 
 
-def c_file():
+def c_file() -> str:
     """Return src/wrappers.c."""
     parts = ['/* Made by r/tools/gen.py. Do not edit. */\n#include "glue.h"\n']
     table = []
     for name, args in functions():
         for single in (False, True):
-            code, sexps = c_wrapper(name, args, single)
+            code, sexps = c_wrapper(name, args, single=single)
             parts.append(code)
             full = name + ("_f32" if single else "")
             table.append(f'    {{"w_{full}", (DL_FUNC)&w_{full}, {len(sexps)}}},')
@@ -160,14 +170,14 @@ def c_file():
     return "\n".join(parts)
 
 
-def signature(name, args):
+def signature(name: str, args: list[tuple[str, str]]) -> list[str]:
     """Return the R argument names of one function."""
     if name in SHAPES:
         return SHAPES[name][0].split(", ")
     return [a for _, a in args if a not in ("out", "detail")]
 
 
-def r_function(name, args):
+def r_function(name: str, args: list[tuple[str, str]]) -> str:
     """Return the R code of one function."""
     names = signature(name, args)
     formals = ", ".join(a + (' = "end"' if a == "when" else "") for a in names)
@@ -201,20 +211,19 @@ def r_function(name, args):
     call = f"run(single, C_w_{name}, C_w_{name}_f32{', ' if values else ''}{values})"
     result = SHAPES[name][2] if name in SHAPES else "r"
     target = "res" if name == "absorption_probabilities" else "r"
-    lines.append(f"{target} <- {call}")
-    lines.append(result)
+    lines.extend((f"{target} <- {call}", result))
     body = "".join(f"  {line}\n" for line in lines)
     return f"{name} <- function({formals}, single = FALSE) {{\n{body}}}\n"
 
 
-def sections():
+def sections() -> dict[str, str]:
     """Map each function name to its section of functions.md."""
     text = (ROOT / "docs/pages/functions.md").read_text()
     pat = r"^### (\w+)\n(.*?)(?=^#{2,3} |\Z)"
     return {m.group(1): m.group(2) for m in re.finditer(pat, text, re.MULTILINE | re.DOTALL)}
 
 
-def readme_section(name, args, text):
+def readme_section(name: str, args: list[tuple[str, str]], text: str) -> str:
     """Return the README section of one function."""
     names = signature(name, args)
     plain = re.search(r"^\*\*In plain words:\*\*.*$", text, re.MULTILINE).group(0)
@@ -223,11 +232,11 @@ def readme_section(name, args, text):
     if name in ("multiply", "absorption_probabilities"):
         hidden |= {"p", "a"} - set(names)
     keep = []
-    for line in bullets:
-        found = re.findall(r"`(\w+)`", line.split(":")[0])
+    for bullet in bullets:
+        found = re.findall(r"`(\w+)`", bullet.split(":")[0])
         if found and set(found) <= hidden - set(names):
             continue
-        line = line.replace("`When::End` or `When::Begin`", '`"end"` (the default) or `"begin"`')
+        line = bullet.replace("`When::End` or `When::Begin`", '`"end"` (the default) or `"begin"`')
         line = re.sub(r"`(rows|m|k|n|t|a|p) \* (cols|k|p|n|t|a)`", r"`\1` by `\2`", line)
         keep.append(line)
     result = re.search(r"^\*\*Result:\*\*.*$", text, re.MULTILINE).group(0)
@@ -242,7 +251,7 @@ def readme_section(name, args, text):
     )
 
 
-def rd(name, usage, params, title):
+def rd(name: str, usage: str, params: list[str], title: str) -> str:
     """Return one help page."""
     items = "".join(
         f"\\item{{{p}}}{{Input \\code{{{p}}}. See the package README.}}\n" for p in params
@@ -255,7 +264,7 @@ def rd(name, usage, params, title):
     )
 
 
-def outputs():
+def outputs() -> dict[Path, str]:
     """Return every made file as {path: text}."""
     docs = sections()
     funcs = functions()
@@ -275,7 +284,7 @@ def outputs():
         usage = ", ".join(a + (' = "end"' if a == "when" else "") for a in names)
         plain = re.search(r"\*\*In plain words:\*\* (.*)", docs[name]).group(1).replace("%", "\\%")
         out[r_dir / f"man/{name}.Rd"] = rd(
-            name, f"{name}({usage}, single = FALSE)", names + ["single"], plain
+            name, f"{name}({usage}, single = FALSE)", [*names, "single"], plain
         )
     for name, params, title in (
         ("error_kind", ["code"], "Give the error kind number of a code."),
@@ -296,7 +305,7 @@ def outputs():
     return out
 
 
-def main():
+def main() -> None:
     """Write the files, or with --check fail when one differs."""
     check = "--check" in sys.argv
     bad = []
