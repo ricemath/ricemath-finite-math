@@ -63,11 +63,6 @@ def inputs(name: str, args: list[tuple[str, str]]) -> list[str]:
     return [a for _, a in args if a not in ("out", "detail", "when")]
 
 
-def has_when(args: list[tuple[str, str]]) -> bool:
-    """Tell if the function has a `when` input."""
-    return any(a == "when" for _, a in args)
-
-
 def wrap(line: str) -> str:
     """Break a long Fortran line."""
     indent = len(line) - len(line.lstrip())
@@ -81,16 +76,11 @@ def wrap(line: str) -> str:
     return "\n".join([*out, line])
 
 
-def c_name(name: str, arg: str) -> str:
-    """Return the dummy name in the C interface (Fortran has no case: `k` and `K` are one)."""
-    return "k_" if name == "multiply" and arg == "k" else arg
-
-
 def interface(name: str, args: list[tuple[str, str]], suf: str, kind: str) -> str:
     """Return the C interface of one function."""
     decls = []
     for ctype, a in args:
-        arg = c_name(name, a)
+        arg = "k_" if name == "multiply" and a == "k" else a
         word = ctype.replace("const ", "").replace(" *", "")
         if a == "detail":
             decls.append(f"type(rm_detail), intent(out) :: {arg}")
@@ -108,7 +98,7 @@ def interface(name: str, args: list[tuple[str, str]], suf: str, kind: str) -> st
             decls.append(f"{base}, intent(inout) :: {arg}")
         else:
             decls.append(f"{base}, intent(inout) :: {arg}(*)")
-    names = ", ".join(c_name(name, a) for _, a in args)
+    names = ", ".join("k_" if name == "multiply" and a == "k" else a for _, a in args)
     head = (f'      function c_{name}{suf}({names}) bind(c, name="rm_finite_{name}{suf}") '
             "result(code)")
     lines = [head, "         import"]
@@ -221,31 +211,18 @@ def _call_args(
     return call
 
 
-def _tail_body(name: str, outshape: str, dims: list[str]) -> list[str]:
-    """Return the lines after the C call."""
-    body = []
-    if name == "schedule":
-        body.append("if (code /= 0) deallocate(res)")
-    if name == "is_row_stochastic":
-        body.append("res = flag == 1")
-    if outshape:
-        value = f"transpose(reshape(flat, [{dims[1]}, {dims[0]}]))" if len(dims) == 2 else "flat"
-        body.append(f"if (code == 0) res = {value}")
-    return body
-
-
 def procedure(
     name: str, args: list[tuple[str, str]], suf: str, kind: str, specific: str
 ) -> str:
     """Return the Fortran subroutine of one function and one precision."""
     names = inputs(name, args)
-    formals = names + ["res", "err"] + (["when"] if has_when(args) else [])
+    formals = names + ["res", "err"] + (["when"] if ("when" in [a for _, a in args]) else [])
     _, sizes, checks, outshape, work, _ = ARRAYS.get(name, ("", {}, [], "", "", ""))
     dims = ["nper"] if name == "schedule" else [sizes[d] for d in outshape.split()]
     decl = _input_decls(name, args, kind, names) + _result_decls(name, suf, kind, outshape, dims)
     body = []
     decl.append("type(rm_error), intent(out) :: err")
-    if has_when(args):
+    if ("when" in [a for _, a in args]):
         decl += ["integer, intent(in), optional :: when", "integer(c_int32_t) :: timing"]
         body += ["timing = RM_END", "if (present(when)) timing = int(when, c_int32_t)"]
     decl += ["type(rm_detail) :: detail", "integer(c_int32_t) :: code"]
@@ -260,9 +237,14 @@ def procedure(
     body += _checks_body(names, args, checks)
     body += _alloc_body(name, dims, sizes, work, outshape)
     call = _call_args(name, args, sizes, names, outshape)
-    body.append(f"code = c_{name}{suf}({', '.join(call)})")
-    body.append("call read_error(code, detail, err)")
-    body += _tail_body(name, outshape, dims)
+    body.extend((f"code = c_{name}{suf}({', '.join(call)})", "call read_error(code, detail, err)"))
+    if name == "schedule":
+        body.append("if (code /= 0) deallocate(res)")
+    if name == "is_row_stochastic":
+        body.append("res = flag == 1")
+    if outshape:
+        flat = f"transpose(reshape(flat, [{dims[1]}, {dims[0]}]))" if len(dims) == 2 else "flat"
+        body.append(f"if (code == 0) res = {flat}")
     lines = [f"   subroutine {specific}({', '.join(formals)})"]
     lines += [f"      {x}" for x in decl + body] + [f"   end subroutine {specific}"]
     return "\n".join(map(wrap, lines))
@@ -337,7 +319,7 @@ def replay_case(name: str, args: list[tuple[str, str]], *, single: bool) -> str:
     else:
         decl.append(f"real({kind}) :: res")
         take = ["y = [real(res, real64)]"]
-    call = names + ["res", "err"] + (["timing"] if has_when(args) else [])
+    call = names + ["res", "err"] + (["timing"] if ("when" in [a for _, a in args]) else [])
     body.append(f"call {name}({', '.join(call)})")
     lines = ["block"] + [f"   {x}" for x in decl + body + take] + ["end block"]
     return "\n".join(wrap("         " + x) for x in lines)
@@ -363,7 +345,7 @@ def sections() -> dict[str, str]:
 def readme_section(name: str, args: list[tuple[str, str]], text: str) -> str:
     """Return the README section of one function."""
     names = inputs(name, args)
-    shown = set(names) | ({"when"} if has_when(args) else set())
+    shown = set(names) | ({"when"} if ("when" in [a for _, a in args]) else set())
     plain = re.search(r"^\*\*In plain words:\*\*.*$", text, re.MULTILINE).group(0)
     bullets = re.search(r"\*\*Inputs:\*\*\n\n(.*?)\n\n", text, re.DOTALL).group(1).split("\n")
     keep = []
@@ -386,7 +368,7 @@ def readme_section(name: str, args: list[tuple[str, str]], text: str) -> str:
     if name == "schedule":
         result = ("**Result:** `res` has one `rm_period` for each payment, with `number`, "
                   "`payment`, `interest`, `principal` and `balance`.")
-    call = names + ["res", "err"] + (["when"] if has_when(args) else [])
+    call = names + ["res", "err"] + (["when"] if ("when" in [a for _, a in args]) else [])
     return (f"### {name}\n\n`call {name}({', '.join(call)})`\n\n{plain}\n\n**Inputs:**\n\n"
             + "\n".join(keep) + f"\n\n{result}\n")
 
