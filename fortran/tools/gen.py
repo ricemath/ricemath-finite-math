@@ -18,7 +18,7 @@ ARRAYS = {
     "npv": ("rate values", {"count": "size(values)"}, [], "", "", "rate values*"),
     "irr": ("values", {"count": "size(values)"}, [], "", "", "values*"),
     "mirr": ("values finance_rate reinvest_rate", {"count": "size(values)"}, [], "", "",
-             "finance_rate reinvest_rate values*"),
+             ("finance_rate reinvest_rate values*")),
     "add": ("a b", {"rows": "size(a,1)", "cols": "size(a,2)"},
             [("any(shape(b) /= shape(a))", "b")], "rows cols", "",
             "rows cols a(rows,cols) b(rows,cols)"),
@@ -26,23 +26,23 @@ ARRAYS = {
                  [("size(b,1) /= size(a,2)", "b")], "m p", "", "m k p a(m,k) b(k,p)"),
     "power": ("a e", {"n": "size(a,1)"}, SQUARE_A, "n n", "2*n*n", "n e a(n,n)"),
     "determinant": ("a", {"n": "size(a,1)"}, SQUARE_A, "", "n*n", "n a(n,n)"),
-    "solve": ("a b", {"n": "size(a,1)"}, SQUARE_A + [("size(b) /= size(a,1)", "b")], "n", "n*n",
+    "solve": ("a b", {"n": "size(a,1)"}, [*SQUARE_A, ("size(b) /= size(a,1)", "b")], "n", "n*n",
               "n a(n,n) b(n)"),
     "inverse": ("a", {"n": "size(a,1)"}, SQUARE_A, "n n", "n*n", "n a(n,n)"),
     "is_row_stochastic": ("p tol", {"n": "size(p,1)"}, SQUARE_P, "", "", "n tol p(n,n)"),
     "distribution_after": ("p start steps", {"n": "size(p,1)"},
-                           SQUARE_P + [("size(start) /= size(p,1)", "start")], "n", "n",
+                           [*SQUARE_P, ("size(start) /= size(p,1)", "start")], "n", "n",
                            "n steps p(n,n) start(n)"),
     "stationary_distribution": ("p", {"n": "size(p,1)"}, SQUARE_P, "n", "2*n*n+n", "n p(n,n)"),
     "fundamental_matrix": ("q", {"t": "size(q,1)"}, SQUARE_Q, "t t", "2*t*t", "t q(t,t)"),
     "expected_steps": ("q", {"t": "size(q,1)"}, SQUARE_Q, "t", "2*t*t+t", "t q(t,t)"),
     "absorption_probabilities": ("q r", {"t": "size(q,1)", "a": "size(r,2)"},
-                                 SQUARE_Q + [("size(r,1) /= size(q,1)", "r")], "t a", "3*t*t",
+                                 [*SQUARE_Q, ("size(r,1) /= size(q,1)", "r")], "t a", "3*t*t",
                                  "t a q(t,t) r(t,a)"),
 }
 
 
-def functions():
+def functions() -> list[tuple[str, list[tuple[str, str]]]]:
     """Return (name, [(ctype, argument)]) for each f64 computing function."""
     out = []
     pat = r"^int32_t rm_finite_(\w+)\((.*)\);$"
@@ -54,7 +54,7 @@ def functions():
     return out
 
 
-def inputs(name, args):
+def inputs(name: str, args: list[tuple[str, str]]) -> list[str]:
     """Return the Fortran input names of one function, without `when`."""
     if name in ARRAYS:
         return ARRAYS[name][0].split()
@@ -63,12 +63,7 @@ def inputs(name, args):
     return [a for _, a in args if a not in ("out", "detail", "when")]
 
 
-def has_when(args):
-    """Tell if the function has a `when` input."""
-    return any(a == "when" for _, a in args)
-
-
-def wrap(line):
+def wrap(line: str) -> str:
     """Break a long Fortran line."""
     indent = len(line) - len(line.lstrip())
     out = []
@@ -78,19 +73,14 @@ def wrap(line):
             cut = line.rfind(" ", indent + 5, 98)
         out.append(line[:cut].rstrip() + " &")
         line = " " * (indent + 4) + line[cut:].lstrip()
-    return "\n".join(out + [line])
+    return "\n".join([*out, line])
 
 
-def c_name(name, arg):
-    """Return the dummy name in the C interface (Fortran has no case: `k` and `K` are one)."""
-    return "k_" if name == "multiply" and arg == "k" else arg
-
-
-def interface(name, args, suf, kind):
+def interface(name: str, args: list[tuple[str, str]], suf: str, kind: str) -> str:
     """Return the C interface of one function."""
     decls = []
     for ctype, a in args:
-        arg = c_name(name, a)
+        arg = "k_" if name == "multiply" and a == "k" else a
         word = ctype.replace("const ", "").replace(" *", "")
         if a == "detail":
             decls.append(f"type(rm_detail), intent(out) :: {arg}")
@@ -108,30 +98,28 @@ def interface(name, args, suf, kind):
             decls.append(f"{base}, intent(inout) :: {arg}")
         else:
             decls.append(f"{base}, intent(inout) :: {arg}(*)")
-    names = ", ".join(c_name(name, a) for _, a in args)
-    lines = [f'      function c_{name}{suf}({names}) bind(c, name="rm_finite_{name}{suf}") '
-             "result(code)", "         import"]
+    names = ", ".join("k_" if name == "multiply" and a == "k" else a for _, a in args)
+    head = (f'      function c_{name}{suf}({names}) bind(c, name="rm_finite_{name}{suf}") '
+            "result(code)")
+    lines = [head, "         import"]
     lines += [f"         {d}" for d in decls]
     lines += ["         integer(c_int32_t) :: code", f"      end function c_{name}{suf}"]
     return "\n".join(map(wrap, lines))
 
 
-def refuse(kind, position, arg, reason):
+def refuse(kind: str, position: int, arg: str, reason: str) -> list[str]:
     """Return the Fortran lines that report an error before the C call."""
     return [f"   call local_error(err, {kind}, {position}, '{arg}', &",
             f"      '{reason}')", "   return"]
 
 
-def procedure(name, args, suf, kind, specific):
-    """Return the Fortran subroutine of one function and one precision."""
-    names = inputs(name, args)
-    formals = names + ["res", "err"] + (["when"] if has_when(args) else [])
+def _decls(
+    name: str, args: list[tuple[str, str]], suf: str, kind: str, names: list[str],
+) -> list[str]:
+    """Return the declarations of the input dummies, the result and its helpers."""
     ctypes = {a: t for t, a in args}
-    _, sizes, checks, outshape, work, _ = ARRAYS.get(name, ("", {}, [], "", "", ""))
-    dims = [sizes[d] for d in outshape.split()]
-    if name == "schedule":
-        dims = ["nper"]
-    decl, body = [], []
+    outshape = ARRAYS.get(name, ("", {}, [], "", "", ""))[3]
+    decl = []
     for a in names:
         t = ctypes.get(a, "")
         if name in ARRAYS and "*" in t:
@@ -142,39 +130,30 @@ def procedure(name, args, suf, kind, specific):
         else:
             decl.append(f"real({kind}), intent(in) :: {a}")
     if name == "schedule":
-        decl.append(f"type(rm_period{suf}), allocatable, intent(out) :: res(:)")
-    elif name == "is_row_stochastic":
-        decl += ["logical, intent(out) :: res", "integer(c_int32_t) :: flag"]
-    elif outshape:
-        colons = ",".join(":" * len(dims))
-        decl.append(f"real({kind}), allocatable, intent(out) :: res({colons})")
-        decl.append(f"real({kind}), allocatable :: flat(:)")
-    else:
-        decl.append(f"real({kind}), intent(out) :: res")
-    decl.append("type(rm_error), intent(out) :: err")
-    if has_when(args):
-        decl += ["integer, intent(in), optional :: when", "integer(c_int32_t) :: timing"]
-        body += ["timing = RM_END", "if (present(when)) timing = int(when, c_int32_t)"]
-    decl += ["type(rm_detail) :: detail", "integer(c_int32_t) :: code"]
-    if work:
-        decl.append(f"real({kind}), allocatable :: work(:)")
-    if dims or work:
-        decl.append("integer :: stat")
+        return [*decl, f"type(rm_period{suf}), allocatable, intent(out) :: res(:)"]
     if name == "is_row_stochastic":
-        body += ["res = .false.", "flag = 0"]
-    elif not dims:
-        body.append("res = 0")
+        return [*decl, "logical, intent(out) :: res", "integer(c_int32_t) :: flag"]
+    if outshape:
+        colons = ",".join(":" * len(outshape.split()))
+        return [*decl, f"real({kind}), allocatable, intent(out) :: res({colons})",
+                f"real({kind}), allocatable :: flat(:)"]
+    return [*decl, f"real({kind}), intent(out) :: res"]
+
+
+def _alloc_body(
+    name: str, args: list[tuple[str, str]], names: list[str], dims: list[str], outshape: str,
+) -> list[str]:
+    """Return the checks before the C call, then the allocations of the buffers."""
+    _, sizes, checks, _, work, _ = ARRAYS.get(name, ("", {}, [], "", "", ""))
+    ctypes = {a: t for t, a in args}
     position = [a for _, a in args]
-    for cond, a in checks:
-        body.append(f"if ({cond}) then")
-        body += refuse("RM_LENGTH_MISMATCH", position.index(a), a,
-                       "the shape does not fit the other inputs")
-        body.append("end if")
-    for a in names:
-        if ctypes.get(a) in ("uint32_t", "size_t"):
-            body.append(f"if ({a} < 0) then")
-            body += refuse("RM_INVALID_INPUT", position.index(a), a, "must be 0 or more")
-            body.append("end if")
+    sized = [a for a in names if ctypes.get(a) in ("uint32_t", "size_t")]
+    refused = [(c, a, "RM_LENGTH_MISMATCH", "the shape does not fit the other inputs")
+               for c, a in checks]
+    refused += [(f"{a} < 0", a, "RM_INVALID_INPUT", "must be 0 or more") for a in sized]
+    body = []
+    for cond, a, kind, why in refused:
+        body += [f"if ({cond}) then", *refuse(kind, position.index(a), a, why), "end if"]
     alloc = []
     if name == "schedule":
         alloc.append("res(nper)")
@@ -193,6 +172,14 @@ def procedure(name, args, suf, kind, specific):
         body.append("work = 0")
     if outshape:
         body.append("flat = 0")
+    return body
+
+
+def _call_args(
+    name: str, args: list[tuple[str, str]], sizes: dict[str, str], names: list[str],
+    outshape: str,
+) -> list[str]:
+    """Return the actual arguments of the C call."""
     call = []
     for ctype, a in args:
         if a in sizes:
@@ -208,21 +195,48 @@ def procedure(name, args, suf, kind, specific):
             call.append(f"int({a}, c_int32_t)")
         else:
             call.append(a)
-    body.append(f"code = c_{name}{suf}({', '.join(call)})")
-    body.append("call read_error(code, detail, err)")
+    return call
+
+
+def procedure(
+    name: str, args: list[tuple[str, str]], suf: str, kind: str, specific: str
+) -> str:
+    """Return the Fortran subroutine of one function and one precision."""
+    names = inputs(name, args)
+    formals = names + ["res", "err"] + (["when"] if ("when" in [a for _, a in args]) else [])
+    _, sizes, _, outshape, work, _ = ARRAYS.get(name, ("", {}, [], "", "", ""))
+    dims = ["nper"] if name == "schedule" else [sizes[d] for d in outshape.split()]
+    decl = _decls(name, args, suf, kind, names)
+    body = []
+    decl.append("type(rm_error), intent(out) :: err")
+    if ("when" in [a for _, a in args]):
+        decl += ["integer, intent(in), optional :: when", "integer(c_int32_t) :: timing"]
+        body += ["timing = RM_END", "if (present(when)) timing = int(when, c_int32_t)"]
+    decl += ["type(rm_detail) :: detail", "integer(c_int32_t) :: code"]
+    if work:
+        decl.append(f"real({kind}), allocatable :: work(:)")
+    if dims or work:
+        decl.append("integer :: stat")
+    if name == "is_row_stochastic":
+        body += ["res = .false.", "flag = 0"]
+    elif not dims:
+        body.append("res = 0")
+    body += _alloc_body(name, args, names, dims, outshape)
+    call = _call_args(name, args, sizes, names, outshape)
+    body.extend((f"code = c_{name}{suf}({', '.join(call)})", "call read_error(code, detail, err)"))
     if name == "schedule":
         body.append("if (code /= 0) deallocate(res)")
     if name == "is_row_stochastic":
         body.append("res = flag == 1")
     if outshape:
-        value = f"transpose(reshape(flat, [{dims[1]}, {dims[0]}]))" if len(dims) == 2 else "flat"
-        body.append(f"if (code == 0) res = {value}")
+        flat = f"transpose(reshape(flat, [{dims[1]}, {dims[0]}]))" if len(dims) == 2 else "flat"
+        body.append(f"if (code == 0) res = {flat}")
     lines = [f"   subroutine {specific}({', '.join(formals)})"]
     lines += [f"      {x}" for x in decl + body] + [f"   end subroutine {specific}"]
     return "\n".join(map(wrap, lines))
 
 
-def module():
+def module() -> str:
     """Return src/ricemath_finite_math.f90."""
     head = (ROOT / "fortran/tools/head.f90").read_text()
     publics, generics, faces, procs = [], [], [], []
@@ -241,7 +255,7 @@ def module():
     )
 
 
-def replay_case(name, args, single):
+def replay_case(name: str, args: list[tuple[str, str]], *, single: bool) -> str:
     """Return the replay code of one function and one precision."""
     ctypes = {a: t for t, a in args}
     kind = "real32" if single else "real64"
@@ -291,33 +305,33 @@ def replay_case(name, args, single):
     else:
         decl.append(f"real({kind}) :: res")
         take = ["y = [real(res, real64)]"]
-    call = names + ["res", "err"] + (["timing"] if has_when(args) else [])
+    call = names + ["res", "err"] + (["timing"] if ("when" in [a for _, a in args]) else [])
     body.append(f"call {name}({', '.join(call)})")
     lines = ["block"] + [f"   {x}" for x in decl + body + take] + ["end block"]
     return "\n".join(wrap("         " + x) for x in lines)
 
 
-def replay():
+def replay() -> str:
     """Return test/cases.inc."""
     out = ["! Made by fortran/tools/gen.py. Do not edit.", "select case (name)"]
     for name, args in functions():
-        out += [f"case ('{name}')", "   if (single) then", replay_case(name, args, True),
-                "   else", replay_case(name, args, False), "   end if"]
+        out += [f"case ('{name}')", "   if (single) then", replay_case(name, args, single=True),
+                "   else", replay_case(name, args, single=False), "   end if"]
     out += ["case default", "   known = .false.", "end select"]
     return "\n".join(out) + "\n"
 
 
-def sections():
+def sections() -> dict[str, str]:
     """Map each function name to its section of functions.md."""
     text = (ROOT / "docs/pages/functions.md").read_text()
     pat = r"^### (\w+)\n(.*?)(?=^#{2,3} |\Z)"
     return {m.group(1): m.group(2) for m in re.finditer(pat, text, re.MULTILINE | re.DOTALL)}
 
 
-def readme_section(name, args, text):
+def readme_section(name: str, args: list[tuple[str, str]], text: str) -> str:
     """Return the README section of one function."""
     names = inputs(name, args)
-    shown = set(names) | ({"when"} if has_when(args) else set())
+    shown = set(names) | ({"when"} if ("when" in [a for _, a in args]) else set())
     plain = re.search(r"^\*\*In plain words:\*\*.*$", text, re.MULTILINE).group(0)
     bullets = re.search(r"\*\*Inputs:\*\*\n\n(.*?)\n\n", text, re.DOTALL).group(1).split("\n")
     keep = []
@@ -325,9 +339,10 @@ def readme_section(name, args, text):
         found = re.findall(r"`(\w+)`", line.split(":")[0])
         if found and not set(found) & shown:
             continue
-        line = line.replace("`When::End` or `When::Begin`",
-                            "`RM_END` (the default) or `RM_BEGIN`")
-        keep.append(re.sub(r"`(rows|m|k|n|t|a|p) \* (cols|k|p|n|t|a)`", r"`\1` by `\2`", line))
+        shown_line = line.replace("`When::End` or `When::Begin`",
+                                  "`RM_END` (the default) or `RM_BEGIN`")
+        keep.append(
+            re.sub(r"`(rows|m|k|n|t|a|p) \* (cols|k|p|n|t|a)`", r"`\1` by `\2`", shown_line))
     if name == "add":
         keep = ["- `a`, `b`: matrices of the same size; finite numbers."]
     if name == "multiply":
@@ -339,12 +354,12 @@ def readme_section(name, args, text):
     if name == "schedule":
         result = ("**Result:** `res` has one `rm_period` for each payment, with `number`, "
                   "`payment`, `interest`, `principal` and `balance`.")
-    call = names + ["res", "err"] + (["when"] if has_when(args) else [])
+    call = names + ["res", "err"] + (["when"] if ("when" in [a for _, a in args]) else [])
     return (f"### {name}\n\n`call {name}({', '.join(call)})`\n\n{plain}\n\n**Inputs:**\n\n"
             + "\n".join(keep) + f"\n\n{result}\n")
 
 
-def outputs():
+def outputs() -> dict[Path, str]:
     """Return every made file as {path: text}."""
     base = ROOT / "fortran"
     out = {base / "src/ricemath_finite_math.f90": module(), base / "test/cases.inc": replay()}
@@ -359,7 +374,7 @@ def outputs():
     return out
 
 
-def main():
+def main() -> None:
     """Write the files, or with --check fail when one differs."""
     check = "--check" in sys.argv
     bad = []
