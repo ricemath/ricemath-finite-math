@@ -1,0 +1,120 @@
+def cobol_name(text: str) -> str:
+    """Return a name in upper case with hyphens in place of underscores."""
+    return text.upper().replace("_", "-")
+
+
+def scalar_lines(
+    scalars: list[str], idx: dict[str, int], ctypes: dict[str, str]
+) -> tuple[list[str], dict[str, str]]:
+    """Return the lines that read the integer arguments and the COBOL name of each."""
+    lines, dims = [], {}
+    for tok in scalars:
+        if tok in ctypes and ctypes[tok] in FLOATS:
+            continue
+        z = f"Z-{cobol_name(tok)}"
+        lines.append(f"COMPUTE {z} = V-D({idx[tok]})")
+        lines.append(f"MOVE {z} TO U-{cobol_name(tok)}")
+        dims[tok] = z
+    return lines, dims
+
+
+def array_lines(
+    arrays: list[str], at: int, dims: dict[str, str]
+) -> tuple[list[str], dict[str, str]]:
+    """Return the lines that place each array in the number row and the start name of each."""
+    lines = [f"COMPUTE W-AT = {at}"]
+    start = {}
+    for tok in arrays:
+        base = tok.split("(")[0].rstrip("*")
+        start[base] = f"W-AT-{cobol_name(base)}"
+        lines.append(f"MOVE W-AT TO W-AT-{cobol_name(base)}")
+        if tok.endswith("*"):
+            lines.append("COMPUTE Z-COUNT = W-NV - W-AT + 1")
+            lines.append("MOVE Z-COUNT TO U-COUNT")
+            lines.append("ADD Z-COUNT TO W-AT")
+        else:
+            ds = tok[tok.index("(") + 1 : -1].split(",")
+            lines.append(f"COMPUTE W-AT = W-AT + {' * '.join(dims[d] for d in ds)}")
+    return lines, start
+
+
+def call_parts(
+    name: str,
+    args: list[tuple[str, str]],
+    start: dict[str, str],
+    idx: dict[str, int],
+    *,
+    single: bool,
+) -> tuple[list[str], list[str]]:
+    """Return the CALL words and the lines that set the single precision boxes."""
+    tag = "F" if single else "D"
+    isptr = {a: "*" in t for t, a in args}
+    call = [f'CALL "rm_finite_{name}{"_f32" if single else ""}" USING']
+    boxes = []
+    for ctype, arg in args:
+        base = ctype.replace("const ", "").replace(" *", "")
+        if arg == "detail":
+            call.append("BY REFERENCE RM-DETAIL")
+        elif arg == "when":
+            call.append("BY VALUE W-WHEN")
+        elif arg in start:
+            call.append(f"BY REFERENCE V-{tag}(W-AT-{cobol_name(arg)})")
+        elif name == "schedule" and arg == "out":
+            call.append("BY REFERENCE RM-PERIODS-F32" if single else "BY REFERENCE RM-PERIODS")
+        elif name == "is_row_stochastic" and arg == "out":
+            call.append("BY REFERENCE O-I")
+        elif arg == "work":
+            call.append(f"BY REFERENCE WORK-{tag}-TAB")
+        elif isptr[arg]:
+            call.append(f"BY REFERENCE OUT-{tag}-TAB")
+        elif base in FLOATS and single:
+            boxes.append(f"MOVE V-F({idx[arg]}) TO BOX-F({len(boxes) + 1})")
+            call.append(f"BY VALUE BOX-D({len(boxes)})")
+        elif base in FLOATS:
+            call.append(f"BY VALUE V-D({idx[arg]})")
+        else:
+            prefix = "Z" if base == "size_t" else "U"
+            call.append(f"BY VALUE {prefix}-{cobol_name(arg)}")
+    return call, boxes
+
+
+def result_lines(name: str, *, single: bool) -> list[str]:
+    """Return the lines that copy the result of the call to Y."""
+    tag = "F" if single else "D"
+    if name == "schedule":
+        n = "RM-PERIOD-F32-" if single else "RM-PERIOD-"
+        out = ["   MOVE V-D(4) TO W-NUMBER", "   IF W-CODE = 0"]
+        for i, part in enumerate(("PAYMENT", "INTEREST", "PRINCIPAL", "BALANCE"), 1):
+            out.append(f"      MOVE {n}{part}(W-NUMBER) TO Y({i})")
+        return [*out, "   END-IF", "   MOVE 4 TO W-NY"]
+    if name == "is_row_stochastic":
+        return ["   MOVE O-I TO Y(1)", "   MOVE 1 TO W-NY"]
+    return [
+        "   MOVE W-NWANT TO W-NY",
+        "   PERFORM VARYING W-I FROM 1 BY 1 UNTIL W-I > W-NY",
+        f"      MOVE OUT-{tag}(W-I) TO Y(W-I)",
+        "   END-PERFORM",
+    ]
+
+
+def case(name: str, args: list[tuple[str, str]], *, single: bool) -> list[str]:
+    """Return the COBOL lines that call one function for one precision."""
+    ctypes = {a: t.replace("const ", "").replace(" *", "") for t, a in args}
+    tokens = layout(name, args)
+    scalars = [t for t in tokens if "(" not in t and not t.endswith("*")]
+    arrays = [t for t in tokens if "(" in t or t.endswith("*")]
+    idx = {tok: at for at, tok in enumerate(scalars, 1)}
+    lines, dims = scalar_lines(scalars, idx, ctypes)
+    more, start = array_lines(arrays, len(scalars) + 1, dims)
+    lines += more
+    lines.append("IF W-AT - 1 > W-NV SET W-SHORT TO TRUE END-IF")
+    lines.append("IF NOT W-SHORT")
+    call, boxes = call_parts(name, args, start, idx, single=single)
+    # The boxes are set before the call: move their lines ahead of it.
+    out = lines[:-1] + boxes + [lines[-1]]
+    out.append("   " + " ".join(call) + " RETURNING W-CODE")
+    out += result_lines(name, single=single)
+    out.append("END-IF")
+    return out
+
+
