@@ -123,18 +123,10 @@ def refuse(kind: str, position: int, arg: str, reason: str) -> list[str]:
             f"      '{reason}')", "   return"]
 
 
-def procedure(
-    name: str, args: list[tuple[str, str]], suf: str, kind: str, specific: str
-) -> str:
-    """Return the Fortran subroutine of one function and one precision."""
-    names = inputs(name, args)
-    formals = names + ["res", "err"] + (["when"] if has_when(args) else [])
+def _input_decls(name: str, args: list[tuple[str, str]], kind: str, names: list[str]) -> list[str]:
+    """Return the declarations of the input dummies."""
     ctypes = {a: t for t, a in args}
-    _, sizes, checks, outshape, work, _ = ARRAYS.get(name, ("", {}, [], "", "", ""))
-    dims = [sizes[d] for d in outshape.split()]
-    if name == "schedule":
-        dims = ["nper"]
-    decl, body = [], []
+    decl = []
     for a in names:
         t = ctypes.get(a, "")
         if name in ARRAYS and "*" in t:
@@ -144,30 +136,29 @@ def procedure(
             decl.append(f"integer, intent(in) :: {a}")
         else:
             decl.append(f"real({kind}), intent(in) :: {a}")
+    return decl
+
+
+def _result_decls(name: str, suf: str, kind: str, outshape: str, dims: list[str]) -> list[str]:
+    """Return the declarations of the result dummy and its helpers."""
     if name == "schedule":
-        decl.append(f"type(rm_period{suf}), allocatable, intent(out) :: res(:)")
-    elif name == "is_row_stochastic":
-        decl += ["logical, intent(out) :: res", "integer(c_int32_t) :: flag"]
-    elif outshape:
-        colons = ",".join(":" * len(dims))
-        decl.append(f"real({kind}), allocatable, intent(out) :: res({colons})")
-        decl.append(f"real({kind}), allocatable :: flat(:)")
-    else:
-        decl.append(f"real({kind}), intent(out) :: res")
-    decl.append("type(rm_error), intent(out) :: err")
-    if has_when(args):
-        decl += ["integer, intent(in), optional :: when", "integer(c_int32_t) :: timing"]
-        body += ["timing = RM_END", "if (present(when)) timing = int(when, c_int32_t)"]
-    decl += ["type(rm_detail) :: detail", "integer(c_int32_t) :: code"]
-    if work:
-        decl.append(f"real({kind}), allocatable :: work(:)")
-    if dims or work:
-        decl.append("integer :: stat")
+        return [f"type(rm_period{suf}), allocatable, intent(out) :: res(:)"]
     if name == "is_row_stochastic":
-        body += ["res = .false.", "flag = 0"]
-    elif not dims:
-        body.append("res = 0")
+        return ["logical, intent(out) :: res", "integer(c_int32_t) :: flag"]
+    if outshape:
+        colons = ",".join(":" * len(dims))
+        return [f"real({kind}), allocatable, intent(out) :: res({colons})",
+                f"real({kind}), allocatable :: flat(:)"]
+    return [f"real({kind}), intent(out) :: res"]
+
+
+def _checks_body(
+    names: list[str], args: list[tuple[str, str]], checks: list[tuple[str, str]]
+) -> list[str]:
+    """Return the shape and sign checks before the C call."""
+    ctypes = {a: t for t, a in args}
     position = [a for _, a in args]
+    body = []
     for cond, a in checks:
         body.append(f"if ({cond}) then")
         body += refuse("RM_LENGTH_MISMATCH", position.index(a), a,
@@ -178,6 +169,13 @@ def procedure(
             body.append(f"if ({a} < 0) then")
             body += refuse("RM_INVALID_INPUT", position.index(a), a, "must be 0 or more")
             body.append("end if")
+    return body
+
+
+def _alloc_body(
+    name: str, dims: list[str], sizes: dict[str, str], work: str, outshape: str
+) -> list[str]:
+    """Return the allocations of the result, the flat buffer and the work array."""
     alloc = []
     if name == "schedule":
         alloc.append("res(nper)")
@@ -188,6 +186,7 @@ def procedure(
         for key, value in sizes.items():
             expr = re.sub(rf"\b{key}\b", value, expr)
         alloc.append(f"work({expr})")
+    body = []
     for item in alloc:
         body += [f"allocate({item}, stat=stat)", "if (stat /= 0) then"]
         body += refuse("RM_UNKNOWN_ERROR", -1, "", "not enough memory")
@@ -196,6 +195,14 @@ def procedure(
         body.append("work = 0")
     if outshape:
         body.append("flat = 0")
+    return body
+
+
+def _call_args(
+    name: str, args: list[tuple[str, str]], sizes: dict[str, str], names: list[str],
+    outshape: str,
+) -> list[str]:
+    """Return the actual arguments of the C call."""
     call = []
     for ctype, a in args:
         if a in sizes:
@@ -211,8 +218,12 @@ def procedure(
             call.append(f"int({a}, c_int32_t)")
         else:
             call.append(a)
-    body.append(f"code = c_{name}{suf}({', '.join(call)})")
-    body.append("call read_error(code, detail, err)")
+    return call
+
+
+def _tail_body(name: str, outshape: str, dims: list[str]) -> list[str]:
+    """Return the lines after the C call."""
+    body = []
     if name == "schedule":
         body.append("if (code /= 0) deallocate(res)")
     if name == "is_row_stochastic":
@@ -220,6 +231,38 @@ def procedure(
     if outshape:
         value = f"transpose(reshape(flat, [{dims[1]}, {dims[0]}]))" if len(dims) == 2 else "flat"
         body.append(f"if (code == 0) res = {value}")
+    return body
+
+
+def procedure(
+    name: str, args: list[tuple[str, str]], suf: str, kind: str, specific: str
+) -> str:
+    """Return the Fortran subroutine of one function and one precision."""
+    names = inputs(name, args)
+    formals = names + ["res", "err"] + (["when"] if has_when(args) else [])
+    _, sizes, checks, outshape, work, _ = ARRAYS.get(name, ("", {}, [], "", "", ""))
+    dims = ["nper"] if name == "schedule" else [sizes[d] for d in outshape.split()]
+    decl = _input_decls(name, args, kind, names) + _result_decls(name, suf, kind, outshape, dims)
+    body = []
+    decl.append("type(rm_error), intent(out) :: err")
+    if has_when(args):
+        decl += ["integer, intent(in), optional :: when", "integer(c_int32_t) :: timing"]
+        body += ["timing = RM_END", "if (present(when)) timing = int(when, c_int32_t)"]
+    decl += ["type(rm_detail) :: detail", "integer(c_int32_t) :: code"]
+    if work:
+        decl.append(f"real({kind}), allocatable :: work(:)")
+    if dims or work:
+        decl.append("integer :: stat")
+    if name == "is_row_stochastic":
+        body += ["res = .false.", "flag = 0"]
+    elif not dims:
+        body.append("res = 0")
+    body += _checks_body(names, args, checks)
+    body += _alloc_body(name, dims, sizes, work, outshape)
+    call = _call_args(name, args, sizes, names, outshape)
+    body.append(f"code = c_{name}{suf}({', '.join(call)})")
+    body.append("call read_error(code, detail, err)")
+    body += _tail_body(name, outshape, dims)
     lines = [f"   subroutine {specific}({', '.join(formals)})"]
     lines += [f"      {x}" for x in decl + body] + [f"   end subroutine {specific}"]
     return "\n".join(map(wrap, lines))
