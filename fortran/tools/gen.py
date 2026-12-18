@@ -18,7 +18,7 @@ ARRAYS = {
     "npv": ("rate values", {"count": "size(values)"}, [], "", "", "rate values*"),
     "irr": ("values", {"count": "size(values)"}, [], "", "", "values*"),
     "mirr": ("values finance_rate reinvest_rate", {"count": "size(values)"}, [], "", "",
-             "finance_rate reinvest_rate values*"),
+             ("finance_rate reinvest_rate values*")),
     "add": ("a b", {"rows": "size(a,1)", "cols": "size(a,2)"},
             [("any(shape(b) /= shape(a))", "b")], "rows cols", "",
             "rows cols a(rows,cols) b(rows,cols)"),
@@ -26,23 +26,23 @@ ARRAYS = {
                  [("size(b,1) /= size(a,2)", "b")], "m p", "", "m k p a(m,k) b(k,p)"),
     "power": ("a e", {"n": "size(a,1)"}, SQUARE_A, "n n", "2*n*n", "n e a(n,n)"),
     "determinant": ("a", {"n": "size(a,1)"}, SQUARE_A, "", "n*n", "n a(n,n)"),
-    "solve": ("a b", {"n": "size(a,1)"}, SQUARE_A + [("size(b) /= size(a,1)", "b")], "n", "n*n",
+    "solve": ("a b", {"n": "size(a,1)"}, [*SQUARE_A, ("size(b) /= size(a,1)", "b")], "n", "n*n",
               "n a(n,n) b(n)"),
     "inverse": ("a", {"n": "size(a,1)"}, SQUARE_A, "n n", "n*n", "n a(n,n)"),
     "is_row_stochastic": ("p tol", {"n": "size(p,1)"}, SQUARE_P, "", "", "n tol p(n,n)"),
     "distribution_after": ("p start steps", {"n": "size(p,1)"},
-                           SQUARE_P + [("size(start) /= size(p,1)", "start")], "n", "n",
+                           [*SQUARE_P, ("size(start) /= size(p,1)", "start")], "n", "n",
                            "n steps p(n,n) start(n)"),
     "stationary_distribution": ("p", {"n": "size(p,1)"}, SQUARE_P, "n", "2*n*n+n", "n p(n,n)"),
     "fundamental_matrix": ("q", {"t": "size(q,1)"}, SQUARE_Q, "t t", "2*t*t", "t q(t,t)"),
     "expected_steps": ("q", {"t": "size(q,1)"}, SQUARE_Q, "t", "2*t*t+t", "t q(t,t)"),
     "absorption_probabilities": ("q r", {"t": "size(q,1)", "a": "size(r,2)"},
-                                 SQUARE_Q + [("size(r,1) /= size(q,1)", "r")], "t a", "3*t*t",
+                                 [*SQUARE_Q, ("size(r,1) /= size(q,1)", "r")], "t a", "3*t*t",
                                  "t a q(t,t) r(t,a)"),
 }
 
 
-def functions():
+def functions() -> list[tuple[str, list[tuple[str, str]]]]:
     """Return (name, [(ctype, argument)]) for each f64 computing function."""
     out = []
     pat = r"^int32_t rm_finite_(\w+)\((.*)\);$"
@@ -54,7 +54,7 @@ def functions():
     return out
 
 
-def inputs(name, args):
+def inputs(name: str, args: list[tuple[str, str]]) -> list[str]:
     """Return the Fortran input names of one function, without `when`."""
     if name in ARRAYS:
         return ARRAYS[name][0].split()
@@ -63,12 +63,12 @@ def inputs(name, args):
     return [a for _, a in args if a not in ("out", "detail", "when")]
 
 
-def has_when(args):
+def has_when(args: list[tuple[str, str]]) -> bool:
     """Tell if the function has a `when` input."""
     return any(a == "when" for _, a in args)
 
 
-def wrap(line):
+def wrap(line: str) -> str:
     """Break a long Fortran line."""
     indent = len(line) - len(line.lstrip())
     out = []
@@ -78,15 +78,15 @@ def wrap(line):
             cut = line.rfind(" ", indent + 5, 98)
         out.append(line[:cut].rstrip() + " &")
         line = " " * (indent + 4) + line[cut:].lstrip()
-    return "\n".join(out + [line])
+    return "\n".join([*out, line])
 
 
-def c_name(name, arg):
+def c_name(name: str, arg: str) -> str:
     """Return the dummy name in the C interface (Fortran has no case: `k` and `K` are one)."""
     return "k_" if name == "multiply" and arg == "k" else arg
 
 
-def interface(name, args, suf, kind):
+def interface(name: str, args: list[tuple[str, str]], suf: str, kind: str) -> str:
     """Return the C interface of one function."""
     decls = []
     for ctype, a in args:
@@ -109,20 +109,23 @@ def interface(name, args, suf, kind):
         else:
             decls.append(f"{base}, intent(inout) :: {arg}(*)")
     names = ", ".join(c_name(name, a) for _, a in args)
-    lines = [f'      function c_{name}{suf}({names}) bind(c, name="rm_finite_{name}{suf}") '
-             "result(code)", "         import"]
+    head = (f'      function c_{name}{suf}({names}) bind(c, name="rm_finite_{name}{suf}") '
+            "result(code)")
+    lines = [head, "         import"]
     lines += [f"         {d}" for d in decls]
     lines += ["         integer(c_int32_t) :: code", f"      end function c_{name}{suf}"]
     return "\n".join(map(wrap, lines))
 
 
-def refuse(kind, position, arg, reason):
+def refuse(kind: str, position: int, arg: str, reason: str) -> list[str]:
     """Return the Fortran lines that report an error before the C call."""
     return [f"   call local_error(err, {kind}, {position}, '{arg}', &",
             f"      '{reason}')", "   return"]
 
 
-def procedure(name, args, suf, kind, specific):
+def procedure(
+    name: str, args: list[tuple[str, str]], suf: str, kind: str, specific: str
+) -> str:
     """Return the Fortran subroutine of one function and one precision."""
     names = inputs(name, args)
     formals = names + ["res", "err"] + (["when"] if has_when(args) else [])
@@ -222,7 +225,7 @@ def procedure(name, args, suf, kind, specific):
     return "\n".join(map(wrap, lines))
 
 
-def module():
+def module() -> str:
     """Return src/ricemath_finite_math.f90."""
     head = (ROOT / "fortran/tools/head.f90").read_text()
     publics, generics, faces, procs = [], [], [], []
@@ -241,7 +244,7 @@ def module():
     )
 
 
-def replay_case(name, args, single):
+def replay_case(name: str, args: list[tuple[str, str]], *, single: bool) -> str:
     """Return the replay code of one function and one precision."""
     ctypes = {a: t for t, a in args}
     kind = "real32" if single else "real64"
@@ -297,24 +300,24 @@ def replay_case(name, args, single):
     return "\n".join(wrap("         " + x) for x in lines)
 
 
-def replay():
+def replay() -> str:
     """Return test/cases.inc."""
     out = ["! Made by fortran/tools/gen.py. Do not edit.", "select case (name)"]
     for name, args in functions():
-        out += [f"case ('{name}')", "   if (single) then", replay_case(name, args, True),
-                "   else", replay_case(name, args, False), "   end if"]
+        out += [f"case ('{name}')", "   if (single) then", replay_case(name, args, single=True),
+                "   else", replay_case(name, args, single=False), "   end if"]
     out += ["case default", "   known = .false.", "end select"]
     return "\n".join(out) + "\n"
 
 
-def sections():
+def sections() -> dict[str, str]:
     """Map each function name to its section of functions.md."""
     text = (ROOT / "docs/pages/functions.md").read_text()
     pat = r"^### (\w+)\n(.*?)(?=^#{2,3} |\Z)"
     return {m.group(1): m.group(2) for m in re.finditer(pat, text, re.MULTILINE | re.DOTALL)}
 
 
-def readme_section(name, args, text):
+def readme_section(name: str, args: list[tuple[str, str]], text: str) -> str:
     """Return the README section of one function."""
     names = inputs(name, args)
     shown = set(names) | ({"when"} if has_when(args) else set())
@@ -325,9 +328,10 @@ def readme_section(name, args, text):
         found = re.findall(r"`(\w+)`", line.split(":")[0])
         if found and not set(found) & shown:
             continue
-        line = line.replace("`When::End` or `When::Begin`",
-                            "`RM_END` (the default) or `RM_BEGIN`")
-        keep.append(re.sub(r"`(rows|m|k|n|t|a|p) \* (cols|k|p|n|t|a)`", r"`\1` by `\2`", line))
+        shown_line = line.replace("`When::End` or `When::Begin`",
+                                  "`RM_END` (the default) or `RM_BEGIN`")
+        keep.append(
+            re.sub(r"`(rows|m|k|n|t|a|p) \* (cols|k|p|n|t|a)`", r"`\1` by `\2`", shown_line))
     if name == "add":
         keep = ["- `a`, `b`: matrices of the same size; finite numbers."]
     if name == "multiply":
@@ -344,7 +348,7 @@ def readme_section(name, args, text):
             + "\n".join(keep) + f"\n\n{result}\n")
 
 
-def outputs():
+def outputs() -> dict[Path, str]:
     """Return every made file as {path: text}."""
     base = ROOT / "fortran"
     out = {base / "src/ricemath_finite_math.f90": module(), base / "test/cases.inc": replay()}
@@ -359,7 +363,7 @@ def outputs():
     return out
 
 
-def main():
+def main() -> None:
     """Write the files, or with --check fail when one differs."""
     check = "--check" in sys.argv
     bad = []
