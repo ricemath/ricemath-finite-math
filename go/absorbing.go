@@ -1,7 +1,7 @@
 package finitemath
 
 func absorbingDimensions(t, factor, extra int) (size, workspace int, err error) {
-	if err := checkDim("t", t); err != nil {
+	if err = checkDim("t", t); err != nil {
 		return 0, 0, err
 	}
 	size, err = dimLen("t", t, t)
