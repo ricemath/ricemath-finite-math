@@ -20,3 +20,4 @@ Plan:
 - 2026-12-18T20:22:13Z launcher: no commit for 60 s; 669 s elapsed. Files changed so far: docs/worker-notes/demand-6fd3ecffd39844cea6ea2dc41a86bbf9.md, excel-xll/tests/harness.c, tests/common/mod.rs, tools/lint/baseline.txt.
 - 2026-12-18T20:23:14Z launcher: no commit for 60 s; 729 s elapsed. Files changed so far: docs/worker-notes/demand-6fd3ecffd39844cea6ea2dc41a86bbf9.md, excel-xll/tests/harness.c, tests/common/mod.rs, tools/lint/baseline.txt.
 - 2026-12-18T20:24:14Z launcher: no commit for 60 s; 790 s elapsed. Files changed so far: docs/worker-notes/demand-6fd3ecffd39844cea6ea2dc41a86bbf9.md, excel-xll/tests/harness.c, tests/common/mod.rs, tools/lint/baseline.txt.
+- Done: `nice -n 10 tools/gate.sh` finished with `GATE GREEN` (exit 0). All 4 lint exceptions in `excel-xll/tests/harness.c` and `tests/common/mod.rs` are removed, `tools/lint/baseline.txt` now has only `src/lib.rs 1`, and no public API or product file was modified.
