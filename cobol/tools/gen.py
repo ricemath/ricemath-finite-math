@@ -39,8 +39,7 @@ def scalar_lines(
         if tok in ctypes and ctypes[tok] in FLOATS:
             continue
         z = f"Z-{cobol_name(tok)}"
-        lines.append(f"COMPUTE {z} = V-D({idx[tok]})")
-        lines.append(f"MOVE {z} TO U-{cobol_name(tok)}")
+        lines.extend((f"COMPUTE {z} = V-D({idx[tok]})", f"MOVE {z} TO U-{cobol_name(tok)}"))
         dims[tok] = z
     return lines, dims
 
@@ -56,9 +55,13 @@ def array_lines(
         start[base] = f"W-AT-{cobol_name(base)}"
         lines.append(f"MOVE W-AT TO W-AT-{cobol_name(base)}")
         if tok.endswith("*"):
-            lines.append("COMPUTE Z-COUNT = W-NV - W-AT + 1")
-            lines.append("MOVE Z-COUNT TO U-COUNT")
-            lines.append("ADD Z-COUNT TO W-AT")
+            lines.extend(
+                (
+                    "COMPUTE Z-COUNT = W-NV - W-AT + 1",
+                    "MOVE Z-COUNT TO U-COUNT",
+                    "ADD Z-COUNT TO W-AT",
+                )
+            )
         else:
             ds = tok[tok.index("(") + 1 : -1].split(",")
             lines.append(f"COMPUTE W-AT = W-AT + {' * '.join(dims[d] for d in ds)}")
@@ -73,6 +76,21 @@ def float_word(arg: str, idx: dict[str, int], boxes: list[str], *, single: bool)
     return f"BY VALUE BOX-D({len(boxes)})"
 
 
+def special_word(name: str, arg: str, tag: str, *, single: bool) -> str | None:
+    """Return the CALL word of an argument with a fixed meaning, or None."""
+    if arg == "detail":
+        return "BY REFERENCE RM-DETAIL"
+    if arg == "when":
+        return "BY VALUE W-WHEN"
+    if name == "schedule" and arg == "out":
+        return "BY REFERENCE RM-PERIODS-F32" if single else "BY REFERENCE RM-PERIODS"
+    if name == "is_row_stochastic" and arg == "out":
+        return "BY REFERENCE O-I"
+    if arg == "work":
+        return f"BY REFERENCE WORK-{tag}-TAB"
+    return None
+
+
 def call_parts(
     name: str,
     args: list[tuple[str, str]],
@@ -83,24 +101,16 @@ def call_parts(
 ) -> tuple[list[str], list[str]]:
     """Return the CALL words and the lines that set the single precision boxes."""
     tag = "F" if single else "D"
-    isptr = {a: "*" in t for t, a in args}
     call = [f'CALL "rm_finite_{name}{"_f32" if single else ""}" USING']
-    boxes = []
+    boxes: list[str] = []
     for ctype, arg in args:
         base = ctype.replace("const ", "").replace(" *", "")
-        if arg == "detail":
-            call.append("BY REFERENCE RM-DETAIL")
-        elif arg == "when":
-            call.append("BY VALUE W-WHEN")
+        word = special_word(name, arg, tag, single=single)
+        if word is not None and (arg in ("detail", "when") or arg not in start):
+            call.append(word)
         elif arg in start:
             call.append(f"BY REFERENCE V-{tag}(W-AT-{cobol_name(arg)})")
-        elif name == "schedule" and arg == "out":
-            call.append("BY REFERENCE RM-PERIODS-F32" if single else "BY REFERENCE RM-PERIODS")
-        elif name == "is_row_stochastic" and arg == "out":
-            call.append("BY REFERENCE O-I")
-        elif arg == "work":
-            call.append(f"BY REFERENCE WORK-{tag}-TAB")
-        elif isptr[arg]:
+        elif "*" in ctype:
             call.append(f"BY REFERENCE OUT-{tag}-TAB")
         elif base in FLOATS:
             call.append(float_word(arg, idx, boxes, single=single))
@@ -139,8 +149,7 @@ def case(name: str, args: list[tuple[str, str]], *, single: bool) -> list[str]:
     lines, dims = scalar_lines(scalars, idx, ctypes)
     more, start = array_lines(arrays, len(scalars) + 1, dims)
     lines += more
-    lines.append("IF W-AT - 1 > W-NV SET W-SHORT TO TRUE END-IF")
-    lines.append("IF NOT W-SHORT")
+    lines.extend(("IF W-AT - 1 > W-NV SET W-SHORT TO TRUE END-IF", "IF NOT W-SHORT"))
     call, boxes = call_parts(name, args, start, idx, single=single)
     # The boxes are set before the call: move their lines ahead of it.
     out = lines[:-1] + boxes + [lines[-1]]

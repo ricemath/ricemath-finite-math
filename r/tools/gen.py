@@ -211,8 +211,7 @@ def r_function(name: str, args: list[tuple[str, str]]) -> str:
     call = f"run(single, C_w_{name}, C_w_{name}_f32{', ' if values else ''}{values})"
     result = SHAPES[name][2] if name in SHAPES else "r"
     target = "res" if name == "absorption_probabilities" else "r"
-    lines.append(f"{target} <- {call}")
-    lines.append(result)
+    lines.extend((f"{target} <- {call}", result))
     body = "".join(f"  {line}\n" for line in lines)
     return f"{name} <- function({formals}, single = FALSE) {{\n{body}}}\n"
 
