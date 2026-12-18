@@ -1,7 +1,0 @@
-FINITEMATH-REFACTORY-27-ABSORBING-LINSYS: clear 2 gocritic sloppyReassign sites
-
-go/absorbing.go (absorbingDimensions) and go/linsys.go (Determinant) now use
-`if err := ...` instead of re-assigning err. No public name or signature
-changed; no site left. baseline.txt holds no entry for these files.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
