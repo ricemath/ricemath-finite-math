@@ -113,9 +113,12 @@ def refuse(kind: str, position: int, arg: str, reason: str) -> list[str]:
             f"      '{reason}')", "   return"]
 
 
-def _input_decls(name: str, args: list[tuple[str, str]], kind: str, names: list[str]) -> list[str]:
-    """Return the declarations of the input dummies."""
+def _decls(
+    name: str, args: list[tuple[str, str]], suf: str, kind: str, names: list[str],
+) -> list[str]:
+    """Return the declarations of the input dummies, the result and its helpers."""
     ctypes = {a: t for t, a in args}
+    outshape = ARRAYS.get(name, ("", {}, [], "", "", ""))[3]
     decl = []
     for a in names:
         t = ctypes.get(a, "")
@@ -126,20 +129,15 @@ def _input_decls(name: str, args: list[tuple[str, str]], kind: str, names: list[
             decl.append(f"integer, intent(in) :: {a}")
         else:
             decl.append(f"real({kind}), intent(in) :: {a}")
-    return decl
-
-
-def _result_decls(name: str, suf: str, kind: str, outshape: str, dims: list[str]) -> list[str]:
-    """Return the declarations of the result dummy and its helpers."""
     if name == "schedule":
-        return [f"type(rm_period{suf}), allocatable, intent(out) :: res(:)"]
+        return [*decl, f"type(rm_period{suf}), allocatable, intent(out) :: res(:)"]
     if name == "is_row_stochastic":
-        return ["logical, intent(out) :: res", "integer(c_int32_t) :: flag"]
+        return [*decl, "logical, intent(out) :: res", "integer(c_int32_t) :: flag"]
     if outshape:
-        colons = ",".join(":" * len(dims))
-        return [f"real({kind}), allocatable, intent(out) :: res({colons})",
+        colons = ",".join(":" * len(outshape.split()))
+        return [*decl, f"real({kind}), allocatable, intent(out) :: res({colons})",
                 f"real({kind}), allocatable :: flat(:)"]
-    return [f"real({kind}), intent(out) :: res"]
+    return [*decl, f"real({kind}), intent(out) :: res"]
 
 
 def _checks_body(
@@ -219,7 +217,7 @@ def procedure(
     formals = names + ["res", "err"] + (["when"] if ("when" in [a for _, a in args]) else [])
     _, sizes, checks, outshape, work, _ = ARRAYS.get(name, ("", {}, [], "", "", ""))
     dims = ["nper"] if name == "schedule" else [sizes[d] for d in outshape.split()]
-    decl = _input_decls(name, args, kind, names) + _result_decls(name, suf, kind, outshape, dims)
+    decl = _decls(name, args, suf, kind, names)
     body = []
     decl.append("type(rm_error), intent(out) :: err")
     if ("when" in [a for _, a in args]):
