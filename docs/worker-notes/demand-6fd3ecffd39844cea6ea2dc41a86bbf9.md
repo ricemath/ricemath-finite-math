@@ -16,3 +16,4 @@ Plan:
 - 2026-12-18T20:18:11Z launcher: no commit for 60 s; 426 s elapsed. Files changed so far: docs/worker-notes/demand-6fd3ecffd39844cea6ea2dc41a86bbf9.md, excel-xll/tests/harness.c, tests/common/mod.rs, tools/lint/baseline.txt.
 - 2026-12-18T20:19:11Z launcher: no commit for 60 s; 487 s elapsed. Files changed so far: docs/worker-notes/demand-6fd3ecffd39844cea6ea2dc41a86bbf9.md, excel-xll/tests/harness.c, tests/common/mod.rs, tools/lint/baseline.txt.
 - 2026-12-18T20:20:12Z launcher: no commit for 60 s; 548 s elapsed. Files changed so far: docs/worker-notes/demand-6fd3ecffd39844cea6ea2dc41a86bbf9.md, excel-xll/tests/harness.c, tests/common/mod.rs, tools/lint/baseline.txt.
+- 2026-12-18T20:21:13Z launcher: no commit for 60 s; 608 s elapsed. Files changed so far: docs/worker-notes/demand-6fd3ecffd39844cea6ea2dc41a86bbf9.md, excel-xll/tests/harness.c, tests/common/mod.rs, tools/lint/baseline.txt.
