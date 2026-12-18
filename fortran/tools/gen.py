@@ -140,30 +140,20 @@ def _decls(
     return [*decl, f"real({kind}), intent(out) :: res"]
 
 
-def _checks_body(
-    names: list[str], args: list[tuple[str, str]], checks: list[tuple[str, str]]
+def _alloc_body(
+    name: str, args: list[tuple[str, str]], names: list[str], dims: list[str], outshape: str,
 ) -> list[str]:
-    """Return the shape and sign checks before the C call."""
+    """Return the checks before the C call, then the allocations of the buffers."""
+    _, sizes, checks, _, work, _ = ARRAYS.get(name, ("", {}, [], "", "", ""))
     ctypes = {a: t for t, a in args}
     position = [a for _, a in args]
+    sized = [a for a in names if ctypes.get(a) in ("uint32_t", "size_t")]
+    refused = [(c, a, "RM_LENGTH_MISMATCH", "the shape does not fit the other inputs")
+               for c, a in checks]
+    refused += [(f"{a} < 0", a, "RM_INVALID_INPUT", "must be 0 or more") for a in sized]
     body = []
-    for cond, a in checks:
-        body.append(f"if ({cond}) then")
-        body += refuse("RM_LENGTH_MISMATCH", position.index(a), a,
-                       "the shape does not fit the other inputs")
-        body.append("end if")
-    for a in names:
-        if ctypes.get(a) in ("uint32_t", "size_t"):
-            body.append(f"if ({a} < 0) then")
-            body += refuse("RM_INVALID_INPUT", position.index(a), a, "must be 0 or more")
-            body.append("end if")
-    return body
-
-
-def _alloc_body(
-    name: str, dims: list[str], sizes: dict[str, str], work: str, outshape: str
-) -> list[str]:
-    """Return the allocations of the result, the flat buffer and the work array."""
+    for cond, a, kind, why in refused:
+        body += [f"if ({cond}) then", *refuse(kind, position.index(a), a, why), "end if"]
     alloc = []
     if name == "schedule":
         alloc.append("res(nper)")
@@ -174,7 +164,6 @@ def _alloc_body(
         for key, value in sizes.items():
             expr = re.sub(rf"\b{key}\b", value, expr)
         alloc.append(f"work({expr})")
-    body = []
     for item in alloc:
         body += [f"allocate({item}, stat=stat)", "if (stat /= 0) then"]
         body += refuse("RM_UNKNOWN_ERROR", -1, "", "not enough memory")
@@ -215,7 +204,7 @@ def procedure(
     """Return the Fortran subroutine of one function and one precision."""
     names = inputs(name, args)
     formals = names + ["res", "err"] + (["when"] if ("when" in [a for _, a in args]) else [])
-    _, sizes, checks, outshape, work, _ = ARRAYS.get(name, ("", {}, [], "", "", ""))
+    _, sizes, _, outshape, work, _ = ARRAYS.get(name, ("", {}, [], "", "", ""))
     dims = ["nper"] if name == "schedule" else [sizes[d] for d in outshape.split()]
     decl = _decls(name, args, suf, kind, names)
     body = []
@@ -232,8 +221,7 @@ def procedure(
         body += ["res = .false.", "flag = 0"]
     elif not dims:
         body.append("res = 0")
-    body += _checks_body(names, args, checks)
-    body += _alloc_body(name, dims, sizes, work, outshape)
+    body += _alloc_body(name, args, names, dims, outshape)
     call = _call_args(name, args, sizes, names, outshape)
     body.extend((f"code = c_{name}{suf}({', '.join(call)})", "call read_error(code, detail, err)"))
     if name == "schedule":
