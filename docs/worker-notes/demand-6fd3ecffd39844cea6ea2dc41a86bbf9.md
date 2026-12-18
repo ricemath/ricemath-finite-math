@@ -7,3 +7,5 @@ Plan:
 3. Apply minimal, behavior-preserving fixes to both files and update `tools/lint/baseline.txt`, then run clippy, C lints, `check_lints.py`, and full `tools/gate.sh`.
 
 - Started: read `harness.c`, `tests/common/mod.rs`, `tools/lint/baseline.txt`, `tools/lint/check_lints.py`. Next: inspect `docs.c`, `tools/gate.sh`, and examples referencing `tests/common/mod.rs`.
+- Removed all 4 lint exceptions: inlined `docs.c` into `excel-xll/tests/harness.c` (eliminating `NOLINT(bugprone-suspicious-include)`), replaced `panic!`/`expect`/indexing in `tests/common/mod.rs` with `assert!` + checked `.get()`/`.first()` + `.unwrap_or*` while keeping every signature and behavior identical, and removed both files from `tools/lint/baseline.txt`.
+- Verified `check_lints.py` (including `--self-test`), `cargo fmt --check`, and `cargo clippy --workspace --all-targets` (default and `--all-features`) all pass. Waiting on XLL clang-tidy/cppcheck, then will commit and run `tools/gate.sh`.
