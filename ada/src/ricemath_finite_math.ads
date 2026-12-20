@@ -4,7 +4,7 @@ package Ricemath_Finite_Math
   with SPARK_Mode => On, Pure
 is
 
-   Version : constant String := "0.1.1";
+   Version : constant String := "0.1.2";
 
    Batch_Chunk : constant := 64;
 
