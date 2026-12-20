@@ -1,3 +1,2 @@
 # Only shrinks; a new exception adds its line in the same change.
 src/lib.rs 1
-tests/common/mod.rs 3

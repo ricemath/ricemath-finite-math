@@ -49,15 +49,17 @@ impl Row {
 }
 
 /// Ends the test with `msg` (a test-setup fault or a failed fixture row).
-fn fail(msg: String) -> ! {
-    std::panic::panic_any(msg)
+fn fail(msg: &str) -> ! {
+    // A message is never empty, so this assertion always ends the test with it.
+    assert!(msg.is_empty(), "{msg}");
+    std::process::abort()
 }
 
 /// The value of `r`, or the end of the test with `what` and the error.
-fn must<T, E: std::fmt::Display>(r: Result<T, E>, what: &str) -> T {
+fn must<T, E: core::fmt::Display>(r: Result<T, E>, what: &str) -> T {
     match r {
         Ok(v) => v,
-        Err(e) => fail(format!("{what}: {e}")),
+        Err(e) => fail(&format!("{what}: {e}")),
     }
 }
 
@@ -94,7 +96,7 @@ pub(crate) fn read(name: &str) -> Vec<Row> {
         .map(|line| {
             let f: Vec<&str> = line.split('\t').collect();
             let [f0, f1, f2, f3, f4, f5, f6, f7, f8] = f[..] else {
-                fail(format!("{name}: bad row {line:?}"))
+                fail(&format!("{name}: bad row {line:?}"))
             };
             let o = match f4.strip_prefix("err:") {
                 Some(tag) => Err(tag.to_string()),
@@ -239,7 +241,9 @@ pub(crate) fn replay<T: Float, F: Fn(&[T], Option<When>) -> Result<Vec<T>, Error
             if let Some(x) = &row.x {
                 let xi = x.get(i).copied().unwrap_or(f64::NAN);
                 let bound = row.k * e * s + (xi - oi).abs();
-                if !((yi - xi).abs() <= bound) {
+                if (yi - xi).abs().partial_cmp(&bound) != Some(core::cmp::Ordering::Less)
+                    && (yi - xi).abs().partial_cmp(&bound) != Some(core::cmp::Ordering::Equal)
+                {
                     failures.push(format!("{at}: X: value {i} = {yi:e} vs {xi:e}"));
                 }
             }
