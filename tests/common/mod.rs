@@ -50,18 +50,29 @@ pub(crate) struct Row {
 impl Row {
     /// The scale of element `i`.
     pub(crate) fn scale_at(&self, i: usize) -> f64 {
-        if self.scale.len() == 1 {
-            self.scale[0]
+        let value = if self.scale.len() == 1 {
+            self.scale.first().copied()
         } else {
-            self.scale[i]
-        }
+            self.scale.get(i).copied()
+        };
+        assert!(value.is_some(), "missing scale at index {i}");
+        value.unwrap_or(0.0)
     }
 }
 
 fn num(field: &str, line: &str) -> f64 {
-    field
-        .parse()
-        .unwrap_or_else(|e| panic!("bad number {field:?} in {line:?}: {e}"))
+    let parsed = field.parse::<f64>();
+    assert!(
+        parsed.is_ok(),
+        "bad number {field:?} in {line:?}: {parsed:?}"
+    );
+    parsed.unwrap_or(0.0)
+}
+
+fn field<'a>(fields: &[&'a str], index: usize, name: &str, line: &str) -> &'a str {
+    let value = fields.get(index).copied();
+    assert!(value.is_some(), "{name}: bad row {line:?}");
+    value.unwrap_or("")
 }
 
 fn list(field: &str, line: &str) -> Vec<f64> {
@@ -82,7 +93,9 @@ pub(crate) fn read(name: &str) -> Vec<Row> {
     let path: PathBuf = [env!("CARGO_MANIFEST_DIR"), "tests", "fixtures", name]
         .iter()
         .collect();
-    let text = fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    let text = fs::read_to_string(&path);
+    assert!(text.is_ok(), "{}: {text:?}", path.display());
+    let text = text.unwrap_or_default();
     let mut lines = text.lines().filter(|l| !l.starts_with('#'));
     let columns = "function\tcase\twhen\targs\to\tscale\tk\tp_tol\tx";
     assert_eq!(lines.next(), Some(columns), "{name}: column line");
@@ -90,28 +103,40 @@ pub(crate) fn read(name: &str) -> Vec<Row> {
         .map(|line| {
             let f: Vec<&str> = line.split('\t').collect();
             assert_eq!(f.len(), 9, "{name}: bad row {line:?}");
-            let o = match f[4].strip_prefix("err:") {
+            let o_field = field(&f, 4, name, line);
+            let o = match o_field.strip_prefix("err:") {
                 Some(tag) => Err(tag.to_string()),
-                None => Ok(list(f[4], line)),
+                None => Ok(list(o_field, line)),
             };
+            let case_field = field(&f, 1, name, line);
+            let case = case_field.parse::<u32>();
+            assert!(case.is_ok(), "{name}: bad case {case_field:?} in {line:?}");
+            let scale_field = field(&f, 5, name, line);
+            let k_field = field(&f, 6, name, line);
+            let p_tol_field = field(&f, 7, name, line);
+            let x_field = field(&f, 8, name, line);
             Row {
-                function: f[0].to_string(),
-                case: f[1].parse().expect("case"),
-                when: match f[2] {
+                function: field(&f, 0, name, line).to_string(),
+                case: case.unwrap_or(0),
+                when: match field(&f, 2, name, line) {
                     "end" => Some(When::End),
                     "begin" => Some(When::Begin),
                     _ => None,
                 },
-                args: list(f[3], line),
+                args: list(field(&f, 3, name, line), line),
                 o,
-                scale: if f[5] == "-" {
+                scale: if scale_field == "-" {
                     vec![]
                 } else {
-                    list(f[5], line)
+                    list(scale_field, line)
                 },
-                k: if f[6] == "-" { 0.0 } else { num(f[6], line) },
-                p_tol: (f[7] != "-").then(|| num(f[7], line)),
-                x: (f[8] != "-").then(|| list(f[8], line)),
+                k: if k_field == "-" {
+                    0.0
+                } else {
+                    num(k_field, line)
+                },
+                p_tol: (p_tol_field != "-").then(|| num(p_tol_field, line)),
+                x: (x_field != "-").then(|| list(x_field, line)),
             }
         })
         .collect()
@@ -151,7 +176,9 @@ pub(crate) fn int(v: f64) -> u32 {
     if v == 0.0 {
         0
     } else {
-        v.to_string().parse().expect("validated u32")
+        let parsed = v.to_string().parse::<u32>();
+        assert!(parsed.is_ok(), "validated u32: {v}");
+        parsed.unwrap_or(0)
     }
 }
 
@@ -162,7 +189,8 @@ pub(crate) fn size(v: f64) -> usize {
 
 /// The `When` of a row that has one.
 pub(crate) fn when(row: &Row) -> When {
-    row.when.expect("the row has no when value")
+    assert!(row.when.is_some(), "the row has no when value");
+    row.when.unwrap_or(When::End)
 }
 
 /// The result of a replay.
@@ -235,9 +263,12 @@ pub(crate) fn replay<T: Float, F: Fn(&[T], Option<When>) -> Result<Vec<T>, Error
                 ));
             }
             if let Some(x) = &row.x {
-                let bound = row.k * e * s + (x[i] - oi).abs();
-                if (yi - x[i]).abs() > bound {
-                    failures.push(format!("{at}: X: value {i} = {yi:e} vs {:e}", x[i]));
+                let xi = x.get(i).copied();
+                assert!(xi.is_some(), "{at}: X: missing value {i}");
+                let xi = xi.unwrap_or(0.0);
+                let bound = row.k * e * s + (xi - oi).abs();
+                if (yi - xi).abs() > bound {
+                    failures.push(format!("{at}: X: value {i} = {yi:e} vs {xi:e}"));
                 }
             }
         }
