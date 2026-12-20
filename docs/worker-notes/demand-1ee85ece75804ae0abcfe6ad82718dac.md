@@ -9,3 +9,4 @@ Workspace Rust tests and all 48 core doctests passed; the validation report matc
 The no_std host tests and doctests passed, and cargo doc completed with warnings denied. The gate continues with cross-target and binding checks.
 Microcontroller no_std build passed; SIMD clippy and unit tests passed and SIMD integration tests continue. The only extra file is this worker note required by the session instructions.
 SIMD integration tests, scalar-forced tests and ARM NEON clippy/no_std builds passed. The gate is running ARM batch tests under qemu; no failures so far.
+ARM emulation passed all 27 unit tests including NEON parity; ARM batch tests are still progressing successfully. Continuing the unchanged gate.
