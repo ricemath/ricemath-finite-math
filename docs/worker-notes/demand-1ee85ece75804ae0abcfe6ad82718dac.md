@@ -11,3 +11,4 @@ Microcontroller no_std build passed; SIMD clippy and unit tests passed and SIMD 
 SIMD integration tests, scalar-forced tests and ARM NEON clippy/no_std builds passed. The gate is running ARM batch tests under qemu; no failures so far.
 ARM emulation passed all 27 unit tests including NEON parity; ARM batch tests are still progressing successfully. Continuing the unchanged gate.
 ARM tests, C smoke/header/examples and WebAssembly checks passed; all 7,040 wasm fixture rows match native bits. Go lint passed and its race-enabled tests are running.
+Go race tests and benchmark smoke runs passed; cross builds for Linux, macOS, Windows, WebAssembly and big-endian Linux are running. Waiting for the remaining binding checks.
