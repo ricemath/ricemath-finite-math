@@ -8,3 +8,4 @@ The gate cleared C, JavaScript, Python and shell lint and has started the Rust t
 Workspace Rust tests and all 48 core doctests passed; the validation report matches. The gate is now checking no_std mode and then the binding surfaces.
 The no_std host tests and doctests passed, and cargo doc completed with warnings denied. The gate continues with cross-target and binding checks.
 Microcontroller no_std build passed; SIMD clippy and unit tests passed and SIMD integration tests continue. The only extra file is this worker note required by the session instructions.
+SIMD integration tests, scalar-forced tests and ARM NEON clippy/no_std builds passed. The gate is running ARM batch tests under qemu; no failures so far.
