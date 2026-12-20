@@ -12,3 +12,4 @@ SIMD integration tests, scalar-forced tests and ARM NEON clippy/no_std builds pa
 ARM emulation passed all 27 unit tests including NEON parity; ARM batch tests are still progressing successfully. Continuing the unchanged gate.
 ARM tests, C smoke/header/examples and WebAssembly checks passed; all 7,040 wasm fixture rows match native bits. Go lint passed and its race-enabled tests are running.
 Go race tests and benchmark smoke runs passed; cross builds for Linux, macOS, Windows, WebAssembly and big-endian Linux are running. Waiting for the remaining binding checks.
+Go cross builds and standalone module tests passed. Ada built and formatted successfully; gnatprove proved all 50 checks, while the gate reported gnatcheck skipped. Ada runtime tests are next.
