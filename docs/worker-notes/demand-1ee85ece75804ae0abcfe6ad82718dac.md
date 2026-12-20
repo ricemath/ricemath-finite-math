@@ -4,3 +4,4 @@ Remove the root publishing guard while preserving guards in binding manifests.
 First run the requested README assertion as a failing test, then run focused checks and the repository gate.
 The new README release assertion failed on 0.1.1 as expected; all listed source texts matched and the exact release edits are now applied. Running the focused README suite and declared gate next.
 All 8 README tests pass; diff review confirms the requested replacements and preserved history. Root version/guard and unchanged binding-guard assertions pass; the gate passed prerequisite, metadata, fixture, spec, formatting and clippy checks and continues.
+The gate cleared C, JavaScript, Python and shell lint and has started the Rust test suite. No release edit needed adjustment; continuing the gate.
