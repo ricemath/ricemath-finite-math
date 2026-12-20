@@ -39,7 +39,7 @@ ricemath-finite-math = "0.1"
 use ricemath_finite_math::{When, pmt};
 ```
 
-The release 0.1.1 is on crates.io.
+The release 0.1.2 is on crates.io.
 
 Perl users can install [Math::RiceMath::FiniteMath](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/perl.md) with `cpanm Math::RiceMath::FiniteMath`.
 
@@ -2166,6 +2166,11 @@ Newest first. [CHANGELOG.md](https://github.com/ricemath/ricemath-finite-math/bl
 ### Unreleased
 
 - The fast SIMD code is optional. You switch it on with the `simd` feature. The default build has no unsafe code.
+
+### 0.1.2 (2026-12-14)
+
+- New pages. Each function has a section in plain words with its inputs, its result, its errors and an example.
+- No change to the functions or their results.
 
 ### 0.1.1 (2026-12-08)
 

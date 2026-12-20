@@ -457,7 +457,7 @@ wheels = sorted(pathlib.Path("target/wheels").glob("*.whl"))
 names = [w.name for w in wheels]
 assert len(wheels) == 1, f"expected exactly one wheel, found {names}"
 name = names[0]
-assert name.startswith("pyrmathfinitemath-0.1.1-cp311-abi3-"), name
+assert name.startswith("pyrmathfinitemath-0.1.2-cp311-abi3-"), name
 members = zipfile.ZipFile(wheels[0]).namelist()
 native = [m for m in members if m.startswith("pyrmathfinitemath/_native_pyo3") and m.endswith((".so", ".pyd"))]
 assert native, f"{name} holds no pyrmathfinitemath/_native_pyo3 module"
@@ -465,7 +465,7 @@ assert "pyrmathfinitemath/_native.py" in members, f"{name} holds no ctypes layer
 print("wheel:", name, "module:", ", ".join(native))
 WHEEL_CHECK
   python3 -m venv --system-site-packages --without-pip target/wheel-venv
-  target/wheel-venv/bin/python -m pip install --no-deps --no-index --quiet target/wheels/pyrmathfinitemath-0.1.1-cp311-abi3-*.whl
+  target/wheel-venv/bin/python -m pip install --no-deps --no-index --quiet target/wheels/pyrmathfinitemath-0.1.2-cp311-abi3-*.whl
   mkdir -p target/wheel-run
   (
     cd target/wheel-run
@@ -513,8 +513,8 @@ step "Perl: standalone CPAN tarball (copy, distcheck, dist, unpack outside the r
   trap 'python3 -c "import shutil,sys; [shutil.rmtree(p, ignore_errors=True) for p in sys.argv[1:]]" "$src_tmp" "$out_tmp"' EXIT
   python3 -c 'import shutil,sys; shutil.copytree(sys.argv[1], sys.argv[2], dirs_exist_ok=True)' perl "$src_tmp"
   (cd "$src_tmp" && perl Makefile.PL && make distcheck && make dist)
-  tar -xzf "$src_tmp/Math-RiceMath-FiniteMath-v0.1.1.tar.gz" -C "$out_tmp"
-  (cd "$out_tmp/Math-RiceMath-FiniteMath-v0.1.1" && perl Makefile.PL && make test)
+  tar -xzf "$src_tmp/Math-RiceMath-FiniteMath-v0.1.2.tar.gz" -C "$out_tmp"
+  (cd "$out_tmp/Math-RiceMath-FiniteMath-v0.1.2" && perl Makefile.PL && make test)
 )
 
 step "Python: pyo3 package (python/pyo3): fmt, clippy, build, wheel, tests"

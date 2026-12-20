@@ -8,6 +8,11 @@ The newest release is first.
 - The C library, the WebAssembly module and the JavaScript wrapper are in the repository. Each has a page in `docs/`.
 - The fast SIMD code is optional. You switch it on with the `simd` feature. The default build has no unsafe code.
 
+## Rust 0.1.2 and Python 0.1.2 (2026-12-14)
+
+- New pages. Each function has a section in plain words with its inputs, its result, its errors and an example.
+- No change to the functions or their results.
+
 ## Python 0.1.1 and JavaScript 0.1.1 (2026-12-11)
 
 - The Python package `pyrmathfinitemath` is on PyPI. It has the same functions as the Rust crate.

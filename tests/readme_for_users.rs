@@ -66,6 +66,7 @@ fn release_notes_have_dates_and_a_changelog_link() {
         .split_once("\n## Release notes\n")
         .expect("no notes")
         .1;
+    assert!(notes.contains("0.1.2 (2026-12-14)"));
     assert!(notes.contains("0.1.1 (2026-12-08)"));
     assert!(notes.contains("0.1.0 (2026-12-08)"));
     assert!(notes.contains("/CHANGELOG.md)"));
