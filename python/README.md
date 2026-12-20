@@ -1715,6 +1715,7 @@ These values are maxima over the test cases, not limits for all inputs.
 The newest release is first.
 See the full [CHANGELOG.md](https://github.com/ricemath/ricemath-finite-math/blob/main/CHANGELOG.md).
 
+- **Python 0.1.2 and Rust core 0.1.2 (2026-12-14):** New pages. Each function has a section in plain words with its inputs, its result, its errors and an example. No change to the functions or their results.
 - **Python 0.1.1 (2026-12-11):** The package `pyrmathfinitemath` is on PyPI. It has the same functions as the Rust crate.
 - **Rust core 0.1.1 (2026-12-08):** The crate `ricemath-finite-math` is on crates.io. This release has the new version number in the whole package.
 - **Rust core 0.1.0 (2026-12-08):** First release of the crate. It has all 42 functions, for `f32` and `f64`, and the results agree with a calculation at 80 digits.

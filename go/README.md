@@ -1667,7 +1667,7 @@ The Go package takes the same steps as the Rust library. It uses the Go `math` p
 
 ## Release notes
 
-- **0.1.1 (in the repository, no tag yet):** the Go package has all 42 functions in `float32` and `float64`. The version is the version of the Rust crate.
+- **0.1.2 (in the repository, no tag yet):** the Go package has all 42 functions in `float32` and `float64`. The version is the version of the Rust crate.
 - The Rust crate `ricemath-finite-math` is on crates.io. Releases: 0.1.0 and 0.1.1, both on 2026-12-08. The Go package has the same functions.
 - Go release tags have the form `go/vX.Y.Z`. Version v0 makes no promise of stability.
 
