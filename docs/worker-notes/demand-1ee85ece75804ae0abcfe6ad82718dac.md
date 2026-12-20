@@ -13,3 +13,4 @@ ARM emulation passed all 27 unit tests including NEON parity; ARM batch tests ar
 ARM tests, C smoke/header/examples and WebAssembly checks passed; all 7,040 wasm fixture rows match native bits. Go lint passed and its race-enabled tests are running.
 Go race tests and benchmark smoke runs passed; cross builds for Linux, macOS, Windows, WebAssembly and big-endian Linux are running. Waiting for the remaining binding checks.
 Go cross builds and standalone module tests passed. Ada built and formatted successfully; gnatprove proved all 50 checks, while the gate reported gnatcheck skipped. Ada runtime tests are next.
+The gate stopped at Ada test Errors and constants : Version equals Cargo.toml (21/22 passed): Ada still reports 0.1.1. Ada files are outside the explicit release edit list, so no out-of-scope fix was made. Running the remaining declared gate steps separately to validate the other bindings.
