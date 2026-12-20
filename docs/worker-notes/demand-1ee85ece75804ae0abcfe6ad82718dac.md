@@ -6,3 +6,4 @@ The new README release assertion failed on 0.1.1 as expected; all listed source 
 All 8 README tests pass; diff review confirms the requested replacements and preserved history. Root version/guard and unchanged binding-guard assertions pass; the gate passed prerequisite, metadata, fixture, spec, formatting and clippy checks and continues.
 The gate cleared C, JavaScript, Python and shell lint and has started the Rust test suite. No release edit needed adjustment; continuing the gate.
 Workspace Rust tests and all 48 core doctests passed; the validation report matches. The gate is now checking no_std mode and then the binding surfaces.
+The no_std host tests and doctests passed, and cargo doc completed with warnings denied. The gate continues with cross-target and binding checks.
