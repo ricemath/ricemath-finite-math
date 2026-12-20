@@ -1,12 +1,3 @@
-#![cfg_attr(
-    not(test),
-    expect(
-        clippy::expect_used,
-        clippy::indexing_slicing,
-        clippy::panic,
-        reason = "test helper: a failed fixture row must panic with the full list of failed rows, and a malformed fixture file is a test-setup fault"
-    )
-)]
 //! The fixture reader and the replay helper, shared by every test file (`mod common;`).
 //!
 //! A function test calls [`replay`] once per float type with the name of the function in the
@@ -50,18 +41,33 @@ pub(crate) struct Row {
 impl Row {
     /// The scale of element `i`.
     pub(crate) fn scale_at(&self, i: usize) -> f64 {
-        if self.scale.len() == 1 {
-            self.scale[0]
-        } else {
-            self.scale[i]
-        }
+        let at = if self.scale.len() == 1 { 0 } else { i };
+        let found = self.scale.get(at).copied();
+        assert!(found.is_some(), "no scale for element {i}");
+        found.unwrap_or(0.0)
+    }
+}
+
+/// Ends the test with `msg` (a test-setup fault or a failed fixture row).
+fn fail(msg: &str) -> ! {
+    // A message is never empty, so this assertion always ends the test with it.
+    assert!(msg.is_empty(), "{msg}");
+    std::process::abort()
+}
+
+/// The value of `r`, or the end of the test with `what` and the error.
+fn must<T, E: core::fmt::Display>(r: Result<T, E>, what: &str) -> T {
+    match r {
+        Ok(v) => v,
+        Err(e) => fail(&format!("{what}: {e}")),
     }
 }
 
 fn num(field: &str, line: &str) -> f64 {
-    field
-        .parse()
-        .unwrap_or_else(|e| panic!("bad number {field:?} in {line:?}: {e}"))
+    must(
+        field.parse::<f64>(),
+        &format!("bad number {field:?} in {line:?}"),
+    )
 }
 
 fn list(field: &str, line: &str) -> Vec<f64> {
@@ -82,36 +88,34 @@ pub(crate) fn read(name: &str) -> Vec<Row> {
     let path: PathBuf = [env!("CARGO_MANIFEST_DIR"), "tests", "fixtures", name]
         .iter()
         .collect();
-    let text = fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    let text = must(fs::read_to_string(&path), &path.display().to_string());
     let mut lines = text.lines().filter(|l| !l.starts_with('#'));
     let columns = "function\tcase\twhen\targs\to\tscale\tk\tp_tol\tx";
     assert_eq!(lines.next(), Some(columns), "{name}: column line");
     lines
         .map(|line| {
             let f: Vec<&str> = line.split('\t').collect();
-            assert_eq!(f.len(), 9, "{name}: bad row {line:?}");
-            let o = match f[4].strip_prefix("err:") {
+            let [f0, f1, f2, f3, f4, f5, f6, f7, f8] = f[..] else {
+                fail(&format!("{name}: bad row {line:?}"))
+            };
+            let o = match f4.strip_prefix("err:") {
                 Some(tag) => Err(tag.to_string()),
-                None => Ok(list(f[4], line)),
+                None => Ok(list(f4, line)),
             };
             Row {
-                function: f[0].to_string(),
-                case: f[1].parse().expect("case"),
-                when: match f[2] {
+                function: f0.to_string(),
+                case: must(f1.parse(), "case"),
+                when: match f2 {
                     "end" => Some(When::End),
                     "begin" => Some(When::Begin),
                     _ => None,
                 },
-                args: list(f[3], line),
+                args: list(f3, line),
                 o,
-                scale: if f[5] == "-" {
-                    vec![]
-                } else {
-                    list(f[5], line)
-                },
-                k: if f[6] == "-" { 0.0 } else { num(f[6], line) },
-                p_tol: (f[7] != "-").then(|| num(f[7], line)),
-                x: (f[8] != "-").then(|| list(f[8], line)),
+                scale: if f5 == "-" { vec![] } else { list(f5, line) },
+                k: if f6 == "-" { 0.0 } else { num(f6, line) },
+                p_tol: (f7 != "-").then(|| num(f7, line)),
+                x: (f8 != "-").then(|| list(f8, line)),
             }
         })
         .collect()
@@ -151,7 +155,7 @@ pub(crate) fn int(v: f64) -> u32 {
     if v == 0.0 {
         0
     } else {
-        v.to_string().parse().expect("validated u32")
+        must(v.to_string().parse(), "validated u32")
     }
 }
 
@@ -162,7 +166,7 @@ pub(crate) fn size(v: f64) -> usize {
 
 /// The `When` of a row that has one.
 pub(crate) fn when(row: &Row) -> When {
-    row.when.expect("the row has no when value")
+    must(row.when.ok_or("the row has no when value"), "when")
 }
 
 /// The result of a replay.
@@ -235,9 +239,12 @@ pub(crate) fn replay<T: Float, F: Fn(&[T], Option<When>) -> Result<Vec<T>, Error
                 ));
             }
             if let Some(x) = &row.x {
-                let bound = row.k * e * s + (x[i] - oi).abs();
-                if (yi - x[i]).abs() > bound {
-                    failures.push(format!("{at}: X: value {i} = {yi:e} vs {:e}", x[i]));
+                let xi = x.get(i).copied().unwrap_or(f64::NAN);
+                let bound = row.k * e * s + (xi - oi).abs();
+                if (yi - xi).abs().partial_cmp(&bound) != Some(core::cmp::Ordering::Less)
+                    && (yi - xi).abs().partial_cmp(&bound) != Some(core::cmp::Ordering::Equal)
+                {
+                    failures.push(format!("{at}: X: value {i} = {yi:e} vs {xi:e}"));
                 }
             }
         }
