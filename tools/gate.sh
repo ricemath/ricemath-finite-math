@@ -38,7 +38,7 @@ workflow_actions_pinned() {
 }
 # end workflow_actions_pinned
 
-for tool in aarch64-linux-gnu-gcc c++ cargo cc clang-tidy cppcheck fpm g++ gcc gfortran go gofumpt goimports golangci-lint java javac javadoc maturin mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy prove python3 qemu-aarch64 R Rscript ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc; do
+for tool in aarch64-linux-gnu-gcc c++ cargo cc clang-tidy cppcheck fpm g++ gcc gfortran go gofumpt goimports golangci-lint maturin mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy prove python3 qemu-aarch64 R Rscript ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc; do
   require_tool "$tool"
 done
 for target in aarch64-unknown-linux-gnu thumbv7em-none-eabihf wasm32-unknown-unknown x86_64-pc-windows-gnu; do
@@ -645,6 +645,9 @@ cargo run --offline --locked $J --quiet -p ricemath-finite-math-wasm --example f
 XDG_RUNTIME_DIR="$PWD/target/xll/runtime" WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_finitemath.xll target/xll/fixture_results.tsv tests/fixtures
 
 step "Java: javac -Xlint:all -Werror (java/)"
+for tool in java javac javadoc; do
+  require_tool "$tool"
+done
 JAVA_OUT=target/java
 mkdir -p "$JAVA_OUT/classes" "$JAVA_OUT/test" "$JAVA_OUT/examples"
 cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
