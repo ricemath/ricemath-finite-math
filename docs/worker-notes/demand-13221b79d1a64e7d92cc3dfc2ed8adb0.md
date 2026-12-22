@@ -15,3 +15,4 @@ All focused Java checks are green, including no-override fixture replay and clea
 Strengthened JarTest to check the exact unsupported platform and private POSIX directory permissions, in addition to exit cleanup. Focused test remains green.
 Confirmed the CI all-platform resource check rejects the local single-platform jar, so missing artifacts cannot silently pass publication validation. Waiting for the complete project gate.
 Implementation and focused validation are complete. Full gate is the only outstanding local check; no further source changes are planned unless it finds a defect.
+The full gate is still running; all focused checks remain green. No additional code edits or remote actions were made while waiting.
