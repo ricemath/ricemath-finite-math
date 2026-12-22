@@ -48,7 +48,7 @@
       <build><plugins>
         <plugin>
           <groupId>org.apache.maven.plugins</groupId><artifactId>maven-gpg-plugin</artifactId><version>3.2.8</version>
-          <configuration><bestPractices>true</bestPractices></configuration>
+          <configuration><bestPractices>true</bestPractices><signer>bc</signer></configuration>
           <executions><execution><id>sign</id><phase>verify</phase><goals><goal>sign</goal></goals></execution></executions>
         </plugin>
         <plugin>

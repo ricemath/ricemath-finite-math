@@ -645,7 +645,7 @@ cargo run --offline --locked $J --quiet -p ricemath-finite-math-wasm --example f
 XDG_RUNTIME_DIR="$PWD/target/xll/runtime" WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_finitemath.xll target/xll/fixture_results.tsv tests/fixtures
 
 step "Java: javac -Xlint:all -Werror (java/)"
-for tool in java javac javadoc; do
+for tool in java javac javadoc jar; do
   require_tool "$tool"
 done
 JAVA_OUT=target/java
@@ -658,8 +658,26 @@ javac --release 22 -Xlint:all -Werror -encoding UTF-8 -cp "$JAVA_OUT/classes" -d
 javac --release 22 -Xlint:all -Werror -encoding UTF-8 -cp "$JAVA_OUT/classes" -d "$JAVA_OUT/examples" java/examples/Example.java
 step "Java: tests (replay, coverage, errors, 4 threads, loader)"
 for t in $(cd java/src/test/java && find . -name '*Test.java' | sed 's|^\./||; s|\.java$||; s|/|.|g' | sort); do
+  [[ "$t" == com.ricemath.finitemath.JarTest ]] && continue
   echo "java test $t"
   java --enable-native-access=ALL-UNNAMED -Dricemath.finite-math.lib="$JAVA_LIB" -cp "$JAVA_OUT/classes:$JAVA_OUT/test" "$t"
+done
+step "Java: jar replay without library overrides, and extraction cleanup"
+JAVA_PLATFORM=$(java -XshowSettings:properties -version 2>&1 | python3 -c '
+import re, sys
+text = sys.stdin.read()
+os_name = re.search(r"os.name = (.+)", text).group(1).strip().lower()
+arch = re.search(r"os.arch = (.+)", text).group(1).strip().lower()
+os_name = "macos" if os_name in ("mac os x", "darwin") else "windows" if os_name.startswith("windows") else os_name
+arch = {"amd64": "x86_64", "arm64": "aarch64"}.get(arch, arch)
+print(os_name + "-" + arch)
+')
+mkdir -p "$JAVA_OUT/resources/native/$JAVA_PLATFORM"
+cp "$JAVA_LIB" "$JAVA_OUT/resources/native/$JAVA_PLATFORM/"
+jar --create --file "$JAVA_OUT/ricemath-finite-math.jar" -C "$JAVA_OUT/classes" . -C "$JAVA_OUT/resources" .
+for t in ReplayTest JarTest; do
+  env -u RICEMATH_FINITE_MATH_LIB -u LD_LIBRARY_PATH -u DYLD_LIBRARY_PATH -u JAVA_TOOL_OPTIONS -u JDK_JAVA_OPTIONS -u _JAVA_OPTIONS \
+    java --enable-native-access=ALL-UNNAMED -Djava.library.path= -cp "$JAVA_OUT/ricemath-finite-math.jar:$JAVA_OUT/test" "com.ricemath.finitemath.$t"
 done
 step "Java: the example of java/README.md runs"
 java --enable-native-access=ALL-UNNAMED -Dricemath.finite-math.lib="$JAVA_LIB" -cp "$JAVA_OUT/classes:$JAVA_OUT/examples" Example > "$JAVA_OUT/example.out"
