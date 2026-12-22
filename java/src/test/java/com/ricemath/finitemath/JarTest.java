@@ -35,6 +35,14 @@ public final class JarTest {
             }
             return;
         }
+        for (String[] row : new String[][] {
+                {"Linux", "amd64", "linux-x86_64"}, {"Linux", "aarch64", "linux-aarch64"},
+                {"Mac OS X", "x86_64", "macos-x86_64"}, {"Mac OS X", "arm64", "macos-aarch64"},
+                {"Windows 11", "amd64", "windows-x86_64"}, {"Windows 11", "arm64", "windows-aarch64"}}) {
+            if (!Native.platform(row[0], row[1]).equals(row[2])) {
+                throw new AssertionError("platform mapping: " + row[0] + " " + row[1]);
+            }
+        }
         Path root = Files.createTempDirectory("finite-math-jar-test");
         try {
             for (String mode : List.of("load", "missing")) {
