@@ -19,6 +19,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /** Calls into the C library. Each call uses its own confined arena, so no memory is kept after the call. */
+@SuppressWarnings("restricted")
 final class Native {
     static final String PROPERTY = "ricemath.finite-math.lib";
     static final String ENVIRONMENT = "RICEMATH_FINITE_MATH_LIB";
@@ -153,15 +154,12 @@ final class Native {
     }
 
     static String version() {
-        MethodHandle handle = handle("rm_finite_version", "");
         try {
-            MemorySegment text = (MemorySegment) Linker.nativeLinker()
-                    .downcallHandle(lookup().find("rm_finite_version").orElseThrow(),
-                            FunctionDescriptor.of(ValueLayout.ADDRESS))
-                    .invokeExact();
-            if (handle == null) {
-                return "";
-            }
+            MethodHandle handle = Linker.nativeLinker().downcallHandle(
+                    lookup().find("rm_finite_version").orElseThrow(
+                            () -> new UnsatisfiedLinkError("The C library has no function rm_finite_version")),
+                    FunctionDescriptor.of(ValueLayout.ADDRESS));
+            MemorySegment text = (MemorySegment) handle.invokeExact();
             return text.reinterpret(256).getString(0);
         } catch (RuntimeException | Error e) {
             throw e;
@@ -230,8 +228,8 @@ final class Native {
         long[] counts = {detail.get(ValueLayout.JAVA_LONG, 8), detail.get(ValueLayout.JAVA_LONG, 16),
             detail.get(ValueLayout.JAVA_LONG, 24)};
         double[] values = {detail.get(ValueLayout.JAVA_DOUBLE, 32), detail.get(ValueLayout.JAVA_DOUBLE, 40)};
-        String field = detail.getString(FIELD_AT);
-        String reason = detail.getString(REASON_AT);
+        String field = detail.asSlice(FIELD_AT, 32).getString(0);
+        String reason = detail.asSlice(REASON_AT, 128).getString(0);
         throw new FiniteMathException(kind, function, position, field, reason, set, counts, values);
     }
 }
