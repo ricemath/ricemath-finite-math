@@ -1,20 +1,34 @@
 //! Given / When / Then checks of the public-function documentation gate.
 use std::fs;
+use std::io::Write;
 use std::process::{Command, Output};
 
-fn check(source: &str) -> Output {
+fn run(command: &mut Command) -> Option<Output> {
+    match command.output() {
+        Ok(output) => Some(output),
+        Err(error) => {
+            writeln!(
+                std::io::stderr(),
+                "SKIP: cannot start {:?}: {error}",
+                command.get_program()
+            )
+            .expect("write skip reason");
+            None
+        }
+    }
+}
+
+fn check(source: &str) -> Option<Output> {
     let root = std::env::temp_dir().join(format!("fn-docs-{}", std::process::id()));
     fs::create_dir_all(root.join("src/nested")).expect("create scratch source tree");
     fs::write(root.join("src/nested/probe.rs"), source).expect("write probe source");
-    let output = Command::new("python3")
+    let output = run(Command::new("python3")
         .arg("-I")
         .arg(concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/tools/lint/check_fn_docs.py"
         ))
-        .arg(&root)
-        .output()
-        .expect("run documentation checker");
+        .arg(&root));
     fs::remove_dir_all(root).expect("remove scratch source tree");
     output
 }
@@ -22,7 +36,9 @@ fn check(source: &str) -> Output {
 #[test]
 fn public_function_sections_are_required() {
     // Given an undocumented public function, when checked, then all missing sections are named.
-    let output = check("pub fn missing() -> Result<(), Error> { Ok(()) }\n");
+    let Some(output) = check("pub fn missing() -> Result<(), Error> { Ok(()) }\n") else {
+        return;
+    };
     assert_eq!(output.status.code(), Some(1));
     let diagnostic = String::from_utf8(output.stderr).expect("UTF-8 diagnostic");
     for text in [
@@ -39,73 +55,87 @@ fn public_function_sections_are_required() {
     let docs =
         "/// # Usage\n/// Call it.\n/// # Examples\n/// Example.\n/// # See also\n/// Related.\n";
     // Given three sections, when a multiline Result function is checked, then Errors is required.
-    let output = check(&format!(
+    let Some(output) = check(&format!(
         "{docs}#[inline]\npub fn fallible<T>(\n arg: Result<T, Error>,\n) -> core::result::Result<T, Error> {{ arg }}\n"
-    ));
+    )) else {
+        return;
+    };
     assert_eq!(output.status.code(), Some(1));
     let diagnostic = String::from_utf8(output.stderr).expect("UTF-8 diagnostic");
     assert!(diagnostic.contains("# Errors"), "{diagnostic}");
     assert!(!diagnostic.contains("# Usage"), "{diagnostic}");
 
     // Given complete sections and intervening attributes, when checked, then the function passes.
-    let output = check(&format!(
+    let Some(output) = check(&format!(
         "{docs}/// # Errors\n/// Invalid input.\n#[cfg_attr(\n feature = \"std\",\n inline\n)]\npub fn complete() -> Result<(), Error> {{ Ok(()) }}\n"
-    ));
+    )) else {
+        return;
+    };
     assert!(output.status.success(), "{output:?}");
 
     // Given an infallible function with a Result argument, when checked, then Errors is optional.
-    let output = check(&format!(
+    let Some(output) = check(&format!(
         "{docs}pub fn infallible(arg: Result<(), Error>) -> bool {{ arg.is_ok() }}\n"
-    ));
+    )) else {
+        return;
+    };
     assert!(output.status.success(), "{output:?}");
 
     // Given a callback returning Result, when the outer return is bool, then Errors is optional.
-    let output = check(&format!(
+    let Some(output) = check(&format!(
         "{docs}pub fn callback<F: Fn() -> Result<(), Error>>(f: F) -> bool {{ f().is_ok() }}\n"
-    ));
+    )) else {
+        return;
+    };
     assert!(output.status.success(), "{output:?}");
 
     // Given each absent section, when checked, then that section is rejected individually.
     for section in ["Usage", "Examples", "See also"] {
         let incomplete = docs.replace(&format!("/// # {section}\n"), "");
-        let output = check(&format!("{incomplete}pub fn incomplete() {{}}\n"));
+        let Some(output) = check(&format!("{incomplete}pub fn incomplete() {{}}\n")) else {
+            return;
+        };
         assert_eq!(output.status.code(), Some(1), "{output:?}");
         let diagnostic = String::from_utf8(output.stderr).expect("UTF-8 diagnostic");
         assert!(diagnostic.contains(&format!("# {section}")), "{diagnostic}");
     }
 
     // Given headings only inside an example fence, when checked, then they do not count.
-    let output = check(
+    let Some(output) = check(
         "/// ```text\n/// # Usage\n/// # Examples\n/// # See also\n/// ```\npub fn fenced() {}\n",
-    );
+    ) else {
+        return;
+    };
     assert_eq!(output.status.code(), Some(1));
 
     // Given a documented neighbor, when the next function lacks docs, then it still fails.
-    let output = check(&format!(
+    let Some(output) = check(&format!(
         "{docs}pub fn first() {{}}\npub fn second() {{}}\n"
-    ));
+    )) else {
+        return;
+    };
     assert_eq!(output.status.code(), Some(1));
     let diagnostic = String::from_utf8(output.stderr).expect("UTF-8 diagnostic");
     assert!(diagnostic.contains("second"), "{diagnostic}");
 
     // Given private functions and function-like text in comments/strings, then these are ignored.
-    let output = check(
+    let Some(output) = check(
         "fn private() {}\npub(crate) fn internal() {}\n// pub fn comment() {}\n/* outer /* nested */ pub fn comment() {} */\nconst TEXT: &str = r#\"pub fn string() {}\"#;\n",
-    );
+    ) else {
+        return;
+    };
     assert!(output.status.success(), "{output:?}");
 }
 
 #[test]
 fn crate_public_function_docs_pass() {
     // Given the crate source, when the gate checker runs, then every public function passes.
-    let output = Command::new("python3")
-        .arg("-I")
-        .arg(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/tools/lint/check_fn_docs.py"
-        ))
-        .output()
-        .expect("run documentation checker");
+    let Some(output) = run(Command::new("python3").arg("-I").arg(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tools/lint/check_fn_docs.py"
+    ))) else {
+        return;
+    };
     assert!(output.status.success(), "{output:?}");
 }
 
@@ -223,10 +253,9 @@ fn tracked_text_has_no_absolute_machine_paths() {
     // Given tracked source and documents, when scanned (build products excluded), then no
     // absolute home path appears.
     let root = env!("CARGO_MANIFEST_DIR");
-    let out = Command::new("git")
-        .args(["-C", root, "ls-files"])
-        .output()
-        .expect("git ls-files");
+    let Some(out) = run(Command::new("git").args(["-C", root, "ls-files"])) else {
+        return;
+    };
     assert!(out.status.success());
     let banned = [["/", "home", "/"].concat(), ["/", "Users", "/"].concat()];
     let mut hits = Vec::new();
