@@ -30,7 +30,7 @@ public final class PackagingTest {
     /**
      * Checks the POM and workflow in the repository root.
      *
-     * @param args unused
+     * @param args {@code all-platforms} to also check the five bundled resources
      * @throws Exception when metadata is malformed or cannot be read
      */
     public static void main(String[] args) throws Exception {
@@ -62,6 +62,23 @@ public final class PackagingTest {
                 "central-publishing-maven-plugin")) {
             require(pom.contains(goal), "missing publication component: " + goal);
         }
+        Element developer = (Element) project.getElementsByTagName("developer").item(0);
+        text(developer, "name");
+        Element scm = (Element) project.getElementsByTagName("scm").item(0);
+        for (String field : List.of("connection", "developerConnection", "url")) {
+            text(scm, field);
+        }
+        if (args.length > 0 && args[0].equals("all-platforms")) {
+            for (String resource : List.of(
+                    "linux-x86_64/libricemath_finite_math_capi.so",
+                    "linux-aarch64/libricemath_finite_math_capi.so",
+                    "macos-x86_64/libricemath_finite_math_capi.dylib",
+                    "macos-aarch64/libricemath_finite_math_capi.dylib",
+                    "windows-x86_64/ricemath_finite_math_capi.dll")) {
+                require(FiniteMath.class.getResource("/native/" + resource) != null,
+                        "jar is missing " + resource);
+            }
+        }
         String workflow = Files.readString(Path.of(".github/workflows/maven.yml"));
         require(workflow.contains("tags: ['v*']"), "v tag trigger");
         require(workflow.contains("workflow_dispatch:"), "manual build trigger");
@@ -87,6 +104,13 @@ public final class PackagingTest {
             count++;
         }
         require(count == 5, "five C platforms");
+        String script = Files.readString(Path.of("java/publish.sh"));
+        for (String required : List.of("MAVEN_CENTRAL_USERNAME", "MAVEN_CENTRAL_PASSWORD",
+                "MAVEN_GPG_KEY", "MAVEN_GPG_PASSPHRASE", "method='HEAD'",
+                "if error.code != 404", "if [[ \"$status\" == 200 ]]", "exit 0",
+                "--settings /dev/stdin")) {
+            require(script.contains(required), "missing publication preflight: " + required);
+        }
         System.out.println("PackagingTest ok: metadata, version, actions, platforms, tag boundary");
     }
 }
