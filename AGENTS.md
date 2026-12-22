@@ -78,6 +78,8 @@
 
 12. The XLL `excel-xll/` is C over the static library of `capi/` with its own Excel C API declarations (`excel-xll/src/xll_abi.h`); never add, read or copy a Microsoft SDK file; XLL rows edit only `excel-xll/` (the document row also `docs/excel-xll.md` and `README.md`), add at most 6 new files, keep the XLL steps of `tools/gate.sh` green, and write a lint exception only as `// NOLINT(<check>): <reason>` or `// cppcheck-suppress <id> ; <reason>`.
 
+13. The Java package `java/` (`com.ricemath.finitemath`) calls the C library through the Foreign Function and Memory API (Java 22 or newer, no JNI, no third-party package); Java rows edit only `java/` (the document row also `java/README.md`), add at most 30 new files, write tests as plain Java programs with a `main` under `java/src/test/java/`, and keep the Java steps of `tools/gate.sh` green (`javac -Xlint:all -Werror`, the tests, `javadoc -Xdoclint:all` with no warning).
+
 ## 6. Where things are
 
 | Path | Content |
