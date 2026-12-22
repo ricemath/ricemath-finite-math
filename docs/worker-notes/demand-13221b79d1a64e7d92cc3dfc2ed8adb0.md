@@ -5,3 +5,4 @@ Run focused Java checks and the offline project gate; record results here.
 Found existing jar fallback with noncanonical platform names and reversed delete-on-exit order; add regression tests and canonical extraction lifecycle before packaging.
 Added JarTest first: fresh JVMs remove overrides, verify unsupported-platform diagnostics and require extracted temporary files to disappear after process exit. Running it against the original loader to establish failure.
 Original-loader regression failed as expected: JVM amd64 searched linux-amd64 instead of bundled linux-x86_64. Implemented canonical names and a shared arena closed before shutdown cleanup; added Maven metadata checks.
+JarTest now passes (bundled load, missing platform and cleanup). Added POM, five-runner build/collect/replay workflow, tag-only guarded publication script, dependency docs and offline jar gate. Started full gate; no publication invoked.
