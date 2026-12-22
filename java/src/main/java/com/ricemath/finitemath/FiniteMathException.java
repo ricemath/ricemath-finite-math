@@ -10,13 +10,21 @@ import java.util.OptionalLong;
 public final class FiniteMathException extends RuntimeException {
     private static final long serialVersionUID = 1L;
 
+    /** The error kind. */
     private final ErrorKind kind;
+    /** The name of the Java method that failed. */
     private final String function;
+    /** The place of the argument, or -1. */
     private final int position;
+    /** The name of the input. */
     private final String field;
+    /** The reason text. */
     private final String reason;
+    /** The expected, found and index counts. */
     private final long[] counts;
+    /** The expected and found values. */
     private final double[] values;
+    /** The bit mask of the detail fields that are set. */
     private final int set;
 
     FiniteMathException(ErrorKind kind, String function, int position, String field, String reason, int set,

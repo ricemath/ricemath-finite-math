@@ -38,7 +38,7 @@ workflow_actions_pinned() {
 }
 # end workflow_actions_pinned
 
-for tool in aarch64-linux-gnu-gcc c++ cargo cc clang-tidy cppcheck fpm g++ gcc gfortran go gofumpt goimports golangci-lint maturin mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy prove python3 qemu-aarch64 R Rscript ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc; do
+for tool in aarch64-linux-gnu-gcc c++ cargo cc clang-tidy cppcheck fpm g++ gcc gfortran go gofumpt goimports golangci-lint java javac javadoc maturin mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy prove python3 qemu-aarch64 R Rscript ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc; do
   require_tool "$tool"
 done
 for target in aarch64-unknown-linux-gnu thumbv7em-none-eabihf wasm32-unknown-unknown x86_64-pc-windows-gnu; do
@@ -643,5 +643,25 @@ mkdir -p target/xll/runtime
 chmod 700 target/xll/runtime
 cargo run --offline --locked $J --quiet -p ricemath-finite-math-wasm --example fixture_results > target/xll/fixture_results.tsv
 XDG_RUNTIME_DIR="$PWD/target/xll/runtime" WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_finitemath.xll target/xll/fixture_results.tsv tests/fixtures
+
+step "Java: javac -Xlint:all -Werror (java/)"
+JAVA_OUT=target/java
+mkdir -p "$JAVA_OUT/classes" "$JAVA_OUT/test" "$JAVA_OUT/examples"
+cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
+JAVA_LIB="$PWD/target/release/libricemath_finite_math_capi.so"
+[ -f "$JAVA_LIB" ] || fail "the C library $JAVA_LIB was not built"
+javac --release 22 -Xlint:all -Werror -encoding UTF-8 -d "$JAVA_OUT/classes" $(find java/src/main/java -name '*.java' | sort)
+javac --release 22 -Xlint:all -Werror -encoding UTF-8 -cp "$JAVA_OUT/classes" -d "$JAVA_OUT/test" $(find java/src/test/java -name '*.java' | sort)
+javac --release 22 -Xlint:all -Werror -encoding UTF-8 -cp "$JAVA_OUT/classes" -d "$JAVA_OUT/examples" java/examples/Example.java
+step "Java: tests (replay, coverage, errors, 4 threads, loader)"
+for t in $(cd java/src/test/java && find . -name '*Test.java' | sed 's|^\./||; s|\.java$||; s|/|.|g' | sort); do
+  echo "java test $t"
+  java --enable-native-access=ALL-UNNAMED -Dricemath.finite-math.lib="$JAVA_LIB" -cp "$JAVA_OUT/classes:$JAVA_OUT/test" "$t"
+done
+step "Java: the example of java/README.md runs"
+java --enable-native-access=ALL-UNNAMED -Dricemath.finite-math.lib="$JAVA_LIB" -cp "$JAVA_OUT/classes:$JAVA_OUT/examples" Example > "$JAVA_OUT/example.out"
+grep -qF "$(head -n 1 "$JAVA_OUT/example.out")" java/README.md || fail "java/README.md does not show the output of the example"
+step "Java: javadoc -Xdoclint:all, no warning"
+javadoc -Xdoclint:all -Werror -quiet --release 22 -encoding UTF-8 -d "$JAVA_OUT/doc" $(find java/src/main/java -name '*.java' | sort)
 
 printf '\nGATE GREEN\n'
