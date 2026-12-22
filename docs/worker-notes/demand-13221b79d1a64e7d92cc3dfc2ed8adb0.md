@@ -3,3 +3,4 @@ Read the plan and current Java binding, then add failing checks before loader ch
 Keep edits within the authorized Java, workflow, gate and workflow-test scope.
 Run focused Java checks and the offline project gate; record results here.
 Found existing jar fallback with noncanonical platform names and reversed delete-on-exit order; add regression tests and canonical extraction lifecycle before packaging.
+Added JarTest first: fresh JVMs remove overrides, verify unsupported-platform diagnostics and require extracted temporary files to disappear after process exit. Running it against the original loader to establish failure.
