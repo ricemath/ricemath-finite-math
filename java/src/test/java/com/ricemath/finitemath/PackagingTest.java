@@ -27,6 +27,23 @@ public final class PackagingTest {
         return value;
     }
 
+    private static void checkPublishRejection(String event, String ref, String expected) throws Exception {
+        ProcessBuilder builder = new ProcessBuilder("bash", "java/publish.sh").redirectErrorStream(true);
+        builder.environment().put("GITHUB_EVENT_NAME", event);
+        builder.environment().put("GITHUB_REF", ref);
+        for (String name : List.of("MAVEN_CENTRAL_USERNAME", "MAVEN_CENTRAL_PASSWORD",
+                "MAVEN_GPG_KEY", "MAVEN_GPG_PASSPHRASE")) {
+            builder.environment().remove(name);
+        }
+        Process process = builder.start();
+        if (!process.waitFor(10, java.util.concurrent.TimeUnit.SECONDS)) {
+            process.destroyForcibly();
+            throw new AssertionError("publication preflight timed out");
+        }
+        String output = new String(process.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        require(process.exitValue() != 0 && output.contains(expected), "publication preflight: " + output);
+    }
+
     /**
      * Checks the POM and workflow in the repository root.
      *
@@ -111,6 +128,9 @@ public final class PackagingTest {
                 "--settings /dev/stdin")) {
             require(script.contains(required), "missing publication preflight: " + required);
         }
+        checkPublishRejection("workflow_dispatch", "refs/tags/v" + version, "requires a pushed v* tag");
+        checkPublishRejection("push", "refs/heads/main", "requires a pushed v* tag");
+        checkPublishRejection("push", "refs/tags/v" + version, "MAVEN_CENTRAL_USERNAME secret");
         System.out.println("PackagingTest ok: metadata, version, actions, platforms, tag boundary");
     }
 }
