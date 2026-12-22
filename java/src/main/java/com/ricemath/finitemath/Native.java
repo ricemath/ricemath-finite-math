@@ -93,10 +93,23 @@ final class Native {
         }
     }
 
+    /** Canonical resource directory for a JVM platform. */
+    static String platform(String osName, String archName) {
+        String os = osName.toLowerCase(Locale.ROOT);
+        os = os.startsWith("windows") ? "windows"
+                : os.equals("mac os x") || os.equals("darwin") ? "macos" : os;
+        String arch = archName.toLowerCase(Locale.ROOT);
+        arch = switch (arch) {
+            case "amd64", "x86_64" -> "x86_64";
+            case "arm64", "aarch64" -> "aarch64";
+            default -> arch;
+        };
+        return os + "-" + arch;
+    }
+
     private static SymbolLookup fromJar(List<String> tried) {
-        String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).replace(" ", "");
-        String arch = System.getProperty("os.arch", "").toLowerCase(Locale.ROOT);
-        String resource = "/native/" + os + "-" + arch + "/" + fileName();
+        String resource = "/native/" + platform(System.getProperty("os.name", ""),
+                System.getProperty("os.arch", "")) + "/" + fileName();
         try (InputStream in = Native.class.getResourceAsStream(resource)) {
             if (in == null) {
                 tried.add("the jar (no " + resource + ")");
@@ -104,13 +117,37 @@ final class Native {
             }
             Path dir = Files.createTempDirectory("ricemath-finite-math");
             Path file = dir.resolve(fileName());
-            Files.copy(in, file);
-            file.toFile().deleteOnExit();
-            dir.toFile().deleteOnExit();
-            return fromFile(file, tried);
-        } catch (IOException e) {
-            tried.add("the jar: " + e.getMessage());
+            Arena arena = Arena.ofShared();
+            boolean loaded = false;
+            try {
+                Files.copy(in, file);
+                SymbolLookup found = SymbolLookup.libraryLookup(file, arena);
+                Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+                    arena.close();
+                    removeExtracted(file, dir);
+                }, "ricemath-native-cleanup"));
+                loaded = true;
+                return found;
+            } finally {
+                if (!loaded) {
+                    arena.close();
+                    removeExtracted(file, dir);
+                }
+            }
+        } catch (IOException | IllegalArgumentException e) {
+            tried.add("the jar (" + resource + "): " + e.getMessage());
             return null;
+        }
+    }
+
+    private static void removeExtracted(Path file, Path dir) {
+        try {
+            Files.deleteIfExists(file);
+            Files.deleteIfExists(dir);
+        } catch (IOException e) {
+            // Retry in file-before-directory order if another process briefly holds the file.
+            dir.toFile().deleteOnExit();
+            file.toFile().deleteOnExit();
         }
     }
 

@@ -10,10 +10,49 @@ The package needs Java 22 or newer. It uses the Foreign Function and Memory API 
 
 ## Install
 
-1. Build the C library: `cargo build --release --manifest-path capi/Cargo.toml`. This makes the file `libricemath_finite_math_capi.so` (`.dylib` on macOS, `ricemath_finite_math_capi.dll` on Windows) in `target/release`.
-2. Compile the Java files: `javac --release 22 -d classes $(find java/src/main/java -name '*.java')`.
-3. Tell the package where the C library is. It looks in this order: the system property `ricemath.finite-math.lib` (the full path of the file), then the environment variable `RICEMATH_FINITE_MATH_LIB`, then a library packed in the jar, then the library path of the system. When none works, the error message names the property and the expected file name.
-4. Run your program with `--enable-native-access=ALL-UNNAMED`.
+Add one dependency. The jar includes the C library; no separate native installation is needed.
+
+Maven:
+
+```xml
+<dependency>
+  <groupId>com.ricemath</groupId>
+  <artifactId>ricemath-finite-math</artifactId>
+  <version>0.1.2</version>
+</dependency>
+```
+
+Gradle:
+
+```groovy
+implementation 'com.ricemath:ricemath-finite-math:0.1.2'
+```
+
+Run Java with `--enable-native-access=ALL-UNNAMED`. The jar supports Linux (glibc),
+macOS on x86_64 and aarch64, and Windows on x86_64. Windows aarch64 is not bundled.
+The resource directories are `native/linux-x86_64`, `native/linux-aarch64`,
+`native/macos-x86_64`, `native/macos-aarch64` and `native/windows-x86_64`.
+The loader extracts its library to a private temporary directory, then unloads and
+removes it when the process exits normally. Forced termination can leave temporary files.
+
+For a custom build, set `-Dricemath.finite-math.lib=/full/path/to/library` or
+`RICEMATH_FINITE_MATH_LIB`. The loader tries the property, the environment variable,
+the bundled resource, then the system library path. If no library loads, its error
+names the platform resource and the property to set.
+
+To build from source, build `capi/` with Cargo and compile the Java sources with
+Java 22 or newer. `bash java/ci.sh package` builds the Maven jar with resources
+staged under `java/src/main/resources/native/`; the offline gate uses `jar` directly.
+
+The Maven workflow builds the five libraries on real runners, collects them in one
+jar, and replays that jar on each platform. A manual run only builds and tests.
+Publication requires a pushed `v<version>` tag matching Cargo and the POM, after
+all replays pass, with the `maven-central` environment. Its secrets are
+`MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD` (Central user-token credentials),
+`MAVEN_GPG_KEY` (base64-encoded signing key for the Maven GPG BC signer) and
+`MAVEN_GPG_PASSPHRASE`. Missing secrets stop publication with a named error;
+an existing version on Maven Central is left alone. Sources, javadoc and signatures
+are attached during publication. No credentials belong in the repository.
 
 ## A complete example
 
@@ -45,7 +84,7 @@ public class Example {
 }
 ```
 
-Run it with `java --enable-native-access=ALL-UNNAMED -Dricemath.finite-math.lib=target/release/libricemath_finite_math_capi.so -cp classes:. Example`. It prints:
+Run it with `java --enable-native-access=ALL-UNNAMED -cp ricemath-finite-math-0.1.2.jar:. Example`. It prints:
 
 ```text
 Monthly payment: -1199.10
