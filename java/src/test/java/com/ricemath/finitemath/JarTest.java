@@ -25,13 +25,23 @@ public final class JarTest {
                     FiniteMath.version();
                     throw new AssertionError("missing platform loaded");
                 } catch (UnsatisfiedLinkError e) {
-                    if (!e.getMessage().contains("-missing")
+                    if (!e.getMessage().contains(Native.platform(System.getProperty("os.name"), "missing"))
                             || !e.getMessage().contains("ricemath.finite-math.lib")) {
                         throw new AssertionError(e);
                     }
                 }
             } else {
                 System.out.println("LOADED " + FiniteMath.version());
+                try (var paths = Files.list(Path.of(System.getProperty("java.io.tmpdir")))) {
+                    Path extracted = paths.findFirst().orElseThrow(() -> new AssertionError("no extraction"));
+                    if (Files.getFileStore(extracted).supportsFileAttributeView("posix")) {
+                        for (var permission : Files.getPosixFilePermissions(extracted)) {
+                            if (permission.name().startsWith("GROUP_") || permission.name().startsWith("OTHERS_")) {
+                                throw new AssertionError("extraction directory is not private");
+                            }
+                        }
+                    }
+                }
             }
             return;
         }
