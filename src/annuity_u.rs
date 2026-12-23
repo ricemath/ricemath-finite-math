@@ -8,13 +8,12 @@ use crate::annuity::{
     sinking_fund_payment,
 };
 use crate::input::When;
-use crate::uncertain::{
-    Call, Limit, Measured, Probe, Propagated, Uncertain, UncertainError, propagate, sd_diff,
-};
+use crate::uncertain::{Call, Limit, Measured, Probe, Propagated, Uncertain, UncertainError};
+use crate::uncertain_core::{is_zero, propagate, sd_diff};
 
 /// `A = (1 - (1+r)^-n) / r` with `dA/dr` and `dA/dn`; the limit at `r = 0` is used there.
 fn ordinary(r: f64, n: f64) -> (f64, f64, f64) {
-    if r == 0.0 {
+    if is_zero(r) {
         return (n, -n * (n + 1.0) / 2.0, 1.0);
     }
     let x = Float::ln_1p(r);
@@ -25,7 +24,7 @@ fn ordinary(r: f64, n: f64) -> (f64, f64, f64) {
 
 /// `B = ((1+r)^n - 1) / r` with `dB/dr` and `dB/dn`; the limit at `r = 0` is used there.
 fn accumulation(r: f64, n: f64) -> (f64, f64, f64) {
-    if r == 0.0 {
+    if is_zero(r) {
         return (n, n * (n - 1.0) / 2.0, 1.0);
     }
     let x = Float::ln_1p(r);
@@ -39,8 +38,8 @@ fn zero_corner(r: f64, u: f64) -> Option<&'static str> {
     (u > 0.0 && Float::abs(r) <= 2.0 * u).then_some("rate")
 }
 
-fn lim(at: f64, strict: bool) -> Option<Limit> {
-    Some(Limit { at, strict })
+fn lim(at: f64, strict: bool) -> Limit {
+    Limit { at, strict }
 }
 
 fn out<T: Float, const N: usize>(
@@ -128,7 +127,7 @@ fn annuity_pv_core<T: Float>(
         sd,
         corr,
         names: ["rate", "nper", "payment"],
-        limits: [lim(-1.0, true), lim(0.0, false), None],
+        limits: [Some(lim(-1.0, true)), Some(lim(0.0, false)), None],
         promise,
     };
     propagate(&c, |v, u, _| {
@@ -213,7 +212,7 @@ fn annuity_fv_core<T: Float>(
         sd,
         corr,
         names: ["rate", "nper", "payment"],
-        limits: [lim(-1.0, true), lim(0.0, false), None],
+        limits: [Some(lim(-1.0, true)), Some(lim(0.0, false)), None],
         promise,
     };
     propagate(&c, |v, u, _| {
@@ -300,7 +299,12 @@ fn growing_annuity_pv_core<T: Float>(
         sd,
         corr,
         names: ["rate", "growth", "nper", "payment"],
-        limits: [lim(-1.0, true), lim(-1.0, true), lim(0.0, false), None],
+        limits: [
+            Some(lim(-1.0, true)),
+            Some(lim(-1.0, true)),
+            Some(lim(0.0, false)),
+            None,
+        ],
         promise,
     };
     propagate(&c, |v, u, r| {
@@ -308,7 +312,7 @@ fn growing_annuity_pv_core<T: Float>(
         let d = rt - g;
         let sdd = sd_diff(u, 0, 1, r[0][1]);
         let corner = (sdd > 0.0 && Float::abs(d) <= 2.0 * sdd).then_some("rate");
-        if d == 0.0 {
+        if is_zero(d) {
             // The limit at rate = growth, with the second order term of the expansion in d.
             let k = 1.0 + rt;
             return Probe {
@@ -411,7 +415,7 @@ fn perpetuity_core<T: Float>(
         sd,
         corr,
         names: ["rate", "payment"],
-        limits: [lim(0.0, true), None],
+        limits: [Some(lim(0.0, true)), None],
         promise,
     };
     propagate(&c, |v, _, _| {
@@ -494,7 +498,7 @@ fn growing_perpetuity_core<T: Float>(
         sd,
         corr,
         names: ["rate", "growth", "payment"],
-        limits: [lim(-1.0, true), lim(-1.0, true), None],
+        limits: [Some(lim(-1.0, true)), Some(lim(-1.0, true)), None],
         promise,
     };
     propagate(&c, |v, u, r| {
@@ -582,7 +586,7 @@ fn sinking_fund_payment_core<T: Float>(
         sd,
         corr,
         names: ["rate", "nper", "future_value"],
-        limits: [lim(-1.0, true), lim(0.0, true), None],
+        limits: [Some(lim(-1.0, true)), Some(lim(0.0, true)), None],
         promise,
     };
     propagate(&c, |v, u, _| {

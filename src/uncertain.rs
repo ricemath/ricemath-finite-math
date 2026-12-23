@@ -235,4 +235,3 @@ pub(crate) struct Probe<const N: usize> {
     /// An input that is near a corner of the formula, within 2 standard deviations.
     pub corner: Option<&'static str>,
 }
-
