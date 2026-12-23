@@ -22,9 +22,9 @@ enum Kind {
 )]
 fn variance(g: [f64; 2], u: &[f64; 2], r: &[[f64; 2]; 2]) -> f64 {
     let mut v = 0.0;
-    for (i, gi) in g.iter().enumerate() {
-        for (j, gj) in g.iter().enumerate() {
-            v += gi * gj * u[i] * u[j] * r[i][j];
+    for ((gi, ui), row) in g.iter().zip(u).zip(r) {
+        for ((gj, uj), rij) in g.iter().zip(u).zip(row) {
+            v += gi * gj * ui * uj * rij;
         }
     }
     v
@@ -76,7 +76,9 @@ fn double_grad(
     // The output is continuous across both (the step is 0); the std_dev is the largest of
     // the full-gradient std_devs of the sides that are near.
     let mut near = [false; 3];
-    near[here] = true;
+    if let Some(n) = near.get_mut(here) {
+        *n = true;
+    }
     let mut corner = false;
     if sd_p > 0.0 && gp.abs() <= 2.0 * sd_p {
         near[0] = true;
@@ -88,11 +90,11 @@ fn double_grad(
         near[2] = true;
         corner = true;
     }
-    let mut best = sides[here];
+    let mut best = sides.get(here).copied().unwrap_or(none);
     let mut best_var = variance(best, u, r);
     for (i, side) in sides.iter().enumerate() {
         let var = variance(*side, u, r);
-        if near[i] && var > best_var {
+        if near.get(i).copied().unwrap_or(false) && var > best_var {
             best = *side;
             best_var = var;
         }
