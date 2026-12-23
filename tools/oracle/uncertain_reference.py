@@ -57,7 +57,9 @@ FUNCS = {
     "annuity_pv": (lambda x, i, _j: x[2] * (1 + x[0] * i) * ann_a(x[0], x[1]), True),
     "annuity_fv": (lambda x, i, _j: x[2] * (1 + x[0] * i) * ann_b(x[0], x[1]), True),
     "growing_annuity_pv": (
-        lambda x, i, _j: x[3] * (1 - ((1 + x[1]) / (1 + x[0])) ** x[2]) / (x[0] - x[1]),
+        lambda x, _i, _j: (
+            x[3] * (1 - ((1 + x[1]) / (1 + x[0])) ** x[2]) / (x[0] - x[1])
+        ),
         False,
     ),
     "perpetuity": (lambda x, i, _j: x[1] * (1 + x[0] * i) / x[0], True),
@@ -114,8 +116,9 @@ POINTS = {
 }
 
 
-def along(f: Callable, xs: list, j: int, i0: int, i1: int, t: mp.mpf) -> mp.mpf:  # noqa: PLR0913, PLR0917
+def along(f: Callable, point: tuple, j: int, t: mp.mpf) -> mp.mpf:
     """Value of f when input j is t and the others are fixed."""
+    xs, i0, i1 = point
     y = list(xs)
     y[j] = t
     return f(y, i0, i1)
@@ -128,9 +131,10 @@ def main() -> None:
         f, _ = FUNCS[name]
         for x, i0, i1 in pts:
             xs = [mp.mpf(v) for v in x]
-            grads = []
-            for j in range(len(xs)):
-                grads.append(mp.diff(partial(along, f, xs, j, i0, i1), xs[j]))
+            grads = [
+                mp.diff(partial(along, f, (xs, i0, i1), j), xs[j])
+                for j in range(len(xs))
+            ]
             cells = list(x) + [""] * (4 - len(x))
             gcells = [mp.nstr(v, 40) for v in grads] + [""] * (4 - len(grads))
             rows.append([name, *cells, str(i0), str(i1), *gcells])
