@@ -87,6 +87,29 @@ fn check_correlation<const N: usize>(r: &[[f64; N]; N]) -> Result<(), UncertainE
     Ok(())
 }
 
+/// The near-limit warning for the first input whose 2 sigma range leaves its limit.
+fn limit_warning<T: Float, const N: usize>(
+    c: &Call<'_, T, N>,
+    xv: &[f64; N],
+    u: &[f64; N],
+) -> Option<Warning> {
+    for (i, (lim, name)) in c.limits.iter().zip(c.names.iter()).enumerate() {
+        let ui = at1(u, i);
+        if let Some(l) = lim
+            && ui > 0.0
+        {
+            let lo = at1(xv, i) - 2.0 * ui;
+            if lo < l.at || (l.strict && lo <= l.at) {
+                return Some(Warning {
+                    kind: WarningKind::NearLimit,
+                    input: name,
+                });
+            }
+        }
+    }
+    None
+}
+
 /// The shared calculation of a call with one output.
 pub(crate) fn propagate<T: Float, const N: usize>(
     c: &Call<'_, T, N>,
@@ -141,22 +164,7 @@ pub(crate) fn propagate<T: Float, const N: usize>(
             reason: "the standard deviation is not finite",
         }));
     }
-    let mut warning = None;
-    for (i, (lim, name)) in c.limits.iter().zip(c.names.iter()).enumerate() {
-        let ui = at1(&u, i);
-        if let Some(l) = lim
-            && ui > 0.0
-        {
-            let lo = at1(&xv, i) - 2.0 * ui;
-            if lo < l.at || (l.strict && lo <= l.at) {
-                warning = Some(Warning {
-                    kind: WarningKind::NearLimit,
-                    input: name,
-                });
-                break;
-            }
-        }
-    }
+    let mut warning = limit_warning(c, &xv, &u);
     if let (None, Some(name)) = (warning, p.corner) {
         warning = Some(Warning {
             kind: WarningKind::NearLimit,
