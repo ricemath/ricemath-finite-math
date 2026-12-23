@@ -120,6 +120,8 @@ real inputs. `T(m)` denotes the caller-type conversion of the integer frequency.
 | `depreciation_u::declining_balance_propagate` | in scope | as the plain call | see the plain function |
 | `depreciation_u::double_declining_balance_u` | in scope | as the plain call | see the plain function |
 | `depreciation_u::double_declining_balance_propagate` | in scope | as the plain call | see the plain function |
+| `depreciation_u::sum_of_years_digits_u` | in scope | as the plain call | see the plain function |
+| `depreciation_u::sum_of_years_digits_propagate` | in scope | as the plain call | see the plain function |
 | `uncertain::new` | out of scope: support type of the uncertain calls, not a calculation | n/a | n/a |
 | `uncertain::exact` | out of scope: support type of the uncertain calls, not a calculation | n/a | n/a |
 | `uncertain::value` | out of scope: support type of the uncertain calls, not a calculation | n/a | n/a |

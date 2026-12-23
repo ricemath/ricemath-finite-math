@@ -9,6 +9,7 @@ use crate::Float;
 pub use crate::depreciation_u::{
     declining_balance_propagate, declining_balance_u, double_declining_balance_propagate,
     double_declining_balance_u, straight_line_propagate, straight_line_u,
+    sum_of_years_digits_propagate, sum_of_years_digits_u,
 };
 use crate::input::{Error, check_count, check_non_negative, check_positive, value};
 
