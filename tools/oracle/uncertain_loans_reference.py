@@ -18,7 +18,6 @@ from typing import Any
 import mpmath as mp
 
 Num = Any
-mp.mp.dps = 50
 one = mp.mpf(1)
 
 
@@ -127,7 +126,13 @@ def along(f: Callable, point: tuple, j: int, t: Num) -> Num:
 
 
 def main() -> None:
-    """Write the reference table."""
+    """Write the reference table at 50 digits."""
+    with mp.workdps(50):
+        write_table()
+
+
+def write_table() -> None:
+    """Compute and write the rows."""
     rows = []
     for name, pts in POINTS.items():
         f, _ = FUNCS[name]
