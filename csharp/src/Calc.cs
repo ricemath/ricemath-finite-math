@@ -650,10 +650,10 @@ public static partial class Calc
     /// <summary>Calls rm_finite_add.</summary>
     public static unsafe double[] Add(int rows, int cols, ReadOnlySpan<double> a, ReadOnlySpan<double> b)
     {
-        nuint urows = Dim(Fn, "rows", rows);
-        nuint ucols = Dim(Fn, "cols", cols);
-        Check(Fn, "a", (long)rows*(long)cols, a.Length);
-        Check(Fn, "b", (long)rows*(long)cols, b.Length);
+        nuint urows = Dim("Add", "rows", rows);
+        nuint ucols = Dim("Add", "cols", cols);
+        Check("Add", "a", (long)rows*(long)cols, a.Length);
+        Check("Add", "b", (long)rows*(long)cols, b.Length);
         long outLen = (long)rows*(long)cols;
         var result = new double[outLen];
         double dummy = 0;
@@ -679,10 +679,10 @@ public static partial class Calc
     /// <summary>Calls rm_finite_add_f32.</summary>
     public static unsafe float[] Add(int rows, int cols, ReadOnlySpan<float> a, ReadOnlySpan<float> b)
     {
-        nuint urows = Dim(Fn, "rows", rows);
-        nuint ucols = Dim(Fn, "cols", cols);
-        Check(Fn, "a", (long)rows*(long)cols, a.Length);
-        Check(Fn, "b", (long)rows*(long)cols, b.Length);
+        nuint urows = Dim("Add", "rows", rows);
+        nuint ucols = Dim("Add", "cols", cols);
+        Check("Add", "a", (long)rows*(long)cols, a.Length);
+        Check("Add", "b", (long)rows*(long)cols, b.Length);
         long outLen = (long)rows*(long)cols;
         var result = new float[outLen];
         float dummy = 0;
@@ -708,11 +708,11 @@ public static partial class Calc
     /// <summary>Calls rm_finite_multiply.</summary>
     public static unsafe double[] Multiply(int m, int k, int p, ReadOnlySpan<double> a, ReadOnlySpan<double> b)
     {
-        nuint um = Dim(Fn, "m", m);
-        nuint uk = Dim(Fn, "k", k);
-        nuint up = Dim(Fn, "p", p);
-        Check(Fn, "a", (long)m*(long)k, a.Length);
-        Check(Fn, "b", (long)k*(long)p, b.Length);
+        nuint um = Dim("Multiply", "m", m);
+        nuint uk = Dim("Multiply", "k", k);
+        nuint up = Dim("Multiply", "p", p);
+        Check("Multiply", "a", (long)m*(long)k, a.Length);
+        Check("Multiply", "b", (long)k*(long)p, b.Length);
         long outLen = (long)m*(long)p;
         var result = new double[outLen];
         double dummy = 0;
@@ -738,11 +738,11 @@ public static partial class Calc
     /// <summary>Calls rm_finite_multiply_f32.</summary>
     public static unsafe float[] Multiply(int m, int k, int p, ReadOnlySpan<float> a, ReadOnlySpan<float> b)
     {
-        nuint um = Dim(Fn, "m", m);
-        nuint uk = Dim(Fn, "k", k);
-        nuint up = Dim(Fn, "p", p);
-        Check(Fn, "a", (long)m*(long)k, a.Length);
-        Check(Fn, "b", (long)k*(long)p, b.Length);
+        nuint um = Dim("Multiply", "m", m);
+        nuint uk = Dim("Multiply", "k", k);
+        nuint up = Dim("Multiply", "p", p);
+        Check("Multiply", "a", (long)m*(long)k, a.Length);
+        Check("Multiply", "b", (long)k*(long)p, b.Length);
         long outLen = (long)m*(long)p;
         var result = new float[outLen];
         float dummy = 0;
@@ -768,8 +768,8 @@ public static partial class Calc
     /// <summary>Calls rm_finite_power.</summary>
     public static unsafe double[] Power(int n, ReadOnlySpan<double> a, uint e)
     {
-        nuint un = Dim(Fn, "n", n);
-        Check(Fn, "a", (long)n*(long)n, a.Length);
+        nuint un = Dim("Power", "n", n);
+        Check("Power", "a", (long)n*(long)n, a.Length);
         long outLen = (long)n*(long)n;
         var result = new double[outLen];
         var work = new double[2*(long)n*(long)n];
@@ -796,8 +796,8 @@ public static partial class Calc
     /// <summary>Calls rm_finite_power_f32.</summary>
     public static unsafe float[] Power(int n, ReadOnlySpan<float> a, uint e)
     {
-        nuint un = Dim(Fn, "n", n);
-        Check(Fn, "a", (long)n*(long)n, a.Length);
+        nuint un = Dim("Power", "n", n);
+        Check("Power", "a", (long)n*(long)n, a.Length);
         long outLen = (long)n*(long)n;
         var result = new float[outLen];
         var work = new float[2*(long)n*(long)n];
@@ -824,8 +824,8 @@ public static partial class Calc
     /// <summary>Calls rm_finite_determinant.</summary>
     public static unsafe double Determinant(int n, ReadOnlySpan<double> a)
     {
-        nuint un = Dim(Fn, "n", n);
-        Check(Fn, "a", (long)n*(long)n, a.Length);
+        nuint un = Dim("Determinant", "n", n);
+        Check("Determinant", "a", (long)n*(long)n, a.Length);
         var work = new double[(long)n*(long)n];
         double value = 0;
         double dummy = 0;
@@ -847,8 +847,8 @@ public static partial class Calc
     /// <summary>Calls rm_finite_determinant_f32.</summary>
     public static unsafe float Determinant(int n, ReadOnlySpan<float> a)
     {
-        nuint un = Dim(Fn, "n", n);
-        Check(Fn, "a", (long)n*(long)n, a.Length);
+        nuint un = Dim("Determinant", "n", n);
+        Check("Determinant", "a", (long)n*(long)n, a.Length);
         var work = new float[(long)n*(long)n];
         float value = 0;
         float dummy = 0;
@@ -870,9 +870,9 @@ public static partial class Calc
     /// <summary>Calls rm_finite_solve.</summary>
     public static unsafe double[] Solve(int n, ReadOnlySpan<double> a, ReadOnlySpan<double> b)
     {
-        nuint un = Dim(Fn, "n", n);
-        Check(Fn, "a", (long)n*(long)n, a.Length);
-        Check(Fn, "b", (long)n, b.Length);
+        nuint un = Dim("Solve", "n", n);
+        Check("Solve", "a", (long)n*(long)n, a.Length);
+        Check("Solve", "b", (long)n, b.Length);
         long outLen = (long)n;
         var result = new double[outLen];
         var work = new double[(long)n*(long)n];
@@ -903,9 +903,9 @@ public static partial class Calc
     /// <summary>Calls rm_finite_solve_f32.</summary>
     public static unsafe float[] Solve(int n, ReadOnlySpan<float> a, ReadOnlySpan<float> b)
     {
-        nuint un = Dim(Fn, "n", n);
-        Check(Fn, "a", (long)n*(long)n, a.Length);
-        Check(Fn, "b", (long)n, b.Length);
+        nuint un = Dim("Solve", "n", n);
+        Check("Solve", "a", (long)n*(long)n, a.Length);
+        Check("Solve", "b", (long)n, b.Length);
         long outLen = (long)n;
         var result = new float[outLen];
         var work = new float[(long)n*(long)n];
@@ -936,8 +936,8 @@ public static partial class Calc
     /// <summary>Calls rm_finite_inverse.</summary>
     public static unsafe double[] Inverse(int n, ReadOnlySpan<double> a)
     {
-        nuint un = Dim(Fn, "n", n);
-        Check(Fn, "a", (long)n*(long)n, a.Length);
+        nuint un = Dim("Inverse", "n", n);
+        Check("Inverse", "a", (long)n*(long)n, a.Length);
         long outLen = (long)n*(long)n;
         var result = new double[outLen];
         var work = new double[(long)n*(long)n];
@@ -964,8 +964,8 @@ public static partial class Calc
     /// <summary>Calls rm_finite_inverse_f32.</summary>
     public static unsafe float[] Inverse(int n, ReadOnlySpan<float> a)
     {
-        nuint un = Dim(Fn, "n", n);
-        Check(Fn, "a", (long)n*(long)n, a.Length);
+        nuint un = Dim("Inverse", "n", n);
+        Check("Inverse", "a", (long)n*(long)n, a.Length);
         long outLen = (long)n*(long)n;
         var result = new float[outLen];
         var work = new float[(long)n*(long)n];
@@ -992,8 +992,8 @@ public static partial class Calc
     /// <summary>Calls rm_finite_is_row_stochastic.</summary>
     public static unsafe bool IsRowStochastic(int n, ReadOnlySpan<double> p, double tol)
     {
-        nuint un = Dim(Fn, "n", n);
-        Check(Fn, "p", (long)n*(long)n, p.Length);
+        nuint un = Dim("IsRowStochastic", "n", n);
+        Check("IsRowStochastic", "p", (long)n*(long)n, p.Length);
         int flag = 0;
         double dummy = 0;
         Detail d = default;
@@ -1010,8 +1010,8 @@ public static partial class Calc
     /// <summary>Calls rm_finite_is_row_stochastic_f32.</summary>
     public static unsafe bool IsRowStochastic(int n, ReadOnlySpan<float> p, float tol)
     {
-        nuint un = Dim(Fn, "n", n);
-        Check(Fn, "p", (long)n*(long)n, p.Length);
+        nuint un = Dim("IsRowStochastic", "n", n);
+        Check("IsRowStochastic", "p", (long)n*(long)n, p.Length);
         int flag = 0;
         float dummy = 0;
         Detail d = default;
@@ -1028,9 +1028,9 @@ public static partial class Calc
     /// <summary>Calls rm_finite_distribution_after.</summary>
     public static unsafe double[] DistributionAfter(int n, ReadOnlySpan<double> p, ReadOnlySpan<double> start, uint steps)
     {
-        nuint un = Dim(Fn, "n", n);
-        Check(Fn, "p", (long)n*(long)n, p.Length);
-        Check(Fn, "start", (long)n, start.Length);
+        nuint un = Dim("DistributionAfter", "n", n);
+        Check("DistributionAfter", "p", (long)n*(long)n, p.Length);
+        Check("DistributionAfter", "start", (long)n, start.Length);
         long outLen = (long)n;
         var result = new double[outLen];
         var work = new double[(long)n];
@@ -1061,9 +1061,9 @@ public static partial class Calc
     /// <summary>Calls rm_finite_distribution_after_f32.</summary>
     public static unsafe float[] DistributionAfter(int n, ReadOnlySpan<float> p, ReadOnlySpan<float> start, uint steps)
     {
-        nuint un = Dim(Fn, "n", n);
-        Check(Fn, "p", (long)n*(long)n, p.Length);
-        Check(Fn, "start", (long)n, start.Length);
+        nuint un = Dim("DistributionAfter", "n", n);
+        Check("DistributionAfter", "p", (long)n*(long)n, p.Length);
+        Check("DistributionAfter", "start", (long)n, start.Length);
         long outLen = (long)n;
         var result = new float[outLen];
         var work = new float[(long)n];
@@ -1094,8 +1094,8 @@ public static partial class Calc
     /// <summary>Calls rm_finite_stationary_distribution.</summary>
     public static unsafe double[] StationaryDistribution(int n, ReadOnlySpan<double> p)
     {
-        nuint un = Dim(Fn, "n", n);
-        Check(Fn, "p", (long)n*(long)n, p.Length);
+        nuint un = Dim("StationaryDistribution", "n", n);
+        Check("StationaryDistribution", "p", (long)n*(long)n, p.Length);
         long outLen = (long)n;
         var result = new double[outLen];
         var work = new double[2*(long)n*(long)n+(long)n];
@@ -1122,8 +1122,8 @@ public static partial class Calc
     /// <summary>Calls rm_finite_stationary_distribution_f32.</summary>
     public static unsafe float[] StationaryDistribution(int n, ReadOnlySpan<float> p)
     {
-        nuint un = Dim(Fn, "n", n);
-        Check(Fn, "p", (long)n*(long)n, p.Length);
+        nuint un = Dim("StationaryDistribution", "n", n);
+        Check("StationaryDistribution", "p", (long)n*(long)n, p.Length);
         long outLen = (long)n;
         var result = new float[outLen];
         var work = new float[2*(long)n*(long)n+(long)n];
@@ -1150,8 +1150,8 @@ public static partial class Calc
     /// <summary>Calls rm_finite_fundamental_matrix.</summary>
     public static unsafe double[] FundamentalMatrix(int t, ReadOnlySpan<double> q)
     {
-        nuint ut = Dim(Fn, "t", t);
-        Check(Fn, "q", (long)t*(long)t, q.Length);
+        nuint ut = Dim("FundamentalMatrix", "t", t);
+        Check("FundamentalMatrix", "q", (long)t*(long)t, q.Length);
         long outLen = (long)t*(long)t;
         var result = new double[outLen];
         var work = new double[2*(long)t*(long)t];
@@ -1178,8 +1178,8 @@ public static partial class Calc
     /// <summary>Calls rm_finite_fundamental_matrix_f32.</summary>
     public static unsafe float[] FundamentalMatrix(int t, ReadOnlySpan<float> q)
     {
-        nuint ut = Dim(Fn, "t", t);
-        Check(Fn, "q", (long)t*(long)t, q.Length);
+        nuint ut = Dim("FundamentalMatrix", "t", t);
+        Check("FundamentalMatrix", "q", (long)t*(long)t, q.Length);
         long outLen = (long)t*(long)t;
         var result = new float[outLen];
         var work = new float[2*(long)t*(long)t];
@@ -1206,8 +1206,8 @@ public static partial class Calc
     /// <summary>Calls rm_finite_expected_steps.</summary>
     public static unsafe double[] ExpectedSteps(int t, ReadOnlySpan<double> q)
     {
-        nuint ut = Dim(Fn, "t", t);
-        Check(Fn, "q", (long)t*(long)t, q.Length);
+        nuint ut = Dim("ExpectedSteps", "t", t);
+        Check("ExpectedSteps", "q", (long)t*(long)t, q.Length);
         long outLen = (long)t;
         var result = new double[outLen];
         var work = new double[2*(long)t*(long)t+(long)t];
@@ -1234,8 +1234,8 @@ public static partial class Calc
     /// <summary>Calls rm_finite_expected_steps_f32.</summary>
     public static unsafe float[] ExpectedSteps(int t, ReadOnlySpan<float> q)
     {
-        nuint ut = Dim(Fn, "t", t);
-        Check(Fn, "q", (long)t*(long)t, q.Length);
+        nuint ut = Dim("ExpectedSteps", "t", t);
+        Check("ExpectedSteps", "q", (long)t*(long)t, q.Length);
         long outLen = (long)t;
         var result = new float[outLen];
         var work = new float[2*(long)t*(long)t+(long)t];
@@ -1262,10 +1262,10 @@ public static partial class Calc
     /// <summary>Calls rm_finite_absorption_probabilities.</summary>
     public static unsafe double[] AbsorptionProbabilities(int t, int a, ReadOnlySpan<double> q, ReadOnlySpan<double> r)
     {
-        nuint ut = Dim(Fn, "t", t);
-        nuint ua = Dim(Fn, "a", a);
-        Check(Fn, "q", (long)t*(long)t, q.Length);
-        Check(Fn, "r", (long)t*(long)a, r.Length);
+        nuint ut = Dim("AbsorptionProbabilities", "t", t);
+        nuint ua = Dim("AbsorptionProbabilities", "a", a);
+        Check("AbsorptionProbabilities", "q", (long)t*(long)t, q.Length);
+        Check("AbsorptionProbabilities", "r", (long)t*(long)a, r.Length);
         long outLen = (long)t*(long)a;
         var result = new double[outLen];
         var work = new double[3*(long)t*(long)t];
@@ -1296,10 +1296,10 @@ public static partial class Calc
     /// <summary>Calls rm_finite_absorption_probabilities_f32.</summary>
     public static unsafe float[] AbsorptionProbabilities(int t, int a, ReadOnlySpan<float> q, ReadOnlySpan<float> r)
     {
-        nuint ut = Dim(Fn, "t", t);
-        nuint ua = Dim(Fn, "a", a);
-        Check(Fn, "q", (long)t*(long)t, q.Length);
-        Check(Fn, "r", (long)t*(long)a, r.Length);
+        nuint ut = Dim("AbsorptionProbabilities", "t", t);
+        nuint ua = Dim("AbsorptionProbabilities", "a", a);
+        Check("AbsorptionProbabilities", "q", (long)t*(long)t, q.Length);
+        Check("AbsorptionProbabilities", "r", (long)t*(long)a, r.Length);
         long outLen = (long)t*(long)a;
         var result = new float[outLen];
         var work = new float[3*(long)t*(long)t];
