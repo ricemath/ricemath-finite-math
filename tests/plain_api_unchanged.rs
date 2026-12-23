@@ -131,6 +131,25 @@ fn scalar_cases<T: Float>(case: u32) -> Vec<(&'static str, Result<T, Error>)> {
     ]
 }
 
+fn helper_cases<T: Float>(case: u32) -> Vec<(&'static str, T)> {
+    let v = T::from_f64(0.5 + f64::from(case) * 0.5);
+    vec![
+        ("Float::from_f64", v),
+        ("Float::from_u32", T::from_u32(case + 1)),
+        ("Float::abs", (-v).abs()),
+        ("Float::sqrt", v.sqrt()),
+        ("Float::ln", v.ln()),
+        ("Float::ln_1p", v.ln_1p()),
+        ("Float::exp", v.exp()),
+        ("Float::exp_m1", v.exp_m1()),
+        ("Float::powf", v.powf(T::from_f64(1.5))),
+        (
+            "When::factor",
+            if case == 1 { When::Begin } else { When::End }.factor(),
+        ),
+    ]
+}
+
 fn snapshot() -> BTreeMap<String, String> {
     let mut pins = signatures();
     for case in 0..3 {
@@ -145,6 +164,18 @@ fn snapshot() -> BTreeMap<String, String> {
                 ),
             );
         }
+        for (name, result) in helper_cases::<f64>(case) {
+            pins.insert(
+                format!("bits:{name}:f64:{case}"),
+                format!("{:016x}", result.to_bits()),
+            );
+        }
+        for (name, result) in helper_cases::<f32>(case) {
+            pins.insert(
+                format!("bits:{name}:f32:{case}"),
+                format!("{:08x}", result.to_bits()),
+            );
+        }
         for (name, result) in scalar_cases::<f32>(case) {
             pins.insert(
                 format!("bits:{name}:f32:{case}"),
@@ -154,6 +185,45 @@ fn snapshot() -> BTreeMap<String, String> {
                         .unwrap_or_else(|error| panic!("{name} f32 case {case}: {error}"))
                         .to_bits()
                 ),
+            );
+        }
+    }
+    for case in 0..3 {
+        let v64 = 0.5 + f64::from(case) * 0.5;
+        let v32 = <f32 as Float>::from_f64(v64);
+        pins.insert(
+            format!("bits:Float::to_f64:f64:{case}"),
+            format!("{:016x}", Float::to_f64(v64).to_bits()),
+        );
+        pins.insert(
+            format!("bits:Float::to_f64:f32:{case}"),
+            format!("{:016x}", Float::to_f64(v32).to_bits()),
+        );
+        for (ty, is_nan, is_finite, stochastic) in [
+            (
+                "f64",
+                Float::is_nan(v64),
+                Float::is_finite(v64),
+                fm::is_row_stochastic(1, &[1.0_f64], v64).unwrap(),
+            ),
+            (
+                "f32",
+                Float::is_nan(v32),
+                Float::is_finite(v32),
+                fm::is_row_stochastic(1, &[1.0_f32], v32).unwrap(),
+            ),
+        ] {
+            pins.insert(
+                format!("bits:Float::is_nan:{ty}:{case}"),
+                u8::from(is_nan).to_string(),
+            );
+            pins.insert(
+                format!("bits:Float::is_finite:{ty}:{case}"),
+                u8::from(is_finite).to_string(),
+            );
+            pins.insert(
+                format!("bits:is_row_stochastic:{ty}:{case}"),
+                u8::from(stochastic).to_string(),
             );
         }
     }
