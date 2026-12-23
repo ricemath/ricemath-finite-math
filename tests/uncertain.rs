@@ -1,5 +1,5 @@
 //! Uncertain forms of the interest, periods, rate, time-value and payment-part functions.
-//! tests/data/uncertain_reference.tsv is made by tools/oracle/uncertain_reference.py (mpmath).
+//! `tests/data/uncertain_reference.tsv` is made by `tools/oracle/uncertain_reference.py` (mpmath).
 use ricemath_finite_math::uncertain::{Measured, UncertainError, WarningKind};
 use ricemath_finite_math::{When, interest, payment_parts, periods_rate, tvm};
 
@@ -19,7 +19,7 @@ fn arr<const N: usize>(v: &[f64]) -> [f64; N] {
     v.try_into().unwrap()
 }
 
-/// Gradient and std_dev of one reference row, from the `_propagate` call.
+/// Gradient and `std_dev` of one reference row, from the `_propagate` call.
 fn run(name: &str, extra: &str, x: &[f64], u: &[f64]) -> (Vec<f64>, f64) {
     let get = |key: &str| {
         extra
@@ -134,12 +134,12 @@ fn value_bits_equal_plain_and_exact_inputs_give_zero() {
     let o =
         payment_parts::ipmt_u(m(0.05, 0.01), 3, e(10.0), e(500.0), e(0.0), When::Begin).unwrap();
     assert_eq!(o.value.to_bits(), p.to_bits());
-    let p = periods_rate::rate(10.0_f64, -100.0, 500.0, 506.23140284390627, When::End).unwrap();
+    let p = periods_rate::rate(10.0_f64, -100.0, 500.0, 506.231_402_843_906_27, When::End).unwrap();
     let o = periods_rate::rate_u(
         e(10.0),
         m(-100.0, 1.0),
         e(500.0),
-        e(506.23140284390627),
+        e(506.231_402_843_906_27),
         When::End,
     )
     .unwrap();
@@ -204,7 +204,7 @@ fn jump_gives_an_error_for_a_single_output_function() {
     // The zero denominator of the period formula: pmt c + pv r = 0.
     let r = periods_rate::nper_u(
         m(0.05, 0.001),
-        m(-25.0, 0.5),
+        m(-24.9, 0.5),
         m(500.0, 0.0),
         m(0.0, 0.0),
         When::End,
@@ -218,8 +218,8 @@ impl Lcg {
     fn next(&mut self) -> f64 {
         self.0 = self
             .0
-            .wrapping_mul(6364136223846793005)
-            .wrapping_add(1442695040888963407);
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
         ((self.0 >> 11) as f64 + 0.5) / (1u64 << 53) as f64
     }
     fn normal(&mut self) -> f64 {

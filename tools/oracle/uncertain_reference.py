@@ -54,7 +54,7 @@ def f_nper(w):
 def f_rate(w):
     def f(n, pmt, pv, fv):
         eq = lambda r: fv + pv * (1 + r) ** n + pmt * (1 + r * w) * annuity_b(r, n)
-        return findroot(eq, mpf("0.05"), tol=mpf(10) ** -45, maxsteps=200)
+        return findroot(eq, mpf("0.05") if w == 0 else mpf("0.01"), tol=mpf(10) ** -45, maxsteps=200)
     return f
 
 
@@ -112,9 +112,12 @@ def main():
                 row("ppmt", f"per={per},{tag}", f_ppmt(per, w), (r, 10.0, 500.0, 20.0), (0.004, 0.5, 20.0, 5.0)) \
                     if not (w == 1 and per == 1) else None
         # The rate equation: pick fv so that the root is 5 percent.
-        g = mpf("1.05") ** 10
-        c = 1 + mpf("0.05") * w
-        fv0 = -(mpf(500) * g + mpf(-100) * c * annuity_b(mpf("0.05"), 10))
+        # At the start of the period 5 percent is a second root, so use 1 percent there: the plain
+        # call finds the root nearest 0.
+        r0 = mpf("0.05") if w == 0 else mpf("0.01")
+        g = (1 + r0) ** 10
+        c = 1 + r0 * w
+        fv0 = -(mpf(500) * g + mpf(-100) * c * annuity_b(r0, 10))
         row("rate", tag, f_rate(w), (10.0, -100.0, 500.0, float(fv0)), (0.5, 5.0, 20.0, 10.0))
 
 
