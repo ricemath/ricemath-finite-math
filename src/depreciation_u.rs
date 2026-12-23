@@ -4,7 +4,9 @@
 
 use crate::Float;
 use crate::annuity_u::{lim, out, split};
-use crate::depreciation::{declining_balance, double_declining_balance, straight_line};
+use crate::depreciation::{
+    declining_balance, double_declining_balance, straight_line, sum_of_years_digits,
+};
 use crate::uncertain::{Measured, Probe, Propagated, Uncertain, UncertainError};
 use crate::uncertain_core::{Call, propagate, sd_diff};
 
@@ -13,6 +15,7 @@ enum Kind {
     Straight(u32),
     Declining(u32, u32),
     Double(u32, u32),
+    Sum(u32, u32),
 }
 
 /// The variance of a gradient `g` for the standard deviations `u` and correlations `r`.
@@ -105,6 +108,7 @@ fn core<T: Float>(
         Kind::Straight(life) => straight_line(x[0], x[1], life)?,
         Kind::Declining(life, period) => declining_balance(x[0], x[1], life, period)?,
         Kind::Double(life, period) => double_declining_balance(x[0], x[1], life, period)?,
+        Kind::Sum(life, period) => sum_of_years_digits(x[0], x[1], life, period)?,
     };
     let c = Call {
         plain,
@@ -126,6 +130,12 @@ fn core<T: Float>(
                 [1.0 / l, -1.0 / l]
             }
             Kind::Declining(life, period) => declining_grad(cost, salvage, life, period),
+            Kind::Sum(life, period) => {
+                // Linear in cost and salvage: f = (cost - salvage) * w, w = 2 (life - period + 1) / (life (life + 1)).
+                let (l, p) = (f64::from(life), f64::from(period));
+                let w = 2.0 * (l - p + 1.0) / (l * (l + 1.0));
+                [w, -w]
+            }
             Kind::Double(life, period) => {
                 let (g, seam) = double_grad(cost, salvage, life, period, u, r);
                 if seam {
@@ -359,4 +369,74 @@ pub fn double_declining_balance_propagate<T: Float>(
         correlation,
         true,
     )
+}
+
+/// Sum-of-years-digits expense in one period, with an uncertainty on `cost` and `salvage`.
+///
+/// The value has the bits of [`sum_of_years_digits`]. `life` and `period` stay plain. The result is
+/// linear in `cost` and `salvage`, so there is no seam. Gives the `near_limit` warning for
+/// salvage within 2 standard deviations of cost (the range limit).
+///
+/// # Usage
+/// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
+///
+/// # Precision
+/// D45 rule: caller-type computation. The derivatives run in `f64`, and the result
+/// is rounded once, to `T`, at the end.
+///
+/// # Errors
+/// [`UncertainError::Plain`] with the error of the plain call.
+///
+/// # Examples
+/// ```
+/// use ricemath_finite_math::{depreciation::sum_of_years_digits_u, uncertain::Measured};
+/// let c = Measured::new(100.0_f64, 1.0).unwrap();
+/// let s = Measured::exact(10.0);
+/// let out = sum_of_years_digits_u(c, s, 5, 1).unwrap();
+/// assert!(out.std_dev > 0.0);
+/// ```
+///
+/// # See also
+/// The plain call of the same name, and the [`crate::uncertain`] types.
+pub fn sum_of_years_digits_u<T: Float>(
+    cost: Measured<T>,
+    salvage: Measured<T>,
+    life: u32,
+    period: u32,
+) -> Result<Uncertain<T>, UncertainError> {
+    let (x, sd) = split([cost, salvage]);
+    out(core(Kind::Sum(life, period), x, sd, None, false))
+}
+
+/// Like [`sum_of_years_digits_u`], with arrays of values and standard deviations, an optional
+/// correlation matrix and the full gradient (also of an exact input), in the order `cost`, `salvage`.
+///
+/// # Usage
+/// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
+///
+/// # Precision
+/// D45 rule: caller-type computation. The derivatives run in `f64`, and the result
+/// is rounded once, to `T`, at the end.
+///
+/// # Errors
+/// [`UncertainError::BadCorrelation`] for a matrix that is not symmetric, has a diagonal other
+/// than 1, or is not positive semidefinite; [`UncertainError::Plain`] for the plain error.
+///
+/// # Examples
+/// ```
+/// use ricemath_finite_math::depreciation::sum_of_years_digits_propagate;
+/// let p = sum_of_years_digits_propagate([100.0_f64, 10.0], [1.0, 0.0], None, 5, 1).unwrap();
+/// assert_eq!(p.gradient.len(), 2);
+/// ```
+///
+/// # See also
+/// The plain call of the same name, and the [`crate::uncertain`] types.
+pub fn sum_of_years_digits_propagate<T: Float>(
+    values: [T; 2],
+    std_devs: [T; 2],
+    correlation: Option<&[[T; 2]; 2]>,
+    life: u32,
+    period: u32,
+) -> Result<Propagated<T, 2>, UncertainError> {
+    core(Kind::Sum(life, period), values, std_devs, correlation, true)
 }
