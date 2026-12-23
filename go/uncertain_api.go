@@ -46,6 +46,18 @@ func (f uform) runU(m []Measured, plain func(x []float64) (float64, error),
 	return p.Output, err
 }
 
+// splitM splits measured numbers into values and standard deviations.
+func splitM(m ...Measured) (x, sd []float64) {
+	x, sd = make([]float64, len(m)), make([]float64, len(m))
+	for i, v := range m {
+		x[i], sd[i] = v.Value, v.StdDev
+	}
+	return x, sd
+}
+
+// outOf keeps the output of a propagated call for a U form.
+func outOf(p Propagated, err error) (Uncertain, error) { return p.Output, err }
+
 // zeroCorner is "rate" when 0 is within 2 standard deviations of the rate.
 func zeroCorner(r, u float64) string {
 	if u > 0 && math.Abs(r) <= 2*u {
