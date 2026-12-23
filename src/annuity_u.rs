@@ -59,6 +59,9 @@ fn split<T: Float, const N: usize>(m: [Measured<T>; N]) -> ([T; N], [T; N]) {
 /// when `rate` is within 2 standard deviations of -1 or 0 (the formula changes at 0), or `nper`
 /// of 0.
 ///
+/// # Usage
+/// Pass measured numbers, in the order of the plain call; an exact number has std_dev 0.
+///
 /// # Errors
 /// [`UncertainError::Plain`] with the error of the plain call.
 ///
@@ -69,6 +72,9 @@ fn split<T: Float, const N: usize>(m: [Measured<T>; N]) -> ([T; N], [T; N]) {
 /// let out = annuity_pv_u(r, Measured::exact(10.0), Measured::exact(100.0), When::End).unwrap();
 /// assert!(out.std_dev > 0.0);
 /// ```
+///
+/// # See also
+/// The plain call of the same name, and the [`crate::uncertain`] types.
 pub fn annuity_pv_u<T: Float>(
     rate: Measured<T>,
     nper: Measured<T>,
@@ -82,6 +88,9 @@ pub fn annuity_pv_u<T: Float>(
 /// Like [`annuity_pv_u`], with arrays of values and standard deviations, an optional correlation
 /// matrix and the full gradient (also of an exact input).
 ///
+/// # Usage
+/// Pass measured numbers, in the order of the plain call; an exact number has std_dev 0.
+///
 /// # Errors
 /// [`UncertainError::BadCorrelation`] for a matrix that is not symmetric, has a diagonal other
 /// than 1, or is not positive semidefinite; [`UncertainError::Plain`] for the plain error.
@@ -92,6 +101,9 @@ pub fn annuity_pv_u<T: Float>(
 /// let p = annuity_pv_propagate([0.05_f64, 10.0, 100.0], [0.01, 0.0, 0.0], None, When::End).unwrap();
 /// assert_eq!(p.gradient.len(), 3);
 /// ```
+///
+/// # See also
+/// The plain call of the same name, and the [`crate::uncertain`] types.
 pub fn annuity_pv_propagate<T: Float>(
     values: [T; 3],
     std_devs: [T; 3],
@@ -134,6 +146,9 @@ fn annuity_pv_core<T: Float>(
 ///
 /// The value has the bits of [`annuity_fv`]. `when` stays plain. Warnings as in [`annuity_pv_u`].
 ///
+/// # Usage
+/// Pass measured numbers, in the order of the plain call; an exact number has std_dev 0.
+///
 /// # Errors
 /// [`UncertainError::Plain`] with the error of the plain call.
 ///
@@ -144,6 +159,9 @@ fn annuity_pv_core<T: Float>(
 /// let out = annuity_fv_u(r, Measured::exact(10.0), Measured::exact(100.0), When::End).unwrap();
 /// assert!(out.std_dev > 0.0);
 /// ```
+///
+/// # See also
+/// The plain call of the same name, and the [`crate::uncertain`] types.
 pub fn annuity_fv_u<T: Float>(
     rate: Measured<T>,
     nper: Measured<T>,
@@ -156,6 +174,9 @@ pub fn annuity_fv_u<T: Float>(
 
 /// Like [`annuity_fv_u`], with arrays, an optional correlation matrix and the full gradient.
 ///
+/// # Usage
+/// Pass measured numbers, in the order of the plain call; an exact number has std_dev 0.
+///
 /// # Errors
 /// As [`annuity_pv_propagate`].
 ///
@@ -165,6 +186,9 @@ pub fn annuity_fv_u<T: Float>(
 /// let p = annuity_fv_propagate([0.05_f64, 10.0, 100.0], [0.01, 0.0, 0.0], None, When::End).unwrap();
 /// assert_eq!(p.gradient.len(), 3);
 /// ```
+///
+/// # See also
+/// The plain call of the same name, and the [`crate::uncertain`] types.
 pub fn annuity_fv_propagate<T: Float>(
     values: [T; 3],
     std_devs: [T; 3],
@@ -210,6 +234,9 @@ fn annuity_fv_core<T: Float>(
 /// and `growth` are within 2 standard deviations of each other (the corner where they are
 /// equal; both sides have the same slopes), or a limit of an input is near.
 ///
+/// # Usage
+/// Pass measured numbers, in the order of the plain call; an exact number has std_dev 0.
+///
 /// # Errors
 /// [`UncertainError::Plain`] with the error of the plain call.
 ///
@@ -221,6 +248,9 @@ fn annuity_fv_core<T: Float>(
 /// let out = growing_annuity_pv_u(r, g, Measured::exact(10.0), Measured::exact(100.0)).unwrap();
 /// assert!(out.std_dev > 0.0);
 /// ```
+///
+/// # See also
+/// The plain call of the same name, and the [`crate::uncertain`] types.
 pub fn growing_annuity_pv_u<T: Float>(
     rate: Measured<T>,
     growth: Measured<T>,
@@ -234,6 +264,9 @@ pub fn growing_annuity_pv_u<T: Float>(
 /// Like [`growing_annuity_pv_u`], with arrays, an optional correlation matrix and the full
 /// gradient.
 ///
+/// # Usage
+/// Pass measured numbers, in the order of the plain call; an exact number has std_dev 0.
+///
 /// # Errors
 /// As [`annuity_pv_propagate`].
 ///
@@ -243,6 +276,9 @@ pub fn growing_annuity_pv_u<T: Float>(
 /// let p = growing_annuity_pv_propagate([0.07_f64, 0.03, 10.0, 100.0], [0.005, 0.0, 0.0, 0.0], None).unwrap();
 /// assert_eq!(p.gradient.len(), 4);
 /// ```
+///
+/// # See also
+/// The plain call of the same name, and the [`crate::uncertain`] types.
 pub fn growing_annuity_pv_propagate<T: Float>(
     values: [T; 4],
     std_devs: [T; 4],
@@ -309,6 +345,9 @@ fn growing_annuity_pv_core<T: Float>(
 /// the range: a nominal `rate` within 2 standard deviations of 0 gives the result with the
 /// `near_limit` warning.
 ///
+/// # Usage
+/// Pass measured numbers, in the order of the plain call; an exact number has std_dev 0.
+///
 /// # Errors
 /// [`UncertainError::Plain`] with the error of the plain call.
 ///
@@ -319,6 +358,9 @@ fn growing_annuity_pv_core<T: Float>(
 /// let out = perpetuity_u(r, Measured::exact(100.0), When::End).unwrap();
 /// assert!(out.std_dev > 0.0);
 /// ```
+///
+/// # See also
+/// The plain call of the same name, and the [`crate::uncertain`] types.
 pub fn perpetuity_u<T: Float>(
     rate: Measured<T>,
     payment: Measured<T>,
@@ -330,6 +372,9 @@ pub fn perpetuity_u<T: Float>(
 
 /// Like [`perpetuity_u`], with arrays, an optional correlation matrix and the full gradient.
 ///
+/// # Usage
+/// Pass measured numbers, in the order of the plain call; an exact number has std_dev 0.
+///
 /// # Errors
 /// As [`annuity_pv_propagate`].
 ///
@@ -339,6 +384,9 @@ pub fn perpetuity_u<T: Float>(
 /// let p = perpetuity_propagate([0.05_f64, 100.0], [0.002, 0.0], None, When::End).unwrap();
 /// assert_eq!(p.gradient.len(), 2);
 /// ```
+///
+/// # See also
+/// The plain call of the same name, and the [`crate::uncertain`] types.
 pub fn perpetuity_propagate<T: Float>(
     values: [T; 2],
     std_devs: [T; 2],
@@ -382,6 +430,9 @@ fn perpetuity_core<T: Float>(
 /// the range: a nominal point within 2 standard deviations of `rate - growth` of the pole gives
 /// the result with the `near_limit` warning on `rate`.
 ///
+/// # Usage
+/// Pass measured numbers, in the order of the plain call; an exact number has std_dev 0.
+///
 /// # Errors
 /// [`UncertainError::Plain`] with the error of the plain call.
 ///
@@ -392,6 +443,9 @@ fn perpetuity_core<T: Float>(
 /// let out = growing_perpetuity_u(r, Measured::exact(0.03), Measured::exact(100.0)).unwrap();
 /// assert!(out.std_dev > 0.0);
 /// ```
+///
+/// # See also
+/// The plain call of the same name, and the [`crate::uncertain`] types.
 pub fn growing_perpetuity_u<T: Float>(
     rate: Measured<T>,
     growth: Measured<T>,
@@ -404,6 +458,9 @@ pub fn growing_perpetuity_u<T: Float>(
 /// Like [`growing_perpetuity_u`], with arrays, an optional correlation matrix and the full
 /// gradient.
 ///
+/// # Usage
+/// Pass measured numbers, in the order of the plain call; an exact number has std_dev 0.
+///
 /// # Errors
 /// As [`annuity_pv_propagate`].
 ///
@@ -413,6 +470,9 @@ pub fn growing_perpetuity_u<T: Float>(
 /// let p = growing_perpetuity_propagate([0.07_f64, 0.03, 100.0], [0.001, 0.0, 0.0], None).unwrap();
 /// assert_eq!(p.gradient.len(), 3);
 /// ```
+///
+/// # See also
+/// The plain call of the same name, and the [`crate::uncertain`] types.
 pub fn growing_perpetuity_propagate<T: Float>(
     values: [T; 3],
     std_devs: [T; 3],
@@ -454,6 +514,9 @@ fn growing_perpetuity_core<T: Float>(
 /// `near_limit` warning when `rate` is within 2 standard deviations of -1 or 0 (the formula
 /// changes at 0), or `nper` of 0.
 ///
+/// # Usage
+/// Pass measured numbers, in the order of the plain call; an exact number has std_dev 0.
+///
 /// # Errors
 /// [`UncertainError::Plain`] with the error of the plain call.
 ///
@@ -464,6 +527,9 @@ fn growing_perpetuity_core<T: Float>(
 /// let out = sinking_fund_payment_u(r, Measured::exact(10.0), Measured::exact(1000.0), When::End).unwrap();
 /// assert!(out.std_dev > 0.0);
 /// ```
+///
+/// # See also
+/// The plain call of the same name, and the [`crate::uncertain`] types.
 pub fn sinking_fund_payment_u<T: Float>(
     rate: Measured<T>,
     nper: Measured<T>,
@@ -477,6 +543,9 @@ pub fn sinking_fund_payment_u<T: Float>(
 /// Like [`sinking_fund_payment_u`], with arrays, an optional correlation matrix and the full
 /// gradient.
 ///
+/// # Usage
+/// Pass measured numbers, in the order of the plain call; an exact number has std_dev 0.
+///
 /// # Errors
 /// As [`annuity_pv_propagate`].
 ///
@@ -486,6 +555,9 @@ pub fn sinking_fund_payment_u<T: Float>(
 /// let p = sinking_fund_payment_propagate([0.05_f64, 10.0, 1000.0], [0.01, 0.0, 0.0], None, When::End).unwrap();
 /// assert_eq!(p.gradient.len(), 3);
 /// ```
+///
+/// # See also
+/// The plain call of the same name, and the [`crate::uncertain`] types.
 pub fn sinking_fund_payment_propagate<T: Float>(
     values: [T; 3],
     std_devs: [T; 3],

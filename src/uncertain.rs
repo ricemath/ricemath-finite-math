@@ -23,6 +23,9 @@ impl<T: Float> Measured<T> {
     /// Makes a measured number. The value is not checked here: the function that gets it
     /// checks its range, as the plain call does.
     ///
+    /// # Usage
+    /// Pass measured numbers, in the order of the plain call; an exact number has std_dev 0.
+    ///
     /// # Errors
     /// [`UncertainError::BadStdDev`] when `std_dev` is negative, infinite or NaN.
     ///
@@ -33,6 +36,9 @@ impl<T: Float> Measured<T> {
     /// assert_eq!(m.value(), 0.05);
     /// assert!(Measured::new(0.05_f64, -1.0).is_err());
     /// ```
+    ///
+    /// # See also
+    /// The plain call of the same name, and the [`crate::uncertain`] types.
     pub fn new(value: T, std_dev: T) -> Result<Self, UncertainError> {
         if std_dev.is_nan() || !std_dev.is_finite() || std_dev < T::ZERO {
             return Err(UncertainError::BadStdDev { input: "" });
@@ -41,6 +47,18 @@ impl<T: Float> Measured<T> {
     }
 
     /// Makes an exact number: the standard deviation is 0.
+    ///
+    /// # Usage
+    /// Pass measured numbers, in the order of the plain call; an exact number has std_dev 0.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_finite_math::uncertain::Measured;
+    /// assert_eq!(Measured::exact(2.0_f64).std_dev(), 0.0);
+    /// ```
+    ///
+    /// # See also
+    /// The plain call of the same name, and the [`crate::uncertain`] types.
     pub fn exact(value: T) -> Self {
         Self {
             value,
@@ -51,10 +69,34 @@ impl<T: Float> Measured<T> {
 
 impl<T: Copy> Measured<T> {
     /// The nominal value.
+    ///
+    /// # Usage
+    /// Pass measured numbers, in the order of the plain call; an exact number has std_dev 0.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_finite_math::uncertain::Measured;
+    /// assert_eq!(Measured::exact(2.0_f64).std_dev(), 0.0);
+    /// ```
+    ///
+    /// # See also
+    /// The plain call of the same name, and the [`crate::uncertain`] types.
     pub fn value(&self) -> T {
         self.value
     }
     /// The standard deviation.
+    ///
+    /// # Usage
+    /// Pass measured numbers, in the order of the plain call; an exact number has std_dev 0.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_finite_math::uncertain::Measured;
+    /// assert_eq!(Measured::exact(2.0_f64).std_dev(), 0.0);
+    /// ```
+    ///
+    /// # See also
+    /// The plain call of the same name, and the [`crate::uncertain`] types.
     pub fn std_dev(&self) -> T {
         self.std_dev
     }
