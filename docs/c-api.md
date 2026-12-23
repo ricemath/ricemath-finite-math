@@ -1815,6 +1815,19 @@ A call with a note returns status 0. `rm_finite_math_note_text(note)` returns a 
 A negative, infinite or NaN `std_dev` gives status 16 (`RM_FINITE_INVALID_STD_DEV`) with the
 input position, and no result memory changes.
 
+### Correlated propagation (`_propagate`)
+
+Each in-scope function has `rm_finite_<name>_propagate` and `rm_finite_<name>_propagate_f32`
+in the optional header. The arguments are `value`, `std_dev` (the real inputs of the plain
+call, in its order, one element per real input), an optional row-major `corr` (`NULL` is the
+identity), the integer and `when` inputs of the plain call in their order, then the required
+`out_value`, `out_std_dev`, `out_note`, the optional `out_grad` (the full gradient, also for an
+exact input) and the optional `detail` last. `out_value` has the bits of the plain call.
+`std_dev` is `sqrt(sum g[i] g[j] std_dev[i] std_dev[j] corr[i][j])`; all-exact inputs give 0.
+A near-limit input gives status 0 and `out_note` kind 1. A result with no finite standard
+deviation returns `RM_FINITE_NO_VALUE` and changes no result memory. A null required pointer
+gives kind 6 with the position of the argument.
+
 ## Number types
 
 ### Pointer, size and timing types
