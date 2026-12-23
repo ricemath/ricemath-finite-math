@@ -94,11 +94,7 @@ pub(crate) fn run<T: Float, const N: usize>(
     names: &[&'static str; N],
     args: &[&str],
     extras: Result<(), Fault>,
-    call: impl FnOnce(
-        [T; N],
-        [T; N],
-        Option<&[[T; N]; N]>,
-    ) -> Result<Propagated<T, N>, UncertainError>,
+    call: impl FnOnce([T; N], [T; N], Option<&[[T; N]; N]>) -> Result<Propagated<T, N>, UncertainError>,
 ) -> Result<(), Fault> {
     if raw.value.is_null() {
         return Err(null_fault("value", args));
@@ -185,12 +181,20 @@ pub(crate) fn done(r: Result<(), Fault>, detail: *mut RmFiniteErrorDetail) -> i3
 }
 
 macro_rules! prop_ty {
-    ($f:ident, count) => { u32 };
-    ($f:ident, when) => { i32 };
+    ($f:ident, count) => {
+        u32
+    };
+    ($f:ident, when) => {
+        i32
+    };
 }
 macro_rules! prop_val {
-    ($args:ident, $name:ident, count) => { Ok::<u32, Fault>($name) };
-    ($args:ident, $name:ident, when) => { when_arg($name, $args) };
+    ($args:ident, $name:ident, count) => {
+        Ok::<u32, Fault>($name)
+    };
+    ($args:ident, $name:ident, when) => {
+        when_arg($name, $args)
+    };
 }
 
 macro_rules! export_propagate {
@@ -235,12 +239,27 @@ macro_rules! export_propagate {
     };
 }
 
-export_propagate!(rm_finite_simple_interest_propagate, rm_finite_simple_interest_propagate_f32, interest::simple_interest_propagate, ["principal", "rate", "time"],);
+export_propagate!(
+    rm_finite_simple_interest_propagate,
+    rm_finite_simple_interest_propagate_f32,
+    interest::simple_interest_propagate,
+    ["principal", "rate", "time"],
+);
 export_propagate!(rm_finite_compound_amount_propagate, rm_finite_compound_amount_propagate_f32, interest::compound_amount_propagate, ["principal", "annual_rate", "years"], periods_per_year: count);
-export_propagate!(rm_finite_continuous_amount_propagate, rm_finite_continuous_amount_propagate_f32, interest::continuous_amount_propagate, ["principal", "annual_rate", "years"],);
+export_propagate!(
+    rm_finite_continuous_amount_propagate,
+    rm_finite_continuous_amount_propagate_f32,
+    interest::continuous_amount_propagate,
+    ["principal", "annual_rate", "years"],
+);
 export_propagate!(rm_finite_effective_rate_propagate, rm_finite_effective_rate_propagate_f32, interest::effective_rate_propagate, ["nominal_rate"], periods_per_year: count);
 export_propagate!(rm_finite_nominal_rate_propagate, rm_finite_nominal_rate_propagate_f32, interest::nominal_rate_propagate, ["effective_rate"], periods_per_year: count);
-export_propagate!(rm_finite_time_to_multiple_propagate, rm_finite_time_to_multiple_propagate_f32, interest::time_to_multiple_propagate, ["rate", "multiple"],);
+export_propagate!(
+    rm_finite_time_to_multiple_propagate,
+    rm_finite_time_to_multiple_propagate_f32,
+    interest::time_to_multiple_propagate,
+    ["rate", "multiple"],
+);
 export_propagate!(rm_finite_fv_propagate, rm_finite_fv_propagate_f32, tvm::fv_propagate, ["rate", "nper", "pmt", "pv"], when: when);
 export_propagate!(rm_finite_pv_propagate, rm_finite_pv_propagate_f32, tvm::pv_propagate, ["rate", "nper", "pmt", "fv"], when: when);
 export_propagate!(rm_finite_pmt_propagate, rm_finite_pmt_propagate_f32, tvm::pmt_propagate, ["rate", "nper", "pv", "fv"], when: when);
@@ -250,9 +269,19 @@ export_propagate!(rm_finite_ipmt_propagate, rm_finite_ipmt_propagate_f32, paymen
 export_propagate!(rm_finite_ppmt_propagate, rm_finite_ppmt_propagate_f32, payment_parts::ppmt_propagate, ["rate", "nper", "pv", "fv"], per: count, when: when);
 export_propagate!(rm_finite_annuity_pv_propagate, rm_finite_annuity_pv_propagate_f32, annuity::annuity_pv_propagate, ["rate", "nper", "payment"], when: when);
 export_propagate!(rm_finite_annuity_fv_propagate, rm_finite_annuity_fv_propagate_f32, annuity::annuity_fv_propagate, ["rate", "nper", "payment"], when: when);
-export_propagate!(rm_finite_growing_annuity_pv_propagate, rm_finite_growing_annuity_pv_propagate_f32, annuity::growing_annuity_pv_propagate, ["rate", "growth", "nper", "payment"],);
+export_propagate!(
+    rm_finite_growing_annuity_pv_propagate,
+    rm_finite_growing_annuity_pv_propagate_f32,
+    annuity::growing_annuity_pv_propagate,
+    ["rate", "growth", "nper", "payment"],
+);
 export_propagate!(rm_finite_perpetuity_propagate, rm_finite_perpetuity_propagate_f32, annuity::perpetuity_propagate, ["rate", "payment"], when: when);
-export_propagate!(rm_finite_growing_perpetuity_propagate, rm_finite_growing_perpetuity_propagate_f32, annuity::growing_perpetuity_propagate, ["rate", "growth", "payment"],);
+export_propagate!(
+    rm_finite_growing_perpetuity_propagate,
+    rm_finite_growing_perpetuity_propagate_f32,
+    annuity::growing_perpetuity_propagate,
+    ["rate", "growth", "payment"],
+);
 export_propagate!(rm_finite_sinking_fund_payment_propagate, rm_finite_sinking_fund_payment_propagate_f32, annuity::sinking_fund_payment_propagate, ["rate", "nper", "future_value"], when: when);
 export_propagate!(rm_finite_straight_line_propagate, rm_finite_straight_line_propagate_f32, depreciation::straight_line_propagate, ["cost", "salvage"], life: count);
 export_propagate!(rm_finite_declining_balance_propagate, rm_finite_declining_balance_propagate_f32, depreciation::declining_balance_propagate, ["cost", "salvage"], life: count, period: count);

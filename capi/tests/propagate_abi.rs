@@ -130,11 +130,21 @@ fn reference_replay_and_coverage() {
         if line.starts_with('#') || f.len() < 6 {
             continue;
         }
-        let (x, s, g, want_sd) = (nums(f[2]), nums(f[3]), nums(f[4]), f[5].parse::<f64>().unwrap());
+        let (x, s, g, want_sd) = (
+            nums(f[2]),
+            nums(f[3]),
+            nums(f[4]),
+            f[5].parse::<f64>().unwrap(),
+        );
         let e = extras_of(f[1]);
         let r = call_propagate(f[0], &x, &s, null(), &e);
         assert_eq!(r.status, 0, "{}", f[0]);
-        assert_eq!(Some(r.value.to_bits()), plain_bits(f[0], &x, &e), "{}", f[0]);
+        assert_eq!(
+            Some(r.value.to_bits()),
+            plain_bits(f[0], &x, &e),
+            "{}",
+            f[0]
+        );
         assert!(close(r.sd, want_sd), "{} sd {} vs {}", f[0], r.sd, want_sd);
         for (a, b) in r.grad.iter().zip(&g) {
             assert!(close(*a, *b), "{} grad {a} vs {b}", f[0]);
@@ -145,7 +155,10 @@ fn reference_replay_and_coverage() {
     let header = read("include/ricemath_finite_math_uncertain.h");
     let scope = read("../docs/uncertainty-scope.md");
     let mut count = 0;
-    for line in scope.lines().filter(|l| l.contains("_propagate`") && l.contains("in scope")) {
+    for line in scope
+        .lines()
+        .filter(|l| l.contains("_propagate`") && l.contains("in scope"))
+    {
         let core = line.split('`').nth(1).unwrap().rsplit("::").next().unwrap();
         let base = core.trim_end_matches("_propagate");
         assert!(NAMES.contains(&base), "no export row for {base}");
@@ -163,7 +176,9 @@ fn correlation_exact_and_optional_pointers() {
     let (x, s) = ([0.05, 120.0, -100.0, 1000.0], [0.004, 5.0, 2.0, 0.0]);
     let e = |k: &str| if k == "when" { 0 } else { 0 };
     let base = call_propagate("fv", &x, &s, null(), &e);
-    let ident: Vec<f64> = (0..16).map(|i| f64::from(u8::from(i / 4 == i % 4))).collect();
+    let ident: Vec<f64> = (0..16)
+        .map(|i| f64::from(u8::from(i / 4 == i % 4)))
+        .collect();
     let same = call_propagate("fv", &x, &s, ident.as_ptr(), &e);
     assert_eq!(base.sd.to_bits(), same.sd.to_bits());
     let mut r = ident.clone();
@@ -195,15 +210,33 @@ fn null_pointers_and_input_errors_keep_results() {
     let (mut v, mut d, mut n, mut g) = (7.0, 8.0, 9, [6.0; 3]);
     let mut det = std::mem::MaybeUninit::<RmFiniteErrorDetail>::uninit();
     let ok = unsafe {
-        rm_finite_simple_interest_propagate(x.as_ptr(), s.as_ptr(), null(), &mut v, &mut d, &mut n, null_mut(), det.as_mut_ptr())
+        rm_finite_simple_interest_propagate(
+            x.as_ptr(),
+            s.as_ptr(),
+            null(),
+            &mut v,
+            &mut d,
+            &mut n,
+            null_mut(),
+            det.as_mut_ptr(),
+        )
     };
     assert_eq!(ok, 0);
     assert_eq!(unsafe { det.assume_init() }.code, 0);
     let gp = g.as_mut_ptr();
-    let call = |xp: *const f64, sp: *const f64, ov: *mut f64, od: *mut f64, on: *mut i32, det: *mut RmFiniteErrorDetail| unsafe {
+    let call = |xp: *const f64,
+                sp: *const f64,
+                ov: *mut f64,
+                od: *mut f64,
+                on: *mut i32,
+                det: *mut RmFiniteErrorDetail| unsafe {
         rm_finite_simple_interest_propagate(xp, sp, null(), ov, od, on, gp, det)
     };
-    let (pv, pd, pn) = (std::ptr::from_mut(&mut v), std::ptr::from_mut(&mut d), std::ptr::from_mut(&mut n));
+    let (pv, pd, pn) = (
+        std::ptr::from_mut(&mut v),
+        std::ptr::from_mut(&mut d),
+        std::ptr::from_mut(&mut n),
+    );
     let (before_v, before_d, before_n) = (v, d, n);
     let codes = [
         call(null(), s.as_ptr(), pv, pd, pn, null_mut()),
@@ -223,21 +256,42 @@ fn null_pointers_and_input_errors_keep_results() {
     assert_eq!(c, RM_FINITE_INVALID_STD_DEV + 256 * 2);
     assert_eq!(unsafe { det.assume_init() }.code, c);
     let nan_x = [1000.0, f64::NAN, 2.0];
-    assert_eq!(call(nan_x.as_ptr(), s.as_ptr(), pv, pd, pn, null_mut()) & 255, RM_FINITE_INVALID_INPUT);
+    assert_eq!(
+        call(nan_x.as_ptr(), s.as_ptr(), pv, pd, pn, null_mut()) & 255,
+        RM_FINITE_INVALID_INPUT
+    );
     assert_eq!((v, d, n), (before_v, before_d, before_n));
 }
 
 #[test]
 fn near_limit_and_unavailable() {
     let e = |_: &str| 0;
-    let w = call_propagate("simple_interest", &[1000.0, 0.05, 0.1], &[1.0, 0.0, 0.1], null(), &e);
+    let w = call_propagate(
+        "simple_interest",
+        &[1000.0, 0.05, 0.1],
+        &[1.0, 0.0, 0.1],
+        null(),
+        &e,
+    );
     assert_eq!((w.status, w.note), (0, RM_FINITE_NOTE_NEAR_LIMIT + 256 * 3));
-    let out = call_propagate("simple_interest", &[1000.0, 0.05, -1.0], &[1.0, 0.0, 0.1], null(), &e);
+    let out = call_propagate(
+        "simple_interest",
+        &[1000.0, 0.05, -1.0],
+        &[1.0, 0.0, 0.1],
+        null(),
+        &e,
+    );
     assert_eq!(out.status & 255, RM_FINITE_INVALID_INPUT);
     assert_eq!(out.value, -1.0);
     // Salvage 0 with an uncertain salvage has an infinite slope: no output remains.
     let life5 = |k: &str| if k == "life" { 5 } else { 2 };
-    let lost = call_propagate("declining_balance", &[1000.0, 0.0], &[1.0, 1.0], null(), &life5);
+    let lost = call_propagate(
+        "declining_balance",
+        &[1000.0, 0.0],
+        &[1.0, 1.0],
+        null(),
+        &life5,
+    );
     assert_eq!(lost.status & 255, RM_FINITE_NO_VALUE);
     assert_eq!((lost.value, lost.sd, lost.note), (-1.0, -1.0, -1));
 }
@@ -252,7 +306,10 @@ fn four_threads_do_not_interfere() {
                 let want = call_propagate("simple_interest", &x, &[1.0, 0.0, 0.0], null(), &e);
                 for _ in 0..2000 {
                     let r = call_propagate("simple_interest", &x, &[1.0, 0.0, 0.0], null(), &e);
-                    assert_eq!((r.value.to_bits(), r.sd.to_bits()), (want.value.to_bits(), want.sd.to_bits()));
+                    assert_eq!(
+                        (r.value.to_bits(), r.sd.to_bits()),
+                        (want.value.to_bits(), want.sd.to_bits())
+                    );
                     let bad = call_propagate("simple_interest", &x, &[-1.0, 0.0, 0.0], null(), &e);
                     assert_eq!(bad.status, RM_FINITE_INVALID_STD_DEV + 256);
                 }
