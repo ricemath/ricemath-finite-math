@@ -12,7 +12,7 @@ use crate::uncertain::{Limit, Measured, Probe, Propagated, Uncertain, UncertainE
 use crate::uncertain_core::{Call, is_zero, propagate, sd_diff};
 
 /// `A = (1 - (1+r)^-n) / r` with `dA/dr` and `dA/dn`; the limit at `r = 0` is used there.
-fn ordinary(r: f64, n: f64) -> (f64, f64, f64) {
+pub(crate) fn ordinary(r: f64, n: f64) -> (f64, f64, f64) {
     if is_zero(r) {
         return (n, -n * (n + 1.0) / 2.0, 1.0);
     }
@@ -23,7 +23,7 @@ fn ordinary(r: f64, n: f64) -> (f64, f64, f64) {
 }
 
 /// `B = ((1+r)^n - 1) / r` with `dB/dr` and `dB/dn`; the limit at `r = 0` is used there.
-fn accumulation(r: f64, n: f64) -> (f64, f64, f64) {
+pub(crate) fn accumulation(r: f64, n: f64) -> (f64, f64, f64) {
     if is_zero(r) {
         return (n, n * (n - 1.0) / 2.0, 1.0);
     }
@@ -34,21 +34,21 @@ fn accumulation(r: f64, n: f64) -> (f64, f64, f64) {
 }
 
 /// The corner at `rate = 0`: `Some("rate")` when 0 is within 2 standard deviations.
-fn zero_corner(r: f64, u: f64) -> Option<&'static str> {
+pub(crate) fn zero_corner(r: f64, u: f64) -> Option<&'static str> {
     (u > 0.0 && Float::abs(r) <= 2.0 * u).then_some("rate")
 }
 
-fn lim(at: f64, strict: bool) -> Limit {
+pub(crate) fn lim(at: f64, strict: bool) -> Limit {
     Limit { at, strict }
 }
 
-fn out<T: Float, const N: usize>(
+pub(crate) fn out<T: Float, const N: usize>(
     p: Result<Propagated<T, N>, UncertainError>,
 ) -> Result<Uncertain<T>, UncertainError> {
     p.map(|p| p.output)
 }
 
-fn split<T: Float, const N: usize>(m: [Measured<T>; N]) -> ([T; N], [T; N]) {
+pub(crate) fn split<T: Float, const N: usize>(m: [Measured<T>; N]) -> ([T; N], [T; N]) {
     (m.map(|v| v.value()), m.map(|v| v.std_dev()))
 }
 
