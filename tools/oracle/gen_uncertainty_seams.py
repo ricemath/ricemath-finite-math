@@ -3,8 +3,10 @@
 from pathlib import Path
 
 import mpmath as mp
+from mpmath.ctx_mp_python import _mpf
 
 mp.mp.dps = 50
+ROUNDING_THRESHOLD = mp.mpf(10) ** (5 - mp.mp.dps)
 N = 12
 COST = mp.mpf(1000)
 PAYMENT = mp.mpf(100)
@@ -56,7 +58,7 @@ rows.append(
 
 
 # The growing annuity is a finite sum when the period count is integer.
-def growing(r: mp.mpf) -> mp.mpf:
+def growing(r: _mpf) -> _mpf:
     """Evaluate the smooth expression on this branch."""
     return PAYMENT * sum((1 + RATE) ** (j - 1) / (1 + r) ** j for j in range(1, N + 1))
 
@@ -75,12 +77,12 @@ rows.append(
 
 
 # Both logarithm branches in declining_balance, period=2, life=5.
-def left(s: mp.mpf) -> mp.mpf:
+def left(s: _mpf) -> _mpf:
     """Evaluate the smooth expression on this branch."""
     return COST * mp.exp(mp.log(s / COST) / 5) * -mp.expm1(mp.log(s / COST) / 5)
 
 
-def right(s: mp.mpf) -> mp.mpf:
+def right(s: _mpf) -> _mpf:
     """Evaluate the smooth expression on this branch."""
     return (
         COST * mp.exp(mp.log1p((s - COST) / COST) / 5) * -mp.expm1(mp.log1p((s - COST) / COST) / 5)
@@ -269,7 +271,7 @@ section = (
 )
 for name, coordinate, step, left, right, result in rows:
     # Equivalent continuations may differ at the last mpmath rounding digit.
-    displayed_step = mp.mpf(0) if abs(step) < mp.mpf("1e-45") else step
+    displayed_step = mp.mpf(0) if abs(step) < ROUNDING_THRESHOLD else step
     section += (
         f"| {name} | {coordinate} | {mp.nstr(displayed_step, 18)} | "
         f"{mp.nstr(left, 18)} | {mp.nstr(right, 18)} | {result} |\n"
