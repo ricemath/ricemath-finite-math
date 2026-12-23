@@ -182,6 +182,13 @@ def main() -> None:
             (10.0, -100.0, 500.0, float(fv0)),
             (0.5, 5.0, 20.0, 10.0),
         )
+    # sum_of_years_digits: f = (cost - salvage) * 2 (life - period + 1) / (life (life + 1)).
+    for life, per in ((5, 1), (5, 5), (10, 3)):
+
+        def f_sum(c: Num, s: Num, life: int = life, per: int = per) -> Num:
+            return (c - s) * mpf(2 * (life - per + 1)) / (mpf(life) * (life + 1))
+
+        row("sum_of_years_digits", f"life={life},period={per}", f_sum, (1000.0, 100.0), (10.0, 1.0))
 
 
 main()
