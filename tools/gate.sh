@@ -318,6 +318,11 @@ step "C library: C99 smoke test"
 cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/smoke.c target/release/libricemath_finite_math_capi.a -ldl -lpthread -lm -o target/capi/smoke
 target/capi/smoke
 
+step "C library: optional uncertainty header, C99 test and C++11 syntax"
+cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/uncertain.c target/release/libricemath_finite_math_capi.a -ldl -lpthread -lm -o target/capi/uncertain
+target/capi/uncertain
+printf '#include "ricemath_finite_math_uncertain.h"\n' | c++ -std=c++11 -Wall -Wextra -Werror -fsyntax-only -I capi/include -x c++ -
+
 step "C library: header is valid C++11"
 printf '#include "ricemath_finite_math.h"\n' | c++ -std=c++11 -Wall -Wextra -Werror -fsyntax-only -I capi/include -x c++ -
 
