@@ -130,6 +130,42 @@ Unless stated otherwise: principal/cost = 1000, payment = -100 for time-value ca
 and k = 4. Slopes vary the named real coordinate, with all other inputs fixed.
 
 <!-- seams:start -->
+| Function / seam | Coordinate | Step | Left slope | Right slope | Result |
+|---|---|---|---|---|---|
+| fv Z/X | rate = 0 | 0.0 | -5400.0 | -5400.0 | corner |
+| pv Z/X | rate = 0 | 0.0 | -7800.0 | -7800.0 | corner |
+| pmt Z/X/U | rate = 0 | 0.0 | -541.666666666666667 | -541.666666666666667 | corner |
+| annuity_pv Z | rate = 0 | 0.0 | -7800.0 | -7800.0 | corner |
+| annuity_fv Z | rate = 0 | 0.0 | 6600.0 | 6600.0 | corner |
+| sinking_fund_payment Z/X/U | rate = 0 | 0.0 | -458.333333333333333 | -458.333333333333333 | corner |
+| ipmt Z/X | rate = 0 | 0.0 | -916.666666666666667 | -916.666666666666667 | corner |
+| ppmt Z/X/E | rate = 0 | 0.0 | 375.0 | 375.0 | corner |
+| balance_after Z/X | rate = 0 | 0.0 | -1333.33333333333333 | -1333.33333333333333 | corner |
+| total_paid Z/X | rate = 0 | 0.0 | 6500.0 | 6500.0 | corner |
+| total_interest Z/X | rate = 0 | 0.0 | 6500.0 | 6500.0 | corner |
+| nper Z | rate = 0 | 0.0 | 55.0 | 55.0 | corner |
+| rate R (isolated root) | fv = 0; pv = 1200; rate = 0 | 0.0 | -0.000128205128205128205 | -0.000128205128205128205 | corner |
+| growing_annuity_pv G | rate = growth = 0.03 | 0.0 | -7352.248091243284 | -7352.248091243284 | corner |
+| declining_balance DH | salvage = 500 | 0.0 | -0.258066401285709577 | -0.258066401285709577 | corner |
+| double_declining_balance DC, period 1 | salvage = 600.0 | 0.0 | 0.0 | -1.0 | corner |
+| double_declining_balance DZ, period 2 | salvage = 600.0 | 0.0 | -1.0 | 0.0 | corner |
+| double_declining_balance DC, period 2 | salvage = 360.0 | 0.0 | 0.0 | -1.0 | corner |
+| double_declining_balance DZ, period 3 | salvage = 360.0 | 0.0 | -1.0 | 0.0 | corner |
+| double_declining_balance DC, period 3 | salvage = 216.0 | 0.0 | 0.0 | -1.0 | corner |
+| double_declining_balance DZ, period 4 | salvage = 216.0 | 0.0 | -1.0 | 0.0 | corner |
+| double_declining_balance DC, period 4 | salvage = 129.6 | 0.0 | 0.0 | -1.0 | corner |
+| double_declining_balance DZ, period 5 | salvage = 129.6 | 0.0 | -1.0 | 0.0 | corner |
+| double_declining_balance DC, period 5 | salvage = 77.76 | 0.0 | 0.0 | -1.0 | corner |
+| fv W | End -> Begin; rate = 0.03 | 42.5760886846178945 | -8548.21682484651775 | -6887.13617997718306 | jump |
+| pv W | End -> Begin; rate = 0.03 | 29.8620119807026946 | -5941.95971216477398 | -5124.81810417296071 | jump |
+| pmt W | End -> Begin; rate = 0.03 | 2.92608015940669007 | -599.700045194027916 | -487.53790279657435 | jump |
+| nper W | End -> Begin; rate = 0.03 | -0.419685370067267448 | 86.9637955947057478 | 67.3888531814957383 | jump |
+| annuity_pv W | End -> Begin; rate = 0.03 | 29.8620119807026946 | -5941.95971216477398 | -5124.81810417296071 | jump |
+| annuity_fv W | End -> Begin; rate = 0.03 | 42.5760886846178945 | 8062.58962384682919 | 9723.67026871616388 | jump |
+| perpetuity W | End -> Begin; rate = 0.03 | 100.0 | -111111.111111111111 | -111111.111111111111 | jump |
+| sinking_fund_payment W | End -> Begin; rate = 0.03 | -2.05229375163969977 | -400.299954805972084 | -455.05800633718001 | jump |
+| ipmt per=2 W | End -> Begin; rate = 0.03 | 0.812217595217799298 | -941.546913171216137 | -887.837857602546434 | jump |
+| ppmt per=2 W | End -> Begin; rate = 0.03 | 2.11386256418889077 | 341.846867977188221 | 400.299954805972084 | jump |
 <!-- seams:end -->
 
 ## Release notes
