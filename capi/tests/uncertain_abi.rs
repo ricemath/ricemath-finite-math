@@ -33,8 +33,8 @@ fn layouts_match_c() {
     assert_eq!(size_of::<RmMeasuredOut>(), 24);
     assert_eq!(size_of::<RmMeasuredF32>(), 8);
     assert_eq!(size_of::<RmMeasuredOutF32>(), 12);
-    assert_eq!(std::mem::offset_of!(RmMeasuredOut, note), 16);
-    assert_eq!(std::mem::offset_of!(RmMeasuredOutF32, note), 8);
+    assert_eq!(core::mem::offset_of!(RmMeasuredOut, note), 16);
+    assert_eq!(core::mem::offset_of!(RmMeasuredOutF32, note), 8);
 }
 
 #[test]
@@ -78,7 +78,7 @@ fn invalid_std_dev_writes_nothing() {
     assert_eq!(unsafe { commit_measured(&raw mut out, Ok(ok)) }, 0);
     assert_eq!(out, ok);
     // SAFETY: a null pointer is allowed and is reported.
-    let null = unsafe { commit_measured::<RmMeasuredOut>(std::ptr::null_mut(), Ok(ok)) };
+    let null = unsafe { commit_measured::<RmMeasuredOut>(core::ptr::null_mut(), Ok(ok)) };
     assert_eq!(null, RM_FINITE_NULL_POINTER);
 }
 
