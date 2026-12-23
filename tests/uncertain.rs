@@ -206,7 +206,7 @@ fn jump_gives_an_error_for_a_single_output_function() {
         m(0.05, 0.001),
         m(-24.9, 0.5),
         m(500.0, 0.0),
-        m(0.0, 0.0),
+        m(-499.0, 0.0),
         When::End,
     );
     assert!(matches!(r, Err(UncertainError::Unavailable(_))), "{r:?}");
@@ -220,11 +220,11 @@ impl Lcg {
             .0
             .wrapping_mul(6_364_136_223_846_793_005)
             .wrapping_add(1_442_695_040_888_963_407);
-        ((self.0 >> 11) as f64 + 0.5) / (1u64 << 53) as f64
+        (f64::from(u32::try_from(self.0 >> 32).unwrap()) + 0.5) / 4_294_967_296.0
     }
     fn normal(&mut self) -> f64 {
         let (a, b) = (self.next(), self.next());
-        (-2.0 * a.ln()).sqrt() * (2.0 * std::f64::consts::PI * b).cos()
+        (-2.0 * a.ln()).sqrt() * (2.0 * core::f64::consts::PI * b).cos()
     }
 }
 
