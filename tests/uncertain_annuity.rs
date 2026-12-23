@@ -46,8 +46,8 @@ fn gradients_match_central_differences() {
         let gr = growing_annuity_pv_propagate(x, [0.0; 4], None)
             .unwrap()
             .gradient;
-        for i in 0..4 {
-            assert!(close(gr[i], central(&f, &x, i)), "gpv {r} {g} {i}");
+        for (i, gi) in gr.iter().enumerate() {
+            assert!(close(*gi, central(&f, &x, i)), "gpv {r} {g} {i}");
         }
     }
     let x = [0.05, 100.0];
@@ -55,16 +55,16 @@ fn gradients_match_central_differences() {
     let g = perpetuity_propagate(x, [0.0; 2], None, When::Begin)
         .unwrap()
         .gradient;
-    for i in 0..2 {
-        assert!(close(g[i], central(&f, &x, i)));
+    for (i, gi) in g.iter().enumerate() {
+        assert!(close(*gi, central(&f, &x, i)));
     }
     let x = [0.07, 0.03, 100.0];
     let f = |v: &[f64]| growing_perpetuity(v[0], v[1], v[2]).unwrap();
     let g = growing_perpetuity_propagate(x, [0.0; 3], None)
         .unwrap()
         .gradient;
-    for i in 0..3 {
-        assert!(close(g[i], central(&f, &x, i)));
+    for (i, gi) in g.iter().enumerate() {
+        assert!(close(*gi, central(&f, &x, i)));
     }
 }
 
