@@ -112,13 +112,10 @@ pub(crate) fn run<T: Float, const N: usize>(
         }
     }
     extras?;
-    // SAFETY: value and std_dev are non-null and the caller gives N readable elements.
-    let (v, s) = unsafe {
-        (
-            core::slice::from_raw_parts(raw.value, N),
-            core::slice::from_raw_parts(raw.std_dev, N),
-        )
-    };
+    // SAFETY: value is non-null and the caller gives N readable elements.
+    let v = unsafe { core::slice::from_raw_parts(raw.value, N) };
+    // SAFETY: std_dev is non-null and the caller gives N readable elements.
+    let s = unsafe { core::slice::from_raw_parts(raw.std_dev, N) };
     let mut x = [T::ZERO; N];
     let mut sd = [T::ZERO; N];
     for (i, name) in names.iter().enumerate() {
@@ -161,16 +158,16 @@ pub(crate) fn run<T: Float, const N: usize>(
             names.iter().position(|n| *n == w.input),
         )
     });
-    // SAFETY: the required outputs are non-null and the caller gives valid writable storage;
-    // out_grad, when non-null, holds N elements.
-    unsafe {
-        raw.out_value.write(done.output.value);
-        raw.out_std_dev.write(done.output.std_dev);
-        raw.out_note.write(note);
-        if !raw.out_grad.is_null() {
-            for (i, g) in done.gradient.iter().enumerate() {
-                raw.out_grad.add(i).write(*g);
-            }
+    // SAFETY: out_value is non-null and the caller gives valid writable storage.
+    unsafe { raw.out_value.write(done.output.value) };
+    // SAFETY: out_std_dev is non-null and the caller gives valid writable storage.
+    unsafe { raw.out_std_dev.write(done.output.std_dev) };
+    // SAFETY: out_note is non-null and the caller gives valid writable storage.
+    unsafe { raw.out_note.write(note) };
+    if !raw.out_grad.is_null() {
+        for (i, g) in done.gradient.iter().enumerate() {
+            // SAFETY: out_grad is non-null and the caller gives N writable elements.
+            unsafe { raw.out_grad.wrapping_add(i).write(*g) };
         }
     }
     Ok(())
@@ -210,7 +207,6 @@ macro_rules! export_propagate {
         /// Non-null pointers must be aligned and valid for their lengths, with no overlap
         /// between outputs and inputs.
         #[unsafe(no_mangle)]
-        #[allow(clippy::too_many_arguments)]
         pub unsafe extern "C" fn $name(
             value: *const $float,
             std_dev: *const $float,
@@ -226,7 +222,7 @@ macro_rules! export_propagate {
             let raw = Raw { value, std_dev, corr, out_value, out_std_dev, out_note, out_grad };
             let names: [&'static str; [$($real),+].len()] = [$($real),+];
             $(let $ex = prop_val!(args, $ex, $kind);)*
-            let extras: Result<(), Fault> = (|| { $($ex?;)* Ok(()) })();
+            let extras: Result<(), Fault> = Ok(()) $(.and($ex.map(|_| ())))*;
             $(let $ex = $ex.ok();)*
             done(
                 run(&raw, &names, args, extras, |x, sd, c| {
