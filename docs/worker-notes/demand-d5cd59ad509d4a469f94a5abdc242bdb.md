@@ -1,3 +1,4 @@
 Plan: add go/uncertain.go (Measured, Uncertain result, typed errors, propagation, seams) + go/uncertain_test.go mirroring src/uncertain.rs. Go tests, no pytest.
 - 2026-12-23T22:05:21Z launcher: no commit for 60 s; 181 s elapsed. Files changed so far: docs/go.md, docs/worker-notes/demand-d5cd59ad509d4a469f94a5abdc242bdb.md, go/docs_test.go, go/uncertain.go, go/uncertain_errors.go, go/uncertain_test.go.
 - 2026-12-23T22:06:21Z launcher: no commit for 60 s; 241 s elapsed. Files changed so far: docs/go.md, docs/worker-notes/demand-d5cd59ad509d4a469f94a5abdc242bdb.md, go/docs_test.go, go/uncertain.go, go/uncertain_errors.go, go/uncertain_test.go.
+- 2026-12-23T22:07:22Z launcher: no commit for 60 s; 302 s elapsed. Files changed so far: docs/go.md, docs/worker-notes/demand-d5cd59ad509d4a469f94a5abdc242bdb.md, go/docs_test.go, go/uncertain.go, go/uncertain_errors.go, go/uncertain_test.go.
