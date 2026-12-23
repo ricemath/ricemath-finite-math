@@ -21,29 +21,14 @@ Fn = Callable[..., Num]
 mp.dps = 50
 
 
-def mdl(*a: float) -> list[Num]:
-    """Convert doubles to mpf with the same value."""
-    return [mpf(v) for v in a]
-
-
 def annuity_b(r: Num, n: Num) -> Num:
     """Annuity factor."""
     return ((1 + r) ** n - 1) / r
 
 
-def f_simple(p: Num, r: Num, t: Num) -> Num:
-    """Return simple interest."""
-    return p * r * t
-
-
-def f_continuous(p: Num, r: Num, t: Num) -> Num:
-    """Continuous amount."""
-    return p * exp(r * t)
-
-
-def f_time(r: Num, m: Num) -> Num:
-    """Time to multiple."""
-    return log(m) / log(1 + r)
+f_simple: Fn = lambda p, r, t: p * r * t
+f_continuous: Fn = lambda p, r, t: p * exp(r * t)
+f_time: Fn = lambda r, m: log(m) / log(1 + r)
 
 
 def f_fv(w: int) -> Fn:
@@ -107,7 +92,7 @@ def f_ipmt(per: int, w: int) -> Fn:
 
 def row(name: str, extra: str, f: Fn, x: Sequence[float], u: Sequence[float]) -> None:
     """Print one reference row."""
-    xs = mdl(*x)
+    xs = [mpf(v) for v in x]
     n = len(xs)
     grad = []
     for i in range(n):
@@ -120,7 +105,7 @@ def row(name: str, extra: str, f: Fn, x: Sequence[float], u: Sequence[float]) ->
         ",".join(repr(v) for v in x),
         ",".join(repr(v) for v in u),
         ",".join(str(mp.nstr(g, 40)) for g in grad),
-        mp.nstr(sqrt(var), 40),
+        str(mp.nstr(sqrt(var), 40)),
     ]
     print("\t".join(cells))
 
@@ -134,7 +119,7 @@ def main() -> None:
     for x, u in (
         ((1000.0, 0.05, 2.0), (10.0, 0.01, 0.1)),
         ((250.5, -0.02, 7.0), (1.0, 0.005, 0.5)),
-    ]:
+    ):
         row("simple_interest", "", f_simple, x, u)
     for m in (12, 4):
 
