@@ -54,31 +54,46 @@ rows.append(
     )
 )
 
+
 # The growing annuity is a finite sum when the period count is integer.
-GROWING = lambda r: PAYMENT * sum((1 + RATE) ** (j - 1) / (1 + r) ** j for j in range(1, N + 1))
-G_SLOPE = mp.diff(GROWING, RATE)
+def growing(r: mp.mpf) -> mp.mpf:
+    """Evaluate the smooth expression on this branch."""
+    return PAYMENT * sum((1 + RATE) ** (j - 1) / (1 + r) ** j for j in range(1, N + 1))
+
+
+G_SLOPE = mp.diff(growing, RATE)
 rows.append(
     (
         "growing_annuity_pv G",
         "rate = growth = 0.03",
-        GROWING(RATE) - PAYMENT * N / (1 + RATE),
+        growing(RATE) - PAYMENT * N / (1 + RATE),
         G_SLOPE,
         G_SLOPE,
         "corner",
     )
 )
+
+
 # Both logarithm branches in declining_balance, period=2, life=5.
-LEFT = lambda s: COST * mp.exp(mp.log(s / COST) / 5) * -mp.expm1(mp.log(s / COST) / 5)
-RIGHT = lambda s: (
-    COST * mp.exp(mp.log1p((s - COST) / COST) / 5) * -mp.expm1(mp.log1p((s - COST) / COST) / 5)
-)
+def left(s: mp.mpf) -> mp.mpf:
+    """Evaluate the smooth expression on this branch."""
+    return COST * mp.exp(mp.log(s / COST) / 5) * -mp.expm1(mp.log(s / COST) / 5)
+
+
+def right(s: mp.mpf) -> mp.mpf:
+    """Evaluate the smooth expression on this branch."""
+    return (
+        COST * mp.exp(mp.log1p((s - COST) / COST) / 5) * -mp.expm1(mp.log1p((s - COST) / COST) / 5)
+    )
+
+
 rows.append(
     (
         "declining_balance DH",
         "salvage = 500",
-        RIGHT(500) - LEFT(500),
-        mp.diff(LEFT, 500),
-        mp.diff(RIGHT, 500),
+        right(500) - left(500),
+        mp.diff(left, 500),
+        mp.diff(right, 500),
         "corner",
     )
 )

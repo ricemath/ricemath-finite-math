@@ -33,3 +33,23 @@ Machine: x86_64, 2 logical CPUs, features: avx2, fma, kernel: x86-64-v3 avx2, ru
 The SIMD kernel is slower than the scalar kernel for: simple_interest_batch f64 1000; simple_interest_batch f64 100000; multiply f64 16x16; simple_interest_batch f32 100000; multiply f32 16x16.
 
 The numbers vary per machine. The gate does not compare them. Every result equals the scalar code bit for bit on every target.
+
+## Plain scalar calls
+
+Run `nice -n 10 cargo bench --offline --locked -j 2 --bench plain_calls`.
+The harness measures `fv`, `pv` and `pmt`, the central time-value calls; usage frequency is not measured.
+Each number is the median of seven runs of 100000 calls after 1000 warm-up calls.
+Inputs and results pass through `black_box`; each call includes input validation and Result construction.
+Default features, release optimization, no new dependency, no SIMD. Inputs are rate = 0.01,
+nper = 120, third argument = -100, fourth argument = 1000, End timing.
+Baseline source head: `9b2b71d491ac850dd638f97feaaf5a8d4171130b`. Compiler: rustc 1.100.1 (20ddd0171 2026-11-25).
+
+- `fv::<f64>`: 86.516 ns/call.
+- `pv::<f64>`: 88.227 ns/call.
+- `pmt::<f64>`: 117.043 ns/call.
+- `fv::<f32>`: 111.838 ns/call.
+- `pv::<f32>`: 115.711 ns/call.
+- `pmt::<f32>`: 63.194 ns/call.
+
+Timings describe this run and have no pass threshold. Compare future uncertainty calls with
+the same harness and build settings. The test pins correctness separately.
