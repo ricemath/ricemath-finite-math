@@ -14,7 +14,13 @@ typedef struct { double value, std_dev; int32_t note; } rm_measured_out;
 #endif
 
 static int failures;
-#define CHECK(c) do { if (!(c)) { printf("FAIL line %d: %s\n", __LINE__, #c); failures++; } } while (0)
+static void check_at(int ok, int line) {
+    if (!ok) {
+        printf("FAIL line %d\n", line);
+        failures++;
+    }
+}
+#define CHECK(c) check_at((c) ? 1 : 0, __LINE__)
 
 static void check_layouts(void) {
     rm_measured_out o = { 2.0, 0.5, 257 };
