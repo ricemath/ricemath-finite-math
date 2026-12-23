@@ -114,8 +114,7 @@ func seamProbe(step float64) func(x, u []float64, r [][]float64) Probe {
 
 func TestSimultaneousSeams(t *testing.T) {
 	c := Call{Plain: 1, X: []float64{1, 1}, SD: []float64{0.1, 0.2}, Names: []string{"a", "b"}}
-	u := math.Sqrt(0.04*0.01 + 9*0.04) // largest combination: g = {2, 3}... check below
-	u = math.Sqrt(4*0.01 + 9*0.04)
+	u := math.Sqrt(4*0.01 + 9*0.04)
 	step := 0.001 * u
 	p, err := Propagate(c, seamProbe(step))
 	if err != nil || p.Output.Err != nil || p.Output.Warning == nil || p.Output.Warning.Kind != "near_limit" {
