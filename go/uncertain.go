@@ -198,55 +198,108 @@ func gradOK(g []float64, u []float64, promise bool) (string, bool) {
 	return "", true
 }
 
+func nameOf(c Call, i int) string {
+	if i < len(c.Names) {
+		return c.Names[i]
+	}
+	return fmt.Sprint("x", i)
+}
+
+// validate checks lengths, std_dev values, ranges and the correlation matrix,
+// and returns the matrix in use (the identity when none is given).
+func validate(c Call) ([][]float64, error) {
+	n := len(c.X)
+	if len(c.SD) != n {
+		return nil, &LengthMismatchError{Name: "std_dev", Expected: n, Found: len(c.SD)}
+	}
+	for i, s := range c.SD {
+		if badSD(s) {
+			return nil, &BadStdDevError{Input: nameOf(c, i)}
+		}
+	}
+	if c.Ranges != nil && len(c.Ranges) != n {
+		return nil, &LengthMismatchError{Name: "ranges", Expected: n, Found: len(c.Ranges)}
+	}
+	for i, rg := range c.Ranges {
+		if rg.outside(c.X[i]) {
+			return nil, &InvalidInputError{Name: nameOf(c, i), Reason: "outside its range"}
+		}
+	}
+	if c.Corr != nil {
+		if err := checkCorrelation(c.Corr, n); err != nil {
+			return nil, err
+		}
+		return c.Corr, nil
+	}
+	r := make([][]float64, n)
+	for i := range r {
+		r[i] = make([]float64, n)
+		r[i][i] = 1
+	}
+	return r, nil
+}
+
+// rangeWarning names the first input whose 2 sigma interval leaves its range.
+func rangeWarning(c Call) *Warning {
+	for i, rg := range c.Ranges {
+		lo, hi := c.X[i]-2*c.SD[i], c.X[i]+2*c.SD[i]
+		if c.SD[i] > 0 && (lo < rg.Min || (rg.MinStrict && lo <= rg.Min) || hi > rg.Max || (rg.MaxStrict && hi >= rg.Max)) {
+			return &Warning{Kind: WarningNearLimit, Input: nameOf(c, i)}
+		}
+	}
+	return nil
+}
+
+// seamResult compares all side combinations of the near seams with complete
+// gradients. It returns the selected gradient and the standard deviation u + s,
+// or a reason when the output is unavailable.
+func seamResult(c Call, p Probe, r [][]float64, near []Seam, grad []float64, std float64) ([]float64, float64, string) {
+	if len(near) > maxNearSeams || p.SideGrad == nil {
+		return nil, 0, "too many seams"
+	}
+	step := 0.0
+	for _, s := range near {
+		step += math.Abs(s.Step)
+	}
+	best, bestU := grad, std
+	sides := make([]bool, len(near))
+	for mask := 0; mask < 1<<len(near); mask++ {
+		for k := range sides {
+			sides[k] = mask>>k&1 == 1
+		}
+		g := p.SideGrad(sides)
+		if why, ok := gradOK(g, c.SD, c.Promise); !ok {
+			return nil, 0, why + " has no finite derivative at a seam"
+		}
+		if u := math.Sqrt(variance(g, c.SD, r)); u > bestU {
+			best, bestU = append([]float64(nil), g...), u
+		}
+	}
+	if math.IsNaN(step) || step > jumpFactor*bestU {
+		return nil, 0, "the output jumps at a seam"
+	}
+	total := bestU + step
+	if bestU > 0 {
+		scaled := make([]float64, len(best))
+		for i := range best {
+			scaled[i] = best[i] * total / bestU
+		}
+		best = scaled
+	}
+	return best, total, ""
+}
+
 // Propagate is the shared calculation of a call with one output. It returns an
 // error for bad inputs (std_dev, correlation, range, lengths). An output that
 // has no correct standard deviation is not an error here: its Err field is set,
 // its StdDev is NaN, and Assemble decides whether the whole call fails.
 func Propagate(c Call, probe func(x, u []float64, r [][]float64) Probe) (Propagated, error) {
+	r, err := validate(c)
+	if err != nil {
+		return Propagated{}, err
+	}
 	n := len(c.X)
-	if len(c.SD) != n {
-		return Propagated{}, &LengthMismatchError{Name: "std_dev", Expected: n, Found: len(c.SD)}
-	}
-	name := func(i int) string {
-		if i < len(c.Names) {
-			return c.Names[i]
-		}
-		return fmt.Sprint("x", i)
-	}
-	for i, s := range c.SD {
-		if badSD(s) {
-			return Propagated{}, &BadStdDevError{Input: name(i)}
-		}
-	}
-	if c.Ranges != nil && len(c.Ranges) != n {
-		return Propagated{}, &LengthMismatchError{Name: "ranges", Expected: n, Found: len(c.Ranges)}
-	}
-	for i, rg := range c.Ranges {
-		if rg.outside(c.X[i]) {
-			return Propagated{}, &InvalidInputError{Name: name(i), Reason: "outside its range"}
-		}
-	}
-	r := make([][]float64, n)
-	for i := range r {
-		r[i] = make([]float64, n)
-		if c.Corr == nil {
-			r[i][i] = 1
-		}
-	}
-	if c.Corr != nil {
-		if err := checkCorrelation(c.Corr, n); err != nil {
-			return Propagated{}, err
-		}
-		r = c.Corr
-	}
-	var warn *Warning
-	for i, rg := range c.Ranges {
-		lo, hi := c.X[i]-2*c.SD[i], c.X[i]+2*c.SD[i]
-		if c.SD[i] > 0 && (lo < rg.Min || (rg.MinStrict && lo <= rg.Min) || hi > rg.Max || (rg.MaxStrict && hi >= rg.Max)) {
-			warn = &Warning{Kind: WarningNearLimit, Input: name(i)}
-			break
-		}
-	}
+	warn := rangeWarning(c)
 	p := probe(c.X, c.SD, r)
 	if why, ok := gradOK(p.Grad, c.SD, c.Promise); !ok {
 		return unavailable(c.Plain, why+" has no finite derivative", warn, n), nil
@@ -264,39 +317,10 @@ func Propagate(c Call, probe func(x, u []float64, r [][]float64) Probe) (Propaga
 		if warn == nil {
 			warn = &Warning{Kind: WarningNearLimit, Input: near[0].Input}
 		}
-		if len(near) > maxNearSeams || p.SideGrad == nil {
-			return unavailable(c.Plain, "too many seams", warn, n), nil
+		var why string
+		if grad, std, why = seamResult(c, p, r, near, grad, std); why != "" {
+			return unavailable(c.Plain, why, warn, n), nil
 		}
-		step := 0.0
-		for _, s := range near {
-			step += math.Abs(s.Step)
-		}
-		// Compare all side combinations with their complete gradients.
-		best, bestU := grad, std
-		sides := make([]bool, len(near))
-		for mask := 0; mask < 1<<len(near); mask++ {
-			for k := range sides {
-				sides[k] = mask>>k&1 == 1
-			}
-			g := p.SideGrad(sides)
-			if why, ok := gradOK(g, c.SD, c.Promise); !ok {
-				return unavailable(c.Plain, why+" has no finite derivative at a seam", warn, n), nil
-			}
-			if u := math.Sqrt(variance(g, c.SD, r)); u > bestU {
-				best, bestU = append([]float64(nil), g...), u
-			}
-		}
-		if math.IsNaN(step) || step > jumpFactor*bestU {
-			return unavailable(c.Plain, "the output jumps at a seam", warn, n), nil
-		}
-		std = bestU + step
-		if bestU > 0 {
-			scale := std / bestU
-			for i := range best {
-				best[i] *= scale
-			}
-		}
-		grad = best
 	}
 	if math.IsNaN(std) || math.IsInf(std, 0) {
 		return unavailable(c.Plain, "the standard deviation is not finite", warn, n), nil
