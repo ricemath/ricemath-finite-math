@@ -61,6 +61,10 @@ fn split<T: Float, const N: usize>(m: [Measured<T>; N]) -> ([T; N], [T; N]) {
 /// # Usage
 /// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
 ///
+/// # Precision
+/// D45 rule: caller-type computation. The derivatives run in `f64`, and the result
+/// is rounded once, to `T`, at the end.
+///
 /// # Errors
 /// [`UncertainError::Plain`] with the error of the plain call.
 ///
@@ -89,6 +93,10 @@ pub fn annuity_pv_u<T: Float>(
 ///
 /// # Usage
 /// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
+///
+/// # Precision
+/// D45 rule: caller-type computation. The derivatives run in `f64`, and the result
+/// is rounded once, to `T`, at the end.
 ///
 /// # Errors
 /// [`UncertainError::BadCorrelation`] for a matrix that is not symmetric, has a diagonal other
@@ -148,6 +156,10 @@ fn annuity_pv_core<T: Float>(
 /// # Usage
 /// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
 ///
+/// # Precision
+/// D45 rule: caller-type computation. The derivatives run in `f64`, and the result
+/// is rounded once, to `T`, at the end.
+///
 /// # Errors
 /// [`UncertainError::Plain`] with the error of the plain call.
 ///
@@ -175,6 +187,10 @@ pub fn annuity_fv_u<T: Float>(
 ///
 /// # Usage
 /// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
+///
+/// # Precision
+/// D45 rule: caller-type computation. The derivatives run in `f64`, and the result
+/// is rounded once, to `T`, at the end.
 ///
 /// # Errors
 /// As [`annuity_pv_propagate`].
@@ -236,6 +252,10 @@ fn annuity_fv_core<T: Float>(
 /// # Usage
 /// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
 ///
+/// # Precision
+/// D45 rule: caller-type computation. The derivatives run in `f64`, and the result
+/// is rounded once, to `T`, at the end.
+///
 /// # Errors
 /// [`UncertainError::Plain`] with the error of the plain call.
 ///
@@ -265,6 +285,10 @@ pub fn growing_annuity_pv_u<T: Float>(
 ///
 /// # Usage
 /// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
+///
+/// # Precision
+/// D45 rule: caller-type computation. The derivatives run in `f64`, and the result
+/// is rounded once, to `T`, at the end.
 ///
 /// # Errors
 /// As [`annuity_pv_propagate`].
@@ -352,6 +376,10 @@ fn growing_annuity_pv_core<T: Float>(
 /// # Usage
 /// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
 ///
+/// # Precision
+/// D45 rule: caller-type computation. The derivatives run in `f64`, and the result
+/// is rounded once, to `T`, at the end.
+///
 /// # Errors
 /// [`UncertainError::Plain`] with the error of the plain call.
 ///
@@ -378,6 +406,10 @@ pub fn perpetuity_u<T: Float>(
 ///
 /// # Usage
 /// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
+///
+/// # Precision
+/// D45 rule: caller-type computation. The derivatives run in `f64`, and the result
+/// is rounded once, to `T`, at the end.
 ///
 /// # Errors
 /// As [`annuity_pv_propagate`].
@@ -437,6 +469,10 @@ fn perpetuity_core<T: Float>(
 /// # Usage
 /// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
 ///
+/// # Precision
+/// D45 rule: caller-type computation. The derivatives run in `f64`, and the result
+/// is rounded once, to `T`, at the end.
+///
 /// # Errors
 /// [`UncertainError::Plain`] with the error of the plain call.
 ///
@@ -464,6 +500,10 @@ pub fn growing_perpetuity_u<T: Float>(
 ///
 /// # Usage
 /// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
+///
+/// # Precision
+/// D45 rule: caller-type computation. The derivatives run in `f64`, and the result
+/// is rounded once, to `T`, at the end.
 ///
 /// # Errors
 /// As [`annuity_pv_propagate`].
@@ -521,6 +561,10 @@ fn growing_perpetuity_core<T: Float>(
 /// # Usage
 /// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
 ///
+/// # Precision
+/// D45 rule: caller-type computation. The derivatives run in `f64`, and the result
+/// is rounded once, to `T`, at the end.
+///
 /// # Errors
 /// [`UncertainError::Plain`] with the error of the plain call.
 ///
@@ -549,6 +593,10 @@ pub fn sinking_fund_payment_u<T: Float>(
 ///
 /// # Usage
 /// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
+///
+/// # Precision
+/// D45 rule: caller-type computation. The derivatives run in `f64`, and the result
+/// is rounded once, to `T`, at the end.
 ///
 /// # Errors
 /// As [`annuity_pv_propagate`].
