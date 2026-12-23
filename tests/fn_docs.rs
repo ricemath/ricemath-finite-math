@@ -144,7 +144,8 @@ fn every_public_function_states_its_precision_rule() {
             count += 1;
         }
     }
-    assert_eq!(count, 94);
+    // 96 public functions (plain and _u / _propagate forms); each one states its precision rule.
+    assert_eq!(count, 96);
 }
 
 #[test]
