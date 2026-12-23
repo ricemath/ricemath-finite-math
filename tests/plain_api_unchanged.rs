@@ -182,13 +182,13 @@ fn changed_missing_and_added_functions() {
     for name in pinned.keys() {
         let mut current = pinned.clone();
         current.insert(name.clone(), "changed".into());
-        assert_eq!(differences(&pinned, &current), [name.clone()]);
+        assert_eq!(differences(&pinned, &current), core::slice::from_ref(name));
         current.remove(name);
-        assert_eq!(differences(&pinned, &current), [name.clone()]);
+        assert_eq!(differences(&pinned, &current), core::slice::from_ref(name));
     }
     let mut current = pinned.clone();
     current.insert("rust:new_function".into(), "new".into());
-    assert!(differences(&pinned, &current).is_empty());
+    assert_eq!(differences(&pinned, &current), Vec::<String>::new());
 }
 
 #[test]
