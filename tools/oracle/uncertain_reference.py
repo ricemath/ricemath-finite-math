@@ -92,7 +92,7 @@ def main():
             grads = []
             for j in range(len(xs)):
 
-                def g(t, j=j):
+                def g(t, j=j, xs=xs, f=f, i0=i0, i1=i1):
                     y = list(xs)
                     y[j] = t
                     return f(y, i0, i1)

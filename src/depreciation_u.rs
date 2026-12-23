@@ -16,10 +16,6 @@ enum Kind {
 }
 
 /// The variance of a gradient `g` for the standard deviations `u` and correlations `r`.
-#[expect(
-    clippy::indexing_slicing,
-    reason = "fixed-size arrays, indices below 2"
-)]
 fn variance(g: [f64; 2], u: &[f64; 2], r: &[[f64; 2]; 2]) -> f64 {
     let mut v = 0.0;
     for ((gi, ui), row) in g.iter().zip(u).zip(r) {
@@ -47,10 +43,6 @@ fn declining_grad(c: f64, s: f64, life: u32, period: u32) -> [f64; 2] {
     [dc, ds]
 }
 
-#[expect(
-    clippy::indexing_slicing,
-    reason = "fixed-size arrays, indices below 3"
-)]
 fn double_grad(
     cost: f64,
     salvage: f64,
