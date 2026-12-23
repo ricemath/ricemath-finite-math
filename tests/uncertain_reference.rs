@@ -81,9 +81,17 @@ fn gradients_agree_with_mpmath() {
     let mut seen = std::collections::BTreeSet::new();
     for line in text.lines().skip(1) {
         let c: Vec<&str> = line.split('\t').collect();
-        let x: Vec<f64> = c[1..5].iter().filter(|s| !s.is_empty()).map(|s| num(s)).collect();
+        let x: Vec<f64> = c[1..5]
+            .iter()
+            .filter(|s| !s.is_empty())
+            .map(|s| num(s))
+            .collect();
         let (i0, i1): (u32, u32) = (c[5].parse().unwrap(), c[6].parse().unwrap());
-        let want: Vec<f64> = c[7..11].iter().filter(|s| !s.is_empty()).map(|s| num(s)).collect();
+        let want: Vec<f64> = c[7..11]
+            .iter()
+            .filter(|s| !s.is_empty())
+            .map(|s| num(s))
+            .collect();
         let got = gradient(c[0], &x, i0, i1);
         assert_eq!(got.len(), want.len(), "{line}");
         for (k, (g, w)) in got.iter().zip(&want).enumerate() {
