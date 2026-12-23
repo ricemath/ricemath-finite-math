@@ -13,7 +13,6 @@ Run: python3 tools/oracle/uncertain_loans_reference.py
 from collections.abc import Callable
 from functools import partial
 from pathlib import Path
-
 from typing import Any
 
 import mpmath as mp
