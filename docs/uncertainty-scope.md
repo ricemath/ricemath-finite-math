@@ -70,6 +70,18 @@ real inputs. `T(m)` denotes the caller-type conversion of the integer frequency.
 | `tvm::fv` | in scope | rate > -1; nper >= 0; amounts finite | Z, W; nper = 0 is the one-sided domain edge |
 | `tvm::pmt` | in scope | rate > -1; nper > 0; amounts finite | Z, X, U, W |
 | `tvm::pv` | in scope | rate > -1; nper >= 0; amounts finite | Z, X, W; nper = 0 is the one-sided domain edge |
+| `annuity_u::annuity_pv_u` | in scope | as the plain call | see the plain function |
+| `annuity_u::annuity_pv_propagate` | in scope | as the plain call | see the plain function |
+| `annuity_u::annuity_fv_u` | in scope | as the plain call | see the plain function |
+| `annuity_u::annuity_fv_propagate` | in scope | as the plain call | see the plain function |
+| `annuity_u::growing_annuity_pv_u` | in scope | as the plain call | see the plain function |
+| `annuity_u::growing_annuity_pv_propagate` | in scope | as the plain call | see the plain function |
+| `annuity_u::perpetuity_u` | in scope | as the plain call | see the plain function |
+| `annuity_u::perpetuity_propagate` | in scope | as the plain call | see the plain function |
+| `annuity_u::growing_perpetuity_u` | in scope | as the plain call | see the plain function |
+| `annuity_u::growing_perpetuity_propagate` | in scope | as the plain call | see the plain function |
+| `annuity_u::sinking_fund_payment_u` | in scope | as the plain call | see the plain function |
+| `annuity_u::sinking_fund_payment_propagate` | in scope | as the plain call | see the plain function |
 
 ## Reading the seams
 
