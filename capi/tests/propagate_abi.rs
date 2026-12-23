@@ -199,10 +199,11 @@ fn null_pointers_and_input_errors_keep_results() {
     };
     assert_eq!(ok, 0);
     assert_eq!(unsafe { det.assume_init() }.code, 0);
+    let gp = g.as_mut_ptr();
     let call = |xp: *const f64, sp: *const f64, ov: *mut f64, od: *mut f64, on: *mut i32, det: *mut RmFiniteErrorDetail| unsafe {
-        rm_finite_simple_interest_propagate(xp, sp, null(), ov, od, on, g.as_mut_ptr(), det)
+        rm_finite_simple_interest_propagate(xp, sp, null(), ov, od, on, gp, det)
     };
-    let (pv, pd, pn) = (&mut v as *mut f64, &mut d as *mut f64, &mut n as *mut i32);
+    let (pv, pd, pn) = (std::ptr::from_mut(&mut v), std::ptr::from_mut(&mut d), std::ptr::from_mut(&mut n));
     let (before_v, before_d, before_n) = (v, d, n);
     let codes = [
         call(null(), s.as_ptr(), pv, pd, pn, null_mut()),
@@ -212,7 +213,7 @@ fn null_pointers_and_input_errors_keep_results() {
         call(x.as_ptr(), s.as_ptr(), pv, pd, null_mut(), null_mut()),
     ];
     for (i, code) in codes.iter().enumerate() {
-        let pos = [0, 1, 6, 7, 8][i];
+        let pos = [0, 1, 3, 4, 5][i];
         assert_eq!(*code, RM_FINITE_NULL_POINTER + 256 * (pos + 1));
     }
     assert_eq!((v, d, n, g), (before_v, before_d, before_n, [6.0; 3]));
