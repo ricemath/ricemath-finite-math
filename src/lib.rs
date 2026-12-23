@@ -50,6 +50,7 @@ mod annuity_u;
 pub mod batch;
 pub mod cash_flows;
 pub mod depreciation;
+mod finance_u;
 pub mod interest;
 pub mod linsys;
 pub mod markov;

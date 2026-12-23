@@ -6,6 +6,11 @@
 //! Transcendental operations use libm through [`Float`].
 
 use crate::Float;
+pub use crate::finance_u::{
+    compound_amount_propagate, compound_amount_u, continuous_amount_propagate, continuous_amount_u,
+    effective_rate_propagate, effective_rate_u, nominal_rate_propagate, nominal_rate_u,
+    simple_interest_propagate, simple_interest_u, time_to_multiple_propagate, time_to_multiple_u,
+};
 use crate::input::{
     Error, check_count, check_finite, check_non_negative, check_positive, check_rate, value,
 };
