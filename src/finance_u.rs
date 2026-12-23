@@ -191,7 +191,7 @@ fn nper_probe(v: &[f64; 4], u: &[f64; 4], corr: &[[f64; 4]; 4], w: f64) -> Probe
 
 /// Simple interest with an uncertainty on each real input.
 ///
-/// The value has the bits of [`interest::simple_interest`]. Integer, enum and flag inputs stay plain. Gives
+/// The value has the bits of [`crate::interest::simple_interest`]. Integer, enum and flag inputs stay plain. Gives
 /// the `near_limit` warning when an input is within 2 standard deviations of its limit.
 ///
 /// # Usage
@@ -283,7 +283,7 @@ fn simple_interest_core<T: Float>(
 
 /// Compound amount with an uncertainty on each real input.
 ///
-/// The value has the bits of [`interest::compound_amount`]. Integer, enum and flag inputs stay plain. Gives
+/// The value has the bits of [`crate::interest::compound_amount`]. Integer, enum and flag inputs stay plain. Gives
 /// the `near_limit` warning when an input is within 2 standard deviations of its limit.
 ///
 /// # Usage
@@ -384,7 +384,7 @@ fn compound_amount_core<T: Float>(
 
 /// Continuous compound amount with an uncertainty on each real input.
 ///
-/// The value has the bits of [`interest::continuous_amount`]. Integer, enum and flag inputs stay plain. Gives
+/// The value has the bits of [`crate::interest::continuous_amount`]. Integer, enum and flag inputs stay plain. Gives
 /// the `near_limit` warning when an input is within 2 standard deviations of its limit.
 ///
 /// # Usage
@@ -477,7 +477,7 @@ fn continuous_amount_core<T: Float>(
 
 /// Effective rate with an uncertainty on each real input.
 ///
-/// The value has the bits of [`interest::effective_rate`]. Integer, enum and flag inputs stay plain. Gives
+/// The value has the bits of [`crate::interest::effective_rate`]. Integer, enum and flag inputs stay plain. Gives
 /// the `near_limit` warning when an input is within 2 standard deviations of its limit.
 ///
 /// # Usage
@@ -572,7 +572,7 @@ fn effective_rate_core<T: Float>(
 
 /// Nominal rate with an uncertainty on each real input.
 ///
-/// The value has the bits of [`interest::nominal_rate`]. Integer, enum and flag inputs stay plain. Gives
+/// The value has the bits of [`crate::interest::nominal_rate`]. Integer, enum and flag inputs stay plain. Gives
 /// the `near_limit` warning when an input is within 2 standard deviations of its limit.
 ///
 /// # Usage
@@ -667,7 +667,7 @@ fn nominal_rate_core<T: Float>(
 
 /// Time to grow by a multiple with an uncertainty on each real input.
 ///
-/// The value has the bits of [`interest::time_to_multiple`]. Integer, enum and flag inputs stay plain. Gives
+/// The value has the bits of [`crate::interest::time_to_multiple`]. Integer, enum and flag inputs stay plain. Gives
 /// the `near_limit` warning when an input is within 2 standard deviations of its limit.
 ///
 /// # Usage
@@ -763,7 +763,7 @@ fn time_to_multiple_core<T: Float>(
 
 /// Number of periods with an uncertainty on each real input.
 ///
-/// The value has the bits of [`periods_rate::nper`]. Integer, enum and flag inputs stay plain. Gives
+/// The value has the bits of [`crate::periods_rate::nper`]. Integer, enum and flag inputs stay plain. Gives
 /// the `near_limit` warning when an input is within 2 standard deviations of its limit.
 ///
 /// # Usage
@@ -857,7 +857,7 @@ fn nper_core<T: Float>(
 
 /// Rate per period with an uncertainty on each real input.
 ///
-/// The value has the bits of [`periods_rate::rate`]. Integer, enum and flag inputs stay plain. Gives
+/// The value has the bits of [`crate::periods_rate::rate`]. Integer, enum and flag inputs stay plain. Gives
 /// the `near_limit` warning when an input is within 2 standard deviations of its limit.
 ///
 /// # Usage
@@ -954,7 +954,7 @@ fn rate_core<T: Float>(
 
 /// Final value with an uncertainty on each real input.
 ///
-/// The value has the bits of [`tvm::fv`]. Integer, enum and flag inputs stay plain. Gives
+/// The value has the bits of [`crate::tvm::fv`]. Integer, enum and flag inputs stay plain. Gives
 /// the `near_limit` warning when an input is within 2 standard deviations of its limit.
 ///
 /// # Usage
@@ -1051,7 +1051,7 @@ fn fv_core<T: Float>(
 
 /// Present value with an uncertainty on each real input.
 ///
-/// The value has the bits of [`tvm::pv`]. Integer, enum and flag inputs stay plain. Gives
+/// The value has the bits of [`crate::tvm::pv`]. Integer, enum and flag inputs stay plain. Gives
 /// the `near_limit` warning when an input is within 2 standard deviations of its limit.
 ///
 /// # Usage
@@ -1148,7 +1148,7 @@ fn pv_core<T: Float>(
 
 /// Payment with an uncertainty on each real input.
 ///
-/// The value has the bits of [`tvm::pmt`]. Integer, enum and flag inputs stay plain. Gives
+/// The value has the bits of [`crate::tvm::pmt`]. Integer, enum and flag inputs stay plain. Gives
 /// the `near_limit` warning when an input is within 2 standard deviations of its limit.
 ///
 /// # Usage
@@ -1245,7 +1245,7 @@ fn pmt_core<T: Float>(
 
 /// Interest part of a payment with an uncertainty on each real input.
 ///
-/// The value has the bits of [`payment_parts::ipmt`]. Integer, enum and flag inputs stay plain. Gives
+/// The value has the bits of [`crate::payment_parts::ipmt`]. Integer, enum and flag inputs stay plain. Gives
 /// the `near_limit` warning when an input is within 2 standard deviations of its limit.
 ///
 /// # Usage
@@ -1350,7 +1350,7 @@ fn ipmt_core<T: Float>(
 
 /// Principal part of a payment with an uncertainty on each real input.
 ///
-/// The value has the bits of [`payment_parts::ppmt`]. Integer, enum and flag inputs stay plain. Gives
+/// The value has the bits of [`crate::payment_parts::ppmt`]. Integer, enum and flag inputs stay plain. Gives
 /// the `near_limit` warning when an input is within 2 standard deviations of its limit.
 ///
 /// # Usage
