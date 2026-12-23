@@ -1,6 +1,6 @@
 //! Replay of the `sum_of_years_digits` rows of `tests/data/uncertain_reference.tsv` (mpmath, 50
 //! digits). Each gradient of `sum_of_years_digits_propagate` agrees at relative tolerance 1e-9
-//! (absolute 1e-12 for a derivative near 0), and the std_dev of `sum_of_years_digits_u` agrees too.
+//! (absolute 1e-12 for a derivative near 0), and the `std_dev` of `sum_of_years_digits_u` agrees too.
 use ricemath_finite_math::depreciation::{sum_of_years_digits_propagate, sum_of_years_digits_u};
 use ricemath_finite_math::uncertain::Measured;
 
