@@ -39,7 +39,7 @@ PAGES = re.split(
     "README.md r/README.md python/README.md wasm/js/README.md go/README.md java/README.md "
     "fortran/README.md cobol/README.md docs/*.md docs/pages/*.md",
 )
-SOURCE_PAGES = ("functions.md", "under-construction.md")
+SOURCE_PAGES = ("functions.md", "under-construction.md", "uncertainty-scope.md")
 PLAIN = "**In plain words:**"
 
 
