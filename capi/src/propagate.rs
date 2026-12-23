@@ -1,7 +1,7 @@
 //! C exports `rm_finite_<name>_propagate` and `_propagate_f32`: correlated propagation of a standard
 //! deviation through each in-scope function. The numbers come from the core `_propagate` calls.
 use super::{
-    CallError, Fault, RM_FINITE_INVALID_INPUT, RM_FINITE_INVALID_STD_DEV, RM_FINITE_NO_VALUE,
+    Fault, RM_FINITE_INVALID_INPUT, RM_FINITE_INVALID_STD_DEV, RM_FINITE_NO_VALUE,
     RM_FINITE_NOTE_NEAR_LIMIT, RM_FINITE_NULL_POINTER, RM_FINITE_PANIC, RmFiniteErrorDetail,
     check_std_dev, fault_of, finish, make_code, make_note, when_from_code,
 };
