@@ -7,6 +7,9 @@
 use crate::Float;
 use crate::input::{Error, When, check_finite, check_positive, check_rate, value};
 
+/// Tells you how many periods it takes to pay off a loan, or to reach a savings goal, with a
+/// given payment.
+///
 /// The number of periods required to reach `fv` from `pv` with payment `pmt`.
 ///
 /// With `w = when.factor()`, the stable formula is
@@ -43,6 +46,12 @@ use crate::input::{Error, When, check_finite, check_positive, check_rate, value}
 /// assert_eq!(n, 12.0);
 /// ```
 ///
+/// # How it fits
+///
+/// Use [`rate`] to solve for the rate instead. Use [`pmt`](crate::pmt) when you know the number
+/// of periods and want the payment. For the method, see
+/// [logarithm](https://en.wikipedia.org/wiki/Logarithm).
+///
 /// # See also
 ///
 /// [`rate`] solves for the rate; [`crate::pmt`] solves for the payment;
@@ -70,6 +79,9 @@ pub fn nper<T: Float>(rate: T, pmt: T, pv: T, fv: T, when: When) -> Result<T, Er
     value(argument.ln_1p() / rate.ln_1p())
 }
 
+/// Tells you the interest rate that a loan or a savings plan has, when you know the payments and
+/// the amounts.
+///
 /// The rate per period that takes `pv` to `fv` with `nper` payments of `pmt`.
 ///
 /// Solves `fv + pv*g + pmt*(1 + r*w)*A = 0`, where `w = when.factor()`,
@@ -109,6 +121,12 @@ pub fn nper<T: Float>(rate: T, pmt: T, pv: T, fv: T, when: When) -> Result<T, Er
 /// let r = rate(12.0_f64, -100.0, 1200.0, 0.0, When::End).unwrap();
 /// assert_eq!(r, 0.0);
 /// ```
+///
+/// # How it fits
+///
+/// Use [`nper`] to solve for the number of periods instead. For payments that are not equal, use
+/// [`irr`](crate::irr). For the method, see [root-finding
+/// algorithm](https://en.wikipedia.org/wiki/Root-finding_algorithm).
 ///
 /// # See also
 ///

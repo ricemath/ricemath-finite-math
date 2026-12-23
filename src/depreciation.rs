@@ -20,6 +20,9 @@ fn check_asset<T: Float>(cost: T, salvage: T, life: u32) -> Result<(), Error> {
     check_count("life", life, 1, u32::MAX)
 }
 
+/// Tells you the loss of value of an asset in each period when it loses the same amount every
+/// period.
+///
 /// Constant depreciation per period: `(cost - salvage) / life`.
 ///
 /// Source: `spec/straight_line.yaml`, standard textbook formula, locator missing,
@@ -49,6 +52,13 @@ fn check_asset<T: Float>(cost: T, salvage: T, life: u32) -> Result<(), Error> {
 /// assert_eq!(straight_line(120.0_f64, 20.0, 5), Ok(20.0));
 /// ```
 ///
+/// # How it fits
+///
+/// The next three functions give larger amounts in the early periods: [`declining_balance`],
+/// [`double_declining_balance`] and [`sum_of_years_digits`]. The function `straight_line_batch`
+/// in the `batch` module does many assets at once. For the method, see [Straight-line
+/// depreciation](https://en.wikipedia.org/wiki/Depreciation#Straight-line_depreciation).
+///
 /// # See also
 ///
 /// [`declining_balance`] uses a fixed declining rate; [`double_declining_balance`] uses `2 / life`;
@@ -58,6 +68,9 @@ pub fn straight_line<T: Float>(cost: T, salvage: T, life: u32) -> Result<T, Erro
     value((cost - salvage) / T::from_u32(life))
 }
 
+/// Tells you the loss of value of an asset in one period when it loses a fixed share of its value
+/// each period.
+///
 /// Depreciation in a period at a fixed declining rate, without rounding the rate.
 ///
 /// With `x = ln(salvage / cost) / life`, the result is
@@ -91,6 +104,12 @@ pub fn straight_line<T: Float>(cost: T, salvage: T, life: u32) -> Result<T, Erro
 /// assert_eq!(declining_balance(100.0_f64, 0.0, 5, 1), Ok(100.0));
 /// ```
 ///
+/// # How it fits
+///
+/// [`double_declining_balance`] uses a fixed rate of `2 / life` instead. [`straight_line`] gives
+/// equal amounts. For the method, see [declining balance
+/// method](https://en.wikipedia.org/wiki/Depreciation#Diminishing_balance_method).
+///
 /// # See also
 ///
 /// [`straight_line`] gives equal expenses; [`double_declining_balance`] uses `2 / life`;
@@ -121,6 +140,9 @@ pub fn declining_balance<T: Float>(
     value(cost * (T::from_u32(period - 1) * x).exp() * -x.exp_m1())
 }
 
+/// Tells you the loss of value of an asset in one period when it loses value twice as fast as in
+/// a straight line.
+///
 /// Double declining depreciation, capped at the remaining depreciable amount.
 ///
 /// Starting with `book = cost`, each period takes
@@ -153,6 +175,12 @@ pub fn declining_balance<T: Float>(
 /// use ricemath_finite_math::double_declining_balance;
 /// assert_eq!(double_declining_balance(100.0_f64, 20.0, 5, 1), Ok(40.0));
 /// ```
+///
+/// # How it fits
+///
+/// [`declining_balance`] finds its rate from the salvage value. [`straight_line`] and
+/// [`sum_of_years_digits`] are the other methods. For the method, see [double declining
+/// balance](https://en.wikipedia.org/wiki/Depreciation#Diminishing_balance_method).
 ///
 /// # See also
 ///
@@ -190,6 +218,8 @@ pub fn double_declining_balance<T: Float>(
     value(depreciation)
 }
 
+/// Tells you the loss of value of an asset in one period when it loses more in the early years.
+///
 /// Sum of the years' digits depreciation for a period.
 ///
 /// `(cost - salvage) * 2 * (life - period + 1) / (life * (life + 1))`.
@@ -219,6 +249,12 @@ pub fn double_declining_balance<T: Float>(
 /// use ricemath_finite_math::sum_of_years_digits;
 /// assert_eq!(sum_of_years_digits(120.0_f64, 20.0, 4, 1), Ok(40.0));
 /// ```
+///
+/// # How it fits
+///
+/// [`straight_line`] gives equal amounts. [`declining_balance`] and [`double_declining_balance`]
+/// are the other accelerated methods. For the method, see [sum-of-years-digits
+/// method](https://en.wikipedia.org/wiki/Depreciation#Sum-of-years-digits_method).
 ///
 /// # See also
 ///

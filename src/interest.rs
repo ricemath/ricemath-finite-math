@@ -10,6 +10,9 @@ use crate::input::{
     Error, check_count, check_finite, check_non_negative, check_positive, check_rate, value,
 };
 
+/// Tells you how much interest you earn when the interest is not added to the amount. Use it for
+/// short loans.
+///
 /// Simple interest earned: `principal * rate * time`.
 ///
 /// All inputs must be finite, and `time >= 0`. The rate may be any finite value.
@@ -39,6 +42,12 @@ use crate::input::{
 /// assert_eq!(simple_interest(100.0_f64, 0.05, 2.0), Ok(10.0));
 /// ```
 ///
+/// # How it fits
+///
+/// [`compound_amount`] is the version where interest earns interest.The function
+/// `simple_interest_batch` in the `batch` module does many such calculations at once. For the
+/// method, see [simple interest](https://en.wikipedia.org/wiki/Interest).
+///
 /// # See also
 ///
 /// [`compound_amount`] returns a periodically compounded balance;
@@ -50,6 +59,8 @@ pub fn simple_interest<T: Float>(principal: T, rate: T, time: T) -> Result<T, Er
     value(principal * rate * time)
 }
 
+/// Tells you how much money you have after interest is added to the amount again and again.
+///
 /// Principal after compound interest: `principal * exp(m * years * ln_1p(annual_rate / m))`.
 ///
 /// All float inputs must be finite, `years >= 0`, `m = periods_per_year >= 1`,
@@ -83,6 +94,12 @@ pub fn simple_interest<T: Float>(principal: T, rate: T, time: T) -> Result<T, Er
 /// assert!((amount - 121.0).abs() <= 16.0 * f64::EPSILON * 121.0);
 /// ```
 ///
+/// # How it fits
+///
+/// [`continuous_amount`] is the limit when `m` grows without bound. [`effective_rate`] tells you
+/// the yearly rate that gives the same result in one step. For the method, see [compound
+/// interest](https://en.wikipedia.org/wiki/Compound_interest).
+///
 /// # See also
 ///
 /// [`continuous_amount`] compounds continuously; [`simple_interest`] returns interest alone;
@@ -102,6 +119,8 @@ pub fn compound_amount<T: Float>(
     value(principal * (m * years * (annual_rate / m).ln_1p()).exp())
 }
 
+/// Tells you how much money you have when interest is added at every moment.
+///
 /// Principal after continuous interest: `principal * exp(annual_rate * years)`.
 ///
 /// All inputs must be finite and `years >= 0`. Any finite annual rate is allowed.
@@ -131,6 +150,12 @@ pub fn compound_amount<T: Float>(
 /// assert_eq!(continuous_amount(100.0_f64, 0.0, 2.0), Ok(100.0));
 /// ```
 ///
+/// # How it fits
+///
+/// [`compound_amount`] adds interest a fixed number of times a year. [`simple_interest`] never
+/// adds interest to the amount. For the method, see [continuous
+/// compounding](https://en.wikipedia.org/wiki/Compound_interest#Continuous_compounding).
+///
 /// # See also
 ///
 /// [`compound_amount`] compounds periodically; [`simple_interest`] returns interest alone.
@@ -141,6 +166,8 @@ pub fn continuous_amount<T: Float>(principal: T, annual_rate: T, years: T) -> Re
     value(principal * (annual_rate * years).exp())
 }
 
+/// Tells you the real yearly rate that you get when interest is added several times a year.
+///
 /// Effective annual rate: `exp_m1(m * ln_1p(nominal_rate / m))`.
 ///
 /// The nominal rate must be finite, `m = periods_per_year >= 1`, and `nominal_rate / m > -1`.
@@ -172,6 +199,12 @@ pub fn continuous_amount<T: Float>(principal: T, annual_rate: T, years: T) -> Re
 /// assert!((rate - 0.1025).abs() <= 16.0 * f64::EPSILON * 0.1025);
 /// ```
 ///
+/// # How it fits
+///
+/// [`nominal_rate`] goes the other way. [`compound_amount`] gives the amount, not the rate. For
+/// the method, see [effective annual
+/// rate](https://en.wikipedia.org/wiki/Effective_interest_rate).
+///
 /// # See also
 ///
 /// [`nominal_rate`] reverses this conversion; [`compound_amount`] uses a nominal annual rate.
@@ -183,6 +216,9 @@ pub fn effective_rate<T: Float>(nominal_rate: T, periods_per_year: u32) -> Resul
     value((m * (nominal_rate / m).ln_1p()).exp_m1())
 }
 
+/// Tells you the quoted yearly rate that gives a known real yearly rate. It is the reverse of
+/// `effective_rate`.
+///
 /// Nominal annual rate: `m * exp_m1(ln_1p(effective_rate) / m)`.
 ///
 /// The effective rate must be finite and greater than -1, and `periods_per_year >= 1`.
@@ -213,6 +249,12 @@ pub fn effective_rate<T: Float>(nominal_rate: T, periods_per_year: u32) -> Resul
 /// assert!((rate - 0.1).abs() <= 16.0 * f64::EPSILON * 0.1);
 /// ```
 ///
+/// # How it fits
+///
+/// [`effective_rate`] is the reverse. Use both to compare two offers that add interest at
+/// different times. For the method, see [nominal
+/// rate](https://en.wikipedia.org/wiki/Nominal_interest_rate).
+///
 /// # See also
 ///
 /// [`effective_rate`] reverses this conversion; [`compound_amount`] uses the resulting nominal rate.
@@ -223,6 +265,8 @@ pub fn nominal_rate<T: Float>(effective_rate: T, periods_per_year: u32) -> Resul
     value(m * (effective_rate.ln_1p() / m).exp_m1())
 }
 
+/// Tells you how long it takes for money to double, triple or grow by any other factor.
+///
 /// Periods to reach a multiple: `ln(multiple) / ln_1p(rate)`.
 ///
 /// The rate must be finite and greater than -1; the multiple must be finite and positive.
@@ -254,6 +298,12 @@ pub fn nominal_rate<T: Float>(effective_rate: T, periods_per_year: u32) -> Resul
 /// use ricemath_finite_math::time_to_multiple;
 /// assert_eq!(time_to_multiple(1.0_f64, 2.0), Ok(1.0));
 /// ```
+///
+/// # How it fits
+///
+/// [`compound_amount`] checks the answer: grow the money for the time that this function gives.
+/// [`nper`](crate::nper) answers a similar question for loans. For the method, see
+/// [logarithm](https://en.wikipedia.org/wiki/Logarithm).
 ///
 /// # See also
 ///

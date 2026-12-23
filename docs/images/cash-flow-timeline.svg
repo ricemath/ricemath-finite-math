@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 300" width="720" height="300" role="img" font-family="sans-serif" font-size="14">
+<title>Money on a time line with the sign rule</title>
+<desc>A time line from period 0 to period nper. At period 0 an arrow points up for the loan amount pv, which you receive. At each later period an arrow points down for a payment pmt, which you pay out. At the end a small arrow marks the future value fv. Illustration, not to scale.</desc>
+<rect width="720" height="300" rx="10" fill="#f5f7fa"/>
+<line x1="50" y1="150" x2="680" y2="150" stroke="#52606d" stroke-width="2"/>
+<g stroke="#52606d" stroke-width="2"><line x1="70" y1="144" x2="70" y2="156"/><line x1="180" y1="144" x2="180" y2="156"/><line x1="290" y1="144" x2="290" y2="156"/><line x1="400" y1="144" x2="400" y2="156"/><line x1="510" y1="144" x2="510" y2="156"/><line x1="620" y1="144" x2="620" y2="156"/></g>
+<g fill="#1f2933" text-anchor="middle"><text x="86" y="138">0</text><text x="180" y="138">1</text><text x="290" y="138">2</text><text x="400" y="138">3</text><text x="510" y="138">...</text><text x="620" y="138">nper</text><text x="600" y="176" font-size="13" text-anchor="end">time (periods)</text></g>
+<g stroke="#2f855a" stroke-width="4" fill="#2f855a"><line x1="70" y1="150" x2="70" y2="55"/><polygon points="70,40 61,60 79,60" stroke="none"/></g>
+<text x="70" y="28" fill="#1f2933" text-anchor="start">pv (+): the loan amount</text>
+<text x="30" y="176" fill="#1f2933" text-anchor="start" font-size="13">you receive the loan</text>
+<g stroke="#c05621" stroke-width="4" fill="#c05621"><line x1="180" y1="150" x2="180" y2="235"/><polygon points="180,250 171,230 189,230" stroke="none"/><line x1="290" y1="150" x2="290" y2="235"/><polygon points="290,250 281,230 299,230" stroke="none"/><line x1="400" y1="150" x2="400" y2="235"/><polygon points="400,250 391,230 409,230" stroke="none"/><line x1="620" y1="150" x2="620" y2="235"/><polygon points="620,250 611,230 629,230" stroke="none"/></g>
+<text x="290" y="278" fill="#1f2933" text-anchor="middle">pmt (-): the payment in each period, paid out</text>
+<g stroke="#2b6cb0" stroke-width="3" fill="#2b6cb0"><line x1="690" y1="150" x2="690" y2="115" stroke-dasharray="4 3"/></g>
+<text x="690" y="104" fill="#1f2933" text-anchor="end">fv: the amount at the end (0 for a loan that you repay fully)</text>
+<text x="360" y="60" fill="#1f2933" font-size="13" text-anchor="start">Up = money in (+). Down = money out (-).</text>
+<text x="705" y="292" fill="#52606d" font-size="12" text-anchor="end">illustration, not to scale</text>
+</svg>

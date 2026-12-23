@@ -26,6 +26,9 @@ use crate::input::{
     Error, When, check_finite, check_non_negative, check_positive, check_rate, value,
 };
 
+/// Tells you how much money you will have at the end, when you save a fixed amount each period.
+/// It also works for a loan that you pay back.
+///
 /// The future value after `nper` periods.
 ///
 /// `fv = -(pv * (1 + rate)^nper + pmt * (1 + rate * w) * ((1 + rate)^nper - 1) / rate)`, and
@@ -58,6 +61,13 @@ use crate::input::{
 /// assert_eq!(amount, 1200.0);
 /// ```
 ///
+/// # How it fits
+///
+/// Call [`pv`] to go the other way, from the future to today. Call [`pmt`] to find the payment
+/// that reaches a given `fv`. For payments that all have the same sign,
+/// [`annuity_fv`](crate::annuity_fv) is the same idea. For the method, see [future
+/// value](https://en.wikipedia.org/wiki/Future_value).
+///
 /// # See also
 ///
 /// [`pv`] solves for present value; [`pmt`] solves for payment;
@@ -75,6 +85,9 @@ pub fn fv<T: Float>(rate: T, nper: T, pmt: T, pv: T, when: When) -> Result<T, Er
     value(-(pv * x.exp() + pmt * c * (x.exp_m1() / rate)))
 }
 
+/// Tells you what a series of future payments is worth today. Use it to ask how much you can
+/// borrow for a given payment.
+///
 /// The present value of `nper` payments `pmt` and a future value `fv`.
 ///
 /// `pv = -(fv + pmt * (1 + rate * w) * ((1 + rate)^nper - 1) / rate) / (1 + rate)^nper`, and
@@ -107,6 +120,12 @@ pub fn fv<T: Float>(rate: T, nper: T, pmt: T, pv: T, when: When) -> Result<T, Er
 /// assert_eq!(loan, 1200.0);
 /// ```
 ///
+/// # How it fits
+///
+/// Call [`fv`] for the amount at the end. Call [`pmt`] to turn a loan amount into a payment.
+/// [`annuity_pv`](crate::annuity_pv) is the same idea with positive amounts. For the method, see
+/// [present value](https://en.wikipedia.org/wiki/Present_value).
+///
 /// # See also
 ///
 /// [`fv`] solves for future value; [`pmt`] solves for payment;
@@ -128,6 +147,8 @@ pub fn pv<T: Float>(rate: T, nper: T, pmt: T, fv: T, when: When) -> Result<T, Er
     }
 }
 
+/// Tells you the payment to make in each period to pay off a loan, or to reach a savings goal.
+///
 /// The level payment that takes a present value `pv` to a future value `fv` in `nper` periods.
 ///
 /// `pmt = -(fv + pv * (1 + rate)^nper) * rate / ((1 + rate * w) * ((1 + rate)^nper - 1))`, and
@@ -159,6 +180,14 @@ pub fn pv<T: Float>(rate: T, nper: T, pmt: T, fv: T, when: When) -> Result<T, Er
 /// let payment = pmt(0.0_f64, 12.0, 1200.0, 0.0, When::End).unwrap();
 /// assert_eq!(payment, -100.0);
 /// ```
+///
+/// # How it fits
+///
+/// Use [`ipmt`](crate::ipmt) and [`ppmt`](crate::ppmt) to split the payment into interest and
+/// principal. Use [`nper`](crate::nper) to find how long a payment takes to pay off the loan.
+/// [`sinking_fund_payment`](crate::sinking_fund_payment) is the same question for a target with
+/// positive amounts. For the method, see [time value of
+/// money](https://en.wikipedia.org/wiki/Time_value_of_money).
 ///
 /// # See also
 ///
