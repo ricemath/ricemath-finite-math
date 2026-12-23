@@ -556,6 +556,7 @@ public static partial class Calc
     {
         double value = 0;
         double dummy = 0;
+        Detail d = default;
         int code;
         fixed (double* pvalues = values)
         {
@@ -571,6 +572,7 @@ public static partial class Calc
     {
         float value = 0;
         float dummy = 0;
+        Detail d = default;
         int code;
         fixed (float* pvalues = values)
         {
@@ -586,6 +588,7 @@ public static partial class Calc
     {
         double value = 0;
         double dummy = 0;
+        Detail d = default;
         int code;
         fixed (double* pvalues = values)
         {
@@ -601,6 +604,7 @@ public static partial class Calc
     {
         float value = 0;
         float dummy = 0;
+        Detail d = default;
         int code;
         fixed (float* pvalues = values)
         {
@@ -616,6 +620,7 @@ public static partial class Calc
     {
         double value = 0;
         double dummy = 0;
+        Detail d = default;
         int code;
         fixed (double* pvalues = values)
         {
@@ -631,6 +636,7 @@ public static partial class Calc
     {
         float value = 0;
         float dummy = 0;
+        Detail d = default;
         int code;
         fixed (float* pvalues = values)
         {
@@ -651,6 +657,7 @@ public static partial class Calc
         long outLen = (long)rows*(long)cols;
         var result = new double[outLen];
         double dummy = 0;
+        Detail d = default;
         int code;
         fixed (double* pa = a)
         {
@@ -679,6 +686,7 @@ public static partial class Calc
         long outLen = (long)rows*(long)cols;
         var result = new float[outLen];
         float dummy = 0;
+        Detail d = default;
         int code;
         fixed (float* pa = a)
         {
@@ -708,6 +716,7 @@ public static partial class Calc
         long outLen = (long)m*(long)p;
         var result = new double[outLen];
         double dummy = 0;
+        Detail d = default;
         int code;
         fixed (double* pa = a)
         {
@@ -737,6 +746,7 @@ public static partial class Calc
         long outLen = (long)m*(long)p;
         var result = new float[outLen];
         float dummy = 0;
+        Detail d = default;
         int code;
         fixed (float* pa = a)
         {
@@ -764,6 +774,7 @@ public static partial class Calc
         var result = new double[outLen];
         var work = new double[2*(long)n*(long)n];
         double dummy = 0;
+        Detail d = default;
         int code;
         fixed (double* pa = a)
         {
@@ -791,6 +802,7 @@ public static partial class Calc
         var result = new float[outLen];
         var work = new float[2*(long)n*(long)n];
         float dummy = 0;
+        Detail d = default;
         int code;
         fixed (float* pa = a)
         {
@@ -817,6 +829,7 @@ public static partial class Calc
         var work = new double[(long)n*(long)n];
         double value = 0;
         double dummy = 0;
+        Detail d = default;
         int code;
         fixed (double* pa = a)
         {
@@ -839,6 +852,7 @@ public static partial class Calc
         var work = new float[(long)n*(long)n];
         float value = 0;
         float dummy = 0;
+        Detail d = default;
         int code;
         fixed (float* pa = a)
         {
@@ -863,6 +877,7 @@ public static partial class Calc
         var result = new double[outLen];
         var work = new double[(long)n*(long)n];
         double dummy = 0;
+        Detail d = default;
         int code;
         fixed (double* pa = a)
         {
@@ -895,6 +910,7 @@ public static partial class Calc
         var result = new float[outLen];
         var work = new float[(long)n*(long)n];
         float dummy = 0;
+        Detail d = default;
         int code;
         fixed (float* pa = a)
         {
@@ -926,6 +942,7 @@ public static partial class Calc
         var result = new double[outLen];
         var work = new double[(long)n*(long)n];
         double dummy = 0;
+        Detail d = default;
         int code;
         fixed (double* pa = a)
         {
@@ -953,6 +970,7 @@ public static partial class Calc
         var result = new float[outLen];
         var work = new float[(long)n*(long)n];
         float dummy = 0;
+        Detail d = default;
         int code;
         fixed (float* pa = a)
         {
@@ -978,6 +996,7 @@ public static partial class Calc
         Check(Fn, "p", (long)n*(long)n, p.Length);
         int flag = 0;
         double dummy = 0;
+        Detail d = default;
         int code;
         fixed (double* pp = p)
         {
@@ -995,6 +1014,7 @@ public static partial class Calc
         Check(Fn, "p", (long)n*(long)n, p.Length);
         int flag = 0;
         float dummy = 0;
+        Detail d = default;
         int code;
         fixed (float* pp = p)
         {
@@ -1015,6 +1035,7 @@ public static partial class Calc
         var result = new double[outLen];
         var work = new double[(long)n];
         double dummy = 0;
+        Detail d = default;
         int code;
         fixed (double* pp = p)
         {
@@ -1047,6 +1068,7 @@ public static partial class Calc
         var result = new float[outLen];
         var work = new float[(long)n];
         float dummy = 0;
+        Detail d = default;
         int code;
         fixed (float* pp = p)
         {
@@ -1078,6 +1100,7 @@ public static partial class Calc
         var result = new double[outLen];
         var work = new double[2*(long)n*(long)n+(long)n];
         double dummy = 0;
+        Detail d = default;
         int code;
         fixed (double* pp = p)
         {
@@ -1105,6 +1128,7 @@ public static partial class Calc
         var result = new float[outLen];
         var work = new float[2*(long)n*(long)n+(long)n];
         float dummy = 0;
+        Detail d = default;
         int code;
         fixed (float* pp = p)
         {
@@ -1132,6 +1156,7 @@ public static partial class Calc
         var result = new double[outLen];
         var work = new double[2*(long)t*(long)t];
         double dummy = 0;
+        Detail d = default;
         int code;
         fixed (double* pq = q)
         {
@@ -1159,6 +1184,7 @@ public static partial class Calc
         var result = new float[outLen];
         var work = new float[2*(long)t*(long)t];
         float dummy = 0;
+        Detail d = default;
         int code;
         fixed (float* pq = q)
         {
@@ -1186,6 +1212,7 @@ public static partial class Calc
         var result = new double[outLen];
         var work = new double[2*(long)t*(long)t+(long)t];
         double dummy = 0;
+        Detail d = default;
         int code;
         fixed (double* pq = q)
         {
@@ -1213,6 +1240,7 @@ public static partial class Calc
         var result = new float[outLen];
         var work = new float[2*(long)t*(long)t+(long)t];
         float dummy = 0;
+        Detail d = default;
         int code;
         fixed (float* pq = q)
         {
@@ -1242,6 +1270,7 @@ public static partial class Calc
         var result = new double[outLen];
         var work = new double[3*(long)t*(long)t];
         double dummy = 0;
+        Detail d = default;
         int code;
         fixed (double* pq = q)
         {
@@ -1275,6 +1304,7 @@ public static partial class Calc
         var result = new float[outLen];
         var work = new float[3*(long)t*(long)t];
         float dummy = 0;
+        Detail d = default;
         int code;
         fixed (float* pq = q)
         {
@@ -1302,6 +1332,7 @@ public static partial class Calc
     {
         long outLen = nper;
         var raw = new NativePeriod[Math.Max(outLen, 1)];
+        Detail d = default;
         int code;
         fixed (NativePeriod* praw = raw)
         {
@@ -1322,6 +1353,7 @@ public static partial class Calc
     {
         long outLen = nper;
         var raw = new NativePeriodF32[Math.Max(outLen, 1)];
+        Detail d = default;
         int code;
         fixed (NativePeriodF32* praw = raw)
         {
