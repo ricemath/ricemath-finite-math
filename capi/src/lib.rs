@@ -362,6 +362,100 @@ pub extern "C" fn rm_finite_error_kind(code: i32) -> i32 {
 pub extern "C" fn rm_finite_error_kind_name(code: i32) -> *const c_char {
     rm_finite_status_name(code & 255)
 }
+/// Error number: a standard deviation is negative, infinite or NaN.
+pub const RM_FINITE_INVALID_STD_DEV: i32 = 16;
+/// Note kind: the result is near a limit of the model.
+pub const RM_FINITE_NOTE_NEAR_LIMIT: i32 = 1;
+/// Note kind: the result is unavailable (value and `std_dev` are NaN).
+pub const RM_FINITE_NOTE_UNAVAILABLE: i32 = 2;
+/// A measured value as the C header `ricemath_finite_math_uncertain.h` defines it.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RmMeasured {
+    /// The value.
+    pub value: f64,
+    /// The standard deviation.
+    pub std_dev: f64,
+}
+/// A measured output with a note.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RmMeasuredOut {
+    /// The value.
+    pub value: f64,
+    /// The standard deviation.
+    pub std_dev: f64,
+    /// The note: 0, or kind + 256 * (input position + 1).
+    pub note: i32,
+}
+/// A single-precision measured value.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RmMeasuredF32 {
+    /// The value.
+    pub value: f32,
+    /// The standard deviation.
+    pub std_dev: f32,
+}
+/// A single-precision measured output with a note.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RmMeasuredOutF32 {
+    /// The value.
+    pub value: f32,
+    /// The standard deviation.
+    pub std_dev: f32,
+    /// The note: 0, or kind + 256 * (input position + 1).
+    pub note: i32,
+}
+/// Make a note from its kind and the 0-based input position (`None`: a seam).
+#[must_use]
+pub fn make_note(kind: i32, position: Option<usize>) -> i32 {
+    let part = position
+        .and_then(|p| i32::try_from(p + 1).ok())
+        .unwrap_or(0);
+    kind.saturating_add(part.saturating_mul(256))
+}
+/// Check a standard deviation of the input at the 0-based `position`.
+///
+/// # Errors
+/// Returns `RM_FINITE_INVALID_STD_DEV + 256 * (position + 1)` when it is negative, infinite or NaN.
+pub fn check_std_dev(std_dev: f64, position: usize) -> Result<(), i32> {
+    if std_dev.is_finite() && std_dev >= 0.0 {
+        Ok(())
+    } else {
+        Err(make_note(RM_FINITE_INVALID_STD_DEV, Some(position)))
+    }
+}
+/// Write `result` to `out` only when `result` is `Ok`; return the status.
+///
+/// # Safety
+/// `out` must be null or valid for one write.
+pub unsafe fn commit_measured<T>(out: *mut T, result: Result<T, i32>) -> i32 {
+    match result {
+        Ok(v) if !out.is_null() => {
+            // SAFETY: out is non-null and the caller guarantees it is valid for a write.
+            unsafe { out.write(v) };
+            RM_FINITE_OK
+        }
+        Ok(_) => RM_FINITE_NULL_POINTER,
+        Err(code) => code,
+    }
+}
+/// Return a static, nul-terminated text for a measured output note.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_finite_math_note_text(note: i32) -> *const c_char {
+    match note {
+        0 => c"no note",
+        n if n < 0 => c"unknown note",
+        n => match n & 255 {
+            RM_FINITE_NOTE_NEAR_LIMIT => c"near_limit",
+            RM_FINITE_NOTE_UNAVAILABLE => c"unavailable",
+            _ => c"unknown note",
+        },
+    }
+    .as_ptr()
+}
 /// Return a static, nul-terminated status name.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_finite_status_name(status: i32) -> *const c_char {
