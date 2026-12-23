@@ -39,6 +39,7 @@ length of the work slice of a function that has one follows its Go name.
 | `linsys` | `determinant`: `Determinant` (`n*n`); `solve`: `Solve` (`n*n`); `inverse`: `Inverse` (`n*n`) |
 | `markov` | `is_row_stochastic`: `IsRowStochastic`; `distribution_after`: `DistributionAfter` (`n`); `stationary_distribution`: `StationaryDistribution` (`2*n*n+n`) |
 | `absorbing` | `fundamental_matrix`: `FundamentalMatrix` (`2*t*t`); `expected_steps`: `ExpectedSteps` (`2*t*t+t`); `absorption_probabilities`: `AbsorptionProbabilities` (`3*t*t`) |
+| `uncertain` | `Measured::new`: `NewMeasured`; `Measured::exact`: `Exact`; the limit-free range: `Unlimited`; the shared calculation: `Propagate`; the output check: `Assemble` |
 
 The Rust types `Float`, `Period` and `Schedule` keep their names. `When::End` and `When::Begin` are `WhenEnd`
 and `WhenBegin` of the type `When`. `Error` is the Go `error` (see Errors), and `VERSION` is `Version`.
