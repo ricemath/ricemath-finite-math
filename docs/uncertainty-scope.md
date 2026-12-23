@@ -82,6 +82,18 @@ real inputs. `T(m)` denotes the caller-type conversion of the integer frequency.
 | `annuity_u::growing_perpetuity_propagate` | in scope | as the plain call | see the plain function |
 | `annuity_u::sinking_fund_payment_u` | in scope | as the plain call | see the plain function |
 | `annuity_u::sinking_fund_payment_propagate` | in scope | as the plain call | see the plain function |
+| `amortization_u::balance_after_u` | in scope | as the plain call | see the plain function |
+| `amortization_u::balance_after_propagate` | in scope | as the plain call | see the plain function |
+| `amortization_u::total_interest_u` | in scope | as the plain call | see the plain function |
+| `amortization_u::total_interest_propagate` | in scope | as the plain call | see the plain function |
+| `amortization_u::total_paid_u` | in scope | as the plain call | see the plain function |
+| `amortization_u::total_paid_propagate` | in scope | as the plain call | see the plain function |
+| `depreciation_u::straight_line_u` | in scope | as the plain call | see the plain function |
+| `depreciation_u::straight_line_propagate` | in scope | as the plain call | see the plain function |
+| `depreciation_u::declining_balance_u` | in scope | as the plain call | see the plain function |
+| `depreciation_u::declining_balance_propagate` | in scope | as the plain call | see the plain function |
+| `depreciation_u::double_declining_balance_u` | in scope | as the plain call | see the plain function |
+| `depreciation_u::double_declining_balance_propagate` | in scope | as the plain call | see the plain function |
 | `uncertain::new` | out of scope: support type of the uncertain calls, not a calculation | n/a | n/a |
 | `uncertain::exact` | out of scope: support type of the uncertain calls, not a calculation | n/a | n/a |
 | `uncertain::value` | out of scope: support type of the uncertain calls, not a calculation | n/a | n/a |
