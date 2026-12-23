@@ -24,7 +24,7 @@ impl<T: Float> Measured<T> {
     /// checks its range, as the plain call does.
     ///
     /// # Usage
-    /// Pass measured numbers, in the order of the plain call; an exact number has std_dev 0.
+    /// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
     ///
     /// # Errors
     /// [`UncertainError::BadStdDev`] when `std_dev` is negative, infinite or NaN.
@@ -49,7 +49,7 @@ impl<T: Float> Measured<T> {
     /// Makes an exact number: the standard deviation is 0.
     ///
     /// # Usage
-    /// Pass measured numbers, in the order of the plain call; an exact number has std_dev 0.
+    /// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
     ///
     /// # Examples
     /// ```
@@ -71,7 +71,7 @@ impl<T: Copy> Measured<T> {
     /// The nominal value.
     ///
     /// # Usage
-    /// Pass measured numbers, in the order of the plain call; an exact number has std_dev 0.
+    /// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
     ///
     /// # Examples
     /// ```
@@ -87,7 +87,7 @@ impl<T: Copy> Measured<T> {
     /// The standard deviation.
     ///
     /// # Usage
-    /// Pass measured numbers, in the order of the plain call; an exact number has std_dev 0.
+    /// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
     ///
     /// # Examples
     /// ```
@@ -236,150 +236,3 @@ pub(crate) struct Probe<const N: usize> {
     pub corner: Option<&'static str>,
 }
 
-fn check_correlation<const N: usize>(r: &[[f64; N]; N]) -> Result<(), UncertainError> {
-    let bad = |reason| Err(UncertainError::BadCorrelation { reason });
-    for i in 0..N {
-        if r[i][i] != 1.0 {
-            return bad("has a diagonal other than 1");
-        }
-        for j in 0..i {
-            if r[i][j].is_nan() || r[i][j] != r[j][i] {
-                return bad("is not symmetric");
-            }
-        }
-    }
-    // LDL^T with a tolerance: a pivot below -tol, or a zero pivot with a non-zero column, fails.
-    let tol = 1e-12;
-    let mut l = [[0.0_f64; N]; N];
-    let mut d = [0.0_f64; N];
-    for j in 0..N {
-        let mut dj = r[j][j];
-        for k in 0..j {
-            dj -= l[j][k] * l[j][k] * d[k];
-        }
-        if dj < -tol {
-            return bad("is not positive semidefinite");
-        }
-        d[j] = if dj < tol { 0.0 } else { dj };
-        for i in (j + 1)..N {
-            let mut s = r[i][j];
-            for k in 0..j {
-                s -= l[i][k] * l[j][k] * d[k];
-            }
-            if d[j] == 0.0 {
-                if s.abs() > 1e-9 {
-                    return bad("is not positive semidefinite");
-                }
-                l[i][j] = 0.0;
-            } else {
-                l[i][j] = s / d[j];
-            }
-        }
-    }
-    Ok(())
-}
-
-/// The inputs of one shared calculation.
-pub(crate) struct Call<'a, T, const N: usize> {
-    /// The result of the plain call; its bits are the value.
-    pub plain: T,
-    pub x: [T; N],
-    pub sd: [T; N],
-    pub corr: Option<&'a [[T; N]; N]>,
-    pub names: [&'static str; N],
-    pub limits: [Option<Limit>; N],
-    /// True for a `_propagate` call: the gradient is promised also for an exact input.
-    pub promise: bool,
-}
-
-/// The shared calculation of a call with one output.
-pub(crate) fn propagate<T: Float, const N: usize>(
-    c: &Call<'_, T, N>,
-    probe: impl Fn(&[f64; N], &[f64; N], &[[f64; N]; N]) -> Probe<N>,
-) -> Result<Propagated<T, N>, UncertainError> {
-    let mut u = [0.0_f64; N];
-    let mut xv = [0.0_f64; N];
-    for i in 0..N {
-        let s = c.sd[i].to_f64();
-        if s.is_nan() || !s.is_finite() || s < 0.0 {
-            return Err(UncertainError::BadStdDev { input: c.names[i] });
-        }
-        u[i] = s;
-        xv[i] = c.x[i].to_f64();
-    }
-    let mut r = [[0.0_f64; N]; N];
-    for i in 0..N {
-        for j in 0..N {
-            r[i][j] = match c.corr {
-                Some(m) => m[i][j].to_f64(),
-                None => f64::from(u8::from(i == j)),
-            };
-        }
-    }
-    if c.corr.is_some() {
-        check_correlation(&r)?;
-    }
-    let p = probe(&xv, &u, &r);
-    let mut var = 0.0_f64;
-    for i in 0..N {
-        if !p.grad[i].is_finite() && (u[i] > 0.0 || c.promise) {
-            return Err(UncertainError::Unavailable(Unavailable {
-                reason: c.names[i],
-            }));
-        }
-        if u[i] == 0.0 {
-            continue;
-        }
-        for j in 0..N {
-            if u[j] != 0.0 {
-                var += p.grad[i] * p.grad[j] * u[i] * u[j] * r[i][j];
-            }
-        }
-    }
-    if var < 0.0 {
-        var = 0.0;
-    }
-    let std = <f64 as Float>::sqrt(var);
-    if !std.is_finite() {
-        return Err(UncertainError::Unavailable(Unavailable {
-            reason: "the standard deviation is not finite",
-        }));
-    }
-    let mut warning = None;
-    for i in 0..N {
-        if let (Some(l), true) = (c.limits[i], u[i] > 0.0) {
-            let lo = xv[i] - 2.0 * u[i];
-            if lo < l.at || (l.strict && lo == l.at) {
-                warning = Some(Warning {
-                    kind: WarningKind::NearLimit,
-                    input: c.names[i],
-                });
-                break;
-            }
-        }
-    }
-    if let (None, Some(name)) = (warning, p.corner) {
-        warning = Some(Warning {
-            kind: WarningKind::NearLimit,
-            input: name,
-        });
-    }
-    let mut gradient = [T::ZERO; N];
-    for i in 0..N {
-        gradient[i] = T::from_f64(p.grad[i]);
-    }
-    Ok(Propagated {
-        output: Uncertain {
-            value: c.plain,
-            std_dev: T::from_f64(std),
-            warning,
-        },
-        gradient,
-    })
-}
-
-/// Standard deviation of `a - b` for inputs `i` and `j` with the correlation `rho`.
-pub(crate) fn sd_diff(u: &[f64], i: usize, j: usize, rho: f64) -> f64 {
-    let v = u[i] * u[i] + u[j] * u[j] - 2.0 * rho * u[i] * u[j];
-    <f64 as Float>::sqrt(if v < 0.0 { 0.0 } else { v })
-}

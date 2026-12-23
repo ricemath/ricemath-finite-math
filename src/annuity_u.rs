@@ -60,7 +60,7 @@ fn split<T: Float, const N: usize>(m: [Measured<T>; N]) -> ([T; N], [T; N]) {
 /// of 0.
 ///
 /// # Usage
-/// Pass measured numbers, in the order of the plain call; an exact number has std_dev 0.
+/// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
 ///
 /// # Errors
 /// [`UncertainError::Plain`] with the error of the plain call.
@@ -89,7 +89,7 @@ pub fn annuity_pv_u<T: Float>(
 /// matrix and the full gradient (also of an exact input).
 ///
 /// # Usage
-/// Pass measured numbers, in the order of the plain call; an exact number has std_dev 0.
+/// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
 ///
 /// # Errors
 /// [`UncertainError::BadCorrelation`] for a matrix that is not symmetric, has a diagonal other
@@ -133,10 +133,10 @@ fn annuity_pv_core<T: Float>(
     };
     propagate(&c, |v, u, _| {
         let (r, n, p) = (v[0], v[1], v[2]);
-        let (a, da_dr, da_dn) = ordinary(r, n);
+        let (a, a_rate, a_nper) = ordinary(r, n);
         let cc = 1.0 + r * w;
         Probe {
-            grad: [p * (w * a + cc * da_dr), p * cc * da_dn, cc * a],
+            grad: [p * (w * a + cc * a_rate), p * cc * a_nper, cc * a],
             corner: zero_corner(r, u[0]),
         }
     })
@@ -147,7 +147,7 @@ fn annuity_pv_core<T: Float>(
 /// The value has the bits of [`annuity_fv`]. `when` stays plain. Warnings as in [`annuity_pv_u`].
 ///
 /// # Usage
-/// Pass measured numbers, in the order of the plain call; an exact number has std_dev 0.
+/// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
 ///
 /// # Errors
 /// [`UncertainError::Plain`] with the error of the plain call.
@@ -175,7 +175,7 @@ pub fn annuity_fv_u<T: Float>(
 /// Like [`annuity_fv_u`], with arrays, an optional correlation matrix and the full gradient.
 ///
 /// # Usage
-/// Pass measured numbers, in the order of the plain call; an exact number has std_dev 0.
+/// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
 ///
 /// # Errors
 /// As [`annuity_pv_propagate`].
@@ -218,10 +218,10 @@ fn annuity_fv_core<T: Float>(
     };
     propagate(&c, |v, u, _| {
         let (r, n, p) = (v[0], v[1], v[2]);
-        let (b, db_dr, db_dn) = accumulation(r, n);
+        let (b, b_rate, b_nper) = accumulation(r, n);
         let cc = 1.0 + r * w;
         Probe {
-            grad: [p * (w * b + cc * db_dr), p * cc * db_dn, cc * b],
+            grad: [p * (w * b + cc * b_rate), p * cc * b_nper, cc * b],
             corner: zero_corner(r, u[0]),
         }
     })
@@ -235,7 +235,7 @@ fn annuity_fv_core<T: Float>(
 /// equal; both sides have the same slopes), or a limit of an input is near.
 ///
 /// # Usage
-/// Pass measured numbers, in the order of the plain call; an exact number has std_dev 0.
+/// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
 ///
 /// # Errors
 /// [`UncertainError::Plain`] with the error of the plain call.
@@ -265,7 +265,7 @@ pub fn growing_annuity_pv_u<T: Float>(
 /// gradient.
 ///
 /// # Usage
-/// Pass measured numbers, in the order of the plain call; an exact number has std_dev 0.
+/// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
 ///
 /// # Errors
 /// As [`annuity_pv_propagate`].
@@ -324,14 +324,14 @@ fn growing_annuity_pv_core<T: Float>(
         let q = (1.0 + g) / (1.0 + rt);
         let qn = Float::powf(q, n);
         let f = 1.0 - qn;
-        let df_dr = n * qn / (1.0 + rt);
-        let df_dg = -n * qn / (1.0 + g);
-        let df_dn = -qn * Float::ln(q);
+        let f_rate = n * qn / (1.0 + rt);
+        let f_growth = -n * qn / (1.0 + g);
+        let f_nper = -qn * Float::ln(q);
         Probe {
             grad: [
-                p * (df_dr * d - f) / (d * d),
-                p * (df_dg * d + f) / (d * d),
-                p * df_dn / d,
+                p * (f_rate * d - f) / (d * d),
+                p * (f_growth * d + f) / (d * d),
+                p * f_nper / d,
                 f / d,
             ],
             corner,
@@ -346,7 +346,7 @@ fn growing_annuity_pv_core<T: Float>(
 /// `near_limit` warning.
 ///
 /// # Usage
-/// Pass measured numbers, in the order of the plain call; an exact number has std_dev 0.
+/// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
 ///
 /// # Errors
 /// [`UncertainError::Plain`] with the error of the plain call.
@@ -373,7 +373,7 @@ pub fn perpetuity_u<T: Float>(
 /// Like [`perpetuity_u`], with arrays, an optional correlation matrix and the full gradient.
 ///
 /// # Usage
-/// Pass measured numbers, in the order of the plain call; an exact number has std_dev 0.
+/// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
 ///
 /// # Errors
 /// As [`annuity_pv_propagate`].
@@ -431,7 +431,7 @@ fn perpetuity_core<T: Float>(
 /// the result with the `near_limit` warning on `rate`.
 ///
 /// # Usage
-/// Pass measured numbers, in the order of the plain call; an exact number has std_dev 0.
+/// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
 ///
 /// # Errors
 /// [`UncertainError::Plain`] with the error of the plain call.
@@ -459,7 +459,7 @@ pub fn growing_perpetuity_u<T: Float>(
 /// gradient.
 ///
 /// # Usage
-/// Pass measured numbers, in the order of the plain call; an exact number has std_dev 0.
+/// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
 ///
 /// # Errors
 /// As [`annuity_pv_propagate`].
@@ -515,7 +515,7 @@ fn growing_perpetuity_core<T: Float>(
 /// changes at 0), or `nper` of 0.
 ///
 /// # Usage
-/// Pass measured numbers, in the order of the plain call; an exact number has std_dev 0.
+/// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
 ///
 /// # Errors
 /// [`UncertainError::Plain`] with the error of the plain call.
@@ -544,7 +544,7 @@ pub fn sinking_fund_payment_u<T: Float>(
 /// gradient.
 ///
 /// # Usage
-/// Pass measured numbers, in the order of the plain call; an exact number has std_dev 0.
+/// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
 ///
 /// # Errors
 /// As [`annuity_pv_propagate`].
@@ -587,13 +587,13 @@ fn sinking_fund_payment_core<T: Float>(
     };
     propagate(&c, |v, u, _| {
         let (r, n, fv) = (v[0], v[1], v[2]);
-        let (b, db_dr, db_dn) = accumulation(r, n);
+        let (b, b_rate, b_nper) = accumulation(r, n);
         let cc = 1.0 + r * w;
         let s2 = (cc * b) * (cc * b);
         Probe {
             grad: [
-                -fv * (w * b + cc * db_dr) / s2,
-                -fv * cc * db_dn / s2,
+                -fv * (w * b + cc * b_rate) / s2,
+                -fv * cc * b_nper / s2,
                 1.0 / (cc * b),
             ],
             corner: zero_corner(r, u[0]),
