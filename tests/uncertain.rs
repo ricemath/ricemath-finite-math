@@ -38,7 +38,10 @@ fn run(name: &str, extra: &str, x: &[f64], u: &[f64]) -> (Vec<f64>, f64) {
     }
     let (a, b) = (x, u);
     match name {
-        "simple_interest" => go!(3, interest::simple_interest_propagate(arr::<3>(a), arr(b), None)),
+        "simple_interest" => go!(
+            3,
+            interest::simple_interest_propagate(arr::<3>(a), arr(b), None)
+        ),
         "compound_amount" => go!(
             3,
             interest::compound_amount_propagate(arr::<3>(a), arr(b), None, mm)
@@ -62,8 +65,14 @@ fn run(name: &str, extra: &str, x: &[f64], u: &[f64]) -> (Vec<f64>, f64) {
         "fv" => go!(4, tvm::fv_propagate(arr::<4>(a), arr(b), None, when)),
         "pv" => go!(4, tvm::pv_propagate(arr::<4>(a), arr(b), None, when)),
         "pmt" => go!(4, tvm::pmt_propagate(arr::<4>(a), arr(b), None, when)),
-        "nper" => go!(4, periods_rate::nper_propagate(arr::<4>(a), arr(b), None, when)),
-        "rate" => go!(4, periods_rate::rate_propagate(arr::<4>(a), arr(b), None, when)),
+        "nper" => go!(
+            4,
+            periods_rate::nper_propagate(arr::<4>(a), arr(b), None, when)
+        ),
+        "rate" => go!(
+            4,
+            periods_rate::rate_propagate(arr::<4>(a), arr(b), None, when)
+        ),
         "ipmt" => go!(
             4,
             payment_parts::ipmt_propagate(arr::<4>(a), arr(b), None, per, when)
@@ -90,10 +99,17 @@ fn reference_table_is_replayed_at_1e_9() {
         let c: Vec<&str> = line.split('\t').collect();
         let (name, extra) = (c[0], c[1]);
         let (x, u, g) = (nums(c[2]), nums(c[3]), nums(c[4]));
-        let tol = if name == "nper" || name == "rate" { 1e-7 } else { 1e-9 };
+        let tol = if name == "nper" || name == "rate" {
+            1e-7
+        } else {
+            1e-9
+        };
         let (grad, sd) = run(name, extra, &x, &u);
         for (i, (got, want)) in grad.iter().zip(&g).enumerate() {
-            assert!(close(*got, *want, tol), "{name} {extra} g[{i}] {got} {want}");
+            assert!(
+                close(*got, *want, tol),
+                "{name} {extra} g[{i}] {got} {want}"
+            );
         }
         assert!(close(sd, c[5].parse().unwrap(), tol), "{name} {extra} sd");
         rows += 1;
@@ -115,7 +131,8 @@ fn value_bits_equal_plain_and_exact_inputs_give_zero() {
     let o = interest::compound_amount_u(e(1000.0), m(0.05, 0.01), 12, e(2.0)).unwrap();
     assert_eq!(o.value.to_bits(), p.to_bits());
     let p = payment_parts::ipmt(0.05_f64, 3, 10.0, 500.0, 0.0, When::Begin).unwrap();
-    let o = payment_parts::ipmt_u(m(0.05, 0.01), 3, e(10.0), e(500.0), e(0.0), When::Begin).unwrap();
+    let o =
+        payment_parts::ipmt_u(m(0.05, 0.01), 3, e(10.0), e(500.0), e(0.0), When::Begin).unwrap();
     assert_eq!(o.value.to_bits(), p.to_bits());
     let p = periods_rate::rate(10.0_f64, -100.0, 500.0, 506.23140284390627, When::End).unwrap();
     let o = periods_rate::rate_u(
@@ -199,7 +216,10 @@ fn jump_gives_an_error_for_a_single_output_function() {
 struct Lcg(u64);
 impl Lcg {
     fn next(&mut self) -> f64 {
-        self.0 = self.0.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        self.0 = self
+            .0
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
         ((self.0 >> 11) as f64 + 0.5) / (1u64 << 53) as f64
     }
     fn normal(&mut self) -> f64 {
@@ -234,8 +254,13 @@ fn monte_carlo_agrees_for_five_functions_one_correlated() {
     let corr2 = [[1.0, 0.8], [0.8, 1.0]];
     let r = 0.001;
     // fv with the rate at its corner (rate 0 within 2 standard deviations).
-    let o = tvm::fv_propagate([0.0005, 10.0, -100.0, 500.0], [r, 0.0, 0.0, 0.0], None, When::End)
-        .unwrap();
+    let o = tvm::fv_propagate(
+        [0.0005, 10.0, -100.0, 500.0],
+        [r, 0.0, 0.0, 0.0],
+        None,
+        When::End,
+    )
+    .unwrap();
     let f = |v: &[f64]| tvm::fv(v[0], 10.0, -100.0, 500.0, When::End).unwrap();
     let mc = monte_carlo(&f, &[0.0005], &[r], 0.0);
     assert!(o.output.std_dev >= 0.97 * mc && o.output.std_dev <= 1.03 * mc);
@@ -247,8 +272,13 @@ fn monte_carlo_agrees_for_five_functions_one_correlated() {
         [0.0, 0.0, 1.0, 0.0],
         [0.0, 0.0, 0.0, 1.0],
     ];
-    let o = tvm::pmt_propagate([0.05, 10.0, 500.0, 0.0], [0.002, 0.05, 0.0, 0.0], Some(&c4), When::End)
-        .unwrap();
+    let o = tvm::pmt_propagate(
+        [0.05, 10.0, 500.0, 0.0],
+        [0.002, 0.05, 0.0, 0.0],
+        Some(&c4),
+        When::End,
+    )
+    .unwrap();
     let f = |v: &[f64]| tvm::pmt(v[0], v[1], 500.0, 0.0, When::End).unwrap();
     let mc = monte_carlo(&f, &[0.05, 10.0], &[0.002, 0.05], 0.8);
     assert!(o.output.std_dev >= 0.97 * mc && o.output.std_dev <= 1.03 * mc);
@@ -263,8 +293,14 @@ fn monte_carlo_agrees_for_five_functions_one_correlated() {
     let f = |v: &[f64]| interest::time_to_multiple(v[0], v[1]).unwrap();
     let mc = monte_carlo(&f, &[0.05, 2.0], &[0.0005, 0.005], 0.0);
     assert!(o.output.std_dev >= 0.97 * mc && o.output.std_dev <= 1.03 * mc);
-    let o = payment_parts::ipmt_propagate([0.05, 10.0, 500.0, 0.0], [0.0005, 0.0, 5.0, 0.0], None, 3, When::End)
-        .unwrap();
+    let o = payment_parts::ipmt_propagate(
+        [0.05, 10.0, 500.0, 0.0],
+        [0.0005, 0.0, 5.0, 0.0],
+        None,
+        3,
+        When::End,
+    )
+    .unwrap();
     let f = |v: &[f64]| payment_parts::ipmt(v[0], 3, 10.0, v[1], 0.0, When::End).unwrap();
     let mc = monte_carlo(&f, &[0.05, 500.0], &[0.0005, 5.0], 0.0);
     assert!(o.output.std_dev >= 0.97 * mc && o.output.std_dev <= 1.03 * mc);
