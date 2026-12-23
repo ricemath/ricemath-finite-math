@@ -49,7 +49,11 @@ fn core<T: Float>(
             Kind::Interest(n) | Kind::Paid(n) => {
                 let nf = f64::from(n);
                 let (a, a_rate, _) = ordinary(r, nf);
-                let minus = if matches!(kind, Kind::Interest(_)) { 1.0 } else { 0.0 };
+                let minus = if matches!(kind, Kind::Interest(_)) {
+                    1.0
+                } else {
+                    0.0
+                };
                 [-nf * p * a_rate / (a * a), nf / a - minus]
             }
         };
@@ -89,7 +93,8 @@ fn core<T: Float>(
 pub fn balance_after_u<T: Float>(
     rate: Measured<T>,
     nper: u32,
-    principal: Measured<T>, k: u32,
+    principal: Measured<T>,
+    k: u32,
 ) -> Result<Uncertain<T>, UncertainError> {
     let (x, sd) = split([rate, principal]);
     out(core(Kind::Balance(nper, k), x, sd, None, false))
@@ -122,7 +127,8 @@ pub fn balance_after_propagate<T: Float>(
     values: [T; 2],
     std_devs: [T; 2],
     correlation: Option<&[[T; 2]; 2]>,
-    nper: u32, k: u32,
+    nper: u32,
+    k: u32,
 ) -> Result<Propagated<T, 2>, UncertainError> {
     core(Kind::Balance(nper, k), values, std_devs, correlation, true)
 }
