@@ -685,4 +685,15 @@ grep -qF "$(head -n 1 "$JAVA_OUT/example.out")" java/README.md || fail "java/REA
 step "Java: javadoc -Xdoclint:all, no warning"
 javadoc -Xdoclint:all -Werror -quiet --release 22 -encoding UTF-8 -d "$JAVA_OUT/doc" $(find java/src/main/java -name '*.java' | sort)
 
+step "C#: dotnet build (no package source), format, tests (csharp/)"
+require_tool dotnet
+CS_OUT=target/csharp
+mkdir -p "$CS_OUT"
+cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
+CS_LIB="$PWD/target/release/libricemath_finite_math_capi.so"
+[ -f "$CS_LIB" ] || fail "the C library $CS_LIB was not built"
+dotnet build csharp/tests/RiceMath.FiniteMath.Tests.csproj -c Release -warnaserror --source "$PWD/$CS_OUT/no-package-source" || fail "dotnet build failed"
+dotnet format csharp/tests/RiceMath.FiniteMath.Tests.csproj --verify-no-changes --no-restore || fail "dotnet format found changes"
+RICEMATH_FINITE_MATH_LIB="$CS_LIB" dotnet "$CS_OUT/bin/RiceMath.FiniteMath.Tests/Release/net10.0/RiceMath.FiniteMath.Tests.dll" || fail "C# tests failed"
+
 printf '\nGATE GREEN\n'
