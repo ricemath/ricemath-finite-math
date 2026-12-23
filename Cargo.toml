@@ -15,7 +15,7 @@ include = [
     "/CITATION.cff", "/Cargo.toml",
     # Owner answer 2026-12-07: these tests read repository files, so the package leaves them out.
     "!/tests/benchmarks_doc.rs", "!/tests/doc_examples.rs", "!/tests/fn_docs.rs",
-    "!/tests/sverif.rs", "!/tests/validation_pages.rs",
+    "!/tests/plain_api_unchanged.rs", "!/tests/sverif.rs", "!/tests/validation_pages.rs",
 ]
 
 [features]
@@ -33,6 +33,9 @@ libm = "0.2"
 name = "batch"
 harness = false
 
+[[bench]]
+name = "plain_calls"
+harness = false
 
 [workspace]
 members = ["capi", "wasm"]
