@@ -56,6 +56,7 @@ pub mod matrix;
 pub mod payment_parts;
 pub mod periods_rate;
 pub mod tvm;
+pub mod uncertain;
 
 pub use float::Float;
 pub use input::{Error, When};
