@@ -25,6 +25,13 @@ public static class Program
             return LoaderChild();
         }
 
+        string? root = Replay.FindRoot();
+        string built = root == null ? string.Empty : Path.Combine(root, "target", "release", "libricemath_finite_math_capi.so");
+        if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RICEMATH_FINITE_MATH_LIB")) && File.Exists(built))
+        {
+            Environment.SetEnvironmentVariable("RICEMATH_FINITE_MATH_LIB", built);
+        }
+
         Run("coverage", Coverage);
         Run("replay", ReplayAll);
         Run("errors", Errors);
@@ -118,7 +125,7 @@ public static class Program
         Expect(s.Kind == ErrorKind.Singular, "singular matrix gave " + s.Kind);
         var l = Assert<FiniteMathException>(() => Calc.Determinant(2, [1.0, 2.0, 3.0]));
         Expect(l.Kind == ErrorKind.LengthMismatch && l.Expected == 4 && l.Found == 3, "length error: " + l.Message);
-        var n = Assert<FiniteMathException>(() => Calc.Add(-1, 2, [], []));
+        var n = Assert<FiniteMathException>(() => Calc.Add(-1, 2, ReadOnlySpan<double>.Empty, ReadOnlySpan<double>.Empty));
         Expect(n.Kind == ErrorKind.InvalidInput, "negative size gave " + n.Kind);
         var z = Assert<FiniteMathException>(() => Calc.Npv(0.1, ReadOnlySpan<double>.Empty));
         Expect(z.Kind != ErrorKind.NullPointer, "an empty slice gave a null pointer error");
