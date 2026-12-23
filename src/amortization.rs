@@ -6,6 +6,10 @@
 //! balance and totals specs; no textbook was read (locator missing).
 
 use crate::Float;
+pub use crate::amortization_u::{
+    balance_after_propagate, balance_after_u, total_interest_propagate, total_interest_u,
+    total_paid_propagate, total_paid_u,
+};
 use crate::input::{Error, check_count, check_finite, check_rate, value};
 
 /// One payment of an amortizing loan, using the textbook sign convention.

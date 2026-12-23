@@ -1041,6 +1041,18 @@ An absorbing chain has states that it never leaves. The matrix `q` holds the cha
 
 **Method:** Multiplies the fundamental matrix by `r`.
 
+## Numbers with an uncertainty (Rust)
+
+Each function below has a `_u` form that takes a measured number (value and standard deviation) for each real input, in the order of the plain call, and a `_propagate` form with arrays and an optional correlation matrix. The value is the same as the plain result. A warning `near_limit` names an input that is within 2 standard deviations of its limit or of a corner. Where an output has no single finite slope, the call gives an error `Unavailable` that names the input.
+
+- `annuity_pv_u`, `annuity_fv_u`: warning when `rate` is within 2 standard deviations of -1 or 0 (smooth at 0), or `nper` of 0.
+- `growing_annuity_pv_u`, `perpetuity_u`, `growing_perpetuity_u`, `sinking_fund_payment_u`: warning near the limits and the corner of the rate; unavailable at a pole.
+- `balance_after_u`, `total_interest_u`, `total_paid_u`: inputs `rate` and `principal`; warning when `rate` is within 2 standard deviations of -1 or 0; `nper` and `k` stay plain numbers.
+- `straight_line_u`: inputs `cost` and `salvage`; warning when `salvage` is within 2 standard deviations of `cost` or of 0.
+- `declining_balance_u`: the same warning; unavailable when `salvage` is 0 and has a standard deviation (the slope is infinite), unless `life` is 1.
+- `double_declining_balance_u`: the same warning, also near the point where the cap starts or ends; the value is continuous there, so no output is unavailable.
+- `schedule` has no uncertain form: it returns an iterator, see `uncertainty-scope.md`.
+
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 

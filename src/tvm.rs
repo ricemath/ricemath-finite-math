@@ -21,6 +21,7 @@
 //! `pv` and `pmt` (the equation, the sign rule and the `when` rule); the code here is written
 //! from the equation, not translated.
 
+pub use crate::finance_u::{fv_propagate, fv_u, pmt_propagate, pmt_u, pv_propagate, pv_u};
 use crate::float::Float;
 use crate::input::{
     Error, When, check_finite, check_non_negative, check_positive, check_rate, value,

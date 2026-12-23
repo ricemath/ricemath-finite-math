@@ -6,6 +6,10 @@
 //! locator missing and `read: none`; no textbook source was read.
 
 use crate::Float;
+pub use crate::depreciation_u::{
+    declining_balance_propagate, declining_balance_u, double_declining_balance_propagate,
+    double_declining_balance_u, straight_line_propagate, straight_line_u,
+};
 use crate::input::{Error, check_count, check_non_negative, check_positive, value};
 
 fn check_asset<T: Float>(cost: T, salvage: T, life: u32) -> Result<(), Error> {

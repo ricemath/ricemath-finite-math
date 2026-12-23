@@ -43,8 +43,8 @@ real inputs. `T(m)` denotes the caller-type conversion of the integer frequency.
 | `cash_flows::irr` | out of scope: takes arrays | — | — |
 | `cash_flows::mirr` | out of scope: takes arrays | — | — |
 | `cash_flows::npv` | out of scope: takes arrays | — | — |
-| `depreciation::declining_balance` | in scope | cost > 0; 0 <= salvage <= cost; life >= 1; 1 <= period <= life | D0, DH, DU; integer life and period are fixed |
-| `depreciation::double_declining_balance` | in scope | cost > 0; 0 <= salvage <= cost; life >= 1; 1 <= period <= life | DC, DZ; life <= 2 consumes the remaining amount; integer life and period are fixed |
+| `depreciation::declining_balance` | in scope | cost > 0; 0 <= salvage <= cost; life >= 1; 1 <= period <= life | D0, DH, DU; integer life and period are fixed; `_u`: salvage = 0 has an infinite slope in salvage (life above 1), so an uncertain salvage there is unavailable |
+| `depreciation::double_declining_balance` | in scope | cost > 0; 0 <= salvage <= cost; life >= 1; 1 <= period <= life | DC, DZ; life <= 2 consumes the remaining amount; integer life and period are fixed; `_u`: both seams (cap starts, cap ends) are continuous (step 0), the largest std_dev of the sides is used with the near_limit warning |
 | `depreciation::straight_line` | in scope | cost > 0; 0 <= salvage <= cost; life >= 1 | no interior seam; integer life is fixed |
 | `depreciation::sum_of_years_digits` | in scope | cost > 0; 0 <= salvage <= cost; life >= 1; 1 <= period <= life | no interior seam; integer life and period are fixed |
 | `input::factor` | out of scope: helper; representation, conversion or timing selector | — | — |
@@ -82,6 +82,44 @@ real inputs. `T(m)` denotes the caller-type conversion of the integer frequency.
 | `annuity_u::growing_perpetuity_propagate` | in scope | as the plain call | see the plain function |
 | `annuity_u::sinking_fund_payment_u` | in scope | as the plain call | see the plain function |
 | `annuity_u::sinking_fund_payment_propagate` | in scope | as the plain call | see the plain function |
+| `amortization_u::balance_after_u` | in scope | as the plain call | see the plain function |
+| `amortization_u::balance_after_propagate` | in scope | as the plain call | see the plain function |
+| `amortization_u::total_interest_u` | in scope | as the plain call | see the plain function |
+| `amortization_u::total_interest_propagate` | in scope | as the plain call | see the plain function |
+| `amortization_u::total_paid_u` | in scope | as the plain call | see the plain function |
+| `amortization_u::total_paid_propagate` | in scope | as the plain call | see the plain function |
+| `finance_u::simple_interest_u` | in scope | as the plain call | see the plain function |
+| `finance_u::simple_interest_propagate` | in scope | as the plain call | see the plain function |
+| `finance_u::compound_amount_u` | in scope | as the plain call | see the plain function |
+| `finance_u::compound_amount_propagate` | in scope | as the plain call | see the plain function |
+| `finance_u::continuous_amount_u` | in scope | as the plain call | see the plain function |
+| `finance_u::continuous_amount_propagate` | in scope | as the plain call | see the plain function |
+| `finance_u::effective_rate_u` | in scope | as the plain call | see the plain function |
+| `finance_u::effective_rate_propagate` | in scope | as the plain call | see the plain function |
+| `finance_u::nominal_rate_u` | in scope | as the plain call | see the plain function |
+| `finance_u::nominal_rate_propagate` | in scope | as the plain call | see the plain function |
+| `finance_u::time_to_multiple_u` | in scope | as the plain call | see the plain function |
+| `finance_u::time_to_multiple_propagate` | in scope | as the plain call | see the plain function |
+| `finance_u::nper_u` | in scope | as the plain call | see the plain function |
+| `finance_u::nper_propagate` | in scope | as the plain call | see the plain function |
+| `finance_u::rate_u` | in scope | as the plain call | see the plain function |
+| `finance_u::rate_propagate` | in scope | as the plain call | see the plain function |
+| `finance_u::fv_u` | in scope | as the plain call | see the plain function |
+| `finance_u::fv_propagate` | in scope | as the plain call | see the plain function |
+| `finance_u::pv_u` | in scope | as the plain call | see the plain function |
+| `finance_u::pv_propagate` | in scope | as the plain call | see the plain function |
+| `finance_u::pmt_u` | in scope | as the plain call | see the plain function |
+| `finance_u::pmt_propagate` | in scope | as the plain call | see the plain function |
+| `finance_u::ipmt_u` | in scope | as the plain call | see the plain function |
+| `finance_u::ipmt_propagate` | in scope | as the plain call | see the plain function |
+| `finance_u::ppmt_u` | in scope | as the plain call | see the plain function |
+| `finance_u::ppmt_propagate` | in scope | as the plain call | see the plain function |
+| `depreciation_u::straight_line_u` | in scope | as the plain call | see the plain function |
+| `depreciation_u::straight_line_propagate` | in scope | as the plain call | see the plain function |
+| `depreciation_u::declining_balance_u` | in scope | as the plain call | see the plain function |
+| `depreciation_u::declining_balance_propagate` | in scope | as the plain call | see the plain function |
+| `depreciation_u::double_declining_balance_u` | in scope | as the plain call | see the plain function |
+| `depreciation_u::double_declining_balance_propagate` | in scope | as the plain call | see the plain function |
 | `uncertain::new` | out of scope: support type of the uncertain calls, not a calculation | n/a | n/a |
 | `uncertain::exact` | out of scope: support type of the uncertain calls, not a calculation | n/a | n/a |
 | `uncertain::value` | out of scope: support type of the uncertain calls, not a calculation | n/a | n/a |

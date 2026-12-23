@@ -5,6 +5,7 @@
 //! `spec/rate.yaml` for the equations, input rules and validation routes.
 
 use crate::Float;
+pub use crate::finance_u::{nper_propagate, nper_u, rate_propagate, rate_u};
 use crate::input::{Error, When, check_finite, check_positive, check_rate, value};
 
 /// Tells you how many periods it takes to pay off a loan, or to reach a savings goal, with a
