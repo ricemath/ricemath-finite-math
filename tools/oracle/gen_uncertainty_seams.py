@@ -186,6 +186,66 @@ for name, end, begin in (
         )
     )
 
+# Timing choices for the first payment and the solved rate.
+for name, end, begin in (
+    ("ipmt per=1", lambda r: -COST * r, lambda r: mp.mpf(0)),
+    (
+        "ppmt per=1",
+        lambda r: -COST / sum((1 + r) ** j for j in range(N)),
+        lambda r: -COST / sum((1 + r) ** -j for j in range(N)),
+    ),
+):
+    step = begin(RATE) - end(RATE)
+    rows.append(
+        (
+            name + " W",
+            "End -> Begin; rate = 0.03",
+            step,
+            mp.diff(end, RATE),
+            mp.diff(begin, RATE),
+            "corner" if abs(step) <= mp.mpf("0.01") else "jump",
+        )
+    )
+
+root_values = []
+root_slopes = []
+for timing in (0, 1):
+    residual = lambda r, w=timing: (
+        COST * (1 + r) ** N - PAYMENT * (1 + w * r) * sum((1 + r) ** j for j in range(N))
+    )
+    root = mp.findroot(residual, (mp.mpf("0.01"), mp.mpf("0.05")))
+    root_values.append(root)
+    root_slopes.append(-((1 + root) ** N) / mp.diff(residual, root))
+rows.append(
+    (
+        "rate W",
+        "End -> Begin; slopes vary pv",
+        root_values[1] - root_values[0],
+        root_slopes[0],
+        root_slopes[1],
+        "jump",
+    )
+)
+
+# Frequency is exact. Slopes vary the real annual rate on each fixed frequency.
+for name, expression in (
+    ("compound_amount", lambda r, m: COST * (1 + r / m) ** (m * N)),
+    ("effective_rate", lambda r, m: (1 + r / m) ** m - 1),
+    ("nominal_rate", lambda r, m: m * ((1 + r) ** (mp.mpf(1) / m) - 1)),
+):
+    step = expression(RATE, 12) - expression(RATE, 1)
+    threshold = mp.mpf("0.01") if name == "compound_amount" else mp.mpf("0.000001")
+    rows.append(
+        (
+            name + " M",
+            "m: 1 -> 12; rate = 0.03",
+            step,
+            mp.diff(lambda r: expression(r, 1), RATE),
+            mp.diff(lambda r: expression(r, 12), RATE),
+            "corner" if abs(step) <= threshold else "jump",
+        )
+    )
+
 # Page prose and scope rows are authored separately; only the delimited section is generated.
 page = Path(__file__).resolve().parents[2] / "docs/uncertainty-scope.md"
 text = page.read_text()

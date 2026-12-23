@@ -47,6 +47,12 @@ fn signatures() -> BTreeMap<String, String> {
             }
         }
     }
+    for declaration in read("src/lib.rs").split("pub ").skip(1) {
+        if declaration.starts_with("use ") || declaration.starts_with("mod ") {
+            let signature = compact(declaration.split(';').next().unwrap());
+            pins.insert(format!("export:{signature}"), signature);
+        }
+    }
     let header = read("capi/include/ricemath_finite_math.h");
     for line in header
         .lines()

@@ -166,6 +166,12 @@ and k = 4. Slopes vary the named real coordinate, with all other inputs fixed.
 | sinking_fund_payment W | End -> Begin; rate = 0.03 | -2.05229375163969977 | -400.299954805972084 | -455.05800633718001 | jump |
 | ipmt per=2 W | End -> Begin; rate = 0.03 | 0.812217595217799298 | -941.546913171216137 | -887.837857602546434 | jump |
 | ppmt per=2 W | End -> Begin; rate = 0.03 | 2.11386256418889077 | 341.846867977188221 | 400.299954805972084 | jump |
+| ipmt per=1 W | End -> Begin; rate = 0.03 | 30.0 | -1000.0 | 0.0 | jump |
+| ppmt per=1 W | End -> Begin; rate = 0.03 | -27.0739198405933099 | 400.299954805972084 | -487.53790279657435 | jump |
+| rate W | End -> Begin; slopes vary pv | 0.00580298959314324818 | -0.000167153837841776803 | -0.000203311826572428681 | jump |
+| compound_amount M | m: 1 -> 12; rate = 0.03 | 6.92474708357703185 | 16610.8064486933469 | 17149.3542216030641 | jump |
+| effective_rate M | m: 1 -> 12; rate = 0.03 | 0.000415956913507320092 | 1.0 | 1.02784634106085518 | jump |
+| nominal_rate M | m: 1 -> 12; rate = 0.03 | -0.00040476273235680024 | 1.0 | 0.973268223079906408 | jump |
 <!-- seams:end -->
 
 ## Release notes
