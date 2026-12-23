@@ -137,13 +137,23 @@ fn snapshot() -> BTreeMap<String, String> {
         for (name, result) in scalar_cases::<f64>(case) {
             pins.insert(
                 format!("bits:{name}:f64:{case}"),
-                format!("{:016x}", result.unwrap().to_bits()),
+                format!(
+                    "{:016x}",
+                    result
+                        .unwrap_or_else(|error| panic!("{name} f64 case {case}: {error}"))
+                        .to_bits()
+                ),
             );
         }
         for (name, result) in scalar_cases::<f32>(case) {
             pins.insert(
                 format!("bits:{name}:f32:{case}"),
-                format!("{:08x}", result.unwrap().to_bits()),
+                format!(
+                    "{:08x}",
+                    result
+                        .unwrap_or_else(|error| panic!("{name} f32 case {case}: {error}"))
+                        .to_bits()
+                ),
             );
         }
     }
