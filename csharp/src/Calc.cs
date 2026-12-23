@@ -1794,7 +1794,7 @@ public static partial class Calc
     {
         const string Fn = "Schedule";
         long outLen = nper;
-        var raw = new NativePeriod[outLen];
+        var raw = new NativePeriod[Math.Max(outLen, 1)];
         Detail d = default;
         int code;
         fixed (NativePeriod* praw = raw)
@@ -1820,7 +1820,7 @@ public static partial class Calc
     {
         const string Fn = "Schedule";
         long outLen = nper;
-        var raw = new NativePeriodF32[outLen];
+        var raw = new NativePeriodF32[Math.Max(outLen, 1)];
         Detail d = default;
         int code;
         fixed (NativePeriodF32* praw = raw)
