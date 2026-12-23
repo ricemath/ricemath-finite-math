@@ -248,7 +248,7 @@ func TestUncertainUnavailable(t *testing.T) {
 			return TimeToMultipleU(Measured{0.001, 0.01}, Exact(2))
 		},
 		"nper pole": func() (Uncertain, error) {
-			return NperU(Measured{0.05, 0}, Measured{-100, 20}, Measured{500, 0}, Measured{0, 0}, WhenEnd)
+			return NperU(Measured{0.05, 0}, Measured{-30, 5}, Measured{500, 0}, Measured{0, 0}, WhenEnd)
 		},
 	}
 	for name, f := range cases {
