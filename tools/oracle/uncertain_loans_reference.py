@@ -14,39 +14,42 @@ from collections.abc import Callable
 from functools import partial
 from pathlib import Path
 
+from typing import Any
+
 import mpmath as mp
 
+Num = Any
 mp.mp.dps = 50
 one = mp.mpf(1)
 
 
-def ann_a(r: mp.mpf, n: mp.mpf) -> mp.mpf:
+def ann_a(r: Num, n: Num) -> Num:
     """Return the formula ann_a at working precision."""
     return (1 - (1 + r) ** -n) / r
 
 
-def ann_b(r: mp.mpf, n: mp.mpf) -> mp.mpf:
+def ann_b(r: Num, n: Num) -> Num:
     """Return the formula ann_b at working precision."""
     return ((1 + r) ** n - 1) / r
 
 
-def amort_pmt(r: mp.mpf, n: mp.mpf, p: mp.mpf) -> mp.mpf:
+def amort_pmt(r: Num, n: Num, p: Num) -> Num:
     """Return the formula amort_pmt at working precision."""
     return p * r / (1 - (1 + r) ** -n)
 
 
-def balance(r: mp.mpf, p: mp.mpf, n: mp.mpf, k: mp.mpf) -> mp.mpf:
+def balance(r: Num, p: Num, n: Num, k: Num) -> Num:
     """Return the formula balance at working precision."""
     return p * ((1 + r) ** n - (1 + r) ** k) / ((1 + r) ** n - 1)
 
 
-def uncapped_ddb(c: mp.mpf, life: mp.mpf, period: mp.mpf) -> mp.mpf:
+def uncapped_ddb(c: Num, life: Num, period: Num) -> Num:
     """Return the formula uncapped_ddb at working precision."""
     rate = 2 / mp.mpf(life)
     return c * rate * (1 - rate) ** (period - 1)
 
 
-def declining(c: mp.mpf, s: mp.mpf, life: mp.mpf, period: mp.mpf) -> mp.mpf:
+def declining(c: Num, s: Num, life: Num, period: Num) -> Num:
     """Return the formula declining at working precision."""
     q = (s / c) ** (one / life)
     return c * q ** (period - 1) * (1 - q)
@@ -116,7 +119,7 @@ POINTS = {
 }
 
 
-def along(f: Callable, point: tuple, j: int, t: mp.mpf) -> mp.mpf:
+def along(f: Callable, point: tuple, j: int, t: Num) -> Num:
     """Value of f when input j is t and the others are fixed."""
     xs, i0, i1 = point
     y = list(xs)
