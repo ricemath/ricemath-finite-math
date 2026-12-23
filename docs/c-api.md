@@ -1799,6 +1799,22 @@ Supply aligned, writable storage for one struct, with no overlap with another
 argument. Use one struct per call in progress, including concurrent calls;
 the library stores no error state and does not check overlap.
 
+## Measured values (optional header)
+
+`ricemath_finite_math_uncertain.h` includes the plain header, which is unchanged. It defines
+`rm_measured` (`double value, std_dev`), `rm_measured_out` (adds `int32_t note`) and the `f32`
+forms `rm_measured_f32` and `rm_measured_out_f32`. Each type has its own guard
+(`RM_MEASURED_DEFINED`, `RM_MEASURED_OUT_DEFINED`, `RM_MEASURED_F32_DEFINED`,
+`RM_MEASURED_OUT_F32_DEFINED`), so another ricemath header can define the same type.
+Sizes are 16, 24, 8 and 12 bytes.
+
+You must inspect `note` after each call with a measured output. 0 means nothing to report.
+Else `note = kind + 256 * (input position + 1)`; kind 1 is `near_limit`, kind 2 is
+`unavailable` (value and `std_dev` are NaN). A kind alone is a seam with no named input.
+A call with a note returns status 0. `rm_finite_math_note_text(note)` returns a static text.
+A negative, infinite or NaN `std_dev` gives status 16 (`RM_FINITE_INVALID_STD_DEV`) with the
+input position, and no result memory changes.
+
 ## Number types
 
 ### Pointer, size and timing types

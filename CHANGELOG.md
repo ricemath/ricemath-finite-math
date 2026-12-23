@@ -5,6 +5,7 @@ The newest release is first.
 
 ## Unreleased
 
+- The C library has an optional header, `ricemath_finite_math_uncertain.h`, with the measured types `rm_measured`, `rm_measured_out` and their `f32` forms, the note encoding and `rm_finite_math_note_text`. The plain header is unchanged. The C archive holds both headers.
 - The C library, the WebAssembly module and the JavaScript wrapper are in the repository. Each has a page in `docs/`.
 - The fast SIMD code is optional. You switch it on with the `simd` feature. The default build has no unsafe code.
 
