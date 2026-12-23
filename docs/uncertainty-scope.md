@@ -82,6 +82,10 @@ real inputs. `T(m)` denotes the caller-type conversion of the integer frequency.
 | `annuity_u::growing_perpetuity_propagate` | in scope | as the plain call | see the plain function |
 | `annuity_u::sinking_fund_payment_u` | in scope | as the plain call | see the plain function |
 | `annuity_u::sinking_fund_payment_propagate` | in scope | as the plain call | see the plain function |
+| `uncertain::new` | out of scope: support type of the uncertain calls, not a calculation | n/a | n/a |
+| `uncertain::exact` | out of scope: support type of the uncertain calls, not a calculation | n/a | n/a |
+| `uncertain::value` | out of scope: support type of the uncertain calls, not a calculation | n/a | n/a |
+| `uncertain::std_dev` | out of scope: support type of the uncertain calls, not a calculation | n/a | n/a |
 
 ## Reading the seams
 
