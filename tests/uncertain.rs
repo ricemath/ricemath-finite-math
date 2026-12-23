@@ -12,16 +12,26 @@ fn field(s: &str, k: usize) -> &str {
 fn sum_of_years_digits_agrees_with_mpmath() {
     let text = include_str!("data/uncertain_reference.tsv");
     let mut rows = 0;
-    for line in text.lines().filter(|l| l.starts_with("sum_of_years_digits\t")) {
+    for line in text
+        .lines()
+        .filter(|l| l.starts_with("sum_of_years_digits\t"))
+    {
         let c: Vec<&str> = line.split('\t').collect();
         let (life, period): (u32, u32) = {
             let life = c[1].split(',').next().unwrap().trim_start_matches("life=");
-            let period = c[1].split(',').nth(1).unwrap().trim_start_matches("period=");
+            let period = c[1]
+                .split(',')
+                .nth(1)
+                .unwrap()
+                .trim_start_matches("period=");
             (life.parse().unwrap(), period.parse().unwrap())
         };
         let cost: f64 = field(c[2], 0).parse().unwrap();
         let salvage: f64 = field(c[2], 1).parse().unwrap();
-        let u = [field(c[3], 0).parse::<f64>().unwrap(), field(c[3], 1).parse::<f64>().unwrap()];
+        let u = [
+            field(c[3], 0).parse::<f64>().unwrap(),
+            field(c[3], 1).parse::<f64>().unwrap(),
+        ];
         let want_g: Vec<f64> = c[4].split(',').map(|s| s.parse().unwrap()).collect();
         let want_sd: f64 = c[5].parse().unwrap();
 
@@ -39,8 +49,15 @@ fn sum_of_years_digits_agrees_with_mpmath() {
         )
         .unwrap();
         let tol = 1e-9 * want_sd.abs() + 1e-12;
-        assert!((out.std_dev - want_sd).abs() <= tol, "{line}: std_dev {} vs {want_sd}", out.std_dev);
+        assert!(
+            (out.std_dev - want_sd).abs() <= tol,
+            "{line}: std_dev {} vs {want_sd}",
+            out.std_dev
+        );
         rows += 1;
     }
-    assert_eq!(rows, 3, "every sum_of_years_digits reference row is replayed");
+    assert_eq!(
+        rows, 3,
+        "every sum_of_years_digits reference row is replayed"
+    );
 }
