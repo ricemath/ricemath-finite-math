@@ -56,8 +56,16 @@ fn notes_and_text() {
 
 #[test]
 fn invalid_std_dev_writes_nothing() {
-    let zero = RmMeasuredOut { value: 0.0, std_dev: 0.0, note: 0 };
-    let sentinel = RmMeasuredOut { value: 7.0, std_dev: 8.0, note: 9 };
+    let zero = RmMeasuredOut {
+        value: 0.0,
+        std_dev: 0.0,
+        note: 0,
+    };
+    let sentinel = RmMeasuredOut {
+        value: 7.0,
+        std_dev: 8.0,
+        note: 9,
+    };
     for bad in [-1.0, f64::INFINITY, f64::NEG_INFINITY, f64::NAN] {
         let err = check_std_dev(bad, 1).unwrap_err();
         assert_eq!(err & 255, RM_FINITE_INVALID_STD_DEV);
@@ -73,7 +81,11 @@ fn invalid_std_dev_writes_nothing() {
         assert_ne!(old, RM_FINITE_INVALID_STD_DEV);
     }
     let mut out = zero;
-    let ok = RmMeasuredOut { value: 1.0, std_dev: 2.0, note: 3 };
+    let ok = RmMeasuredOut {
+        value: 1.0,
+        std_dev: 2.0,
+        note: 3,
+    };
     // SAFETY: out is a valid local.
     assert_eq!(unsafe { commit_measured(&raw mut out, Ok(ok)) }, 0);
     assert_eq!(out, ok);
@@ -91,9 +103,14 @@ fn c99_and_cpp_clients_compile_in_both_orders() {
     fs::write(dir.join("other.h"), other).unwrap();
     let uncertain = "#include \"ricemath_finite_math_uncertain.h\"\n";
     for (lang, std, ext) in [("cc", "-std=c99", "c"), ("c++", "-std=c++11", "cpp")] {
-        for order in [format!("#include \"other.h\"\n{uncertain}"), format!("{uncertain}#include \"other.h\"\n")] {
+        for order in [
+            format!("#include \"other.h\"\n{uncertain}"),
+            format!("{uncertain}#include \"other.h\"\n"),
+        ] {
             let file = dir.join(format!("t.{ext}"));
-            let body = format!("{order}rm_measured m;\nrm_measured_out_f32 o;\nint main(void) {{ return (int)(sizeof m + sizeof o) == 0; }}\n");
+            let body = format!(
+                "{order}rm_measured m;\nrm_measured_out_f32 o;\nint main(void) {{ return (int)(sizeof m + sizeof o) == 0; }}\n"
+            );
             fs::write(&file, body).unwrap();
             let status = Command::new(lang)
                 .args([std, "-Wall", "-Wextra", "-Werror", "-fsyntax-only", "-I"])
