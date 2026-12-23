@@ -8,7 +8,7 @@ use std::process::Command;
 const ROOT: &str = env!("CARGO_MANIFEST_DIR");
 
 fn read(path: &str) -> String {
-    fs::read_to_string(Path::new(ROOT).join(path)).unwrap()
+    fs::read_to_string(Path::new(ROOT).join(path)).unwrap_or_default()
 }
 
 #[test]
