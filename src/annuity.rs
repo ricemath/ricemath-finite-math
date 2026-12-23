@@ -12,6 +12,8 @@ use crate::input::{
     Error, When, check_finite, check_non_negative, check_positive, check_rate, value,
 };
 
+/// Tells you what a series of equal payments is worth today.
+///
 /// Present value: `payment * (1 + rate*w) * (1 - (1+rate)^-nper) / rate`.
 /// At zero rate the value is `payment * nper`; `w` is 1 for Begin, 0 for End.
 /// Source: `spec/annuity_pv.yaml`, textbook formula (not read; locator missing).
@@ -38,6 +40,12 @@ use crate::input::{
 /// assert_eq!(annuity_pv(0.0_f64, 10.0, 5.0, When::End).unwrap(), 50.0);
 /// ```
 ///
+/// # How it fits
+///
+/// [`annuity_fv`] gives the value at the end. [`growing_annuity_pv`] is for payments that grow.
+/// [`perpetuity`] is for payments that never stop. For the method, see
+/// [annuity](https://en.wikipedia.org/wiki/Annuity).
+///
 /// # See also
 /// [`annuity_fv`] values payments at the end; [`growing_annuity_pv`] allows payment growth.
 pub fn annuity_pv<T: Float>(rate: T, nper: T, payment: T, when: When) -> Result<T, Error> {
@@ -51,6 +59,8 @@ pub fn annuity_pv<T: Float>(rate: T, nper: T, payment: T, when: When) -> Result<
     value(payment * c * (-(-nper * rate.ln_1p()).exp_m1() / rate))
 }
 
+/// Tells you how much a series of equal payments grows to by the end.
+///
 /// Future value: `payment * (1 + rate*w) * ((1+rate)^nper - 1) / rate`.
 /// At zero rate the value is `payment * nper`; `w` is 1 for Begin, 0 for End.
 /// Source: `spec/annuity_fv.yaml`, textbook formula (not read; locator missing).
@@ -77,6 +87,11 @@ pub fn annuity_pv<T: Float>(rate: T, nper: T, payment: T, when: When) -> Result<
 /// assert_eq!(annuity_fv(0.0_f32, 10.0, 5.0, When::Begin).unwrap(), 50.0);
 /// ```
 ///
+/// # How it fits
+///
+/// [`annuity_pv`] discounts the same payments to today. [`sinking_fund_payment`] solves for the
+/// payment. For the method, see [future value](https://en.wikipedia.org/wiki/Future_value).
+///
 /// # See also
 /// [`annuity_pv`] discounts to today; [`sinking_fund_payment`] solves for the payment.
 pub fn annuity_fv<T: Float>(rate: T, nper: T, payment: T, when: When) -> Result<T, Error> {
@@ -90,6 +105,9 @@ pub fn annuity_fv<T: Float>(rate: T, nper: T, payment: T, when: When) -> Result<
     value(payment * c * ((nper * rate.ln_1p()).exp_m1() / rate))
 }
 
+/// Tells you what a series of payments is worth today when each payment is larger than the one
+/// before.
+///
 /// Present value: `payment * (1 - ((1+growth)/(1+rate))^nper) / (rate-growth)`.
 /// The first payment is at period 1. At equal rates this is
 /// `payment * nper / (1+rate)`.
@@ -116,6 +134,12 @@ pub fn annuity_fv<T: Float>(rate: T, nper: T, payment: T, when: When) -> Result<
 /// assert_eq!(growing_annuity_pv(0.0_f64, 0.0, 10.0, 5.0).unwrap(), 50.0);
 /// ```
 ///
+/// # How it fits
+///
+/// [`annuity_pv`] is the case without growth. [`growing_perpetuity`] is the case with no end. For
+/// the method, see [growing
+/// annuity](https://en.wikipedia.org/wiki/Time_value_of_money#Present_value_of_a_growing_annuity).
+///
 /// # See also
 /// [`annuity_pv`] uses level payments; [`growing_perpetuity`] has no finite term.
 pub fn growing_annuity_pv<T: Float>(rate: T, growth: T, nper: T, payment: T) -> Result<T, Error> {
@@ -130,6 +154,9 @@ pub fn growing_annuity_pv<T: Float>(rate: T, growth: T, nper: T, payment: T) -> 
     value(payment * -(nper * d).exp_m1() / (rate - growth))
 }
 
+/// Tells you what a payment that never ends is worth today. Use it for a fixed income that lasts
+/// for ever.
+///
 /// Present value of perpetual payments: `payment * (1 + rate*w) / rate`.
 /// `w` is 1 for Begin, 0 for End.
 /// Source: `spec/perpetuity.yaml`, textbook formula (not read; locator missing).
@@ -156,6 +183,11 @@ pub fn growing_annuity_pv<T: Float>(rate: T, growth: T, nper: T, payment: T) -> 
 /// assert_eq!(perpetuity(0.5_f64, 10.0, When::End).unwrap(), 20.0);
 /// ```
 ///
+/// # How it fits
+///
+/// [`annuity_pv`] is the version with a finite term. [`growing_perpetuity`] lets the payment
+/// grow. For the method, see [perpetuity](https://en.wikipedia.org/wiki/Perpetuity).
+///
 /// # See also
 /// [`annuity_pv`] has a finite term; [`growing_perpetuity`] allows payment growth.
 pub fn perpetuity<T: Float>(rate: T, payment: T, when: When) -> Result<T, Error> {
@@ -169,6 +201,8 @@ pub fn perpetuity<T: Float>(rate: T, payment: T, when: When) -> Result<T, Error>
     value(payment * (T::ONE + rate * when.factor::<T>()) / rate)
 }
 
+/// Tells you what a never-ending payment that grows each period is worth today.
+///
 /// Present value of payments growing forever: `payment / (rate-growth)`.
 /// The first payment is at the end of period 1.
 /// Source: `spec/growing_perpetuity.yaml`, textbook formula (not read; locator missing).
@@ -194,6 +228,12 @@ pub fn perpetuity<T: Float>(rate: T, payment: T, when: When) -> Result<T, Error>
 /// assert_eq!(growing_perpetuity(0.5_f64, 0.25, 10.0).unwrap(), 40.0);
 /// ```
 ///
+/// # How it fits
+///
+/// [`perpetuity`] is the case with no growth. [`growing_annuity_pv`] is the case with a finite
+/// end. For the method, see [growing
+/// perpetuity](https://en.wikipedia.org/wiki/Time_value_of_money#Present_value_of_a_growing_perpetuity).
+///
 /// # See also
 /// [`perpetuity`] uses level payments; [`growing_annuity_pv`] has a finite term.
 pub fn growing_perpetuity<T: Float>(rate: T, growth: T, payment: T) -> Result<T, Error> {
@@ -208,6 +248,8 @@ pub fn growing_perpetuity<T: Float>(rate: T, growth: T, payment: T) -> Result<T,
     value(payment / (rate - growth))
 }
 
+/// Tells you how much to save in each period to reach a target amount.
+///
 /// Payment needed to accumulate `future_value`:
 /// `future_value * rate / ((1 + rate*w) * ((1+rate)^nper - 1))`.
 /// At zero rate this is `future_value / nper`; `w` is 1 for Begin, 0 for End.
@@ -234,6 +276,12 @@ pub fn growing_perpetuity<T: Float>(rate: T, growth: T, payment: T) -> Result<T,
 /// use ricemath_finite_math::{sinking_fund_payment, When};
 /// assert_eq!(sinking_fund_payment(0.0_f64, 10.0, 50.0, When::End).unwrap(), 5.0);
 /// ```
+///
+/// # How it fits
+///
+/// [`annuity_fv`] is the reverse: it gives the target for a given payment. [`pmt`](crate::pmt) is
+/// the same question with the sign rule. For the method, see [sinking
+/// fund](https://en.wikipedia.org/wiki/Sinking_fund).
 ///
 /// # See also
 /// [`annuity_fv`] computes the target from a payment; [`crate::pmt`] uses cash-flow signs.

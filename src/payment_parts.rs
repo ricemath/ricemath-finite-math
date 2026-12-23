@@ -20,6 +20,9 @@ fn check_inputs<T: Float>(rate: T, per: u32, nper: T, pv: T, fv: T) -> Result<()
     Ok(())
 }
 
+/// Tells you how much of one payment is interest. Use it to see what a loan costs you in a given
+/// month.
+///
 /// The interest portion of payment `per`.
 ///
 /// With `payment = pmt(rate, nper, pv, fv, when)`, the interest is
@@ -59,6 +62,12 @@ fn check_inputs<T: Float>(rate: T, per: u32, nper: T, pv: T, fv: T) -> Result<()
 /// assert_eq!(interest, 0.0);
 /// ```
 ///
+/// # How it fits
+///
+/// [`ppmt`] gives the other part of the payment. [`pmt`](crate::pmt) gives the whole payment, and
+/// the two parts add up to it. [`schedule`](crate::schedule) lists all payments of a loan with
+/// positive amounts.
+///
 /// # See also
 ///
 /// [`ppmt`] gives the principal portion; [`crate::pmt`] gives the whole payment;
@@ -95,6 +104,9 @@ pub fn ipmt<T: Float>(rate: T, per: u32, nper: T, pv: T, fv: T, when: When) -> R
     })
 }
 
+/// Tells you how much of one payment reduces the loan. Use it to see how fast you pay off the
+/// loan.
+///
 /// The principal portion of payment `per`.
 ///
 /// Computes `pmt(rate, nper, pv, fv, when) - ipmt(rate, per, nper, pv, fv, when)`.
@@ -131,6 +143,12 @@ pub fn ipmt<T: Float>(rate: T, per: u32, nper: T, pv: T, fv: T, when: When) -> R
 /// let principal = ppmt(0.0_f64, 1, 10.0, 1000.0, 0.0, When::End).unwrap();
 /// assert_eq!(principal, -100.0);
 /// ```
+///
+/// # How it fits
+///
+/// [`ipmt`] gives the interest part. [`pmt`](crate::pmt) gives the whole payment.
+/// [`balance_after`](crate::balance_after) tells you the loan balance after any number of
+/// payments.
 ///
 /// # See also
 ///

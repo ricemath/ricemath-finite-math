@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 320" width="720" height="320" role="img" font-family="sans-serif" font-size="14">
+<title>How each loan payment splits into interest and principal</title>
+<desc>Six bars of equal height stand for six equal payments of one loan. In each bar the orange part is interest and the green part is principal. From the first bar to the last, the interest part gets smaller and the principal part gets larger. Illustration, not to scale.</desc>
+<rect width="720" height="320" rx="10" fill="#f5f7fa"/>
+<line x1="60" y1="250" x2="690" y2="250" stroke="#52606d" stroke-width="2"/>
+<line x1="60" y1="40" x2="60" y2="250" stroke="#52606d" stroke-width="2"/>
+<g>
+<rect x="85" y="60" width="70" height="190" fill="#e08a2e"/><rect x="85" y="195" width="70" height="55" fill="#38a169"/>
+<rect x="195" y="60" width="70" height="190" fill="#e08a2e"/><rect x="195" y="170" width="70" height="80" fill="#38a169"/>
+<rect x="305" y="60" width="70" height="190" fill="#e08a2e"/><rect x="305" y="145" width="70" height="105" fill="#38a169"/>
+<rect x="415" y="60" width="70" height="190" fill="#e08a2e"/><rect x="415" y="120" width="70" height="130" fill="#38a169"/>
+<rect x="525" y="60" width="70" height="190" fill="#e08a2e"/><rect x="525" y="95" width="70" height="155" fill="#38a169"/>
+<rect x="635" y="60" width="50" height="190" fill="#e08a2e"/><rect x="635" y="75" width="50" height="175" fill="#38a169"/>
+</g>
+<g fill="#1f2933" text-anchor="middle"><text x="120" y="272">1</text><text x="230" y="272">2</text><text x="340" y="272">3</text><text x="450" y="272">4</text><text x="560" y="272">5</text><text x="660" y="272">last</text><text x="375" y="296">payment number (per)</text></g>
+<g fill="#1f2933"><rect x="80" y="12" width="14" height="14" fill="#e08a2e"/><text x="100" y="24">interest (ipmt)</text><rect x="250" y="12" width="14" height="14" fill="#38a169"/><text x="270" y="24">principal (ppmt)</text><text x="440" y="24">Whole bar = one payment (pmt)</text></g>
+<text x="705" y="312" fill="#52606d" font-size="12" text-anchor="end">illustration, not to scale</text>
+</svg>

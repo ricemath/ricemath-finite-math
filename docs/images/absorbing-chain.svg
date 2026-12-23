@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 330" width="720" height="330" role="img" font-family="sans-serif" font-size="14">
+<title>An absorbing Markov chain and its Q and R blocks</title>
+<desc>Two circles T1 and T2 stand for transient states. Two squares A1 and A2 stand for absorbing states. Arrows between T1 and T2 belong to the matrix Q. Arrows from T1 and T2 to A1 and A2 belong to the matrix R. The chain stays in an absorbing state for ever. Illustration, not to scale.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#52606d"/></marker></defs>
+<rect width="720" height="330" rx="10" fill="#f5f7fa"/>
+<g fill="#1f2933" text-anchor="middle">
+<circle cx="110" cy="110" r="38" fill="#bee3f8" stroke="#2b6cb0" stroke-width="2"/><text x="110" y="116">T1</text>
+<circle cx="110" cy="240" r="38" fill="#bee3f8" stroke="#2b6cb0" stroke-width="2"/><text x="110" y="246">T2</text>
+<rect x="400" y="72" width="76" height="76" fill="#c6f6d5" stroke="#2f855a" stroke-width="2"/><text x="438" y="116">A1</text>
+<rect x="400" y="202" width="76" height="76" fill="#c6f6d5" stroke="#2f855a" stroke-width="2"/><text x="438" y="246">A2</text>
+</g>
+<g stroke="#52606d" stroke-width="2" fill="none" marker-end="url(#a)">
+<path d="M96,148 C80,175 80,175 96,202"/><path d="M124,202 C140,175 140,175 124,148"/>
+<line x1="148" y1="104" x2="398" y2="100"/><line x1="148" y1="120" x2="398" y2="218"/><line x1="148" y1="232" x2="398" y2="130"/><line x1="148" y1="248" x2="398" y2="250"/>
+</g>
+<g fill="#1f2933"><text x="40" y="180" font-size="14">Q</text><text x="262" y="92">R</text></g>
+<g fill="#1f2933" font-size="14"><text x="500" y="100">Q = chances between</text><text x="500" y="120">transient states (T to T)</text><text x="500" y="160">R = chances from transient</text><text x="500" y="180">to absorbing states (T to A)</text><text x="500" y="220">N = (I - Q)^-1 is</text><text x="500" y="240">fundamental_matrix</text><text x="500" y="260">expected_steps = N * 1</text><text x="500" y="280">B = N * R is</text><text x="500" y="300">absorption_probabilities</text></g>
+<text x="705" y="318" fill="#52606d" font-size="12" text-anchor="end">illustration, not to scale</text>
+</svg>

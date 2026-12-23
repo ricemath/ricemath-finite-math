@@ -8,6 +8,8 @@ use crate::Float;
 use crate::float::count_to_f64;
 use crate::input::{Error, check_rate, check_values, value};
 
+/// Tells you what a list of payments and receipts is worth today. Use it to compare two projects.
+///
 /// Net present value: `sum values[t] * exp(-t * ln_1p(rate))`.
 ///
 /// The first cash flow is at time zero. Negative values represent payments and positive
@@ -36,6 +38,12 @@ use crate::input::{Error, check_rate, check_values, value};
 /// assert_eq!(npv(0.0_f64, &[-200.0, 80.0, 140.0]).unwrap(), 20.0);
 /// ```
 ///
+/// # How it fits
+///
+/// [`irr`] finds the rate at which `npv` is 0. [`mirr`] does the same with separate rates for
+/// borrowing and investing. For the method, see [net present
+/// value](https://en.wikipedia.org/wiki/Net_present_value).
+///
 /// # See also
 ///
 /// [`irr`] finds a rate giving zero present value; [`mirr`] uses separate financing and reinvestment rates.
@@ -63,6 +71,8 @@ pub fn npv<T: Float>(rate: T, values: &[T]) -> Result<T, Error> {
     value(sum + correction)
 }
 
+/// Tells you the return of a project: the rate at which its payments and receipts cancel out.
+///
 /// Internal rate of return: a root `r > -1` of [`npv`] for `values`.
 ///
 /// Returns the root with the smallest `|r|` among the sign changes found on the shared
@@ -95,6 +105,13 @@ pub fn npv<T: Float>(rate: T, values: &[T]) -> Result<T, Error> {
 /// assert!((r - 0.1).abs() <= 64.0 * f64::EPSILON);
 /// ```
 ///
+/// # How it fits
+///
+/// Call [`npv`] with the result to check that it gives about 0. Call [`mirr`] when you want to
+/// name the rates for borrowing and investing. Use [`rate`](crate::rate) when the payments are
+/// equal. For the method, see [internal rate of
+/// return](https://en.wikipedia.org/wiki/Internal_rate_of_return).
+///
 /// # See also
 ///
 /// [`npv`] values flows at a supplied rate; [`mirr`] uses separate financing and reinvestment assumptions.
@@ -109,6 +126,9 @@ pub fn irr<T: Float>(values: &[T]) -> Result<T, Error> {
     value(r)
 }
 
+/// Tells you the return of a project when you borrow at one rate and invest the gains at another
+/// rate.
+///
 /// Modified internal rate of return, using separate financing and reinvestment rates.
 ///
 /// With `n = values.len()`, the formula is
@@ -141,6 +161,12 @@ pub fn irr<T: Float>(values: &[T]) -> Result<T, Error> {
 /// let r = mirr(&[-200.0_f64, 220.0], 0.0, 0.0).unwrap();
 /// assert!((r - 0.1).abs() <= 32.0 * f64::EPSILON);
 /// ```
+///
+/// # How it fits
+///
+/// Use [`irr`] when you have no separate rates. Use [`npv`] to value the same list at a rate that
+/// you choose. For the method, see [modified internal rate of
+/// return](https://en.wikipedia.org/wiki/Modified_internal_rate_of_return).
 ///
 /// # See also
 ///

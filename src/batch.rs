@@ -54,6 +54,12 @@ impl core::error::Error for BatchError {}
 /// assert_eq!(batch_kernel(), expected);
 /// ```
 ///
+/// # How it fits
+///
+/// [`simple_interest_batch`] and [`straight_line_batch`] use the kernel that this function names.
+/// The scalar functions [`crate::simple_interest`] and [`crate::straight_line`] give the same
+/// results.
+///
 /// # See also
 /// [`simple_interest_batch`] computes interest; [`straight_line_batch`] computes depreciation.
 #[must_use]
@@ -93,6 +99,12 @@ pub fn batch_kernel() -> &'static str {
 /// simple_interest_batch(&[100.0], &[0.05], &[2.0], &mut out).unwrap();
 /// assert_eq!(out, [Ok(10.0)]);
 /// ```
+///
+/// # How it fits
+///
+/// [`crate::simple_interest`] does one calculation. [`straight_line_batch`] does the same kind of
+/// batch for depreciation. [`batch_kernel`] tells you which kernel runs. For the formula, see
+/// [simple interest](https://en.wikipedia.org/wiki/Interest).
 ///
 /// # See also
 /// [`crate::simple_interest`] computes one value; [`batch_kernel`] identifies the active kernel.
@@ -142,6 +154,13 @@ pub fn simple_interest_batch<T: Float>(
 /// straight_line_batch(&[120.0], &[20.0], &[5], &mut out).unwrap();
 /// assert_eq!(out, [Ok(20.0)]);
 /// ```
+///
+/// # How it fits
+///
+/// [`crate::straight_line`] does one calculation. [`simple_interest_batch`] does the same kind of
+/// batch for interest. [`batch_kernel`] tells you which kernel runs. For the method, see
+/// [straight-line
+/// depreciation](https://en.wikipedia.org/wiki/Depreciation#Straight-line_depreciation).
 ///
 /// # See also
 /// [`crate::straight_line`] computes one value; [`batch_kernel`] identifies the active kernel.

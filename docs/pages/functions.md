@@ -4,32 +4,117 @@
 
 ## In plain words
 
-`ricemath-finite-math` is a library of ready-made calculations for money and for tables of numbers. It helps with the questions that people ask about loans, savings, interest and the value of equipment. It also helps with chances that change over time, such as the share of customers that move between shops. You use it when you write a program and you want correct answers without writing the formulas yourself. Students, teachers, and people who write business or finance software use it. For example, you give the library a loan of 10 000, a yearly rate of 6 % and 60 monthly payments. It tells you the amount of each payment and how much interest you pay in total. The library gives the same answer on every computer.
+`ricemath-finite-math` is a library of ready-made calculations for money and for small tables of numbers. You give it a loan, a savings plan or a list of payments, and it gives you the payment, the interest or the value.
+
+**What you can do with it:**
+
+- Find the payment of a loan with [pmt](#pmt), and split a payment into [interest](https://en.wikipedia.org/wiki/Interest) and <abbr title="the amount that you borrowed, before interest">principal</abbr> with [ipmt](#ipmt) and [ppmt](#ppmt).
+- Print the whole loan table and see what you still owe: [schedule](#schedule), [balance_after](#balance_after), [total_interest](#total_interest).
+- Find what money in the future is worth today, or the reverse: [pv](#pv), [fv](#fv), [annuity_pv](#annuity_pv), [perpetuity](#perpetuity).
+- Compare projects that pay and receive money at different times: [npv](#npv), [irr](#irr), [mirr](#mirr).
+- Compare interest offers and answer "when will my money double?": [compound_amount](#compound_amount), [effective_rate](#effective_rate), [time_to_multiple](#time_to_multiple).
+- Spread the cost of equipment over its life: [straight_line](#straight_line), [declining_balance](#declining_balance), [sum_of_years_digits](#sum_of_years_digits).
+- Solve linked equations and invert a table of numbers: [solve](#solve), [inverse](#inverse), [determinant](#determinant).
+- Follow a system that moves between states with fixed chances: [distribution_after](#distribution_after), [stationary_distribution](#stationary_distribution), [expected_steps](#expected_steps).
+
+**Who uses it:**
+
+- Students and teachers of finite mathematics or engineering economics, who check the answers of exercises.
+- Developers of banking, accounting or budgeting software, who need a loan table or a present value that is correct.
+- Accountants and analysts, who write programs that spread the cost of equipment over its life.
+- Operations researchers and data analysts, who study how customers move between shops or how long a process takes to end.
+
+**Main topics:**
+
+- [Time value of money](https://en.wikipedia.org/wiki/Time_value_of_money): money now is worth more than the same money later. [fv](#fv), [pv](#pv), [pmt](#pmt), [nper](#nper) and [rate](#rate) all come from this one idea.
+- [Interest](https://en.wikipedia.org/wiki/Interest) and [compound interest](https://en.wikipedia.org/wiki/Compound_interest): the price of using money, and interest that earns interest. See [Interest and rates](#interest-and-rates).
+- [Annuities](https://en.wikipedia.org/wiki/Annuity) and [perpetuities](https://en.wikipedia.org/wiki/Perpetuity): series of equal payments, with an end or without one. See [Annuities](#annuities).
+- [Amortization schedules](https://en.wikipedia.org/wiki/Amortization_schedule): the table that shows how you pay back a loan. See [Loan tables](#loan-tables).
+- [Net present value](https://en.wikipedia.org/wiki/Net_present_value) and [internal rate of return](https://en.wikipedia.org/wiki/Internal_rate_of_return): two ways to judge a project. See [Cash flows](#cash-flows).
+- [Depreciation](https://en.wikipedia.org/wiki/Depreciation): the loss of value of an asset over time. See [Depreciation](#depreciation).
+- [Matrices](https://en.wikipedia.org/wiki/Matrix_%28mathematics%29) and [systems of linear equations](https://en.wikipedia.org/wiki/System_of_linear_equations): tables of numbers, and equations that you solve together. See [Matrices](#matrices) and [Linear systems](#linear-systems).
+- [Markov chains](https://en.wikipedia.org/wiki/Markov_chain) and [absorbing Markov chains](https://en.wikipedia.org/wiki/Absorbing_Markov_chain): a system that moves between states with fixed chances, and one that stops in some states. See [Markov chains](#markov-chains) and [Absorbing chains](#absorbing-chains).
+- [Floating-point arithmetic](https://en.wikipedia.org/wiki/Floating-point_arithmetic): how a computer stores real numbers. The library works with `f32` and `f64` and gives the same answer on every computer.
+
+**A small example.** You save 100 now and 100 at the end of each month for 10 years at 5 % a year. The monthly rate is 0.05 / 12, and there are 120 periods. Money that you pay out is negative, by the <abbr title="Money that you pay out is negative. Money that you receive is positive.">sign rule</abbr>. This code comes from the tests of the library:
+
+```rust
+use ricemath_finite_math::{When, fv};
+let v = fv(0.05_f64 / 12.0, 120.0, -100.0, -100.0, When::End).unwrap();
+// v is 15692.92889433575
+```
+
+After 10 years you have about 15 692.93.
+
+![A time line with an arrow up for the money that you receive and arrows down for the payments](../images/cash-flow-timeline.svg)
 
 ## Words to know
 
-- **Function**: a ready-made calculation that you call with inputs and that gives a result.
-- **Rate**: the share of an amount that is added in one period, written as a decimal. 0.05 means 5 %.
+Each term links to its article on Wikipedia where one exists. Hover over a dotted word to see its short meaning.
+
+- **[Function](https://en.wikipedia.org/wiki/Function_%28computer_programming%29)**: a ready-made calculation that you call with inputs and that gives a result.
+- **[Rate](https://en.wikipedia.org/wiki/Interest_rate)**: the share of an amount that is added in one period, written as a decimal. 0.05 means 5 %.
 - **Period**: one step of time, for example one month. A rate and a count of periods must use the same step.
 - **Principal**: the amount of a loan, or the amount at the start.
-- **Present value**: what a future amount is worth today.
-- **Future value**: what an amount is worth at a later time.
+- **[Present value](https://en.wikipedia.org/wiki/Present_value)**: what a future amount is worth today.
+- **[Future value](https://en.wikipedia.org/wiki/Future_value)**: what an amount is worth at a later time.
 - **Payment**: money that you pay or receive in each period.
 - **Sign rule**: money that you pay out is negative, and money that you receive is positive.
-- **Interest**: the price of using money for some time.
-- **Nominal rate**: the yearly rate as quoted, before interest is added several times in the year.
-- **Effective rate**: the real yearly rate after interest is added several times in the year.
-- **Annuity**: a series of equal payments.
-- **Perpetuity**: a payment that never ends.
-- **Amortization**: paying back a loan with payments that cover interest and principal.
-- **Depreciation**: the loss of value of an asset as time passes.
-- **Salvage value**: the value of an asset at the end of its life.
-- **Matrix**: a table of numbers with rows and columns. You pass it as one flat list, row by row.
-- **Singular matrix**: a matrix that has no inverse. Equations that use it have no single answer.
-- **Markov chain**: a set of states with a fixed chance to move from each state to each other state.
-- **Absorbing state**: a state that the chain never leaves.
-- **Float**: a number with a decimal point in a computer. The library works with `f32` and `f64`. It does not round money to cents.
-- **Finite**: a normal number. Not a number (NaN) and infinity are not finite.
+- **[Interest](https://en.wikipedia.org/wiki/Interest)**: the price of using money for some time.
+- **[Nominal rate](https://en.wikipedia.org/wiki/Nominal_interest_rate)**: the yearly rate as quoted, before interest is added several times in the year.
+- **[Effective rate](https://en.wikipedia.org/wiki/Effective_interest_rate)**: the real yearly rate after interest is added several times in the year.
+- **[Annuity](https://en.wikipedia.org/wiki/Annuity)**: a series of equal payments.
+- **[Perpetuity](https://en.wikipedia.org/wiki/Perpetuity)**: a payment that never ends.
+- **[Amortization](https://en.wikipedia.org/wiki/Amortization_schedule)**: paying back a loan with payments that cover interest and principal.
+- **[Depreciation](https://en.wikipedia.org/wiki/Depreciation)**: the loss of value of an asset as time passes.
+- **[Salvage value](https://en.wikipedia.org/wiki/Residual_value)**: the value of an asset at the end of its life.
+- **[Matrix](https://en.wikipedia.org/wiki/Matrix_%28mathematics%29)**: a table of numbers with rows and columns. You pass it as one flat list, row by row.
+- **[Singular matrix](https://en.wikipedia.org/wiki/Invertible_matrix)**: a matrix that has no inverse. Equations that use it have no single answer.
+- **[Markov chain](https://en.wikipedia.org/wiki/Markov_chain)**: a set of states with a fixed chance to move from each state to each other state.
+- **[Absorbing state](https://en.wikipedia.org/wiki/Absorbing_Markov_chain)**: a state that the chain never leaves.
+- **[Float](https://en.wikipedia.org/wiki/Floating-point_arithmetic)**: a number with a decimal point in a computer. The library works with `f32` and `f64`. It does not round money to cents.
+- **Finite**: a normal number. [Not a number (NaN)](https://en.wikipedia.org/wiki/NaN) and [infinity](https://en.wikipedia.org/wiki/Infinity) are not finite.
+- **[Time value of money](https://en.wikipedia.org/wiki/Time_value_of_money)**: the idea that money now is worth more than the same money later. The functions of the first group solve one equation that states this idea.
+- **[Discounting](https://en.wikipedia.org/wiki/Discounting)**: dividing a future amount by a growth factor to find its value today.
+- **[Compound interest](https://en.wikipedia.org/wiki/Compound_interest)**: interest that is added to the amount and then earns interest too.
+- **Level payment**: a payment that has the same size in every period.
+- **Balance**: the part of a loan that you still owe.
+- **[Logarithm](https://en.wikipedia.org/wiki/Logarithm)**: the power to which you raise a base to get a number. The library uses it to find a number of periods.
+- **[Root-finding](https://en.wikipedia.org/wiki/Root-finding_algorithm)**: a search for the input at which a function gives 0. [rate](#rate), [irr](#irr) and [mirr](#mirr) use it.
+- **[Pivot](https://en.wikipedia.org/wiki/Pivot_element)**: the entry that you divide by in a step of elimination. The library picks the largest entry in the column.
+- **[Identity matrix](https://en.wikipedia.org/wiki/Identity_matrix)**: a square matrix with 1 on the diagonal and 0 elsewhere. It changes nothing when you multiply by it.
+- **[Row-major order](https://en.wikipedia.org/wiki/Row-_and_column-major_order)**: a table stored as one flat list with row 0 first, then row 1, and so on.
+- **[Stochastic matrix](https://en.wikipedia.org/wiki/Stochastic_matrix)**: a matrix of chances in which each row sums to 1.
+- **Transient state**: a state of an absorbing chain that the chain can leave for ever.
+- **Scratch list (`work`)**: a list that you give to a function for its own use. The library allocates no memory, so you provide it.
+
+## How the parts fit together
+
+![A map of the function groups: interest and rates feed loans and savings, which lead to payment parts and loan tables; matrices lead to linear systems, Markov chains and absorbing chains](../images/function-map.svg)
+
+The library has two kinds of functions: functions for money over time, and functions for tables of numbers.
+
+**Money over time (blue in the drawing):**
+
+- Start with the equation of the time value of money. [fv](#fv), [pv](#pv), [pmt](#pmt), [nper](#nper) and [rate](#rate) each solve it for one unknown. Use the function whose result you want.
+- Use [compound_amount](#compound_amount), [continuous_amount](#continuous_amount), [effective_rate](#effective_rate) and [nominal_rate](#nominal_rate) to get the right rate for one period before you call the functions above. [time_to_multiple](#time_to_multiple) answers "how long?" for a growth factor.
+- After [pmt](#pmt), call [ipmt](#ipmt) and [ppmt](#ppmt) to split one payment into interest and principal. The two parts add up to the payment.
+- For a loan with equal payments and positive amounts, use [schedule](#schedule) to list every payment. Use [balance_after](#balance_after), [total_interest](#total_interest) or [total_paid](#total_paid) when you need one number and no table.
+
+**Other groups on their own (orange):**
+
+- Cash flows: [npv](#npv) values a list at a rate that you choose. [irr](#irr) finds the rate at which [npv](#npv) is 0. [mirr](#mirr) does the same with two named rates.
+- Annuities: use [annuity_pv](#annuity_pv) or [annuity_fv](#annuity_fv) for equal payments, [growing_annuity_pv](#growing_annuity_pv) when the payments grow, and [perpetuity](#perpetuity) or [growing_perpetuity](#growing_perpetuity) when they never end. [sinking_fund_payment](#sinking_fund_payment) finds the payment that reaches a target.
+- Depreciation: choose one of [straight_line](#straight_line), [declining_balance](#declining_balance), [double_declining_balance](#double_declining_balance) or [sum_of_years_digits](#sum_of_years_digits).
+
+**Tables of numbers (green in the drawing):**
+
+- [add](#add), [multiply](#multiply) and [power](#power) work on matrices. [power](#power) repeats [multiply](#multiply).
+- [solve](#solve), [inverse](#inverse) and [determinant](#determinant) work on square matrices. Prefer [solve](#solve) when you want one answer. Call [inverse](#inverse) when you need the whole inverse.
+- A Markov chain starts with a matrix of chances. Check it with [is_row_stochastic](#is_row_stochastic). Then call [distribution_after](#distribution_after) to look some steps ahead, or [stationary_distribution](#stationary_distribution) to look very far ahead.
+- An absorbing chain splits the matrix into blocks. [fundamental_matrix](#fundamental_matrix) comes first. [expected_steps](#expected_steps) and [absorption_probabilities](#absorption_probabilities) use the same idea.
+
+The `batch` module holds functions that do many calculations of [simple_interest](#simple_interest) or [straight_line](#straight_line) in one call.
 
 ## Loans and savings over time
 
@@ -38,6 +123,10 @@ These functions use the sign rule: money that you pay out is negative, and money
 ### fv
 
 **In plain words:** Tells you how much money you will have at the end, when you save a fixed amount each period. It also works for a loan that you pay back.
+
+**More detail:** This is the [future value](https://en.wikipedia.org/wiki/Future_value) in the [time value of money](https://en.wikipedia.org/wiki/Time_value_of_money): what the money is worth at the end. Each period, the balance grows by the rate. Each payment adds to the balance and grows too. With a rate of 0 the formula is just `-(pv + pmt * nper)`. For example, 12 payments of -100 at a rate of 0 give 1200. A rate near 0 uses `ln_1p` and `exp_m1`, so the answer stays accurate there.
+
+**How it fits:** Call [pv](#pv) to go the other way, from the future to today. Call [pmt](#pmt) to find the payment that reaches a given `fv`. For payments that all have the same sign, [annuity_fv](#annuity_fv) is the same idea.
 
 **Inputs:**
 
@@ -57,6 +146,10 @@ These functions use the sign rule: money that you pay out is negative, and money
 
 **In plain words:** Tells you what a series of future payments is worth today. Use it to ask how much you can borrow for a given payment.
 
+**More detail:** This is the [present value](https://en.wikipedia.org/wiki/Present_value): what future money is worth today, after [discounting](https://en.wikipedia.org/wiki/Discounting). The library divides the future amounts by the growth factor `(1 + rate)^nper`. With a rate of 0 the result is `-(fv + pmt * nper)`. For example, 12 payments of -100 at a rate of 0 are worth 1200 today. When the growth is positive, the code multiplies by `exp(-x)` instead of dividing by `exp(x)`, so that no step overflows.
+
+**How it fits:** Call [fv](#fv) for the amount at the end. Call [pmt](#pmt) to turn a loan amount into a payment. [annuity_pv](#annuity_pv) is the same idea with positive amounts.
+
 **Inputs:**
 
 - `rate`: decimal rate per period; finite, greater than -1.
@@ -74,6 +167,10 @@ These functions use the sign rule: money that you pay out is negative, and money
 ### pmt
 
 **In plain words:** Tells you the payment to make in each period to pay off a loan, or to reach a savings goal.
+
+**More detail:** This function solves the one equation of the [time value of money](https://en.wikipedia.org/wiki/Time_value_of_money) for the level payment, the payment that is the same in every period. The answer follows the sign rule: a loan of +1200 paid back in 12 periods at a rate of 0 gives -100 each period. At a rate of 0 the formula is `-(fv + pv) / nper`. A result that is not finite is an error.
+
+**How it fits:** Use [ipmt](#ipmt) and [ppmt](#ppmt) to split the payment into interest and principal. Use [nper](#nper) to find how long a payment takes to pay off the loan. [sinking_fund_payment](#sinking_fund_payment) is the same question for a target with positive amounts.
 
 **Inputs:**
 
@@ -97,6 +194,10 @@ These functions find an unknown number of periods or an unknown rate. The sign r
 
 **In plain words:** Tells you how many periods it takes to pay off a loan, or to reach a savings goal, with a given payment.
 
+**More detail:** This function solves the time value of money equation for the number of periods. It uses a [logarithm](https://en.wikipedia.org/wiki/Logarithm), because the number of periods is the exponent in the growth factor. The result can have a fraction, for example 12.5 payments, and the library does not round it to whole payments. At a rate of 0 the formula is `-(fv + pv) / pmt`, so `pmt` must not be 0. For example, a loan of 1200 with payments of -100 at a rate of 0 takes 12 periods.
+
+**How it fits:** Use [rate](#rate) to solve for the rate instead. Use [pmt](#pmt) when you know the number of periods and want the payment.
+
 **Inputs:**
 
 - `rate`: decimal rate per period; finite, greater than -1.
@@ -114,6 +215,10 @@ These functions find an unknown number of periods or an unknown rate. The sign r
 ### rate
 
 **In plain words:** Tells you the interest rate that a loan or a savings plan has, when you know the payments and the amounts.
+
+**More detail:** This function finds the rate that makes the time value of money equation true. No closed formula exists for the rate, so the code uses a [root-finding algorithm](https://en.wikipedia.org/wiki/Root-finding_algorithm). It checks the equation on a grid of rates from `ln(1 + r)` = -40 to 14. It refines the first sign change on each side of 0 with the Illinois method. It returns the root with the smallest absolute rate. Two roots in one grid cell give no sign change, so the search can miss them.
+
+**How it fits:** Use [nper](#nper) to solve for the number of periods instead. For payments that are not equal, use [irr](#irr).
 
 **Inputs:**
 
@@ -133,9 +238,15 @@ These functions find an unknown number of periods or an unknown rate. The sign r
 
 These functions split one payment of a loan into interest and principal. The sign rule applies.
 
+![Six bars of equal height: in each bar the interest part gets smaller and the principal part gets larger from the first payment to the last](../images/loan-payment-split.svg)
+
 ### ipmt
 
 **In plain words:** Tells you how much of one payment is interest. Use it to see what a loan costs you in a given month.
+
+**More detail:** Each payment of a loan pays the interest first. The rest of the payment reduces the <abbr title="the amount that you borrowed, before interest">principal</abbr>. This function takes the balance just before payment `per` and multiplies it by the rate. The balance comes from [fv](#fv) after `per - 1` payments. With `When::Begin`, the first payment has 0 interest, because you pay before any time has passed. At a rate of 0 the interest is 0.
+
+**How it fits:** [ppmt](#ppmt) gives the other part of the payment. [pmt](#pmt) gives the whole payment, and the two parts add up to it. [schedule](#schedule) lists all payments of a loan with positive amounts.
 
 **Inputs:**
 
@@ -155,6 +266,10 @@ These functions split one payment of a loan into interest and principal. The sig
 ### ppmt
 
 **In plain words:** Tells you how much of one payment reduces the loan. Use it to see how fast you pay off the loan.
+
+**More detail:** The principal part of a payment is the whole payment minus its interest part. Because the sign rule makes loan payments negative, the principal part is also negative for a positive loan. The principal part gets larger from one payment to the next, because the interest part shrinks. At a rate of 0 the whole payment is principal. For example, a loan of 1000 over 10 periods at a rate of 0 gives -100 for payment 1.
+
+**How it fits:** [ipmt](#ipmt) gives the interest part. [pmt](#pmt) gives the whole payment. [balance_after](#balance_after) tells you the loan balance after any number of payments.
 
 **Inputs:**
 
@@ -179,6 +294,10 @@ A cash flow list holds amounts at equal time steps. The first amount is today. A
 
 **In plain words:** Tells you what a list of payments and receipts is worth today. Use it to compare two projects.
 
+**More detail:** The [net present value](https://en.wikipedia.org/wiki/Net_present_value) adds up the value today of every amount in the list. The amount at step `t` is divided by `(1 + rate)^t`, and the library writes this as `exp(-t * ln_1p(rate))`. The first amount is at step 0 and is not discounted. A positive result means that the receipts are worth more than the payments at that rate. For example, the list -200, 80, 140 at a rate of 0 gives 20.
+
+**How it fits:** [irr](#irr) finds the rate at which `npv` is 0. [mirr](#mirr) does the same with separate rates for borrowing and investing.
+
 **Inputs:**
 
 - `rate`: decimal rate per step; finite, greater than -1.
@@ -194,6 +313,10 @@ A cash flow list holds amounts at equal time steps. The first amount is today. A
 
 **In plain words:** Tells you the return of a project: the rate at which its payments and receipts cancel out.
 
+**More detail:** The [internal rate of return](https://en.wikipedia.org/wiki/Internal_rate_of_return) is the rate at which [npv](#npv) is 0. It is a way to compare projects: a higher rate is a better return. The code searches a grid of rates, finds the first sign change of the net present value on each side of 0, and refines it. It returns the root with the smallest absolute rate. A list with several sign changes can have several returns, and the search can miss two roots that lie in one grid cell. For example, -200 now and 220 one step later give 0.1, which is 10 %.
+
+**How it fits:** Call [npv](#npv) with the result to check that it gives about 0. Call [mirr](#mirr) when you want to name the rates for borrowing and investing. Use [rate](#rate) when the payments are equal.
+
 **Inputs:**
 
 - `values`: the amounts; at least two, all finite, with both a negative and a positive amount.
@@ -207,6 +330,10 @@ A cash flow list holds amounts at equal time steps. The first amount is today. A
 ### mirr
 
 **In plain words:** Tells you the return of a project when you borrow at one rate and invest the gains at another rate.
+
+**More detail:** The [modified internal rate of return](https://en.wikipedia.org/wiki/Modified_internal_rate_of_return) avoids a weak point of [irr](#irr): it assumes that you borrow at `finance_rate` and invest gains at `reinvest_rate`. The code grows the receipts at the reinvest rate, discounts the payments at the finance rate, and takes the `(n-1)`th root of their ratio (with `n` amounts), multiplies by `1 + reinvest_rate` and subtracts 1. Zero amounts stay in the list, because they keep the time steps in place. For example, -200 and 220 with both rates 0 give 0.1.
+
+**How it fits:** Use [irr](#irr) when you have no separate rates. Use [npv](#npv) to value the same list at a rate that you choose.
 
 **Inputs:**
 
@@ -228,6 +355,10 @@ Rates are decimals (0.05 means 5 %). Match the time unit of the rate and the tim
 
 **In plain words:** Tells you how much interest you earn when the interest is not added to the amount. Use it for short loans.
 
+**More detail:** With [simple interest](https://en.wikipedia.org/wiki/Interest) the interest does not earn interest. The formula is `principal * rate * time`. The result is the interest alone, not the interest plus the principal. For example, 100 at 5 % for 2 time units gives 10. The rate and the time must use the same time unit.
+
+**How it fits:** [compound_amount](#compound_amount) is the version where interest earns interest.The function `simple_interest_batch` in the `batch` module does many such calculations at once.
+
 **Inputs:**
 
 - `principal`: starting amount; finite.
@@ -243,6 +374,10 @@ Rates are decimals (0.05 means 5 %). Match the time unit of the rate and the tim
 ### compound_amount
 
 **In plain words:** Tells you how much money you have after interest is added to the amount again and again.
+
+**More detail:** With [compound interest](https://en.wikipedia.org/wiki/Compound_interest) the interest that you earn is added to the amount, and it earns interest in the next period. The yearly rate is divided by `periods_per_year`, and the growth factor is raised to `periods_per_year * years`. The code writes this as `principal * exp(m * years * ln_1p(annual_rate / m))` with `m` as the number of periods per year. For example, 100 at 10 % once a year for 2 years gives 121. The result includes the principal.
+
+**How it fits:** [continuous_amount](#continuous_amount) is the limit when `m` grows without bound. [effective_rate](#effective_rate) tells you the yearly rate that gives the same result in one step.
 
 **Inputs:**
 
@@ -261,6 +396,10 @@ Rates are decimals (0.05 means 5 %). Match the time unit of the rate and the tim
 
 **In plain words:** Tells you how much money you have when interest is added at every moment.
 
+**More detail:** This is [continuous compounding](https://en.wikipedia.org/wiki/Compound_interest#Continuous_compounding): interest is added at every moment. The growth factor is the [exponential function](https://en.wikipedia.org/wiki/Exponential_function) of rate times years, so the amount is `principal * exp(annual_rate * years)`. A continuous rate is not the same as a nominal or an effective yearly rate. For example, with a rate of 0 the amount stays at 100.
+
+**How it fits:** [compound_amount](#compound_amount) adds interest a fixed number of times a year. [simple_interest](#simple_interest) never adds interest to the amount.
+
 **Inputs:**
 
 - `principal`: starting amount; finite.
@@ -277,6 +416,10 @@ Rates are decimals (0.05 means 5 %). Match the time unit of the rate and the tim
 
 **In plain words:** Tells you the real yearly rate that you get when interest is added several times a year.
 
+**More detail:** A quoted yearly rate hides how often the interest is added. The [effective annual rate](https://en.wikipedia.org/wiki/Effective_interest_rate) is the rate that you really get in one year. The formula is `exp_m1(m * ln_1p(nominal_rate / m))`, which is `(1 + nominal_rate / m)^m - 1`. It is the reverse of [nominal_rate](#nominal_rate), and the input is a [nominal rate](https://en.wikipedia.org/wiki/Nominal_interest_rate). For example, 10 % quoted twice a year gives 0.1025.
+
+**How it fits:** [nominal_rate](#nominal_rate) goes the other way. [compound_amount](#compound_amount) gives the amount, not the rate.
+
 **Inputs:**
 
 - `nominal_rate`: the quoted decimal yearly rate; finite.
@@ -292,6 +435,10 @@ Rates are decimals (0.05 means 5 %). Match the time unit of the rate and the tim
 
 **In plain words:** Tells you the quoted yearly rate that gives a known real yearly rate. It is the reverse of `effective_rate`.
 
+**More detail:** This function turns a real yearly rate back into the [nominal rate](https://en.wikipedia.org/wiki/Nominal_interest_rate) that a bank quotes for `periods_per_year` additions a year. It takes the root of the growth factor, subtracts 1 and multiplies by the number of periods: `m * exp_m1(ln_1p(effective_rate) / m)`. For example, an effective rate of 0.1025 with 2 periods a year gives 0.1.
+
+**How it fits:** [effective_rate](#effective_rate) is the reverse. Use both to compare two offers that add interest at different times.
+
 **Inputs:**
 
 - `effective_rate`: the real decimal yearly rate; finite, greater than -1.
@@ -306,6 +453,10 @@ Rates are decimals (0.05 means 5 %). Match the time unit of the rate and the tim
 ### time_to_multiple
 
 **In plain words:** Tells you how long it takes for money to double, triple or grow by any other factor.
+
+**More detail:** This function answers questions like "how long until my money doubles?". It divides the [logarithm](https://en.wikipedia.org/wiki/Logarithm) of the multiple by the logarithm of the growth factor: `ln(multiple) / ln_1p(rate)`. People use the [rule of 72](https://en.wikipedia.org/wiki/Rule_of_72) as a quick estimate of the same time. For example, a rate of 1.0 (100 %) doubles the money in 1 time unit.
+
+**How it fits:** [compound_amount](#compound_amount) checks the answer: grow the money for the time that this function gives. [nper](#nper) answers a similar question for loans.
 
 **Inputs:**
 
@@ -326,6 +477,10 @@ An annuity is a series of equal payments. `rate` is a decimal rate per period.
 
 **In plain words:** Tells you what a series of equal payments is worth today.
 
+**More detail:** An [annuity](https://en.wikipedia.org/wiki/Annuity) is a series of equal payments. This function gives its present value: `payment * (1 + rate*w) * (1 - (1+rate)^-nper) / rate`. Here `w` is 1 for `When::Begin` and 0 for `When::End`. At a rate of 0 the value is `payment * nper`. For example, 10 payments of 5 at a rate of 0 are worth 50. Unlike [pv](#pv), this function does not flip the sign: positive payments give a positive value.
+
+**How it fits:** [annuity_fv](#annuity_fv) gives the value at the end. [growing_annuity_pv](#growing_annuity_pv) is for payments that grow. [perpetuity](#perpetuity) is for payments that never stop.
+
 **Inputs:**
 
 - `rate`: decimal rate per period; finite, greater than -1.
@@ -342,6 +497,10 @@ An annuity is a series of equal payments. `rate` is a decimal rate per period.
 ### annuity_fv
 
 **In plain words:** Tells you how much a series of equal payments grows to by the end.
+
+**More detail:** This function gives the [future value](https://en.wikipedia.org/wiki/Future_value) of a series of equal payments, with each payment growing from the time it is paid. The formula is `payment * (1 + rate*w) * ((1+rate)^nper - 1) / rate`. At a rate of 0 the value is `payment * nper`. For example, 10 payments of 5 at a rate of 0 give 50. A large rate or a long term can overflow, and then the function reports an error.
+
+**How it fits:** [annuity_pv](#annuity_pv) discounts the same payments to today. [sinking_fund_payment](#sinking_fund_payment) solves for the payment.
 
 **Inputs:**
 
@@ -360,6 +519,10 @@ An annuity is a series of equal payments. `rate` is a decimal rate per period.
 
 **In plain words:** Tells you what a series of payments is worth today when each payment is larger than the one before.
 
+**More detail:** A [growing annuity](https://en.wikipedia.org/wiki/Time_value_of_money#Present_value_of_a_growing_annuity) pays a first amount and then more each period, by a fixed share `growth`. The formula is `payment * (1 - ((1+growth)/(1+rate))^nper) / (rate - growth)`. The first payment is at the end of period 1. If `rate` equals `growth`, the formula would divide by 0, so the code uses `payment * nper / (1+rate)` instead. For example, with both rates 0, 10 payments of 5 are worth 50.
+
+**How it fits:** [annuity_pv](#annuity_pv) is the case without growth. [growing_perpetuity](#growing_perpetuity) is the case with no end.
+
 **Inputs:**
 
 - `rate`: decimal rate per period; finite, greater than -1.
@@ -377,6 +540,10 @@ An annuity is a series of equal payments. `rate` is a decimal rate per period.
 
 **In plain words:** Tells you what a payment that never ends is worth today. Use it for a fixed income that lasts for ever.
 
+**More detail:** A [perpetuity](https://en.wikipedia.org/wiki/Perpetuity) pays the same amount for ever. The sum of all discounted payments has a closed form: `payment * (1 + rate*w) / rate`. This only makes sense when `rate` is above 0, because with a rate of 0 or below the sum has no finite value. For example, 10 each period at a rate of 0.5 is worth 20.
+
+**How it fits:** [annuity_pv](#annuity_pv) is the version with a finite term. [growing_perpetuity](#growing_perpetuity) lets the payment grow.
+
 **Inputs:**
 
 - `rate`: decimal rate per period; finite, greater than 0.
@@ -393,6 +560,10 @@ An annuity is a series of equal payments. `rate` is a decimal rate per period.
 
 **In plain words:** Tells you what a never-ending payment that grows each period is worth today.
 
+**More detail:** This is a [growing perpetuity](https://en.wikipedia.org/wiki/Time_value_of_money#Present_value_of_a_growing_perpetuity): a payment that grows by `growth` each period and never stops. Its present value is the first payment divided by `rate - growth`. The sum has a finite value only when `rate` is above `growth`. For example, a first payment of 10 at a rate of 0.5 and growth of 0.25 is worth 40.
+
+**How it fits:** [perpetuity](#perpetuity) is the case with no growth. [growing_annuity_pv](#growing_annuity_pv) is the case with a finite end.
+
 **Inputs:**
 
 - `rate`: decimal rate per period; finite, greater than -1.
@@ -408,6 +579,10 @@ An annuity is a series of equal payments. `rate` is a decimal rate per period.
 ### sinking_fund_payment
 
 **In plain words:** Tells you how much to save in each period to reach a target amount.
+
+**More detail:** A [sinking fund](https://en.wikipedia.org/wiki/Sinking_fund) is a pot of money that you fill with equal payments to reach a target. This function divides the target by the growth factor of an annuity: `future_value * rate / ((1 + rate*w) * ((1+rate)^nper - 1))`. At a rate of 0 the payment is `future_value / nper`. For example, a target of 50 in 10 payments at a rate of 0 needs 5 each period.
+
+**How it fits:** [annuity_fv](#annuity_fv) is the reverse: it gives the target for a given payment. [pmt](#pmt) is the same question with the sign rule.
 
 **Inputs:**
 
@@ -430,6 +605,10 @@ These functions work on a loan that you pay back with equal payments. `nper` is 
 
 **In plain words:** Gives you a table of a loan: for each payment, how much is interest, how much reduces the loan, and what you still owe.
 
+**More detail:** The table is an [amortization schedule](https://en.wikipedia.org/wiki/Amortization_schedule). The code first computes the level payment `principal * rate / (1 - (1 + rate)^-nper)`, which is `principal / nper` at a rate of 0. Then it steps through the periods: the interest is `rate` times the balance before the payment, and the rest of the payment reduces the balance. The result is an iterator, so the library does not allocate memory for the table. The last balance is exactly 0. For example, a loan of 100 over 2 payments at a rate of 0 has a last payment of 50.
+
+**How it fits:** [balance_after](#balance_after) gives one balance without the table. [total_interest](#total_interest) and [total_paid](#total_paid) give the totals. [ipmt](#ipmt) and [ppmt](#ppmt) give one row with the sign rule.
+
 **Inputs:**
 
 - `rate`: decimal rate per period; finite, greater than -1.
@@ -445,6 +624,10 @@ These functions work on a loan that you pay back with equal payments. `nper` is 
 ### balance_after
 
 **In plain words:** Tells you how much you still owe on a loan after some payments.
+
+**More detail:** The balance is the part of the <abbr title="the amount that you borrowed, before interest">principal</abbr> that you still owe. The code does not step through the periods. It uses a closed form: `principal * (1+r)^k * ((1+r)^(nper-k) - 1) / ((1+r)^nper - 1)`, so rounding errors do not add up. With `k = 0` the result is the principal, and with `k = nper` it is exactly 0. For example, a loan of 100 over 2 payments at a rate of 0 has a balance of 50 after 1 payment.
+
+**How it fits:** [schedule](#schedule) shows every payment. [ppmt](#ppmt) shows how much of one payment reduces this balance.
 
 **Inputs:**
 
@@ -463,6 +646,10 @@ These functions work on a loan that you pay back with equal payments. `nper` is 
 
 **In plain words:** Tells you how much interest you pay over the whole life of a loan.
 
+**More detail:** The [interest](https://en.wikipedia.org/wiki/Interest) over the life of a loan is everything that you pay minus what you borrowed. The code finds the level payment, multiplies it by `nper`, and subtracts the principal. At a rate of 0 the interest is 0. The result is not rounded to cents.
+
+**How it fits:** [total_paid](#total_paid) includes the principal. [schedule](#schedule) shows the interest of each payment.
+
 **Inputs:**
 
 - `rate`: decimal rate per period; finite, greater than -1.
@@ -478,6 +665,10 @@ These functions work on a loan that you pay back with equal payments. `nper` is 
 ### total_paid
 
 **In plain words:** Tells you the total of all payments of a loan.
+
+**More detail:** This is the sum of all payments of a loan: the level payment times `nper`. It is the principal plus the total interest. At a rate of 0 it equals the principal. For example, a loan of 100 over 2 payments at a rate of 0 gives 100.
+
+**How it fits:** [total_interest](#total_interest) is the same total without the principal. [schedule](#schedule) lists each payment.
 
 **Inputs:**
 
@@ -499,6 +690,10 @@ Depreciation spreads the cost of an asset over its life. `salvage` is the value 
 
 **In plain words:** Tells you the loss of value of an asset in each period when it loses the same amount every period.
 
+**More detail:** [Straight-line depreciation](https://en.wikipedia.org/wiki/Depreciation#Straight-line_depreciation) spreads the cost evenly over the life of the asset. The formula is `(cost - salvage) / life`. If the cost equals the salvage value, the result is 0. For example, a cost of 120, a salvage value of 20 and a life of 5 periods give 20 in each period.
+
+**How it fits:** The next three functions give larger amounts in the early periods: [declining_balance](#declining_balance), [double_declining_balance](#double_declining_balance) and [sum_of_years_digits](#sum_of_years_digits). The function `straight_line_batch` in the `batch` module does many assets at once.
+
 **Inputs:**
 
 - `cost`: price of the asset; finite, greater than 0.
@@ -514,6 +709,10 @@ Depreciation spreads the cost of an asset over its life. `salvage` is the value 
 ### declining_balance
 
 **In plain words:** Tells you the loss of value of an asset in one period when it loses a fixed share of its value each period.
+
+**More detail:** With the [declining balance method](https://en.wikipedia.org/wiki/Depreciation#Diminishing_balance_method) the asset loses the same share of its remaining value each period. The code finds the share that takes the cost down to the salvage value in `life` periods. With `x = ln(salvage / cost) / life`, the result is `cost * exp((period - 1) * x) * (-exp_m1(x))`. A salvage value of 0 writes off the whole cost in period 1. Periods start at 1, and the rate is not rounded.
+
+**How it fits:** [double_declining_balance](#double_declining_balance) uses a fixed rate of `2 / life` instead. [straight_line](#straight_line) gives equal amounts.
 
 **Inputs:**
 
@@ -532,6 +731,10 @@ Depreciation spreads the cost of an asset over its life. `salvage` is the value 
 
 **In plain words:** Tells you the loss of value of an asset in one period when it loses value twice as fast as in a straight line.
 
+**More detail:** The [double declining balance](https://en.wikipedia.org/wiki/Depreciation#Diminishing_balance_method) method takes twice the straight-line rate of the value that is left. In each period the amount is `min(book * (2 / life), max(book - salvage, 0))`, where `book` is the remaining value. So the value never falls below the salvage value. The method does not switch to straight line late in the life, so the last period may not use up all of the depreciable amount. For example, a cost of 100, a salvage value of 20 and a life of 5 give 40 in period 1.
+
+**How it fits:** [declining_balance](#declining_balance) finds its rate from the salvage value. [straight_line](#straight_line) and [sum_of_years_digits](#sum_of_years_digits) are the other methods.
+
 **Inputs:**
 
 - `cost`: price of the asset; finite, greater than 0.
@@ -548,6 +751,10 @@ Depreciation spreads the cost of an asset over its life. `salvage` is the value 
 ### sum_of_years_digits
 
 **In plain words:** Tells you the loss of value of an asset in one period when it loses more in the early years.
+
+**More detail:** The [sum-of-years-digits method](https://en.wikipedia.org/wiki/Depreciation#Sum-of-years-digits_method) gives the largest amount in the first period and less in each later period. The weight of a period is the number of periods left, including that one. The weights add up to `life * (life + 1) / 2`, which is the sum of the numbers 1 to `life`. The amount is `(cost - salvage) * 2 * (life - period + 1) / (life * (life + 1))`. For example, a cost of 120, a salvage value of 20 and a life of 4 give 40 in period 1.
+
+**How it fits:** [straight_line](#straight_line) gives equal amounts. [declining_balance](#declining_balance) and [double_declining_balance](#double_declining_balance) are the other accelerated methods.
 
 **Inputs:**
 
@@ -570,6 +777,10 @@ A matrix is a table of numbers. You pass it as one flat list, row by row. All si
 
 **In plain words:** Adds two tables of numbers, cell by cell.
 
+**More detail:** [Matrix addition](https://en.wikipedia.org/wiki/Matrix_addition) adds the entries that sit in the same row and the same column: `out[i,j] = a[i,j] + b[i,j]`. Both matrices need the same number of rows and columns. The matrices are flat lists in row-major order, which means row 0 first, then row 1, and so on. For example, adding the 1 by 1 matrices [2] and [3] gives [5].
+
+**How it fits:** [multiply](#multiply) is the matrix product, which is a different operation. [power](#power) repeats the product.
+
 **Inputs:**
 
 - `rows`, `cols`: the size of both matrices; 1 or more.
@@ -586,6 +797,10 @@ A matrix is a table of numbers. You pass it as one flat list, row by row. All si
 
 **In plain words:** Combines two tables of numbers into one, for example to apply a set of prices to a set of quantities.
 
+**More detail:** [Matrix multiplication](https://en.wikipedia.org/wiki/Matrix_multiplication) takes the sum of products of a row of `a` with a column of `b`: `out[i,j] = sum(a[i,h] * b[h,j])`. The number of columns of `a` must equal the number of rows of `b`. The result has the rows of `a` and the columns of `b`. For example, the row [2, 3] times the column [4, 5] gives 2 * 4 + 3 * 5 = 23.
+
+**How it fits:** [add](#add) adds two matrices of the same size. [power](#power) multiplies a square matrix by itself. [distribution_after](#distribution_after) uses this product for Markov chains.
+
 **Inputs:**
 
 - `m`, `k`, `p`: `a` has `m` rows and `k` columns, `b` has `k` rows and `p` columns; each 1 or more.
@@ -601,6 +816,10 @@ A matrix is a table of numbers. You pass it as one flat list, row by row. All si
 ### power
 
 **In plain words:** Applies a table of numbers to itself several times. Use it to look many steps ahead.
+
+**More detail:** This function multiplies a square matrix by itself `e` times, with [exponentiation by squaring](https://en.wikipedia.org/wiki/Exponentiation_by_squaring). That method needs a number of products that grows with `log2(e)`, not with `e`. A power of 0 gives the identity matrix, which has 1 on the diagonal and 0 elsewhere. The `work` list must hold `2 * n * n` numbers.
+
+**How it fits:** [multiply](#multiply) is the single product. [distribution_after](#distribution_after) looks ahead in a Markov chain without forming the full matrix power.
 
 **Inputs:**
 
@@ -624,6 +843,10 @@ These functions work on a square matrix with `n` rows and `n` columns, in one fl
 
 **In plain words:** Tells you one number that sums up a square table. A value of 0 means that the table cannot be reversed.
 
+**More detail:** The [determinant](https://en.wikipedia.org/wiki/Determinant) is one number that tells you if a square matrix can be reversed: 0 means no. The code uses [Gaussian elimination](https://en.wikipedia.org/wiki/Gaussian_elimination) with partial pivoting and then multiplies the pivots, with a sign that depends on the row swaps. An exact zero pivot gives exactly 0. This function does not use the near-singular limit that [solve](#solve) uses. For example, the matrix [[0, 1], [1, 0]] has the determinant -1.
+
+**How it fits:** [solve](#solve) and [inverse](#inverse) fail when the matrix is singular. Do not use a small determinant as the only test for that: the pivot test inside them is the better check.
+
 **Inputs:**
 
 - `n`: the size; 1 or more.
@@ -639,6 +862,10 @@ These functions work on a square matrix with `n` rows and `n` columns, in one fl
 ### solve
 
 **In plain words:** Finds the unknown amounts that satisfy several linked equations at once. For example, it finds the prices when you know the totals of several baskets.
+
+**More detail:** A [system of linear equations](https://en.wikipedia.org/wiki/System_of_linear_equations) `a * x = b` asks for the unknowns `x`. The code uses [Gaussian elimination](https://en.wikipedia.org/wiki/Gaussian_elimination) with partial pivoting: at each step it picks the largest entry in the column as the [pivot](https://en.wikipedia.org/wiki/Pivot_element), which keeps rounding errors small. Then it solves backwards from the last unknown (back substitution). It reports an error when a pivot `p` has `|p| <= n * EPSILON * max |a_ij|`, which means the matrix is singular or nearly so. For example, the matrix [[0, 1], [1, 0]] and the right-hand side [2, 3] give x = [3, 2].
+
+**How it fits:** [inverse](#inverse) gives the whole inverse matrix, which costs more. [determinant](#determinant) tells you if the matrix is singular. [stationary_distribution](#stationary_distribution) uses this solver.
 
 **Inputs:**
 
@@ -657,6 +884,10 @@ These functions work on a square matrix with `n` rows and `n` columns, in one fl
 ### inverse
 
 **In plain words:** Finds the table that undoes another table.
+
+**More detail:** The [inverse matrix](https://en.wikipedia.org/wiki/Invertible_matrix) undoes the matrix: `a * inverse(a)` is the identity matrix. The code solves `a * out = I` with the same pivoting and the same singular test as [solve](#solve). For example, the matrix [[0, 1], [1, 0]] is its own inverse. If you only need to solve one system, [solve](#solve) does less work.
+
+**How it fits:** [solve](#solve) answers one right-hand side directly. [determinant](#determinant) checks for a singular matrix. [fundamental_matrix](#fundamental_matrix) is an inverse of `I - Q`.
 
 **Inputs:**
 
@@ -679,6 +910,10 @@ A Markov chain is a set of states with a chance to move from each state to each 
 
 **In plain words:** Checks that a table of chances is valid: no chance is below 0, and each row sums to 1.
 
+**More detail:** A [stochastic matrix](https://en.wikipedia.org/wiki/Stochastic_matrix) whose rows are chances must have no negative entry, and each row must sum to 1. The test allows an error `tol` in each row sum, because floating-point sums are not exact. The result is `true` or `false`; a matrix that fails the test is not an error. For example, a 2 by 2 matrix with all entries 0.5 passes with `tol` of 1e-12.
+
+**How it fits:** Call this before [distribution_after](#distribution_after) or [stationary_distribution](#stationary_distribution). Those two do not check the matrix themselves.
+
 **Inputs:**
 
 - `n`: the number of states; 1 or more.
@@ -694,6 +929,10 @@ A Markov chain is a set of states with a chance to move from each state to each 
 ### distribution_after
 
 **In plain words:** Tells you how likely each state is after a number of steps. For example, it tells you the share of customers that use each shop next year.
+
+**More detail:** A [Markov chain](https://en.wikipedia.org/wiki/Markov_chain) moves from state to state at each step. The row vector `start` holds the chance of each state at the start. After one step it is `start * p`, and after `steps` steps it is `start * p^steps`. The code makes `steps` vector-matrix products, so it needs no full matrix power. With 0 steps the result is `start` itself. For example, from state 0 with all transition chances 0.5, one step gives [0.5, 0.5].
+
+**How it fits:** [stationary_distribution](#stationary_distribution) is the limit when `steps` grows without bound. [is_row_stochastic](#is_row_stochastic) checks `p` first.
 
 **Inputs:**
 
@@ -714,6 +953,10 @@ A Markov chain is a set of states with a chance to move from each state to each 
 
 **In plain words:** Tells you the long-term share of time in each state, when the chain runs for a very long time.
 
+**More detail:** A [stationary distribution](https://en.wikipedia.org/wiki/Stationary_distribution) `pi` is a set of chances that a step of the chain does not change: `pi = pi * p`. The code solves `(p^T - I) * pi = 0` and replaces the last equation with `sum(pi) = 1`. It does not check that the chain is regular. A periodic chain that can reach every state also has a solution, and two closed groups of states make the system singular, which is an error. For example, a chain that swaps between two states at each step gives [0.5, 0.5].
+
+**How it fits:** [distribution_after](#distribution_after) shows how a chain gets there from a chosen start. [is_row_stochastic](#is_row_stochastic) checks the matrix. The solver is the same one as in [solve](#solve).
+
 **Inputs:**
 
 - `n`: the number of states; 1 or more.
@@ -731,9 +974,15 @@ A Markov chain is a set of states with a chance to move from each state to each 
 
 An absorbing chain has states that it never leaves. The matrix `q` holds the chances to move between the other states (transient states). The matrix `r` holds the chances to move from a transient state into an absorbing state.
 
+![Two transient states T1 and T2 with arrows between them (matrix Q) and arrows to two absorbing states A1 and A2 (matrix R)](../images/absorbing-chain.svg)
+
 ### fundamental_matrix
 
 **In plain words:** Tells you how often the chain visits each transient state before it stops.
+
+**More detail:** In an [absorbing Markov chain](https://en.wikipedia.org/wiki/Absorbing_Markov_chain) you split the states into transient ones and absorbing ones. `Q` holds the chances to move between transient states. The fundamental matrix is `N = (I - Q)^-1`, and its entry `N[i,j]` is the expected number of visits to transient state `j` that start in state `i`. The code uses partial pivoting on `I - Q`. For example, one transient state with a chance 0.5 to stay gives N = 2.
+
+**How it fits:** [expected_steps](#expected_steps) sums each row of `N`. [absorption_probabilities](#absorption_probabilities) multiplies `N` by `r`. [inverse](#inverse) is the general matrix inverse.
 
 **Inputs:**
 
@@ -752,6 +1001,10 @@ An absorbing chain has states that it never leaves. The matrix `q` holds the cha
 
 **In plain words:** Tells you how many steps the chain takes, on average, before it stops, from each transient state.
 
+**More detail:** This is the average number of steps before the chain is absorbed, for each transient start state. It equals the sum of each row of the fundamental matrix, and the code gets it by solving `(I - Q) * x = 1` directly. For a valid absorbing chain each value is at least 1. For example, one transient state with a chance 0.5 to stay takes 2 steps on average.
+
+**How it fits:** [fundamental_matrix](#fundamental_matrix) gives the visits to each state. [absorption_probabilities](#absorption_probabilities) tells you where the chain ends.
+
 **Inputs:**
 
 - `t`: the number of transient states; 1 or more.
@@ -768,6 +1021,10 @@ An absorbing chain has states that it never leaves. The matrix `q` holds the cha
 ### absorption_probabilities
 
 **In plain words:** Tells you the chance that the chain ends in each absorbing state, from each start state.
+
+**More detail:** The result `B = N * R` has a row for each transient start state and a column for each absorbing state. Each entry is the chance that the chain ends in that absorbing state. For a valid chain each row of `B` sums to 1, up to floating-point error. For example, one transient state with a chance 0.5 to stay and chances 0.25 and 0.25 to leave ends in each absorbing state with chance 0.5.
+
+**How it fits:** [fundamental_matrix](#fundamental_matrix) is the first step. [expected_steps](#expected_steps) tells you how long it takes.
 
 **Inputs:**
 

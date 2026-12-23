@@ -12,6 +12,8 @@ fn length(name: &'static str, rows: usize, cols: usize) -> Result<usize, Error> 
     })
 }
 
+/// Adds two tables of numbers, cell by cell.
+///
 /// Adds two `rows` by `cols` matrices: `out[i,j] = a[i,j] + b[i,j]`.
 ///
 /// Dimensions must be positive, all slices must have exactly `rows * cols`
@@ -48,6 +50,11 @@ fn length(name: &'static str, rows: usize, cols: usize) -> Result<usize, Error> 
 /// # Ok::<(), ricemath_finite_math::Error>(())
 /// ```
 ///
+/// # How it fits
+///
+/// [`multiply`] is the matrix product, which is a different operation. [`power`] repeats the
+/// product. For the method, see [Matrix addition](https://en.wikipedia.org/wiki/Matrix_addition).
+///
 /// # See also
 ///
 /// [`multiply`] computes a matrix product; [`power`] raises a square matrix
@@ -73,6 +80,9 @@ pub fn add<T: Float>(
     Ok(())
 }
 
+/// Combines two tables of numbers into one, for example to apply a set of prices to a set of
+/// quantities.
+///
 /// Multiplies an `m` by `k` matrix by a `k` by `p` matrix.
 /// Each entry is `out[i,j] = sum(a[i,h] * b[h,j], h = 0..k)`.
 ///
@@ -110,6 +120,12 @@ pub fn add<T: Float>(
 /// assert_eq!(out, [23.0]);
 /// # Ok::<(), ricemath_finite_math::Error>(())
 /// ```
+///
+/// # How it fits
+///
+/// [`add`] adds two matrices of the same size. [`power`] multiplies a square matrix by itself.
+/// [`distribution_after`](crate::distribution_after) uses this product for Markov chains. For the
+/// method, see [Matrix multiplication](https://en.wikipedia.org/wiki/Matrix_multiplication).
 ///
 /// # See also
 ///
@@ -161,6 +177,8 @@ fn product<T: Float>(
     Ok(())
 }
 
+/// Applies a table of numbers to itself several times. Use it to look many steps ahead.
+///
 /// Computes `out = a^e` by repeated squaring; `a^0` is the identity.
 /// Uses the two halves of `work` as the current base and product buffer.
 ///
@@ -201,6 +219,12 @@ fn product<T: Float>(
 /// assert_eq!(out, [1.0, 0.0, 0.0, 1.0]);
 /// # Ok::<(), ricemath_finite_math::Error>(())
 /// ```
+///
+/// # How it fits
+///
+/// [`multiply`] is the single product. [`distribution_after`](crate::distribution_after) looks
+/// ahead in a Markov chain without forming the full matrix power. For the method, see
+/// [exponentiation by squaring](https://en.wikipedia.org/wiki/Exponentiation_by_squaring).
 ///
 /// # See also
 ///

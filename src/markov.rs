@@ -10,6 +10,8 @@ fn dimension(n: usize) -> Result<usize, Error> {
     })
 }
 
+/// Checks that a table of chances is valid: no chance is below 0, and each row sums to 1.
+///
 /// Returns true when every entry is nonnegative and every row sum differs from 1
 /// by at most `tol`. Requires `n >= 1`, exactly `n*n` finite entries, and finite `tol >= 0`.
 /// Source: Kemeny and Snell, Finite Markov Chains (1960), as cited in
@@ -37,6 +39,12 @@ fn dimension(n: usize) -> Result<usize, Error> {
 /// assert_eq!(is_row_stochastic(2, &[0.5_f64; 4], 1e-12), Ok(true));
 /// ```
 ///
+/// # How it fits
+///
+/// Call this before [`distribution_after`] or [`stationary_distribution`]. Those two do not check
+/// the matrix themselves. For the method, see [stochastic
+/// matrix](https://en.wikipedia.org/wiki/Stochastic_matrix).
+///
 /// # See also
 ///
 /// [`distribution_after`] evolves a starting vector; [`stationary_distribution`]
@@ -61,6 +69,9 @@ pub fn is_row_stochastic<T: Float>(n: usize, p: &[T], tol: T) -> Result<bool, Er
     Ok(true)
 }
 
+/// Tells you how likely each state is after a number of steps. For example, it tells you the
+/// share of customers that use each shop next year.
+///
 /// Computes the row vector `out = start * p^steps` by repeated vector-matrix products.
 /// Requires `n >= 1`, `p` of length `n*n`, and `start`, `out`, `work` of length `n`.
 /// Inputs `p` and `start` must be finite; stochasticity is not required.
@@ -93,6 +104,12 @@ pub fn is_row_stochastic<T: Float>(n: usize, p: &[T], tol: T) -> Result<bool, Er
 /// distribution_after(2, &[0.5; 4], &[1.0, 0.0], 1, &mut out, &mut [0.0; 2]).unwrap();
 /// assert_eq!(out, [0.5, 0.5]);
 /// ```
+///
+/// # How it fits
+///
+/// [`stationary_distribution`] is the limit when `steps` grows without bound.
+/// [`is_row_stochastic`] checks `p` first. For the method, see [Markov
+/// chain](https://en.wikipedia.org/wiki/Markov_chain).
 ///
 /// # See also
 ///
@@ -132,6 +149,8 @@ pub fn distribution_after<T: Float>(
     Ok(())
 }
 
+/// Tells you the long-term share of time in each state, when the chain runs for a very long time.
+///
 /// Solves `(p^T - I) * pi = 0`, replacing the last equation with `sum(pi) = 1`.
 /// Requires `n >= 1`, finite `p` of length `n*n`, `out` of length `n`, and
 /// `work` of length `2*n*n + n`. Initial output and scratch values are ignored.
@@ -165,6 +184,12 @@ pub fn distribution_after<T: Float>(
 /// stationary_distribution(2, &[0.0, 1.0, 1.0, 0.0], &mut out, &mut [0.0; 10]).unwrap();
 /// assert_eq!(out, [0.5, 0.5]);
 /// ```
+///
+/// # How it fits
+///
+/// [`distribution_after`] shows how a chain gets there from a chosen start. [`is_row_stochastic`]
+/// checks the matrix. The solver is the same one as in [`solve`](crate::solve). For the method,
+/// see [stationary distribution](https://en.wikipedia.org/wiki/Stationary_distribution).
 ///
 /// # See also
 ///

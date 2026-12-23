@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 420" width="760" height="420" role="img" font-family="sans-serif" font-size="14">
+<title>Map of the function groups of ricemath-finite-math</title>
+<desc>Boxes show the function groups. Interest and rates feed the loans and savings group. The loans and savings group leads to the payment parts and to the loan tables. Cash flows, annuities and depreciation stand alone. The matrix group feeds the linear system group, which feeds the Markov chain group, which feeds the absorbing chain group.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#52606d"/></marker></defs>
+<rect width="760" height="420" rx="10" fill="#f5f7fa"/>
+<g fill="#1f2933" text-anchor="middle">
+<rect x="20" y="40" width="190" height="64" rx="8" fill="#bee3f8" stroke="#2b6cb0" stroke-width="2"/><text x="115" y="66">Interest and rates</text><text x="115" y="88" font-size="13">compound_amount, effective_rate</text>
+<rect x="285" y="40" width="190" height="64" rx="8" fill="#bee3f8" stroke="#2b6cb0" stroke-width="2"/><text x="380" y="66">Loans and savings</text><text x="380" y="88" font-size="13">fv, pv, pmt, nper, rate</text>
+<rect x="285" y="150" width="190" height="64" rx="8" fill="#bee3f8" stroke="#2b6cb0" stroke-width="2"/><text x="380" y="176">Interest and principal</text><text x="380" y="198" font-size="13">ipmt, ppmt</text>
+<rect x="540" y="150" width="200" height="64" rx="8" fill="#bee3f8" stroke="#2b6cb0" stroke-width="2"/><text x="640" y="176">Loan tables</text><text x="640" y="198" font-size="13">schedule, balance_after</text>
+<rect x="540" y="40" width="200" height="64" rx="8" fill="#fbd38d" stroke="#c05621" stroke-width="2"/><text x="640" y="66">Cash flows and annuities</text><text x="640" y="88" font-size="13">npv, irr, annuity_pv</text>
+<rect x="20" y="150" width="190" height="64" rx="8" fill="#fbd38d" stroke="#c05621" stroke-width="2"/><text x="115" y="176">Depreciation</text><text x="115" y="198" font-size="13">straight_line, ...</text>
+<rect x="20" y="300" width="150" height="64" rx="8" fill="#c6f6d5" stroke="#2f855a" stroke-width="2"/><text x="95" y="326">Matrices</text><text x="95" y="348" font-size="13">add, multiply, power</text>
+<rect x="215" y="300" width="150" height="64" rx="8" fill="#c6f6d5" stroke="#2f855a" stroke-width="2"/><text x="290" y="326">Linear systems</text><text x="290" y="348" font-size="13">solve, inverse</text>
+<rect x="410" y="300" width="150" height="64" rx="8" fill="#c6f6d5" stroke="#2f855a" stroke-width="2"/><text x="485" y="326">Markov chains</text><text x="485" y="348" font-size="13">distribution_after</text>
+<rect x="605" y="300" width="140" height="64" rx="8" fill="#c6f6d5" stroke="#2f855a" stroke-width="2"/><text x="675" y="326">Absorbing chains</text><text x="675" y="348" font-size="13">expected_steps</text>
+</g>
+<g stroke="#52606d" stroke-width="2" fill="none" marker-end="url(#a)"><line x1="210" y1="72" x2="283" y2="72"/><line x1="380" y1="104" x2="380" y2="148"/><line x1="475" y1="182" x2="538" y2="182"/><line x1="170" y1="332" x2="213" y2="332"/><line x1="365" y1="332" x2="408" y2="332"/><line x1="560" y1="332" x2="603" y2="332"/></g>
+<g fill="#1f2933" font-size="13"><text x="20" y="280">Blue: money over time (use the sign rule)</text><text x="20" y="400" font-size="13">Green: tables of numbers. Arrows show the usual order of calls.</text><text x="320" y="280">Orange: separate groups, each with its own inputs.</text></g>
+<text x="745" y="412" fill="#52606d" font-size="12" text-anchor="end">illustration</text>
+</svg>

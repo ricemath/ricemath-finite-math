@@ -42,6 +42,8 @@ fn identity_minus<T: Float>(t: usize, q: &[T], matrix: &mut [T]) -> Result<(), E
     Ok(())
 }
 
+/// Tells you how often the chain visits each transient state before it stops.
+///
 /// Computes the fundamental matrix `N = (I - Q)^-1`.
 ///
 /// `t >= 1`; `q` and `out` have exactly `t*t` elements, and `work` has `2*t*t`.
@@ -73,6 +75,12 @@ fn identity_minus<T: Float>(t: usize, q: &[T], matrix: &mut [T]) -> Result<(), E
 /// assert_eq!(n, [2.0]);
 /// ```
 ///
+/// # How it fits
+///
+/// [`expected_steps`] sums each row of `N`. [`absorption_probabilities`] multiplies `N` by `r`.
+/// [`inverse`](crate::inverse) is the general matrix inverse. For the method, see [absorbing
+/// Markov chain](https://en.wikipedia.org/wiki/Absorbing_Markov_chain).
+///
 /// # See also
 /// [`expected_steps`] gives absorption times; [`absorption_probabilities`] gives destinations.
 pub fn fundamental_matrix<T: Float>(
@@ -91,6 +99,9 @@ pub fn fundamental_matrix<T: Float>(
     crate::linsys::inverse(t, matrix, out, scratch)
 }
 
+/// Tells you how many steps the chain takes, on average, before it stops, from each transient
+/// state.
+///
 /// Computes expected steps to absorption, `N * 1`, by solving `(I - Q) * x = 1`.
 ///
 /// `t >= 1`; `q` has `t*t` elements, `out` has `t`, and `work` has `2*t*t + t`.
@@ -123,6 +134,11 @@ pub fn fundamental_matrix<T: Float>(
 /// assert_eq!(steps, [2.0]);
 /// ```
 ///
+/// # How it fits
+///
+/// [`fundamental_matrix`] gives the visits to each state. [`absorption_probabilities`] tells you
+/// where the chain ends.
+///
 /// # See also
 /// [`fundamental_matrix`] gives expected visits; [`absorption_probabilities`] gives destinations.
 pub fn expected_steps<T: Float>(
@@ -143,6 +159,8 @@ pub fn expected_steps<T: Float>(
     crate::linsys::solve(t, matrix, ones, out, scratch)
 }
 
+/// Tells you the chance that the chain ends in each absorbing state, from each start state.
+///
 /// Computes absorption probabilities `B = N * R`, where `N = (I - Q)^-1`.
 ///
 /// `t, a >= 1`; `q` has `t*t` elements, `r` and `out` have `t*a`, and `work`
@@ -176,6 +194,10 @@ pub fn expected_steps<T: Float>(
 ///     &mut [0.0; 3]).unwrap();
 /// assert_eq!(b, [0.5, 0.5]);
 /// ```
+///
+/// # How it fits
+///
+/// [`fundamental_matrix`] is the first step. [`expected_steps`] tells you how long it takes.
 ///
 /// # See also
 /// [`fundamental_matrix`] gives expected visits; [`expected_steps`] gives absorption times.

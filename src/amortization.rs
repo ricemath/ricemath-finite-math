@@ -109,6 +109,9 @@ impl<T: Float> Iterator for Schedule<T> {
     }
 }
 
+/// Gives you a table of a loan: for each payment, how much is interest, how much reduces the
+/// loan, and what you still owe.
+///
 /// Construct exactly `nper` payments, with positive payments for positive principal.
 ///
 /// Payment is `principal * rate / (1 - (1 + rate)^-nper)`, or
@@ -140,6 +143,13 @@ impl<T: Float> Iterator for Schedule<T> {
 /// assert_eq!(last.payment, 50.0);
 /// ```
 ///
+/// # How it fits
+///
+/// [`balance_after`] gives one balance without the table. [`total_interest`] and [`total_paid`]
+/// give the totals. [`ipmt`](crate::ipmt) and [`ppmt`](crate::ppmt) give one row with the sign
+/// rule. For the method, see [amortization
+/// schedule](https://en.wikipedia.org/wiki/Amortization_schedule).
+///
 /// # See also
 /// [`balance_after`] computes one balance; [`total_interest`] and [`total_paid`] compute totals.
 pub fn schedule<T: Float>(rate: T, nper: u32, principal: T) -> Result<Schedule<T>, Error> {
@@ -155,6 +165,8 @@ pub fn schedule<T: Float>(rate: T, nper: u32, principal: T) -> Result<Schedule<T
     })
 }
 
+/// Tells you how much you still owe on a loan after some payments.
+///
 /// Balance `principal * (1+r)^k * ((1+r)^(nper-k)-1) / ((1+r)^nper-1)`.
 ///
 /// At rate 0 this is `principal * (nper-k) / nper`; at k = nper it is exactly 0.
@@ -182,6 +194,11 @@ pub fn schedule<T: Float>(rate: T, nper: u32, principal: T) -> Result<Schedule<T
 /// assert_eq!(balance_after(0.0_f64, 2, 100.0, 1).unwrap(), 50.0);
 /// ```
 ///
+/// # How it fits
+///
+/// [`schedule`] shows every payment. [`ppmt`](crate::ppmt) shows how much of one payment reduces
+/// this balance.
+///
 /// # See also
 /// [`schedule`] gives payment details; [`total_paid`] gives the lifetime payment sum.
 pub fn balance_after<T: Float>(rate: T, nper: u32, principal: T, k: u32) -> Result<T, Error> {
@@ -190,6 +207,8 @@ pub fn balance_after<T: Float>(rate: T, nper: u32, principal: T, k: u32) -> Resu
     value(balance(rate, nper, principal, k))
 }
 
+/// Tells you how much interest you pay over the whole life of a loan.
+///
 /// Total interest: `nper * payment - principal`.
 /// Source: standard textbook formula, `spec/total_interest.yaml` (read: none, locator missing).
 ///
@@ -214,6 +233,11 @@ pub fn balance_after<T: Float>(rate: T, nper: u32, principal: T, k: u32) -> Resu
 /// assert_eq!(total_interest(0.0_f64, 2, 100.0).unwrap(), 0.0);
 /// ```
 ///
+/// # How it fits
+///
+/// [`total_paid`] includes the principal. [`schedule`] shows the interest of each payment. For
+/// the method, see [interest](https://en.wikipedia.org/wiki/Interest).
+///
 /// # See also
 /// [`total_paid`] includes principal; [`schedule`] gives the interest for each payment.
 pub fn total_interest<T: Float>(rate: T, nper: u32, principal: T) -> Result<T, Error> {
@@ -221,6 +245,8 @@ pub fn total_interest<T: Float>(rate: T, nper: u32, principal: T) -> Result<T, E
     value(T::from_u32(nper) * payment(rate, nper, principal) - principal)
 }
 
+/// Tells you the total of all payments of a loan.
+///
 /// Total paid: `nper * payment`.
 /// Source: standard textbook formula, `spec/total_paid.yaml` (read: none, locator missing).
 ///
@@ -244,6 +270,10 @@ pub fn total_interest<T: Float>(rate: T, nper: u32, principal: T) -> Result<T, E
 /// use ricemath_finite_math::total_paid;
 /// assert_eq!(total_paid(0.0_f64, 2, 100.0).unwrap(), 100.0);
 /// ```
+///
+/// # How it fits
+///
+/// [`total_interest`] is the same total without the principal. [`schedule`] lists each payment.
 ///
 /// # See also
 /// [`total_interest`] excludes principal; [`schedule`] gives individual payments.

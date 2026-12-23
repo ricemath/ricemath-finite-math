@@ -101,6 +101,9 @@ fn back_substitute<T: Float>(n: usize, a: &[T], rhs: &mut [T], cols: usize) -> R
     Ok(())
 }
 
+/// Tells you one number that sums up a square table. A value of 0 means that the table cannot be
+/// reversed.
+///
 /// Computes `det(a)` as the signed product of partial-pivot elimination pivots.
 ///
 /// `n >= 1`; `a` and `work` must have exactly `n*n` elements, and `a` must be finite.
@@ -131,6 +134,12 @@ fn back_substitute<T: Float>(n: usize, a: &[T], rhs: &mut [T], cols: usize) -> R
 /// assert_eq!(determinant(2, &[0.0_f64, 1.0, 1.0, 0.0], &mut [0.0; 4]), Ok(-1.0));
 /// ```
 ///
+/// # How it fits
+///
+/// [`solve`] and [`inverse`] fail when the matrix is singular. Do not use a small determinant as
+/// the only test for that: the pivot test inside them is the better check. For the method, see
+/// [determinant](https://en.wikipedia.org/wiki/Determinant).
+///
 /// # See also
 ///
 /// [`solve`] solves a linear system; [`inverse`] computes the inverse matrix.
@@ -143,6 +152,9 @@ pub fn determinant<T: Float>(n: usize, a: &[T], work: &mut [T]) -> Result<T, Err
     value(eliminate(n, work, &mut [], 0, false)?)
 }
 
+/// Finds the unknown amounts that satisfy several linked equations at once. For example, it finds
+/// the prices when you know the totals of several baskets.
+///
 /// Solves `a*x = b` by partial-pivot elimination and back substitution.
 ///
 /// `n >= 1`; `a, work` have length `n*n`, and `b, x` length `n`.
@@ -177,6 +189,13 @@ pub fn determinant<T: Float>(n: usize, a: &[T], work: &mut [T]) -> Result<T, Err
 /// assert_eq!(x, [3.0, 2.0]);
 /// ```
 ///
+/// # How it fits
+///
+/// [`inverse`] gives the whole inverse matrix, which costs more. [`determinant`] tells you if the
+/// matrix is singular. [`stationary_distribution`](crate::stationary_distribution) uses this
+/// solver. For the method, see [system of linear
+/// equations](https://en.wikipedia.org/wiki/System_of_linear_equations).
+///
 /// # See also
 ///
 /// [`inverse`] computes the full inverse; [`determinant`] returns the signed determinant.
@@ -200,6 +219,8 @@ pub fn solve<T: Float>(
     back_substitute(n, work, x, 1)
 }
 
+/// Finds the table that undoes another table.
+///
 /// Computes `out = a^-1` by solving `a*out = I` with partial pivoting.
 ///
 /// `n >= 1`; all slices have length `n*n`, and `a` must be finite.
@@ -232,6 +253,12 @@ pub fn solve<T: Float>(
 /// inverse(2, &[0.0, 1.0, 1.0, 0.0], &mut out, &mut [0.0; 4]).unwrap();
 /// assert_eq!(out, [0.0, 1.0, 1.0, 0.0]);
 /// ```
+///
+/// # How it fits
+///
+/// [`solve`] answers one right-hand side directly. [`determinant`] checks for a singular matrix.
+/// [`fundamental_matrix`](crate::fundamental_matrix) is an inverse of `I - Q`. For the method,
+/// see [inverse matrix](https://en.wikipedia.org/wiki/Invertible_matrix).
 ///
 /// # See also
 ///
