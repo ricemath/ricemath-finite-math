@@ -58,9 +58,9 @@ rows.append(
 
 
 # The growing annuity is a finite sum when the period count is integer.
-def growing(r: _mpf) -> _mpf:
+def growing(r: _mpf | int) -> _mpf:
     """Evaluate the smooth expression on this branch."""
-    return PAYMENT * sum((1 + RATE) ** (j - 1) / (1 + r) ** j for j in range(1, N + 1))
+    return PAYMENT * sum((1 + RATE) ** (j - 1) / (1 + mp.mpf(r)) ** j for j in range(1, N + 1))
 
 
 G_SLOPE = mp.diff(growing, RATE)
@@ -77,12 +77,12 @@ rows.append(
 
 
 # Both logarithm branches in declining_balance, period=2, life=5.
-def left(s: _mpf) -> _mpf:
+def left(s: _mpf | int) -> _mpf:
     """Evaluate the smooth expression on this branch."""
     return COST * mp.exp(mp.log(s / COST) / 5) * -mp.expm1(mp.log(s / COST) / 5)
 
 
-def right(s: _mpf) -> _mpf:
+def right(s: _mpf | int) -> _mpf:
     """Evaluate the smooth expression on this branch."""
     return (
         COST * mp.exp(mp.log1p((s - COST) / COST) / 5) * -mp.expm1(mp.log1p((s - COST) / COST) / 5)
