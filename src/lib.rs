@@ -46,6 +46,7 @@ mod solver;
 pub mod absorbing;
 pub mod amortization;
 pub mod annuity;
+mod annuity_u;
 pub mod batch;
 pub mod cash_flows;
 pub mod depreciation;
@@ -56,6 +57,8 @@ pub mod matrix;
 pub mod payment_parts;
 pub mod periods_rate;
 pub mod tvm;
+pub mod uncertain;
+mod uncertain_core;
 
 pub use float::Float;
 pub use input::{Error, When};
