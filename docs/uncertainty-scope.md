@@ -121,6 +121,14 @@ Floating-point rounding can produce small bit steps at every operation, includin
 DU. The 50-digit values below describe real-formula limits, not a bound on those bit steps.
 Bit compatibility is checked separately by `tests/plain_api_unchanged.rs` for both types.
 
+At D0, the left side is outside the domain, so a two-sided step and classification do not
+exist. For life = 5 and cost = 1000, the right limit at salvage = 0 is 1000 for period 1
+and zero for periods 2 through 5; the right slopes are -infinity for period 1 and +infinity
+for periods 2 through 5. In general, writing a = (period - 1) / life and b = 1 / life,
+the value for positive salvage s is `cost * ((s/cost)^a - (s/cost)^(a+b))`.
+This gives every one-sided limit, including life = 1, whose slope is -1. At salvage = cost,
+only a left derivative exists. Neither endpoint is a two-sided numeric jump.
+
 ## Calculated limits and slopes
 
 Regenerate this section with `python3 tools/oracle/gen_uncertainty_seams.py`.
@@ -172,6 +180,7 @@ and k = 4. Slopes vary the named real coordinate, with all other inputs fixed.
 | compound_amount M | m: 1 -> 12; rate = 0.03 | 6.92474708357703185 | 16610.8064486933469 | 17149.3542216030641 | jump |
 | effective_rate M | m: 1 -> 12; rate = 0.03 | 0.000415956913507320092 | 1.0 | 1.02784634106085518 | jump |
 | nominal_rate M | m: 1 -> 12; rate = 0.03 | -0.00040476273235680024 | 1.0 | 0.973268223079906408 | jump |
+| rate R selection tie | pmt = -2; nper=2, pv=1, fv=2.99 | 0.2 | 9.5 | -10.5 | jump |
 <!-- seams:end -->
 
 ## Release notes

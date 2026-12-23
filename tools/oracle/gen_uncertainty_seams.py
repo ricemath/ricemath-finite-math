@@ -188,7 +188,7 @@ for name, end, begin in (
 
 # Timing choices for the first payment and the solved rate.
 for name, end, begin in (
-    ("ipmt per=1", lambda r: -COST * r, lambda r: mp.mpf(0)),
+    ("ipmt per=1", lambda r: -COST * r, lambda _r: mp.mpf(0)),
     (
         "ppmt per=1",
         lambda r: -COST / sum((1 + r) ** j for j in range(N)),
@@ -209,10 +209,10 @@ for name, end, begin in (
 
 root_values = []
 root_slopes = []
-for timing in (0, 1):
-    residual = lambda r, w=timing: (
-        COST * (1 + r) ** N - PAYMENT * (1 + w * r) * sum((1 + r) ** j for j in range(N))
-    )
+for residual in (
+    lambda r: COST * (1 + r) ** N - PAYMENT * sum((1 + r) ** j for j in range(N)),
+    lambda r: COST * (1 + r) ** N - PAYMENT * (1 + r) * sum((1 + r) ** j for j in range(N)),
+):
     root = mp.findroot(residual, (mp.mpf("0.01"), mp.mpf("0.05")))
     root_values.append(root)
     root_slopes.append(-((1 + root) ** N) / mp.diff(residual, root))
@@ -240,11 +240,25 @@ for name, expression in (
             name + " M",
             "m: 1 -> 12; rate = 0.03",
             step,
-            mp.diff(lambda r: expression(r, 1), RATE),
-            mp.diff(lambda r: expression(r, 12), RATE),
+            mp.diff(lambda r, expr=expression: expr(r, 1), RATE),
+            mp.diff(lambda r, expr=expression: expr(r, 12), RATE),
             "corner" if abs(step) <= threshold else "jump",
         )
     )
+
+# For nper=2, pv=1, pmt=-2, fv=2.99, the roots are +/-0.1.
+# Perturbing pmt selects the negative root on the left and positive on the right.
+TIE_ROOT = mp.sqrt(3 - mp.mpf("2.99"))
+rows.append(
+    (
+        "rate R selection tie",
+        "pmt = -2; nper=2, pv=1, fv=2.99",
+        2 * TIE_ROOT,
+        -(2 - TIE_ROOT) / (-2 * TIE_ROOT),
+        -(2 + TIE_ROOT) / (2 * TIE_ROOT),
+        "jump",
+    )
+)
 
 # Page prose and scope rows are authored separately; only the delimited section is generated.
 page = Path(__file__).resolve().parents[2] / "docs/uncertainty-scope.md"
