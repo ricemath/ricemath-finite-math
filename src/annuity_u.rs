@@ -8,8 +8,8 @@ use crate::annuity::{
     sinking_fund_payment,
 };
 use crate::input::When;
-use crate::uncertain::{Call, Limit, Measured, Probe, Propagated, Uncertain, UncertainError};
-use crate::uncertain_core::{is_zero, propagate, sd_diff};
+use crate::uncertain::{Limit, Measured, Probe, Propagated, Uncertain, UncertainError};
+use crate::uncertain_core::{Call, is_zero, propagate, sd_diff};
 
 /// `A = (1 - (1+r)^-n) / r` with `dA/dr` and `dA/dn`; the limit at `r = 0` is used there.
 fn ordinary(r: f64, n: f64) -> (f64, f64, f64) {
