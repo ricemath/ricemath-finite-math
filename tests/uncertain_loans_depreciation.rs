@@ -27,14 +27,14 @@ impl Rng {
         self.0 ^= self.0 << 13;
         self.0 ^= self.0 >> 7;
         self.0 ^= self.0 << 17;
-        (self.0 >> 11) as f64 / (1u64 << 53) as f64
+        f64::from((self.0 >> 32) as u32) / 4_294_967_296.0
     }
     fn normal(&mut self) -> f64 {
         (0..12).map(|_| self.uniform()).sum::<f64>() - 6.0
     }
 }
 
-/// Monte Carlo std_dev of `f(cost, salvage)` for independent inputs; failures are skipped.
+/// Monte Carlo `std_dev` of `f(cost, salvage)` for independent inputs; failures are skipped.
 fn mc(f: &dyn Fn(f64, f64) -> Option<f64>, c: (f64, f64), s: (f64, f64)) -> f64 {
     let mut rng = Rng(0x9E37_79B9_7F4A_7C15);
     let (mut n, mut sum, mut sq) = (0.0, 0.0, 0.0);
@@ -89,8 +89,9 @@ fn depreciation_gradients_match_central_differences() {
         for k in 0..2 {
             assert!(close(g[k], central(&d, &x, k)), "declining {period} {k}");
             // Away from the seams the double declining balance is smooth.
-            if (1000.0_f64 * 0.6_f64.powi(period as i32) - 150.0).abs() > 1.0
-                && (1000.0_f64 * 0.6_f64.powi(period as i32 - 1) - 150.0).abs() > 1.0
+            if (1000.0_f64 * 0.6_f64.powi(i32::try_from(period).unwrap()) - 150.0).abs() > 1.0
+                && (1000.0_f64 * 0.6_f64.powi(i32::try_from(period).unwrap() - 1) - 150.0).abs()
+                    > 1.0
             {
                 assert!(close(h[k], central(&dd, &x, k)), "double {period} {k}");
             }
