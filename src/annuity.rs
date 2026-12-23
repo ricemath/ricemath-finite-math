@@ -8,6 +8,12 @@
 //! No textbook was read; each citation has `read: none` and locator `missing`.
 
 use crate::Float;
+pub use crate::annuity_u::{
+    annuity_fv_propagate, annuity_fv_u, annuity_pv_propagate, annuity_pv_u,
+    growing_annuity_pv_propagate, growing_annuity_pv_u, growing_perpetuity_propagate,
+    growing_perpetuity_u, perpetuity_propagate, perpetuity_u, sinking_fund_payment_propagate,
+    sinking_fund_payment_u,
+};
 use crate::input::{
     Error, When, check_finite, check_non_negative, check_positive, check_rate, value,
 };
