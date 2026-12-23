@@ -16,6 +16,7 @@ enum Kind {
 }
 
 /// The variance of a gradient `g` for the standard deviations `u` and correlations `r`.
+#[allow(clippy::indexing_slicing)] // fixed-size arrays, indices below 2
 fn variance(g: [f64; 2], u: &[f64; 2], r: &[[f64; 2]; 2]) -> f64 {
     let mut v = 0.0;
     for (i, gi) in g.iter().enumerate() {
@@ -43,6 +44,7 @@ fn declining_grad(c: f64, s: f64, life: u32, period: u32) -> [f64; 2] {
     [dc, ds]
 }
 
+#[allow(clippy::indexing_slicing)] // fixed-size arrays, indices below 3
 fn double_grad(
     cost: f64,
     salvage: f64,
@@ -62,13 +64,7 @@ fn double_grad(
     let gq = cost * pw - salvage;
     let sd_p = <f64 as Float>::sqrt(variance([pw * om, -1.0], u, r).max(0.0));
     let sd_q = <f64 as Float>::sqrt(variance([pw, -1.0], u, r).max(0.0));
-    let here = if gq <= 0.0 {
-        2
-    } else if gp < 0.0 {
-        1
-    } else {
-        0
-    };
+    let here = if gq <= 0.0 { 2 } else { usize::from(gp < 0.0) };
     let sides = [a, b, none];
     // Seams: A|B where the book after this period meets salvage, B|C one period earlier.
     // The output is continuous across both (the step is 0); the std_dev is the largest of
@@ -291,7 +287,7 @@ pub fn declining_balance_propagate<T: Float>(
 /// Loss of value in one period at twice the straight-line rate, with an uncertainty on `cost` and `salvage`.
 ///
 /// The value has the bits of [`double_declining_balance`]. `life` and `period` stay plain. Gives the `near_limit` warning for
-/// salvage within 2 standard deviations of 0 or of cost, or of the point where the cap starts or ends (the value is continuous there, so the step is 0; the largest std_dev of the sides is used); `cost` within 2 standard deviations of 0 also warns. Where the slope in `salvage`
+/// salvage within 2 standard deviations of 0 or of cost, or of the point where the cap starts or ends (the value is continuous there, so the step is 0; the largest `std_dev` of the sides is used); `cost` within 2 standard deviations of 0 also warns. Where the slope in `salvage`
 /// is infinite (`declining_balance` at `salvage = 0`, life above 1) an uncertain salvage gives
 /// [`UncertainError::Unavailable`].
 ///
