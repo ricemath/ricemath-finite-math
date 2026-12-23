@@ -41,11 +41,11 @@ fn core<T: Float>(
         let (r, p) = (v[0], v[1]);
         let grad = match kind {
             Kind::Balance(n, k) => {
-                let (acc_k, acc_k_r, _) = accumulation(r, f64::from(k));
-                let (acc_n, acc_n_r, _) = accumulation(r, f64::from(n));
-                let ratio = 1.0 - acc_k / acc_n;
+                let (first, slope_first, _) = accumulation(r, f64::from(k));
+                let (total, slope_total, _) = accumulation(r, f64::from(n));
+                let ratio = 1.0 - first / total;
                 [
-                    -p * (acc_k_r * acc_n - acc_k * acc_n_r) / (acc_n * acc_n),
+                    -p * (slope_first * total - first * slope_total) / (total * total),
                     ratio,
                 ]
             }
