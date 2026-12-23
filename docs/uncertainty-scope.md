@@ -43,8 +43,8 @@ real inputs. `T(m)` denotes the caller-type conversion of the integer frequency.
 | `cash_flows::irr` | out of scope: takes arrays | — | — |
 | `cash_flows::mirr` | out of scope: takes arrays | — | — |
 | `cash_flows::npv` | out of scope: takes arrays | — | — |
-| `depreciation::declining_balance` | in scope | cost > 0; 0 <= salvage <= cost; life >= 1; 1 <= period <= life | D0, DH, DU; integer life and period are fixed |
-| `depreciation::double_declining_balance` | in scope | cost > 0; 0 <= salvage <= cost; life >= 1; 1 <= period <= life | DC, DZ; life <= 2 consumes the remaining amount; integer life and period are fixed |
+| `depreciation::declining_balance` | in scope | cost > 0; 0 <= salvage <= cost; life >= 1; 1 <= period <= life | D0, DH, DU; integer life and period are fixed; `_u`: salvage = 0 has an infinite slope in salvage (life above 1), so an uncertain salvage there is unavailable |
+| `depreciation::double_declining_balance` | in scope | cost > 0; 0 <= salvage <= cost; life >= 1; 1 <= period <= life | DC, DZ; life <= 2 consumes the remaining amount; integer life and period are fixed; `_u`: both seams (cap starts, cap ends) are continuous (step 0), the largest std_dev of the sides is used with the near_limit warning |
 | `depreciation::straight_line` | in scope | cost > 0; 0 <= salvage <= cost; life >= 1 | no interior seam; integer life is fixed |
 | `depreciation::sum_of_years_digits` | in scope | cost > 0; 0 <= salvage <= cost; life >= 1; 1 <= period <= life | no interior seam; integer life and period are fixed |
 | `input::factor` | out of scope: helper; representation, conversion or timing selector | — | — |
