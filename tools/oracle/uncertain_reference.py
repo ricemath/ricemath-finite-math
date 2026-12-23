@@ -1,151 +1,187 @@
-"""Derivatives of every `_u` function of the library at 50 digits, with mpmath.
+"""Reference derivatives of the uncertain functions of part 2, at 50 digits.
 
-The functions are written from the formulas of spec/*.yaml; the Rust derivatives were not read.
-Output: tests/data/uncertain_reference.tsv, one row per function and point:
-  function, x0, x1, x2, x3, i0, i1, g0, g1, g2, g3
-x are the real inputs in the order of the plain call. For the functions with a `when` argument,
-i0 is 0 for End and 1 for Begin. For the loan and depreciation functions i0 and i1 are the
-integer inputs (nper and k; life and period). g are the partial derivatives with respect to the
-real inputs, to 40 digits.
-Run: python3 tools/oracle/uncertain_reference.py
+Each plain formula is written here from the specifications in spec/ with mpmath. The partial
+derivatives come from mpmath numerical differentiation (mp.diff) at 50 digits, not from the Rust
+code. Inputs are doubles, so Rust and mpmath use the same input numbers. The standard deviation is
+sqrt(sum (g_i u_i)^2) for independent inputs.
+
+Output: tests/data/uncertain_reference.tsv, replayed by tests/uncertain.rs.
+Columns: function, plain integer or flag inputs, values, std_devs, gradient, std_dev.
+Run: python3 tools/oracle/uncertain_reference.py > tests/data/uncertain_reference.tsv
 """
 
-from collections.abc import Callable
-from functools import partial
-from pathlib import Path
+from collections.abc import Callable, Sequence
+from typing import Any
 
-import mpmath as mp
+from mpmath import diff, exp, findroot, log, mp, mpf, sqrt
 
-mp.mp.dps = 50
-one = mp.mpf(1)
+Num = Any
+Fn = Callable[..., Num]
 
-
-def ann_a(r: mp.mpf, n: mp.mpf) -> mp.mpf:
-    """Return the formula ann_a at working precision."""
-    return (1 - (1 + r) ** -n) / r
+mp.dps = 50
 
 
-def ann_b(r: mp.mpf, n: mp.mpf) -> mp.mpf:
-    """Return the formula ann_b at working precision."""
+def annuity_b(r: Num, n: Num) -> Num:
+    """Annuity factor."""
     return ((1 + r) ** n - 1) / r
 
 
-def amort_pmt(r: mp.mpf, n: mp.mpf, p: mp.mpf) -> mp.mpf:
-    """Return the formula amort_pmt at working precision."""
-    return p * r / (1 - (1 + r) ** -n)
+def f_simple(p: Num, r: Num, t: Num) -> Num:
+    """Return the simple interest amount."""
+    return p * r * t
 
 
-def balance(r: mp.mpf, p: mp.mpf, n: mp.mpf, k: mp.mpf) -> mp.mpf:
-    """Return the formula balance at working precision."""
-    return p * ((1 + r) ** n - (1 + r) ** k) / ((1 + r) ** n - 1)
+def f_continuous(p: Num, r: Num, t: Num) -> Num:
+    """Return the continuous compounding amount."""
+    return p * exp(r * t)
 
 
-def uncapped_ddb(c: mp.mpf, life: mp.mpf, period: mp.mpf) -> mp.mpf:
-    """Return the formula uncapped_ddb at working precision."""
-    rate = 2 / mp.mpf(life)
-    return c * rate * (1 - rate) ** (period - 1)
+def f_time(r: Num, m: Num) -> Num:
+    """Return the time to a multiple."""
+    return log(m) / log(1 + r)
 
 
-def declining(c: mp.mpf, s: mp.mpf, life: mp.mpf, period: mp.mpf) -> mp.mpf:
-    """Return the formula declining at working precision."""
-    q = (s / c) ** (one / life)
-    return c * q ** (period - 1) * (1 - q)
+def f_fv(w: int) -> Fn:
+    """Future value."""
+    return lambda r, n, pmt, pv: -(pv * (1 + r) ** n + pmt * (1 + r * w) * annuity_b(r, n))
 
 
-# name: (formula(x, i0, i1), takes `when` in i0)
-FUNCS = {
-    "annuity_pv": (lambda x, i, _j: x[2] * (1 + x[0] * i) * ann_a(x[0], x[1]), True),
-    "annuity_fv": (lambda x, i, _j: x[2] * (1 + x[0] * i) * ann_b(x[0], x[1]), True),
-    "growing_annuity_pv": (
-        lambda x, _i, _j: (
-            x[3] * (1 - ((1 + x[1]) / (1 + x[0])) ** x[2]) / (x[0] - x[1])
-        ),
-        False,
-    ),
-    "perpetuity": (lambda x, i, _j: x[1] * (1 + x[0] * i) / x[0], True),
-    "growing_perpetuity": (lambda x, _i, _j: x[2] / (x[0] - x[1]), False),
-    "sinking_fund_payment": (
-        lambda x, i, _j: x[2] * x[0] / ((1 + x[0] * i) * ((1 + x[0]) ** x[1] - 1)),
-        True,
-    ),
-    "balance_after": (lambda x, n, k: balance(x[0], x[1], n, k), False),
-    "total_interest": (lambda x, n, _k: n * amort_pmt(x[0], n, x[1]) - x[1], False),
-    "total_paid": (lambda x, n, _k: n * amort_pmt(x[0], n, x[1]), False),
-    "straight_line": (lambda x, life, _k: (x[0] - x[1]) / life, False),
-    "declining_balance": (
-        lambda x, life, period: declining(x[0], x[1], life, period),
-        False,
-    ),
-    # Away from the cap seams the double declining balance is the uncapped formula.
-    "double_declining_balance": (
-        lambda x, life, period: uncapped_ddb(x[0], life, period),
-        False,
-    ),
-}
-
-POINTS = {
-    "annuity_pv": [
-        (("0.05", "10", "100"), 0, 0),
-        (("0.05", "7.5", "120"), 1, 0),
-        (("-0.02", "12", "50"), 0, 0),
-    ],
-    "annuity_fv": [(("0.05", "10", "100"), 0, 0), (("0.07", "6.5", "80"), 1, 0)],
-    "growing_annuity_pv": [
-        (("0.08", "0.03", "10", "100"), 0, 0),
-        (("0.04", "0.06", "7", "250"), 0, 0),
-    ],
-    "perpetuity": [(("0.05", "100"), 0, 0), (("0.08", "40"), 1, 0)],
-    "growing_perpetuity": [
-        (("0.08", "0.03", "100"), 0, 0),
-        (("0.05", "-0.01", "60"), 0, 0),
-    ],
-    "sinking_fund_payment": [
-        (("0.05", "10", "1000"), 0, 0),
-        (("0.06", "8", "500"), 1, 0),
-    ],
-    "balance_after": [(("0.05", "1000"), 24, 7), (("0.01", "2500"), 36, 12)],
-    "total_interest": [(("0.05", "1000"), 24, 0), (("0.02", "800"), 12, 0)],
-    "total_paid": [(("0.05", "1000"), 24, 0), (("0.02", "800"), 12, 0)],
-    "straight_line": [(("1000", "150"), 5, 0), (("500", "0"), 10, 0)],
-    "declining_balance": [
-        (("1000", "150"), 5, 1),
-        (("1000", "150"), 5, 3),
-        (("800", "100"), 8, 5),
-    ],
-    "double_declining_balance": [(("1000", "150"), 6, 1), (("1000", "100"), 10, 2)],
-}
+def f_pv(w: int) -> Fn:
+    """Present value."""
+    return lambda r, n, pmt, fv: (
+        -(fv * (1 + r) ** (-n) + pmt * (1 + r * w) * (1 - (1 + r) ** (-n)) / r)
+    )
 
 
-def along(f: Callable, point: tuple, j: int, t: mp.mpf) -> mp.mpf:
-    """Value of f when input j is t and the others are fixed."""
-    xs, i0, i1 = point
-    y = list(xs)
-    y[j] = t
-    return f(y, i0, i1)
+def f_pmt(w: int) -> Fn:
+    """Payment."""
+    return lambda r, n, pv, fv: -(fv + pv * (1 + r) ** n) / ((1 + r * w) * annuity_b(r, n))
+
+
+def f_nper(w: int) -> Fn:
+    """Return the number of periods."""
+    return lambda r, pmt, pv, fv: log(1 - r * (fv + pv) / (pmt * (1 + r * w) + pv * r)) / log(1 + r)
+
+
+def f_rate(w: int) -> Fn:
+    """Rate by root search."""
+
+    def f(n: Num, pmt: Num, pv: Num, fv: Num) -> Num:
+        def eq(r: Num) -> Num:
+            return fv + pv * (1 + r) ** n + pmt * (1 + r * w) * annuity_b(r, n)
+
+        start = mpf("0.05") if w == 0 else mpf("0.01")
+        return findroot(eq, start, tol=mpf(10) ** -45, maxsteps=200)
+
+    return f
+
+
+def f_ppmt(per: int, w: int) -> Fn:
+    """Principal part."""
+
+    def f(r: Num, n: Num, pv: Num, fv: Num) -> Num:
+        return -(pv + fv) * (1 + r) ** (per - 1) / ((1 + r * w) * annuity_b(r, n))
+
+    return f
+
+
+def f_ipmt(per: int, w: int) -> Fn:
+    """Interest part."""
+
+    def f(r: Num, n: Num, pv: Num, fv: Num) -> Num:
+        return f_pmt(w)(r, n, pv, fv) - f_ppmt(per, w)(r, n, pv, fv)
+
+    return f
+
+
+def row(name: str, extra: str, f: Fn, x: Sequence[float], u: Sequence[float]) -> None:
+    """Print one reference row."""
+    xs = [mpf(v) for v in x]
+    n = len(xs)
+    grad = []
+    for i in range(n):
+        order = tuple(1 if j == i else 0 for j in range(n))
+        grad.append(diff(f, tuple(xs), order, h=mpf(10) ** -12))
+    var = sum((g * mpf(s)) ** 2 for g, s in zip(grad, u, strict=True))
+    cells = [
+        name,
+        extra,
+        ",".join(repr(v) for v in x),
+        ",".join(repr(v) for v in u),
+        ",".join(str(mp.nstr(g, 40)) for g in grad),
+        str(mp.nstr(sqrt(var), 40)),
+    ]
+    print("\t".join(cells))
 
 
 def main() -> None:
-    """Write the reference table."""
-    rows = []
-    for name, pts in POINTS.items():
-        f, _ = FUNCS[name]
-        for x, i0, i1 in pts:
-            xs = [mp.mpf(v) for v in x]
-            grads = [
-                mp.diff(partial(along, f, (xs, i0, i1), j), xs[j])
-                for j in range(len(xs))
-            ]
-            cells = list(x) + [""] * (4 - len(x))
-            gcells = [mp.nstr(v, 40) for v in grads] + [""] * (4 - len(grads))
-            rows.append([name, *cells, str(i0), str(i1), *gcells])
-    out = (
-        Path(__file__).resolve().parents[2]
-        / "tests"
-        / "data"
-        / "uncertain_reference.tsv"
-    )
-    header = "function\tx0\tx1\tx2\tx3\ti0\ti1\tg0\tg1\tg2\tg3"
-    out.write_text(header + "\n" + "\n".join("\t".join(r) for r in rows) + "\n")
+    """Print the table."""
+    print("# Generated by tools/oracle/uncertain_reference.py (mpmath, 50 digits); do not edit.")
+    print("# function\textra\tvalues\tstd_devs\tgradient\tstd_dev")
+    for x, u in (
+        ((1000.0, 0.05, 2.0), (10.0, 0.01, 0.1)),
+        ((250.5, -0.02, 7.0), (1.0, 0.005, 0.5)),
+    ):
+        row("simple_interest", "", f_simple, x, u)
+    for m in (12, 4):
+
+        def f(p: Num, r: Num, y: Num, m: int = m) -> Num:
+            return p * (1 + r / m) ** (m * y)
+
+        row("compound_amount", f"m={m}", f, (1000.0, 0.05, 2.0), (10.0, 0.01, 0.1))
+    row("continuous_amount", "", f_continuous, (1000.0, 0.05, 2.0), (10.0, 0.01, 0.1))
+    row("continuous_amount", "", f_continuous, (300.0, -0.03, 4.0), (3.0, 0.004, 0.2))
+    for m in (12, 1):
+        row(
+            "effective_rate",
+            f"m={m}",
+            lambda r, m=m: (1 + r / m) ** m - 1,
+            (0.05,),
+            (0.004,),
+        )
+        row(
+            "nominal_rate",
+            f"m={m}",
+            lambda e, m=m: m * ((1 + e) ** (mpf(1) / m) - 1),
+            (0.05,),
+            (0.004,),
+        )
+    row("time_to_multiple", "", f_time, (0.05, 2.0), (0.004, 0.1))
+    row("time_to_multiple", "", f_time, (-0.03, 3.0), (0.002, 0.2))
+    for w in (0, 1):
+        tag = f"when={w}"
+        for r in (0.05, -0.02):
+            row("fv", tag, f_fv(w), (r, 10.0, -100.0, 500.0), (0.004, 0.5, 5.0, 20.0))
+            row("pv", tag, f_pv(w), (r, 10.0, -100.0, 500.0), (0.004, 0.5, 5.0, 20.0))
+            row("pmt", tag, f_pmt(w), (r, 10.0, 500.0, 50.0), (0.004, 0.5, 20.0, 5.0))
+            row(
+                "nper",
+                tag,
+                f_nper(w),
+                (r, -100.0, 500.0, 20.0),
+                (0.004, 5.0, 20.0, 5.0),
+            )
+            for per in (1, 3, 10):
+                if w == per == 1:
+                    continue
+                x = (r, 10.0, 500.0, 20.0)
+                u = (0.004, 0.5, 20.0, 5.0)
+                row("ipmt", f"per={per},{tag}", f_ipmt(per, w), x, u)
+                row("ppmt", f"per={per},{tag}", f_ppmt(per, w), x, u)
+        # The rate equation: pick fv so that the root is 5 percent.
+        # At the start of the period 5 percent is a second root, so use 1 percent there: the plain
+        # call finds the root nearest 0.
+        r0 = mpf("0.05") if w == 0 else mpf("0.01")
+        g = (1 + r0) ** 10
+        c = 1 + r0 * w
+        fv0 = -(mpf(500) * g + mpf(-100) * c * annuity_b(r0, 10))
+        row(
+            "rate",
+            tag,
+            f_rate(w),
+            (10.0, -100.0, 500.0, float(fv0)),
+            (0.5, 5.0, 20.0, 10.0),
+        )
 
 
 main()

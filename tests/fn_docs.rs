@@ -144,7 +144,7 @@ fn every_public_function_states_its_precision_rule() {
             count += 1;
         }
     }
-    assert_eq!(count, 68);
+    assert_eq!(count, 94);
 }
 
 #[test]

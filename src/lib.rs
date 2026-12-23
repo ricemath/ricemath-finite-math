@@ -52,6 +52,7 @@ pub mod batch;
 pub mod cash_flows;
 pub mod depreciation;
 mod depreciation_u;
+mod finance_u;
 pub mod interest;
 pub mod linsys;
 pub mod markov;

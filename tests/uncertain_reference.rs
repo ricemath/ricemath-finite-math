@@ -1,4 +1,4 @@
-//! Replay of `tests/data/uncertain_reference.tsv` (mpmath, 50 digits): each gradient of each `_u`
+//! Replay of `tests/data/uncertain_loans_reference.tsv` (mpmath, 50 digits): each gradient of each `_u`
 //! function agrees at relative tolerance 1e-9 (absolute 1e-12 for a derivative near 0).
 use ricemath_finite_math::When;
 use ricemath_finite_math::amortization::*;
@@ -77,7 +77,7 @@ fn gradient(name: &str, x: &[f64], i0: u32, i1: u32) -> Vec<f64> {
 
 #[test]
 fn gradients_agree_with_mpmath() {
-    let text = include_str!("data/uncertain_reference.tsv");
+    let text = include_str!("data/uncertain_loans_reference.tsv");
     let mut seen = std::collections::BTreeSet::new();
     for line in text.lines().skip(1) {
         let c: Vec<&str> = line.split('\t').collect();

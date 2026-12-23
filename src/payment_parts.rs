@@ -1,6 +1,7 @@
 //! Interest and principal portions of a periodic payment, using the numpy-financial
 //! sign convention: money received is positive and money paid is negative.
 
+pub use crate::finance_u::{ipmt_propagate, ipmt_u, ppmt_propagate, ppmt_u};
 use crate::input::{check_count, check_finite, check_positive, check_rate, value};
 use crate::{Error, Float, When, tvm};
 
