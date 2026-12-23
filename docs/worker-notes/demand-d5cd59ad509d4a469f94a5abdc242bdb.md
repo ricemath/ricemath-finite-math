@@ -18,3 +18,4 @@ Plan: add go/uncertain.go (Measured, Uncertain result, typed errors, propagation
 Final: refactored Propagate for gocyclo; go test, golangci-lint, staticcheck, gofumpt, goimports clean. Full gate.sh not completed within wall time here.
 - 2026-12-23T22:23:58Z launcher: no commit for 60 s; 1298 s elapsed. Files changed so far: docs/go.md, docs/worker-notes/demand-d5cd59ad509d4a469f94a5abdc242bdb.md, go/docs_test.go, go/uncertain.go, go/uncertain_errors.go, go/uncertain_test.go.
 - 2026-12-23T22:24:59Z launcher: no commit for 60 s; 1359 s elapsed. Files changed so far: docs/go.md, docs/worker-notes/demand-d5cd59ad509d4a469f94a5abdc242bdb.md, go/docs_test.go, go/uncertain.go, go/uncertain_errors.go, go/uncertain_test.go.
+- 2026-12-23T22:25:59Z launcher: no commit for 60 s; 1419 s elapsed. Files changed so far: docs/go.md, docs/worker-notes/demand-d5cd59ad509d4a469f94a5abdc242bdb.md, go/docs_test.go, go/uncertain.go, go/uncertain_errors.go, go/uncertain_test.go.
