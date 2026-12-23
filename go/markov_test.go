@@ -185,3 +185,74 @@ func checkMarkovEdges[T Float](t *testing.T) {
 		}
 	}
 }
+
+// pendingGo lists each Rust function with uncertain numbers (`_u` and `_propagate`) that Go does not
+// have yet. The Go row for uncertain numbers empties it.
+var pendingGo = []string{
+	"annuity_pv_u",
+	"annuity_pv_propagate",
+	"annuity_fv_u",
+	"annuity_fv_propagate",
+	"growing_annuity_pv_u",
+	"growing_annuity_pv_propagate",
+	"perpetuity_u",
+	"perpetuity_propagate",
+	"growing_perpetuity_u",
+	"growing_perpetuity_propagate",
+	"sinking_fund_payment_u",
+	"sinking_fund_payment_propagate",
+	"simple_interest_u",
+	"simple_interest_propagate",
+	"compound_amount_u",
+	"compound_amount_propagate",
+	"continuous_amount_u",
+	"continuous_amount_propagate",
+	"effective_rate_u",
+	"effective_rate_propagate",
+	"nominal_rate_u",
+	"nominal_rate_propagate",
+	"time_to_multiple_u",
+	"time_to_multiple_propagate",
+	"nper_u",
+	"nper_propagate",
+	"rate_u",
+	"rate_propagate",
+	"fv_u",
+	"fv_propagate",
+	"pv_u",
+	"pv_propagate",
+	"pmt_u",
+	"pmt_propagate",
+	"ipmt_u",
+	"ipmt_propagate",
+	"ppmt_u",
+	"ppmt_propagate",
+}
+
+func TestPendingGoMatchesRust(t *testing.T) {
+	rust := map[string]bool{}
+	for _, file := range []string{"annuity_u.rs", "finance_u.rs"} {
+		source, err := fs.ReadFile(repoDir(t, "src"), file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, match := range regexp.MustCompile(`(?m)^pub fn (\w+)<`).FindAllStringSubmatch(string(source), -1) {
+			rust[match[1]] = true
+		}
+	}
+	pending := map[string]bool{}
+	for _, name := range pendingGo {
+		pending[name] = true
+		if !rust[name] {
+			t.Errorf("pendingGo name %s is no longer in Rust", name)
+		}
+		if goFunctions[name] != nil {
+			t.Errorf("pendingGo name %s has a Go function: remove it from the list", name)
+		}
+	}
+	for name := range rust {
+		if goFunctions[name] == nil && !pending[name] {
+			t.Errorf("no Go function for Rust %s", name)
+		}
+	}
+}
