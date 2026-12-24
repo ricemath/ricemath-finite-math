@@ -215,10 +215,138 @@ def readme_functions() -> str:
     return "\n".join(parts)
 
 
+MAX_REALS = 8
+U_INTS = {"periods_per_year": "PERIODS-PER-YEAR", "per": "PER", "life": "LIFE", "period": "PERIOD",
+          "nper": "NPER", "k": "K"}
+
+
+def measured_functions() -> list[tuple[str, list[str], list[str], bool]]:
+    """Return (name, real inputs, integer inputs, has when) of each function with a _propagate."""
+    have = FG.measured_names()
+    out = []
+    for name, args in FG.functions():
+        if name not in have:
+            continue
+        reals = [a for t, a in args if t in FLOATS]
+        ints = [a for t, a in args if t in ("uint32_t", "size_t")]
+        out.append((name, reals, ints, any(a == "when" for _, a in args)))
+    return out
+
+
+def uncertain_data() -> str:
+    """Return cobol/copy/rmfinite-u-data.cpy: the working storage of the -U entries."""
+    out = [
+        "      *> Made by cobol/tools/gen.py. Do not edit. COPY it in WORKING-STORAGE SECTION,",
+        "      *> after rmfinite.cpy. The entries are in rmfinite-u-proc.cpy.",
+        "       78 RM-FINITE-INVALID-STD-DEV   VALUE 16.",
+        "       78 RM-FINITE-NOTE-NEAR-LIMIT   VALUE 1.",
+        "       78 RM-FINITE-NOTE-UNAVAILABLE  VALUE 2.",
+        "      *> Inputs: one value and one standard deviation for each real input, in plain order.",
+        "       01 RMU-VALUES.",
+        f"          05 RMU-VALUE COMP-2 OCCURS {MAX_REALS}.",
+        "       01 RMU-STD-DEVS.",
+        f"          05 RMU-STD-DEV COMP-2 OCCURS {MAX_REALS}.",
+        "      *> Correlations, row by row. They are used only when RMU-USE-CORR is 1.",
+        "       01 RMU-CORRS.",
+        f"          05 RMU-CORR COMP-2 OCCURS {MAX_REALS * MAX_REALS}.",
+        "       01 RMU-USE-CORR PIC 9 VALUE 0.",
+        "       01 RMU-NULL USAGE POINTER VALUE NULL.",
+    ]
+    out += [f"       01 RMU-INT-{c} PIC 9(9) COMP-5 VALUE 1." for c in U_INTS.values()]
+    out += [
+        "       01 RMU-WHEN PIC S9(9) COMP-5 VALUE RM-FINITE-WHEN-END.",
+        "      *> Outputs of an entry.",
+        "       01 RMU-OUT-VALUE COMP-2.",
+        "       01 RMU-OUT-STD-DEV COMP-2.",
+        "       01 RMU-OUT-NOTE PIC S9(9) COMP-5.",
+        "       01 RMU-GRADS.",
+        f"          05 RMU-GRAD COMP-2 OCCURS {MAX_REALS}.",
+        "       01 RMU-CODE PIC S9(9) COMP-5.",
+        "      *> The note of the last call: kind (0 none, 1 near limit, 2 unavailable), the",
+        "      *> position of the input (1 is the first; 0 is none) and the note text.",
+        "       01 RMU-NOTE-KIND PIC 9(9) COMP-5.",
+        "       01 RMU-NOTE-POSITION PIC 9(9) COMP-5.",
+        "       01 RMU-NOTE-WORK PIC S9(9) COMP-5.",
+        "       01 RMU-NOTE-PTR USAGE POINTER.",
+        "       01 RMU-NOTE-BASED PIC X(160) BASED.",
+        "       01 RMU-NOTE-TEXT PIC X(160).",
+    ]
+    return "\n".join(out) + "\n"
+
+
+def uncertain_entry(name: str, reals: list[str], ints: list[str], has_when: bool) -> list[str]:
+    """Return the lines of the paragraph RM-<NAME>-U."""
+    para = f"RM-{cobol_name(name)}-U"
+    tail = [f"BY VALUE RMU-INT-{U_INTS[a]}" for a in ints]
+    tail += ["BY VALUE RMU-WHEN"] if has_when else []
+    tail += ["BY REFERENCE RMU-OUT-VALUE RMU-OUT-STD-DEV RMU-OUT-NOTE RMU-GRADS RM-DETAIL"]
+    out = [f"      *> {name}: {len(reals)} measured inputs ({', '.join(reals)}).", f"       {para}."]
+    for corr in ("RMU-USE-CORR = 1", "RMU-USE-CORR NOT = 1"):
+        word = "BY REFERENCE RMU-CORRS" if corr.endswith("= 1") and "NOT" not in corr \
+            else "BY VALUE RMU-NULL"
+        out.append(f"           {'IF' if 'NOT' not in corr else 'ELSE'}"
+                   + (f" {corr}" if 'NOT' not in corr else ""))
+        out.append(f'               CALL "rm_finite_{name}_propagate" USING')
+        out.append("                   BY REFERENCE RMU-VALUES RMU-STD-DEVS")
+        out.append(f"                   {word}")
+        out += [f"                   {w}" for w in tail]
+        out.append("                   RETURNING RMU-CODE")
+    out += ["           END-IF", "           PERFORM RM-DECODE-U."]
+    return out
+
+
+def uncertain_proc() -> str:
+    """Return cobol/copy/rmfinite-u-proc.cpy: one paragraph for each function."""
+    out = [
+        "      *> Made by cobol/tools/gen.py. Do not edit. COPY it in PROCEDURE DIVISION, after",
+        "      *> the last statement of your program. PERFORM RM-<NAME>-U to run an entry.",
+        "      *> Each entry calls rm_finite_<name>_propagate with the arrays by reference.",
+        "       RM-DECODE-U.",
+        "           MOVE 0 TO RMU-NOTE-KIND RMU-NOTE-POSITION",
+        "           MOVE SPACES TO RMU-NOTE-TEXT",
+        "           IF RMU-CODE = RM-FINITE-OK AND RMU-OUT-NOTE NOT = 0",
+        "               COMPUTE RMU-NOTE-KIND = FUNCTION MOD(RMU-OUT-NOTE, 256)",
+        "               IF RMU-OUT-NOTE >= 256",
+        "                   COMPUTE RMU-NOTE-POSITION = RMU-OUT-NOTE / 256",
+        "               END-IF",
+        "               PERFORM RM-NOTE-TEXT-U",
+        "           END-IF",
+        "           INSPECT RM-DETAIL-FIELD REPLACING ALL X\"00\" BY SPACE",
+        "           INSPECT RM-DETAIL-REASON REPLACING ALL X\"00\" BY SPACE.",
+        "      *> The text of the note in RMU-OUT-NOTE.",
+        "       RM-NOTE-TEXT-U.",
+        "           MOVE RMU-OUT-NOTE TO RMU-NOTE-WORK",
+        '           CALL "rm_finite_math_note_text" USING BY VALUE RMU-NOTE-WORK',
+        "               RETURNING RMU-NOTE-PTR",
+        "           MOVE SPACES TO RMU-NOTE-TEXT",
+        "           IF RMU-NOTE-PTR NOT = NULL",
+        "               SET ADDRESS OF RMU-NOTE-BASED TO RMU-NOTE-PTR",
+        "               UNSTRING RMU-NOTE-BASED DELIMITED BY X\"00\" INTO RMU-NOTE-TEXT",
+        "           END-IF.",
+    ]
+    for name, reals, ints, has_when in measured_functions():
+        out += uncertain_entry(name, reals, ints, has_when)
+    return "\n".join(out) + "\n"
+
+
+def uncertain_cases() -> str:
+    """Return cobol/test/ucases.cpy: the dispatch of the reference test to the -U entries."""
+    out = ["      *> Made by cobol/tools/gen.py. Do not edit.", "EVALUATE TRUE"]
+    for name, reals, _, _ in measured_functions():
+        out.append(f'WHEN F-NAME = "{name}"')
+        out.append(f"   COMPUTE W-NREAL = {len(reals)}")
+        out.append(f"   PERFORM RM-{cobol_name(name)}-U")
+    out += ["WHEN OTHER", "   SET W-UNKNOWN TO TRUE", "END-EVALUATE."]
+    return "\n".join(out) + "\n"
+
+
 def outputs() -> dict[Path, str]:
     """Return every made file as {path: text}."""
     base = ROOT / "cobol"
-    out = {base / "test/cases.cpy": dispatch(), base / "test/ints.cpy": declarations()}
+    out = {base / "test/cases.cpy": dispatch(), base / "test/ints.cpy": declarations(),
+           base / "test/ucases.cpy": uncertain_cases(),
+           base / "copy/rmfinite-u-data.cpy": uncertain_data(),
+           base / "copy/rmfinite-u-proc.cpy": uncertain_proc()}
     readme = base / "README.md"
     if readme.exists():
         out[readme] = re.sub(
