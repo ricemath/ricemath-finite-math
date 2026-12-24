@@ -3110,3 +3110,19 @@ All checks passed!
    Compiling unicode-ident v1.0.27
    Compiling quote v1.0.47
    Compiling pyo3-build-config v0.30.1
+   Compiling libc v0.2.191
+   Compiling pyo3-ffi v0.30.1
+   Compiling pyo3-macros-backend v0.30.1
+   Compiling syn v3.0.10
+   Compiling libm v0.2.16
+   Compiling heck v0.5.0
+   Compiling pyo3 v0.30.1
+   Compiling once_cell v1.21.4
+   Compiling ricemath-finite-math v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-156160-567fb48509e74137b10574f4ddfaceac/demand-96e97c473b704485b11cba3f1dd5b780-20261223-224944/work)
+   Compiling pyo3-macros v0.30.1
+   Compiling ricemath-finite-math-pyo3 v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-156160-567fb48509e74137b10574f4ddfaceac/demand-96e97c473b704485b11cba3f1dd5b780-20261223-224944/work/python/pyo3)
+    Finished `release` profile [optimized] target(s) in 24.26s
+💥 maturin failed
+  Caused by: Error checking for manylinux/musllinux compliance
+  Caused by: Failed to read the wheel
+  Caused by: failed to open file `/home/kevin/.cache/skybuild-keeper-runs/run-156160-567fb48509e74137b10574f4ddfaceac/demand-96e97c473b704485b11cba3f1dd5b780-20261223-224944/work/target/pyo3/maturin/lib_native_pyo3.so`: No such file or directory (os error 2)
