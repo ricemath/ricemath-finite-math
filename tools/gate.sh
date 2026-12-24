@@ -716,4 +716,27 @@ dotnet build csharp/tests/RiceMath.FiniteMath.Tests.csproj -c Release -warnaserr
 dotnet format csharp/tests/RiceMath.FiniteMath.Tests.csproj --verify-no-changes --no-restore || fail "dotnet format found changes"
 RICEMATH_FINITE_MATH_LIB="$CS_LIB" dotnet "$CS_OUT/bin/RiceMath.FiniteMath.Tests/Release/net10.0/RiceMath.FiniteMath.Tests.dll" || fail "C# tests failed"
 
+step "C#: dotnet pack for this platform, replay from the local package (no other source, no library variable)"
+CS_RID="linux-x64"
+[ "$(uname -m)" = aarch64 ] && CS_RID="linux-arm64"
+CS_VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
+[ -n "$CS_VERSION" ] || fail "no version in Cargo.toml"
+grep -qF "<Version>$CS_VERSION</Version>" csharp/src/RiceMath.FiniteMath.csproj || fail "the C# package version is not the version of Cargo.toml ($CS_VERSION)"
+CS_PKG="$PWD/$CS_OUT/pkg"
+CS_STAGE="$PWD/$CS_OUT/native"
+mkdir -p "$CS_PKG" "$CS_STAGE/$CS_RID/native"
+find "$CS_PKG" -name '*.nupkg' -delete
+cp "$CS_LIB" "$CS_STAGE/$CS_RID/native/"
+dotnet pack csharp/src/RiceMath.FiniteMath.csproj -c Release -o "$CS_PKG" -p:NativeStage="$CS_STAGE" --source "$PWD/$CS_OUT/no-package-source" || fail "dotnet pack failed"
+[ -f "$CS_PKG/RiceMath.FiniteMath.$CS_VERSION.nupkg" ] || fail "the package RiceMath.FiniteMath.$CS_VERSION.nupkg was not built"
+CS_NUSPEC="$(unzip -p "$CS_PKG/RiceMath.FiniteMath.$CS_VERSION.nupkg" RiceMath.FiniteMath.nuspec)"
+for field in "<version>$CS_VERSION</version>" "<license type=\"expression\">MIT OR Apache-2.0</license>" "<readme>README.md</readme>" "<repository type=\"git\" url=" "<projectUrl>https://ricemath.com/</projectUrl>"; do
+  printf '%s' "$CS_NUSPEC" | grep -qF "$field" || fail "the package metadata lacks $field"
+done
+if grep -q '<dependency ' <<<"$CS_NUSPEC"; then fail "the package must have no dependency"; fi
+unzip -l "$CS_PKG/RiceMath.FiniteMath.$CS_VERSION.nupkg" | grep -q "runtimes/$CS_RID/native/" || fail "the package lacks the C library for $CS_RID"
+CS_FP="-p:FromPackage=true -p:PackageVersion=$CS_VERSION"
+dotnet build csharp/tests/RiceMath.FiniteMath.Tests.csproj -c Release -warnaserror $CS_FP --source "$CS_PKG" || fail "dotnet build against the package failed"
+env -u RICEMATH_FINITE_MATH_LIB -u LD_LIBRARY_PATH dotnet "$CS_OUT/bin/RiceMath.FiniteMath.Tests-package/Release/net10.0/RiceMath.FiniteMath.Tests.dll" || fail "C# replay from the package failed"
+
 printf '\nGATE GREEN\n'

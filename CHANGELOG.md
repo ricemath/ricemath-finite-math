@@ -5,8 +5,8 @@ The newest release is first.
 
 ## Unreleased
 
+- The .NET package `RiceMath.FiniteMath` carries the C library for linux-x64, linux-arm64, osx-x64, osx-arm64 and win-x64. The workflow `nuget.yml` builds, tests and publishes it on a `v*` tag.
 - Fortran: each function with an uncertainty form now has a measured call of the same name (`rm_measured` inputs, `rm_measured_result` with gradient and note, optional `corr`). Plain calls do not change.
-
 - The Ada library uses the machine epsilon of each float type (`Real'Model_Epsilon`) for its singular-matrix thresholds and its solver stop rule. For `Float` these are 8 times smaller than before, so a nearly singular matrix may now be solved rather than reported singular, and a root may differ in the last digits; for `Long_Float` the values are unchanged.
 - The C library has `rm_finite_<name>_propagate` and `_propagate_f32` for every uncertain function: arrays of values and standard deviations, an optional correlation matrix, the full gradient and a note. The plain calls do not change.
 - The C library has an optional header, `ricemath_finite_math_uncertain.h`, with the measured types `rm_measured`, `rm_measured_out` and their `f32` forms, the note encoding and `rm_finite_math_note_text`. The plain header is unchanged. The C archive holds both headers.

@@ -7,7 +7,11 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <RootNamespace>RiceMath.FiniteMath.Tests</RootNamespace>
   </PropertyGroup>
-  <ItemGroup>
+  <ItemGroup Condition="'$(FromPackage)' != 'true'">
     <ProjectReference Include="../src/RiceMath.FiniteMath.csproj" />
+  </ItemGroup>
+  <!-- Replay mode: use the packed package from a local folder (set PackageVersion and the one package source). -->
+  <ItemGroup Condition="'$(FromPackage)' == 'true'">
+    <PackageReference Include="RiceMath.FiniteMath" Version="$(PackageVersion)" />
   </ItemGroup>
 </Project>

@@ -53,11 +53,12 @@ internal static class Loader
             throw new DllNotFoundException("The file named by the environment variable " + Variable + " (" + named + ") cannot be loaded. The expected file name is " + FileName + ".");
         }
 
-        string rid = RuntimeInformation.RuntimeIdentifier;
+        string arch = RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? "arm64" : "x64";
         string family = OperatingSystem.IsWindows() ? "win" : OperatingSystem.IsMacOS() ? "osx" : "linux";
         string[] folders =
         [
-            Path.Combine(AppContext.BaseDirectory, "runtimes", rid, "native"),
+            Path.Combine(AppContext.BaseDirectory, "runtimes", family + "-" + arch, "native"),
+            Path.Combine(AppContext.BaseDirectory, "runtimes", RuntimeInformation.RuntimeIdentifier, "native"),
             Path.Combine(AppContext.BaseDirectory, "runtimes", family, "native"),
             AppContext.BaseDirectory,
         ];

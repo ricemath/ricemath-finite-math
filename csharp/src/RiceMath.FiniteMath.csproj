@@ -11,8 +11,18 @@
     <Description>Finite mathematics for .NET: loans, savings, interest, depreciation, matrices and Markov chains.</Description>
     <PackageLicenseExpression>MIT OR Apache-2.0</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageId>RiceMath.FiniteMath</PackageId>
+    <Authors>RiceMath</Authors>
+    <PackageProjectUrl>https://ricemath.com</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/ricemath/ricemath-finite-math</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <IncludeBuildOutput>true</IncludeBuildOutput>
+    <!-- Folder with <rid>/native/<library file>; the gate and nuget.yml fill it. -->
+    <NativeStage Condition="'$(NativeStage)' == ''">$(MSBuildThisFileDirectory)../../target/csharp/native</NativeStage>
   </PropertyGroup>
   <ItemGroup>
+    <None Include="$(NativeStage)/*/native/*" Pack="true" PackagePath="runtimes/" Visible="false" />
     <None Include="../README.md" Pack="true" PackagePath="/" />
   </ItemGroup>
 </Project>
