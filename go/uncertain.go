@@ -255,7 +255,7 @@ func rangeWarning(c *Call) *Warning {
 // seamResult compares all side combinations of the near seams with complete
 // gradients. It returns the selected gradient and the standard deviation u + s,
 // or a reason when the output is unavailable.
-func seamResult(c *Call, p Probe, r [][]float64, near []Seam, grad []float64, std float64) ([]float64, float64, string) {
+func seamResult(c *Call, p Probe, r [][]float64, near []Seam, grad []float64, std float64) (selected []float64, sd float64, reason string) {
 	if len(near) > maxNearSeams || p.SideGrad == nil {
 		return nil, 0, "too many seams"
 	}

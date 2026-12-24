@@ -241,7 +241,10 @@ def uncertain_data() -> str:
         "       78 RM-FINITE-INVALID-STD-DEV   VALUE 16.",
         "       78 RM-FINITE-NOTE-NEAR-LIMIT   VALUE 1.",
         "       78 RM-FINITE-NOTE-UNAVAILABLE  VALUE 2.",
-        "      *> Inputs: one value and one standard deviation for each real input, in plain order.",
+        (
+            "      *> Inputs: one value and one standard deviation for each real input, "
+            "in plain order."
+        ),
         "       01 RMU-VALUES.",
         f"          05 RMU-VALUE COMP-2 OCCURS {MAX_REALS}.",
         "       01 RMU-STD-DEVS.",
@@ -274,18 +277,19 @@ def uncertain_data() -> str:
     return "\n".join(out) + "\n"
 
 
-def uncertain_entry(name: str, reals: list[str], ints: list[str], has_when: bool) -> list[str]:
+def uncertain_entry(name: str, reals: list[str], ints: list[str], *, has_when: bool) -> list[str]:
     """Return the lines of the paragraph RM-<NAME>-U."""
     para = f"RM-{cobol_name(name)}-U"
     tail = [f"BY VALUE RMU-INT-{U_INTS[a]}" for a in ints]
     tail += ["BY VALUE RMU-WHEN"] if has_when else []
     tail += ["BY REFERENCE RMU-OUT-VALUE RMU-OUT-STD-DEV RMU-OUT-NOTE RMU-GRADS RM-DETAIL"]
-    out = [f"      *> {name}: {len(reals)} measured inputs ({', '.join(reals)}).", f"       {para}."]
+    note = f"      *> {name}: {len(reals)} measured inputs ({', '.join(reals)})."
+    out = [note, f"       {para}."]
     for corr in ("RMU-USE-CORR = 1", "RMU-USE-CORR NOT = 1"):
         word = "BY REFERENCE RMU-CORRS" if corr.endswith("= 1") and "NOT" not in corr \
             else "BY VALUE RMU-NULL"
         out.extend((f"           {'IF' if 'NOT' not in corr else 'ELSE'}"
-                    + (f" {corr}" if 'NOT' not in corr else ""),
+                    + (f" {corr}" if "NOT" not in corr else ""),
                     f'               CALL "rm_finite_{name}_propagate" USING'))
         out.extend(("                   BY REFERENCE RMU-VALUES RMU-STD-DEVS",
                     f"                   {word}"))
@@ -311,8 +315,8 @@ def uncertain_proc() -> str:
         "               END-IF",
         "               PERFORM RM-NOTE-TEXT-U",
         "           END-IF",
-        "           INSPECT RM-DETAIL-FIELD REPLACING ALL X\"00\" BY SPACE",
-        "           INSPECT RM-DETAIL-REASON REPLACING ALL X\"00\" BY SPACE.",
+        '           INSPECT RM-DETAIL-FIELD REPLACING ALL X"00" BY SPACE',
+        '           INSPECT RM-DETAIL-REASON REPLACING ALL X"00" BY SPACE.',
         "      *> The text of the note in RMU-OUT-NOTE.",
         "       RM-NOTE-TEXT-U.",
         "           MOVE RMU-OUT-NOTE TO RMU-NOTE-WORK",
@@ -321,11 +325,11 @@ def uncertain_proc() -> str:
         "           MOVE SPACES TO RMU-NOTE-TEXT",
         "           IF RMU-NOTE-PTR NOT = NULL",
         "               SET ADDRESS OF RMU-NOTE-BASED TO RMU-NOTE-PTR",
-        "               UNSTRING RMU-NOTE-BASED DELIMITED BY X\"00\" INTO RMU-NOTE-TEXT",
+        '               UNSTRING RMU-NOTE-BASED DELIMITED BY X"00" INTO RMU-NOTE-TEXT',
         "           END-IF.",
     ]
     for name, reals, ints, has_when in measured_functions():
-        out += uncertain_entry(name, reals, ints, has_when)
+        out += uncertain_entry(name, reals, ints, has_when=has_when)
     return "\n".join(out) + "\n"
 
 

@@ -5,7 +5,12 @@ from . import _cash_flows, _errors, _matrix, _native, _scalar, _tvm, _uncertain
 
 __version__: str = _native.LIB.rm_finite_version().decode()
 _error_types = (_errors.FiniteMathError, *_errors.FiniteMathError.__subclasses__())
-NAMES = [cls.__name__ for cls in _error_types] + ["LibraryNotFoundError", "When", "NearLimitWarning", "__version__"]
+NAMES = [cls.__name__ for cls in _error_types] + [
+    "LibraryNotFoundError",
+    "When",
+    "NearLimitWarning",
+    "__version__",
+]
 _functions = (
     _native.ARGUMENTS | _native.SCALAR_ARGUMENTS | _native.CASH_ARGUMENTS | _native.MATRIX_ARGUMENTS
 )

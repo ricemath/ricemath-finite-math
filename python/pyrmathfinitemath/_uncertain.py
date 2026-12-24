@@ -3,7 +3,7 @@
 
 import ctypes
 import warnings
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from itertools import chain
 from typing import Any
 
@@ -65,10 +65,7 @@ def _correlation(inputs: list[Any]) -> list[float] | None:
     found = False
     for i in range(n):
         for j in range(i + 1, n):
-            if (
-                not (is_measured(inputs[i]) and is_measured(inputs[j]))
-                or sds[i] * sds[j] == 0
-            ):
+            if not (is_measured(inputs[i]) and is_measured(inputs[j])) or sds[i] * sds[j] == 0:
                 continue
             if inputs[i] is inputs[j]:
                 value = 1.0
@@ -100,12 +97,10 @@ def _exact_and_names(
     return exact, tuple(arg for arg in arguments[:-1] if arg not in exact)
 
 
-def _native(base: str, exact: list[str], *, f32: bool) -> Any:
+def _native(base: str, exact: list[str], *, f32: bool) -> Callable[..., int]:
     """Return the C propagate function with its argument types set."""
     scalar = ctypes.c_float if f32 else ctypes.c_double
-    function = getattr(
-        c.LIB, "rm_finite_" + base + ("_propagate_f32" if f32 else "_propagate")
-    )
+    function = getattr(c.LIB, "rm_finite_" + base + ("_propagate_f32" if f32 else "_propagate"))
     pointer = ctypes.POINTER(scalar)
     function.restype = ctypes.c_int32
     function.argtypes = (
@@ -117,7 +112,7 @@ def _native(base: str, exact: list[str], *, f32: bool) -> Any:
     return function
 
 
-def _raise_for_code(code: int, names: tuple[str, ...], output: str, detail: Any) -> None:
+def _raise_for_code(code: int, names: tuple[str, ...], output: str, detail: c.ErrorDetail) -> None:
     """Raise the binding error that names the input or output for a C error code."""
     kind = c.LIB.rm_finite_error_kind(code)
     if kind == NO_VALUE_KIND:
@@ -129,9 +124,7 @@ def _raise_for_code(code: int, names: tuple[str, ...], output: str, detail: Any)
     check(code, names, detail)
 
 
-def propagate(
-    name: str, arguments: tuple[str, ...], values: dict, *, f32: bool
-) -> Any:
+def propagate(name: str, arguments: tuple[str, ...], values: dict, *, f32: bool) -> object:
     """Evaluate one scalar function with measured inputs; return a value of the caller's type."""
     base = name.removesuffix("_f32")
     exact, names = _exact_and_names(base, arguments, values)
@@ -166,12 +159,8 @@ def propagate(
     if kind == NOTE_UNAVAILABLE:
         record({}, {arguments[-1]: "the output has no finite standard deviation here"})
     if kind == NOTE_NEAR_LIMIT:
-        where = (
-            f"input {names[position]}" if 0 <= position < n else "a seam of the model"
-        )
-        warnings.warn(
-            NearLimitWarning(f"{base}: {where} is near a limit"), stacklevel=4
-        )
+        where = f"input {names[position]}" if 0 <= position < n else "a seam of the model"
+        warnings.warn(NearLimitWarning(f"{base}: {where} is near a limit"), stacklevel=4)
     result = out_value.value
     for x, g, nom in zip(inputs, grad, nominal, strict=True):
         if is_measured(x):
