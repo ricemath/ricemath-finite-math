@@ -117,6 +117,66 @@ int32_t rm_finite_total_paid_propagate(const double *value, const double *std_de
 int32_t rm_finite_total_paid_propagate_f32(const float *value, const float *std_dev, const float *corr, uint32_t nper, float *out_value, float *out_std_dev, int32_t *out_note, float *out_grad, rm_finite_error_detail *detail);
 
 
+/* Measured calls: rm_finite_math_<name>_u (double) and rm_finite_math_<name>_f32_u (float).
+ * Each real input of the plain call is a measured value, in the plain order; the integer and
+ * when inputs stay as they are. out is one measured output with a note; detail is optional and
+ * last. A nonzero status leaves out unchanged; an invalid std_dev names std_dev in detail.
+ * An output with no finite standard deviation returns RM_FINITE_NO_VALUE. A near limit gives
+ * status 0 and note kind 1. The caller MUST inspect out->note after every call with status 0.
+ */
+int32_t rm_finite_math_fv_u(rm_measured rate, rm_measured nper, rm_measured pmt, rm_measured pv, int32_t when, rm_measured_out *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_fv_f32_u(rm_measured_f32 rate, rm_measured_f32 nper, rm_measured_f32 pmt, rm_measured_f32 pv, int32_t when, rm_measured_out_f32 *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_pv_u(rm_measured rate, rm_measured nper, rm_measured pmt, rm_measured fv, int32_t when, rm_measured_out *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_pv_f32_u(rm_measured_f32 rate, rm_measured_f32 nper, rm_measured_f32 pmt, rm_measured_f32 fv, int32_t when, rm_measured_out_f32 *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_pmt_u(rm_measured rate, rm_measured nper, rm_measured pv, rm_measured fv, int32_t when, rm_measured_out *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_pmt_f32_u(rm_measured_f32 rate, rm_measured_f32 nper, rm_measured_f32 pv, rm_measured_f32 fv, int32_t when, rm_measured_out_f32 *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_nper_u(rm_measured rate, rm_measured pmt, rm_measured pv, rm_measured fv, int32_t when, rm_measured_out *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_nper_f32_u(rm_measured_f32 rate, rm_measured_f32 pmt, rm_measured_f32 pv, rm_measured_f32 fv, int32_t when, rm_measured_out_f32 *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_rate_u(rm_measured nper, rm_measured pmt, rm_measured pv, rm_measured fv, int32_t when, rm_measured_out *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_rate_f32_u(rm_measured_f32 nper, rm_measured_f32 pmt, rm_measured_f32 pv, rm_measured_f32 fv, int32_t when, rm_measured_out_f32 *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_ipmt_u(rm_measured rate, uint32_t per, rm_measured nper, rm_measured pv, rm_measured fv, int32_t when, rm_measured_out *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_ipmt_f32_u(rm_measured_f32 rate, uint32_t per, rm_measured_f32 nper, rm_measured_f32 pv, rm_measured_f32 fv, int32_t when, rm_measured_out_f32 *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_ppmt_u(rm_measured rate, uint32_t per, rm_measured nper, rm_measured pv, rm_measured fv, int32_t when, rm_measured_out *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_ppmt_f32_u(rm_measured_f32 rate, uint32_t per, rm_measured_f32 nper, rm_measured_f32 pv, rm_measured_f32 fv, int32_t when, rm_measured_out_f32 *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_simple_interest_u(rm_measured principal, rm_measured rate, rm_measured time, rm_measured_out *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_simple_interest_f32_u(rm_measured_f32 principal, rm_measured_f32 rate, rm_measured_f32 time, rm_measured_out_f32 *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_compound_amount_u(rm_measured principal, rm_measured annual_rate, uint32_t periods_per_year, rm_measured years, rm_measured_out *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_compound_amount_f32_u(rm_measured_f32 principal, rm_measured_f32 annual_rate, uint32_t periods_per_year, rm_measured_f32 years, rm_measured_out_f32 *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_continuous_amount_u(rm_measured principal, rm_measured annual_rate, rm_measured years, rm_measured_out *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_continuous_amount_f32_u(rm_measured_f32 principal, rm_measured_f32 annual_rate, rm_measured_f32 years, rm_measured_out_f32 *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_effective_rate_u(rm_measured nominal_rate, uint32_t periods_per_year, rm_measured_out *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_effective_rate_f32_u(rm_measured_f32 nominal_rate, uint32_t periods_per_year, rm_measured_out_f32 *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_nominal_rate_u(rm_measured effective_rate, uint32_t periods_per_year, rm_measured_out *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_nominal_rate_f32_u(rm_measured_f32 effective_rate, uint32_t periods_per_year, rm_measured_out_f32 *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_time_to_multiple_u(rm_measured rate, rm_measured multiple, rm_measured_out *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_time_to_multiple_f32_u(rm_measured_f32 rate, rm_measured_f32 multiple, rm_measured_out_f32 *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_annuity_pv_u(rm_measured rate, rm_measured nper, rm_measured payment, int32_t when, rm_measured_out *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_annuity_pv_f32_u(rm_measured_f32 rate, rm_measured_f32 nper, rm_measured_f32 payment, int32_t when, rm_measured_out_f32 *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_annuity_fv_u(rm_measured rate, rm_measured nper, rm_measured payment, int32_t when, rm_measured_out *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_annuity_fv_f32_u(rm_measured_f32 rate, rm_measured_f32 nper, rm_measured_f32 payment, int32_t when, rm_measured_out_f32 *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_growing_annuity_pv_u(rm_measured rate, rm_measured growth, rm_measured nper, rm_measured payment, rm_measured_out *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_growing_annuity_pv_f32_u(rm_measured_f32 rate, rm_measured_f32 growth, rm_measured_f32 nper, rm_measured_f32 payment, rm_measured_out_f32 *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_perpetuity_u(rm_measured rate, rm_measured payment, int32_t when, rm_measured_out *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_perpetuity_f32_u(rm_measured_f32 rate, rm_measured_f32 payment, int32_t when, rm_measured_out_f32 *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_growing_perpetuity_u(rm_measured rate, rm_measured growth, rm_measured payment, rm_measured_out *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_growing_perpetuity_f32_u(rm_measured_f32 rate, rm_measured_f32 growth, rm_measured_f32 payment, rm_measured_out_f32 *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_sinking_fund_payment_u(rm_measured rate, rm_measured nper, rm_measured future_value, int32_t when, rm_measured_out *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_sinking_fund_payment_f32_u(rm_measured_f32 rate, rm_measured_f32 nper, rm_measured_f32 future_value, int32_t when, rm_measured_out_f32 *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_straight_line_u(rm_measured cost, rm_measured salvage, uint32_t life, rm_measured_out *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_straight_line_f32_u(rm_measured_f32 cost, rm_measured_f32 salvage, uint32_t life, rm_measured_out_f32 *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_declining_balance_u(rm_measured cost, rm_measured salvage, uint32_t life, uint32_t period, rm_measured_out *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_declining_balance_f32_u(rm_measured_f32 cost, rm_measured_f32 salvage, uint32_t life, uint32_t period, rm_measured_out_f32 *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_double_declining_balance_u(rm_measured cost, rm_measured salvage, uint32_t life, uint32_t period, rm_measured_out *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_double_declining_balance_f32_u(rm_measured_f32 cost, rm_measured_f32 salvage, uint32_t life, uint32_t period, rm_measured_out_f32 *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_sum_of_years_digits_u(rm_measured cost, rm_measured salvage, uint32_t life, uint32_t period, rm_measured_out *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_sum_of_years_digits_f32_u(rm_measured_f32 cost, rm_measured_f32 salvage, uint32_t life, uint32_t period, rm_measured_out_f32 *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_balance_after_u(rm_measured rate, uint32_t nper, rm_measured principal, uint32_t k, rm_measured_out *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_balance_after_f32_u(rm_measured_f32 rate, uint32_t nper, rm_measured_f32 principal, uint32_t k, rm_measured_out_f32 *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_total_interest_u(rm_measured rate, uint32_t nper, rm_measured principal, rm_measured_out *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_total_interest_f32_u(rm_measured_f32 rate, uint32_t nper, rm_measured_f32 principal, rm_measured_out_f32 *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_total_paid_u(rm_measured rate, uint32_t nper, rm_measured principal, rm_measured_out *out, rm_finite_error_detail *detail);
+int32_t rm_finite_math_total_paid_f32_u(rm_measured_f32 rate, uint32_t nper, rm_measured_f32 principal, rm_measured_out_f32 *out, rm_finite_error_detail *detail);
+
 #ifdef __cplusplus
 }
 #endif
