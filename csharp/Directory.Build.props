@@ -1,6 +1,8 @@
 <Project>
   <PropertyGroup>
-    <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)../target/csharp/obj/$(MSBuildProjectName)/</BaseIntermediateOutputPath>
-    <BaseOutputPath>$(MSBuildThisFileDirectory)../target/csharp/bin/$(MSBuildProjectName)/</BaseOutputPath>
+    <Flavor Condition="'$(FromPackage)' == 'true'">-package</Flavor>
+    <RestorePackagesPath Condition="'$(FromPackage)' == 'true'">$(MSBuildThisFileDirectory)../target/csharp/packages/</RestorePackagesPath>
+    <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)../target/csharp/obj/$(MSBuildProjectName)$(Flavor)/</BaseIntermediateOutputPath>
+    <BaseOutputPath>$(MSBuildThisFileDirectory)../target/csharp/bin/$(MSBuildProjectName)$(Flavor)/</BaseOutputPath>
   </PropertyGroup>
 </Project>
