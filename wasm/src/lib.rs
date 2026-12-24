@@ -304,7 +304,8 @@ fn measured_call<T: Float>(
     macro_rules! measured {
         ($module:ident::$name:ident, [$($r:literal),+], [$($k:ident $i:literal),*]; $($w:ident)?) => {{
             let reals = [$($r),+].len();
-            let plain = reals + [$(stringify!($i)),*].len();
+            let extras: &[&str] = &[$(stringify!($i)),*];
+            let plain = reals + extras.len();
             if args.len() != plain + reals {
                 return Err(Fault::BadCall("wrong argument count"));
             }
@@ -332,8 +333,6 @@ fn measured_call<T: Float>(
                 })?;
             out.push(done.output.value.to_f64());
             out.push(done.output.std_dev.to_f64());
-            let names = [$(stringify!($r)),+];
-            let _ = names;
             let hit = done.output.warning.map(|w| w.input);
             out.push(hit.map_or(-1.0, |h| {
                 let mut at = -1.0;
@@ -379,7 +378,8 @@ fn measured_call<T: Float>(
 /// Names of the measured inputs of a function, as the core warning names them.
 fn measured_names(function: u32) -> &'static [&'static str] {
     match function {
-        0 | 1 => &["rate", "nper", "pmt", if function == 0 { "pv" } else { "fv" }],
+        0 => &["rate", "nper", "pmt", "pv"],
+        1 => &["rate", "nper", "pmt", "fv"],
         2 => &["rate", "nper", "pv", "fv"],
         3 => &["rate", "pmt", "pv", "fv"],
         4 => &["nper", "pmt", "pv", "fv"],
