@@ -1390,6 +1390,32 @@ The AUnit tests of `ada/tests/` replay the checked data of the repository in bot
 - **0.1.1 (in the repository, no tag yet):** the Ada package has all 42 functions, in `Float` and `Long_Float`. The version is the version of the Rust crate.
 - The crate `ricemath_finite_math` is not yet in the Alire index.
 
+## Measured inputs
+
+Every call above stays as it is. A plain call with plain numbers does not change: same
+signature, same errors, same result bits. This section is about the second form of a call.
+
+A `Measured` is a value with a standard deviation (`Std_Dev`; zero means exact). A call with
+`Measured` arguments has the same name and the same argument order. In this release the
+measured calls exist for the `Interest` package (`Simple_Interest`, `Compound_Amount`,
+`Continuous_Amount`, `Effective_Rate`, `Nominal_Rate`, `Time_To_Multiple`).
+
+```ada
+Plain : constant I.Scalar_Result := I.Simple_Interest (1000.0, 0.05, 2.0);
+R     : constant I.Measured_Result :=
+  I.Simple_Interest ([1000.0, 10.0], [0.05, 0.001], [2.0, 0.0]);
+--  Plain.Value = I.Meas.Value (R); I.Meas.Std_Dev (R) is the standard deviation.
+--  R.Grad (1 .. R.Count) are the partial derivatives, in argument order.
+--  I.Meas.Image (R.Note) is empty, or names the input that is near a limit.
+```
+
+An optional last argument `Corr` is a symmetric correlation matrix with unit diagonal
+(identity by default). A negative or nonfinite deviation gives an `Invalid_Input` error that
+names `std_dev`. A nominal input that is out of range gives the same error as the plain call.
+When a two-standard-deviation interval of an input leaves its range, the call still succeeds
+and `R.Note` is `Near_Limit` with the input name. Reading `Value` or `Std_Dev` of an
+unavailable output raises `Unavailable_Value`.
+
 ## Licence
 
 Licensed under the MIT licence or the Apache Licence 2.0, at your option.
