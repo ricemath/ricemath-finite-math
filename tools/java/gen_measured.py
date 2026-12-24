@@ -5,6 +5,7 @@ java/src/main/java/com/ricemath/finitemath/FiniteMath.java. Run it again after a
 the table below; do not edit the block by hand. Standard library only.
 """
 
+from itertools import starmap
 import pathlib
 import re
 
@@ -118,7 +119,7 @@ def emit(name: str, spec: str) -> str:
 def main() -> None:
     """Splice the generated block into FiniteMath.java."""
     text = TARGET.read_text()
-    block = BEGIN + "\n" + "".join(emit(n, s) for n, s in FUNCTIONS) + END + "\n"
+    block = BEGIN + "\n" + "".join(starmap(emit, FUNCTIONS)) + END + "\n"
     if BEGIN in text:
         head, rest = text.split(BEGIN, 1)
         tail = rest.split(END + "\n", 1)[1]
