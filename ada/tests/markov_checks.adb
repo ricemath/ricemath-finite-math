@@ -107,7 +107,7 @@ procedure Markov_Checks (Path : String) is
       end if;
       for I in 1 .. Len loop
          Assert (Fixture_Reader.Within (Long_Float (Y (I)), Num (Part (F (5), I)),
-           Num (F (7)), Long_Float (Real'Epsilon), Num (Part (F (6), I))),
+           Num (F (7)), Long_Float (Real'Model_Epsilon), Num (Part (F (6), I))),
            Name & F (2) & I'Image);
       end loop;
    end Row;

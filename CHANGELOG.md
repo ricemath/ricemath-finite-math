@@ -5,6 +5,7 @@ The newest release is first.
 
 ## Unreleased
 
+- The Ada library uses the machine epsilon of each float type (`Real'Model_Epsilon`) for its singular-matrix thresholds and its solver stop rule. For `Float` these are 8 times smaller than before, so a nearly singular matrix may now be solved rather than reported singular, and a root may differ in the last digits; for `Long_Float` the values are unchanged.
 - The C library has `rm_finite_<name>_propagate` and `_propagate_f32` for every uncertain function: arrays of values and standard deviations, an optional correlation matrix, the full gradient and a note. The plain calls do not change.
 - The C library has an optional header, `ricemath_finite_math_uncertain.h`, with the measured types `rm_measured`, `rm_measured_out` and their `f32` forms, the note encoding and `rm_finite_math_note_text`. The plain header is unchanged. The C archive holds both headers.
 - The C library, the WebAssembly module and the JavaScript wrapper are in the repository. Each has a page in `docs/`.

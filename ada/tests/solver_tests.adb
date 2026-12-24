@@ -10,7 +10,7 @@ package body Solver_Tests is
    package S64 is new Ricemath_Finite_Math.Solver (Long_Float);
    package S32 is new Ricemath_Finite_Math.Solver (Float);
 
-   Eps   : constant Long_Float := Long_Float'Epsilon;
+   Eps   : constant Long_Float := Long_Float'Model_Epsilon;
    Calls : Natural := 0;
    Seen  : array (1 .. 12) of Long_Float := (others => 0.0);
    Bad   : Boolean := False;
