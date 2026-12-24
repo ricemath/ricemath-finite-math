@@ -717,7 +717,7 @@ cp "$CS_LIB" "$CS_STAGE/$CS_RID/native/"
 dotnet pack csharp/src/RiceMath.FiniteMath.csproj -c Release -o "$CS_PKG" -p:NativeStage="$CS_STAGE" --source "$PWD/$CS_OUT/no-package-source" || fail "dotnet pack failed"
 [ -f "$CS_PKG/RiceMath.FiniteMath.$CS_VERSION.nupkg" ] || fail "the package RiceMath.FiniteMath.$CS_VERSION.nupkg was not built"
 CS_NUSPEC="$(unzip -p "$CS_PKG/RiceMath.FiniteMath.$CS_VERSION.nupkg" RiceMath.FiniteMath.nuspec)"
-for field in "<version>$CS_VERSION</version>" "<license type=\"expression\">MIT OR Apache-2.0</license>" "<readme>README.md</readme>" "<repository type=\"git\" url=" "<projectUrl>https://ricemath.com</projectUrl>"; do
+for field in "<version>$CS_VERSION</version>" "<license type=\"expression\">MIT OR Apache-2.0</license>" "<readme>README.md</readme>" "<repository type=\"git\" url=" "<projectUrl>https://ricemath.com/</projectUrl>"; do
   printf '%s' "$CS_NUSPEC" | grep -qF "$field" || fail "the package metadata lacks $field"
 done
 printf '%s' "$CS_NUSPEC" | grep -q '<dependency ' && fail "the package must have no dependency"
