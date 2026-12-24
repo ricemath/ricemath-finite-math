@@ -190,6 +190,12 @@ final class Native {
         }
     }
 
+    /** Finds a symbol of the C library. */
+    static MemorySegment symbol(String name) {
+        return lookup().find(name).orElseThrow(
+                () -> new UnsatisfiedLinkError("The C library has no function " + name));
+    }
+
     static String version() {
         try {
             MethodHandle handle = Linker.nativeLinker().downcallHandle(

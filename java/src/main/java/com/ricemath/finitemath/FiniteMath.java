@@ -1917,4 +1917,872 @@ public final class FiniteMath {
             return result;
         }
     }
+    // BEGIN GENERATED MEASURED (tools/java/gen_measured.py)
+
+    /**
+     * Measured form of {@link #fv}: each real input is a {@link Measured}, in plain order.
+     * Use {@link Measured#exact(double)} for an exact input.
+     *
+     * @param rate measured input rate
+     * @param nper measured input nper
+     * @param pmt measured input pmt
+     * @param pv measured input pv
+     * @param when when the payment is made
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult fv(Measured rate, Measured nper, Measured pmt, Measured pv, When when) {
+        Objects.requireNonNull(when, "when");
+        double[] v = Propagation.values(rate, nper, pmt, pv);
+        return fvPropagate(v, Propagation.stdDevs(rate, nper, pmt, pv), null, when);
+    }
+
+    /**
+     * Propagates uncertainty of {@link #fv} through {@code rm_finite_fv_propagate}.
+     *
+     * @param value the real input values, in the plain order (rate, nper, pmt, pv)
+     * @param stdDev the standard deviations of the real inputs
+     * @param corr the row-major correlation matrix, or {@code null} for the identity
+     * @param when when the payment is made
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult fvPropagate(double[] value, double[] stdDev, double[] corr, When when) {
+        Objects.requireNonNull(when, "when");
+        return Propagation.run(
+                "fv", "fv", new String[] {"rate", "nper", "pmt", "pv"},
+                value, stdDev, corr, new int[] {when.value});
+    }
+
+    /**
+     * Measured form of {@link #pv}: each real input is a {@link Measured}, in plain order.
+     * Use {@link Measured#exact(double)} for an exact input.
+     *
+     * @param rate measured input rate
+     * @param nper measured input nper
+     * @param pmt measured input pmt
+     * @param fv measured input fv
+     * @param when when the payment is made
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult pv(Measured rate, Measured nper, Measured pmt, Measured fv, When when) {
+        Objects.requireNonNull(when, "when");
+        double[] v = Propagation.values(rate, nper, pmt, fv);
+        return pvPropagate(v, Propagation.stdDevs(rate, nper, pmt, fv), null, when);
+    }
+
+    /**
+     * Propagates uncertainty of {@link #pv} through {@code rm_finite_pv_propagate}.
+     *
+     * @param value the real input values, in the plain order (rate, nper, pmt, fv)
+     * @param stdDev the standard deviations of the real inputs
+     * @param corr the row-major correlation matrix, or {@code null} for the identity
+     * @param when when the payment is made
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult pvPropagate(double[] value, double[] stdDev, double[] corr, When when) {
+        Objects.requireNonNull(when, "when");
+        return Propagation.run(
+                "pv", "pv", new String[] {"rate", "nper", "pmt", "fv"},
+                value, stdDev, corr, new int[] {when.value});
+    }
+
+    /**
+     * Measured form of {@link #pmt}: each real input is a {@link Measured}, in plain order.
+     * Use {@link Measured#exact(double)} for an exact input.
+     *
+     * @param rate measured input rate
+     * @param nper measured input nper
+     * @param pv measured input pv
+     * @param fv measured input fv
+     * @param when when the payment is made
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult pmt(Measured rate, Measured nper, Measured pv, Measured fv, When when) {
+        Objects.requireNonNull(when, "when");
+        double[] v = Propagation.values(rate, nper, pv, fv);
+        return pmtPropagate(v, Propagation.stdDevs(rate, nper, pv, fv), null, when);
+    }
+
+    /**
+     * Propagates uncertainty of {@link #pmt} through {@code rm_finite_pmt_propagate}.
+     *
+     * @param value the real input values, in the plain order (rate, nper, pv, fv)
+     * @param stdDev the standard deviations of the real inputs
+     * @param corr the row-major correlation matrix, or {@code null} for the identity
+     * @param when when the payment is made
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult pmtPropagate(double[] value, double[] stdDev, double[] corr, When when) {
+        Objects.requireNonNull(when, "when");
+        return Propagation.run(
+                "pmt", "pmt", new String[] {"rate", "nper", "pv", "fv"},
+                value, stdDev, corr, new int[] {when.value});
+    }
+
+    /**
+     * Measured form of {@link #nper}: each real input is a {@link Measured}, in plain order.
+     * Use {@link Measured#exact(double)} for an exact input.
+     *
+     * @param rate measured input rate
+     * @param pmt measured input pmt
+     * @param pv measured input pv
+     * @param fv measured input fv
+     * @param when when the payment is made
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult nper(Measured rate, Measured pmt, Measured pv, Measured fv, When when) {
+        Objects.requireNonNull(when, "when");
+        double[] v = Propagation.values(rate, pmt, pv, fv);
+        return nperPropagate(v, Propagation.stdDevs(rate, pmt, pv, fv), null, when);
+    }
+
+    /**
+     * Propagates uncertainty of {@link #nper} through {@code rm_finite_nper_propagate}.
+     *
+     * @param value the real input values, in the plain order (rate, pmt, pv, fv)
+     * @param stdDev the standard deviations of the real inputs
+     * @param corr the row-major correlation matrix, or {@code null} for the identity
+     * @param when when the payment is made
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult nperPropagate(double[] value, double[] stdDev, double[] corr, When when) {
+        Objects.requireNonNull(when, "when");
+        return Propagation.run(
+                "nper", "nper", new String[] {"rate", "pmt", "pv", "fv"},
+                value, stdDev, corr, new int[] {when.value});
+    }
+
+    /**
+     * Measured form of {@link #rate}: each real input is a {@link Measured}, in plain order.
+     * Use {@link Measured#exact(double)} for an exact input.
+     *
+     * @param nper measured input nper
+     * @param pmt measured input pmt
+     * @param pv measured input pv
+     * @param fv measured input fv
+     * @param when when the payment is made
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult rate(Measured nper, Measured pmt, Measured pv, Measured fv, When when) {
+        Objects.requireNonNull(when, "when");
+        double[] v = Propagation.values(nper, pmt, pv, fv);
+        return ratePropagate(v, Propagation.stdDevs(nper, pmt, pv, fv), null, when);
+    }
+
+    /**
+     * Propagates uncertainty of {@link #rate} through {@code rm_finite_rate_propagate}.
+     *
+     * @param value the real input values, in the plain order (nper, pmt, pv, fv)
+     * @param stdDev the standard deviations of the real inputs
+     * @param corr the row-major correlation matrix, or {@code null} for the identity
+     * @param when when the payment is made
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult ratePropagate(double[] value, double[] stdDev, double[] corr, When when) {
+        Objects.requireNonNull(when, "when");
+        return Propagation.run(
+                "rate", "rate", new String[] {"nper", "pmt", "pv", "fv"},
+                value, stdDev, corr, new int[] {when.value});
+    }
+
+    /**
+     * Measured form of {@link #ipmt}: each real input is a {@link Measured}, in plain order.
+     * Use {@link Measured#exact(double)} for an exact input.
+     *
+     * @param rate measured input rate
+     * @param nper measured input nper
+     * @param pv measured input pv
+     * @param fv measured input fv
+     * @param per the exact selector, not measured
+     * @param when when the payment is made
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult ipmt(Measured rate, long per, Measured nper, Measured pv, Measured fv, When when) {
+        Objects.requireNonNull(when, "when");
+        double[] v = Propagation.values(rate, nper, pv, fv);
+        return ipmtPropagate(v, Propagation.stdDevs(rate, nper, pv, fv), null, per, when);
+    }
+
+    /**
+     * Propagates uncertainty of {@link #ipmt} through {@code rm_finite_ipmt_propagate}.
+     *
+     * @param value the real input values, in the plain order (rate, nper, pv, fv)
+     * @param stdDev the standard deviations of the real inputs
+     * @param corr the row-major correlation matrix, or {@code null} for the identity
+     * @param per the exact selector, not measured
+     * @param when when the payment is made
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult ipmtPropagate(double[] value, double[] stdDev, double[] corr, long per, When when) {
+        Objects.requireNonNull(when, "when");
+        return Propagation.run(
+                "ipmt", "ipmt", new String[] {"rate", "nper", "pv", "fv"},
+                value, stdDev, corr, new int[] {Native.u32("per", per), when.value});
+    }
+
+    /**
+     * Measured form of {@link #ppmt}: each real input is a {@link Measured}, in plain order.
+     * Use {@link Measured#exact(double)} for an exact input.
+     *
+     * @param rate measured input rate
+     * @param nper measured input nper
+     * @param pv measured input pv
+     * @param fv measured input fv
+     * @param per the exact selector, not measured
+     * @param when when the payment is made
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult ppmt(Measured rate, long per, Measured nper, Measured pv, Measured fv, When when) {
+        Objects.requireNonNull(when, "when");
+        double[] v = Propagation.values(rate, nper, pv, fv);
+        return ppmtPropagate(v, Propagation.stdDevs(rate, nper, pv, fv), null, per, when);
+    }
+
+    /**
+     * Propagates uncertainty of {@link #ppmt} through {@code rm_finite_ppmt_propagate}.
+     *
+     * @param value the real input values, in the plain order (rate, nper, pv, fv)
+     * @param stdDev the standard deviations of the real inputs
+     * @param corr the row-major correlation matrix, or {@code null} for the identity
+     * @param per the exact selector, not measured
+     * @param when when the payment is made
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult ppmtPropagate(double[] value, double[] stdDev, double[] corr, long per, When when) {
+        Objects.requireNonNull(when, "when");
+        return Propagation.run(
+                "ppmt", "ppmt", new String[] {"rate", "nper", "pv", "fv"},
+                value, stdDev, corr, new int[] {Native.u32("per", per), when.value});
+    }
+
+    /**
+     * Measured form of {@link #simpleInterest}: each real input is a {@link Measured}, in plain order.
+     * Use {@link Measured#exact(double)} for an exact input.
+     *
+     * @param principal measured input principal
+     * @param rate measured input rate
+     * @param time measured input time
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult simpleInterest(Measured principal, Measured rate, Measured time) {
+        Objects.requireNonNull(principal, "principal");
+        double[] v = Propagation.values(principal, rate, time);
+        return simpleInterestPropagate(v, Propagation.stdDevs(principal, rate, time), null);
+    }
+
+    /**
+     * Propagates uncertainty of {@link #simpleInterest} through {@code rm_finite_simple_interest_propagate}.
+     *
+     * @param value the real input values, in the plain order (principal, rate, time)
+     * @param stdDev the standard deviations of the real inputs
+     * @param corr the row-major correlation matrix, or {@code null} for the identity
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult simpleInterestPropagate(double[] value, double[] stdDev, double[] corr) {
+        return Propagation.run(
+                "simpleInterest", "simple_interest", new String[] {"principal", "rate", "time"},
+                value, stdDev, corr, new int[] {});
+    }
+
+    /**
+     * Measured form of {@link #compoundAmount}: each real input is a {@link Measured}, in plain order.
+     * Use {@link Measured#exact(double)} for an exact input.
+     *
+     * @param principal measured input principal
+     * @param annualRate measured input annualRate
+     * @param years measured input years
+     * @param periodsPerYear the exact selector, not measured
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult compoundAmount(Measured principal, Measured annualRate, long periodsPerYear, Measured years) {
+        Objects.requireNonNull(principal, "principal");
+        double[] v = Propagation.values(principal, annualRate, years);
+        return compoundAmountPropagate(v, Propagation.stdDevs(principal, annualRate, years), null, periodsPerYear);
+    }
+
+    /**
+     * Propagates uncertainty of {@link #compoundAmount} through {@code rm_finite_compound_amount_propagate}.
+     *
+     * @param value the real input values, in the plain order (principal, annualRate, years)
+     * @param stdDev the standard deviations of the real inputs
+     * @param corr the row-major correlation matrix, or {@code null} for the identity
+     * @param periodsPerYear the exact selector, not measured
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult compoundAmountPropagate(double[] value, double[] stdDev, double[] corr, long periodsPerYear) {
+        return Propagation.run(
+                "compoundAmount", "compound_amount", new String[] {"principal", "annualRate", "years"},
+                value, stdDev, corr, new int[] {Native.u32("periodsPerYear", periodsPerYear)});
+    }
+
+    /**
+     * Measured form of {@link #continuousAmount}: each real input is a {@link Measured}, in plain order.
+     * Use {@link Measured#exact(double)} for an exact input.
+     *
+     * @param principal measured input principal
+     * @param annualRate measured input annualRate
+     * @param years measured input years
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult continuousAmount(Measured principal, Measured annualRate, Measured years) {
+        Objects.requireNonNull(principal, "principal");
+        double[] v = Propagation.values(principal, annualRate, years);
+        return continuousAmountPropagate(v, Propagation.stdDevs(principal, annualRate, years), null);
+    }
+
+    /**
+     * Propagates uncertainty of {@link #continuousAmount} through {@code rm_finite_continuous_amount_propagate}.
+     *
+     * @param value the real input values, in the plain order (principal, annualRate, years)
+     * @param stdDev the standard deviations of the real inputs
+     * @param corr the row-major correlation matrix, or {@code null} for the identity
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult continuousAmountPropagate(double[] value, double[] stdDev, double[] corr) {
+        return Propagation.run(
+                "continuousAmount", "continuous_amount", new String[] {"principal", "annualRate", "years"},
+                value, stdDev, corr, new int[] {});
+    }
+
+    /**
+     * Measured form of {@link #effectiveRate}: each real input is a {@link Measured}, in plain order.
+     * Use {@link Measured#exact(double)} for an exact input.
+     *
+     * @param nominalRate measured input nominalRate
+     * @param periodsPerYear the exact selector, not measured
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult effectiveRate(Measured nominalRate, long periodsPerYear) {
+        Objects.requireNonNull(nominalRate, "nominalRate");
+        double[] v = Propagation.values(nominalRate);
+        return effectiveRatePropagate(v, Propagation.stdDevs(nominalRate), null, periodsPerYear);
+    }
+
+    /**
+     * Propagates uncertainty of {@link #effectiveRate} through {@code rm_finite_effective_rate_propagate}.
+     *
+     * @param value the real input values, in the plain order (nominalRate)
+     * @param stdDev the standard deviations of the real inputs
+     * @param corr the row-major correlation matrix, or {@code null} for the identity
+     * @param periodsPerYear the exact selector, not measured
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult effectiveRatePropagate(double[] value, double[] stdDev, double[] corr, long periodsPerYear) {
+        return Propagation.run(
+                "effectiveRate", "effective_rate", new String[] {"nominalRate"},
+                value, stdDev, corr, new int[] {Native.u32("periodsPerYear", periodsPerYear)});
+    }
+
+    /**
+     * Measured form of {@link #nominalRate}: each real input is a {@link Measured}, in plain order.
+     * Use {@link Measured#exact(double)} for an exact input.
+     *
+     * @param effectiveRate measured input effectiveRate
+     * @param periodsPerYear the exact selector, not measured
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult nominalRate(Measured effectiveRate, long periodsPerYear) {
+        Objects.requireNonNull(effectiveRate, "effectiveRate");
+        double[] v = Propagation.values(effectiveRate);
+        return nominalRatePropagate(v, Propagation.stdDevs(effectiveRate), null, periodsPerYear);
+    }
+
+    /**
+     * Propagates uncertainty of {@link #nominalRate} through {@code rm_finite_nominal_rate_propagate}.
+     *
+     * @param value the real input values, in the plain order (effectiveRate)
+     * @param stdDev the standard deviations of the real inputs
+     * @param corr the row-major correlation matrix, or {@code null} for the identity
+     * @param periodsPerYear the exact selector, not measured
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult nominalRatePropagate(double[] value, double[] stdDev, double[] corr, long periodsPerYear) {
+        return Propagation.run(
+                "nominalRate", "nominal_rate", new String[] {"effectiveRate"},
+                value, stdDev, corr, new int[] {Native.u32("periodsPerYear", periodsPerYear)});
+    }
+
+    /**
+     * Measured form of {@link #timeToMultiple}: each real input is a {@link Measured}, in plain order.
+     * Use {@link Measured#exact(double)} for an exact input.
+     *
+     * @param rate measured input rate
+     * @param multiple measured input multiple
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult timeToMultiple(Measured rate, Measured multiple) {
+        Objects.requireNonNull(rate, "rate");
+        double[] v = Propagation.values(rate, multiple);
+        return timeToMultiplePropagate(v, Propagation.stdDevs(rate, multiple), null);
+    }
+
+    /**
+     * Propagates uncertainty of {@link #timeToMultiple} through {@code rm_finite_time_to_multiple_propagate}.
+     *
+     * @param value the real input values, in the plain order (rate, multiple)
+     * @param stdDev the standard deviations of the real inputs
+     * @param corr the row-major correlation matrix, or {@code null} for the identity
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult timeToMultiplePropagate(double[] value, double[] stdDev, double[] corr) {
+        return Propagation.run(
+                "timeToMultiple", "time_to_multiple", new String[] {"rate", "multiple"},
+                value, stdDev, corr, new int[] {});
+    }
+
+    /**
+     * Measured form of {@link #annuityPv}: each real input is a {@link Measured}, in plain order.
+     * Use {@link Measured#exact(double)} for an exact input.
+     *
+     * @param rate measured input rate
+     * @param nper measured input nper
+     * @param payment measured input payment
+     * @param when when the payment is made
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult annuityPv(Measured rate, Measured nper, Measured payment, When when) {
+        Objects.requireNonNull(when, "when");
+        double[] v = Propagation.values(rate, nper, payment);
+        return annuityPvPropagate(v, Propagation.stdDevs(rate, nper, payment), null, when);
+    }
+
+    /**
+     * Propagates uncertainty of {@link #annuityPv} through {@code rm_finite_annuity_pv_propagate}.
+     *
+     * @param value the real input values, in the plain order (rate, nper, payment)
+     * @param stdDev the standard deviations of the real inputs
+     * @param corr the row-major correlation matrix, or {@code null} for the identity
+     * @param when when the payment is made
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult annuityPvPropagate(double[] value, double[] stdDev, double[] corr, When when) {
+        Objects.requireNonNull(when, "when");
+        return Propagation.run(
+                "annuityPv", "annuity_pv", new String[] {"rate", "nper", "payment"},
+                value, stdDev, corr, new int[] {when.value});
+    }
+
+    /**
+     * Measured form of {@link #annuityFv}: each real input is a {@link Measured}, in plain order.
+     * Use {@link Measured#exact(double)} for an exact input.
+     *
+     * @param rate measured input rate
+     * @param nper measured input nper
+     * @param payment measured input payment
+     * @param when when the payment is made
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult annuityFv(Measured rate, Measured nper, Measured payment, When when) {
+        Objects.requireNonNull(when, "when");
+        double[] v = Propagation.values(rate, nper, payment);
+        return annuityFvPropagate(v, Propagation.stdDevs(rate, nper, payment), null, when);
+    }
+
+    /**
+     * Propagates uncertainty of {@link #annuityFv} through {@code rm_finite_annuity_fv_propagate}.
+     *
+     * @param value the real input values, in the plain order (rate, nper, payment)
+     * @param stdDev the standard deviations of the real inputs
+     * @param corr the row-major correlation matrix, or {@code null} for the identity
+     * @param when when the payment is made
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult annuityFvPropagate(double[] value, double[] stdDev, double[] corr, When when) {
+        Objects.requireNonNull(when, "when");
+        return Propagation.run(
+                "annuityFv", "annuity_fv", new String[] {"rate", "nper", "payment"},
+                value, stdDev, corr, new int[] {when.value});
+    }
+
+    /**
+     * Measured form of {@link #growingAnnuityPv}: each real input is a {@link Measured}, in plain order.
+     * Use {@link Measured#exact(double)} for an exact input.
+     *
+     * @param rate measured input rate
+     * @param growth measured input growth
+     * @param nper measured input nper
+     * @param payment measured input payment
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult growingAnnuityPv(Measured rate, Measured growth, Measured nper, Measured payment) {
+        Objects.requireNonNull(rate, "rate");
+        double[] v = Propagation.values(rate, growth, nper, payment);
+        return growingAnnuityPvPropagate(v, Propagation.stdDevs(rate, growth, nper, payment), null);
+    }
+
+    /**
+     * Propagates uncertainty of {@link #growingAnnuityPv} through {@code rm_finite_growing_annuity_pv_propagate}.
+     *
+     * @param value the real input values, in the plain order (rate, growth, nper, payment)
+     * @param stdDev the standard deviations of the real inputs
+     * @param corr the row-major correlation matrix, or {@code null} for the identity
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult growingAnnuityPvPropagate(double[] value, double[] stdDev, double[] corr) {
+        return Propagation.run(
+                "growingAnnuityPv", "growing_annuity_pv", new String[] {"rate", "growth", "nper", "payment"},
+                value, stdDev, corr, new int[] {});
+    }
+
+    /**
+     * Measured form of {@link #perpetuity}: each real input is a {@link Measured}, in plain order.
+     * Use {@link Measured#exact(double)} for an exact input.
+     *
+     * @param rate measured input rate
+     * @param payment measured input payment
+     * @param when when the payment is made
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult perpetuity(Measured rate, Measured payment, When when) {
+        Objects.requireNonNull(when, "when");
+        double[] v = Propagation.values(rate, payment);
+        return perpetuityPropagate(v, Propagation.stdDevs(rate, payment), null, when);
+    }
+
+    /**
+     * Propagates uncertainty of {@link #perpetuity} through {@code rm_finite_perpetuity_propagate}.
+     *
+     * @param value the real input values, in the plain order (rate, payment)
+     * @param stdDev the standard deviations of the real inputs
+     * @param corr the row-major correlation matrix, or {@code null} for the identity
+     * @param when when the payment is made
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult perpetuityPropagate(double[] value, double[] stdDev, double[] corr, When when) {
+        Objects.requireNonNull(when, "when");
+        return Propagation.run(
+                "perpetuity", "perpetuity", new String[] {"rate", "payment"},
+                value, stdDev, corr, new int[] {when.value});
+    }
+
+    /**
+     * Measured form of {@link #growingPerpetuity}: each real input is a {@link Measured}, in plain order.
+     * Use {@link Measured#exact(double)} for an exact input.
+     *
+     * @param rate measured input rate
+     * @param growth measured input growth
+     * @param payment measured input payment
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult growingPerpetuity(Measured rate, Measured growth, Measured payment) {
+        Objects.requireNonNull(rate, "rate");
+        double[] v = Propagation.values(rate, growth, payment);
+        return growingPerpetuityPropagate(v, Propagation.stdDevs(rate, growth, payment), null);
+    }
+
+    /**
+     * Propagates uncertainty of {@link #growingPerpetuity} through {@code rm_finite_growing_perpetuity_propagate}.
+     *
+     * @param value the real input values, in the plain order (rate, growth, payment)
+     * @param stdDev the standard deviations of the real inputs
+     * @param corr the row-major correlation matrix, or {@code null} for the identity
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult growingPerpetuityPropagate(double[] value, double[] stdDev, double[] corr) {
+        return Propagation.run(
+                "growingPerpetuity", "growing_perpetuity", new String[] {"rate", "growth", "payment"},
+                value, stdDev, corr, new int[] {});
+    }
+
+    /**
+     * Measured form of {@link #sinkingFundPayment}: each real input is a {@link Measured}, in plain order.
+     * Use {@link Measured#exact(double)} for an exact input.
+     *
+     * @param rate measured input rate
+     * @param nper measured input nper
+     * @param futureValue measured input futureValue
+     * @param when when the payment is made
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult sinkingFundPayment(Measured rate, Measured nper, Measured futureValue, When when) {
+        Objects.requireNonNull(when, "when");
+        double[] v = Propagation.values(rate, nper, futureValue);
+        return sinkingFundPaymentPropagate(v, Propagation.stdDevs(rate, nper, futureValue), null, when);
+    }
+
+    /**
+     * Propagates uncertainty of {@link #sinkingFundPayment} through {@code rm_finite_sinking_fund_payment_propagate}.
+     *
+     * @param value the real input values, in the plain order (rate, nper, futureValue)
+     * @param stdDev the standard deviations of the real inputs
+     * @param corr the row-major correlation matrix, or {@code null} for the identity
+     * @param when when the payment is made
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult sinkingFundPaymentPropagate(double[] value, double[] stdDev, double[] corr, When when) {
+        Objects.requireNonNull(when, "when");
+        return Propagation.run(
+                "sinkingFundPayment", "sinking_fund_payment", new String[] {"rate", "nper", "futureValue"},
+                value, stdDev, corr, new int[] {when.value});
+    }
+
+    /**
+     * Measured form of {@link #straightLine}: each real input is a {@link Measured}, in plain order.
+     * Use {@link Measured#exact(double)} for an exact input.
+     *
+     * @param cost measured input cost
+     * @param salvage measured input salvage
+     * @param life the exact selector, not measured
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult straightLine(Measured cost, Measured salvage, long life) {
+        Objects.requireNonNull(cost, "cost");
+        double[] v = Propagation.values(cost, salvage);
+        return straightLinePropagate(v, Propagation.stdDevs(cost, salvage), null, life);
+    }
+
+    /**
+     * Propagates uncertainty of {@link #straightLine} through {@code rm_finite_straight_line_propagate}.
+     *
+     * @param value the real input values, in the plain order (cost, salvage)
+     * @param stdDev the standard deviations of the real inputs
+     * @param corr the row-major correlation matrix, or {@code null} for the identity
+     * @param life the exact selector, not measured
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult straightLinePropagate(double[] value, double[] stdDev, double[] corr, long life) {
+        return Propagation.run(
+                "straightLine", "straight_line", new String[] {"cost", "salvage"},
+                value, stdDev, corr, new int[] {Native.u32("life", life)});
+    }
+
+    /**
+     * Measured form of {@link #decliningBalance}: each real input is a {@link Measured}, in plain order.
+     * Use {@link Measured#exact(double)} for an exact input.
+     *
+     * @param cost measured input cost
+     * @param salvage measured input salvage
+     * @param life the exact selector, not measured
+     * @param period the exact selector, not measured
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult decliningBalance(Measured cost, Measured salvage, long life, long period) {
+        Objects.requireNonNull(cost, "cost");
+        double[] v = Propagation.values(cost, salvage);
+        return decliningBalancePropagate(v, Propagation.stdDevs(cost, salvage), null, life, period);
+    }
+
+    /**
+     * Propagates uncertainty of {@link #decliningBalance} through {@code rm_finite_declining_balance_propagate}.
+     *
+     * @param value the real input values, in the plain order (cost, salvage)
+     * @param stdDev the standard deviations of the real inputs
+     * @param corr the row-major correlation matrix, or {@code null} for the identity
+     * @param life the exact selector, not measured
+     * @param period the exact selector, not measured
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult decliningBalancePropagate(double[] value, double[] stdDev, double[] corr, long life, long period) {
+        return Propagation.run(
+                "decliningBalance", "declining_balance", new String[] {"cost", "salvage"},
+                value, stdDev, corr, new int[] {Native.u32("life", life), Native.u32("period", period)});
+    }
+
+    /**
+     * Measured form of {@link #doubleDecliningBalance}: each real input is a {@link Measured}, in plain order.
+     * Use {@link Measured#exact(double)} for an exact input.
+     *
+     * @param cost measured input cost
+     * @param salvage measured input salvage
+     * @param life the exact selector, not measured
+     * @param period the exact selector, not measured
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult doubleDecliningBalance(Measured cost, Measured salvage, long life, long period) {
+        Objects.requireNonNull(cost, "cost");
+        double[] v = Propagation.values(cost, salvage);
+        return doubleDecliningBalancePropagate(v, Propagation.stdDevs(cost, salvage), null, life, period);
+    }
+
+    /**
+     * Propagates uncertainty of {@link #doubleDecliningBalance} through {@code rm_finite_double_declining_balance_propagate}.
+     *
+     * @param value the real input values, in the plain order (cost, salvage)
+     * @param stdDev the standard deviations of the real inputs
+     * @param corr the row-major correlation matrix, or {@code null} for the identity
+     * @param life the exact selector, not measured
+     * @param period the exact selector, not measured
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult doubleDecliningBalancePropagate(double[] value, double[] stdDev, double[] corr, long life, long period) {
+        return Propagation.run(
+                "doubleDecliningBalance", "double_declining_balance", new String[] {"cost", "salvage"},
+                value, stdDev, corr, new int[] {Native.u32("life", life), Native.u32("period", period)});
+    }
+
+    /**
+     * Measured form of {@link #sumOfYearsDigits}: each real input is a {@link Measured}, in plain order.
+     * Use {@link Measured#exact(double)} for an exact input.
+     *
+     * @param cost measured input cost
+     * @param salvage measured input salvage
+     * @param life the exact selector, not measured
+     * @param period the exact selector, not measured
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult sumOfYearsDigits(Measured cost, Measured salvage, long life, long period) {
+        Objects.requireNonNull(cost, "cost");
+        double[] v = Propagation.values(cost, salvage);
+        return sumOfYearsDigitsPropagate(v, Propagation.stdDevs(cost, salvage), null, life, period);
+    }
+
+    /**
+     * Propagates uncertainty of {@link #sumOfYearsDigits} through {@code rm_finite_sum_of_years_digits_propagate}.
+     *
+     * @param value the real input values, in the plain order (cost, salvage)
+     * @param stdDev the standard deviations of the real inputs
+     * @param corr the row-major correlation matrix, or {@code null} for the identity
+     * @param life the exact selector, not measured
+     * @param period the exact selector, not measured
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult sumOfYearsDigitsPropagate(double[] value, double[] stdDev, double[] corr, long life, long period) {
+        return Propagation.run(
+                "sumOfYearsDigits", "sum_of_years_digits", new String[] {"cost", "salvage"},
+                value, stdDev, corr, new int[] {Native.u32("life", life), Native.u32("period", period)});
+    }
+
+    /**
+     * Measured form of {@link #balanceAfter}: each real input is a {@link Measured}, in plain order.
+     * Use {@link Measured#exact(double)} for an exact input.
+     *
+     * @param rate measured input rate
+     * @param principal measured input principal
+     * @param nper the exact selector, not measured
+     * @param k the exact selector, not measured
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult balanceAfter(Measured rate, long nper, Measured principal, long k) {
+        Objects.requireNonNull(rate, "rate");
+        double[] v = Propagation.values(rate, principal);
+        return balanceAfterPropagate(v, Propagation.stdDevs(rate, principal), null, nper, k);
+    }
+
+    /**
+     * Propagates uncertainty of {@link #balanceAfter} through {@code rm_finite_balance_after_propagate}.
+     *
+     * @param value the real input values, in the plain order (rate, principal)
+     * @param stdDev the standard deviations of the real inputs
+     * @param corr the row-major correlation matrix, or {@code null} for the identity
+     * @param nper the exact selector, not measured
+     * @param k the exact selector, not measured
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult balanceAfterPropagate(double[] value, double[] stdDev, double[] corr, long nper, long k) {
+        return Propagation.run(
+                "balanceAfter", "balance_after", new String[] {"rate", "principal"},
+                value, stdDev, corr, new int[] {Native.u32("nper", nper), Native.u32("k", k)});
+    }
+
+    /**
+     * Measured form of {@link #totalInterest}: each real input is a {@link Measured}, in plain order.
+     * Use {@link Measured#exact(double)} for an exact input.
+     *
+     * @param rate measured input rate
+     * @param principal measured input principal
+     * @param nper the exact selector, not measured
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult totalInterest(Measured rate, long nper, Measured principal) {
+        Objects.requireNonNull(rate, "rate");
+        double[] v = Propagation.values(rate, principal);
+        return totalInterestPropagate(v, Propagation.stdDevs(rate, principal), null, nper);
+    }
+
+    /**
+     * Propagates uncertainty of {@link #totalInterest} through {@code rm_finite_total_interest_propagate}.
+     *
+     * @param value the real input values, in the plain order (rate, principal)
+     * @param stdDev the standard deviations of the real inputs
+     * @param corr the row-major correlation matrix, or {@code null} for the identity
+     * @param nper the exact selector, not measured
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult totalInterestPropagate(double[] value, double[] stdDev, double[] corr, long nper) {
+        return Propagation.run(
+                "totalInterest", "total_interest", new String[] {"rate", "principal"},
+                value, stdDev, corr, new int[] {Native.u32("nper", nper)});
+    }
+
+    /**
+     * Measured form of {@link #totalPaid}: each real input is a {@link Measured}, in plain order.
+     * Use {@link Measured#exact(double)} for an exact input.
+     *
+     * @param rate measured input rate
+     * @param principal measured input principal
+     * @param nper the exact selector, not measured
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult totalPaid(Measured rate, long nper, Measured principal) {
+        Objects.requireNonNull(rate, "rate");
+        double[] v = Propagation.values(rate, principal);
+        return totalPaidPropagate(v, Propagation.stdDevs(rate, principal), null, nper);
+    }
+
+    /**
+     * Propagates uncertainty of {@link #totalPaid} through {@code rm_finite_total_paid_propagate}.
+     *
+     * @param value the real input values, in the plain order (rate, principal)
+     * @param stdDev the standard deviations of the real inputs
+     * @param corr the row-major correlation matrix, or {@code null} for the identity
+     * @param nper the exact selector, not measured
+     * @return the value, standard deviation, gradient and warnings
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static UncertainResult totalPaidPropagate(double[] value, double[] stdDev, double[] corr, long nper) {
+        return Propagation.run(
+                "totalPaid", "total_paid", new String[] {"rate", "principal"},
+                value, stdDev, corr, new int[] {Native.u32("nper", nper)});
+    }
+    // END GENERATED MEASURED
 }

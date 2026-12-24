@@ -9,6 +9,8 @@ module ricemath_finite_math
    integer, parameter, public :: RM_OK = 0, RM_INVALID_INPUT = 1, RM_LENGTH_MISMATCH = 2
    integer, parameter, public :: RM_SINGULAR = 3, RM_NO_VALUE = 4, RM_NO_SOLUTION = 5
    integer, parameter, public :: RM_NULL_POINTER = 6, RM_PANIC = 7, RM_UNKNOWN_ERROR = 8
+   integer, parameter, public :: RM_INVALID_STD_DEV = 16
+   integer, parameter, public :: RM_NOTE_NONE = 0, RM_NOTE_NEAR_LIMIT = 1, RM_NOTE_UNAVAILABLE = 2
 
    !> The outcome of one call. The code is 0 on success.
    type, public :: rm_error
@@ -20,6 +22,39 @@ module ricemath_finite_math
    contains
       procedure :: failed
    end type rm_error
+
+   !> A measured input: a value with its standard deviation (zero is exact).
+   type, bind(c), public :: rm_measured
+      real(c_double) :: value = 0, std_dev = 0
+   end type rm_measured
+
+   type, bind(c), public :: rm_measured_f32
+      real(c_float) :: value = 0, std_dev = 0
+   end type rm_measured_f32
+
+   !> The note of one output: kind, the input it names (position 0 when none) and its text.
+   type, public :: rm_note
+      integer :: kind = 0
+      integer :: position = 0
+      character(len=32) :: input = ''
+      character(len=32) :: kind_name = ''
+   end type rm_note
+
+   !> A measured result: value, standard deviation, gradient in input order and the note.
+   !> available is false when the output has no usable value.
+   type, public :: rm_measured_result
+      real(c_double) :: value = 0, std_dev = 0
+      real(c_double), allocatable :: grad(:)
+      type(rm_note) :: note
+      logical :: available = .false.
+   end type rm_measured_result
+
+   type, public :: rm_measured_result_f32
+      real(c_float) :: value = 0, std_dev = 0
+      real(c_float), allocatable :: grad(:)
+      type(rm_note) :: note
+      logical :: available = .false.
+   end type rm_measured_result_f32
 
    type, bind(c), public :: rm_period
       integer(c_int32_t) :: number
@@ -38,7 +73,7 @@ module ricemath_finite_math
       character(kind=c_char) :: field(32), reason(128)
    end type rm_detail
 
-   public :: library_version, error_kind, error_kind_name, status_name
+   public :: library_version, error_kind, error_kind_name, status_name, note_text
 !@PUBLIC
 
 !@GENERICS
@@ -60,11 +95,24 @@ module ricemath_finite_math
          integer(c_int32_t), value :: status
          type(c_ptr) :: text
       end function c_status_name
+      function c_note_text(note) bind(c, name="rm_finite_math_note_text") result(text)
+         import
+         integer(c_int32_t), value :: note
+         type(c_ptr) :: text
+      end function c_note_text
       function c_version() bind(c, name="rm_finite_version") result(text)
          import
          type(c_ptr) :: text
       end function c_version
    end interface
+
+   interface finish
+      module procedure finish_f64, finish_f32
+   end interface finish
+
+   interface corr_pointer
+      module procedure corr_pointer_f64, corr_pointer_f32
+   end interface corr_pointer
 
    interface by_rows
       module procedure by_rows_f64, by_rows_f32
@@ -77,6 +125,30 @@ contains
       class(rm_error), intent(in) :: self
       failed = self%code /= 0
    end function failed
+
+   !> The text of a note: empty without a note, else the kind and the input name.
+   function note_text(note) result(text)
+      type(rm_note), intent(in) :: note
+      character(len=:), allocatable :: text
+      text = ''
+      if (note%kind == RM_NOTE_NONE) return
+      text = trim(note%kind_name)
+      if (len_trim(note%input) > 0) text = text // ': ' // trim(note%input)
+   end function note_text
+
+   !> Decode the note code of the C library into a note, naming the input by its position.
+   subroutine read_note(code, names, note)
+      integer(c_int32_t), intent(in) :: code
+      character(len=*), intent(in) :: names(:)
+      type(rm_note), intent(out) :: note
+      if (code <= 0) return
+      note%kind = int(iand(code, 255_c_int32_t))
+      note%kind_name = from_c(c_note_text(code))
+      if (code >= 256) then
+         note%position = int(code / 256)
+         if (note%position <= size(names)) note%input = names(note%position)
+      end if
+   end subroutine read_note
 
    function library_version() result(text)
       character(len=:), allocatable :: text
@@ -161,6 +233,72 @@ contains
       real(c_float) :: flat(size(a))
       flat = reshape(transpose(a), [size(a)])
    end function by_rows_f32
+
+   !> The row-order copy of an optional correlation matrix; null means the identity.
+   subroutine corr_pointer_f64(corr, n, flat, cptr, err)
+      real(c_double), intent(in), optional :: corr(:, :)
+      integer, intent(in) :: n
+      real(c_double), intent(inout), target :: flat(:)
+      type(c_ptr), intent(out) :: cptr
+      type(rm_error), intent(inout) :: err
+      cptr = c_null_ptr
+      if (.not. present(corr)) return
+      if (size(corr, 1) /= n .or. size(corr, 2) /= n) then
+         call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', 'needs one row for each real input')
+         return
+      end if
+      flat = by_rows(corr)
+      cptr = c_loc(flat)
+   end subroutine corr_pointer_f64
+
+   subroutine corr_pointer_f32(corr, n, flat, cptr, err)
+      real(c_float), intent(in), optional :: corr(:, :)
+      integer, intent(in) :: n
+      real(c_float), intent(inout), target :: flat(:)
+      type(c_ptr), intent(out) :: cptr
+      type(rm_error), intent(inout) :: err
+      cptr = c_null_ptr
+      if (.not. present(corr)) return
+      if (size(corr, 1) /= n .or. size(corr, 2) /= n) then
+         call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', 'needs one row for each real input')
+         return
+      end if
+      flat = by_rows(corr)
+      cptr = c_loc(flat)
+   end subroutine corr_pointer_f32
+
+   !> Store the outcome of a propagate call: the error, or the result with its note.
+   subroutine finish_f64(code, detail, note, names, value, dev, grad, err, res)
+      integer(c_int32_t), intent(in) :: code, note
+      type(rm_detail), intent(in) :: detail
+      character(len=*), intent(in) :: names(:)
+      real(c_double), intent(in) :: value, dev, grad(:)
+      type(rm_error), intent(inout) :: err
+      type(rm_measured_result), intent(out) :: res
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = value
+      res%std_dev = dev
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine finish_f64
+
+   subroutine finish_f32(code, detail, note, names, value, dev, grad, err, res)
+      integer(c_int32_t), intent(in) :: code, note
+      type(rm_detail), intent(in) :: detail
+      character(len=*), intent(in) :: names(:)
+      real(c_float), intent(in) :: value, dev, grad(:)
+      type(rm_error), intent(inout) :: err
+      type(rm_measured_result_f32), intent(out) :: res
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = value
+      res%std_dev = dev
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine finish_f32
 
 !@PROCEDURES
 
