@@ -4,6 +4,7 @@ use warnings;
 use Test2::V0;
 use FindBin qw($Bin);
 use File::Spec;
+use Carp qw(croak);
 use Math::RiceMath::FiniteMath qw(simple_interest compound_amount continuous_amount effective_rate
     nominal_rate time_to_multiple fv pv pmt);
 
@@ -26,7 +27,7 @@ sub close_to {
 
 # Given the reference rows, when each measured call runs, then value, std_dev and gradient agree.
 my $path = File::Spec->catfile( $Bin, File::Spec->updir, File::Spec->updir, qw(tests data uncertain_reference.tsv) );
-open my $fh, '<', $path or die "cannot open $path: $!";
+open my $fh, '<', $path or croak "cannot open $path: $!";    ## no critic (InputOutput::RequireBriefOpen) -- the loop reads the whole file
 my $rows = 0;
 while ( my $line = <$fh> ) {
     chomp $line;
@@ -39,7 +40,6 @@ while ( my $line = <$fh> ) {
     my @v = split /,/msx, $vals;
     my @s = split /,/msx, $sds;
     my @g = split /,/msx, $grad;
-    if ( $fn =~ m{\A(?:compound_amount|effective_rate|nominal_rate|continuous_amount)\z}msx || 1 ) { }
     # the gateway takes the hash in the real-input slot; build the full call
     my $r = run_measured( $fn, \@v, \@s );
     my $plain = $f->(@v);
@@ -78,7 +78,7 @@ like( dies { simple_interest( 1, { value => 1, std_dev => 9**9**9 }, 1 ) }, qr/s
 like( dies { simple_interest( 1, { value => 1, std_dev => 9**9**9 / 9**9**9 }, 1 ) }, qr/std_dev/, 'NaN std_dev' );
 {
 
-    package Math::RiceMath::Uncertain;
+    package Math::RiceMath::Uncertain;    ## no critic (Modules::ProhibitMultiplePackages) -- stand-in class for the rejection test
     sub new { return bless {}, shift }
 }
 like( dies { simple_interest( Math::RiceMath::Uncertain->new, 1, 1 ) }, qr/correlations would be lost/, 'Uncertain object' );
@@ -88,7 +88,7 @@ like( dies { time_to_multiple( { value => -2, std_dev => 0.1 }, 2 ) }, qr/rate/,
 my @w;
 local $SIG{__WARN__} = sub { push @w, @_ };
 my $n = time_to_multiple( { value => 0.01, std_dev => 0.01 }, 2 );
-like( $w[0], qr/near_limit: rate/, 'near_limit warning' );
+like( $w[0], qr/near_limit:[ ]rate/msx, 'near_limit warning' );
 ok( defined $n->{value}, 'full result returned' );
 
 # Given a correlated example, then the variance from the gradient agrees with the pair sum.
@@ -130,3 +130,5 @@ ok( $var > 0, 'correlated variance from the gradient' );
 }
 
 done_testing;
+
+1;
