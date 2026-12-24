@@ -61,9 +61,7 @@ await test("Given the reference table, when the _U functions run, then value and
   for (const [fn = "", extra = "", v = "", s = "", , sd = ""] of rows.slice(1)) {
     const args = plainArgs(fn, extra, v.split(",").map(Number));
     const devs = s.split(",").map(Number);
-    const rowsOut = silent((): Row[] =>
-      (table[`${fn}_u`] ?? ((): Row[] => []))(...args, ...devs),
-    );
+    const rowsOut = silent((): Row[] => (table[`${fn}_u`] ?? ((): Row[] => []))(...args, ...devs));
     const result = rowsOut[0] ?? [];
     assert.equal(result.length, 3, fn);
     const expected = (plainTable[fn] ?? ((): number => NaN))(...args);
