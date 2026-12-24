@@ -308,6 +308,32 @@ mod abi {
     }
 
     #[test]
+    fn seams_report_near_limit_through_the_c_entry_point() {
+        // Seam probe: cost 1000, life 5, period 3 has its book-value seam near salvage 216.
+        let e = |k: &str| if k == "life" { 5 } else { 3 };
+        let seam = call_propagate(
+            "double_declining_balance",
+            &[1000.0, 216.0],
+            &[10.0, 8.0],
+            null(),
+            &e,
+        );
+        assert_eq!(seam.status, 0);
+        assert_eq!(seam.note & 255, RM_FINITE_NOTE_NEAR_LIMIT);
+        // The seam value is never below the root sum of squares of the two side gradients.
+        assert!(seam.sd.is_finite() && seam.sd >= 8.77, "{}", seam.sd);
+        let far = call_propagate(
+            "double_declining_balance",
+            &[1000.0, 100.0],
+            &[10.0, 8.0],
+            null(),
+            &e,
+        );
+        assert_eq!((far.status, far.note), (0, 0));
+        assert!(close(far.sd, 1.44));
+    }
+
+    #[test]
     fn four_threads_do_not_interfere() {
         let handles: Vec<_> = (0..4)
             .map(|t| {

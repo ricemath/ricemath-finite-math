@@ -450,6 +450,14 @@ else
   echo "SKIPPED: aunit"
 fi
 
+step "Ada: no 'Epsilon attribute in ada/ (use 'Model_Epsilon)"
+ada_eps_hits=$(grep -rnIiE "'epsilon\b" ada/ || true)
+if [ -n "$ada_eps_hits" ]; then
+  printf '%s\n' "$ada_eps_hits" >&2
+  fail "Ada: the attribute 'Epsilon is used at the file:line shown above; use 'Model_Epsilon"
+fi
+echo "OK: no 'Epsilon attribute in ada/"
+
 step "Python: ruff check and ruff format --check (python/)"
 # Payment APIs require six arguments; tests intentionally have no __init__.py.
 ruff check --config tools/lint/ruff.toml python && ruff format --config tools/lint/ruff.toml --check python
