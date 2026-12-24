@@ -19,6 +19,7 @@ function shape(type) {
   type = type.trim();
   if (type === "Range" || type === "number[][]")
     return { type: "number", dimensionality: "matrix" };
+  if (type === "(number | string)[][]") return { type: "any", dimensionality: "matrix" };
   if (!["number", "boolean", "string"].includes(type)) fail(`Unsupported type: ${type}`);
   return { type, dimensionality: "scalar" };
 }

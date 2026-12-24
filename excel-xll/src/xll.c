@@ -3,6 +3,7 @@
 #include <corecrt.h> // IWYU pragma: keep
 #include "xll_abi.h"
 #include "ricemath_finite_math.h"
+#include "ricemath_finite_math_uncertain.h"
 #include <math.h>
 #include <float.h>
 #include <windows.h> // IWYU pragma: keep
@@ -23,7 +24,7 @@ static _Thread_local XLOPER12 *cells;
 static XLOPER12 *error(int32_t code) {
     int32_t kind = rm_finite_error_kind(code);
     result.xltype = xltypeErr;
-    result.val.err = kind == RM_FINITE_INVALID_INPUT || kind == RM_FINITE_NO_VALUE ? xlerrNum : xlerrValue;
+    result.val.err = kind == RM_FINITE_INVALID_INPUT || kind == RM_FINITE_NO_VALUE || kind == RM_FINITE_INVALID_STD_DEV ? xlerrNum : xlerrValue;
     return &result;
 }
 static int integer(double number, double minimum, double maximum) {
@@ -258,6 +259,39 @@ typedef int32_t (*Fn_multiply)(size_t,size_t,size_t,const double *,const double 
 #define ARGS_multiply a,b,c,d,e
 #define TYPE_multiply "QBBBQQ$"
 #define NAMES_multiply "a,b,c,d,e"
+typedef struct { double value; double std_dev; int32_t note; } Measured;
+/* Static storage for the note text of the last _U result (one thread, one result at a time). */
+static _Thread_local XCHAR note_text[96];
+static _Thread_local XLOPER12 u_cells[3];
+static const char *note_prefix(int32_t note) {
+    if ((note & 255) == RM_FINITE_NOTE_NEAR_LIMIT) { return "near_limit"; }
+    if ((note & 255) == RM_FINITE_NOTE_UNAVAILABLE) { return "unavailable"; }
+    return "";
+}
+static void set_note(int32_t note, const char *names) {
+    const char *prefix = note_prefix(note);
+    size_t len = 0;
+    while (prefix[len] != '\0') { note_text[len + 1] = (unsigned char)prefix[len]; ++len; }
+    int32_t position = note >= 256 ? (note >> 8) - 1 : -1;
+    if (len > 0 && position >= 0) {
+        note_text[len + 1] = ':'; note_text[len + 2] = ' '; len += 2;
+        const char *name = names;
+        for (int32_t i = 0; i < position && *name != '\0'; ++name) { if (*name == ',') { ++i; } }
+        for (; *name != '\0' && *name != ',' && len < 90; ++name) { note_text[len + 1] = (unsigned char)*name; ++len; }
+    }
+    note_text[0] = (XCHAR)len;
+}
+/* One row: value, std_dev, note (empty, or the near_limit warning with the input name). */
+static XLOPER12 *measured_row(int32_t code, const Measured *out, const char *names) {
+    if (code != RM_FINITE_OK) { return error(code); }
+    set_note(out->note, names);
+    u_cells[0].xltype = xltypeNum; u_cells[0].val.num = out->value;
+    u_cells[1].xltype = xltypeNum; u_cells[1].val.num = out->std_dev;
+    u_cells[2].xltype = xltypeStr; u_cells[2].val.str = note_text;
+    result.xltype = xltypeMulti; result.val.array.lparray = u_cells;
+    result.val.array.rows = 1; result.val.array.columns = 3; return &result;
+}
+#include "udf_u.h"
 #define PARAM_three double rate, double nper, double principal
 #define PARAM_schedule PARAM_three
 #define PARAM_four PARAM_three, double k
@@ -278,6 +312,7 @@ static const struct { const char *procedure; const char *type; const char *name;
 #define UDF(fn, id, shape, help) {"xll_" #fn, TYPE_##shape, "FINITEMATH." #id, NAMES_##shape, help},
 #include "udf_list.h"
 #undef UDF
+    UDF_U_ROWS
 };
 static int register_udf(size_t index, XLOPER12 *module) {
     if (index >= sizeof(udfs) / sizeof(udfs[0])) { return 0; }

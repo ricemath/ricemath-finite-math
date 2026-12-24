@@ -291,7 +291,7 @@ export function time_to_multiple(rate: number, multiple: number): number {
   return call(() => engine().f64.timeToMultiple(rate, multiple));
 }
 
-function timing(when: number): 0 | 1 {
+export function timing(when: number): 0 | 1 {
   return integer("when", when, 0, 1) === 0 ? 0 : 1;
 }
 
@@ -523,6 +523,6 @@ function column(values: Float64Array): Range {
   return Array.from(values, (value): number[] => [value]);
 }
 
-function period(per: number, nper: number): number {
+export function period(per: number, nper: number): number {
   return integer("per", per, 1, Math.min(nper, 4294967295));
 }

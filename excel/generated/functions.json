@@ -1331,6 +1331,1330 @@
         "type": "number",
         "dimensionality": "scalar"
       }
+    },
+    {
+      "id": "FV_U",
+      "name": "FV_U",
+      "description": "Pair a value with its standard deviation; an empty cell counts as 0. */ function measured(name: string, value: number, stdDev: unknown): Measured { const deviation = stdDev === undefined || stdDev === null || stdDev === \"\" ? 0 : Number(stdDev); if (!Number.isFinite(deviation) || deviation < 0) { throw new FiniteMathError( STATUS.INVALID_INPUT, \"invalid_std_dev\", name, \"std_dev must be finite and not negative\", ); } return { value, stdDev: deviation }; } /** One result row: value, std_dev, note (empty, or the near_limit warning). */ function row(result: MeasuredResult): (number | string)[][] { return [[result.value, result.stdDev, result.warnings.join(\"; \")]]; } /** Future value with receipts positive and payments negative. With standard deviations: one result row of value, std_dev and note.",
+      "parameters": [
+        {
+          "name": "rate",
+          "description": "Finite decimal rate per payment period, greater than -1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "nper",
+          "description": "Finite period count, at least 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "pmt",
+          "description": "Finite signed currency amount per period; received positive, paid negative.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "pv",
+          "description": "Finite signed present currency amount; received positive, paid negative.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "when",
+          "description": "Payment timing: 0 = End (period end), 1 = Begin (period start).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "rate_std_dev",
+          "description": "Standard deviation of rate, in the unit of rate; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "nper_std_dev",
+          "description": "Standard deviation of nper, in the unit of nper; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "pmt_std_dev",
+          "description": "Standard deviation of pmt, in the unit of pmt; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "pv_std_dev",
+          "description": "Standard deviation of pv, in the unit of pv; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "PV_U",
+      "name": "PV_U",
+      "description": "Present value with receipts positive and payments negative. With standard deviations: one result row of value, std_dev and note.",
+      "parameters": [
+        {
+          "name": "rate",
+          "description": "Finite decimal rate per payment period, greater than -1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "nper",
+          "description": "Finite period count, at least 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "pmt",
+          "description": "Finite signed currency amount per period; received positive, paid negative.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "fv",
+          "description": "Finite signed terminal currency amount; received positive, paid negative.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "when",
+          "description": "Payment timing: 0 = End (period end), 1 = Begin (period start).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "rate_std_dev",
+          "description": "Standard deviation of rate, in the unit of rate; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "nper_std_dev",
+          "description": "Standard deviation of nper, in the unit of nper; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "pmt_std_dev",
+          "description": "Standard deviation of pmt, in the unit of pmt; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "fv_std_dev",
+          "description": "Standard deviation of fv, in the unit of fv; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "PMT_U",
+      "name": "PMT_U",
+      "description": "Level periodic payment with receipts positive and payments negative. With standard deviations: one result row of value, std_dev and note.",
+      "parameters": [
+        {
+          "name": "rate",
+          "description": "Finite decimal rate per payment period, greater than -1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "nper",
+          "description": "Finite period count, greater than 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "pv",
+          "description": "Finite signed present currency amount; received positive, paid negative.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "fv",
+          "description": "Finite signed terminal currency amount; received positive, paid negative.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "when",
+          "description": "Payment timing: 0 = End (period end), 1 = Begin (period start).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "rate_std_dev",
+          "description": "Standard deviation of rate, in the unit of rate; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "nper_std_dev",
+          "description": "Standard deviation of nper, in the unit of nper; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "pv_std_dev",
+          "description": "Standard deviation of pv, in the unit of pv; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "fv_std_dev",
+          "description": "Standard deviation of fv, in the unit of fv; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "NPER_U",
+      "name": "NPER_U",
+      "description": "Payment periods needed to reach a terminal value. With standard deviations: one result row of value, std_dev and note.",
+      "parameters": [
+        {
+          "name": "rate",
+          "description": "Finite decimal rate per payment period, greater than -1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "pmt",
+          "description": "Finite signed currency amount per period; received positive, paid negative.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "pv",
+          "description": "Finite signed present currency amount; received positive, paid negative.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "fv",
+          "description": "Finite signed terminal currency amount; received positive, paid negative.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "when",
+          "description": "Payment timing: 0 = End (period end), 1 = Begin (period start).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "rate_std_dev",
+          "description": "Standard deviation of rate, in the unit of rate; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "pmt_std_dev",
+          "description": "Standard deviation of pmt, in the unit of pmt; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "pv_std_dev",
+          "description": "Standard deviation of pv, in the unit of pv; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "fv_std_dev",
+          "description": "Standard deviation of fv, in the unit of fv; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "RATE_U",
+      "name": "RATE_U",
+      "description": "Rate nearest zero among the roots found on the solver grid. With standard deviations: one result row of value, std_dev and note.",
+      "parameters": [
+        {
+          "name": "nper",
+          "description": "Finite period count, greater than 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "pmt",
+          "description": "Finite signed currency amount per period; received positive, paid negative.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "pv",
+          "description": "Finite signed present currency amount; received positive, paid negative.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "fv",
+          "description": "Finite signed terminal currency amount; received positive, paid negative.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "when",
+          "description": "Payment timing: 0 = End (period end), 1 = Begin (period start).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "nper_std_dev",
+          "description": "Standard deviation of nper, in the unit of nper; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "pmt_std_dev",
+          "description": "Standard deviation of pmt, in the unit of pmt; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "pv_std_dev",
+          "description": "Standard deviation of pv, in the unit of pv; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "fv_std_dev",
+          "description": "Standard deviation of fv, in the unit of fv; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "IPMT_U",
+      "name": "IPMT_U",
+      "description": "Interest portion of a periodic payment, with paid cash negative. With standard deviations: one result row of value, std_dev and note.",
+      "parameters": [
+        {
+          "name": "rate",
+          "description": "Finite decimal rate per payment period, greater than -1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "per",
+          "description": "Integer payment index, 1 through min(nper, 4294967295).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "nper",
+          "description": "Finite period count, greater than 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "pv",
+          "description": "Finite signed present currency amount; received positive, paid negative.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "fv",
+          "description": "Finite signed terminal currency amount; received positive, paid negative.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "when",
+          "description": "Payment timing: 0 = End (period end), 1 = Begin (period start).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "rate_std_dev",
+          "description": "Standard deviation of rate, in the unit of rate; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "nper_std_dev",
+          "description": "Standard deviation of nper, in the unit of nper; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "pv_std_dev",
+          "description": "Standard deviation of pv, in the unit of pv; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "fv_std_dev",
+          "description": "Standard deviation of fv, in the unit of fv; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "PPMT_U",
+      "name": "PPMT_U",
+      "description": "Principal portion of a periodic payment, with paid cash negative. With standard deviations: one result row of value, std_dev and note.",
+      "parameters": [
+        {
+          "name": "rate",
+          "description": "Finite decimal rate per payment period, greater than -1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "per",
+          "description": "Integer payment index, 1 through min(nper, 4294967295).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "nper",
+          "description": "Finite period count, greater than 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "pv",
+          "description": "Finite signed present currency amount; received positive, paid negative.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "fv",
+          "description": "Finite signed terminal currency amount; received positive, paid negative.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "when",
+          "description": "Payment timing: 0 = End (period end), 1 = Begin (period start).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "rate_std_dev",
+          "description": "Standard deviation of rate, in the unit of rate; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "nper_std_dev",
+          "description": "Standard deviation of nper, in the unit of nper; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "pv_std_dev",
+          "description": "Standard deviation of pv, in the unit of pv; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "fv_std_dev",
+          "description": "Standard deviation of fv, in the unit of fv; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "SIMPLE_INTEREST_U",
+      "name": "SIMPLE_INTEREST_U",
+      "description": "Interest earned without compounding. With standard deviations: one result row of value, std_dev and note.",
+      "parameters": [
+        {
+          "name": "principal",
+          "description": "Finite signed principal in currency units.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "rate",
+          "description": "Any finite decimal rate per time unit.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "time",
+          "description": "Finite elapsed time in matching units, at least 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "principal_std_dev",
+          "description": "Standard deviation of principal, in the unit of principal; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "rate_std_dev",
+          "description": "Standard deviation of rate, in the unit of rate; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "time_std_dev",
+          "description": "Standard deviation of time, in the unit of time; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "COMPOUND_AMOUNT_U",
+      "name": "COMPOUND_AMOUNT_U",
+      "description": "Principal plus periodically compounded interest. With standard deviations: one result row of value, std_dev and note.",
+      "parameters": [
+        {
+          "name": "principal",
+          "description": "Finite signed principal in currency units.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "annual_rate",
+          "description": "Finite nominal annual decimal rate; annual_rate / periods_per_year > -1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "periods_per_year",
+          "description": "Integer compounding count per year, 1 through 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "years",
+          "description": "Finite elapsed years, at least 0; fractions accepted.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "principal_std_dev",
+          "description": "Standard deviation of principal, in the unit of principal; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "annual_rate_std_dev",
+          "description": "Standard deviation of annual_rate, in the unit of annual_rate; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "years_std_dev",
+          "description": "Standard deviation of years, in the unit of years; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CONTINUOUS_AMOUNT_U",
+      "name": "CONTINUOUS_AMOUNT_U",
+      "description": "Principal plus continuously compounded interest. With standard deviations: one result row of value, std_dev and note.",
+      "parameters": [
+        {
+          "name": "principal",
+          "description": "Finite signed principal in currency units.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "annual_rate",
+          "description": "Any finite continuous annual decimal rate.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "years",
+          "description": "Finite elapsed years, at least 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "principal_std_dev",
+          "description": "Standard deviation of principal, in the unit of principal; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "annual_rate_std_dev",
+          "description": "Standard deviation of annual_rate, in the unit of annual_rate; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "years_std_dev",
+          "description": "Standard deviation of years, in the unit of years; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "EFFECTIVE_RATE_U",
+      "name": "EFFECTIVE_RATE_U",
+      "description": "Convert a nominal annual rate to an effective annual rate. With standard deviations: one result row of value, std_dev and note.",
+      "parameters": [
+        {
+          "name": "nominal_rate",
+          "description": "Finite annual decimal rate; nominal_rate / periods_per_year > -1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "periods_per_year",
+          "description": "Integer compounding count per year, 1 through 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "nominal_rate_std_dev",
+          "description": "Standard deviation of nominal_rate, in the unit of nominal_rate; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "NOMINAL_RATE_U",
+      "name": "NOMINAL_RATE_U",
+      "description": "Convert an effective annual rate to a nominal annual rate. With standard deviations: one result row of value, std_dev and note.",
+      "parameters": [
+        {
+          "name": "effective_rate",
+          "description": "Finite effective annual decimal rate, greater than -1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "periods_per_year",
+          "description": "Integer compounding count per year, 1 through 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "effective_rate_std_dev",
+          "description": "Standard deviation of effective_rate, in the unit of effective_rate; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "TIME_TO_MULTIPLE_U",
+      "name": "TIME_TO_MULTIPLE_U",
+      "description": "Compounding periods needed to reach a target multiple. With standard deviations: one result row of value, std_dev and note.",
+      "parameters": [
+        {
+          "name": "rate",
+          "description": "Finite decimal rate per period, greater than -1; zero has no finite value.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "multiple",
+          "description": "Finite positive target-to-start ratio; 2 means doubling.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "rate_std_dev",
+          "description": "Standard deviation of rate, in the unit of rate; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "multiple_std_dev",
+          "description": "Standard deviation of multiple, in the unit of multiple; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "ANNUITY_PV_U",
+      "name": "ANNUITY_PV_U",
+      "description": "Present value of level payments. With standard deviations: one result row of value, std_dev and note.",
+      "parameters": [
+        {
+          "name": "rate",
+          "description": "Finite decimal rate per payment period, greater than -1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "nper",
+          "description": "Finite period count, at least 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "payment",
+          "description": "Finite signed currency amount per period.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "when",
+          "description": "Payment timing: 0 = End (period end), 1 = Begin (period start).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "rate_std_dev",
+          "description": "Standard deviation of rate, in the unit of rate; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "nper_std_dev",
+          "description": "Standard deviation of nper, in the unit of nper; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "payment_std_dev",
+          "description": "Standard deviation of payment, in the unit of payment; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "ANNUITY_FV_U",
+      "name": "ANNUITY_FV_U",
+      "description": "Accumulated value of level payments. With standard deviations: one result row of value, std_dev and note.",
+      "parameters": [
+        {
+          "name": "rate",
+          "description": "Finite decimal rate per payment period, greater than -1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "nper",
+          "description": "Finite period count, at least 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "payment",
+          "description": "Finite signed currency amount per period.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "when",
+          "description": "Payment timing: 0 = End (period end), 1 = Begin (period start).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "rate_std_dev",
+          "description": "Standard deviation of rate, in the unit of rate; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "nper_std_dev",
+          "description": "Standard deviation of nper, in the unit of nper; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "payment_std_dev",
+          "description": "Standard deviation of payment, in the unit of payment; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "GROWING_ANNUITY_PV_U",
+      "name": "GROWING_ANNUITY_PV_U",
+      "description": "Present value of growing period-end payments. With standard deviations: one result row of value, std_dev and note.",
+      "parameters": [
+        {
+          "name": "rate",
+          "description": "Finite decimal rate per payment period, greater than -1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "growth",
+          "description": "Finite decimal growth rate per payment period, greater than -1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "nper",
+          "description": "Finite period count, at least 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "payment",
+          "description": "Finite signed first period-end currency amount.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "rate_std_dev",
+          "description": "Standard deviation of rate, in the unit of rate; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "growth_std_dev",
+          "description": "Standard deviation of growth, in the unit of growth; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "nper_std_dev",
+          "description": "Standard deviation of nper, in the unit of nper; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "payment_std_dev",
+          "description": "Standard deviation of payment, in the unit of payment; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "PERPETUITY_U",
+      "name": "PERPETUITY_U",
+      "description": "Present value of level payments continuing forever. With standard deviations: one result row of value, std_dev and note.",
+      "parameters": [
+        {
+          "name": "rate",
+          "description": "Finite decimal rate per payment period, greater than -1; a finite value requires rate > 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "payment",
+          "description": "Finite signed currency amount per period.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "when",
+          "description": "Payment timing: 0 = End (period end), 1 = Begin (period start).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "rate_std_dev",
+          "description": "Standard deviation of rate, in the unit of rate; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "payment_std_dev",
+          "description": "Standard deviation of payment, in the unit of payment; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "GROWING_PERPETUITY_U",
+      "name": "GROWING_PERPETUITY_U",
+      "description": "Present value of growing payments continuing forever. With standard deviations: one result row of value, std_dev and note.",
+      "parameters": [
+        {
+          "name": "rate",
+          "description": "Finite decimal discount rate per payment period, greater than -1; must exceed growth for a finite value.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "growth",
+          "description": "Finite decimal growth rate per payment period, greater than -1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "payment",
+          "description": "Finite signed first period-end currency amount.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "rate_std_dev",
+          "description": "Standard deviation of rate, in the unit of rate; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "growth_std_dev",
+          "description": "Standard deviation of growth, in the unit of growth; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "payment_std_dev",
+          "description": "Standard deviation of payment, in the unit of payment; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "SINKING_FUND_PAYMENT_U",
+      "name": "SINKING_FUND_PAYMENT_U",
+      "description": "Level deposit needed for a savings target. With standard deviations: one result row of value, std_dev and note.",
+      "parameters": [
+        {
+          "name": "rate",
+          "description": "Finite decimal rate per payment period, greater than -1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "nper",
+          "description": "Finite positive deposit period count.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "future_value",
+          "description": "Finite signed target currency amount.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "when",
+          "description": "Payment timing: 0 = End (period end), 1 = Begin (period start).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "rate_std_dev",
+          "description": "Standard deviation of rate, in the unit of rate; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "nper_std_dev",
+          "description": "Standard deviation of nper, in the unit of nper; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "future_value_std_dev",
+          "description": "Standard deviation of future_value, in the unit of future_value; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "BALANCE_AFTER_U",
+      "name": "BALANCE_AFTER_U",
+      "description": "Loan balance after completed payments. With standard deviations: one result row of value, std_dev and note.",
+      "parameters": [
+        {
+          "name": "rate",
+          "description": "Finite decimal rate per payment period, greater than -1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "nper",
+          "description": "Integer payment count, 1 through 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "principal",
+          "description": "Finite currency amount; either sign is accepted.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "k",
+          "description": "Integer completed payment count, 0 through nper.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "rate_std_dev",
+          "description": "Standard deviation of rate, in the unit of rate; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "principal_std_dev",
+          "description": "Standard deviation of principal, in the unit of principal; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "TOTAL_INTEREST_U",
+      "name": "TOTAL_INTEREST_U",
+      "description": "Lifetime loan interest without currency rounding. With standard deviations: one result row of value, std_dev and note.",
+      "parameters": [
+        {
+          "name": "rate",
+          "description": "Finite decimal rate per payment period, greater than -1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "nper",
+          "description": "Integer payment count, 1 through 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "principal",
+          "description": "Finite currency amount; either sign is accepted.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "rate_std_dev",
+          "description": "Standard deviation of rate, in the unit of rate; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "principal_std_dev",
+          "description": "Standard deviation of principal, in the unit of principal; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "TOTAL_PAID_U",
+      "name": "TOTAL_PAID_U",
+      "description": "Lifetime loan payments including principal. With standard deviations: one result row of value, std_dev and note.",
+      "parameters": [
+        {
+          "name": "rate",
+          "description": "Finite decimal rate per payment period, greater than -1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "nper",
+          "description": "Integer payment count, 1 through 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "principal",
+          "description": "Finite currency amount; either sign is accepted.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "rate_std_dev",
+          "description": "Standard deviation of rate, in the unit of rate; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "principal_std_dev",
+          "description": "Standard deviation of principal, in the unit of principal; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "STRAIGHT_LINE_U",
+      "name": "STRAIGHT_LINE_U",
+      "description": "Constant depreciation per period. With standard deviations: one result row of value, std_dev and note.",
+      "parameters": [
+        {
+          "name": "cost",
+          "description": "Finite positive asset cost in currency units.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "salvage",
+          "description": "Finite residual currency amount, 0 through cost.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "life",
+          "description": "Integer asset life in periods, 1 through 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "cost_std_dev",
+          "description": "Standard deviation of cost, in the unit of cost; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "salvage_std_dev",
+          "description": "Standard deviation of salvage, in the unit of salvage; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "DECLINING_BALANCE_U",
+      "name": "DECLINING_BALANCE_U",
+      "description": "Fixed declining depreciation without rate rounding. With standard deviations: one result row of value, std_dev and note.",
+      "parameters": [
+        {
+          "name": "cost",
+          "description": "Finite positive asset cost in currency units.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "salvage",
+          "description": "Finite residual currency amount, 0 through cost.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "life",
+          "description": "Integer asset life in periods, 1 through 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "period",
+          "description": "Integer period number, 1 through life.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "cost_std_dev",
+          "description": "Standard deviation of cost, in the unit of cost; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "salvage_std_dev",
+          "description": "Standard deviation of salvage, in the unit of salvage; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "DOUBLE_DECLINING_BALANCE_U",
+      "name": "DOUBLE_DECLINING_BALANCE_U",
+      "description": "Double declining depreciation capped to preserve salvage, without a straight-line switch. With standard deviations: one result row of value, std_dev and note.",
+      "parameters": [
+        {
+          "name": "cost",
+          "description": "Finite positive asset cost in currency units.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "salvage",
+          "description": "Finite residual currency amount, 0 through cost.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "life",
+          "description": "Integer asset life in periods, 1 through 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "period",
+          "description": "Integer period number, 1 through life.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "cost_std_dev",
+          "description": "Standard deviation of cost, in the unit of cost; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "salvage_std_dev",
+          "description": "Standard deviation of salvage, in the unit of salvage; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "SUM_OF_YEARS_DIGITS_U",
+      "name": "SUM_OF_YEARS_DIGITS_U",
+      "description": "Depreciation weighted by remaining life. With standard deviations: one result row of value, std_dev and note.",
+      "parameters": [
+        {
+          "name": "cost",
+          "description": "Finite positive asset cost in currency units.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "salvage",
+          "description": "Finite residual currency amount, 0 through cost.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "life",
+          "description": "Integer asset life in periods, 1 through 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "period",
+          "description": "Integer period number, 1 through life.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "cost_std_dev",
+          "description": "Standard deviation of cost, in the unit of cost; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "salvage_std_dev",
+          "description": "Standard deviation of salvage, in the unit of salvage; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
     }
   ]
 }

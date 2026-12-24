@@ -79,6 +79,18 @@ dimensionless probabilities. Counts and dimensions are dimensionless. C names id
 
 `IS_ROW_STOCHASTIC` returns numeric **1 = true**, **0 = false**. Solve returns units of b/A; inverse returns reciprocal units; determinant returns entry units raised to n. See [C library](c-api.md) for core input and result rules.
 
+## Uncertain inputs
+
+Existing formulas do not change. A second set of functions, with `_U` at the end of the name, takes measured numbers. The same name cannot work for both, because a cell holds one number.
+
+Arguments: the inputs of the plain function in the same order, then one standard deviation for each measured input in the same order. Integer inputs such as `when`, `per`, `periods_per_year`, `life`, `period` and `k` are exact and have no standard deviation. An empty standard deviation cell counts as 0. The result is one row of three cells: value, std_dev, note. The value has the same bits as the plain function. The note is empty, or it holds `near_limit: <input>` when the nominal value plus or minus 2 standard deviations of that input leaves its range.
+
+| Plain call | Uncertain call |
+|---|---|
+| `=FINITEMATH.PMT(0.01, 12, 1000, 0, 0)` | `=FINITEMATH.PMT_U(0.01, 12, 1000, 0, 0, 0.001, 0, 0, 0)` |
+
+A refused call (a negative, infinite or not-a-number standard deviation, or a nominal value outside its range) returns `#NUM!`, as the plain function does. An XLL function returns an error value without text, so the reason is not shown in the cell; the Office add-in shows it in the hover text. The `_U` functions are `FINITEMATH.<ID>_U` for each of: FV, PV, PMT, NPER, RATE, IPMT, PPMT, SIMPLE_INTEREST, COMPOUND_AMOUNT, CONTINUOUS_AMOUNT, EFFECTIVE_RATE, NOMINAL_RATE, TIME_TO_MULTIPLE, ANNUITY_PV, ANNUITY_FV, GROWING_ANNUITY_PV, PERPETUITY, GROWING_PERPETUITY, SINKING_FUND_PAYMENT, BALANCE_AFTER, TOTAL_INTEREST, TOTAL_PAID, STRAIGHT_LINE, DECLINING_BALANCE, DOUBLE_DECLINING_BALANCE and SUM_OF_YEARS_DIGITS. The Office add-in page, [docs/excel.md](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/excel.md), has the full rules.
+
 ## Errors
 
 `#NUM!`: invalid numeric input or no finite value (C `InvalidInput`, `NoValue`), including bad timing, fractional loan counts, non-finite inputs and overflow. `#VALUE!`: length mismatch, singular systems, no solution, non-numeric range
