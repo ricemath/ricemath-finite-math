@@ -663,6 +663,27 @@ Money that you pay out is negative, and money that you receive is positive. Each
 
 <!-- end functions -->
 
+## Measured numbers
+
+You can give a function a measured number in place of a plain number. A measured number is an R object of S3 class `"uncertain"`. Its class gives the functions `nominal(x)` and `std_dev(x)`. It can also give `covariance(x, y)`. Find them in the global search path, or give a list with the fields `nominal` and `std_dev`. The package adds no import and does not need a measured-number package.
+
+Both calls side by side:
+
+```r
+fv(0.05, 10, -100, -1000)               # plain call: a number
+fv(rate_measured, 10, -100, -1000)      # same call, one measured input: a measured number
+```
+
+Plain calls do not change: the same arguments give the same type, the same bits, the same errors and the same speed as before.
+
+- Plain and measured numbers can be mixed in any real argument. The result is made with your own operators from the plain result and the slope of each input, so its nominal value has the bits of the plain call.
+- A measured number that is used twice, or that has a `covariance`, keeps its correlation. The difference of two results that use the same input has the standard deviation of the combined slope.
+- A whole-number input (`per`, `periods_per_year`, `life`, `period`, `nper` of the loan functions, `k`) and `when` are exact. A measured number there raises an error of class `ricemath_type_error`.
+- A bad `std_dev`, an input out of range or a C error raises `ricemath_error`; `e$field` names `std_dev of <input>`, the input or the output.
+- An input near a limit gives a warning of class `near_limit` (also `ricemath_warning`); its field `input` names the input. The result is still given.
+- A result with no finite standard deviation raises `ricemath_error` for a single output. For a result with several outputs, an unavailable field is `NA` and `unavailable` maps its name to the reason, which `print` shows.
+- Arrays (`npv`, `irr`, `mirr`, matrices) take plain numbers only; a measured number there raises `ricemath_type_error`. The library has no Fourier sample arrays, so the `_u` array rule has nothing to apply to.
+
 ## Release notes
 
 - **0.1.1 (in the repository, no tag yet):** the first R package. It has all the functions of the C library in 64-bit and 32-bit numbers. The version is the version of the Rust crate.

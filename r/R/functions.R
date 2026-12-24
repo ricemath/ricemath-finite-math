@@ -1,131 +1,157 @@
 # Made by r/tools/gen.py. Do not edit.
 
 fv <- function(rate, nper, pmt, pv, when = "end", single = FALSE) {
+  if (measured(rate, nper, pmt, pv, when)) return(uncertain('fv', list(rate = rate, nper = nper, pmt = pmt, pv = pv, when = when), c("when"), single))
   r <- run(single, C_w_fv, C_w_fv_f32, num(rate, 'rate'), num(nper, 'nper'), num(pmt, 'pmt'), num(pv, 'pv'), timing(when))
   r
 }
 
 pv <- function(rate, nper, pmt, fv, when = "end", single = FALSE) {
+  if (measured(rate, nper, pmt, fv, when)) return(uncertain('pv', list(rate = rate, nper = nper, pmt = pmt, fv = fv, when = when), c("when"), single))
   r <- run(single, C_w_pv, C_w_pv_f32, num(rate, 'rate'), num(nper, 'nper'), num(pmt, 'pmt'), num(fv, 'fv'), timing(when))
   r
 }
 
 pmt <- function(rate, nper, pv, fv, when = "end", single = FALSE) {
+  if (measured(rate, nper, pv, fv, when)) return(uncertain('pmt', list(rate = rate, nper = nper, pv = pv, fv = fv, when = when), c("when"), single))
   r <- run(single, C_w_pmt, C_w_pmt_f32, num(rate, 'rate'), num(nper, 'nper'), num(pv, 'pv'), num(fv, 'fv'), timing(when))
   r
 }
 
 nper <- function(rate, pmt, pv, fv, when = "end", single = FALSE) {
+  if (measured(rate, pmt, pv, fv, when)) return(uncertain('nper', list(rate = rate, pmt = pmt, pv = pv, fv = fv, when = when), c("when"), single))
   r <- run(single, C_w_nper, C_w_nper_f32, num(rate, 'rate'), num(pmt, 'pmt'), num(pv, 'pv'), num(fv, 'fv'), timing(when))
   r
 }
 
 rate <- function(nper, pmt, pv, fv, when = "end", single = FALSE) {
+  if (measured(nper, pmt, pv, fv, when)) return(uncertain('rate', list(nper = nper, pmt = pmt, pv = pv, fv = fv, when = when), c("when"), single))
   r <- run(single, C_w_rate, C_w_rate_f32, num(nper, 'nper'), num(pmt, 'pmt'), num(pv, 'pv'), num(fv, 'fv'), timing(when))
   r
 }
 
 ipmt <- function(rate, per, nper, pv, fv, when = "end", single = FALSE) {
+  if (measured(rate, per, nper, pv, fv, when)) return(uncertain('ipmt', list(rate = rate, per = per, nper = nper, pv = pv, fv = fv, when = when), c("per", "when"), single))
   r <- run(single, C_w_ipmt, C_w_ipmt_f32, num(rate, 'rate'), whole(per, 'per'), num(nper, 'nper'), num(pv, 'pv'), num(fv, 'fv'), timing(when))
   r
 }
 
 ppmt <- function(rate, per, nper, pv, fv, when = "end", single = FALSE) {
+  if (measured(rate, per, nper, pv, fv, when)) return(uncertain('ppmt', list(rate = rate, per = per, nper = nper, pv = pv, fv = fv, when = when), c("per", "when"), single))
   r <- run(single, C_w_ppmt, C_w_ppmt_f32, num(rate, 'rate'), whole(per, 'per'), num(nper, 'nper'), num(pv, 'pv'), num(fv, 'fv'), timing(when))
   r
 }
 
 simple_interest <- function(principal, rate, time, single = FALSE) {
+  if (measured(principal, rate, time)) return(uncertain('simple_interest', list(principal = principal, rate = rate, time = time), c(), single))
   r <- run(single, C_w_simple_interest, C_w_simple_interest_f32, num(principal, 'principal'), num(rate, 'rate'), num(time, 'time'))
   r
 }
 
 compound_amount <- function(principal, annual_rate, periods_per_year, years, single = FALSE) {
+  if (measured(principal, annual_rate, periods_per_year, years)) return(uncertain('compound_amount', list(principal = principal, annual_rate = annual_rate, periods_per_year = periods_per_year, years = years), c("periods_per_year"), single))
   r <- run(single, C_w_compound_amount, C_w_compound_amount_f32, num(principal, 'principal'), num(annual_rate, 'annual_rate'), whole(periods_per_year, 'periods_per_year'), num(years, 'years'))
   r
 }
 
 continuous_amount <- function(principal, annual_rate, years, single = FALSE) {
+  if (measured(principal, annual_rate, years)) return(uncertain('continuous_amount', list(principal = principal, annual_rate = annual_rate, years = years), c(), single))
   r <- run(single, C_w_continuous_amount, C_w_continuous_amount_f32, num(principal, 'principal'), num(annual_rate, 'annual_rate'), num(years, 'years'))
   r
 }
 
 effective_rate <- function(nominal_rate, periods_per_year, single = FALSE) {
+  if (measured(nominal_rate, periods_per_year)) return(uncertain('effective_rate', list(nominal_rate = nominal_rate, periods_per_year = periods_per_year), c("periods_per_year"), single))
   r <- run(single, C_w_effective_rate, C_w_effective_rate_f32, num(nominal_rate, 'nominal_rate'), whole(periods_per_year, 'periods_per_year'))
   r
 }
 
 nominal_rate <- function(effective_rate, periods_per_year, single = FALSE) {
+  if (measured(effective_rate, periods_per_year)) return(uncertain('nominal_rate', list(effective_rate = effective_rate, periods_per_year = periods_per_year), c("periods_per_year"), single))
   r <- run(single, C_w_nominal_rate, C_w_nominal_rate_f32, num(effective_rate, 'effective_rate'), whole(periods_per_year, 'periods_per_year'))
   r
 }
 
 time_to_multiple <- function(rate, multiple, single = FALSE) {
+  if (measured(rate, multiple)) return(uncertain('time_to_multiple', list(rate = rate, multiple = multiple), c(), single))
   r <- run(single, C_w_time_to_multiple, C_w_time_to_multiple_f32, num(rate, 'rate'), num(multiple, 'multiple'))
   r
 }
 
 annuity_pv <- function(rate, nper, payment, when = "end", single = FALSE) {
+  if (measured(rate, nper, payment, when)) return(uncertain('annuity_pv', list(rate = rate, nper = nper, payment = payment, when = when), c("when"), single))
   r <- run(single, C_w_annuity_pv, C_w_annuity_pv_f32, num(rate, 'rate'), num(nper, 'nper'), num(payment, 'payment'), timing(when))
   r
 }
 
 annuity_fv <- function(rate, nper, payment, when = "end", single = FALSE) {
+  if (measured(rate, nper, payment, when)) return(uncertain('annuity_fv', list(rate = rate, nper = nper, payment = payment, when = when), c("when"), single))
   r <- run(single, C_w_annuity_fv, C_w_annuity_fv_f32, num(rate, 'rate'), num(nper, 'nper'), num(payment, 'payment'), timing(when))
   r
 }
 
 growing_annuity_pv <- function(rate, growth, nper, payment, single = FALSE) {
+  if (measured(rate, growth, nper, payment)) return(uncertain('growing_annuity_pv', list(rate = rate, growth = growth, nper = nper, payment = payment), c(), single))
   r <- run(single, C_w_growing_annuity_pv, C_w_growing_annuity_pv_f32, num(rate, 'rate'), num(growth, 'growth'), num(nper, 'nper'), num(payment, 'payment'))
   r
 }
 
 perpetuity <- function(rate, payment, when = "end", single = FALSE) {
+  if (measured(rate, payment, when)) return(uncertain('perpetuity', list(rate = rate, payment = payment, when = when), c("when"), single))
   r <- run(single, C_w_perpetuity, C_w_perpetuity_f32, num(rate, 'rate'), num(payment, 'payment'), timing(when))
   r
 }
 
 growing_perpetuity <- function(rate, growth, payment, single = FALSE) {
+  if (measured(rate, growth, payment)) return(uncertain('growing_perpetuity', list(rate = rate, growth = growth, payment = payment), c(), single))
   r <- run(single, C_w_growing_perpetuity, C_w_growing_perpetuity_f32, num(rate, 'rate'), num(growth, 'growth'), num(payment, 'payment'))
   r
 }
 
 sinking_fund_payment <- function(rate, nper, future_value, when = "end", single = FALSE) {
+  if (measured(rate, nper, future_value, when)) return(uncertain('sinking_fund_payment', list(rate = rate, nper = nper, future_value = future_value, when = when), c("when"), single))
   r <- run(single, C_w_sinking_fund_payment, C_w_sinking_fund_payment_f32, num(rate, 'rate'), num(nper, 'nper'), num(future_value, 'future_value'), timing(when))
   r
 }
 
 straight_line <- function(cost, salvage, life, single = FALSE) {
+  if (measured(cost, salvage, life)) return(uncertain('straight_line', list(cost = cost, salvage = salvage, life = life), c("life"), single))
   r <- run(single, C_w_straight_line, C_w_straight_line_f32, num(cost, 'cost'), num(salvage, 'salvage'), whole(life, 'life'))
   r
 }
 
 declining_balance <- function(cost, salvage, life, period, single = FALSE) {
+  if (measured(cost, salvage, life, period)) return(uncertain('declining_balance', list(cost = cost, salvage = salvage, life = life, period = period), c("life", "period"), single))
   r <- run(single, C_w_declining_balance, C_w_declining_balance_f32, num(cost, 'cost'), num(salvage, 'salvage'), whole(life, 'life'), whole(period, 'period'))
   r
 }
 
 double_declining_balance <- function(cost, salvage, life, period, single = FALSE) {
+  if (measured(cost, salvage, life, period)) return(uncertain('double_declining_balance', list(cost = cost, salvage = salvage, life = life, period = period), c("life", "period"), single))
   r <- run(single, C_w_double_declining_balance, C_w_double_declining_balance_f32, num(cost, 'cost'), num(salvage, 'salvage'), whole(life, 'life'), whole(period, 'period'))
   r
 }
 
 sum_of_years_digits <- function(cost, salvage, life, period, single = FALSE) {
+  if (measured(cost, salvage, life, period)) return(uncertain('sum_of_years_digits', list(cost = cost, salvage = salvage, life = life, period = period), c("life", "period"), single))
   r <- run(single, C_w_sum_of_years_digits, C_w_sum_of_years_digits_f32, num(cost, 'cost'), num(salvage, 'salvage'), whole(life, 'life'), whole(period, 'period'))
   r
 }
 
 balance_after <- function(rate, nper, principal, k, single = FALSE) {
+  if (measured(rate, nper, principal, k)) return(uncertain('balance_after', list(rate = rate, nper = nper, principal = principal, k = k), c("nper", "k"), single))
   r <- run(single, C_w_balance_after, C_w_balance_after_f32, num(rate, 'rate'), whole(nper, 'nper'), num(principal, 'principal'), k)
   r
 }
 
 total_interest <- function(rate, nper, principal, single = FALSE) {
+  if (measured(rate, nper, principal)) return(uncertain('total_interest', list(rate = rate, nper = nper, principal = principal), c("nper"), single))
   r <- run(single, C_w_total_interest, C_w_total_interest_f32, num(rate, 'rate'), whole(nper, 'nper'), num(principal, 'principal'))
   r
 }
 
 total_paid <- function(rate, nper, principal, single = FALSE) {
+  if (measured(rate, nper, principal)) return(uncertain('total_paid', list(rate = rate, nper = nper, principal = principal), c("nper"), single))
   r <- run(single, C_w_total_paid, C_w_total_paid_f32, num(rate, 'rate'), whole(nper, 'nper'), num(principal, 'principal'))
   r
 }
@@ -218,6 +244,7 @@ absorption_probabilities <- function(q, r, single = FALSE) {
 }
 
 schedule <- function(rate, nper, principal, single = FALSE) {
+  if (measured(rate, nper, principal)) return(uncertain('schedule', list(rate = rate, nper = nper, principal = principal), c(), single))
   r <- run(single, C_w_schedule, C_w_schedule_f32, num(rate, 'rate'), whole(nper, 'nper'), num(principal, 'principal'))
   as.data.frame(r)
 }

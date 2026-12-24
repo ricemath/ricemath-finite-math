@@ -4,6 +4,7 @@
 #include <R_ext/Rdynload.h>
 #include <string.h>
 #include "ricemath_finite_math.h"
+#include "ricemath_finite_math_uncertain.h"
 
 /* Zeroed scratch memory that R frees after the call. Never a null pointer. */
 static void *zeros(size_t n, size_t size) {
@@ -98,3 +99,18 @@ static SEXP w_status_name(SEXP status) {
     return Rf_mkString(rm_finite_status_name(Rf_asInteger(status)));
 }
 static SEXP w_library_version(void) { return Rf_mkString(rm_finite_version()); }
+
+/* The result of a propagate call: value, std_dev, note and the complete gradient. */
+#define PROPAGATED(NAME, TYPE, TO)                                                    \
+    static SEXP NAME(TYPE v, TYPE sd, int32_t note, const TYPE *g, R_xlen_t n) {      \
+        const char *names[] = {"value", "std_dev", "note", "grad", ""};               \
+        SEXP list = PROTECT(Rf_mkNamed(VECSXP, names));                               \
+        SET_VECTOR_ELT(list, 0, Rf_ScalarReal((double)v));                            \
+        SET_VECTOR_ELT(list, 1, Rf_ScalarReal((double)sd));                           \
+        SET_VECTOR_ELT(list, 2, Rf_ScalarInteger(note));                              \
+        SET_VECTOR_ELT(list, 3, TO(g, n));                                            \
+        UNPROTECT(1);                                                                 \
+        return list;                                                                  \
+    }
+PROPAGATED(propagated_f64, double, numbers)
+PROPAGATED(propagated_f32, float, numbers_f32)
