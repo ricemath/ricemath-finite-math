@@ -1,6 +1,7 @@
 import { load } from "../../wasm/js/finite-math.js";
 import { setEngine, setErrorFactory } from "./engine.ts";
 import * as functions from "./functions.ts";
+import * as uncertain from "./uncertain.ts";
 declare const Office: { onReady(callback: () => Promise<void>): Promise<unknown> };
 declare const CustomFunctions: {
   associate(id: string, fn: object): void;
@@ -50,6 +51,32 @@ const registrations = {
   PMT: functions.pmt,
   IPMT: functions.ipmt,
   PPMT: functions.ppmt,
+  FV_U: uncertain.fv_u,
+  PV_U: uncertain.pv_u,
+  PMT_U: uncertain.pmt_u,
+  NPER_U: uncertain.nper_u,
+  RATE_U: uncertain.rate_u,
+  IPMT_U: uncertain.ipmt_u,
+  PPMT_U: uncertain.ppmt_u,
+  SIMPLE_INTEREST_U: uncertain.simple_interest_u,
+  COMPOUND_AMOUNT_U: uncertain.compound_amount_u,
+  CONTINUOUS_AMOUNT_U: uncertain.continuous_amount_u,
+  EFFECTIVE_RATE_U: uncertain.effective_rate_u,
+  NOMINAL_RATE_U: uncertain.nominal_rate_u,
+  TIME_TO_MULTIPLE_U: uncertain.time_to_multiple_u,
+  ANNUITY_PV_U: uncertain.annuity_pv_u,
+  ANNUITY_FV_U: uncertain.annuity_fv_u,
+  GROWING_ANNUITY_PV_U: uncertain.growing_annuity_pv_u,
+  PERPETUITY_U: uncertain.perpetuity_u,
+  GROWING_PERPETUITY_U: uncertain.growing_perpetuity_u,
+  SINKING_FUND_PAYMENT_U: uncertain.sinking_fund_payment_u,
+  BALANCE_AFTER_U: uncertain.balance_after_u,
+  TOTAL_INTEREST_U: uncertain.total_interest_u,
+  TOTAL_PAID_U: uncertain.total_paid_u,
+  STRAIGHT_LINE_U: uncertain.straight_line_u,
+  DECLINING_BALANCE_U: uncertain.declining_balance_u,
+  DOUBLE_DECLINING_BALANCE_U: uncertain.double_declining_balance_u,
+  SUM_OF_YEARS_DIGITS_U: uncertain.sum_of_years_digits_u,
 };
 void Office.onReady(async (): Promise<void> => {
   const response = await fetch(new URL("ricemath_finite_math_wasm.wasm", import.meta.url));
