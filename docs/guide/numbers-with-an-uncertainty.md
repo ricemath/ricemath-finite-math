@@ -70,6 +70,15 @@ UncertainResult measured = FiniteMath.pmt(
         new Measured(200000.0, 1000.0), Measured.exact(0.0), When.END);
 ```
 
+C#, plain and uncertain:
+
+```csharp
+double plain = Calc.Pmt(0.06 / 12, 360, 200000.0, 0.0, When.End);
+MeasuredResult measured = Calc.Pmt(
+    new Measured(0.06 / 12, 0.0005), Measured.Exact(360.0),
+    Measured.Exact(200000.0), Measured.Exact(0.0), When.End);
+```
+
 JavaScript, plain and uncertain. The inputs count as independent here:
 
 ```js
@@ -96,7 +105,7 @@ In Rust the warning is part of the result. Here the rate is 0.01 and its `std_de
 uncertain: -88.8487886783417 +/- 336.8224283894656 (warning: near_limit: rate)
 ```
 
-In Python it is a `NearLimitWarning`. In R it is a condition of class `near_limit`. In Java it is in `warnings()`.
+In Python it is a `NearLimitWarning`. In R it is a condition of class `near_limit`. In Java it is in `warnings()`. In C# it is in `Warnings`, and `ToString()` shows it.
 
 Near a corner, where the formula changes, the result also has the `near_limit` warning. The `std_dev` that you get is the larger one: the library takes the step of the value across the corner and adds it to the `std_dev`.
 

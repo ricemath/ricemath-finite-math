@@ -89,7 +89,7 @@ Both print `Monthly payment: -1199.10`.
 
 A method throws `FiniteMathException` when the library rejects an input. The exception has these members:
 
-- `Kind`: the `ErrorKind`: `InvalidInput`, `LengthMismatch`, `Singular`, `NoValue`, `NoSolution`, `NullPointer`, `Panic` or `UnknownError`.
+- `Kind`: the `ErrorKind`: `InvalidInput`, `LengthMismatch`, `Singular`, `NoValue`, `NoSolution`, `NullPointer`, `Panic`, `UnknownError` or `InvalidStdDev`.
 - `Field`: the name of the input that the library names, for example `rate`.
 - `Reason`: a short text.
 - `Position`: the place of the argument in the call of the C function, or -1.
@@ -959,6 +959,43 @@ These functions of the C header have no C# method. Each has a reason.
 - `rm_finite_status_name`: a status code never goes back to you as a number; the exception has the kind as an `ErrorKind`.
 
 `Calc.Version` gives the version of the C library.
+
+## Numbers with an uncertainty
+
+Plain calls do not change: the same signatures, the same errors, the same result bits. This section is for the case that you know how exact each input is. For the idea and the other languages, see [numbers with an uncertainty](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/guide/numbers-with-an-uncertainty.md).
+
+To change from a plain call to an uncertain call, give one `Measured(value, stdDev)` for each real input, in the order of the plain method. `Measured.Exact(x)` is an input with a standard deviation of 0. Integers and `When` stay as they are. The result is a `MeasuredResult` with `Value`, `StdDev`, `Gradient`, `Warnings` and `IsAvailable`. `Value` has the same bits as the plain call.
+
+```csharp
+// plain
+double plain = Calc.Pmt(0.06 / 12, 360, 200000.0, 0.0, When.End);
+
+// uncertain: the rate is known to +/- 0.0005 a month
+MeasuredResult measured = Calc.Pmt(
+    new Measured(0.06 / 12, 0.0005), Measured.Exact(360.0), Measured.Exact(200000.0), Measured.Exact(0.0), When.End);
+Console.WriteLine("Monthly payment: " + measured.Value.ToString("F2", c) + " +/- " + measured.StdDev.ToString("F2", c));
+```
+
+It prints:
+
+```text
+Monthly payment: -1199.10 +/- 77.15
+```
+
+If the nominal value plus or minus 2 standard deviations of an input leaves its range, you get the full result and a warning that names the input. It is not an error. `Warnings` lists it, and `ToString()` shows it, in the form `value +/- std_dev (near_limit: rate)`. With a rate of 0.005 and a standard deviation of 0.6:
+
+```csharp
+MeasuredResult wide = Calc.Pmt(new Measured(0.06 / 12, 0.6), Measured.Exact(360.0), Measured.Exact(200000.0), Measured.Exact(0.0));
+Console.WriteLine("Warnings: " + string.Join(", ", wide.Warnings));
+```
+
+```text
+Warnings: near_limit: rate
+```
+
+A standard deviation that is negative, infinite or not a number throws `FiniteMathException` with `Kind` equal to `InvalidStdDev` and `Field` equal to `std_dev`. An output that is unavailable has `IsAvailable` equal to `false`; reading `Value` then throws the exception with the reason. A function with one output throws at once.
+
+For linked inputs, call the method that ends in `Propagate`, for example `Calc.PmtPropagate(value, stdDev, corr, when)`. It takes spans and a row-by-row correlation matrix (an empty span is the identity).
 
 ## Release notes
 

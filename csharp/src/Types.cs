@@ -36,6 +36,9 @@ public enum ErrorKind
 
     /// <summary>The library gave an error that this package does not know.</summary>
     UnknownError = 8,
+
+    /// <summary>A standard deviation is negative, infinite or not a number.</summary>
+    InvalidStdDev = 16,
 }
 
 /// <summary>One row of a loan table, in double precision.</summary>
