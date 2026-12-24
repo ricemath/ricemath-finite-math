@@ -281,6 +281,126 @@ pub fn call<T: Float>(
     out.push(value.to_f64());
     Ok(())
 }
+
+/// Standard deviations of the real inputs follow the plain arguments. Output: value, std_dev,
+/// the index of the real input named by the near-limit warning (-1 for none), then the gradient.
+fn measured_call<T: Float>(
+    function: u32,
+    when: i32,
+    args: &[f64],
+    out: &mut Vec<f64>,
+) -> Result<(), Fault> {
+    use ricemath_finite_math::uncertain::UncertainError;
+    out.clear();
+    macro_rules! input {
+        ($ty:ident, $args:ident, f $i:literal) => {
+            $ty::from_f64(argument($args, $i)?)
+        };
+        ($ty:ident, $args:ident, i $i:literal) => {
+            integer(argument($args, $i)?)?
+        };
+    }
+    // `real` lists the measured inputs of the plain call, `rest` the exact selectors in call order.
+    macro_rules! measured {
+        ($module:ident::$name:ident, [$($r:literal),+], [$($k:ident $i:literal),*]; $($w:ident)?) => {{
+            let reals = [$($r),+].len();
+            let plain = reals + [$(stringify!($i)),*].len();
+            if args.len() != plain + reals {
+                return Err(Fault::BadCall("wrong argument count"));
+            }
+            $(let $w = when_from_code(when).ok_or(Fault::BadCall("when must be 0 or 1"))?;)?
+            let values = [$(T::from_f64(argument(args, $r)?)),+];
+            let mut sds = values;
+            for (j, slot) in sds.iter_mut().enumerate() {
+                *slot = T::from_f64(argument(args, plain + j)?);
+            }
+            let done = ricemath_finite_math::$module::$name(values, sds, None, $(input!(T, args, $k $i),)* $($w)?)
+                .map_err(|e| match e {
+                    UncertainError::Plain(p) => Fault::Core(p),
+                    UncertainError::BadStdDev { input } => Fault::Core(Error::InvalidInput {
+                        name: input,
+                        reason: "std_dev is negative, infinite or NaN",
+                    }),
+                    UncertainError::BadCorrelation { reason } => Fault::Core(Error::InvalidInput {
+                        name: "corr",
+                        reason,
+                    }),
+                    UncertainError::Unavailable(_) => Fault::Core(Error::NoValue {
+                        reason: "the output is unavailable: no finite standard deviation",
+                    }),
+                    _ => Fault::Core(Error::NoValue { reason: "unknown uncertainty error" }),
+                })?;
+            out.push(done.output.value.to_f64());
+            out.push(done.output.std_dev.to_f64());
+            let names = [$(stringify!($r)),+];
+            let _ = names;
+            let hit = done.output.warning.map(|w| w.input);
+            out.push(hit.map_or(-1.0, |h| {
+                let mut at = -1.0;
+                for (j, n) in measured_names(function).iter().enumerate() {
+                    if *n == h { at = j as f64; }
+                }
+                at
+            }));
+            out.extend(done.gradient.iter().map(|g| g.to_f64()));
+            Ok(())
+        }};
+    }
+    match function {
+        0 => measured!(tvm::fv_propagate, [0, 1, 2, 3], []; w),
+        1 => measured!(tvm::pv_propagate, [0, 1, 2, 3], []; w),
+        2 => measured!(tvm::pmt_propagate, [0, 1, 2, 3], []; w),
+        3 => measured!(periods_rate::nper_propagate, [0, 1, 2, 3], []; w),
+        4 => measured!(periods_rate::rate_propagate, [0, 1, 2, 3], []; w),
+        5 => measured!(payment_parts::ipmt_propagate, [0, 2, 3, 4], [i 1]; w),
+        6 => measured!(payment_parts::ppmt_propagate, [0, 2, 3, 4], [i 1]; w),
+        10 => measured!(interest::simple_interest_propagate, [0, 1, 2], []; ),
+        11 => measured!(interest::compound_amount_propagate, [0, 1, 3], [i 2]; ),
+        12 => measured!(interest::continuous_amount_propagate, [0, 1, 2], []; ),
+        13 => measured!(interest::effective_rate_propagate, [0], [i 1]; ),
+        14 => measured!(interest::nominal_rate_propagate, [0], [i 1]; ),
+        15 => measured!(interest::time_to_multiple_propagate, [0, 1], []; ),
+        16 => measured!(annuity::annuity_pv_propagate, [0, 1, 2], []; w),
+        17 => measured!(annuity::annuity_fv_propagate, [0, 1, 2], []; w),
+        18 => measured!(annuity::growing_annuity_pv_propagate, [0, 1, 2, 3], []; ),
+        19 => measured!(annuity::perpetuity_propagate, [0, 1], []; w),
+        20 => measured!(annuity::growing_perpetuity_propagate, [0, 1, 2], []; ),
+        21 => measured!(annuity::sinking_fund_payment_propagate, [0, 1, 2], []; w),
+        23 => measured!(amortization::balance_after_propagate, [0, 2], [i 1, i 3]; ),
+        24 => measured!(amortization::total_interest_propagate, [0, 2], [i 1]; ),
+        25 => measured!(amortization::total_paid_propagate, [0, 2], [i 1]; ),
+        26 => measured!(depreciation::straight_line_propagate, [0, 1], [i 2]; ),
+        27 => measured!(depreciation::declining_balance_propagate, [0, 1], [i 2, i 3]; ),
+        28 => measured!(depreciation::double_declining_balance_propagate, [0, 1], [i 2, i 3]; ),
+        29 => measured!(depreciation::sum_of_years_digits_propagate, [0, 1], [i 2, i 3]; ),
+        _ => Err(Fault::BadCall("unknown or unavailable function")),
+    }
+}
+/// Names of the measured inputs of a function, as the core warning names them.
+fn measured_names(function: u32) -> &'static [&'static str] {
+    match function {
+        0 | 1 => &["rate", "nper", "pmt", if function == 0 { "pv" } else { "fv" }],
+        2 => &["rate", "nper", "pv", "fv"],
+        3 => &["rate", "pmt", "pv", "fv"],
+        4 => &["nper", "pmt", "pv", "fv"],
+        5 | 6 => &["rate", "nper", "pv", "fv"],
+        10 => &["principal", "rate", "time"],
+        11 => &["principal", "annual_rate", "years"],
+        12 => &["principal", "annual_rate", "years"],
+        13 => &["nominal_rate"],
+        14 => &["effective_rate"],
+        15 => &["rate", "multiple"],
+        16 | 17 => &["rate", "nper", "payment"],
+        18 => &["rate", "growth", "nper", "payment"],
+        19 => &["rate", "payment"],
+        20 => &["rate", "growth", "payment"],
+        21 => &["rate", "nper", "future_value"],
+        23 => &["rate", "principal"],
+        24 | 25 => &["rate", "principal"],
+        26..=29 => &["cost", "salvage"],
+        _ => &[],
+    }
+}
 /// Error details: start with all fields zero, then set `status`.
 /// `InvalidInput` fills name and reason; `LengthMismatch` fills name, expected and found;
 /// `NoValue` and `NoSolution` fill reason. Text is truncated to 27 name bytes or 79
@@ -356,10 +476,17 @@ fn args_ptr(count: u32) -> *mut f64 {
     })
 }
 fn run<T: Float>(function: u32, when: i32) -> i32 {
+    run_with::<T>(function, when, call::<T>)
+}
+fn run_with<T: Float>(
+    function: u32,
+    when: i32,
+    f: fn(u32, i32, &[f64], &mut Vec<f64>) -> Result<(), Fault>,
+) -> i32 {
     STATE.with(|s| {
         let mut s = s.borrow_mut();
         let State { args, out, error } = &mut *s;
-        *error = match call::<T>(function, when, args, out) {
+        *error = match f(function, when, args, out) {
             Ok(()) => EMPTY,
             Err(Fault::Core(e)) => {
                 debug_assert_eq!(error_status(&e), error_record(&e).status);
@@ -395,6 +522,8 @@ fn abi_word(value: usize) -> u32 {
 export! { rm_finite_wasm_args(count: u32) -> u32, "Zero the argument buffer; its address lasts until the next argument allocation.", abi_word(args_ptr(count) as usize) }
 export! { rm_finite_wasm_call(function: u32, when: i32) -> i32, "Run an f64 call and update results and error record.", run::<f64>(function, when) }
 export! { rm_finite_wasm_call_f32(function: u32, when: i32) -> i32, "Run an f32 call and widen its results to f64.", run::<f32>(function, when) }
+export! { rm_finite_wasm_call_u(function: u32, when: i32) -> i32, "Run an f64 call with measured inputs: arguments, then one standard deviation per real input.", run_with::<f64>(function, when, measured_call::<f64>) }
+export! { rm_finite_wasm_call_f32_u(function: u32, when: i32) -> i32, "Run an f32 call with measured inputs.", run_with::<f32>(function, when, measured_call::<f32>) }
 export! { rm_finite_wasm_result_ptr() -> u32, "Result address, valid until the next call.", STATE.with(|s| abi_word(s.borrow().out.as_ptr() as usize)) }
 export! { rm_finite_wasm_result_len() -> u32, "Number of f64 results of the last call.", STATE.with(|s| abi_word(s.borrow().out.len())) }
 export! { rm_finite_wasm_error_ptr() -> u32, "Address of the last call's 128-byte error record.", STATE.with(|s| abi_word(&raw const s.borrow().error as usize)) }
