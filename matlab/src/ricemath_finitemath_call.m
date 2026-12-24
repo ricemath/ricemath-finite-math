@@ -112,7 +112,7 @@ function [result, err] = measured_call(outputs, name, args)
         values(index) = double(parts{1});
         spread(index) = double(parts{2});
     end
-    [result, err] = ricemath_finitemath_mex(['measured:' name], values, spread, flags, single_input);
+    [result, err] = ricemath_finitemath_mex(['measured:' name], values, spread, flags, double(single_input));
     if isempty(err)
         return
     end
