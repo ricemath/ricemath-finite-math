@@ -1455,6 +1455,37 @@ The unit is `eps * scale`, where `scale` is the condition scale of the case.
 
 The WebAssembly module gives the same results as the Rust build, bit for bit.
 
+## Measured inputs
+
+Each function of the module also takes measured inputs. A measured input is an object `{ value, stdDev }`; it can stand in any real-number position, mixed with plain numbers. Calls that use only plain numbers do not change: same signature, same result type, same error messages, same result bits.
+
+```js
+import { load } from "@ricemath/finite-math";
+
+const { f64 } = await load();
+// Plain call, as before: a number.
+console.log(f64.simpleInterest(1000, 0.05, 2));
+// The same name with measured inputs: an object with value, stdDev and gradient.
+const r = f64.simpleInterest({ value: 1000, stdDev: 10 }, { value: 0.05, stdDev: 0.01 }, { value: 2, stdDev: 0.1 });
+console.log(r.value, r.stdDev.toFixed(6), r.gradient.join(" "));
+// Correlated inputs: the first two inputs have correlation 0.5.
+const u = [10, 0.01, 0.1];
+const rho = [[1, 0.5, 0], [0.5, 1, 0], [0, 0, 1]];
+let variance = 0;
+for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) variance += r.gradient[i] * r.gradient[j] * u[i] * u[j] * rho[i][j];
+console.log(Math.sqrt(variance).toFixed(6));
+```
+
+```text
+100
+100 20.639767 0.1 2000 50
+21.118712
+```
+
+A plain number is exact. Measured inputs are independent: the result `stdDev` is the square root of the sum of (gradient[i] * stdDev[i])^2, with no cross terms. For inputs that are correlated, use `gradient` with your own correlation matrix: the variance is the sum over all pairs of `g[i] g[j] u[i] u[j] r[i][j]`, as in the last lines of the example. `gradient` holds one partial derivative per real input, in call order, also for an exact input.
+
+The result has `near_limit` (the name of an input whose two-standard-deviation interval leaves its range or reaches a corner of the formula, else `null`) and `warnings`; each warning is also written with `console.warn`. An output with no usable deviation raises `FiniteMathError`. A negative, infinite or NaN `stdDev` raises an error that names `std_dev`. An object that holds correlations (an Uncertain object of another RiceMath package) is rejected, because one record would lose them. TypeScript declarations give the plain signature first, then the overload for measured inputs.
+
 ## Release notes
 
 Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-finite-math/blob/main/CHANGELOG.md).

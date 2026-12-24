@@ -6,6 +6,7 @@ from collections.abc import Callable, Sequence
 from inspect import Parameter, Signature
 
 from . import _native as c
+from . import _uncertain
 from ._errors import InvalidInputError, LengthMismatchError, check
 
 
@@ -38,13 +39,37 @@ def _lengths(name: str, values: dict) -> dict[str, int]:
     return layouts[name]()
 
 
-def _function(name: str, arguments: tuple[str, ...], *, f32: bool) -> Callable:
-    scalar = ctypes.c_float if f32 else ctypes.c_double
-    native_name = name + ("_f32" if f32 else "")
-    native = getattr(c.LIB, "rm_finite_" + native_name)
-    types = dict(zip(arguments, native.argtypes, strict=False))
-    inputs = [arg for arg in arguments if arg not in ("out", "x", "work")]
-    annotations = {
+def _check_sizes(inputs: list[str], types: dict, values: dict) -> None:
+    """Reject size arguments that are not integers in range."""
+    for arg in inputs:
+        if types[arg] is not ctypes.c_size_t:
+            continue
+        value = values[arg]
+        if not isinstance(value, int):
+            message = f"{arg} must be an integer"
+            raise TypeError(message)
+        if value < 1:
+            raise InvalidInputError(arg, "must be at least 1")
+        if value >= 2 ** (ctypes.sizeof(ctypes.c_size_t) * 8):
+            message = f"{arg} exceeds size_t"
+            raise OverflowError(message)
+
+
+def _check_lengths(inputs: list[str], types: dict, values: dict, lengths: dict) -> None:
+    """Check each array length and each 32-bit integer argument."""
+    for arg in inputs:
+        if arg in lengths and len(values[arg]) != lengths[arg]:
+            raise LengthMismatchError(arg, lengths[arg], len(values[arg]))
+        if types[arg] is ctypes.c_uint32 and (
+            not isinstance(values[arg], int) or not 0 <= values[arg] < 2**32
+        ):
+            message = f"{arg} must be an integer in 0..2**32"
+            raise ValueError(message)
+
+
+def _annotations(inputs: list[str], types: dict) -> dict:
+    """Map each input to its Python type."""
+    return {
         arg: int
         if types[arg] in (ctypes.c_size_t, ctypes.c_uint32)
         else float
@@ -52,6 +77,15 @@ def _function(name: str, arguments: tuple[str, ...], *, f32: bool) -> Callable:
         else Sequence[float]
         for arg in inputs
     }
+
+
+def _function(name: str, arguments: tuple[str, ...], *, f32: bool) -> Callable:
+    scalar = ctypes.c_float if f32 else ctypes.c_double
+    native_name = name + ("_f32" if f32 else "")
+    native = getattr(c.LIB, "rm_finite_" + native_name)
+    types = dict(zip(arguments, native.argtypes, strict=False))
+    inputs = [arg for arg in arguments if arg not in ("out", "x", "work")]
+    annotations = _annotations(inputs, types)
     result_type = (
         bool if name == "is_row_stochastic" else float if name == "determinant" else list[float]
     )
@@ -65,34 +99,24 @@ def _function(name: str, arguments: tuple[str, ...], *, f32: bool) -> Callable:
 
     def call(*args: object, **kwargs: object) -> float | bool | list[float]:
         """Check dimensions and exact input lengths before allocating C arrays."""
-        bound = signature.bind(*args, **kwargs)
-        values = bound.arguments
-        for arg in inputs:
-            if types[arg] is ctypes.c_size_t:
-                value = values[arg]
-                if not isinstance(value, int):
-                    message = f"{arg} must be an integer"
-                    raise TypeError(message)
-                if value < 1:
-                    raise InvalidInputError(arg, "must be at least 1")
-                if value >= 2 ** (ctypes.sizeof(ctypes.c_size_t) * 8):
-                    message = f"{arg} exceeds size_t"
-                    raise OverflowError(message)
+        values = signature.bind(*args, **kwargs).arguments
+        _check_sizes(inputs, types, values)
         lengths = _lengths(name, values)
-        for arg in inputs:
-            if arg in lengths and len(values[arg]) != lengths[arg]:
-                raise LengthMismatchError(arg, lengths[arg], len(values[arg]))
-            if types[arg] is ctypes.c_uint32 and (
-                not isinstance(values[arg], int) or not 0 <= values[arg] < 2**32
-            ):
-                message = f"{arg} must be an integer in 0..2**32"
-                raise ValueError(message)
-        buffers = {
-            arg: (scalar * length)(*values[arg])
-            if arg in values
-            else ((ctypes.c_int32 if result_type is bool and arg == "out" else scalar) * length)()
-            for arg, length in lengths.items()
-        }
+        _check_lengths(inputs, types, values, lengths)
+        try:
+            buffers = {
+                arg: (scalar * length)(*values[arg])
+                if arg in values
+                else (
+                    (ctypes.c_int32 if result_type is bool and arg == "out" else scalar) * length
+                )()
+                for arg, length in lengths.items()
+            }
+        except TypeError:
+            for arg in lengths:
+                if arg in values:
+                    _uncertain.reject_measured_array(native_name, values[arg])
+            raise
         detail = c.ErrorDetail()
         code = getattr(c.LIB, "rm_finite_" + native_name)(
             *(buffers[arg] if arg in buffers else values[arg] for arg in arguments),

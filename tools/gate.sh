@@ -323,6 +323,8 @@ cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/uncertain
 target/capi/uncertain
 cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/propagate.c target/release/libricemath_finite_math_capi.a -ldl -lpthread -lm -o target/capi/propagate
 target/capi/propagate
+cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/measured.c target/release/libricemath_finite_math_capi.a -ldl -lpthread -lm -o target/capi/measured
+target/capi/measured
 printf '#include "ricemath_finite_math_uncertain.h"\n' | c++ -std=c++11 -Wall -Wextra -Werror -fsyntax-only -I capi/include -x c++ -
 
 step "C library: header is valid C++11"
@@ -346,6 +348,8 @@ cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p r
 mkdir -p target/wasm
 cp target/wasm32-unknown-unknown/release/ricemath_finite_math_wasm.wasm target/wasm/ricemath_finite_math_wasm.wasm
 node wasm/tests/check-types.mjs target/wasm/ricemath_finite_math_wasm.wasm
+python3 tools/wasm/gen_dts.py --check
+node wasm/tests/measured.mjs target/wasm/ricemath_finite_math_wasm.wasm tests/data/uncertain_reference.tsv
 cargo run --offline --locked $J --quiet -p ricemath-finite-math-wasm --example fixture_results > target/wasm/fixture_results.tsv
 node wasm/tests/replay.mjs target/wasm/ricemath_finite_math_wasm.wasm < target/wasm/fixture_results.tsv
 node wasm/tests/fresh.mjs target/wasm/ricemath_finite_math_wasm.wasm target/sverif/fresh_rust.tsv
@@ -442,9 +446,18 @@ step "Ada: AUnit tests, Float and Long_Float"
 if command -v gprbuild >/dev/null 2>&1 && [ -f /usr/share/gpr/aunit.gpr ]; then
   gprbuild -j2 -q -P ada/tests/ricemath_tests.gpr
   (cd ada/tests && ../../target/ada/tests/test_runner)
+  (cd ada/tests && ../../target/ada/tests/measured_checks)
 else
   echo "SKIPPED: aunit"
 fi
+
+step "Ada: no 'Epsilon attribute in ada/ (use 'Model_Epsilon)"
+ada_eps_hits=$(grep -rnIiE "'epsilon\b" ada/ || true)
+if [ -n "$ada_eps_hits" ]; then
+  printf '%s\n' "$ada_eps_hits" >&2
+  fail "Ada: the attribute 'Epsilon is used at the file:line shown above; use 'Model_Epsilon"
+fi
+echo "OK: no 'Epsilon attribute in ada/"
 
 step "Python: ruff check and ruff format --check (python/)"
 # Payment APIs require six arguments; tests intentionally have no __init__.py.

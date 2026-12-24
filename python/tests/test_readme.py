@@ -43,6 +43,7 @@ def test_sections() -> None:
             "Install",
             "Quick start",
             "Functions",
+            "Uncertain inputs",
             "Errors",
             "Number types",
             "Accuracy",

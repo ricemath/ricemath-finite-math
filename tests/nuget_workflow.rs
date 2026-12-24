@@ -32,7 +32,7 @@ fn given_nuget_workflow_when_read_then_every_action_has_a_full_commit_id() {
     for line in text.lines() {
         let line = line.trim_start().trim_start_matches("- ");
         if let Some(rest) = line.strip_prefix("uses:") {
-            let reference = rest.trim().split_whitespace().next().unwrap_or("");
+            let reference = rest.split_whitespace().next().unwrap_or("");
             let (name, id) = reference.split_once('@').expect("uses has a pinned id");
             assert!(
                 !name.starts_with("ricemath/"),

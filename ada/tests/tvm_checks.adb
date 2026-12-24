@@ -59,7 +59,7 @@ procedure Tvm_Checks (Path : String) is
          end;
       else
          Assert (E.Kind = Ok, Name & F (2) & " " & Message (E));
-         Assert (Fixture_Reader.Within (Long_Float (V), Num (F (5)), Num (F (7)), Long_Float (Real'Epsilon), Num (F (6))), Name & F (2) & " value");
+         Assert (Fixture_Reader.Within (Long_Float (V), Num (F (5)), Num (F (7)), Long_Float (Real'Model_Epsilon), Num (F (6))), Name & F (2) & " value");
       end if;
    end Row;
    --  Given the Rust unit test, when run in Ada, then it gives the same result.
@@ -119,7 +119,7 @@ procedure Tvm_Checks (Path : String) is
                Pr : constant Long_Float := -640.0 * Exp (X);
                Py : constant Long_Float := 20.0 * (1.0 + (if W = Begin_Of_Period then Rl else 0.0)) * (if Rl = 0.0 then Nl else Em / Rl);
             begin
-               Assert (abs (-(Pr + Py) - Fut) <= 128.0 * Long_Float (Real'Epsilon) * (abs Fut + abs Pr + abs Py), "negative nper residual");
+               Assert (abs (-(Pr + Py) - Fut) <= 128.0 * Long_Float (Real'Model_Epsilon) * (abs Fut + abs Pr + abs Py), "negative nper residual");
             end;
          end loop;
       end loop;
@@ -132,7 +132,7 @@ procedure Tvm_Checks (Path : String) is
          Rt := P.Rate (120.0, -100.0, -100.0, 15692.93, W);
          Assert (Rt.Err.Kind = Ok, "rate solved");
          Back := T.Fv (Rt.Value, 120.0, -100.0, -100.0, W);
-         Assert (abs Long_Float (Back.Value - 15692.93) <= 1.0e4 * Long_Float (Real'Epsilon) * 15692.93, "fv at rate");
+         Assert (abs Long_Float (Back.Value - 15692.93) <= 1.0e4 * Long_Float (Real'Model_Epsilon) * 15692.93, "fv at rate");
       end loop;
    end Recovery;
    File : Ada.Text_IO.File_Type;

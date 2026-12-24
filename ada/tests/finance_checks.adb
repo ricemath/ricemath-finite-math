@@ -38,7 +38,7 @@ procedure Finance_Checks (Path : String) is
    --  inverse, limit, root and validation properties hold (Rust test ports).
    procedure Scalar_Checks is
       R, Previous : Real := 0.0;
-      Bound : constant Real := 128.0 * Real'Epsilon;
+      Bound : constant Real := 128.0 * Real'Model_Epsilon;
       type Counts is array (Positive range <>) of Integer;
    begin
       for W in When_Kind loop
@@ -71,7 +71,7 @@ procedure Finance_Checks (Path : String) is
       Assert (C.Irr ([0.0, 0.0]).Err.Kind = No_Solution and then C.Mirr ([0.0, 0.0], 0.0, 0.0).Err.Kind = No_Solution, "missing signs");
    end Scalar_Checks;
    procedure Properties (Name : String; V, Y : A.Vector; K, Scale : Long_Float) is
-      Tol : constant Long_Float := 4.0 * K * Long_Float (Real'Epsilon);
+      Tol : constant Long_Float := 4.0 * K * Long_Float (Real'Model_Epsilon);
       S : L.Schedule_State;
       P : L.Period;
       E : Error;
@@ -262,7 +262,7 @@ procedure Finance_Checks (Path : String) is
    --  Given valid fixture inputs, when evaluated, then Rust route P holds.
    procedure Target_Properties (Name : String; V : A.Vector; Y : Real;
      K, Scale : Long_Float; P_Tol : String) is
-      Bound : constant Long_Float := K * Long_Float (Real'Epsilon) * Scale;
+      Bound : constant Long_Float := K * Long_Float (Real'Model_Epsilon) * Scale;
       Got, Want : Real := Y;
       Tol : Long_Float := 4.0 * Bound;
       Sum : Long_Float := 0.0;
@@ -274,7 +274,7 @@ procedure Finance_Checks (Path : String) is
          Want := V (1) - V (2);
       elsif Name in "declining_balance" | "double_declining_balance" | "sum_of_years_digits" then
          N := D.Count (V (3));
-         Tol := 4.0 * K * Long_Float (Real'Epsilon) * Long_Float (N) * Long_Float (V (1));
+         Tol := 4.0 * K * Long_Float (Real'Model_Epsilon) * Long_Float (N) * Long_Float (V (1));
          for P in 1 .. N loop
             R := (if Name = "declining_balance" then D.Declining_Balance (V (1), V (2), N, P)
               elsif Name = "double_declining_balance" then D.Double_Declining_Balance (V (1), V (2), N, P)
@@ -306,7 +306,7 @@ procedure Finance_Checks (Path : String) is
       elsif Name = "time_to_multiple" then
          Got := Math.Exp (Y * I.Numbers.Log_One_Plus (V (1)));
          Want := V (2);
-         Tol := 4.0 * K * Long_Float (Real'Epsilon) * Long_Float (V (2)) * (1.0 + Long_Float (abs (Y * I.Numbers.Log_One_Plus (V (1)))));
+         Tol := 4.0 * K * Long_Float (Real'Model_Epsilon) * Long_Float (V (2)) * (1.0 + Long_Float (abs (Y * I.Numbers.Log_One_Plus (V (1)))));
       end if;
       Assert (abs Long_Float (Got - Want) <= Tol, Name & " property");
    end Target_Properties;
@@ -373,11 +373,11 @@ procedure Finance_Checks (Path : String) is
          end if;
          for I in 1 .. Len loop
             Assert (Fixture_Reader.Within (Long_Float (Y (I)), Num (Part (F (5), I)),
-              Num (F (7)), Long_Float (Real'Epsilon), Num (Part (F (6), I))),
+              Num (F (7)), Long_Float (Real'Model_Epsilon), Num (Part (F (6), I))),
               Name & F (2) & " element" & I'Image);
             if F (9) /= "-" then
                Assert (Fixture_Reader.Within (Long_Float (Y (I)), Num (Part (F (9), I)),
-                 Num (F (7)), Long_Float (Real'Epsilon), Num (Part (F (6), I)),
+                 Num (F (7)), Long_Float (Real'Model_Epsilon), Num (Part (F (6), I)),
                  abs (Num (Part (F (9), I)) - Num (Part (F (5), I)))), "route X");
             end if;
          end loop;
@@ -416,7 +416,7 @@ procedure Finance_Checks (Path : String) is
       A.Absorption_Probabilities (1, 1, [0.5], [Real'Last], X, W, E);
       Assert (E.Kind = No_Value, "probability overflow");
       declare
-         Q : constant A.Vector := [0.0, 0.0, 0.0, 1.0 - Real'Epsilon];
+         Q : constant A.Vector := [0.0, 0.0, 0.0, 1.0 - Real'Model_Epsilon];
          O : A.Vector (1 .. 4);
          Work : A.Vector (1 .. 12);
       begin

@@ -1799,7 +1799,7 @@ Supply aligned, writable storage for one struct, with no overlap with another
 argument. Use one struct per call in progress, including concurrent calls;
 the library stores no error state and does not check overlap.
 
-## Measured values (optional header)
+## Numbers with an uncertainty
 
 `ricemath_finite_math_uncertain.h` includes the plain header, which is unchanged. It defines
 `rm_measured` (`double value, std_dev`), `rm_measured_out` (adds `int32_t note`) and the `f32`
@@ -1815,7 +1815,81 @@ A call with a note returns status 0. `rm_finite_math_note_text(note)` returns a 
 A negative, infinite or NaN `std_dev` gives status 16 (`RM_FINITE_INVALID_STD_DEV`) with the
 input position, and no result memory changes.
 
-### Correlated propagation (`_propagate`)
+### Side-by-side calls
+
+Each in-scope function has two measured calls next to its plain call: `rm_finite_math_<name>_u`
+(double) and `rm_finite_math_<name>_f32_u` (float). The arguments keep the order of the plain call.
+Each real input becomes an `rm_measured` (value and `std_dev`, in the units of that input), and the
+integer and `when` inputs do not change. The result is one `rm_measured_out`, and `detail` stays last.
+
+| Plain call | Measured call |
+|---|---|
+| `rm_finite_simple_interest(principal, rate, time, &out, &detail)` | `rm_finite_math_simple_interest_u(principal, rate, time, &out, &detail)` |
+| `rm_finite_fv(rate, nper, pmt, pv, when, &out, &detail)` | `rm_finite_math_fv_u(rate, nper, pmt, pv, when, &out, &detail)` |
+| `rm_finite_ipmt(rate, per, nper, pv, fv, when, &out, &detail)` | `rm_finite_math_ipmt_u(rate, per, nper, pv, fv, when, &out, &detail)` |
+
+The value has the bits of the plain call. The `std_dev` has the unit of the output. An exact input
+has `std_dev` 0; when all inputs are exact, the output `std_dev` is 0 and `note` is 0.
+
+### Example
+
+This program calls the plain and the measured form, reads `note` after each measured call, and shows
+an exact input, a near limit and an invalid `std_dev`.
+
+```c
+#include "ricemath_finite_math_uncertain.h"
+#include <stdio.h>
+
+int main(void)
+{
+    double plain = 0;
+    rm_measured principal = { 1000.0, 0.0 };
+    rm_measured rate = { 0.05, 0.01 };
+    rm_measured years = { 2.0, 0.0 };
+    rm_measured_out out;
+    rm_finite_error_detail detail;
+    int32_t status = rm_finite_simple_interest(1000.0, 0.05, 2.0, &plain, NULL);
+    if (status != RM_FINITE_OK) {
+        return 1;
+    }
+    status = rm_finite_math_simple_interest_u(principal, rate, years, &out, &detail);
+    if (status != RM_FINITE_OK) {
+        printf("error: code %d field %s\n", (int)status, detail.field);
+        return 0;
+    }
+    printf("plain: %.15g\n", plain);
+    printf("measured: %.15g +/- %.15g (units: the principal)\n", out.value, out.std_dev);
+    printf("note: %s\n", rm_finite_math_note_text(out.note));
+
+    years.value = 0.1;
+    years.std_dev = 0.1;
+    status = rm_finite_math_simple_interest_u(principal, rate, years, &out, &detail);
+    if (status == RM_FINITE_OK && out.note != 0) {
+        printf("note: %s at input %d\n", rm_finite_math_note_text(out.note), (int)(out.note >> 8) - 1);
+    }
+    rate.std_dev = -1.0;
+    status = rm_finite_math_simple_interest_u(principal, rate, years, &out, &detail);
+    printf("bad std_dev: code %d field %s\n", (int)status, detail.field);
+    return 0;
+}
+```
+
+```text
+plain: 100
+measured: 100 +/- 20 (units: the principal)
+note: no note
+note: near_limit at input 2
+bad std_dev: code 528 field rate
+```
+
+### Warnings and unavailable outputs
+
+A near-limit input gives status 0, the full result and `note` kind 1 with the position of the input.
+An output that has no finite standard deviation returns `RM_FINITE_NO_VALUE` and changes no result
+memory. All in-scope functions have one output, so a note of kind 2 (unavailable) is for outputs of
+other functions. Any other nonzero status leaves `out` unchanged; a bad `std_dev` names `std_dev`.
+
+### Lower-level form: correlated propagation (`_propagate`)
 
 Each in-scope function has `rm_finite_<name>_propagate` and `rm_finite_<name>_propagate_f32`
 in the optional header. The arguments are `value`, `std_dev` (the real inputs of the plain

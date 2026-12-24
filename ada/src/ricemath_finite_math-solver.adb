@@ -48,7 +48,7 @@ is
    begin
       for Step in 1 .. 4000 loop
          Big := (if abs A > abs B then abs A else abs B);
-         exit when B - A <= 4.0 * Real'Epsilon * Big;
+         exit when B - A <= 4.0 * Real'Model_Epsilon * Big;
          Mid := A + (B - A) * Half;
          exit when Mid <= A or else Mid >= B;
          Sec := (A * Fb - B * Fa) / (Fb - Fa);

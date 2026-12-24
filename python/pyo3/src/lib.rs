@@ -9,10 +9,17 @@ mod errors {
             $(create_exception!(pyrmathfinitemath._native_pyo3, $class, $base, $doc);)+
             pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
                 $(module.add(stringify!($class), module.py().get_type::<$class>())?;)+
+                module.add("NearLimitWarning", module.py().get_type::<NearLimitWarning>())?;
                 Ok(())
             }
         };
     }
+    create_exception!(
+        pyrmathfinitemath._native_pyo3,
+        NearLimitWarning,
+        pyo3::exceptions::PyUserWarning,
+        "An input is near a limit or a nearby corner of the model."
+    );
     exceptions! {
         FiniteMathError: PyException, "A finite math error.";
         InvalidInputError: FiniteMathError, "An input is outside its domain.";

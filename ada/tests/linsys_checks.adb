@@ -17,7 +17,7 @@ procedure Linsys_Checks (Path : String) is
    end Num;
    --  Given pivot boundaries, when solved, then only solve/inverse use I7.
    procedure Edges is
-      T : constant Real := 2.0 * Real'Epsilon;
+      T : constant Real := 2.0 * Real'Model_Epsilon;
       A : L.Vector := [1.0, 0.0, 0.0, T];
       W, O : L.Vector (5 .. 8);
       X : L.Vector (3 .. 4);
@@ -97,10 +97,10 @@ procedure Linsys_Checks (Path : String) is
       Assert (E.Kind = Ok, Name & F (2) & Message (E));
       for I in 1 .. Len loop
          Assert (Fixture_Reader.Within (Long_Float (Y (I)), Num (Part (F (5), I)),
-           Num (F (7)), Long_Float (Real'Epsilon), Num (Part (F (6), I))), Name & F (2) & I'Image);
+           Num (F (7)), Long_Float (Real'Model_Epsilon), Num (Part (F (6), I))), Name & F (2) & I'Image);
          if F (9) /= "-" then
             Assert (Fixture_Reader.Within (Long_Float (Y (I)), Num (Part (F (9), I)),
-              Num (F (7)), Long_Float (Real'Epsilon), Num (Part (F (6), I)),
+              Num (F (7)), Long_Float (Real'Model_Epsilon), Num (Part (F (6), I)),
               abs (Num (Part (F (9), I)) - Num (Part (F (5), I)))), "route X");
          end if;
       end loop;
@@ -114,7 +114,7 @@ procedure Linsys_Checks (Path : String) is
             end loop;
             Target := (if Name = "inverse" then (if I = J then 1.0 else 0.0) else Long_Float (V (2 + Size + I)));
             if Name = "solve" then Scale := Scale + abs Target; end if;
-            Assert (abs (Sum - Target) <= 4.0 * Num (F (7)) * Long_Float (Real'Epsilon) * Scale, "residual");
+            Assert (abs (Sum - Target) <= 4.0 * Num (F (7)) * Long_Float (Real'Model_Epsilon) * Scale, "residual");
          end loop;
       end loop;
    end Row;
