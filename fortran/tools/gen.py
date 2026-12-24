@@ -67,8 +67,9 @@ def measured_interface(name: str, args: list[tuple[str, str]], suf: str, kind: s
     cname = f"c_{name}_propagate{suf}"
     names = ["value", "std_dev", "corr", *ints, "out_value", "out_std_dev", "out_note",
              "out_grad", "detail"]
-    lines = [f'      function {cname}({", ".join(names)}) '
-             f'bind(c, name="rm_finite_{name}_propagate{suf}") result(code)', "         import",
+    head = (f'      function {cname}({", ".join(names)}) '
+            f'bind(c, name="rm_finite_{name}_propagate{suf}") result(code)')
+    lines = [head, "         import",
              f"         real({kind}), intent(in) :: value(*), std_dev(*)",
              "         type(c_ptr), value :: corr"]
     lines += [f"         integer(c_int32_t), value :: {a}" for a in ints]
