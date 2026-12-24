@@ -124,3 +124,8 @@ static void check_uncertain(HMODULE dll, const char *path) {
     check_reference(dll, path);
     check_u_edges(dll);
 }
+static int u_registered(void) {
+    int all = 1;
+    for (size_t i = 0; i < U_COUNT; ++i) { all &= seen_u[i] == 1; }
+    return all;
+}

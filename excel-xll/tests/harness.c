@@ -360,8 +360,7 @@ int main(int argc, char **argv) {
     reject_registration = 1; check(call.open() == 0);
     reject_registration = 0; check(call.open() == 1);
     for (size_t i = 0; i < 42; ++i) { check(seen[i] == 1); }
-    for (size_t i = 0; i < U_COUNT; ++i) { check(seen_u[i] == 1); }
-    check(released == 44 + U_COUNT);
+    check(u_registered() && released == 44 + U_COUNT);
     failures += check_docs(dll);
     if (argc == 3 && strcmp(argv[2], "--docs-only") == 0) {
         check(FreeLibrary(dll) != 0);
