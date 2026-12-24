@@ -55,7 +55,8 @@ fn price_replay_f64() {
         n += 1;
     }
     assert!(n > 150);
-    assert!(worst <= 64.0, "worst price error {worst} eps");
+    println!("worst price error in eps: {worst}");
+    assert!(worst <= 16.0, "worst price error {worst} eps");
 }
 
 #[test]
@@ -114,7 +115,7 @@ fn zero_coupon_replay_f64() {
         worst_y = worst_y.max((y - r[5]).abs() / (EPS * (r[5].abs() + 1.0 / r[2])));
     }
     println!("worst zero errors: price {worst_p} eps, yield {worst_y} eps * scale");
-    assert!(worst_p <= 64.0 && worst_y <= 16.0, "{worst_p} {worst_y}");
+    assert!(worst_p <= 16.0 && worst_y <= 16.0, "{worst_p} {worst_y}");
 }
 
 #[test]
