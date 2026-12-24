@@ -17,6 +17,9 @@
 #include <stdint.h>
 
 static unsigned seen[42];
+static const char *const u_names[] = {"FV", "PV", "PMT", "NPER", "RATE", "IPMT", "PPMT", "SIMPLE_INTEREST", "COMPOUND_AMOUNT", "CONTINUOUS_AMOUNT", "EFFECTIVE_RATE", "NOMINAL_RATE", "TIME_TO_MULTIPLE", "ANNUITY_PV", "ANNUITY_FV", "GROWING_ANNUITY_PV", "PERPETUITY", "GROWING_PERPETUITY", "SINKING_FUND_PAYMENT", "BALANCE_AFTER", "TOTAL_INTEREST", "TOTAL_PAID", "STRAIGHT_LINE", "DECLINING_BALANCE", "DOUBLE_DECLINING_BALANCE", "SUM_OF_YEARS_DIGITS"};
+#define U_COUNT (sizeof u_names / sizeof u_names[0])
+static unsigned seen_u[U_COUNT];
 static unsigned failures;
 static int reject_registration;
 static unsigned released;
@@ -47,6 +50,18 @@ __declspec(dllexport) int WINAPI MdCallBack12(int fn, int count, XLOPER12 **args
         check(equals(args[0], "tests.xll") && equals(args[1], proc) && equals(args[2], types[i]));
         check(equals(args[6], "ricemath finitemath") && args[9]->xltype == xltypeStr && args[9]->val.str[0] > 0);
         result->xltype = xltypeNum | xlbitXLFree; result->val.num = (double)(i + 1); return xlretSuccess;
+    }
+    for (size_t i = 0; i < U_COUNT; ++i) {
+        char name[96]; char proc[96] = "xll_"; size_t used = 4;
+        (void)snprintf(name, sizeof name, "FINITEMATH.%s_U", u_names[i]);
+        if (!equals(args[3], name)) { continue; }
+        for (size_t j = 0; u_names[i][j] != '\0' && used < sizeof proc - 4; ++j) { proc[used++] = (char)tolower((unsigned char)u_names[i][j]); }
+        proc[used++] = '_'; proc[used++] = 'u'; proc[used] = '\0';
+        ++seen_u[i];
+        check(equals(args[0], "tests.xll") && equals(args[1], proc));
+        check(args[2]->xltype == xltypeStr && args[2]->val.str[0] >= 4 && args[2]->val.str[1] == 'Q' && args[2]->val.str[args[2]->val.str[0]] == '$');
+        check(args[9]->xltype == xltypeStr && args[9]->val.str[0] > 0);
+        result->xltype = xltypeNum | xlbitXLFree; result->val.num = (double)(i + 100); return xlretSuccess;
     }
     ++failures; return 1;
 }
@@ -329,6 +344,7 @@ static void check_array_edges(HMODULE dll) {
     if (call.raw == NULL) { check(0); return; } scalar(call.npv(args[0], &input), expected); input.xltype = xltypeStr;
     const XLOPER12 *value = call.npv(args[0], &input); check(value != NULL && value->xltype == xltypeErr && value->val.err == xlerrValue);
 }
+#include "uncertain.c"
 int main(int argc, char **argv) {
     WCHAR path[1024] = {0};
     if (argc < 2 || MultiByteToWideChar(CP_UTF8, 0, argv[1], -1, path, 1024) == 0) { return 1; }
@@ -340,7 +356,8 @@ int main(int argc, char **argv) {
     reject_registration = 1; check(call.open() == 0);
     reject_registration = 0; check(call.open() == 1);
     for (size_t i = 0; i < 42; ++i) { check(seen[i] == 1); }
-    check(released == 44);
+    for (size_t i = 0; i < U_COUNT; ++i) { check(seen_u[i] == 1); }
+    check(released == 44 + U_COUNT);
     failures += check_docs(dll);
     if (argc == 3 && strcmp(argv[2], "--docs-only") == 0) {
         check(FreeLibrary(dll) != 0);
@@ -372,10 +389,12 @@ int main(int argc, char **argv) {
     action.val.w = 2;
     const XLOPER12 *info = manager.info(&action);
     check(info->xltype == xltypeErr && info->val.err == xlerrValue);
+    if (argc > 4) { check_reference(dll, argv[4]); } else { check(0); }
+    check_u_edges(dll);
     check_array_edges(dll); failures += argc < 3 ? 1 : replay(dll, argv[2]);
     call.raw = GetProcAddress(dll, "xlAutoClose");
     check(call.raw != NULL && call.open() == 1);
     check(FreeLibrary(dll) != 0);
-    (void)printf("XLL: 42 registrations, 42 UDFs, %u failures\n", failures);
+    (void)printf("XLL: %u registrations, 42 UDFs, %u _U UDFs, %u failures\n", (unsigned)(42 + U_COUNT), (unsigned)U_COUNT, failures);
     return failures != 0;
 }

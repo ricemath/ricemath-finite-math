@@ -662,7 +662,7 @@ step "XLL: UDF harness under wine"
 mkdir -p target/xll/runtime
 chmod 700 target/xll/runtime
 cargo run --offline --locked $J --quiet -p ricemath-finite-math-wasm --example fixture_results > target/xll/fixture_results.tsv
-XDG_RUNTIME_DIR="$PWD/target/xll/runtime" WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_finitemath.xll target/xll/fixture_results.tsv tests/fixtures
+XDG_RUNTIME_DIR="$PWD/target/xll/runtime" WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_finitemath.xll target/xll/fixture_results.tsv tests/fixtures tests/data/uncertain_reference.tsv
 
 step "Java: javac -Xlint:all -Werror (java/)"
 for tool in java javac javadoc jar; do

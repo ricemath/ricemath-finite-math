@@ -1,8 +1,6 @@
-/* Included by harness.c; the gate compiles that translation unit.
+/* Included by harness.c before main; the gate compiles that translation unit.
+ * u_names and seen_u are declared there.
  * Checks the _U worksheet functions against tests/data/uncertain_reference.tsv. */
-static const char *const u_names[] = {"FV", "PV", "PMT", "NPER", "RATE", "IPMT", "PPMT", "SIMPLE_INTEREST", "COMPOUND_AMOUNT", "CONTINUOUS_AMOUNT", "EFFECTIVE_RATE", "NOMINAL_RATE", "TIME_TO_MULTIPLE", "ANNUITY_PV", "ANNUITY_FV", "GROWING_ANNUITY_PV", "PERPETUITY", "GROWING_PERPETUITY", "SINKING_FUND_PAYMENT", "BALANCE_AFTER", "TOTAL_INTEREST", "TOTAL_PAID", "STRAIGHT_LINE", "DECLINING_BALANCE", "DOUBLE_DECLINING_BALANCE", "SUM_OF_YEARS_DIGITS"};
-#define U_COUNT (sizeof u_names / sizeof u_names[0])
-static unsigned seen_u[U_COUNT];
 typedef XLOPER12 *(WINAPI *D2)(double, double);
 typedef XLOPER12 *(WINAPI *D3)(double, double, double);
 typedef XLOPER12 *(WINAPI *D4)(double, double, double, double);
@@ -64,11 +62,6 @@ static size_t read_list(const char *text, double *out, size_t capacity) {
 }
 static int note_is(const XLOPER12 *cell, const char *text) {
     return cell->xltype == xltypeStr && equals(cell, text);
-}
-static void check_u_row(const char *fn, const double *args, size_t n, const double *devs, size_t m, double want_sd) {
-    char plain_name[96]; char u_name[96];
-    (void)snprintf(plain_name, sizeof plain_name, "xll_%s", fn); (void)snprintf(u_name, sizeof u_name, "xll_%s_u", fn);
-    (void)u_name;
 }
 static void check_reference(HMODULE dll, const char *path) {
     FILE *file = fopen(path, "r");
