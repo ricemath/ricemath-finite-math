@@ -16,7 +16,8 @@ func lower(at float64, strict bool) Range {
 // run is the shared body of every U and Propagate form. The plain error comes
 // first. A call whose only output is unavailable fails with its Err.
 func (f uform) run(x, sd []float64, corr [][]float64, promise bool, plain func(x []float64) (float64, error),
-	probe func(v, u []float64, r [][]float64) Probe) (Propagated, error) {
+	probe func(v, u []float64, r [][]float64) Probe,
+) (Propagated, error) {
 	n := len(f.names)
 	if len(x) != n {
 		return Propagated{}, &LengthMismatchError{Name: "values", Expected: n, Found: len(x)}
@@ -37,7 +38,8 @@ func (f uform) run(x, sd []float64, corr [][]float64, promise bool, plain func(x
 
 // runU is run for a U form: measured inputs, no matrix, no promise of a full gradient.
 func (f uform) runU(m []Measured, plain func(x []float64) (float64, error),
-	probe func(v, u []float64, r [][]float64) Probe) (Uncertain, error) {
+	probe func(v, u []float64, r [][]float64) Probe,
+) (Uncertain, error) {
 	x, sd := make([]float64, len(m)), make([]float64, len(m))
 	for i, v := range m {
 		x[i], sd[i] = v.Value, v.StdDev
