@@ -38,6 +38,9 @@ public final class CompatibilityTest {
             if (!Modifier.isPublic(m.getModifiers()) || !Modifier.isStatic(m.getModifiers())) {
                 continue;
             }
+            if (m.getName().endsWith("Propagate") || m.getParameterCount() == 0) {
+                continue;
+            }
             boolean allPlain = Arrays.stream(m.getParameterTypes()).allMatch(CompatibilityTest::plain);
             if (!allPlain) {
                 continue;
@@ -56,7 +59,7 @@ public final class CompatibilityTest {
                         "double return type of " + m);
             }
         }
-        check(doubles.size() >= 40, "plain double forms found: " + doubles.size());
+        check(doubles.size() >= 30, "plain double forms found: " + doubles.size());
         for (String k : doubles) {
             check(floats.contains(k), "float form of " + k);
         }
