@@ -28,12 +28,12 @@ func TestCorrelatedAndExactInputs(t *testing.T) {
 		t.Fatalf("corr: %v %v", p, err)
 	}
 	c.SD = []float64{0, 0.2}
-	p, _ = Propagate(c, linearProbe(g))
+	p = mustPropagate(t, &c, c, linearProbe(g))
 	if !near(p.Output.StdDev, 0.8) || p.Gradient[0] != 3 {
 		t.Fatalf("exact input: %v", p)
 	}
 	c.SD = []float64{0, 0}
-	p, _ = Propagate(c, linearProbe(g))
+	p = mustPropagate(t, &c, c, linearProbe(g))
 	if p.Output.StdDev != 0 {
 		t.Fatalf("all exact: %v", p)
 	}
@@ -79,7 +79,7 @@ func TestRangeWarningsAndErrors(t *testing.T) {
 		t.Fatalf("warning: %v %v", p.Output, err)
 	}
 	c.SD = []float64{0.01}
-	if p, _ = Propagate(c, linearProbe([]float64{1})); p.Output.Warning != nil {
+	if p = mustPropagate(t, &c, linearProbe([]float64{1})); p.Output.Warning != nil {
 		t.Fatal("unexpected warning")
 	}
 	c.X = []float64{-1}
@@ -129,7 +129,7 @@ func TestSimultaneousSeams(t *testing.T) {
 	}
 	// Exact inputs: no division by zero.
 	c.SD = []float64{0, 0}
-	p, _ = Propagate(c, seamProbe(0))
+	p = mustPropagate(t, &c, seamProbe(0))
 	if p.Output.StdDev != 0 || p.Output.Err != nil || math.IsNaN(p.Gradient[0]) {
 		t.Fatalf("exact seam: %v", p)
 	}
@@ -142,7 +142,7 @@ func TestJumpAvailability(t *testing.T) {
 	if err != nil || !math.IsNaN(bad.Output.StdDev) || !errors.As(bad.Output.Err, &ue) || bad.Output.Value != 1 {
 		t.Fatalf("jump: %v %v", bad, err)
 	}
-	good, _ := Propagate(c, linearProbe([]float64{1, 1}))
+	good := mustPropagate(t, &c, linearProbe([]float64{1, 1}))
 	outs, err := Assemble([]Uncertain{bad.Output, good.Output})
 	if err != nil || len(outs) != 2 || outs[1].Err != nil {
 		t.Fatalf("assemble: %v", err)
@@ -152,12 +152,12 @@ func TestJumpAvailability(t *testing.T) {
 	}
 	// Exact inputs with a step: the output is unavailable, without a panic.
 	c.SD = []float64{0, 0}
-	if p, _ := Propagate(c, seamProbe(1)); p.Output.Err == nil {
+	if p := mustPropagate(t, &c, seamProbe(1)); p.Output.Err == nil {
 		t.Fatal("step with u = 0 must be unavailable")
 	}
 	// A non-finite gradient of an exact input counts only with Promise.
 	c.Promise = true
-	if p, _ := Propagate(c, linearProbe([]float64{math.Inf(1), 1})); p.Output.Err == nil {
+	if p := mustPropagate(t, &c, linearProbe([]float64{math.Inf(1), 1})); p.Output.Err == nil {
 		t.Fatal("promised gradient")
 	}
 }
@@ -172,8 +172,21 @@ func TestCoreGuardrails(t *testing.T) {
 			t.Fatalf("non standard import: %s", line)
 		}
 	}
-	mod, _ := os.ReadFile("go.mod")
+	mod, err := os.ReadFile("go.mod")
+	if err != nil {
+		t.Fatal(err)
+	}
 	if strings.Contains(string(mod), "require") {
 		t.Fatal("go.mod has a require")
 	}
+}
+
+// mustPropagate runs Propagate and fails the test on an error.
+func mustPropagate(t *testing.T, c *Call, probe func(x, u []float64, r [][]float64) Probe) Propagated {
+	t.Helper()
+	p, err := Propagate(*c, probe)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return p
 }

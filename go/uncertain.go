@@ -191,7 +191,7 @@ func unavailable(plain float64, reason string, w *Warning, n int) Propagated {
 	}
 }
 
-func gradOK(g []float64, u []float64, promise bool) (string, bool) {
+func gradOK(g, u []float64, promise bool) (string, bool) {
 	for i := range u {
 		if (u[i] > 0 || promise) && (i >= len(g) || math.IsNaN(g[i]) || math.IsInf(g[i], 0)) {
 			return fmt.Sprint("input ", i), false
@@ -200,7 +200,7 @@ func gradOK(g []float64, u []float64, promise bool) (string, bool) {
 	return "", true
 }
 
-func nameOf(c Call, i int) string {
+func nameOf(c *Call, i int) string {
 	if i < len(c.Names) {
 		return c.Names[i]
 	}
@@ -209,7 +209,7 @@ func nameOf(c Call, i int) string {
 
 // validate checks lengths, std_dev values, ranges and the correlation matrix,
 // and returns the matrix in use (the identity when none is given).
-func validate(c Call) ([][]float64, error) {
+func validate(c *Call) ([][]float64, error) {
 	n := len(c.X)
 	if len(c.SD) != n {
 		return nil, &LengthMismatchError{Name: "std_dev", Expected: n, Found: len(c.SD)}
@@ -242,7 +242,7 @@ func validate(c Call) ([][]float64, error) {
 }
 
 // rangeWarning names the first input whose 2 sigma interval leaves its range.
-func rangeWarning(c Call) *Warning {
+func rangeWarning(c *Call) *Warning {
 	for i, rg := range c.Ranges {
 		lo, hi := c.X[i]-2*c.SD[i], c.X[i]+2*c.SD[i]
 		if c.SD[i] > 0 && (lo < rg.Min || (rg.MinStrict && lo <= rg.Min) || hi > rg.Max || (rg.MaxStrict && hi >= rg.Max)) {
@@ -255,7 +255,7 @@ func rangeWarning(c Call) *Warning {
 // seamResult compares all side combinations of the near seams with complete
 // gradients. It returns the selected gradient and the standard deviation u + s,
 // or a reason when the output is unavailable.
-func seamResult(c Call, p Probe, r [][]float64, near []Seam, grad []float64, std float64) ([]float64, float64, string) {
+func seamResult(c *Call, p Probe, r [][]float64, near []Seam, grad []float64, std float64) ([]float64, float64, string) {
 	if len(near) > maxNearSeams || p.SideGrad == nil {
 		return nil, 0, "too many seams"
 	}
@@ -296,12 +296,12 @@ func seamResult(c Call, p Probe, r [][]float64, near []Seam, grad []float64, std
 // has no correct standard deviation is not an error here: its Err field is set,
 // its StdDev is NaN, and Assemble decides whether the whole call fails.
 func Propagate(c Call, probe func(x, u []float64, r [][]float64) Probe) (Propagated, error) {
-	r, err := validate(c)
+	r, err := validate(&c)
 	if err != nil {
 		return Propagated{}, err
 	}
 	n := len(c.X)
-	warn := rangeWarning(c)
+	warn := rangeWarning(&c)
 	p := probe(c.X, c.SD, r)
 	if warn == nil && p.Corner != "" {
 		warn = &Warning{Kind: WarningNearLimit, Input: p.Corner}
@@ -323,7 +323,7 @@ func Propagate(c Call, probe func(x, u []float64, r [][]float64) Probe) (Propaga
 			warn = &Warning{Kind: WarningNearLimit, Input: near[0].Input}
 		}
 		var why string
-		if grad, std, why = seamResult(c, p, r, near, grad, std); why != "" {
+		if grad, std, why = seamResult(&c, p, r, near, grad, std); why != "" {
 			return unavailable(c.Plain, why, warn, n), nil
 		}
 	}
