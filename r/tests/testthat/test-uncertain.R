@@ -23,6 +23,7 @@ Ops.uncertain <- function(e1, e2) {
   }
   lin(a$nominal * b$nominal, lapply(a$terms, function(v) v * b$nominal))
 }
+registerS3method("Ops", "uncertain", Ops.uncertain)
 assign("nominal", function(x) x$nominal, envir = globalenv())
 assign("std_dev", function(x) {
   if (!is.null(x$std_dev)) x$std_dev else sqrt(sum(unlist(x$terms)^2))
@@ -105,8 +106,8 @@ test_that("R reports limits and corners", {
 })
 
 test_that("R exposes unavailable outputs", {
-  expect_error(uncertain_record(list(), list(out = "no sd")), class = "ricemath_error")
-  rec <- uncertain_record(list(a = 1), list(b = "no sd"))
+  expect_error(ricemathfinitemath:::uncertain_record(list(), list(out = "no sd")), class = "ricemath_error")
+  rec <- ricemathfinitemath:::uncertain_record(list(a = 1), list(b = "no sd"))
   expect_true(is.na(rec$b))
   expect_identical(rec$unavailable, list(b = "no sd"))
   expect_output(print(rec), "no sd")
