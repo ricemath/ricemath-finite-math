@@ -99,6 +99,54 @@ reason: must be finite and greater than -1
 is InvalidInput: yes
 ```
 
+## Measured inputs and uncertainty
+
+Plain calls do not change. A measured input is a hash reference `{ value => ..., std_dev => ... }`. You can use it in place of a plain number, and you can mix both in one call. Today the functions `simple_interest`, `compound_amount`, `continuous_amount`, `effective_rate`, `nominal_rate`, `time_to_multiple`, `fv`, `pv` and `pmt` accept it. Integer selectors such as `periods_per_year` and the `When` object stay plain.
+
+Both calls, side by side:
+
+```perl
+use Math::RiceMath::FiniteMath qw(simple_interest);
+
+my $plain    = simple_interest( 1000, 0.05, 2 );
+my $measured = simple_interest( 1000, { value => 0.05, std_dev => 0.01 }, 2 );
+printf "plain: %.2f\n", $plain;
+printf "measured: %.2f +/- %.2f\n", $measured->{value}, $measured->{std_dev};
+print "gradient: ", join( ", ", map { sprintf "%.1f", $_ } @{ $measured->{gradient} } ), "\n";
+```
+
+```text
+plain: 100.00
+measured: 100.00 +/- 20.00
+gradient: 0.1, 2000.0, 50.0
+```
+
+The plain call gives the same number as before. The measured call returns `value` (the same bits as the plain result), `std_dev` and `gradient`, in input order. A plain input is exact, so it adds no deviation. Measured inputs are independent: `std_dev` is `sqrt(sum (g[i] u[i])^2)`. The gradient holds the partial derivative of each input, also of an exact one.
+
+If your inputs are correlated, use the gradient `g`, the deviations `u` and your own correlation matrix `r`: the variance is the sum of `g[i] g[j] u[i] u[j] r[i][j]` over all pairs.
+
+```perl
+use Math::RiceMath::FiniteMath qw(fv);
+
+my $end = Math::RiceMath::FiniteMath::When->end;
+my $x = fv( { value => 0.05, std_dev => 0.004 }, 10, { value => -100, std_dev => 5 }, 500, $end );
+my @u = ( 0.004, 0, 5, 0 );
+my @r = ( [ 1, 0, 0.5, 0 ], [ 0, 1, 0, 0 ], [ 0.5, 0, 1, 0 ], [ 0, 0, 0, 1 ] );
+my $var = 0;
+for my $i ( 0 .. 3 ) {
+    $var += $x->{gradient}[$i] * $x->{gradient}[$_] * $u[$i] * $u[$_] * $r[$i][$_] for 0 .. 3;
+}
+printf "correlated std_dev: %.4f\n", sqrt $var;
+printf "independent std_dev: %.4f\n", $x->{std_dev};
+```
+
+```text
+correlated std_dev: 66.9805
+independent std_dev: 63.3403
+```
+
+Errors: a negative, infinite or NaN `std_dev` raises an error that names `std_dev`. A RiceMath Uncertain object is rejected because its correlations would be lost. When a value is within two standard deviations of the edge of its range, the call uses `carp` to report `near_limit: <input>` and still returns the full result. If the gradient is not finite for a measured input, the call raises an error with the reason `unavailable`.
+
 ## Functions
 
 Arguments are plain numbers. Matrices are flat array references in row-major order. Money that you pay out is negative. Money that you receive is positive. A `rate` is a decimal rate for one period (0.05 means 5 %). A function that fills an output array reference returns nothing. Each example below is a complete program.
