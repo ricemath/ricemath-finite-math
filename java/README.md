@@ -117,6 +117,32 @@ Each call uses its own confined arena and keeps no memory after it returns. The 
 
 No function of the C library takes a callback, so no method takes a functional interface.
 
+## Plain calls do not change
+
+Plain calls do not change. A call with `double` or `float` arguments keeps its signature, its return type, its result bits and its error messages. It needs no new argument and no new dependency, and it runs no uncertainty code.
+
+## Measured inputs and uncertainty
+
+When an input comes from a measurement, give it as a `Measured` value: a number and its standard deviation. The standard deviation is in the same unit as the number. It is finite and not negative; a bad one throws `FiniteMathException` with the kind `INVALID_STD_DEV`. Use `Measured.exact(x)` for an input with no uncertainty (standard deviation 0). A measured call returns an `UncertainResult` with `value()`, `stdDev()`, `gradient()` (one partial derivative for each real input, in the plain order) and `warnings()`.
+
+The plain call and the measured call side by side:
+
+```java
+double plain = FiniteMath.pmt(0.06 / 12, 360, 200000.0, 0.0, When.END);
+
+UncertainResult measured = FiniteMath.pmt(
+        new Measured(0.06 / 12, 0.0002),   // rate, standard deviation 0.0002
+        Measured.exact(360),               // nper, exact
+        new Measured(200000.0, 1000.0),    // pv, standard deviation 1000
+        Measured.exact(0.0),               // fv, exact
+        When.END);
+System.out.println(plain + " and " + measured.value() + " +/- " + measured.stdDev());
+```
+
+The `value()` of the measured call has the bits of the plain call. `stdDev()` is the propagated standard deviation, in the unit of the result.
+
+A warning has a `kind()` and the `input()` that it concerns. The kind `near_limit` means that an input is close to a corner or to the limit of its range: the result is given, but treat the standard deviation with care. When the library cannot give the outputs, `isAvailable()` is false and `unavailableReason()` says why; `value()`, `stdDev()` and `gradient()` then throw `FiniteMathException` with the kind `UNAVAILABLE_OUTPUT`. A point where the plain function fails throws the same kind of error as the plain call, and the error names the input.
+
 ## Functions
 
 Names are in lowerCamelCase. A `uint32` input is a Java `long` in the range 0 to 4294967295. A slice is a `double[]` or a `float[]`. The text of each function below says what it does, what it needs and what it gives.

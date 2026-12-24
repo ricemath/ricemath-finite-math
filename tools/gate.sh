@@ -566,6 +566,17 @@ python3 -I fortran/tools/gen.py --check
 step "Fortran: module build, fpm tests, example (fortran/)"
 bash fortran/build.sh
 
+if [ -d cobol ]; then
+  step "COBOL: generated files match the C header"
+  python3 -I cobol/tools/gen.py --check
+  if command -v cobc >/dev/null 2>&1; then
+    step "COBOL: -U entries, reference table, example (cobol/)"
+    bash cobol/build.sh
+  else
+    echo "cobc not found: the COBOL build is skipped"
+  fi
+fi
+
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check
 
@@ -734,7 +745,8 @@ for field in "<version>$CS_VERSION</version>" "<license type=\"expression\">MIT 
   printf '%s' "$CS_NUSPEC" | grep -qF "$field" || fail "the package metadata lacks $field"
 done
 if grep -q '<dependency ' <<<"$CS_NUSPEC"; then fail "the package must have no dependency"; fi
-unzip -l "$CS_PKG/RiceMath.FiniteMath.$CS_VERSION.nupkg" | grep -q "runtimes/$CS_RID/native/" || fail "the package lacks the C library for $CS_RID"
+CS_LIST="$(unzip -l "$CS_PKG/RiceMath.FiniteMath.$CS_VERSION.nupkg")"
+grep -q "runtimes/$CS_RID/native/" <<<"$CS_LIST" || fail "the package lacks the C library for $CS_RID"
 CS_FP="-p:FromPackage=true -p:PackageVersion=$CS_VERSION"
 dotnet build csharp/tests/RiceMath.FiniteMath.Tests.csproj -c Release -warnaserror $CS_FP --source "$CS_PKG" || fail "dotnet build against the package failed"
 env -u RICEMATH_FINITE_MATH_LIB -u LD_LIBRARY_PATH dotnet "$CS_OUT/bin/RiceMath.FiniteMath.Tests-package/Release/net10.0/RiceMath.FiniteMath.Tests.dll" || fail "C# replay from the package failed"
