@@ -3037,3 +3037,20 @@ ok  	ricemath.com/finite-math/cgo	0.018s
 ?   	ricemath.com/finite-math/internal/fixture	[no test files]
 
 == Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x
+
+== Go: the module alone (a copy of go/ outside the repository)
+ok  	ricemath.com/finite-math	1.744s
+?   	ricemath.com/finite-math/cgo	[no test files]
+?   	ricemath.com/finite-math/internal/fixture	[no test files]
+
+== Ada: build with warnings as errors (ada/)
+
+== Ada: gnatformat --check
+
+== Ada: gnatcheck
+SKIPPED: gnatcheck
+
+== Ada: gnatprove level 2, silver, on the SPARK units
+Phase 1 of 3: generation of data representation information ...
+Phase 2 of 3: generation of Global contracts ...
+Phase 3 of 3: flow analysis and proof ...
