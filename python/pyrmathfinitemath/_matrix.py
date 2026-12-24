@@ -14,9 +14,7 @@ def _lengths(name: str, values: dict) -> dict[str, int]:
     n = values.get("n", values.get("t", 1))
     square = n * n
     layouts = {
-        "add": lambda: dict.fromkeys(
-            ("a", "b", "out"), values["rows"] * values["cols"]
-        ),
+        "add": lambda: dict.fromkeys(("a", "b", "out"), values["rows"] * values["cols"]),
         "multiply": lambda: {
             "a": values["m"] * values["k"],
             "b": values["k"] * values["p"],
@@ -28,11 +26,7 @@ def _lengths(name: str, values: dict) -> dict[str, int]:
         "inverse": lambda: {"a": square, "out": square, "work": square},
         "is_row_stochastic": lambda: {"p": square, "out": 1},
         "distribution_after": lambda: {"p": square, "start": n, "out": n, "work": n},
-        "stationary_distribution": lambda: {
-            "p": square,
-            "out": n,
-            "work": 2 * square + n,
-        },
+        "stationary_distribution": lambda: {"p": square, "out": n, "work": 2 * square + n},
         "fundamental_matrix": lambda: {"q": square, "out": square, "work": 2 * square},
         "expected_steps": lambda: {"q": square, "out": n, "work": 2 * square + n},
         "absorption_probabilities": lambda: {
@@ -60,11 +54,7 @@ def _function(name: str, arguments: tuple[str, ...], *, f32: bool) -> Callable:
         for arg in inputs
     }
     result_type = (
-        bool
-        if name == "is_row_stochastic"
-        else float
-        if name == "determinant"
-        else list[float]
+        bool if name == "is_row_stochastic" else float if name == "determinant" else list[float]
     )
     signature = Signature(
         [
@@ -103,8 +93,7 @@ def _function(name: str, arguments: tuple[str, ...], *, f32: bool) -> Callable:
                 arg: (scalar * length)(*values[arg])
                 if arg in values
                 else (
-                    (ctypes.c_int32 if result_type is bool and arg == "out" else scalar)
-                    * length
+                    (ctypes.c_int32 if result_type is bool and arg == "out" else scalar) * length
                 )()
                 for arg, length in lengths.items()
             }

@@ -65,23 +65,12 @@ def invoke(record: list[str]) -> list[float]:
         data = args[prefix:]
         inputs = {
             "add": lambda: [n, int(args[1]), data[:count], data[count:]],
-            "multiply": lambda: [
-                n,
-                int(args[1]),
-                int(args[2]),
-                data[:count],
-                data[count:],
-            ],
+            "multiply": lambda: [n, int(args[1]), int(args[2]), data[:count], data[count:]],
             "power": lambda: [n, data, int(args[1])],
             "solve": lambda: [n, data[:count], data[count:]],
             "is_row_stochastic": lambda: [n, data, args[1]],
             "distribution_after": lambda: [n, data[:count], data[count:], int(args[1])],
-            "absorption_probabilities": lambda: [
-                n,
-                int(args[1]),
-                data[:count],
-                data[count:],
-            ],
+            "absorption_probabilities": lambda: [n, int(args[1]), data[:count], data[count:]],
         }
         args = inputs.get(name, lambda: [n, data])()
     elif name in ("npv", "irr", "mirr"):
@@ -123,15 +112,11 @@ def replay(precision: str) -> None:
         except fm.FiniteMathError as error:
             status, name = error.status, error.name
         expected = (
-            (int(record[6]), record[8].replace("-", ""))
-            if status
-            else (int(record[6]), record[7])
+            (int(record[6]), record[8].replace("-", "")) if status else (int(record[6]), record[7])
         )
         actual = (status, name) if status else (0, bits)
         if actual != expected:
-            differences.append(
-                f"{precision} {record[2]} case {record[3]}: {actual} != {expected}"
-            )
+            differences.append(f"{precision} {record[2]} case {record[3]}: {actual} != {expected}")
     ok(count > 0, f"no {precision} rows")
     eq(differences[:10], [], f"{len(differences)} differences")
 

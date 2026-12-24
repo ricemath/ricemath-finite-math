@@ -23,19 +23,8 @@ def capture(call: Callable[[], list[float]]) -> tuple[object, ...]:
     try:
         return ("bits", *(struct.pack(">d", value) for value in call()))
     except fm.FiniteMathError as error:
-        lengths = (
-            (error.expected, error.found)
-            if isinstance(error, fm.LengthMismatchError)
-            else ()
-        )
-        return (
-            type(error),
-            error.status,
-            error.status_name,
-            error.name,
-            error.reason,
-            *lengths,
-        )
+        lengths = (error.expected, error.found) if isinstance(error, fm.LengthMismatchError) else ()
+        return (type(error), error.status, error.status_name, error.name, error.reason, *lengths)
 
 
 def outcome(record: list[str]) -> tuple[object, ...]:
@@ -56,10 +45,7 @@ def test_concurrent_replay() -> None:
     with ThreadPoolExecutor(max_workers=8) as pool:
         concurrent = list(pool.map(outcome, records * 4))
     eq(concurrent, serial * 4)
-    ok(
-        monotonic() - started < REPLAY_SECONDS,
-        "concurrent replay must finish in under 20 seconds",
-    )
+    ok(monotonic() - started < REPLAY_SECONDS, "concurrent replay must finish in under 20 seconds")
 
 
 def test_code_crosses_threads() -> None:
@@ -67,9 +53,7 @@ def test_code_crosses_threads() -> None:
 
     def produce() -> int:
         out, detail = ctypes.c_double(), c.ErrorDetail()
-        return c.LIB.rm_finite_fv(
-            -1, 120, -100, -100, 0, ctypes.byref(out), ctypes.byref(detail)
-        )
+        return c.LIB.rm_finite_fv(-1, 120, -100, -100, 0, ctypes.byref(out), ctypes.byref(detail))
 
     def consume(code: int) -> None:
         with pytest.raises(fm.InvalidInputError) as other:
@@ -83,10 +67,7 @@ def test_code_crosses_threads() -> None:
             (fm.InvalidInputError, 1, "invalid_input", "rate", ""),
         )
 
-    with (
-        ThreadPoolExecutor(max_workers=1) as first,
-        ThreadPoolExecutor(max_workers=1) as second,
-    ):
+    with ThreadPoolExecutor(max_workers=1) as first, ThreadPoolExecutor(max_workers=1) as second:
         second.submit(consume, first.submit(produce).result()).result()
 
 

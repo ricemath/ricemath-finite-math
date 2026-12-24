@@ -16,9 +16,7 @@ PACKAGE = Path(__file__).resolve().parents[1]
 def test_public_contract() -> None:
     """Given public names, when inspected, then stubs match and version agrees."""
     tree = ast.parse((PACKAGE / "ricemath_finite_math_pyo3.pyi").read_text())
-    functions = {
-        node.name: node for node in tree.body if isinstance(node, ast.FunctionDef)
-    }
+    functions = {node.name: node for node in tree.body if isinstance(node, ast.FunctionDef)}
     names = {node.name for node in tree.body if isinstance(node, ast.ClassDef)}
     names.update(functions)
     names.update(node.id for node in ast.walk(tree) if isinstance(node, ast.Name))
@@ -61,12 +59,6 @@ def test_lock_isolation() -> None:
         "unicode-ident",
     }
     existing = {row["name"] for row in base["package"]}
-    ok(
-        all(
-            row["name"] in existing | approved
-            for row in lock["package"]
-            if "source" in row
-        )
-    )
+    ok(all(row["name"] in existing | approved for row in lock["package"] if "source" in row))
     cargo = tomllib.loads((root / "Cargo.toml").read_text())
     ok("python/pyo3" in cargo["workspace"]["exclude"])
