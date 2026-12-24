@@ -1,0 +1,1 @@
+- Plan: _uncertain.py fallback after plain path rejects arg; ctypes _propagate; stubs; docs; Rust test under tests/.
