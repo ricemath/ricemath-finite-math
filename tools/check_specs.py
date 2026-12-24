@@ -105,11 +105,11 @@ def main() -> None:
     errors = []
     lib = (ROOT / "src" / "lib.rs").read_text(encoding="utf-8")
     fixture = (ROOT / "tests" / "fixtures" / "finite.tsv").read_text(encoding="utf-8")
+    for extra in ("bonds.tsv", "daycount.tsv"):
+        fixture += "\n" + (ROOT / "tests" / "fixtures" / extra).read_text(encoding="utf-8")
     fixture_names = {
         line.split("\t", 1)[0] for line in fixture.splitlines() if not line.startswith("#")
     }
-    for extra in ("bonds.tsv", "daycount.tsv"):
-        fixture += "\n" + (ROOT / "tests" / "fixtures" / extra).read_text(encoding="utf-8")
     fns = _public_functions(lib, errors)
     seen = set()
     for spec in sorted((ROOT / "spec").glob("*.yaml")):

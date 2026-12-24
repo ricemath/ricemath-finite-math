@@ -1,0 +1,29 @@
+# Spec of one public function; checked by tools/check_specs.py.
+name: bond_price
+module: bonds
+status: implemented
+row: FINITEMATH-BONDS-AND-DAY-COUNTS-RS
+signature: "pub fn bond_price<T: Float>(bond: &Bond<T>, yield_rate: T) -> Result<BondPrice<T>, Error>"
+summary: "Dirty price, accrued interest and clean price of a bond at a yield."
+args: "bond (face, coupon_rate, frequency, periods, redemption, next_coupon_fraction), yield_rate"
+numpy_function: "none"
+fixture: price
+formula: "P = sum_{i=0}^{n-1} (F c / f) v^(w+i) + R v^(w+n-1), v = 1/(1 + y/f); accrued = (F c / f)(1 - w); closed form of the annuity with expm1"
+rules: "own checks: finite, ranges stated in the function documentation"
+k_min: 16
+citations:
+  - source: "task FINITEMATH-BONDS-AND-DAY-COUNTS-RS (the equations of the bond price, yield and duration are written in the task text)"
+    locator: "missing"
+    read: via
+    via: "task FINITEMATH-BONDS-AND-DAY-COUNTS-RS; no source code of another library was read"
+validation:
+  - route: O
+    what: "mpmath direct sum over the coupons at 60 digits, no closed form; tolerances in docs/expansion/bonds-and-day-counts.md"
+    test: tests/bonds.rs
+  - route: S
+    what: "second check in the generator tools/oracle/gen_bonds.py (durations: direct sum against numeric derivative of the price, agree to 1e-30)"
+    test: tests/bonds.rs
+  - route: P
+    what: "properties: c = y with w = 1 and R = F gives P = F; yield of price gives back the yield; an invalid input gives an error"
+    test: tests/bonds.rs
+types: [f32, f64]
