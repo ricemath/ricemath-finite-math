@@ -5,8 +5,8 @@ package body Ricemath_Finite_Math.Measured is
    package Math is new Ada.Numerics.Generic_Elementary_Functions (Real);
    function Image (N : Note_Type) return String
    is (case N.Kind is
-         when No_Note    => "",
-         when Near_Limit =>
+         when No_Note     => "",
+         when Near_Limit  =>
            "near_limit: " & N.Input.Data & " is near a limit of its range",
          when Unavailable => "unavailable: " & N.Reason.Data);
    function Value (R : Measured_Result) return Real is
@@ -68,13 +68,14 @@ package body Ricemath_Finite_Math.Measured is
       return (Kind => Ok);
    end Corr_Check;
    function Propagate
-     (Names : String;
-      X     : Measured_Array;
-      Lo    : Real_Array;
-      Hi    : Real_Array;
-      Plain : Numbers.Scalar_Result;
-      Grad  : Real_Array;
-      Corr  : Correlation := No_Correlation) return Measured_Result
+     (Names     : String;
+      X         : Measured_Array;
+      Lo        : Real_Array;
+      Hi        : Real_Array;
+      Plain     : Real;
+      Plain_Err : Error;
+      Grad      : Real_Array;
+      Corr      : Correlation := No_Correlation) return Measured_Result
    is
       N      : constant Positive := X'Length;
       Result : Measured_Result;
@@ -92,15 +93,15 @@ package body Ricemath_Finite_Math.Measured is
             return Result;
          end if;
       end loop;
-      if Plain.Err.Kind /= Ok then
-         Result.Err := Plain.Err;
+      if Plain_Err.Kind /= Ok then
+         Result.Err := Plain_Err;
          return Result;
       end if;
       Result.Err := Corr_Check (Corr, N);
       if Result.Err.Kind /= Ok then
          return Result;
       end if;
-      Result.Val := Plain.Value;
+      Result.Val := Plain;
       Result.Count := N;
       for I in 1 .. N loop
          Result.Grad (I) := Grad (Grad'First + I - 1);
@@ -132,9 +133,8 @@ package body Ricemath_Finite_Math.Measured is
             S : constant Real := X (X'First + I - 1).Std_Dev;
          begin
             if S > 0.0
-              and then
-                (V - 2.0 * S < Lo (Lo'First + I - 1)
-                 or else V + 2.0 * S > Hi (Hi'First + I - 1))
+              and then (V - 2.0 * S < Lo (Lo'First + I - 1)
+                        or else V + 2.0 * S > Hi (Hi'First + I - 1))
             then
                Result.Note :=
                  (Kind   => Near_Limit,

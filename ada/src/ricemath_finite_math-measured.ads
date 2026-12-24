@@ -11,13 +11,13 @@ is
       Value   : Real := 0.0;
       Std_Dev : Real := 0.0;
    end record;
-   Max_Inputs : constant := 8;
+   Max_Inputs        : constant := 8;
    type Measured_Array is array (Positive range <>) of Measured;
    type Real_Array is array (Positive range <>) of Real;
    type Gradient_Array is array (1 .. Max_Inputs) of Real;
    --  Optional correlations, row-major; the empty default is the identity.
    type Correlation is array (Positive range <>, Positive range <>) of Real;
-   No_Correlation : constant Correlation (1 .. 0, 1 .. 0) :=
+   No_Correlation    : constant Correlation (1 .. 0, 1 .. 0) :=
      [others => [others => 0.0]];
    type Note_Kind is (No_Note, Near_Limit, Unavailable);
    type Note_Type is record
@@ -45,11 +45,12 @@ is
    --  Lo, Hi: input limits (use -Real'Last and Real'Last for none).
    --  Plain: the plain result; Grad: its partial derivatives (when Ok).
    function Propagate
-     (Names : String;
-      X     : Measured_Array;
-      Lo    : Real_Array;
-      Hi    : Real_Array;
-      Plain : Numbers.Scalar_Result;
-      Grad  : Real_Array;
-      Corr  : Correlation := No_Correlation) return Measured_Result;
+     (Names     : String;
+      X         : Measured_Array;
+      Lo        : Real_Array;
+      Hi        : Real_Array;
+      Plain     : Real;
+      Plain_Err : Error;
+      Grad      : Real_Array;
+      Corr      : Correlation := No_Correlation) return Measured_Result;
 end Ricemath_Finite_Math.Measured;

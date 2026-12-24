@@ -64,7 +64,6 @@ is
       Corr             : Correlation := Meas.No_Correlation)
       return Measured_Result;
    function Time_To_Multiple
-     (Rate, Multiple : Measured;
-      Corr           : Correlation := Meas.No_Correlation)
+     (Rate, Multiple : Measured; Corr : Correlation := Meas.No_Correlation)
       return Measured_Result;
 end Ricemath_Finite_Math.Interest;
