@@ -9,6 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 HEADER = ROOT / "capi/include/ricemath_finite_math.h"
+UNCERTAIN_HEADER = ROOT / "capi/include/ricemath_finite_math_uncertain.h"
 # C lengths of the array arguments of each function that has arrays.
 LENGTHS = {
     "npv": {"values": "count"},
@@ -86,6 +87,55 @@ def functions() -> list[tuple[str, list[tuple[str, str]]]]:
     return out
 
 
+def propagates() -> dict[str, list[tuple[str, str]]]:
+    """Return {name: [(ctype, argument)]} of the exact selectors of each f64 propagate function."""
+    text = UNCERTAIN_HEADER.read_text()
+    out = {}
+    for m in re.finditer(r"^int32_t rm_finite_(\w+)_propagate\((.*)\);$", text, re.MULTILINE):
+        args = [a.strip().rsplit(" ", 1) for a in m.group(2).split(",")]
+        names = [a[1].lstrip("*") for a in args]
+        selectors = names[names.index("corr") + 1 : names.index("out_value")]
+        out[m.group(1)] = [(args[names.index(n)][0], n) for n in selectors]
+    return out
+
+
+def propagate_wrapper(
+    name: str, selectors: list[tuple[str, str]], *, single: bool
+) -> tuple[str, int]:
+    """Return the C wrapper of one propagate function and its number of SEXP arguments."""
+    flt = "float" if single else "double"
+    suffix = "_f32" if single else ""
+    sexps = ["value", "std_dev", "corr"] + [a for _, a in selectors]
+    lines = [
+        "size_t n = (size_t)XLENGTH(s_value);",
+        "need(s_std_dev, n);",
+        f"const {flt} *value = input{suffix}(s_value);",
+        f"const {flt} *std_dev = input{suffix}(s_std_dev);",
+        f"const {flt} *corr = NULL;",
+        f"if (XLENGTH(s_corr) > 0) {{ need(s_corr, n * n); corr = input{suffix}(s_corr); }}",
+    ]
+    call = ["value", "std_dev", "corr"]
+    for ctype, arg in selectors:
+        cast = "Rf_asInteger" if ctype == "int32_t" else f"({ctype})Rf_asReal"
+        lines.append(f"{ctype} {arg} = {cast}(s_{arg});")
+        call.append(arg)
+    lines += [
+        f"{flt} out_value = 0, out_std_dev = 0;",
+        "int32_t out_note = 0;",
+        f"{flt} *grad = zeros(n, sizeof *grad);",
+        "rm_finite_error_detail detail;",
+    ]
+    call += ["&out_value", "&out_std_dev", "&out_note", "grad", "&detail"]
+    params = ", ".join(f"SEXP s_{a}" for a in sexps)
+    body = "".join(f"    {line}\n" for line in lines)
+    return (
+        f"static SEXP w_{name}_propagate{suffix}({params}) {{\n{body}"
+        f"    int32_t code = rm_finite_{name}_propagate{suffix}({', '.join(call)});\n"
+        "    return code != 0 ? failure(code, &detail)\n"
+        f"        : propagated(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);\n}}\n"
+    ), len(sexps)
+
+
 def out_argument(arg: str, ctype: str, n: str, flt: str, suffix: str) -> tuple[str, str]:
     """Return the C declaration of an output argument and the C expression of the result."""
     if "period" in ctype:
@@ -156,6 +206,12 @@ def c_file() -> str:
             parts.append(code)
             full = name + ("_f32" if single else "")
             table.append(f'    {{"w_{full}", (DL_FUNC)&w_{full}, {len(sexps)}}},')
+    for name, selectors in propagates().items():
+        for single in (False, True):
+            code, count = propagate_wrapper(name, selectors, single=single)
+            parts.append(code)
+            full = name + "_propagate" + ("_f32" if single else "")
+            table.append(f'    {{"w_{full}", (DL_FUNC)&w_{full}, {count}}},')
     parts.append(
         "static const R_CallMethodDef calls[] = {\n" + "\n".join(table) + "\n"
         '    {"w_error_kind", (DL_FUNC)&w_error_kind, 1},\n'
@@ -208,6 +264,14 @@ def r_function(name: str, args: list[tuple[str, str]]) -> str:
         else:
             passed.append(f"num({arg}, '{arg}')")
     values = ", ".join(passed)
+    if name in propagates() or name == "schedule":
+        selectors = ", ".join(f'"{a}"' for _, a in propagates().get(name, []))
+        bound = ", ".join(f"{a} = {a}" for a in names)
+        lines.insert(
+            0,
+            f"if (measured({', '.join(names)})) "
+            f"return(uncertain('{name}', list({bound}), c({selectors}), single))",
+        )
     call = f"run(single, C_w_{name}, C_w_{name}_f32{', ' if values else ''}{values})"
     result = SHAPES[name][2] if name in SHAPES else "r"
     target = "res" if name == "absorption_probabilities" else "r"
