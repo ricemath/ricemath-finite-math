@@ -1,9 +1,9 @@
 package Math::RiceMath::FiniteMath::Uncertain;
 use strict;
 use warnings;
-use Carp ();
-use POSIX        qw(log1p expm1);
-use Scalar::Util qw(blessed);
+use Carp                              ();
+use POSIX                             qw(log1p expm1);
+use Scalar::Util                      qw(blessed);
 use Math::RiceMath::FiniteMath::Error ();
 use Exporter "import";
 our $VERSION   = 'v0.1.2';
@@ -15,13 +15,15 @@ my $INF = 9**9**9;
 # ---- forward-mode dual numbers: [value, gradient...] -----------------------------------------
 package Math::RiceMath::FiniteMath::Uncertain::Dual;    ## no critic (Modules::ProhibitMultiplePackages) -- private helper class
 use overload
-    '+'    => \&_add,
-    '-'    => \&_sub,
-    '*'    => \&_mul,
-    '/'    => \&_div,
-    'neg'  => sub { _new( -$_[0][0], map { -$_ } @{ $_[0] }[ 1 .. $#{ $_[0] } ] ) },
+    '+'   => \&_add,
+    '-'   => \&_sub,
+    '*'   => \&_mul,
+    '/'   => \&_div,
+    'neg' => sub {
+    _new( -$_[0][0], map { -$_ } @{ $_[0] }[ 1 .. $#{ $_[0] } ] );
+    },
     '0+'   => sub { $_[0][0] },
-    'bool' => sub { 1 },
+    'bool' => sub {1},
     '""'   => sub { $_[0][0] };
 
 sub _new { my @v = @_; return bless [@v], __PACKAGE__ }
@@ -90,13 +92,18 @@ sub dlog {
 sub dlog1p {
     my ($x) = @_;
     return log1p($x) unless ref $x;
-    return Math::RiceMath::FiniteMath::Uncertain::Dual::chain( $x, log1p( $x->[0] ), 1 / ( 1 + $x->[0] ) );
+    return Math::RiceMath::FiniteMath::Uncertain::Dual::chain(
+        $x,
+        log1p( $x->[0] ),
+        1 / ( 1 + $x->[0] )
+    );
 }
 
 sub dexpm1 {
     my ($x) = @_;
     return expm1($x) unless ref $x;
-    return Math::RiceMath::FiniteMath::Uncertain::Dual::chain( $x, expm1( $x->[0] ), exp( $x->[0] ) );
+    return Math::RiceMath::FiniteMath::Uncertain::Dual::chain( $x, expm1( $x->[0] ),
+        exp( $x->[0] ) );
 }
 
 # True when an argument is a measured hash or a RiceMath Uncertain object. A When selector is not.
@@ -125,7 +132,8 @@ sub run {    ## no critic (Subroutines::ProhibitExcessComplexity) -- one linear 
         my $a = $args[$i];
         if ( blessed($a) && ref($a) =~ m{Uncertain}msx ) {
             _bad( $name,
-                'a RiceMath Uncertain object is not accepted because its correlations would be lost; pass { value => ..., std_dev => ... } and use the returned gradient' );
+                'a RiceMath Uncertain object is not accepted because its correlations would be lost; pass { value => ..., std_dev => ... } and use the returned gradient'
+            );
         }
         if ( ref $a eq 'HASH' ) {
             my %extra = %{$a};
@@ -142,14 +150,16 @@ sub run {    ## no critic (Subroutines::ProhibitExcessComplexity) -- one linear 
         }
     }
     my $value = $plain->(@args);    # the core checks and the plain bits
-    my @d     = map { Math::RiceMath::FiniteMath::Uncertain::Dual::lift( $x[$_], $n, $_ ) } 0 .. $n - 1;
-    my $out   = $spec->{formula}->( \@d, \@args );
-    my @g     = map { $out->[ $_ + 1 ] } 0 .. $n - 1;
-    my $var   = 0;
+    my @d = map { Math::RiceMath::FiniteMath::Uncertain::Dual::lift( $x[$_], $n, $_ ) } 0 .. $n - 1;
+    my $out = $spec->{formula}->( \@d, \@args );
+    my @g   = map { $out->[ $_ + 1 ] } 0 .. $n - 1;
+    my $var = 0;
     for my $k ( 0 .. $n - 1 ) {
         next if $u[$k] <= 0;
         if ( $g[$k] != $g[$k] || abs( $g[$k] ) == $INF ) {
-            return "${E}::NoValue"->throw( reason => "unavailable: gradient of $spec->{names}[$k] is not finite" );
+            return
+                "${E}::NoValue"
+                ->throw( reason => "unavailable: gradient of $spec->{names}[$k] is not finite" );
         }
         $var += ( $g[$k] * $u[$k] )**2;
     }
@@ -172,6 +182,7 @@ sub run {    ## no critic (Subroutines::ProhibitExcessComplexity) -- one linear 
         ( defined $warning ? ( warning => "near_limit: $warning" ) : () ),
     };
 }
+
 # ---- the in-scope functions of Interest and Tvm ------------------------------------------------
 # At rate 0 the formulas of Tvm change branch; the gradient there is the one-sided limit.
 my %SPEC = (
@@ -201,13 +212,21 @@ my %SPEC = (
         names   => ['nominal_rate'],
         pos     => [0],
         limits  => sub { return { nominal_rate => [ -$_[1], 1 ] } },
-        formula => sub { my ( $d, $a ) = @_; my $m = $a->[1]; return dexpm1( $m * dlog1p( $d->[0] / $m ) ) },
+        formula => sub {
+            my ( $d, $a ) = @_;
+            my $m = $a->[1];
+            return dexpm1( $m * dlog1p( $d->[0] / $m ) );
+        },
     },
     nominal_rate => {
         names   => ['effective_rate'],
         pos     => [0],
         limits  => sub { return { effective_rate => [ -1, 1 ] } },
-        formula => sub { my ( $d, $a ) = @_; my $m = $a->[1]; return $m * dexpm1( dlog1p( $d->[0] ) / $m ) },
+        formula => sub {
+            my ( $d, $a ) = @_;
+            my $m = $a->[1];
+            return $m * dexpm1( dlog1p( $d->[0] ) / $m );
+        },
     },
     time_to_multiple => {
         names   => [qw(rate multiple)],
@@ -226,7 +245,8 @@ my %SPEC = (
             my $w = $a->[4]->factor;
             if ( $r->[0] == 0 ) {
                 my $out = -( $v + $p * $n );
-                $out->[1] = -( $v->[0] * $n->[0] + $p->[0] * ( $w * $n->[0] + $n->[0] * ( $n->[0] - 1 ) / 2 ) );
+                $out->[1] = -( $v->[0] * $n->[0]
+                        + $p->[0] * ( $w * $n->[0] + $n->[0] * ( $n->[0] - 1 ) / 2 ) );
                 return $out;
             }
             my $c = 1 + $r * $w;
@@ -244,7 +264,8 @@ my %SPEC = (
             my $w = $a->[4]->factor;
             if ( $r->[0] == 0 ) {
                 my $out = -( $f + $p * $n );
-                $out->[1] = $n->[0] * $f->[0] + $p->[0] * ( $n->[0] * ( $n->[0] + 1 ) / 2 - $w * $n->[0] );
+                $out->[1] = $n->[0] * $f->[0]
+                    + $p->[0] * ( $n->[0] * ( $n->[0] + 1 ) / 2 - $w * $n->[0] );
                 return $out;
             }
             my $c = 1 + $r * $w;
@@ -262,7 +283,8 @@ my %SPEC = (
             my $w = $a->[4]->factor;
             if ( $r->[0] == 0 ) {
                 my $out = -( $f + $v ) / $n;
-                $out->[1] = -$v->[0] + ( $f->[0] + $v->[0] ) * ( $w + ( $n->[0] - 1 ) / 2 ) / $n->[0];
+                $out->[1]
+                    = -$v->[0] + ( $f->[0] + $v->[0] ) * ( $w + ( $n->[0] - 1 ) / 2 ) / $n->[0];
                 return $out;
             }
             my $c = 1 + $r * $w;
@@ -308,7 +330,9 @@ my %SPEC = (
         names   => [qw(rate payment)],
         pos     => [ 0, 1 ],
         limits  => sub { return { rate => [ 0, 1 ] } },
-        formula => sub { my ( $d, $a ) = @_; return $d->[1] * ( 1 + $d->[0] * $a->[2]->factor ) / $d->[0] },
+        formula =>
+            sub { my ( $d, $a ) = @_; return $d->[1] * ( 1 + $d->[0] * $a->[2]->factor ) / $d->[0] }
+        ,
     },
     growing_perpetuity => {
         names   => [qw(rate growth payment)],
@@ -319,7 +343,8 @@ my %SPEC = (
 );
 
 sub spec {    ## no critic (Subroutines::RequireArgUnpacking) -- single lookup
-    return $SPEC{ $_[0] } }
+    return $SPEC{ $_[0] };
+}
 1;
 __END__
 
