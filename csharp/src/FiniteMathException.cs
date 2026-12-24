@@ -64,7 +64,7 @@ public sealed class FiniteMathException : Exception
     internal static unsafe FiniteMathException From(string function, int code, Detail* d)
     {
         int kindNumber = code & 255;
-        ErrorKind kind = kindNumber >= 1 && kindNumber <= 8 ? (ErrorKind)kindNumber : ErrorKind.UnknownError;
+        ErrorKind kind = (kindNumber >= 1 && kindNumber <= 8) || kindNumber == 16 ? (ErrorKind)kindNumber : ErrorKind.UnknownError;
         int position = code >= 256 ? (code >> 8) - 1 : -1;
         string field = Marshal.PtrToStringUTF8((IntPtr)d->Field) ?? string.Empty;
         string reason = Marshal.PtrToStringUTF8((IntPtr)d->Reason) ?? string.Empty;
