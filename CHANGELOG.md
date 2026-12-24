@@ -5,6 +5,7 @@ The newest release is first.
 
 ## Unreleased
 
+- C archives: the release has an archive for Windows on Arm64, and x86-64-v3 and x86-64-v4 archives for Linux and Windows (FMA off, replayed against the baseline results). The normal archive stays the recommended one.
 - C#: each in-scope method has an overload of the same name that takes `Measured(Value, StdDev)` for each real input and returns a `MeasuredResult` (value, std_dev, gradient, `Warnings`, `IsAvailable`). The methods that end in `Propagate` take spans and a correlation matrix. A bad std_dev throws `ErrorKind.InvalidStdDev`. Plain calls do not change.
 
 - Excel (the Office add-in and the XLL): 26 functions have a `_U` form, for example `FINITEMATH.PMT_U`. It takes the inputs of the plain function, then one standard deviation for each measured input, and it returns a row of value, std_dev and note. Existing formulas do not change.
