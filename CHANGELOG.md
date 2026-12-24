@@ -5,6 +5,7 @@ The newest release is first.
 
 ## Unreleased
 
+- Excel (the Office add-in and the XLL): 26 functions have a `_U` form, for example `FINITEMATH.PMT_U`. It takes the inputs of the plain function, then one standard deviation for each measured input, and it returns a row of value, std_dev and note. Existing formulas do not change.
 - The .NET package `RiceMath.FiniteMath` carries the C library for linux-x64, linux-arm64, osx-x64, osx-arm64 and win-x64. The workflow `nuget.yml` builds, tests and publishes it on a `v*` tag.
 - Fortran: each function with an uncertainty form now has a measured call of the same name (`rm_measured` inputs, `rm_measured_result` with gradient and note, optional `corr`). Plain calls do not change.
 - The Ada library uses the machine epsilon of each float type (`Real'Model_Epsilon`) for its singular-matrix thresholds and its solver stop rule. For `Float` these are 8 times smaller than before, so a nearly singular matrix may now be solved rather than reported singular, and a root may differ in the last digits; for `Long_Float` the values are unchanged.
