@@ -34,10 +34,12 @@ def uncertainty_line(name: str, row: list[str] | None) -> str:
         seams = "none inside the domain, so no output is unavailable"
     return (
         f"**With uncertainty:** Call `{name}_u` in Rust, or the same name in the other languages, "
-        "with one measured number (value, std_dev) for each real input, in the order of the plain call. "
+        "with one measured number (value, std_dev) for each real input, "
+        "in the order of the plain call. "
         "Warning `near_limit`: the nominal value plus or minus 2 std_dev leaves the range "
         f"({row[2]}). Corners and jumps: {seams}. At a corner you get the result with a "
-        "`near_limit` warning and the larger +/-. At a jump the output is unavailable, with the reason.\n\n"
+        "`near_limit` warning and the larger +/-. "
+        "At a jump the output is unavailable, with the reason.\n\n"
     )
 
 
