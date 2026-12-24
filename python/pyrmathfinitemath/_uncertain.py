@@ -3,7 +3,7 @@
 
 import ctypes
 import warnings
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from itertools import chain
 from typing import Any
 
@@ -100,7 +100,7 @@ def _exact_and_names(
     return exact, tuple(arg for arg in arguments[:-1] if arg not in exact)
 
 
-def _native(base: str, exact: list[str], *, f32: bool) -> Any:
+def _native(base: str, exact: list[str], *, f32: bool) -> Callable[..., int]:
     """Return the C propagate function with its argument types set."""
     scalar = ctypes.c_float if f32 else ctypes.c_double
     function = getattr(
@@ -117,7 +117,7 @@ def _native(base: str, exact: list[str], *, f32: bool) -> Any:
     return function
 
 
-def _raise_for_code(code: int, names: tuple[str, ...], output: str, detail: Any) -> None:
+def _raise_for_code(code: int, names: tuple[str, ...], output: str, detail: c.ErrorDetail) -> None:
     """Raise the binding error that names the input or output for a C error code."""
     kind = c.LIB.rm_finite_error_kind(code)
     if kind == NO_VALUE_KIND:
@@ -131,7 +131,7 @@ def _raise_for_code(code: int, names: tuple[str, ...], output: str, detail: Any)
 
 def propagate(
     name: str, arguments: tuple[str, ...], values: dict, *, f32: bool
-) -> Any:
+) -> object:
     """Evaluate one scalar function with measured inputs; return a value of the caller's type."""
     base = name.removesuffix("_f32")
     exact, names = _exact_and_names(base, arguments, values)

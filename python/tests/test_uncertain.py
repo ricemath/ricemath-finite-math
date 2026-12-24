@@ -97,12 +97,12 @@ def test_covariance_reaches_c() -> None:
 def test_named_errors() -> None:
     """Given bad std_dev, bad nominal or no value, when called, then named errors raise."""
     with pytest.raises(fm.InvalidInputError, match="std_dev of rate"):
-        fm.fv(_bad_sd(), 10, -1, -1)
+        fm.fv(_BadSd(), 10, -1, -1)
     with pytest.raises(fm.InvalidInputError, match="rate"):
         fm.fv(source(-2.0, 0.1, "r"), 10, -1, -1)
 
 
-class _bad_sd:
+class _BadSd:
     """A measured object with a negative standard deviation."""
 
     nominal, std_dev = 0.05, -1.0
