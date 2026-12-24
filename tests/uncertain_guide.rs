@@ -33,10 +33,19 @@ fn page_example_output_equals_the_run() {
 #[test]
 fn page_example_block_is_this_code() {
     // Given the Rust block on the page, when compared, then its body is in this file.
-    let block = PAGE.split("```rust\n").nth(1).unwrap().split("\n```").next().unwrap();
+    let block = PAGE
+        .split("```rust\n")
+        .nth(1)
+        .unwrap()
+        .split("\n```")
+        .next()
+        .unwrap();
     let body = block.split_once("fn main() {\n").unwrap().1;
     let body = body.strip_suffix("\n}").unwrap();
-    let body = body.replace("println!(\"plain: {plain}\");\n    println!(\"uncertain: {measured}\");", "");
+    let body = body.replace(
+        "println!(\"plain: {plain}\");\n    println!(\"uncertain: {measured}\");",
+        "",
+    );
     for line in body.lines().filter(|l| !l.trim().is_empty()) {
         let src = include_str!("uncertain_guide.rs").replace("rate_sd", "0.002");
         assert!(src.contains(line.trim()), "{line}");
