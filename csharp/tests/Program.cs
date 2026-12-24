@@ -38,6 +38,7 @@ public static class Program
         Run("threads", Threads);
         Run("loader", Loader);
         Run("example", ExampleMatchesReadme);
+        Run("uncertain", UncertainAll);
         if (Failures.Count > 0)
         {
             foreach (string failure in Failures.Take(30))
@@ -213,6 +214,26 @@ public static class Program
         p.WaitForExit();
         Expect(p.ExitCode == 3, "the child did not report a load error: " + output);
         Expect(output.Contains("RICEMATH_FINITE_MATH_LIB", StringComparison.Ordinal) && output.Contains("ricemath_finite_math_capi", StringComparison.Ordinal), "the loader message is " + output);
+    }
+
+    private static void UncertainAll()
+    {
+        List<string> fail = [];
+        UncertainTests.PlainCalls(fail);
+        UncertainTests.ReferenceReplay(fail, Replay.FindRoot() ?? throw new InvalidOperationException("repository root not found"));
+        UncertainTests.Behaviour(fail);
+        var writer = new StringWriter(CultureInfo.InvariantCulture);
+        UncertainTests.Example(writer);
+        string readme = Read("csharp/README.md");
+        foreach (string line in writer.ToString().Split('\n', StringSplitOptions.RemoveEmptyEntries))
+        {
+            Expect(readme.Contains(line.TrimEnd('\r'), StringComparison.Ordinal), "csharp/README.md does not show the output line: " + line);
+        }
+
+        foreach (string f in fail)
+        {
+            Expect(false, f);
+        }
     }
 
     private static void ExampleMatchesReadme()
