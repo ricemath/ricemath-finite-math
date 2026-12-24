@@ -6,6 +6,7 @@ from collections.abc import Callable, Sequence
 from inspect import Parameter, Signature
 
 from . import _native as c
+from . import _uncertain
 from ._errors import InvalidInputError, LengthMismatchError, check
 
 
@@ -87,12 +88,20 @@ def _function(name: str, arguments: tuple[str, ...], *, f32: bool) -> Callable:
             ):
                 message = f"{arg} must be an integer in 0..2**32"
                 raise ValueError(message)
-        buffers = {
-            arg: (scalar * length)(*values[arg])
-            if arg in values
-            else ((ctypes.c_int32 if result_type is bool and arg == "out" else scalar) * length)()
-            for arg, length in lengths.items()
-        }
+        try:
+            buffers = {
+                arg: (scalar * length)(*values[arg])
+                if arg in values
+                else (
+                    (ctypes.c_int32 if result_type is bool and arg == "out" else scalar) * length
+                )()
+                for arg, length in lengths.items()
+            }
+        except TypeError:
+            for arg in lengths:
+                if arg in values:
+                    _uncertain.reject_measured_array(native_name, values[arg])
+            raise
         detail = c.ErrorDetail()
         code = getattr(c.LIB, "rm_finite_" + native_name)(
             *(buffers[arg] if arg in buffers else values[arg] for arg in arguments),
