@@ -284,9 +284,9 @@ def uncertain_entry(name: str, reals: list[str], ints: list[str], has_when: bool
     for corr in ("RMU-USE-CORR = 1", "RMU-USE-CORR NOT = 1"):
         word = "BY REFERENCE RMU-CORRS" if corr.endswith("= 1") and "NOT" not in corr \
             else "BY VALUE RMU-NULL"
-        out.append(f"           {'IF' if 'NOT' not in corr else 'ELSE'}"
-                   + (f" {corr}" if 'NOT' not in corr else ""))
-        out.append(f'               CALL "rm_finite_{name}_propagate" USING')
+        out.extend((f"           {'IF' if 'NOT' not in corr else 'ELSE'}"
+                    + (f" {corr}" if 'NOT' not in corr else ""),
+                    f'               CALL "rm_finite_{name}_propagate" USING'))
         out.append("                   BY REFERENCE RMU-VALUES RMU-STD-DEVS")
         out.append(f"                   {word}")
         out += [f"                   {w}" for w in tail]
@@ -333,8 +333,7 @@ def uncertain_cases() -> str:
     """Return cobol/test/ucases.cpy: the dispatch of the reference test to the -U entries."""
     out = ["      *> Made by cobol/tools/gen.py. Do not edit.", "EVALUATE TRUE"]
     for name, reals, _, _ in measured_functions():
-        out.append(f'WHEN F-NAME = "{name}"')
-        out.append(f"   COMPUTE W-NREAL = {len(reals)}")
+        out.extend((f'WHEN F-NAME = "{name}"', f"   COMPUTE W-NREAL = {len(reals)}"))
         out.append(f"   PERFORM RM-{cobol_name(name)}-U")
     out += ["WHEN OTHER", "   SET W-UNKNOWN TO TRUE", "END-EVALUATE."]
     return "\n".join(out) + "\n"
