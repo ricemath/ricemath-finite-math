@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Adds the measured-input overloads to wasm/js/finite-math.d.ts after each plain signature.
 
 The plain signature stays first. A real input accepts `number | Measured`; the integer
