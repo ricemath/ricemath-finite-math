@@ -318,7 +318,10 @@ mod abi {
             null(),
             &e,
         );
-        eprintln!("PROBE seam {} {} {} {:?}", seam.status, seam.sd, seam.note, seam.grad);
+        assert_eq!(seam.status, 0);
+        assert_eq!(seam.note & 255, RM_FINITE_NOTE_NEAR_LIMIT);
+        // The seam value is never below the root sum of squares of the two side gradients.
+        assert!(seam.sd.is_finite() && seam.sd >= 8.77, "{}", seam.sd);
         let far = call_propagate(
             "double_declining_balance",
             &[1000.0, 100.0],
@@ -326,7 +329,8 @@ mod abi {
             null(),
             &e,
         );
-        eprintln!("PROBE far {} {} {} {:?}", far.status, far.sd, far.note, far.grad);
+        assert_eq!((far.status, far.note), (0, 0));
+        assert!(close(far.sd, 1.44));
     }
 
     #[test]
