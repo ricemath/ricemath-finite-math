@@ -200,6 +200,17 @@ A positive loan principal gives a negative payment: paid and received cash flows
 have opposite signs. Supply `"begin"` as the last argument for payments at the start
 of each period; the default is `"end"`.
 
+## Measured inputs
+
+Every scalar function also accepts measured inputs through the same name. Use `{ value, stdDev }` in any real-number position, mixed with plain numbers. The module has two more calls, `rm_finite_wasm_call_u` and `rm_finite_wasm_call_f32_u`: the arguments are the plain arguments, then one standard deviation for each real input (zero for an exact input). The results are the value, the standard deviation, the index of the input named by a near-limit warning (-1 for none) and the gradient. Errors use the same record as the plain call. Plain calls do not change.
+
+```js
+console.log(m.f64.simpleInterest(1000, 0.05, 2));
+const r = m.f64.simpleInterest({ value: 1000, stdDev: 10 }, { value: 0.05, stdDev: 0.01 }, { value: 2, stdDev: 0.1 });
+```
+
+The first call gives the number 100. The second gives `value` 100, `stdDev` 20.639767 and `gradient` [0.1, 2000, 50]. The inputs are independent: no cross terms enter `stdDev`. For correlated inputs, calculate the variance from `gradient` as the sum over all pairs of `g[i] g[j] u[i] u[j] r[i][j]`. The generator `tools/wasm/gen_dts.py` writes the TypeScript overloads after each plain signature. The test `wasm/tests/measured.mjs` replays `tests/data/uncertain_reference.tsv`.
+
 ## Rules
 
 - One instance is for one thread. The module has no imports.
