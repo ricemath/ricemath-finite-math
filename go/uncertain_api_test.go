@@ -17,7 +17,7 @@ type ucase struct {
 	rate int
 }
 
-func ucases() []ucase {
+func ucases() []ucase { //nolint:funlen // one table row per scoped function
 	w := WhenEnd
 	return []ucase{
 		{
@@ -43,7 +43,7 @@ func ucases() []ucase {
 			[]float64{0.07, 0.02, 10, 100},
 			func(x []float64) (float64, error) { return GrowingAnnuityPv(x[0], x[1], x[2], x[3]) },
 			func(m []Measured) (Uncertain, error) { return GrowingAnnuityPvU(m[0], m[1], m[2], m[3]) },
-			func(x, s []float64, c [][]float64) (Propagated, error) { return GrowingAnnuityPvPropagate(x, s, c) },
+			GrowingAnnuityPvPropagate,
 			[]float64{-1, 0.02, 10, 100},
 			-1,
 		},
@@ -61,7 +61,7 @@ func ucases() []ucase {
 			[]float64{0.07, 0.02, 100},
 			func(x []float64) (float64, error) { return GrowingPerpetuity(x[0], x[1], x[2]) },
 			func(m []Measured) (Uncertain, error) { return GrowingPerpetuityU(m[0], m[1], m[2]) },
-			func(x, s []float64, c [][]float64) (Propagated, error) { return GrowingPerpetuityPropagate(x, s, c) },
+			GrowingPerpetuityPropagate,
 			[]float64{-1, 0.02, 100},
 			-1,
 		},
@@ -150,7 +150,7 @@ func ucases() []ucase {
 			[]float64{1000, 0.05, 2},
 			func(x []float64) (float64, error) { return SimpleInterest(x[0], x[1], x[2]) },
 			func(m []Measured) (Uncertain, error) { return SimpleInterestU(m[0], m[1], m[2]) },
-			func(x, s []float64, c [][]float64) (Propagated, error) { return SimpleInterestPropagate(x, s, c) },
+			SimpleInterestPropagate,
 			[]float64{1000, 0.05, -1},
 			-1,
 		},
@@ -168,7 +168,7 @@ func ucases() []ucase {
 			[]float64{1000, 0.05, 2},
 			func(x []float64) (float64, error) { return ContinuousAmount(x[0], x[1], x[2]) },
 			func(m []Measured) (Uncertain, error) { return ContinuousAmountU(m[0], m[1], m[2]) },
-			func(x, s []float64, c [][]float64) (Propagated, error) { return ContinuousAmountPropagate(x, s, c) },
+			ContinuousAmountPropagate,
 			[]float64{1000, 0.05, -1},
 			-1,
 		},
@@ -195,7 +195,7 @@ func ucases() []ucase {
 			[]float64{0.07, 2},
 			func(x []float64) (float64, error) { return TimeToMultiple(x[0], x[1]) },
 			func(m []Measured) (Uncertain, error) { return TimeToMultipleU(m[0], m[1]) },
-			func(x, s []float64, c [][]float64) (Propagated, error) { return TimeToMultiplePropagate(x, s, c) },
+			TimeToMultiplePropagate,
 			[]float64{0.07, -2},
 			-1,
 		},

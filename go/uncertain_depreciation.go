@@ -114,6 +114,12 @@ func deprCore(kind deprKind, life, period uint32, x, sd []float64, corr [][]floa
 			l, p := float64(life), float64(period)
 			w := 2 * (l - p + 1) / (l * (l + 1))
 			grad = []float64{w, -w}
+		case deprDouble:
+			g, seam := doubleGrad(cost, salvage, life, period, u, r)
+			grad = g
+			if seam {
+				corner = "salvage"
+			}
 		default:
 			g, seam := doubleGrad(cost, salvage, life, period, u, r)
 			grad = g
