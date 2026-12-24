@@ -183,15 +183,15 @@ def uncertain_case(name: str, params: list[str], index: int) -> list[str]:
         conv = [f"({t})ints[{j}]" for j, t in enumerate(ints)]
         lines.append("        if (single) {" if suffix else "        else {")
         if suffix:
-            call = ", ".join(["fv", "fs", "NULL"] + conv + ["&fo", "&fe", "note", "fg", "detail"])
+            call = ", ".join(["fv", "fs", "NULL", *conv, "&fo", "&fe", "note", "fg", "detail"])
+            loop = f"            for (size_t i = 0; i < {n}; ++i) "
             lines += [f"            {typ} fv[{n}], fs[{n}], fg[{n}], fo = 0, fe = 0;",
-                      (f"            for (size_t i = 0; i < {n}; ++i) {{ fv[i] = ({typ})v[i]; "
-                       f"fs[i] = ({typ})s[i]; fg[i] = 0; }}"),
+                      loop + f"{{ fv[i] = ({typ})v[i]; fs[i] = ({typ})s[i]; fg[i] = 0; }}",
                       f"            code = rm_finite_{name}_propagate{suffix}({call});",
                       "            *ov = (double)fo; *os = (double)fe;",
-                      f"            for (size_t i = 0; i < {n}; ++i) {{ grad[i] = (double)fg[i]; }}"]
+                      loop + "{ grad[i] = (double)fg[i]; }"]
         else:
-            call = ", ".join(["v", "s", "NULL"] + conv + ["ov", "os", "note", "grad", "detail"])
+            call = ", ".join(["v", "s", "NULL", *conv, "ov", "os", "note", "grad", "detail"])
             lines.append(f"            code = rm_finite_{name}_propagate({call});")
         lines.append("        }")
     lines += ["        break;", "    }"]
