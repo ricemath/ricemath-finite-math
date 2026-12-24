@@ -1,1 +1,2 @@
 Plan: fix gate failure 'C# package lacks C library for linux-x64' in tools/gate.sh; inspect csharp packaging.
+- 2026-12-24T11:07:46Z launcher: no commit for 65 s; 95 s elapsed. Files changed so far: docs/worker-notes/demand-10eeeb3fb98b4411b6b7a2c4d52c25fd.md, r/NAMESPACE, r/R/functions.R, r/R/helpers.R, r/R/uncertain.R, r/README.md, r/src/glue.h, r/src/wrappers.c, r/tests/testthat/test-uncertain.R, r/tools/gen.py, tests/r_uncertain.rs, tools/gate.sh.
