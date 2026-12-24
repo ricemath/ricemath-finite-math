@@ -74,6 +74,9 @@ fn days_before_month(month: u32) -> i64 {
 
 /// Tells you whether a year of the Gregorian calendar has 366 days.
 ///
+/// # Precision
+/// Integer arithmetic only, so the result is exact: there is no caller-type computation, and nothing is rounded once or more.
+///
 /// # Usage
 /// `year` is a calendar year; the rule is divisible by 4, except by 100, but then by 400.
 /// It needs no range and never fails.
@@ -126,6 +129,9 @@ fn ordinal(d: Date) -> i64 {
 }
 
 /// Tells you the number of days from one date to another. It is negative if `end` is first.
+///
+/// # Precision
+/// Integer arithmetic only, so the result is exact: there is no caller-type computation, and nothing is rounded once or more.
 ///
 /// # Usage
 /// Both dates are `(year, month, day)` of the Gregorian calendar, year in `1..=9999`.
@@ -189,6 +195,9 @@ fn isda(start: Date, end: Date) -> DayCountFactor<f64> {
 }
 
 /// Tells you the fraction of a year between two dates under a day count convention.
+///
+/// # Precision
+/// The numerator and denominator are exact integers. The quotient is divided in `f64` and rounded once to `T` (D45 rule: caller-type computation does not widen: `f64` is the exact carrier of the integers).
 ///
 /// # Usage
 /// `start` and `end` are dates with `start <= end`. The result is in years: the numerator

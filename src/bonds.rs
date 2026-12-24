@@ -157,6 +157,9 @@ fn moments<T: Float>(b: &Bond<T>, x: T) -> (T, T, T) {
 /// the closed form of the annuity with `expm1`, so `y` near 0 keeps full precision. Accrued
 /// interest is `(F c / f)(1 - w)`.
 ///
+/// # Precision
+/// D45 rule: caller-type computation. Every step runs in `T`, with no `f64` widening. The steps round in `T`, and the last operation rounds once more; the measured error is in `docs/expansion/bonds-and-day-counts.md`.
+///
 /// # Usage
 /// `bond` holds the terms (see [`Bond`]); `yield_rate` is the yearly yield, compounded
 /// `frequency` times a year, a decimal, greater than `-frequency`. Prices are in the currency of
@@ -197,6 +200,9 @@ pub fn bond_price<T: Float>(bond: &Bond<T>, yield_rate: T) -> Result<BondPrice<T
 /// Solves `bond_price(bond, y).dirty = dirty_price`. The price falls as `y` rises, so the root
 /// is unique. The solver brackets it in `ln(1 + y/f)` from just above `-f` (to `-80` in
 /// that variable) and keeps Newton steps inside the bracket, with bisection when a step leaves it.
+///
+/// # Precision
+/// D45 rule: caller-type computation. Every step runs in `T`, with no `f64` widening. The steps round in `T`, and the last operation rounds once more; the measured error is in `docs/expansion/bonds-and-day-counts.md`.
 ///
 /// # Usage
 /// `dirty_price` is in the currency of `face`, greater than 0. The result is a yearly yield,
@@ -283,6 +289,9 @@ pub fn bond_yield<T: Float>(dirty_price: T, bond: &Bond<T>) -> Result<T, Error> 
 /// redemption at `t = (w + n - 1) / f`); modified duration is Macaulay divided by `1 + y/f`;
 /// convexity is `(1/P) d2P/dy2`. The sums use closed forms with series near `y = 0`.
 ///
+/// # Precision
+/// D45 rule: caller-type computation. Every step runs in `T`, with no `f64` widening. The steps round in `T`, and the last operation rounds once more; the measured error is in `docs/expansion/bonds-and-day-counts.md`.
+///
 /// # Usage
 /// Same inputs as [`bond_price`]. Results are in years (durations), years squared (convexity) and
 /// currency units (`price_change_1bp`, first order, for a yield rise of 0.0001). This is
@@ -329,6 +338,9 @@ pub fn bond_duration<T: Float>(bond: &Bond<T>, yield_rate: T) -> Result<BondDura
 
 /// Tells you what a bond without coupons is worth: `F (1 + y/f)^(-f t)`.
 ///
+/// # Precision
+/// D45 rule: caller-type computation. Every step runs in `T`, with no `f64` widening. The steps round in `T`, and the last operation rounds once more; the measured error is in `docs/expansion/bonds-and-day-counts.md`.
+///
 /// # Usage
 /// `face` in currency units, greater than 0. `yield_rate` is yearly, compounded `frequency`
 /// times a year, greater than `-frequency`. `years` is the time to payment in years, at least 0.
@@ -368,6 +380,9 @@ pub fn zero_coupon_price<T: Float>(
 }
 
 /// Tells you the yield of a bond without coupons: `f ((F/P)^(1/(f t)) - 1)`.
+///
+/// # Precision
+/// D45 rule: caller-type computation. Every step runs in `T`, with no `f64` widening. The steps round in `T`, and the last operation rounds once more; the measured error is in `docs/expansion/bonds-and-day-counts.md`.
 ///
 /// # Usage
 /// `price` and `face` in the same currency, greater than 0. `years` is the time to payment in
