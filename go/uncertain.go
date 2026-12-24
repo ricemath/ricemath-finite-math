@@ -91,6 +91,8 @@ type Probe struct {
 	// SideGrad gives the complete gradient when the near seams (in the order of
 	// Seams, only those with Near) are on the sides chosen by sides (false or true).
 	SideGrad func(sides []bool) []float64
+	// Corner names an input near a corner that has no jump; it gives a warning only.
+	Corner string
 }
 
 // Call holds the inputs of one shared propagation.
@@ -301,6 +303,9 @@ func Propagate(c Call, probe func(x, u []float64, r [][]float64) Probe) (Propaga
 	n := len(c.X)
 	warn := rangeWarning(c)
 	p := probe(c.X, c.SD, r)
+	if warn == nil && p.Corner != "" {
+		warn = &Warning{Kind: WarningNearLimit, Input: p.Corner}
+	}
 	if why, ok := gradOK(p.Grad, c.SD, c.Promise); !ok {
 		return unavailable(c.Plain, why+" has no finite derivative", warn, n), nil
 	}
