@@ -1410,6 +1410,39 @@ Printed result:
 
 - **Method:** Takes the whole payment and subtracts the interest part.
 
+## Measured inputs
+
+Plain calls do not change. A call with plain numbers has the same signature, return type, result bits and error messages as before. This section shows how to give a number a standard deviation.
+
+A measured input is a scalar struct with the fields `value` and `std_dev`. You can use it in place of a plain number in any real input position, and you can mix both in one call. A struct array is rejected. The integer inputs (`periods_per_year`, `per`, `life`, `period`, `when`) stay plain numbers. The functions `simple_interest`, `compound_amount`, `continuous_amount`, `effective_rate`, `nominal_rate`, `time_to_multiple`, `fv`, `pv`, `pmt`, `nper`, `rate`, `ipmt`, `ppmt`, `annuity_pv`, `annuity_fv`, `growing_annuity_pv`, `perpetuity`, `growing_perpetuity`, `sinking_fund_payment`, `straight_line`, `declining_balance`, `double_declining_balance`, `sum_of_years_digits`, `balance_after`, `total_interest` and `total_paid` accept it.
+
+```matlab
+plain = ricemath.finitemath.simple_interest(1000, 0.05, 2);
+rate = struct('value', 0.05, 'std_dev', 0.01);
+measured = ricemath.finitemath.simple_interest(1000, rate, 2);
+printf('plain: %.2f\n', plain);
+printf('measured: %.2f +/- %.2f\n', measured.value, measured.std_dev);
+printf('gradient: %s\n', mat2str(measured.gradient, 6));
+```
+
+The plain call returns a number. The measured call returns a struct with `value` (the same bits as the plain result), `std_dev`, `gradient` and `unavailable` (empty text when the output is usable). The gradient holds the partial derivative of the result for each real input, in input order, also for an exact input. The plain numbers are exact. The measured inputs are independent of each other, so the standard deviation is `sqrt(sum((g .* u) .^ 2))`, with `g` the gradient and `u` the vector of deviations.
+
+Use the gradient when inputs are correlated. For a correlation matrix `r`, the variance is the sum over all pairs of `g(i) * g(j) * u(i) * u(j) * r(i, j)`:
+
+```matlab
+result = ricemath.finitemath.simple_interest(struct('value', 1000, 'std_dev', 10), ...
+                                             0.05, struct('value', 2, 'std_dev', 0.1));
+g = result.gradient;
+u = [10 0 0.1];
+r = [1 0 0.5; 0 1 0; 0.5 0 1];
+variance = (g .* u) * r * (g .* u)';
+printf('correlated std_dev: %.4f\n', sqrt(variance));
+```
+
+Errors: a negative, infinite or NaN `std_dev` raises an error that names `std_dev`. A value outside the range of the function or a core error raises the same error as a plain call. A call with no usable output raises an error with the reason `unavailable`. When a value is within two standard deviations of the edge of its range or near a corner, the call issues `warning` with the identifier `ricemath:finitemath:near_limit`, names the affected input and still returns the full result.
+
+A RiceMath Uncertain handle stored in a plain `double` cannot be recognized: MATLAB turns the handle into a number, and the correlations that the handle carries are lost before the call starts. Pass a struct with `value` and `std_dev` and use the returned gradient instead.
+
 ## Errors
 
 Computing functions accept `value = ricemath.finitemath.fv(...)` or `[value, err] = ricemath.finitemath.fv(...)`; success
