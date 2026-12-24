@@ -5,6 +5,7 @@ The newest release is first.
 
 ## Unreleased
 
+- Excel (the Office add-in and the XLL): 26 functions have a `_U` form, for example `FINITEMATH.PMT_U`. It takes the inputs of the plain function, then one standard deviation for each measured input, and it returns a row of value, std_dev and note. Existing formulas do not change.
 - Java: `java/README.md` shows the plain call first, states that plain calls do not change, and has a later section with plain and measured calls side by side. `CompatibilityTest` checks the plain signatures, result bits, errors and the README order.
 - COBOL: each function with an uncertainty form now has an entry that ends in `-U` (for example `PERFORM RM-PMT-U`). It takes one value and one standard deviation for each real input, calls the C `_propagate` function with the arrays by reference, and gives the gradient and a note with its text. The example `cobol/example/uncertain.cob` shows the note. The plain calls do not change.
 - The .NET package `RiceMath.FiniteMath` carries the C library for linux-x64, linux-arm64, osx-x64, osx-arm64 and win-x64. The workflow `nuget.yml` builds, tests and publishes it on a `v*` tag.

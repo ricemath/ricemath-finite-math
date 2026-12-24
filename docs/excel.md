@@ -1220,6 +1220,31 @@ Counted arguments (`nper`, `when`, dimensions, period indexes and the other inte
 add-in before the wasm call. A value that is not an integer in range is `invalid_input`, so the cell is
 `#NUM!` and the hover names that argument.
 
+## Uncertain inputs
+
+Use a `_U` function when an input is a measured number with a standard deviation. Existing formulas do not change: `FINITEMATH.PMT` and every other plain function keep their name, arguments and results.
+
+The same name cannot work for both, because a cell holds one number. A `_U` function returns a row of three cells, so you add `_U` to the name and enter it as a dynamic array formula (it fills three cells to the right).
+
+The arguments are the inputs of the plain function in the same order. Then come one standard deviation for each measured input, in the same order. The integer inputs (`when`, `per`, `periods_per_year`, `life`, `period`, `k`, and `nper` where the plain function needs a whole number) are exact and have no standard deviation. An empty standard deviation cell counts as 0, which means an exact input.
+
+| Plain call | Uncertain call |
+|---|---|
+| `=FINITEMATH.PMT(0.01, 12, 1000, 0, 0)` gives `-88.8487886783417` | `=FINITEMATH.PMT_U(0.01, 12, 1000, 0, 0, 0.001, 0, 0, 0)` gives `-88.8487886783417`, `0.5613707139824428` and an empty note |
+
+The row is: value, std_dev, note.
+
+- The value has the same bits as the plain call.
+- The std_dev has the unit of its input. For a temperature it is a difference.
+- All inputs exact (every std_dev 0 or empty) gives std_dev 0.
+- The note is empty. It holds the text `near_limit: <input>` when the nominal value plus or minus 2 standard deviations of that input leaves its range. The result is still complete. A nominal value outside the range is an error, as in the plain call.
+- A std_dev that is negative, infinite or not a number gives the error cell `#NUM!` or `#VALUE!` and the hover text names `std_dev`.
+- A call that has no usable std_dev (for example a jump across a change of formula) gives the same error cell, with the reason in the hover text. Every `_U` function has one output, so none of them returns `#N/A` in the first two cells.
+
+These functions have a `_U` form: `FV_U`, `PV_U`, `PMT_U`, `NPER_U`, `RATE_U`, `IPMT_U`, `PPMT_U`, `SIMPLE_INTEREST_U`, `COMPOUND_AMOUNT_U`, `CONTINUOUS_AMOUNT_U`, `EFFECTIVE_RATE_U`, `NOMINAL_RATE_U`, `TIME_TO_MULTIPLE_U`, `ANNUITY_PV_U`, `ANNUITY_FV_U`, `GROWING_ANNUITY_PV_U`, `PERPETUITY_U`, `GROWING_PERPETUITY_U`, `SINKING_FUND_PAYMENT_U`, `BALANCE_AFTER_U`, `TOTAL_INTEREST_U`, `TOTAL_PAID_U`, `STRAIGHT_LINE_U`, `DECLINING_BALANCE_U`, `DOUBLE_DECLINING_BALANCE_U`, `SUM_OF_YEARS_DIGITS_U`.
+
+Not in the `_U` set: `SCHEDULE`, `NPV`, `IRR`, `MIRR` and the matrix functions take ranges (marked out of scope in [the scope table](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/uncertainty-scope.md)). No function that is in scope is missing from Excel.
+
 ## Number types
 
 The add-in uses double precision only. There is no single-precision formula. Excel passes numbers as doubles, and a range is read row by row. `IS_ROW_STOCHASTIC` returns `TRUE` or `FALSE`. The library does not round money to cents.
