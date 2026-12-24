@@ -36,18 +36,6 @@ func (f uform) run(x, sd []float64, corr [][]float64, promise bool, plain func(x
 	return p, p.Output.Err
 }
 
-// runU is run for a U form: measured inputs, no matrix, no promise of a full gradient.
-func (f uform) runU(m []Measured, plain func(x []float64) (float64, error),
-	probe func(v, u []float64, r [][]float64) Probe,
-) (Uncertain, error) {
-	x, sd := make([]float64, len(m)), make([]float64, len(m))
-	for i, v := range m {
-		x[i], sd[i] = v.Value, v.StdDev
-	}
-	p, err := f.run(x, sd, nil, false, plain, probe)
-	return p.Output, err
-}
-
 // splitM splits measured numbers into values and standard deviations.
 func splitM(m ...Measured) (x, sd []float64) {
 	x, sd = make([]float64, len(m)), make([]float64, len(m))
