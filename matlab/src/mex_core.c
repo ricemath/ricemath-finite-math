@@ -1,6 +1,6 @@
 /* MATLAB/Octave gateway. No numerical formula is implemented here. */
 #include "mex.h"
-#include "ricemath_finite_math.h"
+#include "ricemath_finite_math_uncertain.h"
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -172,12 +172,86 @@ static mxArray *compute(size_t function, int nrhs, const mxArray *prhs[], mxArra
     }
     return result;
 }
+/* Measured inputs: values, deviations and record flags arrive as row vectors of every argument. */
+static void integer_argument(double value, char kind)
+{
+    if (!isfinite(value) || value != floor(value) ||
+        value < (kind == 'w' ? (double)INT32_MIN : 0.0) ||
+        value > (kind == 'w' ? (double)INT32_MAX : (double)UINT32_MAX)) {
+        mexErrMsgIdAndTxt("ricemath:finitemath:invalid_input", "Invalid integer argument");
+    }
+}
+static mxArray *measured_result(double value, double deviation, const double *grad, size_t count,
+                                const char *unavailable)
+{
+    const char *fields[] = {"value", "std_dev", "gradient", "unavailable"};
+    mxArray *result = mxCreateStructMatrix(1, 1, 4, fields);
+    mxArray *gradient = mxCreateDoubleMatrix(1, (mwSize)count, mxREAL);
+    for (size_t i = 0; i < count; ++i) { mxGetPr(gradient)[i] = grad[i]; }
+    mxSetField(result, 0, "value", mxCreateDoubleScalar(value));
+    mxSetField(result, 0, "std_dev", mxCreateDoubleScalar(deviation));
+    mxSetField(result, 0, "gradient", gradient);
+    mxSetField(result, 0, "unavailable", mxCreateString(unavailable));
+    return result;
+}
+static mxArray *compute_measured(size_t function, int nrhs, const mxArray *prhs[], mxArray **error)
+{
+    const size_t count = (size_t)bindings[function].count;
+    if (nrhs != 5 || uncertain_names[function][0] == NULL) {
+        mexErrMsgIdAndTxt("ricemath:finitemath:invalid_input", "No measured inputs for this function");
+        return NULL;
+    }
+    for (int j = 1; j < 5; ++j) {
+        if (!mxIsDouble(prhs[j]) || mxIsComplex(prhs[j]) || mxGetNumberOfElements(prhs[j]) !=
+            (j == 4 ? 1U : count)) {
+            mexErrMsgIdAndTxt("ricemath:finitemath:invalid_input", "Expected full real arguments");
+            return NULL;
+        }
+    }
+    double v[8] = {0}, s[8] = {0}, ints[4] = {0}, grad[8] = {0};
+    size_t reals = 0, whole = 0;
+    for (size_t i = 0; i < count && i < 8; ++i) {
+        const double value = element(prhs[1], i);
+        const char kind = bindings[function].kinds[i];
+        if (kind == 'f') { v[reals] = value; s[reals] = element(prhs[2], i); ++reals; }
+        else {
+            integer_argument(value, kind);
+            if (element(prhs[3], i) != 0.0) {
+                mexErrMsgIdAndTxt("ricemath:finitemath:invalid_input",
+                                  "A measured input is allowed only for a real input");
+            }
+            ints[whole % 4] = value; ++whole;
+        }
+    }
+    double result_value = 0, result_dev = 0;
+    int32_t note = 0;
+    rm_finite_error_detail detail = {0};
+    const int32_t code = evaluate_uncertain(function, element(prhs[4], 0) != 0.0, v, s, ints,
+                                            &result_value, &result_dev, &note, grad, &detail);
+    if (code != 0) {
+        *error = error_detail(code, &detail);
+        return mxCreateDoubleMatrix(0, 0, mxREAL);
+    }
+    if ((note & 255) == RM_FINITE_NOTE_NEAR_LIMIT) {
+        const int position = (note >> 8) - 1;
+        mexWarnMsgIdAndTxt("ricemath:finitemath:near_limit", "near_limit: %s",
+                           position >= 0 && (size_t)position < reals ?
+                           uncertain_names[function][position] : "the result");
+    }
+    return measured_result(result_value, result_dev, grad, reals,
+                           (note & 255) == RM_FINITE_NOTE_UNAVAILABLE ?
+                           rm_finite_math_note_text(note) : "");
+}
 
 static mxArray *dispatch(const char *name, int nrhs, const mxArray *prhs[], mxArray **error)
 {
     const size_t count = sizeof(bindings) / sizeof(bindings[0]);
+    const int measured = strncmp(name, "measured:", 9) == 0;
     size_t function = 0;
-    while (function < count && strcmp(name, bindings[function].name) != 0) { ++function; }
+    while (function < count && strcmp(name + (measured ? 9 : 0), bindings[function].name) != 0) {
+        ++function;
+    }
+    if (measured && function < count) { return compute_measured(function, nrhs, prhs, error); }
     if (function == count || nrhs - 1 != bindings[function].count) {
         mexErrMsgIdAndTxt("ricemath:finitemath:invalid_input", "Unknown function or argument count");
         return NULL;
