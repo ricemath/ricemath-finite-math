@@ -1,0 +1,448 @@
+
+== gate prerequisite regression tests
+TAP version 13
+# Subtest: missing tool aarch64-linux-gnu-gcc
+ok 1 - missing tool aarch64-linux-gnu-gcc
+  ---
+  duration_ms: 13.643973
+  type: 'test'
+  ...
+# Subtest: missing tool c++
+ok 2 - missing tool c++
+  ---
+  duration_ms: 6.379512
+  type: 'test'
+  ...
+# Subtest: missing tool cargo
+ok 3 - missing tool cargo
+  ---
+  duration_ms: 5.939272
+  type: 'test'
+  ...
+# Subtest: missing tool cc
+ok 4 - missing tool cc
+  ---
+  duration_ms: 6.955587
+  type: 'test'
+  ...
+# Subtest: missing tool clang-tidy
+ok 5 - missing tool clang-tidy
+  ---
+  duration_ms: 7.402273
+  type: 'test'
+  ...
+# Subtest: missing tool cppcheck
+ok 6 - missing tool cppcheck
+  ---
+  duration_ms: 6.800264
+  type: 'test'
+  ...
+# Subtest: missing tool fpm
+ok 7 - missing tool fpm
+  ---
+  duration_ms: 7.139619
+  type: 'test'
+  ...
+# Subtest: missing tool g++
+ok 8 - missing tool g++
+  ---
+  duration_ms: 9.585094
+  type: 'test'
+  ...
+# Subtest: missing tool gcc
+ok 9 - missing tool gcc
+  ---
+  duration_ms: 12.73692
+  type: 'test'
+  ...
+# Subtest: missing tool gfortran
+ok 10 - missing tool gfortran
+  ---
+  duration_ms: 10.22143
+  type: 'test'
+  ...
+# Subtest: missing tool go
+ok 11 - missing tool go
+  ---
+  duration_ms: 9.016764
+  type: 'test'
+  ...
+# Subtest: missing tool gofumpt
+ok 12 - missing tool gofumpt
+  ---
+  duration_ms: 6.405272
+  type: 'test'
+  ...
+# Subtest: missing tool goimports
+ok 13 - missing tool goimports
+  ---
+  duration_ms: 8.673433
+  type: 'test'
+  ...
+# Subtest: missing tool golangci-lint
+ok 14 - missing tool golangci-lint
+  ---
+  duration_ms: 9.713703
+  type: 'test'
+  ...
+# Subtest: missing tool maturin
+ok 15 - missing tool maturin
+  ---
+  duration_ms: 6.411649
+  type: 'test'
+  ...
+# Subtest: missing tool mh_lint
+ok 16 - missing tool mh_lint
+  ---
+  duration_ms: 9.562768
+  type: 'test'
+  ...
+# Subtest: missing tool mh_metric
+ok 17 - missing tool mh_metric
+  ---
+  duration_ms: 7.195231
+  type: 'test'
+  ...
+# Subtest: missing tool mh_style
+ok 18 - missing tool mh_style
+  ---
+  duration_ms: 6.830769
+  type: 'test'
+  ...
+# Subtest: missing tool mkoctfile
+ok 19 - missing tool mkoctfile
+  ---
+  duration_ms: 7.775041
+  type: 'test'
+  ...
+# Subtest: missing tool node
+ok 20 - missing tool node
+  ---
+  duration_ms: 6.795984
+  type: 'test'
+  ...
+# Subtest: missing tool octave
+ok 21 - missing tool octave
+  ---
+  duration_ms: 6.454985
+  type: 'test'
+  ...
+# Subtest: missing tool perl
+ok 22 - missing tool perl
+  ---
+  duration_ms: 7.730705
+  type: 'test'
+  ...
+# Subtest: missing tool perlcritic
+ok 23 - missing tool perlcritic
+  ---
+  duration_ms: 10.451408
+  type: 'test'
+  ...
+# Subtest: missing tool perltidy
+ok 24 - missing tool perltidy
+  ---
+  duration_ms: 9.411058
+  type: 'test'
+  ...
+# Subtest: missing tool prove
+ok 25 - missing tool prove
+  ---
+  duration_ms: 9.416922
+  type: 'test'
+  ...
+# Subtest: missing tool python3
+ok 26 - missing tool python3
+  ---
+  duration_ms: 9.785228
+  type: 'test'
+  ...
+# Subtest: missing tool qemu-aarch64
+ok 27 - missing tool qemu-aarch64
+  ---
+  duration_ms: 9.263161
+  type: 'test'
+  ...
+# Subtest: missing tool R
+ok 28 - missing tool R
+  ---
+  duration_ms: 11.747143
+  type: 'test'
+  ...
+# Subtest: missing tool Rscript
+ok 29 - missing tool Rscript
+  ---
+  duration_ms: 10.827
+  type: 'test'
+  ...
+# Subtest: missing tool ruff
+ok 30 - missing tool ruff
+  ---
+  duration_ms: 7.269269
+  type: 'test'
+  ...
+# Subtest: missing tool rustup
+ok 31 - missing tool rustup
+  ---
+  duration_ms: 7.622434
+  type: 'test'
+  ...
+# Subtest: missing tool staticcheck
+ok 32 - missing tool staticcheck
+  ---
+  duration_ms: 9.038142
+  type: 'test'
+  ...
+# Subtest: missing tool tsc
+ok 33 - missing tool tsc
+  ---
+  duration_ms: 13.430016
+  type: 'test'
+  ...
+# Subtest: missing tool wine
+ok 34 - missing tool wine
+  ---
+  duration_ms: 9.358215
+  type: 'test'
+  ...
+# Subtest: missing tool x86_64-w64-mingw32-gcc
+ok 35 - missing tool x86_64-w64-mingw32-gcc
+  ---
+  duration_ms: 13.023715
+  type: 'test'
+  ...
+# Subtest: missing Rust target aarch64-unknown-linux-gnu
+ok 36 - missing Rust target aarch64-unknown-linux-gnu
+  ---
+  duration_ms: 13.381786
+  type: 'test'
+  ...
+# Subtest: missing Rust target thumbv7em-none-eabihf
+ok 37 - missing Rust target thumbv7em-none-eabihf
+  ---
+  duration_ms: 13.547857
+  type: 'test'
+  ...
+# Subtest: missing Rust target wasm32-unknown-unknown
+ok 38 - missing Rust target wasm32-unknown-unknown
+  ---
+  duration_ms: 17.342989
+  type: 'test'
+  ...
+# Subtest: missing Rust target x86_64-pc-windows-gnu
+ok 39 - missing Rust target x86_64-pc-windows-gnu
+  ---
+  duration_ms: 18.490952
+  type: 'test'
+  ...
+# Subtest: rustup cannot list installed targets
+ok 40 - rustup cannot list installed targets
+  ---
+  duration_ms: 11.335013
+  type: 'test'
+  ...
+# Subtest: SKIPPED lines name a repository file, not a missing tool
+ok 41 - SKIPPED lines name a repository file, not a missing tool
+  ---
+  duration_ms: 1.08052
+  type: 'test'
+  ...
+# Subtest: unpinned uses line fails the pin check
+ok 42 - unpinned uses line fails the pin check
+  ---
+  duration_ms: 5.209737
+  type: 'test'
+  ...
+# Subtest: pinned uses line passes the pin check
+ok 43 - pinned uses line passes the pin check
+  ---
+  duration_ms: 5.726275
+  type: 'test'
+  ...
+# Subtest: a workflow directory with no yml passes the pin check
+ok 44 - a workflow directory with no yml passes the pin check
+  ---
+  duration_ms: 4.365294
+  type: 'test'
+  ...
+# Subtest: release-ci pins every action and runs setup, the prerequisite test, and the gate
+ok 45 - release-ci pins every action and runs setup, the prerequisite test, and the gate
+  ---
+  duration_ms: 45.239274
+  type: 'test'
+  ...
+# Subtest: release metadata passes with empty owner fields
+ok 46 - release metadata passes with empty owner fields
+  ---
+  duration_ms: 68.14454
+  type: 'test'
+  ...
+# Subtest: a filled CITATION.cff doi fails the release step
+ok 47 - a filled CITATION.cff doi fails the release step
+  ---
+  duration_ms: 49.154301
+  type: 'test'
+  ...
+# Subtest: a filled Zenodo doi fails the release step
+ok 48 - a filled Zenodo doi fails the release step
+  ---
+  duration_ms: 50.920538
+  type: 'test'
+  ...
+# Subtest: ci runs the gate on push and pull request with pinned actions
+ok 49 - ci runs the gate on push and pull request with pinned actions
+  ---
+  duration_ms: 1.177952
+  type: 'test'
+  ...
+# Subtest: a filled CITATION.cff orcid fails the release step
+ok 50 - a filled CITATION.cff orcid fails the release step
+  ---
+  duration_ms: 49.158609
+  type: 'test'
+  ...
+# Subtest: a filled CITATION.cff date-released fails the release step
+ok 51 - a filled CITATION.cff date-released fails the release step
+  ---
+  duration_ms: 69.42889
+  type: 'test'
+  ...
+# Subtest: an invalid Zenodo publication_date fails the release step
+ok 52 - an invalid Zenodo publication_date fails the release step
+  ---
+  duration_ms: 46.728216
+  type: 'test'
+  ...
+# Subtest: an invalid Zenodo orcid fails the release step
+ok 53 - an invalid Zenodo orcid fails the release step
+  ---
+  duration_ms: 54.65521
+  type: 'test'
+  ...
+# Subtest: an invalid Zenodo title fails the release step
+ok 54 - an invalid Zenodo title fails the release step
+  ---
+  duration_ms: 52.140325
+  type: 'test'
+  ...
+# Subtest: an invalid Zenodo license fails the release step
+ok 55 - an invalid Zenodo license fails the release step
+  ---
+  duration_ms: 44.358916
+  type: 'test'
+  ...
+# Subtest: explicitly empty citation owner fields pass the release step
+ok 56 - explicitly empty citation owner fields pass the release step
+  ---
+  duration_ms: 71.045878
+  type: 'test'
+  ...
+# Subtest: the package list of this repository passes the crates.io step
+ok 57 - the package list of this repository passes the crates.io step
+  ---
+  duration_ms: 428.35714
+  type: 'test'
+  ...
+# Subtest: an extra path fails the crates.io step and is named
+ok 58 - an extra path fails the crates.io step and is named
+  ---
+  duration_ms: 110.690649
+  type: 'test'
+  ...
+# Subtest: a package list without LICENSE-MIT fails the crates.io step
+ok 59 - a package list without LICENSE-MIT fails the crates.io step
+  ---
+  duration_ms: 111.068344
+  type: 'test'
+  ...
+# Subtest: a failing cargo fails the crates.io step
+ok 60 - a failing cargo fails the crates.io step
+  ---
+  duration_ms: 61.730274
+  type: 'test'
+  ...
+# Subtest: release workflow publishes by tag with trusted publishing and no stored token
+ok 61 - release workflow publishes by tag with trusted publishing and no stored token
+  ---
+  duration_ms: 0.878323
+  type: 'test'
+  ...
+# Subtest: release workflow check fails when id-token is in the check job, a secret is used, or the environment is removed
+ok 62 - release workflow check fails when id-token is in the check job, a secret is used, or the environment is removed
+  ---
+  duration_ms: 2.870519
+  type: 'test'
+  ...
+# Subtest: the setup installs every tool that the gate requires
+ok 63 - the setup installs every tool that the gate requires
+  ---
+  duration_ms: 1.862306
+  type: 'test'
+  ...
+# Subtest: the setup pins one Perl::Tidy version
+ok 64 - the setup pins one Perl::Tidy version
+  ---
+  duration_ms: 0.314175
+  type: 'test'
+  ...
+1..64
+# tests 64
+# suites 0
+# pass 64
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1912.572493
+
+== workflow actions are pinned by full commit hash
+
+== Python wheels workflow: py-v tag trigger, publish job, trusted publishing, version check
+wheels.yml: trigger, publish job, environment, version check and pins OK
+
+== release files: CITATION.cff and .zenodo.json
+
+== Python package version equals the crate version
+
+== crates.io package: file list and size
+crates.io package: 82 files, archive 600963 bytes
+
+== no retired macOS runner in a workflow file (standard-library check)
+check_runners self-test: ok
+
+== workflow action pins are full 40-hex commits, none is the retired pypi-publish pin (standard-library check)
+check_action_pins self-test: ok
+
+== npm workflow: tag npm-v* publishes from environment npm, a manual run is a dry run (standard-library check)
+check_npm_workflow self-test: 5 cases and one good file pass
+npm workflow check: .github/workflows/npm.yml passes
+
+== fixtures match tests/fixtures/MANIFEST (standard-library check)
+check_fixtures: 3 files match tests/fixtures/MANIFEST
+
+== user pages: plain words, footer and banned text (standard-library check)
+check_pages self-test ok
+check_pages ok
+
+== each public function has a spec, each spec names a function module (standard-library check)
+check_specs: 42 specs, 42 public functions implemented, all consistent
+
+== public functions have Usage, Examples, See also and Errors rustdoc sections
+
+== cargo fmt --check
+
+== cargo clippy -D warnings
+   Compiling libm v0.2.16
+    Checking ricemath-finite-math v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-156502-859ae3ca665641e4bf5e8a1e61d91372/demand-cf926236e97d4331bc4c90c650d1ea54-20261224-045916/work)
+    Checking ricemath-finite-math-capi v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-156502-859ae3ca665641e4bf5e8a1e61d91372/demand-cf926236e97d4331bc4c90c650d1ea54-20261224-045916/work/capi)
+    Checking ricemath-finite-math-wasm v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-156502-859ae3ca665641e4bf5e8a1e61d91372/demand-cf926236e97d4331bc4c90c650d1ea54-20261224-045916/work/wasm)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 9.34s
+
+== lint standard v1
+lint standard v1: ok, 1 baseline exceptions
+lint standard v1: ok, 1 baseline exceptions
+
+== C lint v1
+   Compiling libm v0.2.16
+   Compiling ricemath-finite-math v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-156502-859ae3ca665641e4bf5e8a1e61d91372/demand-cf926236e97d4331bc4c90c650d1ea54-20261224-045916/work)
+   Compiling ricemath-finite-math-capi v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-156502-859ae3ca665641e4bf5e8a1e61d91372/demand-cf926236e97d4331bc4c90c650d1ea54-20261224-045916/work/capi)
