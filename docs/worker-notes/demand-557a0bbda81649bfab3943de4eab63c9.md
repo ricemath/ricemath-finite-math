@@ -1,0 +1,2 @@
+- 12:15 Plan: fix release.yml to trusted publishing contract, update gate-prerequisites.mjs release tests, correct Go/Perl/README install sentences, untrack scratch files, run tools/gate.sh.
+- 12:15 Found release.yml, mjs release tests, Go/Perl sentences, scratch untrack already on branch. Running gate to verify.
