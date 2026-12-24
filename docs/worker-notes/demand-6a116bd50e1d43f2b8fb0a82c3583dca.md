@@ -1,3 +1,0 @@
-- Plan: _uncertain.py fallback after plain path rejects arg; ctypes _propagate; stubs; docs; Rust test under tests/.
-- 2026-12-24T04:17:49Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-6a116bd50e1d43f2b8fb0a82c3583dca.md.
-- Done: _uncertain.py, hooks, pyi overloads, docs sections, python/tests/test_uncertain.py. Next: run python tests, check_pages, Rust test wrapper, gate.
