@@ -32,6 +32,21 @@ static int equals(const XLOPER12 *value, const char *text) {
     for (size_t i = 0; i < len; ++i) { if (value->val.str[i + 1] != (unsigned char)text[i]) { return 0; } }
     return 1;
 }
+static int register_u(XLOPER12 **args, XLOPER12 *result) {
+    for (size_t i = 0; i < U_COUNT; ++i) {
+        char name[96]; char proc[96] = "xll_"; size_t used = 4;
+        (void)snprintf(name, sizeof name, "FINITEMATH.%s_U", u_names[i]);
+        if (!equals(args[3], name)) { continue; }
+        for (size_t j = 0; u_names[i][j] != '\0' && used < sizeof proc - 4; ++j) { proc[used++] = (char)tolower((unsigned char)u_names[i][j]); }
+        proc[used++] = '_'; proc[used++] = 'u'; proc[used] = '\0';
+        ++seen_u[i];
+        check(equals(args[0], "tests.xll") && equals(args[1], proc));
+        check(args[2]->xltype == xltypeStr && args[2]->val.str[0] >= 4 && args[2]->val.str[1] == 'Q' && args[2]->val.str[args[2]->val.str[0]] == '$');
+        check(args[9]->xltype == xltypeStr && args[9]->val.str[0] > 0);
+        result->xltype = xltypeNum | xlbitXLFree; result->val.num = (double)(i + 100); return 1;
+    }
+    return 0;
+}
 __declspec(dllexport) int WINAPI MdCallBack12(int fn, int count, XLOPER12 **args, XLOPER12 *result);
 __declspec(dllexport) int WINAPI MdCallBack12(int fn, int count, XLOPER12 **args, XLOPER12 *result) {
     static XCHAR module[] = {9, 't','e','s','t','s','.','x','l','l'};
@@ -51,18 +66,7 @@ __declspec(dllexport) int WINAPI MdCallBack12(int fn, int count, XLOPER12 **args
         check(equals(args[6], "ricemath finitemath") && args[9]->xltype == xltypeStr && args[9]->val.str[0] > 0);
         result->xltype = xltypeNum | xlbitXLFree; result->val.num = (double)(i + 1); return xlretSuccess;
     }
-    for (size_t i = 0; i < U_COUNT; ++i) {
-        char name[96]; char proc[96] = "xll_"; size_t used = 4;
-        (void)snprintf(name, sizeof name, "FINITEMATH.%s_U", u_names[i]);
-        if (!equals(args[3], name)) { continue; }
-        for (size_t j = 0; u_names[i][j] != '\0' && used < sizeof proc - 4; ++j) { proc[used++] = (char)tolower((unsigned char)u_names[i][j]); }
-        proc[used++] = '_'; proc[used++] = 'u'; proc[used] = '\0';
-        ++seen_u[i];
-        check(equals(args[0], "tests.xll") && equals(args[1], proc));
-        check(args[2]->xltype == xltypeStr && args[2]->val.str[0] >= 4 && args[2]->val.str[1] == 'Q' && args[2]->val.str[args[2]->val.str[0]] == '$');
-        check(args[9]->xltype == xltypeStr && args[9]->val.str[0] > 0);
-        result->xltype = xltypeNum | xlbitXLFree; result->val.num = (double)(i + 100); return xlretSuccess;
-    }
+    if (register_u(args, result)) { return xlretSuccess; }
     ++failures; return 1;
 }
 typedef XLOPER12 * (WINAPI *Three)(double, double, double);
@@ -344,7 +348,7 @@ static void check_array_edges(HMODULE dll) {
     if (call.raw == NULL) { check(0); return; } scalar(call.npv(args[0], &input), expected); input.xltype = xltypeStr;
     const XLOPER12 *value = call.npv(args[0], &input); check(value != NULL && value->xltype == xltypeErr && value->val.err == xlerrValue);
 }
-#include "uncertain.c"
+#include "uncertain_checks.h"
 int main(int argc, char **argv) {
     WCHAR path[1024] = {0};
     if (argc < 2 || MultiByteToWideChar(CP_UTF8, 0, argv[1], -1, path, 1024) == 0) { return 1; }
@@ -389,8 +393,7 @@ int main(int argc, char **argv) {
     action.val.w = 2;
     const XLOPER12 *info = manager.info(&action);
     check(info->xltype == xltypeErr && info->val.err == xlerrValue);
-    if (argc > 4) { check_reference(dll, argv[4]); } else { check(0); }
-    check_u_edges(dll);
+    check_uncertain(dll, argc > 4 ? argv[4] : NULL);
     check_array_edges(dll); failures += argc < 3 ? 1 : replay(dll, argv[2]);
     call.raw = GetProcAddress(dll, "xlAutoClose");
     check(call.raw != NULL && call.open() == 1);

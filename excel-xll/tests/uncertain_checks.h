@@ -1,4 +1,4 @@
-/* Included by harness.c before main; the gate compiles that translation unit.
+/* Header-style file included by harness.c before main; the gate compiles that translation unit.
  * u_names and seen_u are declared there.
  * Checks the _U worksheet functions against tests/data/uncertain_reference.tsv. */
 typedef XLOPER12 *(WINAPI *D2)(double, double);
@@ -63,35 +63,44 @@ static size_t read_list(const char *text, double *out, size_t capacity) {
 static int note_is(const XLOPER12 *cell, const char *text) {
     return cell->xltype == xltypeStr && equals(cell, text);
 }
+static int split_row(char *line, char **fields) {
+    size_t count = 0; char *cursor = line;
+    while (count < 6) {
+        fields[count++] = cursor;
+        char *tab = strchr(cursor, '\t');
+        if (tab == NULL) { break; }
+        *tab = '\0'; cursor = tab + 1;
+    }
+    return count == 6;
+}
+static int check_row(HMODULE dll, char **fields) {
+    double reals[8] = {0}; double devs[8] = {0}; double all[16] = {0};
+    const size_t nr = read_list(fields[2], reals, 8); const size_t nd = read_list(fields[3], devs, 8);
+    const double want_sd = strtod(fields[5], NULL);
+    const size_t n = plain_args(fields[0], fields[1], reals, all);
+    char name[96];
+    (void)snprintf(name, sizeof name, "xll_%s", fields[0]); FARPROC plain = GetProcAddress(dll, name);
+    (void)snprintf(name, sizeof name, "xll_%s_u", fields[0]); FARPROC uncertain = GetProcAddress(dll, name);
+    if (nr != nd || n < 2 || plain == NULL || uncertain == NULL || n + nd > 10) { return 0; }
+    const XLOPER12 *expected = call_doubles(plain, all, n);
+    const double expected_value = expected != NULL && expected->xltype == xltypeNum ? expected->val.num : (double)NAN;
+    for (size_t i = 0; i < nd; ++i) { all[n + i] = devs[i]; }
+    const XLOPER12 *row = call_doubles(uncertain, all, n + nd);
+    if (row == NULL || row->xltype != xltypeMulti || row->val.array.rows != 1 || row->val.array.columns != 3) { return 0; }
+    const XLOPER12 *cells_u = row->val.array.lparray;
+    scalar(&cells_u[0], expected_value);
+    check(cells_u[1].xltype == xltypeNum && fabs(cells_u[1].val.num - want_sd) <= fmax(1e-9 * fabs(want_sd), 1e-12));
+    check(cells_u[2].xltype == xltypeStr);
+    return 1;
+}
 static void check_reference(HMODULE dll, const char *path) {
-    FILE *file = fopen(path, "r");
+    FILE *file = path == NULL ? NULL : fopen(path, "r");
     if (file == NULL) { check(0); return; }
     char line[1024]; unsigned rows = 0;
     while (fgets(line, sizeof line, file) != NULL) {
+        char *fields[6] = {0};
         if (line[0] == '#' || line[0] == '\n') { continue; }
-        char *fields[6] = {0}; char *cursor = line; size_t count = 0;
-        while (count < 6) { fields[count++] = cursor; char *tab = strchr(cursor, '\t'); if (tab == NULL) { break; } *tab = '\0'; cursor = tab + 1; }
-        if (count != 6) { check(0); continue; }
-        double reals[8] = {0}; double devs[8] = {0};
-        const size_t nr = read_list(fields[2], reals, 8); const size_t nd = read_list(fields[3], devs, 8);
-        const double want_sd = strtod(fields[5], NULL);
-        double all[16] = {0};
-        const size_t n = plain_args(fields[0], fields[1], reals, all);
-        check(nr == nd && n >= 2);
-        char name[96];
-        (void)snprintf(name, sizeof name, "xll_%s", fields[0]); FARPROC plain = GetProcAddress(dll, name);
-        (void)snprintf(name, sizeof name, "xll_%s_u", fields[0]); FARPROC uncertain = GetProcAddress(dll, name);
-        if (plain == NULL || uncertain == NULL || n + nd > 10) { check(0); continue; }
-        const XLOPER12 *expected = call_doubles(plain, all, n);
-        const double expected_value = expected != NULL && expected->xltype == xltypeNum ? expected->val.num : (double)NAN;
-        for (size_t i = 0; i < nd; ++i) { all[n + i] = devs[i]; }
-        const XLOPER12 *row = call_doubles(uncertain, all, n + nd);
-        if (row == NULL || row->xltype != xltypeMulti || row->val.array.rows != 1 || row->val.array.columns != 3) { check(0); continue; }
-        const XLOPER12 *cells_u = row->val.array.lparray;
-        scalar(&cells_u[0], expected_value);
-        check(cells_u[1].xltype == xltypeNum && fabs(cells_u[1].val.num - want_sd) <= fmax(1e-9 * fabs(want_sd), 1e-12));
-        check(cells_u[2].xltype == xltypeStr);
-        ++rows;
+        if (split_row(line, fields) && check_row(dll, fields)) { ++rows; } else { check(0); }
     }
     (void)fclose(file);
     check(rows >= 40);
@@ -110,4 +119,8 @@ static void check_u_edges(HMODULE dll) {
     /* Two standard deviations leave the range of rate: complete result with the near_limit note. */
     const XLOPER12 *edge = fv.f(-0.99, 12, -100, 0, 0, 0.01, 0, 0, 0);
     check(edge != NULL && edge->xltype == xltypeMulti && note_is(&edge->val.array.lparray[2], "near_limit: rate"));
+}
+static void check_uncertain(HMODULE dll, const char *path) {
+    check_reference(dll, path);
+    check_u_edges(dll);
 }

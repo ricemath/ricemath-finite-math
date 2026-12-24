@@ -263,8 +263,13 @@ typedef struct { double value; double std_dev; int32_t note; } Measured;
 /* Static storage for the note text of the last _U result (one thread, one result at a time). */
 static _Thread_local XCHAR note_text[96];
 static _Thread_local XLOPER12 u_cells[3];
+static const char *note_prefix(int32_t note) {
+    if ((note & 255) == RM_FINITE_NOTE_NEAR_LIMIT) { return "near_limit"; }
+    if ((note & 255) == RM_FINITE_NOTE_UNAVAILABLE) { return "unavailable"; }
+    return "";
+}
 static void set_note(int32_t note, const char *names) {
-    const char *prefix = (note & 255) == RM_FINITE_NOTE_NEAR_LIMIT ? "near_limit" : (note & 255) == RM_FINITE_NOTE_UNAVAILABLE ? "unavailable" : "";
+    const char *prefix = note_prefix(note);
     size_t len = 0;
     while (prefix[len] != '\0') { note_text[len + 1] = (unsigned char)prefix[len]; ++len; }
     int32_t position = note >= 256 ? (note >> 8) - 1 : -1;
