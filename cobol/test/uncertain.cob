@@ -91,7 +91,7 @@
 
        RUN-ENTRY.
            MOVE 0 TO W-UNKNOWN-FLAG
-           COPY "ucases.cpy"
+           COPY "ucases.cpy".
 
       *> Read m=, when=, per=, life= and period= from the extra column.
        SET-EXTRA.
