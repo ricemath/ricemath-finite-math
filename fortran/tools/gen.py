@@ -9,6 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 HEADER = ROOT / "capi/include/ricemath_finite_math.h"
+UNCERTAIN = ROOT / "capi/include/ricemath_finite_math_uncertain.h"
 MATRIX = ("a", "b", "p", "q", "r")
 SQUARE_P = [("size(p,2) /= size(p,1)", "p")]
 SQUARE_Q = [("size(q,2) /= size(q,1)", "q")]
@@ -52,6 +53,81 @@ def functions() -> list[tuple[str, list[tuple[str, str]]]]:
         args = [a.strip().rsplit(" ", 1) for a in m.group(2).split(",")]
         out.append((m.group(1), [(t + " *" if a[0] == "*" else t, a.lstrip("*")) for t, a in args]))
     return out
+
+
+def measured_names() -> set[str]:
+    """Return the names that have a C _propagate function."""
+    return set(re.findall(r"rm_finite_(\w+)_propagate\(", UNCERTAIN.read_text()))
+
+
+def measured_interface(name: str, args: list[tuple[str, str]], suf: str, kind: str) -> str:
+    """Return the C interface of the _propagate function of one function."""
+    ints = [a for t, a in args if t in ("uint32_t", "size_t") and a != "when"]
+    ints += [a for _, a in args if a == "when"]
+    cname = f"c_{name}_propagate{suf}"
+    names = ["value", "std_dev", "corr", *ints, "out_value", "out_std_dev", "out_note",
+             "out_grad", "detail"]
+    lines = [f'      function {cname}({", ".join(names)}) '
+             f'bind(c, name="rm_finite_{name}_propagate{suf}") result(code)', "         import",
+             f"         real({kind}), intent(in) :: value(*), std_dev(*)",
+             "         type(c_ptr), value :: corr"]
+    lines += [f"         integer(c_int32_t), value :: {a}" for a in ints]
+    lines += [f"         real({kind}), intent(out) :: out_value, out_std_dev",
+              "         integer(c_int32_t), intent(out) :: out_note",
+              f"         real({kind}), intent(inout) :: out_grad(*)",
+              "         type(rm_detail), intent(out) :: detail",
+              "         integer(c_int32_t) :: code", f"      end function {cname}"]
+    return "\n".join(map(wrap, lines))
+
+
+def measured_procedure(name: str, args: list[tuple[str, str]], suf: str, kind: str,
+                       specific: str) -> str:
+    """Return the Fortran subroutine of one measured function and one precision."""
+    reals = [a for t, a in args if t in ("double", "float")]
+    ints = [a for t, a in args if t in ("uint32_t", "size_t")]
+    has_when = any(a == "when" for _, a in args)
+    n = len(reals)
+    mtype = "rm_measured" + suf
+    rtype = "rm_measured_result" + suf
+    formals = [*inputs(name, args), "res", "err", *(["when"] if has_when else []), "corr"]
+    decl = [f"type({mtype}), intent(in) :: {', '.join(reals)}"]
+    decl += [f"integer, intent(in) :: {a}" for a in ints]
+    decl += [f"type({rtype}), intent(out) :: res", "type(rm_error), intent(out) :: err"]
+    if has_when:
+        decl.append("integer, intent(in), optional :: when")
+    decl += [f"real({kind}), intent(in), optional :: corr(:,:)",
+             "type(rm_detail) :: detail", "integer(c_int32_t) :: code, note",
+             f"real({kind}) :: value({n}), dev({n}), grad({n}), out_v, out_s",
+             f"real({kind}), target :: flat({n * n})", "type(c_ptr) :: cptr"]
+    if has_when:
+        decl.append("integer(c_int32_t) :: timing")
+    quoted = ", ".join(f"'{a}'" for a in reals)
+    decl.append(f"character(len=16), parameter :: names({n}) = [character(len=16) :: {quoted}]")
+    body = []
+    if has_when:
+        body += ["timing = RM_END", "if (present(when)) timing = int(when, c_int32_t)"]
+    for a in ints:
+        body += [f"if ({a} < 0) then",
+                 *refuse("RM_INVALID_INPUT", 0, a, "must be 0 or more"), "end if"]
+    body += [f"value = [{', '.join(a + '%value' for a in reals)}]",
+             f"dev = [{', '.join(a + '%std_dev' for a in reals)}]",
+             "cptr = c_null_ptr", "if (present(corr)) then",
+             f"   if (size(corr, 1) /= {n} .or. size(corr, 2) /= {n}) then",
+             "      call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &",
+             "         'must be a square matrix with one row for each real input')",
+             "      return", "   end if", "   flat = by_rows(corr)", "   cptr = c_loc(flat)",
+             "end if"]
+    call = ["value", "dev", "cptr"] + [f"int({a}, c_int32_t)" for a in ints]
+    call += ["timing"] if has_when else []
+    call += ["out_v", "out_s", "note", "grad", "detail"]
+    body += [f"code = c_{name}_propagate{suf}({', '.join(call)})",
+             "call read_error(code, detail, err)", "if (code /= 0) return",
+             "res%value = out_v", "res%std_dev = out_s", "res%grad = grad",
+             "call read_note(note, names, res%note)",
+             "res%available = res%note%kind /= RM_NOTE_UNAVAILABLE"]
+    lines = [f"   subroutine {specific}({', '.join(formals)})"]
+    lines += [f"      {x}" for x in decl + body] + [f"   end subroutine {specific}"]
+    return "\n".join(map(wrap, lines))
 
 
 def inputs(name: str, args: list[tuple[str, str]]) -> list[str]:
@@ -240,15 +316,21 @@ def module() -> str:
     """Return src/ricemath_finite_math.f90."""
     head = (ROOT / "fortran/tools/head.f90").read_text()
     publics, generics, faces, procs = [], [], [], []
+    measured = measured_names()
     for name, args in functions():
         publics.append(f"   public :: {name}")
+        extra = f", {name}_m64, {name}_m32" if name in measured else ""
         generics.append(f"   interface {name}\n"
-                        f"      module procedure {name}_f64, {name}_f32\n"
+                        f"      module procedure {name}_f64, {name}_f32{extra}\n"
                         f"   end interface {name}")
         for suf, kind, specific in (("", "c_double", f"{name}_f64"),
                                     ("_f32", "c_float", f"{name}_f32")):
             faces.append(interface(name, args, suf, kind))
             procs.append(procedure(name, args, suf, kind, specific))
+            if name in measured:
+                short = "m64" if not suf else "m32"
+                faces.append(measured_interface(name, args, suf, kind))
+                procs.append(measured_procedure(name, args, suf, kind, f"{name}_{short}"))
     return (
         head.replace("!@PUBLIC", "\n".join(publics)).replace("!@GENERICS", "\n".join(generics))
         .replace("!@INTERFACES", "\n".join(faces)).replace("!@PROCEDURES", "\n\n".join(procs))

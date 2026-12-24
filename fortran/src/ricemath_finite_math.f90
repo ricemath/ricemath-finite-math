@@ -9,6 +9,8 @@ module ricemath_finite_math
    integer, parameter, public :: RM_OK = 0, RM_INVALID_INPUT = 1, RM_LENGTH_MISMATCH = 2
    integer, parameter, public :: RM_SINGULAR = 3, RM_NO_VALUE = 4, RM_NO_SOLUTION = 5
    integer, parameter, public :: RM_NULL_POINTER = 6, RM_PANIC = 7, RM_UNKNOWN_ERROR = 8
+   integer, parameter, public :: RM_INVALID_STD_DEV = 16
+   integer, parameter, public :: RM_NOTE_NONE = 0, RM_NOTE_NEAR_LIMIT = 1, RM_NOTE_UNAVAILABLE = 2
 
    !> The outcome of one call. The code is 0 on success.
    type, public :: rm_error
@@ -20,6 +22,39 @@ module ricemath_finite_math
    contains
       procedure :: failed
    end type rm_error
+
+   !> A measured input: a value with its standard deviation (zero is exact).
+   type, bind(c), public :: rm_measured
+      real(c_double) :: value = 0, std_dev = 0
+   end type rm_measured
+
+   type, bind(c), public :: rm_measured_f32
+      real(c_float) :: value = 0, std_dev = 0
+   end type rm_measured_f32
+
+   !> The note of one output: kind, the input it names (position 0 when none) and its text.
+   type, public :: rm_note
+      integer :: kind = 0
+      integer :: position = 0
+      character(len=32) :: input = ''
+      character(len=32) :: kind_name = ''
+   end type rm_note
+
+   !> A measured result: value, standard deviation, gradient in input order and the note.
+   !> available is false when the output has no usable value.
+   type, public :: rm_measured_result
+      real(c_double) :: value = 0, std_dev = 0
+      real(c_double), allocatable :: grad(:)
+      type(rm_note) :: note
+      logical :: available = .false.
+   end type rm_measured_result
+
+   type, public :: rm_measured_result_f32
+      real(c_float) :: value = 0, std_dev = 0
+      real(c_float), allocatable :: grad(:)
+      type(rm_note) :: note
+      logical :: available = .false.
+   end type rm_measured_result_f32
 
    type, bind(c), public :: rm_period
       integer(c_int32_t) :: number
@@ -38,7 +73,7 @@ module ricemath_finite_math
       character(kind=c_char) :: field(32), reason(128)
    end type rm_detail
 
-   public :: library_version, error_kind, error_kind_name, status_name
+   public :: library_version, error_kind, error_kind_name, status_name, note_text
    public :: fv
    public :: pv
    public :: pmt
@@ -83,82 +118,82 @@ module ricemath_finite_math
    public :: schedule
 
    interface fv
-      module procedure fv_f64, fv_f32
+      module procedure fv_f64, fv_f32, fv_m64, fv_m32
    end interface fv
    interface pv
-      module procedure pv_f64, pv_f32
+      module procedure pv_f64, pv_f32, pv_m64, pv_m32
    end interface pv
    interface pmt
-      module procedure pmt_f64, pmt_f32
+      module procedure pmt_f64, pmt_f32, pmt_m64, pmt_m32
    end interface pmt
    interface nper
-      module procedure nper_f64, nper_f32
+      module procedure nper_f64, nper_f32, nper_m64, nper_m32
    end interface nper
    interface rate
-      module procedure rate_f64, rate_f32
+      module procedure rate_f64, rate_f32, rate_m64, rate_m32
    end interface rate
    interface ipmt
-      module procedure ipmt_f64, ipmt_f32
+      module procedure ipmt_f64, ipmt_f32, ipmt_m64, ipmt_m32
    end interface ipmt
    interface ppmt
-      module procedure ppmt_f64, ppmt_f32
+      module procedure ppmt_f64, ppmt_f32, ppmt_m64, ppmt_m32
    end interface ppmt
    interface simple_interest
-      module procedure simple_interest_f64, simple_interest_f32
+      module procedure simple_interest_f64, simple_interest_f32, simple_interest_m64, simple_interest_m32
    end interface simple_interest
    interface compound_amount
-      module procedure compound_amount_f64, compound_amount_f32
+      module procedure compound_amount_f64, compound_amount_f32, compound_amount_m64, compound_amount_m32
    end interface compound_amount
    interface continuous_amount
-      module procedure continuous_amount_f64, continuous_amount_f32
+      module procedure continuous_amount_f64, continuous_amount_f32, continuous_amount_m64, continuous_amount_m32
    end interface continuous_amount
    interface effective_rate
-      module procedure effective_rate_f64, effective_rate_f32
+      module procedure effective_rate_f64, effective_rate_f32, effective_rate_m64, effective_rate_m32
    end interface effective_rate
    interface nominal_rate
-      module procedure nominal_rate_f64, nominal_rate_f32
+      module procedure nominal_rate_f64, nominal_rate_f32, nominal_rate_m64, nominal_rate_m32
    end interface nominal_rate
    interface time_to_multiple
-      module procedure time_to_multiple_f64, time_to_multiple_f32
+      module procedure time_to_multiple_f64, time_to_multiple_f32, time_to_multiple_m64, time_to_multiple_m32
    end interface time_to_multiple
    interface annuity_pv
-      module procedure annuity_pv_f64, annuity_pv_f32
+      module procedure annuity_pv_f64, annuity_pv_f32, annuity_pv_m64, annuity_pv_m32
    end interface annuity_pv
    interface annuity_fv
-      module procedure annuity_fv_f64, annuity_fv_f32
+      module procedure annuity_fv_f64, annuity_fv_f32, annuity_fv_m64, annuity_fv_m32
    end interface annuity_fv
    interface growing_annuity_pv
-      module procedure growing_annuity_pv_f64, growing_annuity_pv_f32
+      module procedure growing_annuity_pv_f64, growing_annuity_pv_f32, growing_annuity_pv_m64, growing_annuity_pv_m32
    end interface growing_annuity_pv
    interface perpetuity
-      module procedure perpetuity_f64, perpetuity_f32
+      module procedure perpetuity_f64, perpetuity_f32, perpetuity_m64, perpetuity_m32
    end interface perpetuity
    interface growing_perpetuity
-      module procedure growing_perpetuity_f64, growing_perpetuity_f32
+      module procedure growing_perpetuity_f64, growing_perpetuity_f32, growing_perpetuity_m64, growing_perpetuity_m32
    end interface growing_perpetuity
    interface sinking_fund_payment
-      module procedure sinking_fund_payment_f64, sinking_fund_payment_f32
+      module procedure sinking_fund_payment_f64, sinking_fund_payment_f32, sinking_fund_payment_m64, sinking_fund_payment_m32
    end interface sinking_fund_payment
    interface straight_line
-      module procedure straight_line_f64, straight_line_f32
+      module procedure straight_line_f64, straight_line_f32, straight_line_m64, straight_line_m32
    end interface straight_line
    interface declining_balance
-      module procedure declining_balance_f64, declining_balance_f32
+      module procedure declining_balance_f64, declining_balance_f32, declining_balance_m64, declining_balance_m32
    end interface declining_balance
    interface double_declining_balance
-      module procedure double_declining_balance_f64, double_declining_balance_f32
+      module procedure double_declining_balance_f64, double_declining_balance_f32, double_declining_balance_m64, double_declining_balance_m32
    end interface double_declining_balance
    interface sum_of_years_digits
-      module procedure sum_of_years_digits_f64, sum_of_years_digits_f32
+      module procedure sum_of_years_digits_f64, sum_of_years_digits_f32, sum_of_years_digits_m64, sum_of_years_digits_m32
    end interface sum_of_years_digits
    interface balance_after
-      module procedure balance_after_f64, balance_after_f32
+      module procedure balance_after_f64, balance_after_f32, balance_after_m64, balance_after_m32
    end interface balance_after
    interface total_interest
-      module procedure total_interest_f64, total_interest_f32
+      module procedure total_interest_f64, total_interest_f32, total_interest_m64, total_interest_m32
    end interface total_interest
    interface total_paid
-      module procedure total_paid_f64, total_paid_f32
+      module procedure total_paid_f64, total_paid_f32, total_paid_m64, total_paid_m32
    end interface total_paid
    interface npv
       module procedure npv_f64, npv_f32
@@ -222,6 +257,18 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_fv
+      function c_fv_propagate(value, std_dev, corr, when, out_value, out_std_dev, out_note, &
+          out_grad, detail) bind(c, name="rm_finite_fv_propagate") result(code)
+         import
+         real(c_double), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         integer(c_int32_t), value :: when
+         real(c_double), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_double), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_fv_propagate
       function c_fv_f32(rate, nper, pmt, pv, when, out, detail) bind(c, &
           name="rm_finite_fv_f32") result(code)
          import
@@ -234,6 +281,18 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_fv_f32
+      function c_fv_propagate_f32(value, std_dev, corr, when, out_value, out_std_dev, out_note, &
+          out_grad, detail) bind(c, name="rm_finite_fv_propagate_f32") result(code)
+         import
+         real(c_float), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         integer(c_int32_t), value :: when
+         real(c_float), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_float), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_fv_propagate_f32
       function c_pv(rate, nper, pmt, fv, when, out, detail) bind(c, &
           name="rm_finite_pv") result(code)
          import
@@ -246,6 +305,18 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_pv
+      function c_pv_propagate(value, std_dev, corr, when, out_value, out_std_dev, out_note, &
+          out_grad, detail) bind(c, name="rm_finite_pv_propagate") result(code)
+         import
+         real(c_double), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         integer(c_int32_t), value :: when
+         real(c_double), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_double), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_pv_propagate
       function c_pv_f32(rate, nper, pmt, fv, when, out, detail) bind(c, &
           name="rm_finite_pv_f32") result(code)
          import
@@ -258,6 +329,18 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_pv_f32
+      function c_pv_propagate_f32(value, std_dev, corr, when, out_value, out_std_dev, out_note, &
+          out_grad, detail) bind(c, name="rm_finite_pv_propagate_f32") result(code)
+         import
+         real(c_float), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         integer(c_int32_t), value :: when
+         real(c_float), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_float), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_pv_propagate_f32
       function c_pmt(rate, nper, pv, fv, when, out, detail) bind(c, &
           name="rm_finite_pmt") result(code)
          import
@@ -270,6 +353,18 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_pmt
+      function c_pmt_propagate(value, std_dev, corr, when, out_value, out_std_dev, out_note, &
+          out_grad, detail) bind(c, name="rm_finite_pmt_propagate") result(code)
+         import
+         real(c_double), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         integer(c_int32_t), value :: when
+         real(c_double), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_double), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_pmt_propagate
       function c_pmt_f32(rate, nper, pv, fv, when, out, detail) bind(c, &
           name="rm_finite_pmt_f32") result(code)
          import
@@ -282,6 +377,18 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_pmt_f32
+      function c_pmt_propagate_f32(value, std_dev, corr, when, out_value, out_std_dev, out_note, &
+          out_grad, detail) bind(c, name="rm_finite_pmt_propagate_f32") result(code)
+         import
+         real(c_float), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         integer(c_int32_t), value :: when
+         real(c_float), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_float), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_pmt_propagate_f32
       function c_nper(rate, pmt, pv, fv, when, out, detail) bind(c, &
           name="rm_finite_nper") result(code)
          import
@@ -294,6 +401,18 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_nper
+      function c_nper_propagate(value, std_dev, corr, when, out_value, out_std_dev, out_note, &
+          out_grad, detail) bind(c, name="rm_finite_nper_propagate") result(code)
+         import
+         real(c_double), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         integer(c_int32_t), value :: when
+         real(c_double), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_double), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_nper_propagate
       function c_nper_f32(rate, pmt, pv, fv, when, out, detail) bind(c, &
           name="rm_finite_nper_f32") result(code)
          import
@@ -306,6 +425,18 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_nper_f32
+      function c_nper_propagate_f32(value, std_dev, corr, when, out_value, out_std_dev, out_note, &
+          out_grad, detail) bind(c, name="rm_finite_nper_propagate_f32") result(code)
+         import
+         real(c_float), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         integer(c_int32_t), value :: when
+         real(c_float), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_float), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_nper_propagate_f32
       function c_rate(nper, pmt, pv, fv, when, out, detail) bind(c, &
           name="rm_finite_rate") result(code)
          import
@@ -318,6 +449,18 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_rate
+      function c_rate_propagate(value, std_dev, corr, when, out_value, out_std_dev, out_note, &
+          out_grad, detail) bind(c, name="rm_finite_rate_propagate") result(code)
+         import
+         real(c_double), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         integer(c_int32_t), value :: when
+         real(c_double), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_double), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_rate_propagate
       function c_rate_f32(nper, pmt, pv, fv, when, out, detail) bind(c, &
           name="rm_finite_rate_f32") result(code)
          import
@@ -330,6 +473,18 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_rate_f32
+      function c_rate_propagate_f32(value, std_dev, corr, when, out_value, out_std_dev, out_note, &
+          out_grad, detail) bind(c, name="rm_finite_rate_propagate_f32") result(code)
+         import
+         real(c_float), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         integer(c_int32_t), value :: when
+         real(c_float), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_float), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_rate_propagate_f32
       function c_ipmt(rate, per, nper, pv, fv, when, out, detail) bind(c, &
           name="rm_finite_ipmt") result(code)
          import
@@ -343,6 +498,19 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_ipmt
+      function c_ipmt_propagate(value, std_dev, corr, per, when, out_value, out_std_dev, &
+          out_note, out_grad, detail) bind(c, name="rm_finite_ipmt_propagate") result(code)
+         import
+         real(c_double), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         integer(c_int32_t), value :: per
+         integer(c_int32_t), value :: when
+         real(c_double), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_double), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_ipmt_propagate
       function c_ipmt_f32(rate, per, nper, pv, fv, when, out, detail) bind(c, &
           name="rm_finite_ipmt_f32") result(code)
          import
@@ -356,6 +524,19 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_ipmt_f32
+      function c_ipmt_propagate_f32(value, std_dev, corr, per, when, out_value, out_std_dev, &
+          out_note, out_grad, detail) bind(c, name="rm_finite_ipmt_propagate_f32") result(code)
+         import
+         real(c_float), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         integer(c_int32_t), value :: per
+         integer(c_int32_t), value :: when
+         real(c_float), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_float), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_ipmt_propagate_f32
       function c_ppmt(rate, per, nper, pv, fv, when, out, detail) bind(c, &
           name="rm_finite_ppmt") result(code)
          import
@@ -369,6 +550,19 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_ppmt
+      function c_ppmt_propagate(value, std_dev, corr, per, when, out_value, out_std_dev, &
+          out_note, out_grad, detail) bind(c, name="rm_finite_ppmt_propagate") result(code)
+         import
+         real(c_double), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         integer(c_int32_t), value :: per
+         integer(c_int32_t), value :: when
+         real(c_double), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_double), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_ppmt_propagate
       function c_ppmt_f32(rate, per, nper, pv, fv, when, out, detail) bind(c, &
           name="rm_finite_ppmt_f32") result(code)
          import
@@ -382,6 +576,19 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_ppmt_f32
+      function c_ppmt_propagate_f32(value, std_dev, corr, per, when, out_value, out_std_dev, &
+          out_note, out_grad, detail) bind(c, name="rm_finite_ppmt_propagate_f32") result(code)
+         import
+         real(c_float), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         integer(c_int32_t), value :: per
+         integer(c_int32_t), value :: when
+         real(c_float), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_float), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_ppmt_propagate_f32
       function c_simple_interest(principal, rate, time, out, detail) bind(c, &
           name="rm_finite_simple_interest") result(code)
          import
@@ -392,6 +599,18 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_simple_interest
+      function c_simple_interest_propagate(value, std_dev, corr, out_value, out_std_dev, &
+          out_note, out_grad, detail) bind(c, &
+          name="rm_finite_simple_interest_propagate") result(code)
+         import
+         real(c_double), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         real(c_double), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_double), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_simple_interest_propagate
       function c_simple_interest_f32(principal, rate, time, out, detail) bind(c, &
           name="rm_finite_simple_interest_f32") result(code)
          import
@@ -402,6 +621,18 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_simple_interest_f32
+      function c_simple_interest_propagate_f32(value, std_dev, corr, out_value, out_std_dev, &
+          out_note, out_grad, detail) bind(c, &
+          name="rm_finite_simple_interest_propagate_f32") result(code)
+         import
+         real(c_float), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         real(c_float), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_float), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_simple_interest_propagate_f32
       function c_compound_amount(principal, annual_rate, periods_per_year, years, out, &
           detail) bind(c, name="rm_finite_compound_amount") result(code)
          import
@@ -413,6 +644,19 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_compound_amount
+      function c_compound_amount_propagate(value, std_dev, corr, periods_per_year, out_value, &
+          out_std_dev, out_note, out_grad, detail) bind(c, &
+          name="rm_finite_compound_amount_propagate") result(code)
+         import
+         real(c_double), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         integer(c_int32_t), value :: periods_per_year
+         real(c_double), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_double), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_compound_amount_propagate
       function c_compound_amount_f32(principal, annual_rate, periods_per_year, years, out, &
           detail) bind(c, name="rm_finite_compound_amount_f32") result(code)
          import
@@ -424,6 +668,19 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_compound_amount_f32
+      function c_compound_amount_propagate_f32(value, std_dev, corr, periods_per_year, out_value, &
+          out_std_dev, out_note, out_grad, detail) bind(c, &
+          name="rm_finite_compound_amount_propagate_f32") result(code)
+         import
+         real(c_float), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         integer(c_int32_t), value :: periods_per_year
+         real(c_float), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_float), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_compound_amount_propagate_f32
       function c_continuous_amount(principal, annual_rate, years, out, detail) bind(c, &
           name="rm_finite_continuous_amount") result(code)
          import
@@ -434,6 +691,18 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_continuous_amount
+      function c_continuous_amount_propagate(value, std_dev, corr, out_value, out_std_dev, &
+          out_note, out_grad, detail) bind(c, &
+          name="rm_finite_continuous_amount_propagate") result(code)
+         import
+         real(c_double), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         real(c_double), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_double), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_continuous_amount_propagate
       function c_continuous_amount_f32(principal, annual_rate, years, out, detail) bind(c, &
           name="rm_finite_continuous_amount_f32") result(code)
          import
@@ -444,6 +713,18 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_continuous_amount_f32
+      function c_continuous_amount_propagate_f32(value, std_dev, corr, out_value, out_std_dev, &
+          out_note, out_grad, detail) bind(c, &
+          name="rm_finite_continuous_amount_propagate_f32") result(code)
+         import
+         real(c_float), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         real(c_float), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_float), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_continuous_amount_propagate_f32
       function c_effective_rate(nominal_rate, periods_per_year, out, detail) bind(c, &
           name="rm_finite_effective_rate") result(code)
          import
@@ -453,6 +734,19 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_effective_rate
+      function c_effective_rate_propagate(value, std_dev, corr, periods_per_year, out_value, &
+          out_std_dev, out_note, out_grad, detail) bind(c, &
+          name="rm_finite_effective_rate_propagate") result(code)
+         import
+         real(c_double), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         integer(c_int32_t), value :: periods_per_year
+         real(c_double), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_double), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_effective_rate_propagate
       function c_effective_rate_f32(nominal_rate, periods_per_year, out, detail) bind(c, &
           name="rm_finite_effective_rate_f32") result(code)
          import
@@ -462,6 +756,19 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_effective_rate_f32
+      function c_effective_rate_propagate_f32(value, std_dev, corr, periods_per_year, out_value, &
+          out_std_dev, out_note, out_grad, detail) bind(c, &
+          name="rm_finite_effective_rate_propagate_f32") result(code)
+         import
+         real(c_float), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         integer(c_int32_t), value :: periods_per_year
+         real(c_float), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_float), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_effective_rate_propagate_f32
       function c_nominal_rate(effective_rate, periods_per_year, out, detail) bind(c, &
           name="rm_finite_nominal_rate") result(code)
          import
@@ -471,6 +778,19 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_nominal_rate
+      function c_nominal_rate_propagate(value, std_dev, corr, periods_per_year, out_value, &
+          out_std_dev, out_note, out_grad, detail) bind(c, &
+          name="rm_finite_nominal_rate_propagate") result(code)
+         import
+         real(c_double), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         integer(c_int32_t), value :: periods_per_year
+         real(c_double), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_double), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_nominal_rate_propagate
       function c_nominal_rate_f32(effective_rate, periods_per_year, out, detail) bind(c, &
           name="rm_finite_nominal_rate_f32") result(code)
          import
@@ -480,6 +800,19 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_nominal_rate_f32
+      function c_nominal_rate_propagate_f32(value, std_dev, corr, periods_per_year, out_value, &
+          out_std_dev, out_note, out_grad, detail) bind(c, &
+          name="rm_finite_nominal_rate_propagate_f32") result(code)
+         import
+         real(c_float), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         integer(c_int32_t), value :: periods_per_year
+         real(c_float), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_float), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_nominal_rate_propagate_f32
       function c_time_to_multiple(rate, multiple, out, detail) bind(c, &
           name="rm_finite_time_to_multiple") result(code)
          import
@@ -489,6 +822,18 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_time_to_multiple
+      function c_time_to_multiple_propagate(value, std_dev, corr, out_value, out_std_dev, &
+          out_note, out_grad, detail) bind(c, &
+          name="rm_finite_time_to_multiple_propagate") result(code)
+         import
+         real(c_double), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         real(c_double), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_double), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_time_to_multiple_propagate
       function c_time_to_multiple_f32(rate, multiple, out, detail) bind(c, &
           name="rm_finite_time_to_multiple_f32") result(code)
          import
@@ -498,6 +843,18 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_time_to_multiple_f32
+      function c_time_to_multiple_propagate_f32(value, std_dev, corr, out_value, out_std_dev, &
+          out_note, out_grad, detail) bind(c, &
+          name="rm_finite_time_to_multiple_propagate_f32") result(code)
+         import
+         real(c_float), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         real(c_float), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_float), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_time_to_multiple_propagate_f32
       function c_annuity_pv(rate, nper, payment, when, out, detail) bind(c, &
           name="rm_finite_annuity_pv") result(code)
          import
@@ -509,6 +866,18 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_annuity_pv
+      function c_annuity_pv_propagate(value, std_dev, corr, when, out_value, out_std_dev, &
+          out_note, out_grad, detail) bind(c, name="rm_finite_annuity_pv_propagate") result(code)
+         import
+         real(c_double), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         integer(c_int32_t), value :: when
+         real(c_double), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_double), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_annuity_pv_propagate
       function c_annuity_pv_f32(rate, nper, payment, when, out, detail) bind(c, &
           name="rm_finite_annuity_pv_f32") result(code)
          import
@@ -520,6 +889,19 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_annuity_pv_f32
+      function c_annuity_pv_propagate_f32(value, std_dev, corr, when, out_value, out_std_dev, &
+          out_note, out_grad, detail) bind(c, &
+          name="rm_finite_annuity_pv_propagate_f32") result(code)
+         import
+         real(c_float), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         integer(c_int32_t), value :: when
+         real(c_float), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_float), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_annuity_pv_propagate_f32
       function c_annuity_fv(rate, nper, payment, when, out, detail) bind(c, &
           name="rm_finite_annuity_fv") result(code)
          import
@@ -531,6 +913,18 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_annuity_fv
+      function c_annuity_fv_propagate(value, std_dev, corr, when, out_value, out_std_dev, &
+          out_note, out_grad, detail) bind(c, name="rm_finite_annuity_fv_propagate") result(code)
+         import
+         real(c_double), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         integer(c_int32_t), value :: when
+         real(c_double), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_double), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_annuity_fv_propagate
       function c_annuity_fv_f32(rate, nper, payment, when, out, detail) bind(c, &
           name="rm_finite_annuity_fv_f32") result(code)
          import
@@ -542,6 +936,19 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_annuity_fv_f32
+      function c_annuity_fv_propagate_f32(value, std_dev, corr, when, out_value, out_std_dev, &
+          out_note, out_grad, detail) bind(c, &
+          name="rm_finite_annuity_fv_propagate_f32") result(code)
+         import
+         real(c_float), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         integer(c_int32_t), value :: when
+         real(c_float), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_float), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_annuity_fv_propagate_f32
       function c_growing_annuity_pv(rate, growth, nper, payment, out, detail) bind(c, &
           name="rm_finite_growing_annuity_pv") result(code)
          import
@@ -553,6 +960,18 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_growing_annuity_pv
+      function c_growing_annuity_pv_propagate(value, std_dev, corr, out_value, out_std_dev, &
+          out_note, out_grad, detail) bind(c, &
+          name="rm_finite_growing_annuity_pv_propagate") result(code)
+         import
+         real(c_double), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         real(c_double), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_double), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_growing_annuity_pv_propagate
       function c_growing_annuity_pv_f32(rate, growth, nper, payment, out, detail) bind(c, &
           name="rm_finite_growing_annuity_pv_f32") result(code)
          import
@@ -564,6 +983,18 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_growing_annuity_pv_f32
+      function c_growing_annuity_pv_propagate_f32(value, std_dev, corr, out_value, out_std_dev, &
+          out_note, out_grad, detail) bind(c, &
+          name="rm_finite_growing_annuity_pv_propagate_f32") result(code)
+         import
+         real(c_float), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         real(c_float), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_float), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_growing_annuity_pv_propagate_f32
       function c_perpetuity(rate, payment, when, out, detail) bind(c, &
           name="rm_finite_perpetuity") result(code)
          import
@@ -574,6 +1005,18 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_perpetuity
+      function c_perpetuity_propagate(value, std_dev, corr, when, out_value, out_std_dev, &
+          out_note, out_grad, detail) bind(c, name="rm_finite_perpetuity_propagate") result(code)
+         import
+         real(c_double), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         integer(c_int32_t), value :: when
+         real(c_double), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_double), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_perpetuity_propagate
       function c_perpetuity_f32(rate, payment, when, out, detail) bind(c, &
           name="rm_finite_perpetuity_f32") result(code)
          import
@@ -584,6 +1027,19 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_perpetuity_f32
+      function c_perpetuity_propagate_f32(value, std_dev, corr, when, out_value, out_std_dev, &
+          out_note, out_grad, detail) bind(c, &
+          name="rm_finite_perpetuity_propagate_f32") result(code)
+         import
+         real(c_float), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         integer(c_int32_t), value :: when
+         real(c_float), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_float), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_perpetuity_propagate_f32
       function c_growing_perpetuity(rate, growth, payment, out, detail) bind(c, &
           name="rm_finite_growing_perpetuity") result(code)
          import
@@ -594,6 +1050,18 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_growing_perpetuity
+      function c_growing_perpetuity_propagate(value, std_dev, corr, out_value, out_std_dev, &
+          out_note, out_grad, detail) bind(c, &
+          name="rm_finite_growing_perpetuity_propagate") result(code)
+         import
+         real(c_double), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         real(c_double), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_double), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_growing_perpetuity_propagate
       function c_growing_perpetuity_f32(rate, growth, payment, out, detail) bind(c, &
           name="rm_finite_growing_perpetuity_f32") result(code)
          import
@@ -604,6 +1072,18 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_growing_perpetuity_f32
+      function c_growing_perpetuity_propagate_f32(value, std_dev, corr, out_value, out_std_dev, &
+          out_note, out_grad, detail) bind(c, &
+          name="rm_finite_growing_perpetuity_propagate_f32") result(code)
+         import
+         real(c_float), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         real(c_float), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_float), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_growing_perpetuity_propagate_f32
       function c_sinking_fund_payment(rate, nper, future_value, when, out, detail) bind(c, &
           name="rm_finite_sinking_fund_payment") result(code)
          import
@@ -615,6 +1095,19 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_sinking_fund_payment
+      function c_sinking_fund_payment_propagate(value, std_dev, corr, when, out_value, &
+          out_std_dev, out_note, out_grad, detail) bind(c, &
+          name="rm_finite_sinking_fund_payment_propagate") result(code)
+         import
+         real(c_double), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         integer(c_int32_t), value :: when
+         real(c_double), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_double), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_sinking_fund_payment_propagate
       function c_sinking_fund_payment_f32(rate, nper, future_value, when, out, detail) bind(c, &
           name="rm_finite_sinking_fund_payment_f32") result(code)
          import
@@ -626,6 +1119,19 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_sinking_fund_payment_f32
+      function c_sinking_fund_payment_propagate_f32(value, std_dev, corr, when, out_value, &
+          out_std_dev, out_note, out_grad, detail) bind(c, &
+          name="rm_finite_sinking_fund_payment_propagate_f32") result(code)
+         import
+         real(c_float), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         integer(c_int32_t), value :: when
+         real(c_float), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_float), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_sinking_fund_payment_propagate_f32
       function c_straight_line(cost, salvage, life, out, detail) bind(c, &
           name="rm_finite_straight_line") result(code)
          import
@@ -636,6 +1142,18 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_straight_line
+      function c_straight_line_propagate(value, std_dev, corr, life, out_value, out_std_dev, &
+          out_note, out_grad, detail) bind(c, name="rm_finite_straight_line_propagate") result(code)
+         import
+         real(c_double), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         integer(c_int32_t), value :: life
+         real(c_double), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_double), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_straight_line_propagate
       function c_straight_line_f32(cost, salvage, life, out, detail) bind(c, &
           name="rm_finite_straight_line_f32") result(code)
          import
@@ -646,6 +1164,19 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_straight_line_f32
+      function c_straight_line_propagate_f32(value, std_dev, corr, life, out_value, out_std_dev, &
+          out_note, out_grad, detail) bind(c, &
+          name="rm_finite_straight_line_propagate_f32") result(code)
+         import
+         real(c_float), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         integer(c_int32_t), value :: life
+         real(c_float), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_float), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_straight_line_propagate_f32
       function c_declining_balance(cost, salvage, life, period, out, detail) bind(c, &
           name="rm_finite_declining_balance") result(code)
          import
@@ -657,6 +1188,20 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_declining_balance
+      function c_declining_balance_propagate(value, std_dev, corr, life, period, out_value, &
+          out_std_dev, out_note, out_grad, detail) bind(c, &
+          name="rm_finite_declining_balance_propagate") result(code)
+         import
+         real(c_double), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         integer(c_int32_t), value :: life
+         integer(c_int32_t), value :: period
+         real(c_double), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_double), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_declining_balance_propagate
       function c_declining_balance_f32(cost, salvage, life, period, out, detail) bind(c, &
           name="rm_finite_declining_balance_f32") result(code)
          import
@@ -668,6 +1213,20 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_declining_balance_f32
+      function c_declining_balance_propagate_f32(value, std_dev, corr, life, period, out_value, &
+          out_std_dev, out_note, out_grad, detail) bind(c, &
+          name="rm_finite_declining_balance_propagate_f32") result(code)
+         import
+         real(c_float), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         integer(c_int32_t), value :: life
+         integer(c_int32_t), value :: period
+         real(c_float), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_float), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_declining_balance_propagate_f32
       function c_double_declining_balance(cost, salvage, life, period, out, detail) bind(c, &
           name="rm_finite_double_declining_balance") result(code)
          import
@@ -679,6 +1238,20 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_double_declining_balance
+      function c_double_declining_balance_propagate(value, std_dev, corr, life, period, &
+          out_value, out_std_dev, out_note, out_grad, detail) bind(c, &
+          name="rm_finite_double_declining_balance_propagate") result(code)
+         import
+         real(c_double), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         integer(c_int32_t), value :: life
+         integer(c_int32_t), value :: period
+         real(c_double), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_double), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_double_declining_balance_propagate
       function c_double_declining_balance_f32(cost, salvage, life, period, out, detail) bind(c, &
           name="rm_finite_double_declining_balance_f32") result(code)
          import
@@ -690,6 +1263,20 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_double_declining_balance_f32
+      function c_double_declining_balance_propagate_f32(value, std_dev, corr, life, period, &
+          out_value, out_std_dev, out_note, out_grad, detail) bind(c, &
+          name="rm_finite_double_declining_balance_propagate_f32") result(code)
+         import
+         real(c_float), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         integer(c_int32_t), value :: life
+         integer(c_int32_t), value :: period
+         real(c_float), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_float), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_double_declining_balance_propagate_f32
       function c_sum_of_years_digits(cost, salvage, life, period, out, detail) bind(c, &
           name="rm_finite_sum_of_years_digits") result(code)
          import
@@ -701,6 +1288,20 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_sum_of_years_digits
+      function c_sum_of_years_digits_propagate(value, std_dev, corr, life, period, out_value, &
+          out_std_dev, out_note, out_grad, detail) bind(c, &
+          name="rm_finite_sum_of_years_digits_propagate") result(code)
+         import
+         real(c_double), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         integer(c_int32_t), value :: life
+         integer(c_int32_t), value :: period
+         real(c_double), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_double), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_sum_of_years_digits_propagate
       function c_sum_of_years_digits_f32(cost, salvage, life, period, out, detail) bind(c, &
           name="rm_finite_sum_of_years_digits_f32") result(code)
          import
@@ -712,6 +1313,20 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_sum_of_years_digits_f32
+      function c_sum_of_years_digits_propagate_f32(value, std_dev, corr, life, period, out_value, &
+          out_std_dev, out_note, out_grad, detail) bind(c, &
+          name="rm_finite_sum_of_years_digits_propagate_f32") result(code)
+         import
+         real(c_float), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         integer(c_int32_t), value :: life
+         integer(c_int32_t), value :: period
+         real(c_float), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_float), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_sum_of_years_digits_propagate_f32
       function c_balance_after(rate, nper, principal, k, out, detail) bind(c, &
           name="rm_finite_balance_after") result(code)
          import
@@ -723,6 +1338,19 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_balance_after
+      function c_balance_after_propagate(value, std_dev, corr, nper, k, out_value, out_std_dev, &
+          out_note, out_grad, detail) bind(c, name="rm_finite_balance_after_propagate") result(code)
+         import
+         real(c_double), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         integer(c_int32_t), value :: nper
+         integer(c_int32_t), value :: k
+         real(c_double), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_double), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_balance_after_propagate
       function c_balance_after_f32(rate, nper, principal, k, out, detail) bind(c, &
           name="rm_finite_balance_after_f32") result(code)
          import
@@ -734,6 +1362,20 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_balance_after_f32
+      function c_balance_after_propagate_f32(value, std_dev, corr, nper, k, out_value, &
+          out_std_dev, out_note, out_grad, detail) bind(c, &
+          name="rm_finite_balance_after_propagate_f32") result(code)
+         import
+         real(c_float), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         integer(c_int32_t), value :: nper
+         integer(c_int32_t), value :: k
+         real(c_float), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_float), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_balance_after_propagate_f32
       function c_total_interest(rate, nper, principal, out, detail) bind(c, &
           name="rm_finite_total_interest") result(code)
          import
@@ -744,6 +1386,19 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_total_interest
+      function c_total_interest_propagate(value, std_dev, corr, nper, out_value, out_std_dev, &
+          out_note, out_grad, detail) bind(c, &
+          name="rm_finite_total_interest_propagate") result(code)
+         import
+         real(c_double), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         integer(c_int32_t), value :: nper
+         real(c_double), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_double), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_total_interest_propagate
       function c_total_interest_f32(rate, nper, principal, out, detail) bind(c, &
           name="rm_finite_total_interest_f32") result(code)
          import
@@ -754,6 +1409,19 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_total_interest_f32
+      function c_total_interest_propagate_f32(value, std_dev, corr, nper, out_value, out_std_dev, &
+          out_note, out_grad, detail) bind(c, &
+          name="rm_finite_total_interest_propagate_f32") result(code)
+         import
+         real(c_float), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         integer(c_int32_t), value :: nper
+         real(c_float), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_float), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_total_interest_propagate_f32
       function c_total_paid(rate, nper, principal, out, detail) bind(c, &
           name="rm_finite_total_paid") result(code)
          import
@@ -764,6 +1432,18 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_total_paid
+      function c_total_paid_propagate(value, std_dev, corr, nper, out_value, out_std_dev, &
+          out_note, out_grad, detail) bind(c, name="rm_finite_total_paid_propagate") result(code)
+         import
+         real(c_double), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         integer(c_int32_t), value :: nper
+         real(c_double), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_double), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_total_paid_propagate
       function c_total_paid_f32(rate, nper, principal, out, detail) bind(c, &
           name="rm_finite_total_paid_f32") result(code)
          import
@@ -774,6 +1454,19 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_total_paid_f32
+      function c_total_paid_propagate_f32(value, std_dev, corr, nper, out_value, out_std_dev, &
+          out_note, out_grad, detail) bind(c, &
+          name="rm_finite_total_paid_propagate_f32") result(code)
+         import
+         real(c_float), intent(in) :: value(*), std_dev(*)
+         type(c_ptr), value :: corr
+         integer(c_int32_t), value :: nper
+         real(c_float), intent(out) :: out_value, out_std_dev
+         integer(c_int32_t), intent(out) :: out_note
+         real(c_float), intent(inout) :: out_grad(*)
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_total_paid_propagate_f32
       function c_npv(rate, values, count, out, detail) bind(c, name="rm_finite_npv") result(code)
          import
          real(c_double), value :: rate
@@ -1120,6 +1813,11 @@ module ricemath_finite_math
          integer(c_int32_t), value :: status
          type(c_ptr) :: text
       end function c_status_name
+      function c_note_text(note) bind(c, name="rm_finite_math_note_text") result(text)
+         import
+         integer(c_int32_t), value :: note
+         type(c_ptr) :: text
+      end function c_note_text
       function c_version() bind(c, name="rm_finite_version") result(text)
          import
          type(c_ptr) :: text
@@ -1137,6 +1835,30 @@ contains
       class(rm_error), intent(in) :: self
       failed = self%code /= 0
    end function failed
+
+   !> The text of a note: empty without a note, else the kind and the input name.
+   function note_text(note) result(text)
+      type(rm_note), intent(in) :: note
+      character(len=:), allocatable :: text
+      text = ''
+      if (note%kind == RM_NOTE_NONE) return
+      text = trim(note%kind_name)
+      if (len_trim(note%input) > 0) text = text // ': ' // trim(note%input)
+   end function note_text
+
+   !> Decode the note code of the C library into a note, naming the input by its position.
+   subroutine read_note(code, names, note)
+      integer(c_int32_t), intent(in) :: code
+      character(len=*), intent(in) :: names(:)
+      type(rm_note), intent(out) :: note
+      if (code <= 0) return
+      note%kind = int(iand(code, 255_c_int32_t))
+      note%kind_name = from_c(c_note_text(code))
+      if (code >= 256) then
+         note%position = int(code / 256)
+         if (note%position <= size(names)) note%input = names(note%position)
+      end if
+   end subroutine read_note
 
    function library_version() result(text)
       character(len=:), allocatable :: text
@@ -1240,6 +1962,43 @@ contains
       call read_error(code, detail, err)
    end subroutine fv_f64
 
+   subroutine fv_m64(rate, nper, pmt, pv, res, err, when, corr)
+      type(rm_measured), intent(in) :: rate, nper, pmt, pv
+      type(rm_measured_result), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      integer, intent(in), optional :: when
+      real(c_double), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_double) :: value(4), dev(4), grad(4), out_v, out_s
+      real(c_double), target :: flat(16)
+      type(c_ptr) :: cptr
+      integer(c_int32_t) :: timing
+      character(len=16), parameter :: names(4) = [character(len=16) :: 'rate', 'nper', 'pmt', 'pv']
+      timing = RM_END
+      if (present(when)) timing = int(when, c_int32_t)
+      value = [rate%value, nper%value, pmt%value, pv%value]
+      dev = [rate%std_dev, nper%std_dev, pmt%std_dev, pv%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 4 .or. size(corr, 2) /= 4) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_fv_propagate(value, dev, cptr, timing, out_v, out_s, note, grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine fv_m64
+
    subroutine fv_f32(rate, nper, pmt, pv, res, err, when)
       real(c_float), intent(in) :: rate
       real(c_float), intent(in) :: nper
@@ -1257,6 +2016,43 @@ contains
       code = c_fv_f32(rate, nper, pmt, pv, timing, res, detail)
       call read_error(code, detail, err)
    end subroutine fv_f32
+
+   subroutine fv_m32(rate, nper, pmt, pv, res, err, when, corr)
+      type(rm_measured_f32), intent(in) :: rate, nper, pmt, pv
+      type(rm_measured_result_f32), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      integer, intent(in), optional :: when
+      real(c_float), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_float) :: value(4), dev(4), grad(4), out_v, out_s
+      real(c_float), target :: flat(16)
+      type(c_ptr) :: cptr
+      integer(c_int32_t) :: timing
+      character(len=16), parameter :: names(4) = [character(len=16) :: 'rate', 'nper', 'pmt', 'pv']
+      timing = RM_END
+      if (present(when)) timing = int(when, c_int32_t)
+      value = [rate%value, nper%value, pmt%value, pv%value]
+      dev = [rate%std_dev, nper%std_dev, pmt%std_dev, pv%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 4 .or. size(corr, 2) /= 4) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_fv_propagate_f32(value, dev, cptr, timing, out_v, out_s, note, grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine fv_m32
 
    subroutine pv_f64(rate, nper, pmt, fv, res, err, when)
       real(c_double), intent(in) :: rate
@@ -1276,6 +2072,43 @@ contains
       call read_error(code, detail, err)
    end subroutine pv_f64
 
+   subroutine pv_m64(rate, nper, pmt, fv, res, err, when, corr)
+      type(rm_measured), intent(in) :: rate, nper, pmt, fv
+      type(rm_measured_result), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      integer, intent(in), optional :: when
+      real(c_double), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_double) :: value(4), dev(4), grad(4), out_v, out_s
+      real(c_double), target :: flat(16)
+      type(c_ptr) :: cptr
+      integer(c_int32_t) :: timing
+      character(len=16), parameter :: names(4) = [character(len=16) :: 'rate', 'nper', 'pmt', 'fv']
+      timing = RM_END
+      if (present(when)) timing = int(when, c_int32_t)
+      value = [rate%value, nper%value, pmt%value, fv%value]
+      dev = [rate%std_dev, nper%std_dev, pmt%std_dev, fv%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 4 .or. size(corr, 2) /= 4) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_pv_propagate(value, dev, cptr, timing, out_v, out_s, note, grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine pv_m64
+
    subroutine pv_f32(rate, nper, pmt, fv, res, err, when)
       real(c_float), intent(in) :: rate
       real(c_float), intent(in) :: nper
@@ -1293,6 +2126,43 @@ contains
       code = c_pv_f32(rate, nper, pmt, fv, timing, res, detail)
       call read_error(code, detail, err)
    end subroutine pv_f32
+
+   subroutine pv_m32(rate, nper, pmt, fv, res, err, when, corr)
+      type(rm_measured_f32), intent(in) :: rate, nper, pmt, fv
+      type(rm_measured_result_f32), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      integer, intent(in), optional :: when
+      real(c_float), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_float) :: value(4), dev(4), grad(4), out_v, out_s
+      real(c_float), target :: flat(16)
+      type(c_ptr) :: cptr
+      integer(c_int32_t) :: timing
+      character(len=16), parameter :: names(4) = [character(len=16) :: 'rate', 'nper', 'pmt', 'fv']
+      timing = RM_END
+      if (present(when)) timing = int(when, c_int32_t)
+      value = [rate%value, nper%value, pmt%value, fv%value]
+      dev = [rate%std_dev, nper%std_dev, pmt%std_dev, fv%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 4 .or. size(corr, 2) /= 4) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_pv_propagate_f32(value, dev, cptr, timing, out_v, out_s, note, grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine pv_m32
 
    subroutine pmt_f64(rate, nper, pv, fv, res, err, when)
       real(c_double), intent(in) :: rate
@@ -1312,6 +2182,43 @@ contains
       call read_error(code, detail, err)
    end subroutine pmt_f64
 
+   subroutine pmt_m64(rate, nper, pv, fv, res, err, when, corr)
+      type(rm_measured), intent(in) :: rate, nper, pv, fv
+      type(rm_measured_result), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      integer, intent(in), optional :: when
+      real(c_double), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_double) :: value(4), dev(4), grad(4), out_v, out_s
+      real(c_double), target :: flat(16)
+      type(c_ptr) :: cptr
+      integer(c_int32_t) :: timing
+      character(len=16), parameter :: names(4) = [character(len=16) :: 'rate', 'nper', 'pv', 'fv']
+      timing = RM_END
+      if (present(when)) timing = int(when, c_int32_t)
+      value = [rate%value, nper%value, pv%value, fv%value]
+      dev = [rate%std_dev, nper%std_dev, pv%std_dev, fv%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 4 .or. size(corr, 2) /= 4) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_pmt_propagate(value, dev, cptr, timing, out_v, out_s, note, grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine pmt_m64
+
    subroutine pmt_f32(rate, nper, pv, fv, res, err, when)
       real(c_float), intent(in) :: rate
       real(c_float), intent(in) :: nper
@@ -1329,6 +2236,43 @@ contains
       code = c_pmt_f32(rate, nper, pv, fv, timing, res, detail)
       call read_error(code, detail, err)
    end subroutine pmt_f32
+
+   subroutine pmt_m32(rate, nper, pv, fv, res, err, when, corr)
+      type(rm_measured_f32), intent(in) :: rate, nper, pv, fv
+      type(rm_measured_result_f32), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      integer, intent(in), optional :: when
+      real(c_float), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_float) :: value(4), dev(4), grad(4), out_v, out_s
+      real(c_float), target :: flat(16)
+      type(c_ptr) :: cptr
+      integer(c_int32_t) :: timing
+      character(len=16), parameter :: names(4) = [character(len=16) :: 'rate', 'nper', 'pv', 'fv']
+      timing = RM_END
+      if (present(when)) timing = int(when, c_int32_t)
+      value = [rate%value, nper%value, pv%value, fv%value]
+      dev = [rate%std_dev, nper%std_dev, pv%std_dev, fv%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 4 .or. size(corr, 2) /= 4) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_pmt_propagate_f32(value, dev, cptr, timing, out_v, out_s, note, grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine pmt_m32
 
    subroutine nper_f64(rate, pmt, pv, fv, res, err, when)
       real(c_double), intent(in) :: rate
@@ -1348,6 +2292,43 @@ contains
       call read_error(code, detail, err)
    end subroutine nper_f64
 
+   subroutine nper_m64(rate, pmt, pv, fv, res, err, when, corr)
+      type(rm_measured), intent(in) :: rate, pmt, pv, fv
+      type(rm_measured_result), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      integer, intent(in), optional :: when
+      real(c_double), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_double) :: value(4), dev(4), grad(4), out_v, out_s
+      real(c_double), target :: flat(16)
+      type(c_ptr) :: cptr
+      integer(c_int32_t) :: timing
+      character(len=16), parameter :: names(4) = [character(len=16) :: 'rate', 'pmt', 'pv', 'fv']
+      timing = RM_END
+      if (present(when)) timing = int(when, c_int32_t)
+      value = [rate%value, pmt%value, pv%value, fv%value]
+      dev = [rate%std_dev, pmt%std_dev, pv%std_dev, fv%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 4 .or. size(corr, 2) /= 4) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_nper_propagate(value, dev, cptr, timing, out_v, out_s, note, grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine nper_m64
+
    subroutine nper_f32(rate, pmt, pv, fv, res, err, when)
       real(c_float), intent(in) :: rate
       real(c_float), intent(in) :: pmt
@@ -1365,6 +2346,43 @@ contains
       code = c_nper_f32(rate, pmt, pv, fv, timing, res, detail)
       call read_error(code, detail, err)
    end subroutine nper_f32
+
+   subroutine nper_m32(rate, pmt, pv, fv, res, err, when, corr)
+      type(rm_measured_f32), intent(in) :: rate, pmt, pv, fv
+      type(rm_measured_result_f32), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      integer, intent(in), optional :: when
+      real(c_float), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_float) :: value(4), dev(4), grad(4), out_v, out_s
+      real(c_float), target :: flat(16)
+      type(c_ptr) :: cptr
+      integer(c_int32_t) :: timing
+      character(len=16), parameter :: names(4) = [character(len=16) :: 'rate', 'pmt', 'pv', 'fv']
+      timing = RM_END
+      if (present(when)) timing = int(when, c_int32_t)
+      value = [rate%value, pmt%value, pv%value, fv%value]
+      dev = [rate%std_dev, pmt%std_dev, pv%std_dev, fv%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 4 .or. size(corr, 2) /= 4) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_nper_propagate_f32(value, dev, cptr, timing, out_v, out_s, note, grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine nper_m32
 
    subroutine rate_f64(nper, pmt, pv, fv, res, err, when)
       real(c_double), intent(in) :: nper
@@ -1384,6 +2402,43 @@ contains
       call read_error(code, detail, err)
    end subroutine rate_f64
 
+   subroutine rate_m64(nper, pmt, pv, fv, res, err, when, corr)
+      type(rm_measured), intent(in) :: nper, pmt, pv, fv
+      type(rm_measured_result), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      integer, intent(in), optional :: when
+      real(c_double), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_double) :: value(4), dev(4), grad(4), out_v, out_s
+      real(c_double), target :: flat(16)
+      type(c_ptr) :: cptr
+      integer(c_int32_t) :: timing
+      character(len=16), parameter :: names(4) = [character(len=16) :: 'nper', 'pmt', 'pv', 'fv']
+      timing = RM_END
+      if (present(when)) timing = int(when, c_int32_t)
+      value = [nper%value, pmt%value, pv%value, fv%value]
+      dev = [nper%std_dev, pmt%std_dev, pv%std_dev, fv%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 4 .or. size(corr, 2) /= 4) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_rate_propagate(value, dev, cptr, timing, out_v, out_s, note, grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine rate_m64
+
    subroutine rate_f32(nper, pmt, pv, fv, res, err, when)
       real(c_float), intent(in) :: nper
       real(c_float), intent(in) :: pmt
@@ -1401,6 +2456,43 @@ contains
       code = c_rate_f32(nper, pmt, pv, fv, timing, res, detail)
       call read_error(code, detail, err)
    end subroutine rate_f32
+
+   subroutine rate_m32(nper, pmt, pv, fv, res, err, when, corr)
+      type(rm_measured_f32), intent(in) :: nper, pmt, pv, fv
+      type(rm_measured_result_f32), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      integer, intent(in), optional :: when
+      real(c_float), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_float) :: value(4), dev(4), grad(4), out_v, out_s
+      real(c_float), target :: flat(16)
+      type(c_ptr) :: cptr
+      integer(c_int32_t) :: timing
+      character(len=16), parameter :: names(4) = [character(len=16) :: 'nper', 'pmt', 'pv', 'fv']
+      timing = RM_END
+      if (present(when)) timing = int(when, c_int32_t)
+      value = [nper%value, pmt%value, pv%value, fv%value]
+      dev = [nper%std_dev, pmt%std_dev, pv%std_dev, fv%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 4 .or. size(corr, 2) /= 4) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_rate_propagate_f32(value, dev, cptr, timing, out_v, out_s, note, grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine rate_m32
 
    subroutine ipmt_f64(rate, per, nper, pv, fv, res, err, when)
       real(c_double), intent(in) :: rate
@@ -1426,6 +2518,50 @@ contains
       call read_error(code, detail, err)
    end subroutine ipmt_f64
 
+   subroutine ipmt_m64(rate, per, nper, pv, fv, res, err, when, corr)
+      type(rm_measured), intent(in) :: rate, nper, pv, fv
+      integer, intent(in) :: per
+      type(rm_measured_result), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      integer, intent(in), optional :: when
+      real(c_double), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_double) :: value(4), dev(4), grad(4), out_v, out_s
+      real(c_double), target :: flat(16)
+      type(c_ptr) :: cptr
+      integer(c_int32_t) :: timing
+      character(len=16), parameter :: names(4) = [character(len=16) :: 'rate', 'nper', 'pv', 'fv']
+      timing = RM_END
+      if (present(when)) timing = int(when, c_int32_t)
+      if (per < 0) then
+         call local_error(err, RM_INVALID_INPUT, 0, 'per', &
+            'must be 0 or more')
+         return
+      end if
+      value = [rate%value, nper%value, pv%value, fv%value]
+      dev = [rate%std_dev, nper%std_dev, pv%std_dev, fv%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 4 .or. size(corr, 2) /= 4) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_ipmt_propagate(value, dev, cptr, int(per, c_int32_t), timing, out_v, out_s, note, &
+          grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine ipmt_m64
+
    subroutine ipmt_f32(rate, per, nper, pv, fv, res, err, when)
       real(c_float), intent(in) :: rate
       integer, intent(in) :: per
@@ -1449,6 +2585,50 @@ contains
       code = c_ipmt_f32(rate, int(per, c_int32_t), nper, pv, fv, timing, res, detail)
       call read_error(code, detail, err)
    end subroutine ipmt_f32
+
+   subroutine ipmt_m32(rate, per, nper, pv, fv, res, err, when, corr)
+      type(rm_measured_f32), intent(in) :: rate, nper, pv, fv
+      integer, intent(in) :: per
+      type(rm_measured_result_f32), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      integer, intent(in), optional :: when
+      real(c_float), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_float) :: value(4), dev(4), grad(4), out_v, out_s
+      real(c_float), target :: flat(16)
+      type(c_ptr) :: cptr
+      integer(c_int32_t) :: timing
+      character(len=16), parameter :: names(4) = [character(len=16) :: 'rate', 'nper', 'pv', 'fv']
+      timing = RM_END
+      if (present(when)) timing = int(when, c_int32_t)
+      if (per < 0) then
+         call local_error(err, RM_INVALID_INPUT, 0, 'per', &
+            'must be 0 or more')
+         return
+      end if
+      value = [rate%value, nper%value, pv%value, fv%value]
+      dev = [rate%std_dev, nper%std_dev, pv%std_dev, fv%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 4 .or. size(corr, 2) /= 4) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_ipmt_propagate_f32(value, dev, cptr, int(per, c_int32_t), timing, out_v, out_s, &
+          note, grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine ipmt_m32
 
    subroutine ppmt_f64(rate, per, nper, pv, fv, res, err, when)
       real(c_double), intent(in) :: rate
@@ -1474,6 +2654,50 @@ contains
       call read_error(code, detail, err)
    end subroutine ppmt_f64
 
+   subroutine ppmt_m64(rate, per, nper, pv, fv, res, err, when, corr)
+      type(rm_measured), intent(in) :: rate, nper, pv, fv
+      integer, intent(in) :: per
+      type(rm_measured_result), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      integer, intent(in), optional :: when
+      real(c_double), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_double) :: value(4), dev(4), grad(4), out_v, out_s
+      real(c_double), target :: flat(16)
+      type(c_ptr) :: cptr
+      integer(c_int32_t) :: timing
+      character(len=16), parameter :: names(4) = [character(len=16) :: 'rate', 'nper', 'pv', 'fv']
+      timing = RM_END
+      if (present(when)) timing = int(when, c_int32_t)
+      if (per < 0) then
+         call local_error(err, RM_INVALID_INPUT, 0, 'per', &
+            'must be 0 or more')
+         return
+      end if
+      value = [rate%value, nper%value, pv%value, fv%value]
+      dev = [rate%std_dev, nper%std_dev, pv%std_dev, fv%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 4 .or. size(corr, 2) /= 4) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_ppmt_propagate(value, dev, cptr, int(per, c_int32_t), timing, out_v, out_s, note, &
+          grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine ppmt_m64
+
    subroutine ppmt_f32(rate, per, nper, pv, fv, res, err, when)
       real(c_float), intent(in) :: rate
       integer, intent(in) :: per
@@ -1498,6 +2722,50 @@ contains
       call read_error(code, detail, err)
    end subroutine ppmt_f32
 
+   subroutine ppmt_m32(rate, per, nper, pv, fv, res, err, when, corr)
+      type(rm_measured_f32), intent(in) :: rate, nper, pv, fv
+      integer, intent(in) :: per
+      type(rm_measured_result_f32), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      integer, intent(in), optional :: when
+      real(c_float), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_float) :: value(4), dev(4), grad(4), out_v, out_s
+      real(c_float), target :: flat(16)
+      type(c_ptr) :: cptr
+      integer(c_int32_t) :: timing
+      character(len=16), parameter :: names(4) = [character(len=16) :: 'rate', 'nper', 'pv', 'fv']
+      timing = RM_END
+      if (present(when)) timing = int(when, c_int32_t)
+      if (per < 0) then
+         call local_error(err, RM_INVALID_INPUT, 0, 'per', &
+            'must be 0 or more')
+         return
+      end if
+      value = [rate%value, nper%value, pv%value, fv%value]
+      dev = [rate%std_dev, nper%std_dev, pv%std_dev, fv%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 4 .or. size(corr, 2) /= 4) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_ppmt_propagate_f32(value, dev, cptr, int(per, c_int32_t), timing, out_v, out_s, &
+          note, grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine ppmt_m32
+
    subroutine simple_interest_f64(principal, rate, time, res, err)
       real(c_double), intent(in) :: principal
       real(c_double), intent(in) :: rate
@@ -1511,6 +2779,39 @@ contains
       call read_error(code, detail, err)
    end subroutine simple_interest_f64
 
+   subroutine simple_interest_m64(principal, rate, time, res, err, corr)
+      type(rm_measured), intent(in) :: principal, rate, time
+      type(rm_measured_result), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      real(c_double), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_double) :: value(3), dev(3), grad(3), out_v, out_s
+      real(c_double), target :: flat(9)
+      type(c_ptr) :: cptr
+      character(len=16), parameter :: names(3) = [character(len=16) :: 'principal', 'rate', 'time']
+      value = [principal%value, rate%value, time%value]
+      dev = [principal%std_dev, rate%std_dev, time%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 3 .or. size(corr, 2) /= 3) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_simple_interest_propagate(value, dev, cptr, out_v, out_s, note, grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine simple_interest_m64
+
    subroutine simple_interest_f32(principal, rate, time, res, err)
       real(c_float), intent(in) :: principal
       real(c_float), intent(in) :: rate
@@ -1523,6 +2824,39 @@ contains
       code = c_simple_interest_f32(principal, rate, time, res, detail)
       call read_error(code, detail, err)
    end subroutine simple_interest_f32
+
+   subroutine simple_interest_m32(principal, rate, time, res, err, corr)
+      type(rm_measured_f32), intent(in) :: principal, rate, time
+      type(rm_measured_result_f32), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      real(c_float), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_float) :: value(3), dev(3), grad(3), out_v, out_s
+      real(c_float), target :: flat(9)
+      type(c_ptr) :: cptr
+      character(len=16), parameter :: names(3) = [character(len=16) :: 'principal', 'rate', 'time']
+      value = [principal%value, rate%value, time%value]
+      dev = [principal%std_dev, rate%std_dev, time%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 3 .or. size(corr, 2) /= 3) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_simple_interest_propagate_f32(value, dev, cptr, out_v, out_s, note, grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine simple_interest_m32
 
    subroutine compound_amount_f64(principal, annual_rate, periods_per_year, years, res, err)
       real(c_double), intent(in) :: principal
@@ -1544,6 +2878,47 @@ contains
       call read_error(code, detail, err)
    end subroutine compound_amount_f64
 
+   subroutine compound_amount_m64(principal, annual_rate, periods_per_year, years, res, err, corr)
+      type(rm_measured), intent(in) :: principal, annual_rate, years
+      integer, intent(in) :: periods_per_year
+      type(rm_measured_result), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      real(c_double), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_double) :: value(3), dev(3), grad(3), out_v, out_s
+      real(c_double), target :: flat(9)
+      type(c_ptr) :: cptr
+      character(len=16), parameter :: names(3) = [character(len=16) :: 'principal', &
+          'annual_rate', 'years']
+      if (periods_per_year < 0) then
+         call local_error(err, RM_INVALID_INPUT, 0, 'periods_per_year', &
+            'must be 0 or more')
+         return
+      end if
+      value = [principal%value, annual_rate%value, years%value]
+      dev = [principal%std_dev, annual_rate%std_dev, years%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 3 .or. size(corr, 2) /= 3) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_compound_amount_propagate(value, dev, cptr, int(periods_per_year, c_int32_t), &
+          out_v, out_s, note, grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine compound_amount_m64
+
    subroutine compound_amount_f32(principal, annual_rate, periods_per_year, years, res, err)
       real(c_float), intent(in) :: principal
       real(c_float), intent(in) :: annual_rate
@@ -1564,6 +2939,47 @@ contains
       call read_error(code, detail, err)
    end subroutine compound_amount_f32
 
+   subroutine compound_amount_m32(principal, annual_rate, periods_per_year, years, res, err, corr)
+      type(rm_measured_f32), intent(in) :: principal, annual_rate, years
+      integer, intent(in) :: periods_per_year
+      type(rm_measured_result_f32), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      real(c_float), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_float) :: value(3), dev(3), grad(3), out_v, out_s
+      real(c_float), target :: flat(9)
+      type(c_ptr) :: cptr
+      character(len=16), parameter :: names(3) = [character(len=16) :: 'principal', &
+          'annual_rate', 'years']
+      if (periods_per_year < 0) then
+         call local_error(err, RM_INVALID_INPUT, 0, 'periods_per_year', &
+            'must be 0 or more')
+         return
+      end if
+      value = [principal%value, annual_rate%value, years%value]
+      dev = [principal%std_dev, annual_rate%std_dev, years%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 3 .or. size(corr, 2) /= 3) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_compound_amount_propagate_f32(value, dev, cptr, int(periods_per_year, c_int32_t), &
+          out_v, out_s, note, grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine compound_amount_m32
+
    subroutine continuous_amount_f64(principal, annual_rate, years, res, err)
       real(c_double), intent(in) :: principal
       real(c_double), intent(in) :: annual_rate
@@ -1577,6 +2993,40 @@ contains
       call read_error(code, detail, err)
    end subroutine continuous_amount_f64
 
+   subroutine continuous_amount_m64(principal, annual_rate, years, res, err, corr)
+      type(rm_measured), intent(in) :: principal, annual_rate, years
+      type(rm_measured_result), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      real(c_double), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_double) :: value(3), dev(3), grad(3), out_v, out_s
+      real(c_double), target :: flat(9)
+      type(c_ptr) :: cptr
+      character(len=16), parameter :: names(3) = [character(len=16) :: 'principal', &
+          'annual_rate', 'years']
+      value = [principal%value, annual_rate%value, years%value]
+      dev = [principal%std_dev, annual_rate%std_dev, years%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 3 .or. size(corr, 2) /= 3) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_continuous_amount_propagate(value, dev, cptr, out_v, out_s, note, grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine continuous_amount_m64
+
    subroutine continuous_amount_f32(principal, annual_rate, years, res, err)
       real(c_float), intent(in) :: principal
       real(c_float), intent(in) :: annual_rate
@@ -1589,6 +3039,40 @@ contains
       code = c_continuous_amount_f32(principal, annual_rate, years, res, detail)
       call read_error(code, detail, err)
    end subroutine continuous_amount_f32
+
+   subroutine continuous_amount_m32(principal, annual_rate, years, res, err, corr)
+      type(rm_measured_f32), intent(in) :: principal, annual_rate, years
+      type(rm_measured_result_f32), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      real(c_float), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_float) :: value(3), dev(3), grad(3), out_v, out_s
+      real(c_float), target :: flat(9)
+      type(c_ptr) :: cptr
+      character(len=16), parameter :: names(3) = [character(len=16) :: 'principal', &
+          'annual_rate', 'years']
+      value = [principal%value, annual_rate%value, years%value]
+      dev = [principal%std_dev, annual_rate%std_dev, years%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 3 .or. size(corr, 2) /= 3) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_continuous_amount_propagate_f32(value, dev, cptr, out_v, out_s, note, grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine continuous_amount_m32
 
    subroutine effective_rate_f64(nominal_rate, periods_per_year, res, err)
       real(c_double), intent(in) :: nominal_rate
@@ -1607,6 +3091,46 @@ contains
       call read_error(code, detail, err)
    end subroutine effective_rate_f64
 
+   subroutine effective_rate_m64(nominal_rate, periods_per_year, res, err, corr)
+      type(rm_measured), intent(in) :: nominal_rate
+      integer, intent(in) :: periods_per_year
+      type(rm_measured_result), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      real(c_double), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_double) :: value(1), dev(1), grad(1), out_v, out_s
+      real(c_double), target :: flat(1)
+      type(c_ptr) :: cptr
+      character(len=16), parameter :: names(1) = [character(len=16) :: 'nominal_rate']
+      if (periods_per_year < 0) then
+         call local_error(err, RM_INVALID_INPUT, 0, 'periods_per_year', &
+            'must be 0 or more')
+         return
+      end if
+      value = [nominal_rate%value]
+      dev = [nominal_rate%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 1 .or. size(corr, 2) /= 1) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_effective_rate_propagate(value, dev, cptr, int(periods_per_year, c_int32_t), &
+          out_v, out_s, note, grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine effective_rate_m64
+
    subroutine effective_rate_f32(nominal_rate, periods_per_year, res, err)
       real(c_float), intent(in) :: nominal_rate
       integer, intent(in) :: periods_per_year
@@ -1623,6 +3147,46 @@ contains
       code = c_effective_rate_f32(nominal_rate, int(periods_per_year, c_int32_t), res, detail)
       call read_error(code, detail, err)
    end subroutine effective_rate_f32
+
+   subroutine effective_rate_m32(nominal_rate, periods_per_year, res, err, corr)
+      type(rm_measured_f32), intent(in) :: nominal_rate
+      integer, intent(in) :: periods_per_year
+      type(rm_measured_result_f32), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      real(c_float), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_float) :: value(1), dev(1), grad(1), out_v, out_s
+      real(c_float), target :: flat(1)
+      type(c_ptr) :: cptr
+      character(len=16), parameter :: names(1) = [character(len=16) :: 'nominal_rate']
+      if (periods_per_year < 0) then
+         call local_error(err, RM_INVALID_INPUT, 0, 'periods_per_year', &
+            'must be 0 or more')
+         return
+      end if
+      value = [nominal_rate%value]
+      dev = [nominal_rate%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 1 .or. size(corr, 2) /= 1) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_effective_rate_propagate_f32(value, dev, cptr, int(periods_per_year, c_int32_t), &
+          out_v, out_s, note, grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine effective_rate_m32
 
    subroutine nominal_rate_f64(effective_rate, periods_per_year, res, err)
       real(c_double), intent(in) :: effective_rate
@@ -1641,6 +3205,46 @@ contains
       call read_error(code, detail, err)
    end subroutine nominal_rate_f64
 
+   subroutine nominal_rate_m64(effective_rate, periods_per_year, res, err, corr)
+      type(rm_measured), intent(in) :: effective_rate
+      integer, intent(in) :: periods_per_year
+      type(rm_measured_result), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      real(c_double), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_double) :: value(1), dev(1), grad(1), out_v, out_s
+      real(c_double), target :: flat(1)
+      type(c_ptr) :: cptr
+      character(len=16), parameter :: names(1) = [character(len=16) :: 'effective_rate']
+      if (periods_per_year < 0) then
+         call local_error(err, RM_INVALID_INPUT, 0, 'periods_per_year', &
+            'must be 0 or more')
+         return
+      end if
+      value = [effective_rate%value]
+      dev = [effective_rate%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 1 .or. size(corr, 2) /= 1) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_nominal_rate_propagate(value, dev, cptr, int(periods_per_year, c_int32_t), out_v, &
+          out_s, note, grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine nominal_rate_m64
+
    subroutine nominal_rate_f32(effective_rate, periods_per_year, res, err)
       real(c_float), intent(in) :: effective_rate
       integer, intent(in) :: periods_per_year
@@ -1658,6 +3262,46 @@ contains
       call read_error(code, detail, err)
    end subroutine nominal_rate_f32
 
+   subroutine nominal_rate_m32(effective_rate, periods_per_year, res, err, corr)
+      type(rm_measured_f32), intent(in) :: effective_rate
+      integer, intent(in) :: periods_per_year
+      type(rm_measured_result_f32), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      real(c_float), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_float) :: value(1), dev(1), grad(1), out_v, out_s
+      real(c_float), target :: flat(1)
+      type(c_ptr) :: cptr
+      character(len=16), parameter :: names(1) = [character(len=16) :: 'effective_rate']
+      if (periods_per_year < 0) then
+         call local_error(err, RM_INVALID_INPUT, 0, 'periods_per_year', &
+            'must be 0 or more')
+         return
+      end if
+      value = [effective_rate%value]
+      dev = [effective_rate%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 1 .or. size(corr, 2) /= 1) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_nominal_rate_propagate_f32(value, dev, cptr, int(periods_per_year, c_int32_t), &
+          out_v, out_s, note, grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine nominal_rate_m32
+
    subroutine time_to_multiple_f64(rate, multiple, res, err)
       real(c_double), intent(in) :: rate
       real(c_double), intent(in) :: multiple
@@ -1670,6 +3314,39 @@ contains
       call read_error(code, detail, err)
    end subroutine time_to_multiple_f64
 
+   subroutine time_to_multiple_m64(rate, multiple, res, err, corr)
+      type(rm_measured), intent(in) :: rate, multiple
+      type(rm_measured_result), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      real(c_double), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_double) :: value(2), dev(2), grad(2), out_v, out_s
+      real(c_double), target :: flat(4)
+      type(c_ptr) :: cptr
+      character(len=16), parameter :: names(2) = [character(len=16) :: 'rate', 'multiple']
+      value = [rate%value, multiple%value]
+      dev = [rate%std_dev, multiple%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 2 .or. size(corr, 2) /= 2) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_time_to_multiple_propagate(value, dev, cptr, out_v, out_s, note, grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine time_to_multiple_m64
+
    subroutine time_to_multiple_f32(rate, multiple, res, err)
       real(c_float), intent(in) :: rate
       real(c_float), intent(in) :: multiple
@@ -1681,6 +3358,39 @@ contains
       code = c_time_to_multiple_f32(rate, multiple, res, detail)
       call read_error(code, detail, err)
    end subroutine time_to_multiple_f32
+
+   subroutine time_to_multiple_m32(rate, multiple, res, err, corr)
+      type(rm_measured_f32), intent(in) :: rate, multiple
+      type(rm_measured_result_f32), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      real(c_float), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_float) :: value(2), dev(2), grad(2), out_v, out_s
+      real(c_float), target :: flat(4)
+      type(c_ptr) :: cptr
+      character(len=16), parameter :: names(2) = [character(len=16) :: 'rate', 'multiple']
+      value = [rate%value, multiple%value]
+      dev = [rate%std_dev, multiple%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 2 .or. size(corr, 2) /= 2) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_time_to_multiple_propagate_f32(value, dev, cptr, out_v, out_s, note, grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine time_to_multiple_m32
 
    subroutine annuity_pv_f64(rate, nper, payment, res, err, when)
       real(c_double), intent(in) :: rate
@@ -1699,6 +3409,43 @@ contains
       call read_error(code, detail, err)
    end subroutine annuity_pv_f64
 
+   subroutine annuity_pv_m64(rate, nper, payment, res, err, when, corr)
+      type(rm_measured), intent(in) :: rate, nper, payment
+      type(rm_measured_result), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      integer, intent(in), optional :: when
+      real(c_double), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_double) :: value(3), dev(3), grad(3), out_v, out_s
+      real(c_double), target :: flat(9)
+      type(c_ptr) :: cptr
+      integer(c_int32_t) :: timing
+      character(len=16), parameter :: names(3) = [character(len=16) :: 'rate', 'nper', 'payment']
+      timing = RM_END
+      if (present(when)) timing = int(when, c_int32_t)
+      value = [rate%value, nper%value, payment%value]
+      dev = [rate%std_dev, nper%std_dev, payment%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 3 .or. size(corr, 2) /= 3) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_annuity_pv_propagate(value, dev, cptr, timing, out_v, out_s, note, grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine annuity_pv_m64
+
    subroutine annuity_pv_f32(rate, nper, payment, res, err, when)
       real(c_float), intent(in) :: rate
       real(c_float), intent(in) :: nper
@@ -1715,6 +3462,43 @@ contains
       code = c_annuity_pv_f32(rate, nper, payment, timing, res, detail)
       call read_error(code, detail, err)
    end subroutine annuity_pv_f32
+
+   subroutine annuity_pv_m32(rate, nper, payment, res, err, when, corr)
+      type(rm_measured_f32), intent(in) :: rate, nper, payment
+      type(rm_measured_result_f32), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      integer, intent(in), optional :: when
+      real(c_float), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_float) :: value(3), dev(3), grad(3), out_v, out_s
+      real(c_float), target :: flat(9)
+      type(c_ptr) :: cptr
+      integer(c_int32_t) :: timing
+      character(len=16), parameter :: names(3) = [character(len=16) :: 'rate', 'nper', 'payment']
+      timing = RM_END
+      if (present(when)) timing = int(when, c_int32_t)
+      value = [rate%value, nper%value, payment%value]
+      dev = [rate%std_dev, nper%std_dev, payment%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 3 .or. size(corr, 2) /= 3) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_annuity_pv_propagate_f32(value, dev, cptr, timing, out_v, out_s, note, grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine annuity_pv_m32
 
    subroutine annuity_fv_f64(rate, nper, payment, res, err, when)
       real(c_double), intent(in) :: rate
@@ -1733,6 +3517,43 @@ contains
       call read_error(code, detail, err)
    end subroutine annuity_fv_f64
 
+   subroutine annuity_fv_m64(rate, nper, payment, res, err, when, corr)
+      type(rm_measured), intent(in) :: rate, nper, payment
+      type(rm_measured_result), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      integer, intent(in), optional :: when
+      real(c_double), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_double) :: value(3), dev(3), grad(3), out_v, out_s
+      real(c_double), target :: flat(9)
+      type(c_ptr) :: cptr
+      integer(c_int32_t) :: timing
+      character(len=16), parameter :: names(3) = [character(len=16) :: 'rate', 'nper', 'payment']
+      timing = RM_END
+      if (present(when)) timing = int(when, c_int32_t)
+      value = [rate%value, nper%value, payment%value]
+      dev = [rate%std_dev, nper%std_dev, payment%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 3 .or. size(corr, 2) /= 3) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_annuity_fv_propagate(value, dev, cptr, timing, out_v, out_s, note, grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine annuity_fv_m64
+
    subroutine annuity_fv_f32(rate, nper, payment, res, err, when)
       real(c_float), intent(in) :: rate
       real(c_float), intent(in) :: nper
@@ -1750,6 +3571,43 @@ contains
       call read_error(code, detail, err)
    end subroutine annuity_fv_f32
 
+   subroutine annuity_fv_m32(rate, nper, payment, res, err, when, corr)
+      type(rm_measured_f32), intent(in) :: rate, nper, payment
+      type(rm_measured_result_f32), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      integer, intent(in), optional :: when
+      real(c_float), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_float) :: value(3), dev(3), grad(3), out_v, out_s
+      real(c_float), target :: flat(9)
+      type(c_ptr) :: cptr
+      integer(c_int32_t) :: timing
+      character(len=16), parameter :: names(3) = [character(len=16) :: 'rate', 'nper', 'payment']
+      timing = RM_END
+      if (present(when)) timing = int(when, c_int32_t)
+      value = [rate%value, nper%value, payment%value]
+      dev = [rate%std_dev, nper%std_dev, payment%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 3 .or. size(corr, 2) /= 3) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_annuity_fv_propagate_f32(value, dev, cptr, timing, out_v, out_s, note, grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine annuity_fv_m32
+
    subroutine growing_annuity_pv_f64(rate, growth, nper, payment, res, err)
       real(c_double), intent(in) :: rate
       real(c_double), intent(in) :: growth
@@ -1764,6 +3622,40 @@ contains
       call read_error(code, detail, err)
    end subroutine growing_annuity_pv_f64
 
+   subroutine growing_annuity_pv_m64(rate, growth, nper, payment, res, err, corr)
+      type(rm_measured), intent(in) :: rate, growth, nper, payment
+      type(rm_measured_result), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      real(c_double), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_double) :: value(4), dev(4), grad(4), out_v, out_s
+      real(c_double), target :: flat(16)
+      type(c_ptr) :: cptr
+      character(len=16), parameter :: names(4) = [character(len=16) :: 'rate', 'growth', 'nper', &
+          'payment']
+      value = [rate%value, growth%value, nper%value, payment%value]
+      dev = [rate%std_dev, growth%std_dev, nper%std_dev, payment%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 4 .or. size(corr, 2) /= 4) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_growing_annuity_pv_propagate(value, dev, cptr, out_v, out_s, note, grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine growing_annuity_pv_m64
+
    subroutine growing_annuity_pv_f32(rate, growth, nper, payment, res, err)
       real(c_float), intent(in) :: rate
       real(c_float), intent(in) :: growth
@@ -1777,6 +3669,40 @@ contains
       code = c_growing_annuity_pv_f32(rate, growth, nper, payment, res, detail)
       call read_error(code, detail, err)
    end subroutine growing_annuity_pv_f32
+
+   subroutine growing_annuity_pv_m32(rate, growth, nper, payment, res, err, corr)
+      type(rm_measured_f32), intent(in) :: rate, growth, nper, payment
+      type(rm_measured_result_f32), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      real(c_float), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_float) :: value(4), dev(4), grad(4), out_v, out_s
+      real(c_float), target :: flat(16)
+      type(c_ptr) :: cptr
+      character(len=16), parameter :: names(4) = [character(len=16) :: 'rate', 'growth', 'nper', &
+          'payment']
+      value = [rate%value, growth%value, nper%value, payment%value]
+      dev = [rate%std_dev, growth%std_dev, nper%std_dev, payment%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 4 .or. size(corr, 2) /= 4) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_growing_annuity_pv_propagate_f32(value, dev, cptr, out_v, out_s, note, grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine growing_annuity_pv_m32
 
    subroutine perpetuity_f64(rate, payment, res, err, when)
       real(c_double), intent(in) :: rate
@@ -1794,6 +3720,43 @@ contains
       call read_error(code, detail, err)
    end subroutine perpetuity_f64
 
+   subroutine perpetuity_m64(rate, payment, res, err, when, corr)
+      type(rm_measured), intent(in) :: rate, payment
+      type(rm_measured_result), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      integer, intent(in), optional :: when
+      real(c_double), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_double) :: value(2), dev(2), grad(2), out_v, out_s
+      real(c_double), target :: flat(4)
+      type(c_ptr) :: cptr
+      integer(c_int32_t) :: timing
+      character(len=16), parameter :: names(2) = [character(len=16) :: 'rate', 'payment']
+      timing = RM_END
+      if (present(when)) timing = int(when, c_int32_t)
+      value = [rate%value, payment%value]
+      dev = [rate%std_dev, payment%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 2 .or. size(corr, 2) /= 2) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_perpetuity_propagate(value, dev, cptr, timing, out_v, out_s, note, grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine perpetuity_m64
+
    subroutine perpetuity_f32(rate, payment, res, err, when)
       real(c_float), intent(in) :: rate
       real(c_float), intent(in) :: payment
@@ -1810,6 +3773,43 @@ contains
       call read_error(code, detail, err)
    end subroutine perpetuity_f32
 
+   subroutine perpetuity_m32(rate, payment, res, err, when, corr)
+      type(rm_measured_f32), intent(in) :: rate, payment
+      type(rm_measured_result_f32), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      integer, intent(in), optional :: when
+      real(c_float), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_float) :: value(2), dev(2), grad(2), out_v, out_s
+      real(c_float), target :: flat(4)
+      type(c_ptr) :: cptr
+      integer(c_int32_t) :: timing
+      character(len=16), parameter :: names(2) = [character(len=16) :: 'rate', 'payment']
+      timing = RM_END
+      if (present(when)) timing = int(when, c_int32_t)
+      value = [rate%value, payment%value]
+      dev = [rate%std_dev, payment%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 2 .or. size(corr, 2) /= 2) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_perpetuity_propagate_f32(value, dev, cptr, timing, out_v, out_s, note, grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine perpetuity_m32
+
    subroutine growing_perpetuity_f64(rate, growth, payment, res, err)
       real(c_double), intent(in) :: rate
       real(c_double), intent(in) :: growth
@@ -1823,6 +3823,39 @@ contains
       call read_error(code, detail, err)
    end subroutine growing_perpetuity_f64
 
+   subroutine growing_perpetuity_m64(rate, growth, payment, res, err, corr)
+      type(rm_measured), intent(in) :: rate, growth, payment
+      type(rm_measured_result), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      real(c_double), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_double) :: value(3), dev(3), grad(3), out_v, out_s
+      real(c_double), target :: flat(9)
+      type(c_ptr) :: cptr
+      character(len=16), parameter :: names(3) = [character(len=16) :: 'rate', 'growth', 'payment']
+      value = [rate%value, growth%value, payment%value]
+      dev = [rate%std_dev, growth%std_dev, payment%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 3 .or. size(corr, 2) /= 3) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_growing_perpetuity_propagate(value, dev, cptr, out_v, out_s, note, grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine growing_perpetuity_m64
+
    subroutine growing_perpetuity_f32(rate, growth, payment, res, err)
       real(c_float), intent(in) :: rate
       real(c_float), intent(in) :: growth
@@ -1835,6 +3868,39 @@ contains
       code = c_growing_perpetuity_f32(rate, growth, payment, res, detail)
       call read_error(code, detail, err)
    end subroutine growing_perpetuity_f32
+
+   subroutine growing_perpetuity_m32(rate, growth, payment, res, err, corr)
+      type(rm_measured_f32), intent(in) :: rate, growth, payment
+      type(rm_measured_result_f32), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      real(c_float), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_float) :: value(3), dev(3), grad(3), out_v, out_s
+      real(c_float), target :: flat(9)
+      type(c_ptr) :: cptr
+      character(len=16), parameter :: names(3) = [character(len=16) :: 'rate', 'growth', 'payment']
+      value = [rate%value, growth%value, payment%value]
+      dev = [rate%std_dev, growth%std_dev, payment%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 3 .or. size(corr, 2) /= 3) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_growing_perpetuity_propagate_f32(value, dev, cptr, out_v, out_s, note, grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine growing_perpetuity_m32
 
    subroutine sinking_fund_payment_f64(rate, nper, future_value, res, err, when)
       real(c_double), intent(in) :: rate
@@ -1853,6 +3919,45 @@ contains
       call read_error(code, detail, err)
    end subroutine sinking_fund_payment_f64
 
+   subroutine sinking_fund_payment_m64(rate, nper, future_value, res, err, when, corr)
+      type(rm_measured), intent(in) :: rate, nper, future_value
+      type(rm_measured_result), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      integer, intent(in), optional :: when
+      real(c_double), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_double) :: value(3), dev(3), grad(3), out_v, out_s
+      real(c_double), target :: flat(9)
+      type(c_ptr) :: cptr
+      integer(c_int32_t) :: timing
+      character(len=16), parameter :: names(3) = [character(len=16) :: 'rate', 'nper', &
+          'future_value']
+      timing = RM_END
+      if (present(when)) timing = int(when, c_int32_t)
+      value = [rate%value, nper%value, future_value%value]
+      dev = [rate%std_dev, nper%std_dev, future_value%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 3 .or. size(corr, 2) /= 3) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_sinking_fund_payment_propagate(value, dev, cptr, timing, out_v, out_s, note, grad, &
+          detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine sinking_fund_payment_m64
+
    subroutine sinking_fund_payment_f32(rate, nper, future_value, res, err, when)
       real(c_float), intent(in) :: rate
       real(c_float), intent(in) :: nper
@@ -1869,6 +3974,45 @@ contains
       code = c_sinking_fund_payment_f32(rate, nper, future_value, timing, res, detail)
       call read_error(code, detail, err)
    end subroutine sinking_fund_payment_f32
+
+   subroutine sinking_fund_payment_m32(rate, nper, future_value, res, err, when, corr)
+      type(rm_measured_f32), intent(in) :: rate, nper, future_value
+      type(rm_measured_result_f32), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      integer, intent(in), optional :: when
+      real(c_float), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_float) :: value(3), dev(3), grad(3), out_v, out_s
+      real(c_float), target :: flat(9)
+      type(c_ptr) :: cptr
+      integer(c_int32_t) :: timing
+      character(len=16), parameter :: names(3) = [character(len=16) :: 'rate', 'nper', &
+          'future_value']
+      timing = RM_END
+      if (present(when)) timing = int(when, c_int32_t)
+      value = [rate%value, nper%value, future_value%value]
+      dev = [rate%std_dev, nper%std_dev, future_value%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 3 .or. size(corr, 2) /= 3) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_sinking_fund_payment_propagate_f32(value, dev, cptr, timing, out_v, out_s, note, &
+          grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine sinking_fund_payment_m32
 
    subroutine straight_line_f64(cost, salvage, life, res, err)
       real(c_double), intent(in) :: cost
@@ -1888,6 +4032,46 @@ contains
       call read_error(code, detail, err)
    end subroutine straight_line_f64
 
+   subroutine straight_line_m64(cost, salvage, life, res, err, corr)
+      type(rm_measured), intent(in) :: cost, salvage
+      integer, intent(in) :: life
+      type(rm_measured_result), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      real(c_double), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_double) :: value(2), dev(2), grad(2), out_v, out_s
+      real(c_double), target :: flat(4)
+      type(c_ptr) :: cptr
+      character(len=16), parameter :: names(2) = [character(len=16) :: 'cost', 'salvage']
+      if (life < 0) then
+         call local_error(err, RM_INVALID_INPUT, 0, 'life', &
+            'must be 0 or more')
+         return
+      end if
+      value = [cost%value, salvage%value]
+      dev = [cost%std_dev, salvage%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 2 .or. size(corr, 2) /= 2) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_straight_line_propagate(value, dev, cptr, int(life, c_int32_t), out_v, out_s, &
+          note, grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine straight_line_m64
+
    subroutine straight_line_f32(cost, salvage, life, res, err)
       real(c_float), intent(in) :: cost
       real(c_float), intent(in) :: salvage
@@ -1905,6 +4089,46 @@ contains
       code = c_straight_line_f32(cost, salvage, int(life, c_int32_t), res, detail)
       call read_error(code, detail, err)
    end subroutine straight_line_f32
+
+   subroutine straight_line_m32(cost, salvage, life, res, err, corr)
+      type(rm_measured_f32), intent(in) :: cost, salvage
+      integer, intent(in) :: life
+      type(rm_measured_result_f32), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      real(c_float), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_float) :: value(2), dev(2), grad(2), out_v, out_s
+      real(c_float), target :: flat(4)
+      type(c_ptr) :: cptr
+      character(len=16), parameter :: names(2) = [character(len=16) :: 'cost', 'salvage']
+      if (life < 0) then
+         call local_error(err, RM_INVALID_INPUT, 0, 'life', &
+            'must be 0 or more')
+         return
+      end if
+      value = [cost%value, salvage%value]
+      dev = [cost%std_dev, salvage%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 2 .or. size(corr, 2) /= 2) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_straight_line_propagate_f32(value, dev, cptr, int(life, c_int32_t), out_v, out_s, &
+          note, grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine straight_line_m32
 
    subroutine declining_balance_f64(cost, salvage, life, period, res, err)
       real(c_double), intent(in) :: cost
@@ -1931,6 +4155,52 @@ contains
       call read_error(code, detail, err)
    end subroutine declining_balance_f64
 
+   subroutine declining_balance_m64(cost, salvage, life, period, res, err, corr)
+      type(rm_measured), intent(in) :: cost, salvage
+      integer, intent(in) :: life
+      integer, intent(in) :: period
+      type(rm_measured_result), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      real(c_double), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_double) :: value(2), dev(2), grad(2), out_v, out_s
+      real(c_double), target :: flat(4)
+      type(c_ptr) :: cptr
+      character(len=16), parameter :: names(2) = [character(len=16) :: 'cost', 'salvage']
+      if (life < 0) then
+         call local_error(err, RM_INVALID_INPUT, 0, 'life', &
+            'must be 0 or more')
+         return
+      end if
+      if (period < 0) then
+         call local_error(err, RM_INVALID_INPUT, 0, 'period', &
+            'must be 0 or more')
+         return
+      end if
+      value = [cost%value, salvage%value]
+      dev = [cost%std_dev, salvage%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 2 .or. size(corr, 2) /= 2) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_declining_balance_propagate(value, dev, cptr, int(life, c_int32_t), int(period, &
+          c_int32_t), out_v, out_s, note, grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine declining_balance_m64
+
    subroutine declining_balance_f32(cost, salvage, life, period, res, err)
       real(c_float), intent(in) :: cost
       real(c_float), intent(in) :: salvage
@@ -1955,6 +4225,52 @@ contains
           res, detail)
       call read_error(code, detail, err)
    end subroutine declining_balance_f32
+
+   subroutine declining_balance_m32(cost, salvage, life, period, res, err, corr)
+      type(rm_measured_f32), intent(in) :: cost, salvage
+      integer, intent(in) :: life
+      integer, intent(in) :: period
+      type(rm_measured_result_f32), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      real(c_float), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_float) :: value(2), dev(2), grad(2), out_v, out_s
+      real(c_float), target :: flat(4)
+      type(c_ptr) :: cptr
+      character(len=16), parameter :: names(2) = [character(len=16) :: 'cost', 'salvage']
+      if (life < 0) then
+         call local_error(err, RM_INVALID_INPUT, 0, 'life', &
+            'must be 0 or more')
+         return
+      end if
+      if (period < 0) then
+         call local_error(err, RM_INVALID_INPUT, 0, 'period', &
+            'must be 0 or more')
+         return
+      end if
+      value = [cost%value, salvage%value]
+      dev = [cost%std_dev, salvage%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 2 .or. size(corr, 2) /= 2) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_declining_balance_propagate_f32(value, dev, cptr, int(life, c_int32_t), &
+          int(period, c_int32_t), out_v, out_s, note, grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine declining_balance_m32
 
    subroutine double_declining_balance_f64(cost, salvage, life, period, res, err)
       real(c_double), intent(in) :: cost
@@ -1981,6 +4297,52 @@ contains
       call read_error(code, detail, err)
    end subroutine double_declining_balance_f64
 
+   subroutine double_declining_balance_m64(cost, salvage, life, period, res, err, corr)
+      type(rm_measured), intent(in) :: cost, salvage
+      integer, intent(in) :: life
+      integer, intent(in) :: period
+      type(rm_measured_result), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      real(c_double), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_double) :: value(2), dev(2), grad(2), out_v, out_s
+      real(c_double), target :: flat(4)
+      type(c_ptr) :: cptr
+      character(len=16), parameter :: names(2) = [character(len=16) :: 'cost', 'salvage']
+      if (life < 0) then
+         call local_error(err, RM_INVALID_INPUT, 0, 'life', &
+            'must be 0 or more')
+         return
+      end if
+      if (period < 0) then
+         call local_error(err, RM_INVALID_INPUT, 0, 'period', &
+            'must be 0 or more')
+         return
+      end if
+      value = [cost%value, salvage%value]
+      dev = [cost%std_dev, salvage%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 2 .or. size(corr, 2) /= 2) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_double_declining_balance_propagate(value, dev, cptr, int(life, c_int32_t), &
+          int(period, c_int32_t), out_v, out_s, note, grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine double_declining_balance_m64
+
    subroutine double_declining_balance_f32(cost, salvage, life, period, res, err)
       real(c_float), intent(in) :: cost
       real(c_float), intent(in) :: salvage
@@ -2005,6 +4367,52 @@ contains
           c_int32_t), res, detail)
       call read_error(code, detail, err)
    end subroutine double_declining_balance_f32
+
+   subroutine double_declining_balance_m32(cost, salvage, life, period, res, err, corr)
+      type(rm_measured_f32), intent(in) :: cost, salvage
+      integer, intent(in) :: life
+      integer, intent(in) :: period
+      type(rm_measured_result_f32), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      real(c_float), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_float) :: value(2), dev(2), grad(2), out_v, out_s
+      real(c_float), target :: flat(4)
+      type(c_ptr) :: cptr
+      character(len=16), parameter :: names(2) = [character(len=16) :: 'cost', 'salvage']
+      if (life < 0) then
+         call local_error(err, RM_INVALID_INPUT, 0, 'life', &
+            'must be 0 or more')
+         return
+      end if
+      if (period < 0) then
+         call local_error(err, RM_INVALID_INPUT, 0, 'period', &
+            'must be 0 or more')
+         return
+      end if
+      value = [cost%value, salvage%value]
+      dev = [cost%std_dev, salvage%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 2 .or. size(corr, 2) /= 2) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_double_declining_balance_propagate_f32(value, dev, cptr, int(life, c_int32_t), &
+          int(period, c_int32_t), out_v, out_s, note, grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine double_declining_balance_m32
 
    subroutine sum_of_years_digits_f64(cost, salvage, life, period, res, err)
       real(c_double), intent(in) :: cost
@@ -2031,6 +4439,52 @@ contains
       call read_error(code, detail, err)
    end subroutine sum_of_years_digits_f64
 
+   subroutine sum_of_years_digits_m64(cost, salvage, life, period, res, err, corr)
+      type(rm_measured), intent(in) :: cost, salvage
+      integer, intent(in) :: life
+      integer, intent(in) :: period
+      type(rm_measured_result), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      real(c_double), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_double) :: value(2), dev(2), grad(2), out_v, out_s
+      real(c_double), target :: flat(4)
+      type(c_ptr) :: cptr
+      character(len=16), parameter :: names(2) = [character(len=16) :: 'cost', 'salvage']
+      if (life < 0) then
+         call local_error(err, RM_INVALID_INPUT, 0, 'life', &
+            'must be 0 or more')
+         return
+      end if
+      if (period < 0) then
+         call local_error(err, RM_INVALID_INPUT, 0, 'period', &
+            'must be 0 or more')
+         return
+      end if
+      value = [cost%value, salvage%value]
+      dev = [cost%std_dev, salvage%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 2 .or. size(corr, 2) /= 2) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_sum_of_years_digits_propagate(value, dev, cptr, int(life, c_int32_t), int(period, &
+          c_int32_t), out_v, out_s, note, grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine sum_of_years_digits_m64
+
    subroutine sum_of_years_digits_f32(cost, salvage, life, period, res, err)
       real(c_float), intent(in) :: cost
       real(c_float), intent(in) :: salvage
@@ -2056,6 +4510,52 @@ contains
       call read_error(code, detail, err)
    end subroutine sum_of_years_digits_f32
 
+   subroutine sum_of_years_digits_m32(cost, salvage, life, period, res, err, corr)
+      type(rm_measured_f32), intent(in) :: cost, salvage
+      integer, intent(in) :: life
+      integer, intent(in) :: period
+      type(rm_measured_result_f32), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      real(c_float), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_float) :: value(2), dev(2), grad(2), out_v, out_s
+      real(c_float), target :: flat(4)
+      type(c_ptr) :: cptr
+      character(len=16), parameter :: names(2) = [character(len=16) :: 'cost', 'salvage']
+      if (life < 0) then
+         call local_error(err, RM_INVALID_INPUT, 0, 'life', &
+            'must be 0 or more')
+         return
+      end if
+      if (period < 0) then
+         call local_error(err, RM_INVALID_INPUT, 0, 'period', &
+            'must be 0 or more')
+         return
+      end if
+      value = [cost%value, salvage%value]
+      dev = [cost%std_dev, salvage%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 2 .or. size(corr, 2) /= 2) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_sum_of_years_digits_propagate_f32(value, dev, cptr, int(life, c_int32_t), &
+          int(period, c_int32_t), out_v, out_s, note, grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine sum_of_years_digits_m32
+
    subroutine balance_after_f64(rate, nper, principal, k, res, err)
       real(c_double), intent(in) :: rate
       integer, intent(in) :: nper
@@ -2079,6 +4579,52 @@ contains
       code = c_balance_after(rate, int(nper, c_int32_t), principal, int(k, c_int32_t), res, detail)
       call read_error(code, detail, err)
    end subroutine balance_after_f64
+
+   subroutine balance_after_m64(rate, nper, principal, k, res, err, corr)
+      type(rm_measured), intent(in) :: rate, principal
+      integer, intent(in) :: nper
+      integer, intent(in) :: k
+      type(rm_measured_result), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      real(c_double), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_double) :: value(2), dev(2), grad(2), out_v, out_s
+      real(c_double), target :: flat(4)
+      type(c_ptr) :: cptr
+      character(len=16), parameter :: names(2) = [character(len=16) :: 'rate', 'principal']
+      if (nper < 0) then
+         call local_error(err, RM_INVALID_INPUT, 0, 'nper', &
+            'must be 0 or more')
+         return
+      end if
+      if (k < 0) then
+         call local_error(err, RM_INVALID_INPUT, 0, 'k', &
+            'must be 0 or more')
+         return
+      end if
+      value = [rate%value, principal%value]
+      dev = [rate%std_dev, principal%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 2 .or. size(corr, 2) /= 2) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_balance_after_propagate(value, dev, cptr, int(nper, c_int32_t), int(k, c_int32_t), &
+          out_v, out_s, note, grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine balance_after_m64
 
    subroutine balance_after_f32(rate, nper, principal, k, res, err)
       real(c_float), intent(in) :: rate
@@ -2105,6 +4651,52 @@ contains
       call read_error(code, detail, err)
    end subroutine balance_after_f32
 
+   subroutine balance_after_m32(rate, nper, principal, k, res, err, corr)
+      type(rm_measured_f32), intent(in) :: rate, principal
+      integer, intent(in) :: nper
+      integer, intent(in) :: k
+      type(rm_measured_result_f32), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      real(c_float), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_float) :: value(2), dev(2), grad(2), out_v, out_s
+      real(c_float), target :: flat(4)
+      type(c_ptr) :: cptr
+      character(len=16), parameter :: names(2) = [character(len=16) :: 'rate', 'principal']
+      if (nper < 0) then
+         call local_error(err, RM_INVALID_INPUT, 0, 'nper', &
+            'must be 0 or more')
+         return
+      end if
+      if (k < 0) then
+         call local_error(err, RM_INVALID_INPUT, 0, 'k', &
+            'must be 0 or more')
+         return
+      end if
+      value = [rate%value, principal%value]
+      dev = [rate%std_dev, principal%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 2 .or. size(corr, 2) /= 2) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_balance_after_propagate_f32(value, dev, cptr, int(nper, c_int32_t), int(k, &
+          c_int32_t), out_v, out_s, note, grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine balance_after_m32
+
    subroutine total_interest_f64(rate, nper, principal, res, err)
       real(c_double), intent(in) :: rate
       integer, intent(in) :: nper
@@ -2122,6 +4714,46 @@ contains
       code = c_total_interest(rate, int(nper, c_int32_t), principal, res, detail)
       call read_error(code, detail, err)
    end subroutine total_interest_f64
+
+   subroutine total_interest_m64(rate, nper, principal, res, err, corr)
+      type(rm_measured), intent(in) :: rate, principal
+      integer, intent(in) :: nper
+      type(rm_measured_result), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      real(c_double), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_double) :: value(2), dev(2), grad(2), out_v, out_s
+      real(c_double), target :: flat(4)
+      type(c_ptr) :: cptr
+      character(len=16), parameter :: names(2) = [character(len=16) :: 'rate', 'principal']
+      if (nper < 0) then
+         call local_error(err, RM_INVALID_INPUT, 0, 'nper', &
+            'must be 0 or more')
+         return
+      end if
+      value = [rate%value, principal%value]
+      dev = [rate%std_dev, principal%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 2 .or. size(corr, 2) /= 2) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_total_interest_propagate(value, dev, cptr, int(nper, c_int32_t), out_v, out_s, &
+          note, grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine total_interest_m64
 
    subroutine total_interest_f32(rate, nper, principal, res, err)
       real(c_float), intent(in) :: rate
@@ -2141,6 +4773,46 @@ contains
       call read_error(code, detail, err)
    end subroutine total_interest_f32
 
+   subroutine total_interest_m32(rate, nper, principal, res, err, corr)
+      type(rm_measured_f32), intent(in) :: rate, principal
+      integer, intent(in) :: nper
+      type(rm_measured_result_f32), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      real(c_float), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_float) :: value(2), dev(2), grad(2), out_v, out_s
+      real(c_float), target :: flat(4)
+      type(c_ptr) :: cptr
+      character(len=16), parameter :: names(2) = [character(len=16) :: 'rate', 'principal']
+      if (nper < 0) then
+         call local_error(err, RM_INVALID_INPUT, 0, 'nper', &
+            'must be 0 or more')
+         return
+      end if
+      value = [rate%value, principal%value]
+      dev = [rate%std_dev, principal%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 2 .or. size(corr, 2) /= 2) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_total_interest_propagate_f32(value, dev, cptr, int(nper, c_int32_t), out_v, out_s, &
+          note, grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine total_interest_m32
+
    subroutine total_paid_f64(rate, nper, principal, res, err)
       real(c_double), intent(in) :: rate
       integer, intent(in) :: nper
@@ -2159,6 +4831,46 @@ contains
       call read_error(code, detail, err)
    end subroutine total_paid_f64
 
+   subroutine total_paid_m64(rate, nper, principal, res, err, corr)
+      type(rm_measured), intent(in) :: rate, principal
+      integer, intent(in) :: nper
+      type(rm_measured_result), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      real(c_double), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_double) :: value(2), dev(2), grad(2), out_v, out_s
+      real(c_double), target :: flat(4)
+      type(c_ptr) :: cptr
+      character(len=16), parameter :: names(2) = [character(len=16) :: 'rate', 'principal']
+      if (nper < 0) then
+         call local_error(err, RM_INVALID_INPUT, 0, 'nper', &
+            'must be 0 or more')
+         return
+      end if
+      value = [rate%value, principal%value]
+      dev = [rate%std_dev, principal%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 2 .or. size(corr, 2) /= 2) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_total_paid_propagate(value, dev, cptr, int(nper, c_int32_t), out_v, out_s, note, &
+          grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine total_paid_m64
+
    subroutine total_paid_f32(rate, nper, principal, res, err)
       real(c_float), intent(in) :: rate
       integer, intent(in) :: nper
@@ -2176,6 +4888,46 @@ contains
       code = c_total_paid_f32(rate, int(nper, c_int32_t), principal, res, detail)
       call read_error(code, detail, err)
    end subroutine total_paid_f32
+
+   subroutine total_paid_m32(rate, nper, principal, res, err, corr)
+      type(rm_measured_f32), intent(in) :: rate, principal
+      integer, intent(in) :: nper
+      type(rm_measured_result_f32), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      real(c_float), intent(in), optional :: corr(:,:)
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code, note
+      real(c_float) :: value(2), dev(2), grad(2), out_v, out_s
+      real(c_float), target :: flat(4)
+      type(c_ptr) :: cptr
+      character(len=16), parameter :: names(2) = [character(len=16) :: 'rate', 'principal']
+      if (nper < 0) then
+         call local_error(err, RM_INVALID_INPUT, 0, 'nper', &
+            'must be 0 or more')
+         return
+      end if
+      value = [rate%value, principal%value]
+      dev = [rate%std_dev, principal%std_dev]
+      cptr = c_null_ptr
+      if (present(corr)) then
+         if (size(corr, 1) /= 2 .or. size(corr, 2) /= 2) then
+            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
+               'must be a square matrix with one row for each real input')
+            return
+         end if
+         flat = by_rows(corr)
+         cptr = c_loc(flat)
+      end if
+      code = c_total_paid_propagate_f32(value, dev, cptr, int(nper, c_int32_t), out_v, out_s, &
+          note, grad, detail)
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = out_v
+      res%std_dev = out_s
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine total_paid_m32
 
    subroutine npv_f64(rate, values, res, err)
       real(c_double), intent(in) :: rate
