@@ -1,2 +1,3 @@
 Plan: check existing C _propagate (capi) and tests/uncertain_reference.rs vs 7 criteria; fill gaps with Rust tests; no python tests in this project.
 Added seam near_limit C test; existing propagate_abi tests pass; running gate.
+- 2026-12-24T02:44:29Z launcher: no commit for 60 s; 120 s elapsed. Files changed so far: capi/tests/propagate_abi.rs, docs/worker-notes/demand-9d7e00c134d848c4b4f54fbdbbe04ad2.md.
