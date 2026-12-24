@@ -287,8 +287,8 @@ def uncertain_entry(name: str, reals: list[str], ints: list[str], has_when: bool
         out.extend((f"           {'IF' if 'NOT' not in corr else 'ELSE'}"
                     + (f" {corr}" if 'NOT' not in corr else ""),
                     f'               CALL "rm_finite_{name}_propagate" USING'))
-        out.append("                   BY REFERENCE RMU-VALUES RMU-STD-DEVS")
-        out.append(f"                   {word}")
+        out.extend(("                   BY REFERENCE RMU-VALUES RMU-STD-DEVS",
+                    f"                   {word}"))
         out += [f"                   {w}" for w in tail]
         out.append("                   RETURNING RMU-CODE")
     out += ["           END-IF", "           PERFORM RM-DECODE-U."]
