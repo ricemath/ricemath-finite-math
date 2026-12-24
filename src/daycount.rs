@@ -165,8 +165,16 @@ fn thirty_360(start: Date, end: Date, european: bool) -> DayCountFactor<f64> {
 fn isda(start: Date, end: Date) -> DayCountFactor<f64> {
     let (mut common, mut leap) = (0_i64, 0_i64);
     for y in start.0..=end.0 {
-        let from = if y == start.0 { ordinal(start) } else { ordinal((y, 1, 1)) };
-        let to = if y == end.0 { ordinal(end) } else { ordinal((y + 1, 1, 1)) };
+        let from = if y == start.0 {
+            ordinal(start)
+        } else {
+            ordinal((y, 1, 1))
+        };
+        let to = if y == end.0 {
+            ordinal(end)
+        } else {
+            ordinal((y + 1, 1, 1))
+        };
         if is_leap_year(y) {
             leap += to - from;
         } else {
@@ -213,20 +221,36 @@ pub fn day_count_factor<T: Float>(
     let raw = match convention {
         Convention::Thirty360BondBasis => thirty_360(start, end, false),
         Convention::Thirty360European => thirty_360(start, end, true),
-        Convention::Actual360 => DayCountFactor { numerator: days, denominator: 360, factor: 0.0 },
-        Convention::Actual365Fixed => {
-            DayCountFactor { numerator: days, denominator: 365, factor: 0.0 }
-        }
-        Convention::Actual364 => DayCountFactor { numerator: days, denominator: 364, factor: 0.0 },
+        Convention::Actual360 => DayCountFactor {
+            numerator: days,
+            denominator: 360,
+            factor: 0.0,
+        },
+        Convention::Actual365Fixed => DayCountFactor {
+            numerator: days,
+            denominator: 365,
+            factor: 0.0,
+        },
+        Convention::Actual364 => DayCountFactor {
+            numerator: days,
+            denominator: 364,
+            factor: 0.0,
+        },
         Convention::ActualActualIsda => isda(start, end),
-        Convention::ActualActualIcma { next_coupon, frequency } => {
+        Convention::ActualActualIcma {
+            next_coupon,
+            frequency,
+        } => {
             check_date("next_coupon", next_coupon)?;
             if frequency == 0 {
                 return Err(invalid("frequency", "must be at least 1"));
             }
             let period = days_between(start, next_coupon)?;
             if period <= 0 || days > period {
-                return Err(invalid("next_coupon", "must be after start and not before end"));
+                return Err(invalid(
+                    "next_coupon",
+                    "must be after start and not before end",
+                ));
             }
             DayCountFactor {
                 numerator: days,
@@ -241,7 +265,11 @@ pub fn day_count_factor<T: Float>(
             .map_err(|_| invalid("end", "day count out of range"))
     };
     let q = to_f64(raw.numerator)? / to_f64(raw.denominator)?;
-    Ok(DayCountFactor { numerator: raw.numerator, denominator: raw.denominator, factor: T::from_f64(q) })
+    Ok(DayCountFactor {
+        numerator: raw.numerator,
+        denominator: raw.denominator,
+        factor: T::from_f64(q),
+    })
 }
 
 #[cfg(test)]
