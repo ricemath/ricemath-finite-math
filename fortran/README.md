@@ -687,6 +687,47 @@ Money that you pay out is negative, and money that you receive is positive. Each
 
 <!-- end functions -->
 
+## Measured inputs and uncertainty
+
+This section is optional. A plain call, as shown above, does not change: it takes the same
+arguments, gives the same result bit for bit and reports the same errors. The calls below use the
+same name and a new argument type.
+
+A measured input is `rm_measured(value, std_dev)`, a number with its standard deviation. A zero
+deviation means the number is exact. Use `rm_measured_f32` for 32-bit numbers. Give the measured
+inputs in the same order as a plain call. Whole numbers and `when` stay plain. The result is a
+`rm_measured_result` (or `rm_measured_result_f32`), and an optional last argument `corr` is a
+correlation matrix with one row and one column for each measured input (the default is no
+correlation).
+
+Plain call and measured call, side by side:
+
+```fortran
+use ricemath_finite_math
+real(real64) :: cost
+type(rm_measured_result) :: m
+type(rm_error) :: err
+
+call simple_interest(1000.0_real64, 0.05_real64, 2.0_real64, cost, err)
+call simple_interest(rm_measured(1000.0_real64, 10.0_real64), rm_measured(0.05_real64, 0.01_real64), &
+                     rm_measured(2.0_real64, 0.1_real64), m, err)
+```
+
+`m%value` is the number the plain call gives. `m%std_dev` is its standard deviation, and
+`m%grad` has the slope of the result for each input, in input order.
+
+How to read the note of a result:
+
+- `m%note%kind` is `RM_NOTE_NONE` when there is nothing to report, `RM_NOTE_NEAR_LIMIT` when an
+  input is close to the edge of its allowed range, and `RM_NOTE_UNAVAILABLE` when the output has
+  no usable value (`m%available` is then `.false.`).
+- `note_text(m%note)` gives the text, for example `near_limit: nominal_rate`. It is empty when
+  there is no note, and it names the input when one input is the cause.
+- A call with a note still succeeds. Check `err%failed()` for an error.
+- A negative, infinite or NaN `std_dev` is an error that names `std_dev`.
+- A value that is not allowed in a plain call gives the same error as the plain call.
+- When no output remains usable, the call returns an error.
+
 ## Release notes
 
 - **0.1.1 (in the repository, no tag yet):** the first Fortran module. It has all the functions of the C library in 64-bit and 32-bit numbers. The version is the version of the Rust crate.

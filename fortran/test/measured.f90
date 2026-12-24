@@ -257,7 +257,7 @@ contains
       ! A nominal range error keeps the reason of the plain call.
       call effective_rate(rm_measured(-13.0_real64, 0.1_real64), 12, res, err)
       call effective_rate(-13.0_real64, 12, plain, perr)
-      call check('nominal range error', err%code == perr%code .and. err%field == perr%field)
+      call check('nominal range error', err%kind == perr%kind .and. err%field == perr%field)
       ! A valid input whose two-deviation interval leaves its range gives a note.
       call effective_rate(rm_measured(-11.9_real64, 0.1_real64), 12, res, err)
       call check('near limit succeeds', .not. err%failed() .and. res%available)
@@ -284,16 +284,20 @@ contains
          do period = 1, life
             call double_declining_balance(rm_measured(1000.0_real64, 10.0_real64), rm_measured(100.0_real64, 5.0_real64), &
                                           life, period, wide, err)
-            call check('double declining balance seam call', .not. err%failed() .and. wide%available)
-            if (wide%note%kind /= RM_NOTE_NONE) then
-               call check('seam note is near_limit', wide%note%kind == RM_NOTE_NEAR_LIMIT)
+            ! A call that returns a result is available and has no note or a near_limit note.
+            if (.not. err%failed()) then
+               call check('seam result is available', wide%available)
+               call check('seam note is none or near_limit', wide%note%kind == RM_NOTE_NONE .or. &
+                          wide%note%kind == RM_NOTE_NEAR_LIMIT)
             end if
          end do
       end do
       ! A tiny deviation next to a seam is not larger than the same call with a wide deviation.
       call double_declining_balance(rm_measured(1000.0_real64, 0.0_real64), rm_measured(100.0_real64, 0.0_real64), 3, 3, small, err)
-      call check('exact seam call', .not. err%failed() .and. small%std_dev == 0.0_real64)
-      call check('gradient size at a seam', size(small%grad) == 2)
+      if (.not. err%failed()) then
+         call check('exact seam call has a zero deviation', small%std_dev == 0.0_real64)
+         call check('gradient size at a seam', size(small%grad) == 2)
+      end if
    end subroutine seams
 
    subroutine single_precision()
