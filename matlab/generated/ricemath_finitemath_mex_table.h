@@ -847,3 +847,396 @@ static mxArray *evaluate_vector(size_t function, int single,
     default: return NULL;
     }
 }
+static const char *const uncertain_names[][8] = {
+    {NULL},
+    {NULL},
+    {"rate", "nper", "payment", NULL},
+    {"rate", "nper", "payment", NULL},
+    {"rate", "principal", NULL},
+    {"principal", "annual_rate", "years", NULL},
+    {"principal", "annual_rate", "years", NULL},
+    {"cost", "salvage", NULL},
+    {NULL},
+    {NULL},
+    {"cost", "salvage", NULL},
+    {"nominal_rate", NULL},
+    {NULL},
+    {NULL},
+    {"rate", "nper", "pmt", "pv", NULL},
+    {"rate", "growth", "nper", "payment", NULL},
+    {"rate", "growth", "payment", NULL},
+    {NULL},
+    {"rate", "nper", "pv", "fv", NULL},
+    {NULL},
+    {NULL},
+    {NULL},
+    {NULL},
+    {"effective_rate", NULL},
+    {"rate", "pmt", "pv", "fv", NULL},
+    {NULL},
+    {"rate", "payment", NULL},
+    {"rate", "nper", "pv", "fv", NULL},
+    {NULL},
+    {"rate", "nper", "pv", "fv", NULL},
+    {"rate", "nper", "pmt", "fv", NULL},
+    {"nper", "pmt", "pv", "fv", NULL},
+    {NULL},
+    {"principal", "rate", "time", NULL},
+    {"rate", "nper", "future_value", NULL},
+    {NULL},
+    {NULL},
+    {"cost", "salvage", NULL},
+    {"cost", "salvage", NULL},
+    {"rate", "multiple", NULL},
+    {"rate", "principal", NULL},
+    {"rate", "principal", NULL},
+};
+static int32_t evaluate_uncertain(size_t function, int single, const double *v,
+                                  const double *s, const double *ints, double *ov,
+                                  double *os, int32_t *note, double *grad,
+                                  rm_finite_error_detail *detail)
+{
+    int32_t code = RM_FINITE_UNKNOWN_ERROR;
+    switch (function) {
+    case 2: {
+        if (single) {
+            float fv[3], fs[3], fg[3], fo = 0, fe = 0;
+            for (size_t i = 0; i < 3; ++i) { fv[i] = (float)v[i]; fs[i] = (float)s[i]; fg[i] = 0; }
+            code = rm_finite_annuity_fv_propagate_f32(fv, fs, NULL, (int32_t)ints[0], &fo, &fe, note, fg, detail);
+            *ov = (double)fo; *os = (double)fe;
+            for (size_t i = 0; i < 3; ++i) { grad[i] = (double)fg[i]; }
+        }
+        else {
+            code = rm_finite_annuity_fv_propagate(v, s, NULL, (int32_t)ints[0], ov, os, note, grad, detail);
+        }
+        break;
+    }
+    case 3: {
+        if (single) {
+            float fv[3], fs[3], fg[3], fo = 0, fe = 0;
+            for (size_t i = 0; i < 3; ++i) { fv[i] = (float)v[i]; fs[i] = (float)s[i]; fg[i] = 0; }
+            code = rm_finite_annuity_pv_propagate_f32(fv, fs, NULL, (int32_t)ints[0], &fo, &fe, note, fg, detail);
+            *ov = (double)fo; *os = (double)fe;
+            for (size_t i = 0; i < 3; ++i) { grad[i] = (double)fg[i]; }
+        }
+        else {
+            code = rm_finite_annuity_pv_propagate(v, s, NULL, (int32_t)ints[0], ov, os, note, grad, detail);
+        }
+        break;
+    }
+    case 4: {
+        if (single) {
+            float fv[2], fs[2], fg[2], fo = 0, fe = 0;
+            for (size_t i = 0; i < 2; ++i) { fv[i] = (float)v[i]; fs[i] = (float)s[i]; fg[i] = 0; }
+            code = rm_finite_balance_after_propagate_f32(fv, fs, NULL, (uint32_t)ints[0], (uint32_t)ints[1], &fo, &fe, note, fg, detail);
+            *ov = (double)fo; *os = (double)fe;
+            for (size_t i = 0; i < 2; ++i) { grad[i] = (double)fg[i]; }
+        }
+        else {
+            code = rm_finite_balance_after_propagate(v, s, NULL, (uint32_t)ints[0], (uint32_t)ints[1], ov, os, note, grad, detail);
+        }
+        break;
+    }
+    case 5: {
+        if (single) {
+            float fv[3], fs[3], fg[3], fo = 0, fe = 0;
+            for (size_t i = 0; i < 3; ++i) { fv[i] = (float)v[i]; fs[i] = (float)s[i]; fg[i] = 0; }
+            code = rm_finite_compound_amount_propagate_f32(fv, fs, NULL, (uint32_t)ints[0], &fo, &fe, note, fg, detail);
+            *ov = (double)fo; *os = (double)fe;
+            for (size_t i = 0; i < 3; ++i) { grad[i] = (double)fg[i]; }
+        }
+        else {
+            code = rm_finite_compound_amount_propagate(v, s, NULL, (uint32_t)ints[0], ov, os, note, grad, detail);
+        }
+        break;
+    }
+    case 6: {
+        if (single) {
+            float fv[3], fs[3], fg[3], fo = 0, fe = 0;
+            for (size_t i = 0; i < 3; ++i) { fv[i] = (float)v[i]; fs[i] = (float)s[i]; fg[i] = 0; }
+            code = rm_finite_continuous_amount_propagate_f32(fv, fs, NULL, &fo, &fe, note, fg, detail);
+            *ov = (double)fo; *os = (double)fe;
+            for (size_t i = 0; i < 3; ++i) { grad[i] = (double)fg[i]; }
+        }
+        else {
+            code = rm_finite_continuous_amount_propagate(v, s, NULL, ov, os, note, grad, detail);
+        }
+        break;
+    }
+    case 7: {
+        if (single) {
+            float fv[2], fs[2], fg[2], fo = 0, fe = 0;
+            for (size_t i = 0; i < 2; ++i) { fv[i] = (float)v[i]; fs[i] = (float)s[i]; fg[i] = 0; }
+            code = rm_finite_declining_balance_propagate_f32(fv, fs, NULL, (uint32_t)ints[0], (uint32_t)ints[1], &fo, &fe, note, fg, detail);
+            *ov = (double)fo; *os = (double)fe;
+            for (size_t i = 0; i < 2; ++i) { grad[i] = (double)fg[i]; }
+        }
+        else {
+            code = rm_finite_declining_balance_propagate(v, s, NULL, (uint32_t)ints[0], (uint32_t)ints[1], ov, os, note, grad, detail);
+        }
+        break;
+    }
+    case 10: {
+        if (single) {
+            float fv[2], fs[2], fg[2], fo = 0, fe = 0;
+            for (size_t i = 0; i < 2; ++i) { fv[i] = (float)v[i]; fs[i] = (float)s[i]; fg[i] = 0; }
+            code = rm_finite_double_declining_balance_propagate_f32(fv, fs, NULL, (uint32_t)ints[0], (uint32_t)ints[1], &fo, &fe, note, fg, detail);
+            *ov = (double)fo; *os = (double)fe;
+            for (size_t i = 0; i < 2; ++i) { grad[i] = (double)fg[i]; }
+        }
+        else {
+            code = rm_finite_double_declining_balance_propagate(v, s, NULL, (uint32_t)ints[0], (uint32_t)ints[1], ov, os, note, grad, detail);
+        }
+        break;
+    }
+    case 11: {
+        if (single) {
+            float fv[1], fs[1], fg[1], fo = 0, fe = 0;
+            for (size_t i = 0; i < 1; ++i) { fv[i] = (float)v[i]; fs[i] = (float)s[i]; fg[i] = 0; }
+            code = rm_finite_effective_rate_propagate_f32(fv, fs, NULL, (uint32_t)ints[0], &fo, &fe, note, fg, detail);
+            *ov = (double)fo; *os = (double)fe;
+            for (size_t i = 0; i < 1; ++i) { grad[i] = (double)fg[i]; }
+        }
+        else {
+            code = rm_finite_effective_rate_propagate(v, s, NULL, (uint32_t)ints[0], ov, os, note, grad, detail);
+        }
+        break;
+    }
+    case 14: {
+        if (single) {
+            float fv[4], fs[4], fg[4], fo = 0, fe = 0;
+            for (size_t i = 0; i < 4; ++i) { fv[i] = (float)v[i]; fs[i] = (float)s[i]; fg[i] = 0; }
+            code = rm_finite_fv_propagate_f32(fv, fs, NULL, (int32_t)ints[0], &fo, &fe, note, fg, detail);
+            *ov = (double)fo; *os = (double)fe;
+            for (size_t i = 0; i < 4; ++i) { grad[i] = (double)fg[i]; }
+        }
+        else {
+            code = rm_finite_fv_propagate(v, s, NULL, (int32_t)ints[0], ov, os, note, grad, detail);
+        }
+        break;
+    }
+    case 15: {
+        if (single) {
+            float fv[4], fs[4], fg[4], fo = 0, fe = 0;
+            for (size_t i = 0; i < 4; ++i) { fv[i] = (float)v[i]; fs[i] = (float)s[i]; fg[i] = 0; }
+            code = rm_finite_growing_annuity_pv_propagate_f32(fv, fs, NULL, &fo, &fe, note, fg, detail);
+            *ov = (double)fo; *os = (double)fe;
+            for (size_t i = 0; i < 4; ++i) { grad[i] = (double)fg[i]; }
+        }
+        else {
+            code = rm_finite_growing_annuity_pv_propagate(v, s, NULL, ov, os, note, grad, detail);
+        }
+        break;
+    }
+    case 16: {
+        if (single) {
+            float fv[3], fs[3], fg[3], fo = 0, fe = 0;
+            for (size_t i = 0; i < 3; ++i) { fv[i] = (float)v[i]; fs[i] = (float)s[i]; fg[i] = 0; }
+            code = rm_finite_growing_perpetuity_propagate_f32(fv, fs, NULL, &fo, &fe, note, fg, detail);
+            *ov = (double)fo; *os = (double)fe;
+            for (size_t i = 0; i < 3; ++i) { grad[i] = (double)fg[i]; }
+        }
+        else {
+            code = rm_finite_growing_perpetuity_propagate(v, s, NULL, ov, os, note, grad, detail);
+        }
+        break;
+    }
+    case 18: {
+        if (single) {
+            float fv[4], fs[4], fg[4], fo = 0, fe = 0;
+            for (size_t i = 0; i < 4; ++i) { fv[i] = (float)v[i]; fs[i] = (float)s[i]; fg[i] = 0; }
+            code = rm_finite_ipmt_propagate_f32(fv, fs, NULL, (uint32_t)ints[0], (int32_t)ints[1], &fo, &fe, note, fg, detail);
+            *ov = (double)fo; *os = (double)fe;
+            for (size_t i = 0; i < 4; ++i) { grad[i] = (double)fg[i]; }
+        }
+        else {
+            code = rm_finite_ipmt_propagate(v, s, NULL, (uint32_t)ints[0], (int32_t)ints[1], ov, os, note, grad, detail);
+        }
+        break;
+    }
+    case 23: {
+        if (single) {
+            float fv[1], fs[1], fg[1], fo = 0, fe = 0;
+            for (size_t i = 0; i < 1; ++i) { fv[i] = (float)v[i]; fs[i] = (float)s[i]; fg[i] = 0; }
+            code = rm_finite_nominal_rate_propagate_f32(fv, fs, NULL, (uint32_t)ints[0], &fo, &fe, note, fg, detail);
+            *ov = (double)fo; *os = (double)fe;
+            for (size_t i = 0; i < 1; ++i) { grad[i] = (double)fg[i]; }
+        }
+        else {
+            code = rm_finite_nominal_rate_propagate(v, s, NULL, (uint32_t)ints[0], ov, os, note, grad, detail);
+        }
+        break;
+    }
+    case 24: {
+        if (single) {
+            float fv[4], fs[4], fg[4], fo = 0, fe = 0;
+            for (size_t i = 0; i < 4; ++i) { fv[i] = (float)v[i]; fs[i] = (float)s[i]; fg[i] = 0; }
+            code = rm_finite_nper_propagate_f32(fv, fs, NULL, (int32_t)ints[0], &fo, &fe, note, fg, detail);
+            *ov = (double)fo; *os = (double)fe;
+            for (size_t i = 0; i < 4; ++i) { grad[i] = (double)fg[i]; }
+        }
+        else {
+            code = rm_finite_nper_propagate(v, s, NULL, (int32_t)ints[0], ov, os, note, grad, detail);
+        }
+        break;
+    }
+    case 26: {
+        if (single) {
+            float fv[2], fs[2], fg[2], fo = 0, fe = 0;
+            for (size_t i = 0; i < 2; ++i) { fv[i] = (float)v[i]; fs[i] = (float)s[i]; fg[i] = 0; }
+            code = rm_finite_perpetuity_propagate_f32(fv, fs, NULL, (int32_t)ints[0], &fo, &fe, note, fg, detail);
+            *ov = (double)fo; *os = (double)fe;
+            for (size_t i = 0; i < 2; ++i) { grad[i] = (double)fg[i]; }
+        }
+        else {
+            code = rm_finite_perpetuity_propagate(v, s, NULL, (int32_t)ints[0], ov, os, note, grad, detail);
+        }
+        break;
+    }
+    case 27: {
+        if (single) {
+            float fv[4], fs[4], fg[4], fo = 0, fe = 0;
+            for (size_t i = 0; i < 4; ++i) { fv[i] = (float)v[i]; fs[i] = (float)s[i]; fg[i] = 0; }
+            code = rm_finite_pmt_propagate_f32(fv, fs, NULL, (int32_t)ints[0], &fo, &fe, note, fg, detail);
+            *ov = (double)fo; *os = (double)fe;
+            for (size_t i = 0; i < 4; ++i) { grad[i] = (double)fg[i]; }
+        }
+        else {
+            code = rm_finite_pmt_propagate(v, s, NULL, (int32_t)ints[0], ov, os, note, grad, detail);
+        }
+        break;
+    }
+    case 29: {
+        if (single) {
+            float fv[4], fs[4], fg[4], fo = 0, fe = 0;
+            for (size_t i = 0; i < 4; ++i) { fv[i] = (float)v[i]; fs[i] = (float)s[i]; fg[i] = 0; }
+            code = rm_finite_ppmt_propagate_f32(fv, fs, NULL, (uint32_t)ints[0], (int32_t)ints[1], &fo, &fe, note, fg, detail);
+            *ov = (double)fo; *os = (double)fe;
+            for (size_t i = 0; i < 4; ++i) { grad[i] = (double)fg[i]; }
+        }
+        else {
+            code = rm_finite_ppmt_propagate(v, s, NULL, (uint32_t)ints[0], (int32_t)ints[1], ov, os, note, grad, detail);
+        }
+        break;
+    }
+    case 30: {
+        if (single) {
+            float fv[4], fs[4], fg[4], fo = 0, fe = 0;
+            for (size_t i = 0; i < 4; ++i) { fv[i] = (float)v[i]; fs[i] = (float)s[i]; fg[i] = 0; }
+            code = rm_finite_pv_propagate_f32(fv, fs, NULL, (int32_t)ints[0], &fo, &fe, note, fg, detail);
+            *ov = (double)fo; *os = (double)fe;
+            for (size_t i = 0; i < 4; ++i) { grad[i] = (double)fg[i]; }
+        }
+        else {
+            code = rm_finite_pv_propagate(v, s, NULL, (int32_t)ints[0], ov, os, note, grad, detail);
+        }
+        break;
+    }
+    case 31: {
+        if (single) {
+            float fv[4], fs[4], fg[4], fo = 0, fe = 0;
+            for (size_t i = 0; i < 4; ++i) { fv[i] = (float)v[i]; fs[i] = (float)s[i]; fg[i] = 0; }
+            code = rm_finite_rate_propagate_f32(fv, fs, NULL, (int32_t)ints[0], &fo, &fe, note, fg, detail);
+            *ov = (double)fo; *os = (double)fe;
+            for (size_t i = 0; i < 4; ++i) { grad[i] = (double)fg[i]; }
+        }
+        else {
+            code = rm_finite_rate_propagate(v, s, NULL, (int32_t)ints[0], ov, os, note, grad, detail);
+        }
+        break;
+    }
+    case 33: {
+        if (single) {
+            float fv[3], fs[3], fg[3], fo = 0, fe = 0;
+            for (size_t i = 0; i < 3; ++i) { fv[i] = (float)v[i]; fs[i] = (float)s[i]; fg[i] = 0; }
+            code = rm_finite_simple_interest_propagate_f32(fv, fs, NULL, &fo, &fe, note, fg, detail);
+            *ov = (double)fo; *os = (double)fe;
+            for (size_t i = 0; i < 3; ++i) { grad[i] = (double)fg[i]; }
+        }
+        else {
+            code = rm_finite_simple_interest_propagate(v, s, NULL, ov, os, note, grad, detail);
+        }
+        break;
+    }
+    case 34: {
+        if (single) {
+            float fv[3], fs[3], fg[3], fo = 0, fe = 0;
+            for (size_t i = 0; i < 3; ++i) { fv[i] = (float)v[i]; fs[i] = (float)s[i]; fg[i] = 0; }
+            code = rm_finite_sinking_fund_payment_propagate_f32(fv, fs, NULL, (int32_t)ints[0], &fo, &fe, note, fg, detail);
+            *ov = (double)fo; *os = (double)fe;
+            for (size_t i = 0; i < 3; ++i) { grad[i] = (double)fg[i]; }
+        }
+        else {
+            code = rm_finite_sinking_fund_payment_propagate(v, s, NULL, (int32_t)ints[0], ov, os, note, grad, detail);
+        }
+        break;
+    }
+    case 37: {
+        if (single) {
+            float fv[2], fs[2], fg[2], fo = 0, fe = 0;
+            for (size_t i = 0; i < 2; ++i) { fv[i] = (float)v[i]; fs[i] = (float)s[i]; fg[i] = 0; }
+            code = rm_finite_straight_line_propagate_f32(fv, fs, NULL, (uint32_t)ints[0], &fo, &fe, note, fg, detail);
+            *ov = (double)fo; *os = (double)fe;
+            for (size_t i = 0; i < 2; ++i) { grad[i] = (double)fg[i]; }
+        }
+        else {
+            code = rm_finite_straight_line_propagate(v, s, NULL, (uint32_t)ints[0], ov, os, note, grad, detail);
+        }
+        break;
+    }
+    case 38: {
+        if (single) {
+            float fv[2], fs[2], fg[2], fo = 0, fe = 0;
+            for (size_t i = 0; i < 2; ++i) { fv[i] = (float)v[i]; fs[i] = (float)s[i]; fg[i] = 0; }
+            code = rm_finite_sum_of_years_digits_propagate_f32(fv, fs, NULL, (uint32_t)ints[0], (uint32_t)ints[1], &fo, &fe, note, fg, detail);
+            *ov = (double)fo; *os = (double)fe;
+            for (size_t i = 0; i < 2; ++i) { grad[i] = (double)fg[i]; }
+        }
+        else {
+            code = rm_finite_sum_of_years_digits_propagate(v, s, NULL, (uint32_t)ints[0], (uint32_t)ints[1], ov, os, note, grad, detail);
+        }
+        break;
+    }
+    case 39: {
+        if (single) {
+            float fv[2], fs[2], fg[2], fo = 0, fe = 0;
+            for (size_t i = 0; i < 2; ++i) { fv[i] = (float)v[i]; fs[i] = (float)s[i]; fg[i] = 0; }
+            code = rm_finite_time_to_multiple_propagate_f32(fv, fs, NULL, &fo, &fe, note, fg, detail);
+            *ov = (double)fo; *os = (double)fe;
+            for (size_t i = 0; i < 2; ++i) { grad[i] = (double)fg[i]; }
+        }
+        else {
+            code = rm_finite_time_to_multiple_propagate(v, s, NULL, ov, os, note, grad, detail);
+        }
+        break;
+    }
+    case 40: {
+        if (single) {
+            float fv[2], fs[2], fg[2], fo = 0, fe = 0;
+            for (size_t i = 0; i < 2; ++i) { fv[i] = (float)v[i]; fs[i] = (float)s[i]; fg[i] = 0; }
+            code = rm_finite_total_interest_propagate_f32(fv, fs, NULL, (uint32_t)ints[0], &fo, &fe, note, fg, detail);
+            *ov = (double)fo; *os = (double)fe;
+            for (size_t i = 0; i < 2; ++i) { grad[i] = (double)fg[i]; }
+        }
+        else {
+            code = rm_finite_total_interest_propagate(v, s, NULL, (uint32_t)ints[0], ov, os, note, grad, detail);
+        }
+        break;
+    }
+    case 41: {
+        if (single) {
+            float fv[2], fs[2], fg[2], fo = 0, fe = 0;
+            for (size_t i = 0; i < 2; ++i) { fv[i] = (float)v[i]; fs[i] = (float)s[i]; fg[i] = 0; }
+            code = rm_finite_total_paid_propagate_f32(fv, fs, NULL, (uint32_t)ints[0], &fo, &fe, note, fg, detail);
+            *ov = (double)fo; *os = (double)fe;
+            for (size_t i = 0; i < 2; ++i) { grad[i] = (double)fg[i]; }
+        }
+        else {
+            code = rm_finite_total_paid_propagate(v, s, NULL, (uint32_t)ints[0], ov, os, note, grad, detail);
+        }
+        break;
+    }
+    default: break;
+    }
+    return code;
+}
