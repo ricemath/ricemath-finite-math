@@ -937,6 +937,892 @@ static SEXP w_schedule_f32(SEXP s_rate, SEXP s_nper, SEXP s_principal) {
     return code != 0 ? failure(code, &detail) : periods_f32(out, (R_xlen_t)(nper));
 }
 
+static SEXP w_simple_interest_propagate(SEXP s_value, SEXP s_std_dev, SEXP s_corr) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const double *value = input(s_value);
+    const double *std_dev = input(s_std_dev);
+    const double *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input(s_corr); }
+    double out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    double *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_simple_interest_propagate(value, std_dev, corr, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f64(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_simple_interest_propagate_f32(SEXP s_value, SEXP s_std_dev, SEXP s_corr) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const float *value = input_f32(s_value);
+    const float *std_dev = input_f32(s_std_dev);
+    const float *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input_f32(s_corr); }
+    float out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    float *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_simple_interest_propagate_f32(value, std_dev, corr, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f32(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_compound_amount_propagate(SEXP s_value, SEXP s_std_dev, SEXP s_corr, SEXP s_periods_per_year) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const double *value = input(s_value);
+    const double *std_dev = input(s_std_dev);
+    const double *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input(s_corr); }
+    uint32_t periods_per_year = (uint32_t)Rf_asReal(s_periods_per_year);
+    double out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    double *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_compound_amount_propagate(value, std_dev, corr, periods_per_year, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f64(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_compound_amount_propagate_f32(SEXP s_value, SEXP s_std_dev, SEXP s_corr, SEXP s_periods_per_year) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const float *value = input_f32(s_value);
+    const float *std_dev = input_f32(s_std_dev);
+    const float *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input_f32(s_corr); }
+    uint32_t periods_per_year = (uint32_t)Rf_asReal(s_periods_per_year);
+    float out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    float *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_compound_amount_propagate_f32(value, std_dev, corr, periods_per_year, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f32(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_continuous_amount_propagate(SEXP s_value, SEXP s_std_dev, SEXP s_corr) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const double *value = input(s_value);
+    const double *std_dev = input(s_std_dev);
+    const double *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input(s_corr); }
+    double out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    double *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_continuous_amount_propagate(value, std_dev, corr, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f64(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_continuous_amount_propagate_f32(SEXP s_value, SEXP s_std_dev, SEXP s_corr) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const float *value = input_f32(s_value);
+    const float *std_dev = input_f32(s_std_dev);
+    const float *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input_f32(s_corr); }
+    float out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    float *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_continuous_amount_propagate_f32(value, std_dev, corr, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f32(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_effective_rate_propagate(SEXP s_value, SEXP s_std_dev, SEXP s_corr, SEXP s_periods_per_year) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const double *value = input(s_value);
+    const double *std_dev = input(s_std_dev);
+    const double *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input(s_corr); }
+    uint32_t periods_per_year = (uint32_t)Rf_asReal(s_periods_per_year);
+    double out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    double *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_effective_rate_propagate(value, std_dev, corr, periods_per_year, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f64(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_effective_rate_propagate_f32(SEXP s_value, SEXP s_std_dev, SEXP s_corr, SEXP s_periods_per_year) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const float *value = input_f32(s_value);
+    const float *std_dev = input_f32(s_std_dev);
+    const float *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input_f32(s_corr); }
+    uint32_t periods_per_year = (uint32_t)Rf_asReal(s_periods_per_year);
+    float out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    float *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_effective_rate_propagate_f32(value, std_dev, corr, periods_per_year, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f32(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_nominal_rate_propagate(SEXP s_value, SEXP s_std_dev, SEXP s_corr, SEXP s_periods_per_year) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const double *value = input(s_value);
+    const double *std_dev = input(s_std_dev);
+    const double *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input(s_corr); }
+    uint32_t periods_per_year = (uint32_t)Rf_asReal(s_periods_per_year);
+    double out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    double *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_nominal_rate_propagate(value, std_dev, corr, periods_per_year, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f64(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_nominal_rate_propagate_f32(SEXP s_value, SEXP s_std_dev, SEXP s_corr, SEXP s_periods_per_year) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const float *value = input_f32(s_value);
+    const float *std_dev = input_f32(s_std_dev);
+    const float *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input_f32(s_corr); }
+    uint32_t periods_per_year = (uint32_t)Rf_asReal(s_periods_per_year);
+    float out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    float *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_nominal_rate_propagate_f32(value, std_dev, corr, periods_per_year, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f32(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_time_to_multiple_propagate(SEXP s_value, SEXP s_std_dev, SEXP s_corr) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const double *value = input(s_value);
+    const double *std_dev = input(s_std_dev);
+    const double *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input(s_corr); }
+    double out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    double *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_time_to_multiple_propagate(value, std_dev, corr, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f64(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_time_to_multiple_propagate_f32(SEXP s_value, SEXP s_std_dev, SEXP s_corr) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const float *value = input_f32(s_value);
+    const float *std_dev = input_f32(s_std_dev);
+    const float *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input_f32(s_corr); }
+    float out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    float *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_time_to_multiple_propagate_f32(value, std_dev, corr, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f32(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_fv_propagate(SEXP s_value, SEXP s_std_dev, SEXP s_corr, SEXP s_when) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const double *value = input(s_value);
+    const double *std_dev = input(s_std_dev);
+    const double *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input(s_corr); }
+    int32_t when = Rf_asInteger(s_when);
+    double out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    double *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_fv_propagate(value, std_dev, corr, when, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f64(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_fv_propagate_f32(SEXP s_value, SEXP s_std_dev, SEXP s_corr, SEXP s_when) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const float *value = input_f32(s_value);
+    const float *std_dev = input_f32(s_std_dev);
+    const float *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input_f32(s_corr); }
+    int32_t when = Rf_asInteger(s_when);
+    float out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    float *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_fv_propagate_f32(value, std_dev, corr, when, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f32(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_pv_propagate(SEXP s_value, SEXP s_std_dev, SEXP s_corr, SEXP s_when) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const double *value = input(s_value);
+    const double *std_dev = input(s_std_dev);
+    const double *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input(s_corr); }
+    int32_t when = Rf_asInteger(s_when);
+    double out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    double *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_pv_propagate(value, std_dev, corr, when, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f64(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_pv_propagate_f32(SEXP s_value, SEXP s_std_dev, SEXP s_corr, SEXP s_when) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const float *value = input_f32(s_value);
+    const float *std_dev = input_f32(s_std_dev);
+    const float *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input_f32(s_corr); }
+    int32_t when = Rf_asInteger(s_when);
+    float out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    float *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_pv_propagate_f32(value, std_dev, corr, when, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f32(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_pmt_propagate(SEXP s_value, SEXP s_std_dev, SEXP s_corr, SEXP s_when) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const double *value = input(s_value);
+    const double *std_dev = input(s_std_dev);
+    const double *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input(s_corr); }
+    int32_t when = Rf_asInteger(s_when);
+    double out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    double *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_pmt_propagate(value, std_dev, corr, when, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f64(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_pmt_propagate_f32(SEXP s_value, SEXP s_std_dev, SEXP s_corr, SEXP s_when) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const float *value = input_f32(s_value);
+    const float *std_dev = input_f32(s_std_dev);
+    const float *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input_f32(s_corr); }
+    int32_t when = Rf_asInteger(s_when);
+    float out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    float *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_pmt_propagate_f32(value, std_dev, corr, when, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f32(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_nper_propagate(SEXP s_value, SEXP s_std_dev, SEXP s_corr, SEXP s_when) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const double *value = input(s_value);
+    const double *std_dev = input(s_std_dev);
+    const double *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input(s_corr); }
+    int32_t when = Rf_asInteger(s_when);
+    double out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    double *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_nper_propagate(value, std_dev, corr, when, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f64(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_nper_propagate_f32(SEXP s_value, SEXP s_std_dev, SEXP s_corr, SEXP s_when) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const float *value = input_f32(s_value);
+    const float *std_dev = input_f32(s_std_dev);
+    const float *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input_f32(s_corr); }
+    int32_t when = Rf_asInteger(s_when);
+    float out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    float *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_nper_propagate_f32(value, std_dev, corr, when, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f32(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_rate_propagate(SEXP s_value, SEXP s_std_dev, SEXP s_corr, SEXP s_when) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const double *value = input(s_value);
+    const double *std_dev = input(s_std_dev);
+    const double *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input(s_corr); }
+    int32_t when = Rf_asInteger(s_when);
+    double out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    double *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_rate_propagate(value, std_dev, corr, when, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f64(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_rate_propagate_f32(SEXP s_value, SEXP s_std_dev, SEXP s_corr, SEXP s_when) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const float *value = input_f32(s_value);
+    const float *std_dev = input_f32(s_std_dev);
+    const float *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input_f32(s_corr); }
+    int32_t when = Rf_asInteger(s_when);
+    float out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    float *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_rate_propagate_f32(value, std_dev, corr, when, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f32(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_ipmt_propagate(SEXP s_value, SEXP s_std_dev, SEXP s_corr, SEXP s_per, SEXP s_when) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const double *value = input(s_value);
+    const double *std_dev = input(s_std_dev);
+    const double *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input(s_corr); }
+    uint32_t per = (uint32_t)Rf_asReal(s_per);
+    int32_t when = Rf_asInteger(s_when);
+    double out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    double *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_ipmt_propagate(value, std_dev, corr, per, when, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f64(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_ipmt_propagate_f32(SEXP s_value, SEXP s_std_dev, SEXP s_corr, SEXP s_per, SEXP s_when) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const float *value = input_f32(s_value);
+    const float *std_dev = input_f32(s_std_dev);
+    const float *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input_f32(s_corr); }
+    uint32_t per = (uint32_t)Rf_asReal(s_per);
+    int32_t when = Rf_asInteger(s_when);
+    float out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    float *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_ipmt_propagate_f32(value, std_dev, corr, per, when, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f32(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_ppmt_propagate(SEXP s_value, SEXP s_std_dev, SEXP s_corr, SEXP s_per, SEXP s_when) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const double *value = input(s_value);
+    const double *std_dev = input(s_std_dev);
+    const double *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input(s_corr); }
+    uint32_t per = (uint32_t)Rf_asReal(s_per);
+    int32_t when = Rf_asInteger(s_when);
+    double out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    double *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_ppmt_propagate(value, std_dev, corr, per, when, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f64(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_ppmt_propagate_f32(SEXP s_value, SEXP s_std_dev, SEXP s_corr, SEXP s_per, SEXP s_when) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const float *value = input_f32(s_value);
+    const float *std_dev = input_f32(s_std_dev);
+    const float *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input_f32(s_corr); }
+    uint32_t per = (uint32_t)Rf_asReal(s_per);
+    int32_t when = Rf_asInteger(s_when);
+    float out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    float *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_ppmt_propagate_f32(value, std_dev, corr, per, when, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f32(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_annuity_pv_propagate(SEXP s_value, SEXP s_std_dev, SEXP s_corr, SEXP s_when) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const double *value = input(s_value);
+    const double *std_dev = input(s_std_dev);
+    const double *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input(s_corr); }
+    int32_t when = Rf_asInteger(s_when);
+    double out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    double *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_annuity_pv_propagate(value, std_dev, corr, when, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f64(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_annuity_pv_propagate_f32(SEXP s_value, SEXP s_std_dev, SEXP s_corr, SEXP s_when) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const float *value = input_f32(s_value);
+    const float *std_dev = input_f32(s_std_dev);
+    const float *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input_f32(s_corr); }
+    int32_t when = Rf_asInteger(s_when);
+    float out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    float *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_annuity_pv_propagate_f32(value, std_dev, corr, when, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f32(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_annuity_fv_propagate(SEXP s_value, SEXP s_std_dev, SEXP s_corr, SEXP s_when) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const double *value = input(s_value);
+    const double *std_dev = input(s_std_dev);
+    const double *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input(s_corr); }
+    int32_t when = Rf_asInteger(s_when);
+    double out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    double *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_annuity_fv_propagate(value, std_dev, corr, when, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f64(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_annuity_fv_propagate_f32(SEXP s_value, SEXP s_std_dev, SEXP s_corr, SEXP s_when) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const float *value = input_f32(s_value);
+    const float *std_dev = input_f32(s_std_dev);
+    const float *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input_f32(s_corr); }
+    int32_t when = Rf_asInteger(s_when);
+    float out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    float *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_annuity_fv_propagate_f32(value, std_dev, corr, when, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f32(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_growing_annuity_pv_propagate(SEXP s_value, SEXP s_std_dev, SEXP s_corr) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const double *value = input(s_value);
+    const double *std_dev = input(s_std_dev);
+    const double *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input(s_corr); }
+    double out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    double *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_growing_annuity_pv_propagate(value, std_dev, corr, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f64(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_growing_annuity_pv_propagate_f32(SEXP s_value, SEXP s_std_dev, SEXP s_corr) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const float *value = input_f32(s_value);
+    const float *std_dev = input_f32(s_std_dev);
+    const float *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input_f32(s_corr); }
+    float out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    float *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_growing_annuity_pv_propagate_f32(value, std_dev, corr, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f32(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_perpetuity_propagate(SEXP s_value, SEXP s_std_dev, SEXP s_corr, SEXP s_when) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const double *value = input(s_value);
+    const double *std_dev = input(s_std_dev);
+    const double *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input(s_corr); }
+    int32_t when = Rf_asInteger(s_when);
+    double out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    double *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_perpetuity_propagate(value, std_dev, corr, when, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f64(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_perpetuity_propagate_f32(SEXP s_value, SEXP s_std_dev, SEXP s_corr, SEXP s_when) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const float *value = input_f32(s_value);
+    const float *std_dev = input_f32(s_std_dev);
+    const float *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input_f32(s_corr); }
+    int32_t when = Rf_asInteger(s_when);
+    float out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    float *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_perpetuity_propagate_f32(value, std_dev, corr, when, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f32(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_growing_perpetuity_propagate(SEXP s_value, SEXP s_std_dev, SEXP s_corr) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const double *value = input(s_value);
+    const double *std_dev = input(s_std_dev);
+    const double *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input(s_corr); }
+    double out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    double *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_growing_perpetuity_propagate(value, std_dev, corr, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f64(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_growing_perpetuity_propagate_f32(SEXP s_value, SEXP s_std_dev, SEXP s_corr) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const float *value = input_f32(s_value);
+    const float *std_dev = input_f32(s_std_dev);
+    const float *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input_f32(s_corr); }
+    float out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    float *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_growing_perpetuity_propagate_f32(value, std_dev, corr, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f32(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_sinking_fund_payment_propagate(SEXP s_value, SEXP s_std_dev, SEXP s_corr, SEXP s_when) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const double *value = input(s_value);
+    const double *std_dev = input(s_std_dev);
+    const double *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input(s_corr); }
+    int32_t when = Rf_asInteger(s_when);
+    double out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    double *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_sinking_fund_payment_propagate(value, std_dev, corr, when, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f64(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_sinking_fund_payment_propagate_f32(SEXP s_value, SEXP s_std_dev, SEXP s_corr, SEXP s_when) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const float *value = input_f32(s_value);
+    const float *std_dev = input_f32(s_std_dev);
+    const float *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input_f32(s_corr); }
+    int32_t when = Rf_asInteger(s_when);
+    float out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    float *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_sinking_fund_payment_propagate_f32(value, std_dev, corr, when, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f32(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_straight_line_propagate(SEXP s_value, SEXP s_std_dev, SEXP s_corr, SEXP s_life) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const double *value = input(s_value);
+    const double *std_dev = input(s_std_dev);
+    const double *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input(s_corr); }
+    uint32_t life = (uint32_t)Rf_asReal(s_life);
+    double out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    double *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_straight_line_propagate(value, std_dev, corr, life, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f64(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_straight_line_propagate_f32(SEXP s_value, SEXP s_std_dev, SEXP s_corr, SEXP s_life) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const float *value = input_f32(s_value);
+    const float *std_dev = input_f32(s_std_dev);
+    const float *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input_f32(s_corr); }
+    uint32_t life = (uint32_t)Rf_asReal(s_life);
+    float out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    float *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_straight_line_propagate_f32(value, std_dev, corr, life, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f32(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_declining_balance_propagate(SEXP s_value, SEXP s_std_dev, SEXP s_corr, SEXP s_life, SEXP s_period) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const double *value = input(s_value);
+    const double *std_dev = input(s_std_dev);
+    const double *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input(s_corr); }
+    uint32_t life = (uint32_t)Rf_asReal(s_life);
+    uint32_t period = (uint32_t)Rf_asReal(s_period);
+    double out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    double *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_declining_balance_propagate(value, std_dev, corr, life, period, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f64(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_declining_balance_propagate_f32(SEXP s_value, SEXP s_std_dev, SEXP s_corr, SEXP s_life, SEXP s_period) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const float *value = input_f32(s_value);
+    const float *std_dev = input_f32(s_std_dev);
+    const float *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input_f32(s_corr); }
+    uint32_t life = (uint32_t)Rf_asReal(s_life);
+    uint32_t period = (uint32_t)Rf_asReal(s_period);
+    float out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    float *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_declining_balance_propagate_f32(value, std_dev, corr, life, period, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f32(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_double_declining_balance_propagate(SEXP s_value, SEXP s_std_dev, SEXP s_corr, SEXP s_life, SEXP s_period) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const double *value = input(s_value);
+    const double *std_dev = input(s_std_dev);
+    const double *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input(s_corr); }
+    uint32_t life = (uint32_t)Rf_asReal(s_life);
+    uint32_t period = (uint32_t)Rf_asReal(s_period);
+    double out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    double *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_double_declining_balance_propagate(value, std_dev, corr, life, period, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f64(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_double_declining_balance_propagate_f32(SEXP s_value, SEXP s_std_dev, SEXP s_corr, SEXP s_life, SEXP s_period) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const float *value = input_f32(s_value);
+    const float *std_dev = input_f32(s_std_dev);
+    const float *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input_f32(s_corr); }
+    uint32_t life = (uint32_t)Rf_asReal(s_life);
+    uint32_t period = (uint32_t)Rf_asReal(s_period);
+    float out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    float *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_double_declining_balance_propagate_f32(value, std_dev, corr, life, period, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f32(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_sum_of_years_digits_propagate(SEXP s_value, SEXP s_std_dev, SEXP s_corr, SEXP s_life, SEXP s_period) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const double *value = input(s_value);
+    const double *std_dev = input(s_std_dev);
+    const double *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input(s_corr); }
+    uint32_t life = (uint32_t)Rf_asReal(s_life);
+    uint32_t period = (uint32_t)Rf_asReal(s_period);
+    double out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    double *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_sum_of_years_digits_propagate(value, std_dev, corr, life, period, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f64(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_sum_of_years_digits_propagate_f32(SEXP s_value, SEXP s_std_dev, SEXP s_corr, SEXP s_life, SEXP s_period) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const float *value = input_f32(s_value);
+    const float *std_dev = input_f32(s_std_dev);
+    const float *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input_f32(s_corr); }
+    uint32_t life = (uint32_t)Rf_asReal(s_life);
+    uint32_t period = (uint32_t)Rf_asReal(s_period);
+    float out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    float *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_sum_of_years_digits_propagate_f32(value, std_dev, corr, life, period, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f32(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_balance_after_propagate(SEXP s_value, SEXP s_std_dev, SEXP s_corr, SEXP s_nper, SEXP s_k) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const double *value = input(s_value);
+    const double *std_dev = input(s_std_dev);
+    const double *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input(s_corr); }
+    uint32_t nper = (uint32_t)Rf_asReal(s_nper);
+    uint32_t k = (uint32_t)Rf_asReal(s_k);
+    double out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    double *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_balance_after_propagate(value, std_dev, corr, nper, k, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f64(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_balance_after_propagate_f32(SEXP s_value, SEXP s_std_dev, SEXP s_corr, SEXP s_nper, SEXP s_k) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const float *value = input_f32(s_value);
+    const float *std_dev = input_f32(s_std_dev);
+    const float *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input_f32(s_corr); }
+    uint32_t nper = (uint32_t)Rf_asReal(s_nper);
+    uint32_t k = (uint32_t)Rf_asReal(s_k);
+    float out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    float *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_balance_after_propagate_f32(value, std_dev, corr, nper, k, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f32(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_total_interest_propagate(SEXP s_value, SEXP s_std_dev, SEXP s_corr, SEXP s_nper) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const double *value = input(s_value);
+    const double *std_dev = input(s_std_dev);
+    const double *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input(s_corr); }
+    uint32_t nper = (uint32_t)Rf_asReal(s_nper);
+    double out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    double *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_total_interest_propagate(value, std_dev, corr, nper, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f64(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_total_interest_propagate_f32(SEXP s_value, SEXP s_std_dev, SEXP s_corr, SEXP s_nper) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const float *value = input_f32(s_value);
+    const float *std_dev = input_f32(s_std_dev);
+    const float *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input_f32(s_corr); }
+    uint32_t nper = (uint32_t)Rf_asReal(s_nper);
+    float out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    float *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_total_interest_propagate_f32(value, std_dev, corr, nper, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f32(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_total_paid_propagate(SEXP s_value, SEXP s_std_dev, SEXP s_corr, SEXP s_nper) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const double *value = input(s_value);
+    const double *std_dev = input(s_std_dev);
+    const double *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input(s_corr); }
+    uint32_t nper = (uint32_t)Rf_asReal(s_nper);
+    double out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    double *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_total_paid_propagate(value, std_dev, corr, nper, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f64(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
+static SEXP w_total_paid_propagate_f32(SEXP s_value, SEXP s_std_dev, SEXP s_corr, SEXP s_nper) {
+    size_t n = (size_t)XLENGTH(s_value);
+    need(s_std_dev, n);
+    const float *value = input_f32(s_value);
+    const float *std_dev = input_f32(s_std_dev);
+    const float *corr = NULL;
+    if (XLENGTH(s_corr) > 0) { need(s_corr, n * n); corr = input_f32(s_corr); }
+    uint32_t nper = (uint32_t)Rf_asReal(s_nper);
+    float out_value = 0, out_std_dev = 0;
+    int32_t out_note = 0;
+    float *grad = zeros(n, sizeof *grad);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_total_paid_propagate_f32(value, std_dev, corr, nper, &out_value, &out_std_dev, &out_note, grad, &detail);
+    return code != 0 ? failure(code, &detail)
+        : propagated_f32(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
+}
+
 static const R_CallMethodDef calls[] = {
     {"w_fv", (DL_FUNC)&w_fv, 5},
     {"w_fv_f32", (DL_FUNC)&w_fv_f32, 5},
@@ -1022,6 +1908,58 @@ static const R_CallMethodDef calls[] = {
     {"w_absorption_probabilities_f32", (DL_FUNC)&w_absorption_probabilities_f32, 4},
     {"w_schedule", (DL_FUNC)&w_schedule, 3},
     {"w_schedule_f32", (DL_FUNC)&w_schedule_f32, 3},
+    {"w_simple_interest_propagate", (DL_FUNC)&w_simple_interest_propagate, 3},
+    {"w_simple_interest_propagate_f32", (DL_FUNC)&w_simple_interest_propagate_f32, 3},
+    {"w_compound_amount_propagate", (DL_FUNC)&w_compound_amount_propagate, 4},
+    {"w_compound_amount_propagate_f32", (DL_FUNC)&w_compound_amount_propagate_f32, 4},
+    {"w_continuous_amount_propagate", (DL_FUNC)&w_continuous_amount_propagate, 3},
+    {"w_continuous_amount_propagate_f32", (DL_FUNC)&w_continuous_amount_propagate_f32, 3},
+    {"w_effective_rate_propagate", (DL_FUNC)&w_effective_rate_propagate, 4},
+    {"w_effective_rate_propagate_f32", (DL_FUNC)&w_effective_rate_propagate_f32, 4},
+    {"w_nominal_rate_propagate", (DL_FUNC)&w_nominal_rate_propagate, 4},
+    {"w_nominal_rate_propagate_f32", (DL_FUNC)&w_nominal_rate_propagate_f32, 4},
+    {"w_time_to_multiple_propagate", (DL_FUNC)&w_time_to_multiple_propagate, 3},
+    {"w_time_to_multiple_propagate_f32", (DL_FUNC)&w_time_to_multiple_propagate_f32, 3},
+    {"w_fv_propagate", (DL_FUNC)&w_fv_propagate, 4},
+    {"w_fv_propagate_f32", (DL_FUNC)&w_fv_propagate_f32, 4},
+    {"w_pv_propagate", (DL_FUNC)&w_pv_propagate, 4},
+    {"w_pv_propagate_f32", (DL_FUNC)&w_pv_propagate_f32, 4},
+    {"w_pmt_propagate", (DL_FUNC)&w_pmt_propagate, 4},
+    {"w_pmt_propagate_f32", (DL_FUNC)&w_pmt_propagate_f32, 4},
+    {"w_nper_propagate", (DL_FUNC)&w_nper_propagate, 4},
+    {"w_nper_propagate_f32", (DL_FUNC)&w_nper_propagate_f32, 4},
+    {"w_rate_propagate", (DL_FUNC)&w_rate_propagate, 4},
+    {"w_rate_propagate_f32", (DL_FUNC)&w_rate_propagate_f32, 4},
+    {"w_ipmt_propagate", (DL_FUNC)&w_ipmt_propagate, 5},
+    {"w_ipmt_propagate_f32", (DL_FUNC)&w_ipmt_propagate_f32, 5},
+    {"w_ppmt_propagate", (DL_FUNC)&w_ppmt_propagate, 5},
+    {"w_ppmt_propagate_f32", (DL_FUNC)&w_ppmt_propagate_f32, 5},
+    {"w_annuity_pv_propagate", (DL_FUNC)&w_annuity_pv_propagate, 4},
+    {"w_annuity_pv_propagate_f32", (DL_FUNC)&w_annuity_pv_propagate_f32, 4},
+    {"w_annuity_fv_propagate", (DL_FUNC)&w_annuity_fv_propagate, 4},
+    {"w_annuity_fv_propagate_f32", (DL_FUNC)&w_annuity_fv_propagate_f32, 4},
+    {"w_growing_annuity_pv_propagate", (DL_FUNC)&w_growing_annuity_pv_propagate, 3},
+    {"w_growing_annuity_pv_propagate_f32", (DL_FUNC)&w_growing_annuity_pv_propagate_f32, 3},
+    {"w_perpetuity_propagate", (DL_FUNC)&w_perpetuity_propagate, 4},
+    {"w_perpetuity_propagate_f32", (DL_FUNC)&w_perpetuity_propagate_f32, 4},
+    {"w_growing_perpetuity_propagate", (DL_FUNC)&w_growing_perpetuity_propagate, 3},
+    {"w_growing_perpetuity_propagate_f32", (DL_FUNC)&w_growing_perpetuity_propagate_f32, 3},
+    {"w_sinking_fund_payment_propagate", (DL_FUNC)&w_sinking_fund_payment_propagate, 4},
+    {"w_sinking_fund_payment_propagate_f32", (DL_FUNC)&w_sinking_fund_payment_propagate_f32, 4},
+    {"w_straight_line_propagate", (DL_FUNC)&w_straight_line_propagate, 4},
+    {"w_straight_line_propagate_f32", (DL_FUNC)&w_straight_line_propagate_f32, 4},
+    {"w_declining_balance_propagate", (DL_FUNC)&w_declining_balance_propagate, 5},
+    {"w_declining_balance_propagate_f32", (DL_FUNC)&w_declining_balance_propagate_f32, 5},
+    {"w_double_declining_balance_propagate", (DL_FUNC)&w_double_declining_balance_propagate, 5},
+    {"w_double_declining_balance_propagate_f32", (DL_FUNC)&w_double_declining_balance_propagate_f32, 5},
+    {"w_sum_of_years_digits_propagate", (DL_FUNC)&w_sum_of_years_digits_propagate, 5},
+    {"w_sum_of_years_digits_propagate_f32", (DL_FUNC)&w_sum_of_years_digits_propagate_f32, 5},
+    {"w_balance_after_propagate", (DL_FUNC)&w_balance_after_propagate, 5},
+    {"w_balance_after_propagate_f32", (DL_FUNC)&w_balance_after_propagate_f32, 5},
+    {"w_total_interest_propagate", (DL_FUNC)&w_total_interest_propagate, 4},
+    {"w_total_interest_propagate_f32", (DL_FUNC)&w_total_interest_propagate_f32, 4},
+    {"w_total_paid_propagate", (DL_FUNC)&w_total_paid_propagate, 4},
+    {"w_total_paid_propagate_f32", (DL_FUNC)&w_total_paid_propagate_f32, 4},
     {"w_error_kind", (DL_FUNC)&w_error_kind, 1},
     {"w_error_kind_name", (DL_FUNC)&w_error_kind_name, 1},
     {"w_status_name", (DL_FUNC)&w_status_name, 1},
