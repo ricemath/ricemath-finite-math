@@ -1,14 +1,15 @@
-#!/usr/bin/env python3
 """Writes the measured overloads and the Propagate methods of the Java binding.
 
 It replaces the block between the two GENERATED markers at the end of
 java/src/main/java/com/ricemath/finitemath/FiniteMath.java. Run it again after a change of
 the table below; do not edit the block by hand. Standard library only.
 """
+
 import pathlib
 import re
 
-TARGET = pathlib.Path(__file__).resolve().parents[2] / "java/src/main/java/com/ricemath/finitemath/FiniteMath.java"
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+TARGET = ROOT / "java/src/main/java/com/ricemath/finitemath/FiniteMath.java"
 BEGIN = "    // BEGIN GENERATED MEASURED (tools/java/gen_measured.py)"
 END = "    // END GENERATED MEASURED"
 
@@ -42,74 +43,80 @@ FUNCTIONS = [
     ("totalPaid", "R rate L nper R principal"),
 ]
 
+KINDS = {"R": "Measured ", "L": "long ", "W": "When "}
 
-def snake(name):
+
+def snake(name: str) -> str:
+    """Turn a Java method name into the C name."""
     return re.sub(r"(?<!^)([A-Z])", lambda m: "_" + m.group(1).lower(), name)
 
 
-def parse(spec):
+def parse(spec: str) -> list[tuple[str, str]]:
+    """Split a parameter spec into (kind, name) pairs."""
     items = spec.split()
-    return list(zip(items[0::2], items[1::2]))
+    return list(zip(items[0::2], items[1::2], strict=True))
 
 
-def emit(name, spec):
+def emit(name: str, spec: str) -> str:
+    """Write the two methods of one function."""
     params = parse(spec)
     reals = [n for t, n in params if t == "R"]
     ints = [n for t, n in params if t == "L"]
     has_when = any(t == "W" for t, _ in params)
     c_name = snake(name)
-    names = "new String[] {" + ", ".join('"%s"' % n for n in reals) + "}"
-    tail = ["Native.u32(\"%s\", %s)" % (n, n) for n in ints]
+    names = "new String[] {" + ", ".join(f'"{n}"' for n in reals) + "}"
+    tail = [f'Native.u32("{n}", {n})' for n in ints]
     if has_when:
         tail.append("when.value")
     tail_text = "new int[] {" + ", ".join(tail) + "}"
-    plain_decl = ", ".join(
-        {"R": "Measured ", "L": "long ", "W": "When "}[t] + n for t, n in params)
+    plain_decl = ", ".join(KINDS[t] + n for t, n in params)
     prop_decl = "double[] value, double[] stdDev, double[] corr" + "".join(
-        ", " + {"L": "long ", "W": "When "}[t] + n for t, n in params if t != "R")
-    prop_args = "value, stdDev, corr" + "".join(", " + n for t, n in params if t != "R")
+        ", " + KINDS[t] + n for t, n in params if t != "R"
+    )
     meas_args = ", ".join(reals)
-    real_docs = "".join(
-        "     * @param %s measured input %s\n" % (n, n) for n in reals)
-    other_docs = "".join(
-        "     * @param %s %s\n" % (n, "the exact selector, not measured" if t == "L" else "when the payment is made")
-        for t, n in params if t != "R")
-    out = []
-    out.append("""
+    real_docs = "".join(f"     * @param {n} measured input {n}\n" for n in reals)
+    other_docs = ""
+    for t, n in params:
+        if t != "R":
+            text = "the exact selector, not measured" if t == "L" else "when the payment is made"
+            other_docs += f"     * @param {n} {text}\n"
+    guard = "when" if has_when else reals[0]
+    extra = "".join(", " + n for t, n in params if t != "R")
+    check = '        Objects.requireNonNull(when, "when");\n' if has_when else ""
+    plain_order = ", ".join(reals)
+    return f"""
     /**
-     * Measured form of {@link #%(n)s}: each real input is a {@link Measured} in the plain order.
-     * Use {@link Measured#exact(double)} for an exact input.
+     * Measured form of {{@link #{name}}}: each real input is a {{@link Measured}}, in plain order.
+     * Use {{@link Measured#exact(double)}} for an exact input.
      *
-%(rd)s%(od)s     * @return the value, the standard deviation, the gradient and the warnings
+{real_docs}{other_docs}     * @return the value, standard deviation, gradient and warnings
      * @throws FiniteMathException when the C library rejects an input
      */
-    public static UncertainResult %(n)s(%(pd)s) {
-        Objects.requireNonNull(%(nn)s, "%(nn)s");
-        return %(n)sPropagate(Propagation.values(%(ma)s), Propagation.stdDevs(%(ma)s), null%(ta)s);
-    }
-""" % dict(n=name, rd=real_docs, od=other_docs, pd=plain_decl, ma=meas_args,
-           nn=("when" if has_when else reals[0]),
-           ta="".join(", " + n for t, n in params if t != "R")))
-    out.append("""
+    public static UncertainResult {name}({plain_decl}) {{
+        Objects.requireNonNull({guard}, "{guard}");
+        double[] v = Propagation.values({meas_args});
+        return {name}Propagate(v, Propagation.stdDevs({meas_args}), null{extra});
+    }}
+
     /**
-     * Propagates uncertainty of {@link #%(n)s} through the C function {@code rm_finite_%(c)s_propagate}.
+     * Propagates uncertainty of {{@link #{name}}} through {{@code rm_finite_{c_name}_propagate}}.
      *
-     * @param value the real input values, in the plain order (%(names)s)
+     * @param value the real input values, in the plain order ({plain_order})
      * @param stdDev the standard deviations of the real inputs
-     * @param corr the row-major correlation matrix, or {@code null} for the identity
-%(od)s     * @return the value, the standard deviation, the gradient and the warnings
+     * @param corr the row-major correlation matrix, or {{@code null}} for the identity
+{other_docs}     * @return the value, standard deviation, gradient and warnings
      * @throws FiniteMathException when the C library rejects an input
      */
-    public static UncertainResult %(n)sPropagate(%(pp)s) {
-%(chk)s        return Propagation.run("%(n)s", "%(c)s", %(nm)s, %(args)s, %(tail)s);
-    }
-""" % dict(n=name, c=c_name, names=", ".join(reals), od=other_docs, pp=prop_decl,
-           chk=("        Objects.requireNonNull(when, \"when\");\n" if has_when else ""),
-           nm=names, args="value, stdDev, corr", tail=tail_text))
-    return "".join(out)
+    public static UncertainResult {name}Propagate({prop_decl}) {{
+{check}        return Propagation.run(
+                "{name}", "{c_name}", {names},
+                value, stdDev, corr, {tail_text});
+    }}
+"""
 
 
-def main():
+def main() -> None:
+    """Splice the generated block into FiniteMath.java."""
     text = TARGET.read_text()
     block = BEGIN + "\n" + "".join(emit(n, s) for n, s in FUNCTIONS) + END + "\n"
     if BEGIN in text:
