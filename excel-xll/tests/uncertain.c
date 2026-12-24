@@ -83,7 +83,7 @@ static void check_reference(HMODULE dll, const char *path) {
         (void)snprintf(name, sizeof name, "xll_%s_u", fields[0]); FARPROC uncertain = GetProcAddress(dll, name);
         if (plain == NULL || uncertain == NULL || n + nd > 10) { check(0); continue; }
         const XLOPER12 *expected = call_doubles(plain, all, n);
-        const double expected_value = expected != NULL && expected->xltype == xltypeNum ? expected->val.num : NAN;
+        const double expected_value = expected != NULL && expected->xltype == xltypeNum ? expected->val.num : (double)NAN;
         for (size_t i = 0; i < nd; ++i) { all[n + i] = devs[i]; }
         const XLOPER12 *row = call_doubles(uncertain, all, n + nd);
         if (row == NULL || row->xltype != xltypeMulti || row->val.array.rows != 1 || row->val.array.columns != 3) { check(0); continue; }
@@ -108,6 +108,6 @@ static void check_u_edges(HMODULE dll) {
     /* A nominal value outside the range is an error, as in the plain call. */
     numeric_error(fv.f(-2, 12, -100, 0, 0, 0.01, 0, 0, 0));
     /* Two standard deviations leave the range of rate: complete result with the near_limit note. */
-    const XLOPER12 *near = fv.f(-0.99, 12, -100, 0, 0, 0.01, 0, 0, 0);
-    check(near != NULL && near->xltype == xltypeMulti && note_is(&near->val.array.lparray[2], "near_limit: rate"));
+    const XLOPER12 *edge = fv.f(-0.99, 12, -100, 0, 0, 0.01, 0, 0, 0);
+    check(edge != NULL && edge->xltype == xltypeMulti && note_is(&edge->val.array.lparray[2], "near_limit: rate"));
 }
