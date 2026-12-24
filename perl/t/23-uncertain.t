@@ -29,6 +29,7 @@ sub close_to {
 # Given the reference rows, when each measured call runs, then value, std_dev and gradient agree.
 my $path = File::Spec->catfile( $Bin, File::Spec->updir, File::Spec->updir,
     qw(tests data uncertain_reference.tsv) );
+skip_all(q{repository checkout required}) if !-e $path;
 open my $fh, '<', $path or croak "cannot open $path: $!";    ## no critic (InputOutput::RequireBriefOpen) -- the loop reads the whole file
 my $rows = 0;
 while ( my $line = <$fh> ) {
