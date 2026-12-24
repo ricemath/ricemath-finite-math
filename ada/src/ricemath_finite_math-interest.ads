@@ -1,3 +1,4 @@
+with Ricemath_Finite_Math.Measured;
 with Ricemath_Finite_Math.Numeric;
 
 generic
@@ -8,6 +9,10 @@ is
    package Numbers is new Ricemath_Finite_Math.Numeric (Real);
    subtype Scalar_Result is Numbers.Scalar_Result;
    subtype Count is Numbers.Count;
+   package Meas is new Ricemath_Finite_Math.Measured (Real);
+   subtype Measured is Meas.Measured;
+   subtype Measured_Result is Meas.Measured_Result;
+   subtype Correlation is Meas.Correlation;
    --  Errors: Invalid_Input for nonfinite/domain inputs; No_Value on overflow.
    --  Principal*Rate*Time; decimal rate per time unit; Time>=0.
    function Simple_Interest
@@ -31,4 +36,35 @@ is
    --  log(Multiple)/log1p(Rate); Rate>-1, Multiple>0; returns time periods.
    --  Rate is decimal per period; zero rate gives No_Value.
    function Time_To_Multiple (Rate, Multiple : Real) return Scalar_Result;
+   --  Measured overloads: same names and argument order, each real input a
+   --  Measured. Corr is optional (identity by default). Plain calls are
+   --  unchanged.
+   function Simple_Interest
+     (Principal, Rate, Time : Measured;
+      Corr                  : Correlation := Meas.No_Correlation)
+      return Measured_Result;
+   function Compound_Amount
+     (Principal, Annual_Rate : Measured;
+      Periods_Per_Year       : Count;
+      Years                  : Measured;
+      Corr                   : Correlation := Meas.No_Correlation)
+      return Measured_Result;
+   function Continuous_Amount
+     (Principal, Annual_Rate, Years : Measured;
+      Corr                          : Correlation := Meas.No_Correlation)
+      return Measured_Result;
+   function Effective_Rate
+     (Nominal_Rate     : Measured;
+      Periods_Per_Year : Count;
+      Corr             : Correlation := Meas.No_Correlation)
+      return Measured_Result;
+   function Nominal_Rate
+     (Effective_Rate   : Measured;
+      Periods_Per_Year : Count;
+      Corr             : Correlation := Meas.No_Correlation)
+      return Measured_Result;
+   function Time_To_Multiple
+     (Rate, Multiple : Measured;
+      Corr           : Correlation := Meas.No_Correlation)
+      return Measured_Result;
 end Ricemath_Finite_Math.Interest;
