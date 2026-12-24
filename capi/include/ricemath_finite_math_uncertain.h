@@ -51,6 +51,72 @@ extern "C" {
 
 const char *rm_finite_math_note_text(int32_t note);
 
+/* Correlated propagation: rm_finite_<name>_propagate (double) and _propagate_f32 (float).
+ * value, std_dev: the real inputs of the plain call, in its order (integer and when
+ * inputs are not in the arrays); the array length is the number of real inputs.
+ * corr: optional (NULL is the identity), row-major n*n, symmetric, unit diagonal.
+ * The integer and when inputs follow corr, in the order of the plain call.
+ * out_value, out_std_dev, out_note: required. out_grad: optional, n partial
+ * derivatives in input order, also for an exact input. detail: optional, last.
+ * The value has the bits of the plain call. A near limit gives status 0 and
+ * out_note kind 1 with the input position. An output that has no finite standard
+ * deviation returns RM_FINITE_NO_VALUE and writes nothing. Error positions of a
+ * real input are its index in the arrays; a null pointer has its argument position.
+ */
+int32_t rm_finite_simple_interest_propagate(const double *value, const double *std_dev, const double *corr, double *out_value, double *out_std_dev, int32_t *out_note, double *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_simple_interest_propagate_f32(const float *value, const float *std_dev, const float *corr, float *out_value, float *out_std_dev, int32_t *out_note, float *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_compound_amount_propagate(const double *value, const double *std_dev, const double *corr, uint32_t periods_per_year, double *out_value, double *out_std_dev, int32_t *out_note, double *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_compound_amount_propagate_f32(const float *value, const float *std_dev, const float *corr, uint32_t periods_per_year, float *out_value, float *out_std_dev, int32_t *out_note, float *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_continuous_amount_propagate(const double *value, const double *std_dev, const double *corr, double *out_value, double *out_std_dev, int32_t *out_note, double *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_continuous_amount_propagate_f32(const float *value, const float *std_dev, const float *corr, float *out_value, float *out_std_dev, int32_t *out_note, float *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_effective_rate_propagate(const double *value, const double *std_dev, const double *corr, uint32_t periods_per_year, double *out_value, double *out_std_dev, int32_t *out_note, double *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_effective_rate_propagate_f32(const float *value, const float *std_dev, const float *corr, uint32_t periods_per_year, float *out_value, float *out_std_dev, int32_t *out_note, float *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_nominal_rate_propagate(const double *value, const double *std_dev, const double *corr, uint32_t periods_per_year, double *out_value, double *out_std_dev, int32_t *out_note, double *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_nominal_rate_propagate_f32(const float *value, const float *std_dev, const float *corr, uint32_t periods_per_year, float *out_value, float *out_std_dev, int32_t *out_note, float *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_time_to_multiple_propagate(const double *value, const double *std_dev, const double *corr, double *out_value, double *out_std_dev, int32_t *out_note, double *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_time_to_multiple_propagate_f32(const float *value, const float *std_dev, const float *corr, float *out_value, float *out_std_dev, int32_t *out_note, float *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_fv_propagate(const double *value, const double *std_dev, const double *corr, int32_t when, double *out_value, double *out_std_dev, int32_t *out_note, double *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_fv_propagate_f32(const float *value, const float *std_dev, const float *corr, int32_t when, float *out_value, float *out_std_dev, int32_t *out_note, float *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_pv_propagate(const double *value, const double *std_dev, const double *corr, int32_t when, double *out_value, double *out_std_dev, int32_t *out_note, double *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_pv_propagate_f32(const float *value, const float *std_dev, const float *corr, int32_t when, float *out_value, float *out_std_dev, int32_t *out_note, float *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_pmt_propagate(const double *value, const double *std_dev, const double *corr, int32_t when, double *out_value, double *out_std_dev, int32_t *out_note, double *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_pmt_propagate_f32(const float *value, const float *std_dev, const float *corr, int32_t when, float *out_value, float *out_std_dev, int32_t *out_note, float *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_nper_propagate(const double *value, const double *std_dev, const double *corr, int32_t when, double *out_value, double *out_std_dev, int32_t *out_note, double *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_nper_propagate_f32(const float *value, const float *std_dev, const float *corr, int32_t when, float *out_value, float *out_std_dev, int32_t *out_note, float *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_rate_propagate(const double *value, const double *std_dev, const double *corr, int32_t when, double *out_value, double *out_std_dev, int32_t *out_note, double *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_rate_propagate_f32(const float *value, const float *std_dev, const float *corr, int32_t when, float *out_value, float *out_std_dev, int32_t *out_note, float *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_ipmt_propagate(const double *value, const double *std_dev, const double *corr, uint32_t per, int32_t when, double *out_value, double *out_std_dev, int32_t *out_note, double *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_ipmt_propagate_f32(const float *value, const float *std_dev, const float *corr, uint32_t per, int32_t when, float *out_value, float *out_std_dev, int32_t *out_note, float *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_ppmt_propagate(const double *value, const double *std_dev, const double *corr, uint32_t per, int32_t when, double *out_value, double *out_std_dev, int32_t *out_note, double *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_ppmt_propagate_f32(const float *value, const float *std_dev, const float *corr, uint32_t per, int32_t when, float *out_value, float *out_std_dev, int32_t *out_note, float *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_annuity_pv_propagate(const double *value, const double *std_dev, const double *corr, int32_t when, double *out_value, double *out_std_dev, int32_t *out_note, double *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_annuity_pv_propagate_f32(const float *value, const float *std_dev, const float *corr, int32_t when, float *out_value, float *out_std_dev, int32_t *out_note, float *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_annuity_fv_propagate(const double *value, const double *std_dev, const double *corr, int32_t when, double *out_value, double *out_std_dev, int32_t *out_note, double *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_annuity_fv_propagate_f32(const float *value, const float *std_dev, const float *corr, int32_t when, float *out_value, float *out_std_dev, int32_t *out_note, float *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_growing_annuity_pv_propagate(const double *value, const double *std_dev, const double *corr, double *out_value, double *out_std_dev, int32_t *out_note, double *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_growing_annuity_pv_propagate_f32(const float *value, const float *std_dev, const float *corr, float *out_value, float *out_std_dev, int32_t *out_note, float *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_perpetuity_propagate(const double *value, const double *std_dev, const double *corr, int32_t when, double *out_value, double *out_std_dev, int32_t *out_note, double *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_perpetuity_propagate_f32(const float *value, const float *std_dev, const float *corr, int32_t when, float *out_value, float *out_std_dev, int32_t *out_note, float *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_growing_perpetuity_propagate(const double *value, const double *std_dev, const double *corr, double *out_value, double *out_std_dev, int32_t *out_note, double *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_growing_perpetuity_propagate_f32(const float *value, const float *std_dev, const float *corr, float *out_value, float *out_std_dev, int32_t *out_note, float *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_sinking_fund_payment_propagate(const double *value, const double *std_dev, const double *corr, int32_t when, double *out_value, double *out_std_dev, int32_t *out_note, double *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_sinking_fund_payment_propagate_f32(const float *value, const float *std_dev, const float *corr, int32_t when, float *out_value, float *out_std_dev, int32_t *out_note, float *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_straight_line_propagate(const double *value, const double *std_dev, const double *corr, uint32_t life, double *out_value, double *out_std_dev, int32_t *out_note, double *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_straight_line_propagate_f32(const float *value, const float *std_dev, const float *corr, uint32_t life, float *out_value, float *out_std_dev, int32_t *out_note, float *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_declining_balance_propagate(const double *value, const double *std_dev, const double *corr, uint32_t life, uint32_t period, double *out_value, double *out_std_dev, int32_t *out_note, double *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_declining_balance_propagate_f32(const float *value, const float *std_dev, const float *corr, uint32_t life, uint32_t period, float *out_value, float *out_std_dev, int32_t *out_note, float *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_double_declining_balance_propagate(const double *value, const double *std_dev, const double *corr, uint32_t life, uint32_t period, double *out_value, double *out_std_dev, int32_t *out_note, double *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_double_declining_balance_propagate_f32(const float *value, const float *std_dev, const float *corr, uint32_t life, uint32_t period, float *out_value, float *out_std_dev, int32_t *out_note, float *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_sum_of_years_digits_propagate(const double *value, const double *std_dev, const double *corr, uint32_t life, uint32_t period, double *out_value, double *out_std_dev, int32_t *out_note, double *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_sum_of_years_digits_propagate_f32(const float *value, const float *std_dev, const float *corr, uint32_t life, uint32_t period, float *out_value, float *out_std_dev, int32_t *out_note, float *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_balance_after_propagate(const double *value, const double *std_dev, const double *corr, uint32_t nper, uint32_t k, double *out_value, double *out_std_dev, int32_t *out_note, double *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_balance_after_propagate_f32(const float *value, const float *std_dev, const float *corr, uint32_t nper, uint32_t k, float *out_value, float *out_std_dev, int32_t *out_note, float *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_total_interest_propagate(const double *value, const double *std_dev, const double *corr, uint32_t nper, double *out_value, double *out_std_dev, int32_t *out_note, double *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_total_interest_propagate_f32(const float *value, const float *std_dev, const float *corr, uint32_t nper, float *out_value, float *out_std_dev, int32_t *out_note, float *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_total_paid_propagate(const double *value, const double *std_dev, const double *corr, uint32_t nper, double *out_value, double *out_std_dev, int32_t *out_note, double *out_grad, rm_finite_error_detail *detail);
+int32_t rm_finite_total_paid_propagate_f32(const float *value, const float *std_dev, const float *corr, uint32_t nper, float *out_value, float *out_std_dev, int32_t *out_note, float *out_grad, rm_finite_error_detail *detail);
+
+
 #ifdef __cplusplus
 }
 #endif
