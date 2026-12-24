@@ -6,7 +6,7 @@
 
 ## Install
 
-The Go package is not released yet. `go get` does not work yet. Build it from a checkout of the repository:
+Install the Go module with `go get ricemath.com/finite-math@v0.1.2`. You can also build it from a checkout of the repository:
 
 ```text
 git clone https://github.com/ricemath/ricemath-finite-math.git

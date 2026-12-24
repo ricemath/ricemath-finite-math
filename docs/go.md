@@ -1,7 +1,7 @@
 # Go package
 
 The package `finitemath` in `go/` is a pure Go port of the public API of the Rust crate. It has no cgo and no
-call into Rust. It is not published.
+call into Rust. It is published: `go get ricemath.com/finite-math@v0.1.2` installs it.
 
 ## Status
 
