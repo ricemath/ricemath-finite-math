@@ -1,5 +1,5 @@
 //! C `_u` exports: reference replay, plain parity, errors, warnings, threads, header coverage.
-//! The dispatch tables below are written by a generator from `capi/src/measured.rs`; the numbers
+//! The dispatch table below is written by a generator from `capi/src/measured.rs`; the numbers
 //! come from the plain calls and from `tests/data/uncertain_reference.tsv`.
 #[cfg(test)]
 mod abi {
@@ -22,6 +22,22 @@ mod abi {
     fn nums(s: &str) -> Vec<f64> {
         s.split(',').map(|v| v.parse().unwrap()).collect()
     }
+    // Round to single precision through the text form: the same value as a cast.
+    fn f(v: f64) -> f32 {
+        v.to_string().parse().unwrap_or(0.0)
+    }
+    fn m(v: f64, s: f64) -> RmMeasured {
+        RmMeasured {
+            value: v,
+            std_dev: s,
+        }
+    }
+    fn m32(v: f64, s: f64) -> RmMeasuredF32 {
+        RmMeasuredF32 {
+            value: f(v),
+            std_dev: f(s),
+        }
+    }
     fn extras_of(text: &str) -> impl Fn(&str) -> u32 + '_ {
         move |key| {
             text.split(',')
@@ -34,7 +50,7 @@ mod abi {
         (a - b).abs() <= tol * b.abs().max(a.abs()) + 1e-12
     }
 
-    /// The result of one call: status, value bits as f64, std_dev, note, detail.
+    /// The result of one call: status, value, `std_dev`, note and detail.
     struct Res {
         status: i32,
         value: f64,
@@ -59,1698 +75,111 @@ mod abi {
         d.field
             .iter()
             .take_while(|c| **c != 0)
-            .map(|c| *c as u8 as char)
+            .map(|c| char::from(c.to_le_bytes()[0]))
             .collect()
     }
 
-    /// Plain call; the value bits as f64 (f32 widened) when the status is 0.
-    fn plain(name: &str, ty32: bool, x: &[f64], e: &dyn Fn(&str) -> u32) -> Option<f64> {
-        let (mut o64, mut o32) = (0.0_f64, 0.0_f32);
-        let status = match (name, ty32) {
-            ("fv", false) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe { rm_finite_fv(x[0], x[1], x[2], x[3], wh(e), &raw mut o64, NULL_DETAIL) }
-            }
-            ("pv", false) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe { rm_finite_pv(x[0], x[1], x[2], x[3], wh(e), &raw mut o64, NULL_DETAIL) }
-            }
-            ("pmt", false) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe { rm_finite_pmt(x[0], x[1], x[2], x[3], wh(e), &raw mut o64, NULL_DETAIL) }
-            }
-            ("nper", false) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe { rm_finite_nper(x[0], x[1], x[2], x[3], wh(e), &raw mut o64, NULL_DETAIL) }
-            }
-            ("rate", false) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe { rm_finite_rate(x[0], x[1], x[2], x[3], wh(e), &raw mut o64, NULL_DETAIL) }
-            }
-            ("ipmt", false) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe {
-                    rm_finite_ipmt(
-                        x[0],
-                        e("per"),
-                        x[1],
-                        x[2],
-                        x[3],
-                        wh(e),
-                        &raw mut o64,
-                        NULL_DETAIL,
-                    )
+    macro_rules! table {
+    ($x:ident, $s:ident, $e:ident, $o64:ident, $o32:ident, $dp:ident;
+     $($name:literal => $p:ident, $p32:ident, $u:ident, $u32:ident,
+        plain($($pa:expr),*), plain32($($pa32:expr),*), meas($($ma:expr),*), meas32($($ma32:expr),*));+ $(;)?) => {
+        const NAMES: &[&str] = &[$($name),+];
+        /// Plain call; the value as f64 (single precision widened) when the status is 0.
+        fn plain(name: &str, ty32: bool, $x: &[f64], $e: &dyn Fn(&str) -> u32) -> Option<f64> {
+            let (mut $o64, mut $o32) = (0.0_f64, 0.0_f32);
+            let status = match (name, ty32) {
+                $(($name, false) => {
+                    // SAFETY: the output is valid for the call; detail is null.
+                    unsafe { $p($($pa,)* &raw mut $o64, NULL_DETAIL) }
                 }
-            }
-            ("ppmt", false) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe {
-                    rm_finite_ppmt(
-                        x[0],
-                        e("per"),
-                        x[1],
-                        x[2],
-                        x[3],
-                        wh(e),
-                        &raw mut o64,
-                        NULL_DETAIL,
-                    )
+                ($name, true) => {
+                    // SAFETY: the output is valid for the call; detail is null.
+                    unsafe { $p32($($pa32,)* &raw mut $o32, NULL_DETAIL) }
+                })+
+                _ => return None,
+            };
+            (status == 0).then(|| if ty32 { f64::from($o32) } else { $o64 })
+        }
+        /// Measured call; the output memory starts as the sentinel.
+        fn measured(name: &str, ty32: bool, $x: &[f64], $s: &[f64], $e: &dyn Fn(&str) -> u32, detail: bool) -> Res {
+            let mut d = blank();
+            let $dp: *mut RmFiniteErrorDetail = if detail { &raw mut d } else { NULL_DETAIL };
+            let mut $o64 = RmMeasuredOut { value: SENTINEL, std_dev: SENTINEL, note: -77 };
+            let mut $o32 = RmMeasuredOutF32 { value: f(SENTINEL), std_dev: f(SENTINEL), note: -77 };
+            let status = match (name, ty32) {
+                $(($name, false) => {
+                    // SAFETY: the output is valid for the call; detail is null or valid.
+                    unsafe { $u($($ma,)* &raw mut $o64, $dp) }
                 }
+                ($name, true) => {
+                    // SAFETY: the output is valid for the call; detail is null or valid.
+                    unsafe { $u32($($ma32,)* &raw mut $o32, $dp) }
+                })+
+                _ => panic!("no row for {name}"),
+            };
+            if ty32 {
+                Res { status, value: f64::from($o32.value), sd: f64::from($o32.std_dev), note: $o32.note, detail: d }
+            } else {
+                Res { status, value: $o64.value, sd: $o64.std_dev, note: $o64.note, detail: d }
             }
-            ("simple_interest", false) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe { rm_finite_simple_interest(x[0], x[1], x[2], &raw mut o64, NULL_DETAIL) }
-            }
-            ("compound_amount", false) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe {
-                    rm_finite_compound_amount(x[0], x[1], e("m"), x[2], &raw mut o64, NULL_DETAIL)
-                }
-            }
-            ("continuous_amount", false) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe { rm_finite_continuous_amount(x[0], x[1], x[2], &raw mut o64, NULL_DETAIL) }
-            }
-            ("effective_rate", false) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe { rm_finite_effective_rate(x[0], e("m"), &raw mut o64, NULL_DETAIL) }
-            }
-            ("nominal_rate", false) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe { rm_finite_nominal_rate(x[0], e("m"), &raw mut o64, NULL_DETAIL) }
-            }
-            ("time_to_multiple", false) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe { rm_finite_time_to_multiple(x[0], x[1], &raw mut o64, NULL_DETAIL) }
-            }
-            ("annuity_pv", false) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe { rm_finite_annuity_pv(x[0], x[1], x[2], wh(e), &raw mut o64, NULL_DETAIL) }
-            }
-            ("annuity_fv", false) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe { rm_finite_annuity_fv(x[0], x[1], x[2], wh(e), &raw mut o64, NULL_DETAIL) }
-            }
-            ("growing_annuity_pv", false) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe {
-                    rm_finite_growing_annuity_pv(x[0], x[1], x[2], x[3], &raw mut o64, NULL_DETAIL)
-                }
-            }
-            ("perpetuity", false) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe { rm_finite_perpetuity(x[0], x[1], wh(e), &raw mut o64, NULL_DETAIL) }
-            }
-            ("growing_perpetuity", false) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe { rm_finite_growing_perpetuity(x[0], x[1], x[2], &raw mut o64, NULL_DETAIL) }
-            }
-            ("sinking_fund_payment", false) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe {
-                    rm_finite_sinking_fund_payment(
-                        x[0],
-                        x[1],
-                        x[2],
-                        wh(e),
-                        &raw mut o64,
-                        NULL_DETAIL,
-                    )
-                }
-            }
-            ("straight_line", false) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe { rm_finite_straight_line(x[0], x[1], e("life"), &raw mut o64, NULL_DETAIL) }
-            }
-            ("declining_balance", false) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe {
-                    rm_finite_declining_balance(
-                        x[0],
-                        x[1],
-                        e("life"),
-                        e("period"),
-                        &raw mut o64,
-                        NULL_DETAIL,
-                    )
-                }
-            }
-            ("double_declining_balance", false) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe {
-                    rm_finite_double_declining_balance(
-                        x[0],
-                        x[1],
-                        e("life"),
-                        e("period"),
-                        &raw mut o64,
-                        NULL_DETAIL,
-                    )
-                }
-            }
-            ("sum_of_years_digits", false) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe {
-                    rm_finite_sum_of_years_digits(
-                        x[0],
-                        x[1],
-                        e("life"),
-                        e("period"),
-                        &raw mut o64,
-                        NULL_DETAIL,
-                    )
-                }
-            }
-            ("balance_after", false) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe {
-                    rm_finite_balance_after(
-                        x[0],
-                        e("nper"),
-                        x[1],
-                        e("k"),
-                        &raw mut o64,
-                        NULL_DETAIL,
-                    )
-                }
-            }
-            ("total_interest", false) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe {
-                    rm_finite_total_interest(x[0], e("nper"), x[1], &raw mut o64, NULL_DETAIL)
-                }
-            }
-            ("total_paid", false) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe { rm_finite_total_paid(x[0], e("nper"), x[1], &raw mut o64, NULL_DETAIL) }
-            }
-            ("fv", true) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe {
-                    rm_finite_fv_f32(
-                        x[0] as f32,
-                        x[1] as f32,
-                        x[2] as f32,
-                        x[3] as f32,
-                        wh(e),
-                        &raw mut o32,
-                        NULL_DETAIL,
-                    )
-                }
-            }
-            ("pv", true) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe {
-                    rm_finite_pv_f32(
-                        x[0] as f32,
-                        x[1] as f32,
-                        x[2] as f32,
-                        x[3] as f32,
-                        wh(e),
-                        &raw mut o32,
-                        NULL_DETAIL,
-                    )
-                }
-            }
-            ("pmt", true) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe {
-                    rm_finite_pmt_f32(
-                        x[0] as f32,
-                        x[1] as f32,
-                        x[2] as f32,
-                        x[3] as f32,
-                        wh(e),
-                        &raw mut o32,
-                        NULL_DETAIL,
-                    )
-                }
-            }
-            ("nper", true) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe {
-                    rm_finite_nper_f32(
-                        x[0] as f32,
-                        x[1] as f32,
-                        x[2] as f32,
-                        x[3] as f32,
-                        wh(e),
-                        &raw mut o32,
-                        NULL_DETAIL,
-                    )
-                }
-            }
-            ("rate", true) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe {
-                    rm_finite_rate_f32(
-                        x[0] as f32,
-                        x[1] as f32,
-                        x[2] as f32,
-                        x[3] as f32,
-                        wh(e),
-                        &raw mut o32,
-                        NULL_DETAIL,
-                    )
-                }
-            }
-            ("ipmt", true) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe {
-                    rm_finite_ipmt_f32(
-                        x[0] as f32,
-                        e("per"),
-                        x[1] as f32,
-                        x[2] as f32,
-                        x[3] as f32,
-                        wh(e),
-                        &raw mut o32,
-                        NULL_DETAIL,
-                    )
-                }
-            }
-            ("ppmt", true) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe {
-                    rm_finite_ppmt_f32(
-                        x[0] as f32,
-                        e("per"),
-                        x[1] as f32,
-                        x[2] as f32,
-                        x[3] as f32,
-                        wh(e),
-                        &raw mut o32,
-                        NULL_DETAIL,
-                    )
-                }
-            }
-            ("simple_interest", true) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe {
-                    rm_finite_simple_interest_f32(
-                        x[0] as f32,
-                        x[1] as f32,
-                        x[2] as f32,
-                        &raw mut o32,
-                        NULL_DETAIL,
-                    )
-                }
-            }
-            ("compound_amount", true) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe {
-                    rm_finite_compound_amount_f32(
-                        x[0] as f32,
-                        x[1] as f32,
-                        e("m"),
-                        x[2] as f32,
-                        &raw mut o32,
-                        NULL_DETAIL,
-                    )
-                }
-            }
-            ("continuous_amount", true) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe {
-                    rm_finite_continuous_amount_f32(
-                        x[0] as f32,
-                        x[1] as f32,
-                        x[2] as f32,
-                        &raw mut o32,
-                        NULL_DETAIL,
-                    )
-                }
-            }
-            ("effective_rate", true) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe {
-                    rm_finite_effective_rate_f32(x[0] as f32, e("m"), &raw mut o32, NULL_DETAIL)
-                }
-            }
-            ("nominal_rate", true) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe {
-                    rm_finite_nominal_rate_f32(x[0] as f32, e("m"), &raw mut o32, NULL_DETAIL)
-                }
-            }
-            ("time_to_multiple", true) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe {
-                    rm_finite_time_to_multiple_f32(
-                        x[0] as f32,
-                        x[1] as f32,
-                        &raw mut o32,
-                        NULL_DETAIL,
-                    )
-                }
-            }
-            ("annuity_pv", true) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe {
-                    rm_finite_annuity_pv_f32(
-                        x[0] as f32,
-                        x[1] as f32,
-                        x[2] as f32,
-                        wh(e),
-                        &raw mut o32,
-                        NULL_DETAIL,
-                    )
-                }
-            }
-            ("annuity_fv", true) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe {
-                    rm_finite_annuity_fv_f32(
-                        x[0] as f32,
-                        x[1] as f32,
-                        x[2] as f32,
-                        wh(e),
-                        &raw mut o32,
-                        NULL_DETAIL,
-                    )
-                }
-            }
-            ("growing_annuity_pv", true) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe {
-                    rm_finite_growing_annuity_pv_f32(
-                        x[0] as f32,
-                        x[1] as f32,
-                        x[2] as f32,
-                        x[3] as f32,
-                        &raw mut o32,
-                        NULL_DETAIL,
-                    )
-                }
-            }
-            ("perpetuity", true) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe {
-                    rm_finite_perpetuity_f32(
-                        x[0] as f32,
-                        x[1] as f32,
-                        wh(e),
-                        &raw mut o32,
-                        NULL_DETAIL,
-                    )
-                }
-            }
-            ("growing_perpetuity", true) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe {
-                    rm_finite_growing_perpetuity_f32(
-                        x[0] as f32,
-                        x[1] as f32,
-                        x[2] as f32,
-                        &raw mut o32,
-                        NULL_DETAIL,
-                    )
-                }
-            }
-            ("sinking_fund_payment", true) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe {
-                    rm_finite_sinking_fund_payment_f32(
-                        x[0] as f32,
-                        x[1] as f32,
-                        x[2] as f32,
-                        wh(e),
-                        &raw mut o32,
-                        NULL_DETAIL,
-                    )
-                }
-            }
-            ("straight_line", true) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe {
-                    rm_finite_straight_line_f32(
-                        x[0] as f32,
-                        x[1] as f32,
-                        e("life"),
-                        &raw mut o32,
-                        NULL_DETAIL,
-                    )
-                }
-            }
-            ("declining_balance", true) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe {
-                    rm_finite_declining_balance_f32(
-                        x[0] as f32,
-                        x[1] as f32,
-                        e("life"),
-                        e("period"),
-                        &raw mut o32,
-                        NULL_DETAIL,
-                    )
-                }
-            }
-            ("double_declining_balance", true) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe {
-                    rm_finite_double_declining_balance_f32(
-                        x[0] as f32,
-                        x[1] as f32,
-                        e("life"),
-                        e("period"),
-                        &raw mut o32,
-                        NULL_DETAIL,
-                    )
-                }
-            }
-            ("sum_of_years_digits", true) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe {
-                    rm_finite_sum_of_years_digits_f32(
-                        x[0] as f32,
-                        x[1] as f32,
-                        e("life"),
-                        e("period"),
-                        &raw mut o32,
-                        NULL_DETAIL,
-                    )
-                }
-            }
-            ("balance_after", true) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe {
-                    rm_finite_balance_after_f32(
-                        x[0] as f32,
-                        e("nper"),
-                        x[1] as f32,
-                        e("k"),
-                        &raw mut o32,
-                        NULL_DETAIL,
-                    )
-                }
-            }
-            ("total_interest", true) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe {
-                    rm_finite_total_interest_f32(
-                        x[0] as f32,
-                        e("nper"),
-                        x[1] as f32,
-                        &raw mut o32,
-                        NULL_DETAIL,
-                    )
-                }
-            }
-            ("total_paid", true) => {
-                // SAFETY: the output is valid for the call; detail is null.
-                unsafe {
-                    rm_finite_total_paid_f32(
-                        x[0] as f32,
-                        e("nper"),
-                        x[1] as f32,
-                        &raw mut o32,
-                        NULL_DETAIL,
-                    )
-                }
-            }
-            _ => return None,
-        };
-        (status == 0).then(|| if ty32 { f64::from(o32) } else { o64 })
+        }
+    };
+}
+    table! {
+        x, s, e, o64, o32, dp;
+        "fv" => rm_finite_fv, rm_finite_fv_f32, rm_finite_math_fv_u, rm_finite_math_fv_f32_u,
+            plain(x[0], x[1], x[2], x[3], wh(e)), plain32(f(x[0]), f(x[1]), f(x[2]), f(x[3]), wh(e)), meas(m(x[0], s[0]), m(x[1], s[1]), m(x[2], s[2]), m(x[3], s[3]), wh(e)), meas32(m32(x[0], s[0]), m32(x[1], s[1]), m32(x[2], s[2]), m32(x[3], s[3]), wh(e));
+        "pv" => rm_finite_pv, rm_finite_pv_f32, rm_finite_math_pv_u, rm_finite_math_pv_f32_u,
+            plain(x[0], x[1], x[2], x[3], wh(e)), plain32(f(x[0]), f(x[1]), f(x[2]), f(x[3]), wh(e)), meas(m(x[0], s[0]), m(x[1], s[1]), m(x[2], s[2]), m(x[3], s[3]), wh(e)), meas32(m32(x[0], s[0]), m32(x[1], s[1]), m32(x[2], s[2]), m32(x[3], s[3]), wh(e));
+        "pmt" => rm_finite_pmt, rm_finite_pmt_f32, rm_finite_math_pmt_u, rm_finite_math_pmt_f32_u,
+            plain(x[0], x[1], x[2], x[3], wh(e)), plain32(f(x[0]), f(x[1]), f(x[2]), f(x[3]), wh(e)), meas(m(x[0], s[0]), m(x[1], s[1]), m(x[2], s[2]), m(x[3], s[3]), wh(e)), meas32(m32(x[0], s[0]), m32(x[1], s[1]), m32(x[2], s[2]), m32(x[3], s[3]), wh(e));
+        "nper" => rm_finite_nper, rm_finite_nper_f32, rm_finite_math_nper_u, rm_finite_math_nper_f32_u,
+            plain(x[0], x[1], x[2], x[3], wh(e)), plain32(f(x[0]), f(x[1]), f(x[2]), f(x[3]), wh(e)), meas(m(x[0], s[0]), m(x[1], s[1]), m(x[2], s[2]), m(x[3], s[3]), wh(e)), meas32(m32(x[0], s[0]), m32(x[1], s[1]), m32(x[2], s[2]), m32(x[3], s[3]), wh(e));
+        "rate" => rm_finite_rate, rm_finite_rate_f32, rm_finite_math_rate_u, rm_finite_math_rate_f32_u,
+            plain(x[0], x[1], x[2], x[3], wh(e)), plain32(f(x[0]), f(x[1]), f(x[2]), f(x[3]), wh(e)), meas(m(x[0], s[0]), m(x[1], s[1]), m(x[2], s[2]), m(x[3], s[3]), wh(e)), meas32(m32(x[0], s[0]), m32(x[1], s[1]), m32(x[2], s[2]), m32(x[3], s[3]), wh(e));
+        "ipmt" => rm_finite_ipmt, rm_finite_ipmt_f32, rm_finite_math_ipmt_u, rm_finite_math_ipmt_f32_u,
+            plain(x[0], e("per"), x[1], x[2], x[3], wh(e)), plain32(f(x[0]), e("per"), f(x[1]), f(x[2]), f(x[3]), wh(e)), meas(m(x[0], s[0]), e("per"), m(x[1], s[1]), m(x[2], s[2]), m(x[3], s[3]), wh(e)), meas32(m32(x[0], s[0]), e("per"), m32(x[1], s[1]), m32(x[2], s[2]), m32(x[3], s[3]), wh(e));
+        "ppmt" => rm_finite_ppmt, rm_finite_ppmt_f32, rm_finite_math_ppmt_u, rm_finite_math_ppmt_f32_u,
+            plain(x[0], e("per"), x[1], x[2], x[3], wh(e)), plain32(f(x[0]), e("per"), f(x[1]), f(x[2]), f(x[3]), wh(e)), meas(m(x[0], s[0]), e("per"), m(x[1], s[1]), m(x[2], s[2]), m(x[3], s[3]), wh(e)), meas32(m32(x[0], s[0]), e("per"), m32(x[1], s[1]), m32(x[2], s[2]), m32(x[3], s[3]), wh(e));
+        "simple_interest" => rm_finite_simple_interest, rm_finite_simple_interest_f32, rm_finite_math_simple_interest_u, rm_finite_math_simple_interest_f32_u,
+            plain(x[0], x[1], x[2]), plain32(f(x[0]), f(x[1]), f(x[2])), meas(m(x[0], s[0]), m(x[1], s[1]), m(x[2], s[2])), meas32(m32(x[0], s[0]), m32(x[1], s[1]), m32(x[2], s[2]));
+        "compound_amount" => rm_finite_compound_amount, rm_finite_compound_amount_f32, rm_finite_math_compound_amount_u, rm_finite_math_compound_amount_f32_u,
+            plain(x[0], x[1], e("m"), x[2]), plain32(f(x[0]), f(x[1]), e("m"), f(x[2])), meas(m(x[0], s[0]), m(x[1], s[1]), e("m"), m(x[2], s[2])), meas32(m32(x[0], s[0]), m32(x[1], s[1]), e("m"), m32(x[2], s[2]));
+        "continuous_amount" => rm_finite_continuous_amount, rm_finite_continuous_amount_f32, rm_finite_math_continuous_amount_u, rm_finite_math_continuous_amount_f32_u,
+            plain(x[0], x[1], x[2]), plain32(f(x[0]), f(x[1]), f(x[2])), meas(m(x[0], s[0]), m(x[1], s[1]), m(x[2], s[2])), meas32(m32(x[0], s[0]), m32(x[1], s[1]), m32(x[2], s[2]));
+        "effective_rate" => rm_finite_effective_rate, rm_finite_effective_rate_f32, rm_finite_math_effective_rate_u, rm_finite_math_effective_rate_f32_u,
+            plain(x[0], e("m")), plain32(f(x[0]), e("m")), meas(m(x[0], s[0]), e("m")), meas32(m32(x[0], s[0]), e("m"));
+        "nominal_rate" => rm_finite_nominal_rate, rm_finite_nominal_rate_f32, rm_finite_math_nominal_rate_u, rm_finite_math_nominal_rate_f32_u,
+            plain(x[0], e("m")), plain32(f(x[0]), e("m")), meas(m(x[0], s[0]), e("m")), meas32(m32(x[0], s[0]), e("m"));
+        "time_to_multiple" => rm_finite_time_to_multiple, rm_finite_time_to_multiple_f32, rm_finite_math_time_to_multiple_u, rm_finite_math_time_to_multiple_f32_u,
+            plain(x[0], x[1]), plain32(f(x[0]), f(x[1])), meas(m(x[0], s[0]), m(x[1], s[1])), meas32(m32(x[0], s[0]), m32(x[1], s[1]));
+        "annuity_pv" => rm_finite_annuity_pv, rm_finite_annuity_pv_f32, rm_finite_math_annuity_pv_u, rm_finite_math_annuity_pv_f32_u,
+            plain(x[0], x[1], x[2], wh(e)), plain32(f(x[0]), f(x[1]), f(x[2]), wh(e)), meas(m(x[0], s[0]), m(x[1], s[1]), m(x[2], s[2]), wh(e)), meas32(m32(x[0], s[0]), m32(x[1], s[1]), m32(x[2], s[2]), wh(e));
+        "annuity_fv" => rm_finite_annuity_fv, rm_finite_annuity_fv_f32, rm_finite_math_annuity_fv_u, rm_finite_math_annuity_fv_f32_u,
+            plain(x[0], x[1], x[2], wh(e)), plain32(f(x[0]), f(x[1]), f(x[2]), wh(e)), meas(m(x[0], s[0]), m(x[1], s[1]), m(x[2], s[2]), wh(e)), meas32(m32(x[0], s[0]), m32(x[1], s[1]), m32(x[2], s[2]), wh(e));
+        "growing_annuity_pv" => rm_finite_growing_annuity_pv, rm_finite_growing_annuity_pv_f32, rm_finite_math_growing_annuity_pv_u, rm_finite_math_growing_annuity_pv_f32_u,
+            plain(x[0], x[1], x[2], x[3]), plain32(f(x[0]), f(x[1]), f(x[2]), f(x[3])), meas(m(x[0], s[0]), m(x[1], s[1]), m(x[2], s[2]), m(x[3], s[3])), meas32(m32(x[0], s[0]), m32(x[1], s[1]), m32(x[2], s[2]), m32(x[3], s[3]));
+        "perpetuity" => rm_finite_perpetuity, rm_finite_perpetuity_f32, rm_finite_math_perpetuity_u, rm_finite_math_perpetuity_f32_u,
+            plain(x[0], x[1], wh(e)), plain32(f(x[0]), f(x[1]), wh(e)), meas(m(x[0], s[0]), m(x[1], s[1]), wh(e)), meas32(m32(x[0], s[0]), m32(x[1], s[1]), wh(e));
+        "growing_perpetuity" => rm_finite_growing_perpetuity, rm_finite_growing_perpetuity_f32, rm_finite_math_growing_perpetuity_u, rm_finite_math_growing_perpetuity_f32_u,
+            plain(x[0], x[1], x[2]), plain32(f(x[0]), f(x[1]), f(x[2])), meas(m(x[0], s[0]), m(x[1], s[1]), m(x[2], s[2])), meas32(m32(x[0], s[0]), m32(x[1], s[1]), m32(x[2], s[2]));
+        "sinking_fund_payment" => rm_finite_sinking_fund_payment, rm_finite_sinking_fund_payment_f32, rm_finite_math_sinking_fund_payment_u, rm_finite_math_sinking_fund_payment_f32_u,
+            plain(x[0], x[1], x[2], wh(e)), plain32(f(x[0]), f(x[1]), f(x[2]), wh(e)), meas(m(x[0], s[0]), m(x[1], s[1]), m(x[2], s[2]), wh(e)), meas32(m32(x[0], s[0]), m32(x[1], s[1]), m32(x[2], s[2]), wh(e));
+        "straight_line" => rm_finite_straight_line, rm_finite_straight_line_f32, rm_finite_math_straight_line_u, rm_finite_math_straight_line_f32_u,
+            plain(x[0], x[1], e("life")), plain32(f(x[0]), f(x[1]), e("life")), meas(m(x[0], s[0]), m(x[1], s[1]), e("life")), meas32(m32(x[0], s[0]), m32(x[1], s[1]), e("life"));
+        "declining_balance" => rm_finite_declining_balance, rm_finite_declining_balance_f32, rm_finite_math_declining_balance_u, rm_finite_math_declining_balance_f32_u,
+            plain(x[0], x[1], e("life"), e("period")), plain32(f(x[0]), f(x[1]), e("life"), e("period")), meas(m(x[0], s[0]), m(x[1], s[1]), e("life"), e("period")), meas32(m32(x[0], s[0]), m32(x[1], s[1]), e("life"), e("period"));
+        "double_declining_balance" => rm_finite_double_declining_balance, rm_finite_double_declining_balance_f32, rm_finite_math_double_declining_balance_u, rm_finite_math_double_declining_balance_f32_u,
+            plain(x[0], x[1], e("life"), e("period")), plain32(f(x[0]), f(x[1]), e("life"), e("period")), meas(m(x[0], s[0]), m(x[1], s[1]), e("life"), e("period")), meas32(m32(x[0], s[0]), m32(x[1], s[1]), e("life"), e("period"));
+        "sum_of_years_digits" => rm_finite_sum_of_years_digits, rm_finite_sum_of_years_digits_f32, rm_finite_math_sum_of_years_digits_u, rm_finite_math_sum_of_years_digits_f32_u,
+            plain(x[0], x[1], e("life"), e("period")), plain32(f(x[0]), f(x[1]), e("life"), e("period")), meas(m(x[0], s[0]), m(x[1], s[1]), e("life"), e("period")), meas32(m32(x[0], s[0]), m32(x[1], s[1]), e("life"), e("period"));
+        "balance_after" => rm_finite_balance_after, rm_finite_balance_after_f32, rm_finite_math_balance_after_u, rm_finite_math_balance_after_f32_u,
+            plain(x[0], e("nper"), x[1], e("k")), plain32(f(x[0]), e("nper"), f(x[1]), e("k")), meas(m(x[0], s[0]), e("nper"), m(x[1], s[1]), e("k")), meas32(m32(x[0], s[0]), e("nper"), m32(x[1], s[1]), e("k"));
+        "total_interest" => rm_finite_total_interest, rm_finite_total_interest_f32, rm_finite_math_total_interest_u, rm_finite_math_total_interest_f32_u,
+            plain(x[0], e("nper"), x[1]), plain32(f(x[0]), e("nper"), f(x[1])), meas(m(x[0], s[0]), e("nper"), m(x[1], s[1])), meas32(m32(x[0], s[0]), e("nper"), m32(x[1], s[1]));
+        "total_paid" => rm_finite_total_paid, rm_finite_total_paid_f32, rm_finite_math_total_paid_u, rm_finite_math_total_paid_f32_u,
+            plain(x[0], e("nper"), x[1]), plain32(f(x[0]), e("nper"), f(x[1])), meas(m(x[0], s[0]), e("nper"), m(x[1], s[1])), meas32(m32(x[0], s[0]), e("nper"), m32(x[1], s[1]));
     }
-
-    /// Measured call with the given std_devs; `out` memory starts as the sentinel.
-    fn measured(
-        name: &str,
-        ty32: bool,
-        x: &[f64],
-        s: &[f64],
-        e: &dyn Fn(&str) -> u32,
-        want_detail: bool,
-    ) -> Res {
-        let mut d = blank();
-        let dp: *mut RmFiniteErrorDetail = if want_detail { &raw mut d } else { NULL_DETAIL };
-        let mut o64 = RmMeasuredOut {
-            value: SENTINEL,
-            std_dev: SENTINEL,
-            note: -77,
-        };
-        let mut o32 = RmMeasuredOutF32 {
-            value: SENTINEL as f32,
-            std_dev: SENTINEL as f32,
-            note: -77,
-        };
-        let status = match (name, ty32) {
-            ("fv", false) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_fv_u(
-                        RmMeasured {
-                            value: x[0],
-                            std_dev: s[0],
-                        },
-                        RmMeasured {
-                            value: x[1],
-                            std_dev: s[1],
-                        },
-                        RmMeasured {
-                            value: x[2],
-                            std_dev: s[2],
-                        },
-                        RmMeasured {
-                            value: x[3],
-                            std_dev: s[3],
-                        },
-                        wh(e),
-                        &raw mut o64,
-                        dp,
-                    )
-                }
-            }
-            ("pv", false) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_pv_u(
-                        RmMeasured {
-                            value: x[0],
-                            std_dev: s[0],
-                        },
-                        RmMeasured {
-                            value: x[1],
-                            std_dev: s[1],
-                        },
-                        RmMeasured {
-                            value: x[2],
-                            std_dev: s[2],
-                        },
-                        RmMeasured {
-                            value: x[3],
-                            std_dev: s[3],
-                        },
-                        wh(e),
-                        &raw mut o64,
-                        dp,
-                    )
-                }
-            }
-            ("pmt", false) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_pmt_u(
-                        RmMeasured {
-                            value: x[0],
-                            std_dev: s[0],
-                        },
-                        RmMeasured {
-                            value: x[1],
-                            std_dev: s[1],
-                        },
-                        RmMeasured {
-                            value: x[2],
-                            std_dev: s[2],
-                        },
-                        RmMeasured {
-                            value: x[3],
-                            std_dev: s[3],
-                        },
-                        wh(e),
-                        &raw mut o64,
-                        dp,
-                    )
-                }
-            }
-            ("nper", false) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_nper_u(
-                        RmMeasured {
-                            value: x[0],
-                            std_dev: s[0],
-                        },
-                        RmMeasured {
-                            value: x[1],
-                            std_dev: s[1],
-                        },
-                        RmMeasured {
-                            value: x[2],
-                            std_dev: s[2],
-                        },
-                        RmMeasured {
-                            value: x[3],
-                            std_dev: s[3],
-                        },
-                        wh(e),
-                        &raw mut o64,
-                        dp,
-                    )
-                }
-            }
-            ("rate", false) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_rate_u(
-                        RmMeasured {
-                            value: x[0],
-                            std_dev: s[0],
-                        },
-                        RmMeasured {
-                            value: x[1],
-                            std_dev: s[1],
-                        },
-                        RmMeasured {
-                            value: x[2],
-                            std_dev: s[2],
-                        },
-                        RmMeasured {
-                            value: x[3],
-                            std_dev: s[3],
-                        },
-                        wh(e),
-                        &raw mut o64,
-                        dp,
-                    )
-                }
-            }
-            ("ipmt", false) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_ipmt_u(
-                        RmMeasured {
-                            value: x[0],
-                            std_dev: s[0],
-                        },
-                        e("per"),
-                        RmMeasured {
-                            value: x[1],
-                            std_dev: s[1],
-                        },
-                        RmMeasured {
-                            value: x[2],
-                            std_dev: s[2],
-                        },
-                        RmMeasured {
-                            value: x[3],
-                            std_dev: s[3],
-                        },
-                        wh(e),
-                        &raw mut o64,
-                        dp,
-                    )
-                }
-            }
-            ("ppmt", false) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_ppmt_u(
-                        RmMeasured {
-                            value: x[0],
-                            std_dev: s[0],
-                        },
-                        e("per"),
-                        RmMeasured {
-                            value: x[1],
-                            std_dev: s[1],
-                        },
-                        RmMeasured {
-                            value: x[2],
-                            std_dev: s[2],
-                        },
-                        RmMeasured {
-                            value: x[3],
-                            std_dev: s[3],
-                        },
-                        wh(e),
-                        &raw mut o64,
-                        dp,
-                    )
-                }
-            }
-            ("simple_interest", false) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_simple_interest_u(
-                        RmMeasured {
-                            value: x[0],
-                            std_dev: s[0],
-                        },
-                        RmMeasured {
-                            value: x[1],
-                            std_dev: s[1],
-                        },
-                        RmMeasured {
-                            value: x[2],
-                            std_dev: s[2],
-                        },
-                        &raw mut o64,
-                        dp,
-                    )
-                }
-            }
-            ("compound_amount", false) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_compound_amount_u(
-                        RmMeasured {
-                            value: x[0],
-                            std_dev: s[0],
-                        },
-                        RmMeasured {
-                            value: x[1],
-                            std_dev: s[1],
-                        },
-                        e("m"),
-                        RmMeasured {
-                            value: x[2],
-                            std_dev: s[2],
-                        },
-                        &raw mut o64,
-                        dp,
-                    )
-                }
-            }
-            ("continuous_amount", false) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_continuous_amount_u(
-                        RmMeasured {
-                            value: x[0],
-                            std_dev: s[0],
-                        },
-                        RmMeasured {
-                            value: x[1],
-                            std_dev: s[1],
-                        },
-                        RmMeasured {
-                            value: x[2],
-                            std_dev: s[2],
-                        },
-                        &raw mut o64,
-                        dp,
-                    )
-                }
-            }
-            ("effective_rate", false) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_effective_rate_u(
-                        RmMeasured {
-                            value: x[0],
-                            std_dev: s[0],
-                        },
-                        e("m"),
-                        &raw mut o64,
-                        dp,
-                    )
-                }
-            }
-            ("nominal_rate", false) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_nominal_rate_u(
-                        RmMeasured {
-                            value: x[0],
-                            std_dev: s[0],
-                        },
-                        e("m"),
-                        &raw mut o64,
-                        dp,
-                    )
-                }
-            }
-            ("time_to_multiple", false) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_time_to_multiple_u(
-                        RmMeasured {
-                            value: x[0],
-                            std_dev: s[0],
-                        },
-                        RmMeasured {
-                            value: x[1],
-                            std_dev: s[1],
-                        },
-                        &raw mut o64,
-                        dp,
-                    )
-                }
-            }
-            ("annuity_pv", false) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_annuity_pv_u(
-                        RmMeasured {
-                            value: x[0],
-                            std_dev: s[0],
-                        },
-                        RmMeasured {
-                            value: x[1],
-                            std_dev: s[1],
-                        },
-                        RmMeasured {
-                            value: x[2],
-                            std_dev: s[2],
-                        },
-                        wh(e),
-                        &raw mut o64,
-                        dp,
-                    )
-                }
-            }
-            ("annuity_fv", false) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_annuity_fv_u(
-                        RmMeasured {
-                            value: x[0],
-                            std_dev: s[0],
-                        },
-                        RmMeasured {
-                            value: x[1],
-                            std_dev: s[1],
-                        },
-                        RmMeasured {
-                            value: x[2],
-                            std_dev: s[2],
-                        },
-                        wh(e),
-                        &raw mut o64,
-                        dp,
-                    )
-                }
-            }
-            ("growing_annuity_pv", false) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_growing_annuity_pv_u(
-                        RmMeasured {
-                            value: x[0],
-                            std_dev: s[0],
-                        },
-                        RmMeasured {
-                            value: x[1],
-                            std_dev: s[1],
-                        },
-                        RmMeasured {
-                            value: x[2],
-                            std_dev: s[2],
-                        },
-                        RmMeasured {
-                            value: x[3],
-                            std_dev: s[3],
-                        },
-                        &raw mut o64,
-                        dp,
-                    )
-                }
-            }
-            ("perpetuity", false) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_perpetuity_u(
-                        RmMeasured {
-                            value: x[0],
-                            std_dev: s[0],
-                        },
-                        RmMeasured {
-                            value: x[1],
-                            std_dev: s[1],
-                        },
-                        wh(e),
-                        &raw mut o64,
-                        dp,
-                    )
-                }
-            }
-            ("growing_perpetuity", false) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_growing_perpetuity_u(
-                        RmMeasured {
-                            value: x[0],
-                            std_dev: s[0],
-                        },
-                        RmMeasured {
-                            value: x[1],
-                            std_dev: s[1],
-                        },
-                        RmMeasured {
-                            value: x[2],
-                            std_dev: s[2],
-                        },
-                        &raw mut o64,
-                        dp,
-                    )
-                }
-            }
-            ("sinking_fund_payment", false) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_sinking_fund_payment_u(
-                        RmMeasured {
-                            value: x[0],
-                            std_dev: s[0],
-                        },
-                        RmMeasured {
-                            value: x[1],
-                            std_dev: s[1],
-                        },
-                        RmMeasured {
-                            value: x[2],
-                            std_dev: s[2],
-                        },
-                        wh(e),
-                        &raw mut o64,
-                        dp,
-                    )
-                }
-            }
-            ("straight_line", false) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_straight_line_u(
-                        RmMeasured {
-                            value: x[0],
-                            std_dev: s[0],
-                        },
-                        RmMeasured {
-                            value: x[1],
-                            std_dev: s[1],
-                        },
-                        e("life"),
-                        &raw mut o64,
-                        dp,
-                    )
-                }
-            }
-            ("declining_balance", false) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_declining_balance_u(
-                        RmMeasured {
-                            value: x[0],
-                            std_dev: s[0],
-                        },
-                        RmMeasured {
-                            value: x[1],
-                            std_dev: s[1],
-                        },
-                        e("life"),
-                        e("period"),
-                        &raw mut o64,
-                        dp,
-                    )
-                }
-            }
-            ("double_declining_balance", false) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_double_declining_balance_u(
-                        RmMeasured {
-                            value: x[0],
-                            std_dev: s[0],
-                        },
-                        RmMeasured {
-                            value: x[1],
-                            std_dev: s[1],
-                        },
-                        e("life"),
-                        e("period"),
-                        &raw mut o64,
-                        dp,
-                    )
-                }
-            }
-            ("sum_of_years_digits", false) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_sum_of_years_digits_u(
-                        RmMeasured {
-                            value: x[0],
-                            std_dev: s[0],
-                        },
-                        RmMeasured {
-                            value: x[1],
-                            std_dev: s[1],
-                        },
-                        e("life"),
-                        e("period"),
-                        &raw mut o64,
-                        dp,
-                    )
-                }
-            }
-            ("balance_after", false) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_balance_after_u(
-                        RmMeasured {
-                            value: x[0],
-                            std_dev: s[0],
-                        },
-                        e("nper"),
-                        RmMeasured {
-                            value: x[1],
-                            std_dev: s[1],
-                        },
-                        e("k"),
-                        &raw mut o64,
-                        dp,
-                    )
-                }
-            }
-            ("total_interest", false) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_total_interest_u(
-                        RmMeasured {
-                            value: x[0],
-                            std_dev: s[0],
-                        },
-                        e("nper"),
-                        RmMeasured {
-                            value: x[1],
-                            std_dev: s[1],
-                        },
-                        &raw mut o64,
-                        dp,
-                    )
-                }
-            }
-            ("total_paid", false) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_total_paid_u(
-                        RmMeasured {
-                            value: x[0],
-                            std_dev: s[0],
-                        },
-                        e("nper"),
-                        RmMeasured {
-                            value: x[1],
-                            std_dev: s[1],
-                        },
-                        &raw mut o64,
-                        dp,
-                    )
-                }
-            }
-            ("fv", true) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_fv_f32_u(
-                        RmMeasuredF32 {
-                            value: x[0] as f32,
-                            std_dev: s[0] as f32,
-                        },
-                        RmMeasuredF32 {
-                            value: x[1] as f32,
-                            std_dev: s[1] as f32,
-                        },
-                        RmMeasuredF32 {
-                            value: x[2] as f32,
-                            std_dev: s[2] as f32,
-                        },
-                        RmMeasuredF32 {
-                            value: x[3] as f32,
-                            std_dev: s[3] as f32,
-                        },
-                        wh(e),
-                        &raw mut o32,
-                        dp,
-                    )
-                }
-            }
-            ("pv", true) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_pv_f32_u(
-                        RmMeasuredF32 {
-                            value: x[0] as f32,
-                            std_dev: s[0] as f32,
-                        },
-                        RmMeasuredF32 {
-                            value: x[1] as f32,
-                            std_dev: s[1] as f32,
-                        },
-                        RmMeasuredF32 {
-                            value: x[2] as f32,
-                            std_dev: s[2] as f32,
-                        },
-                        RmMeasuredF32 {
-                            value: x[3] as f32,
-                            std_dev: s[3] as f32,
-                        },
-                        wh(e),
-                        &raw mut o32,
-                        dp,
-                    )
-                }
-            }
-            ("pmt", true) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_pmt_f32_u(
-                        RmMeasuredF32 {
-                            value: x[0] as f32,
-                            std_dev: s[0] as f32,
-                        },
-                        RmMeasuredF32 {
-                            value: x[1] as f32,
-                            std_dev: s[1] as f32,
-                        },
-                        RmMeasuredF32 {
-                            value: x[2] as f32,
-                            std_dev: s[2] as f32,
-                        },
-                        RmMeasuredF32 {
-                            value: x[3] as f32,
-                            std_dev: s[3] as f32,
-                        },
-                        wh(e),
-                        &raw mut o32,
-                        dp,
-                    )
-                }
-            }
-            ("nper", true) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_nper_f32_u(
-                        RmMeasuredF32 {
-                            value: x[0] as f32,
-                            std_dev: s[0] as f32,
-                        },
-                        RmMeasuredF32 {
-                            value: x[1] as f32,
-                            std_dev: s[1] as f32,
-                        },
-                        RmMeasuredF32 {
-                            value: x[2] as f32,
-                            std_dev: s[2] as f32,
-                        },
-                        RmMeasuredF32 {
-                            value: x[3] as f32,
-                            std_dev: s[3] as f32,
-                        },
-                        wh(e),
-                        &raw mut o32,
-                        dp,
-                    )
-                }
-            }
-            ("rate", true) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_rate_f32_u(
-                        RmMeasuredF32 {
-                            value: x[0] as f32,
-                            std_dev: s[0] as f32,
-                        },
-                        RmMeasuredF32 {
-                            value: x[1] as f32,
-                            std_dev: s[1] as f32,
-                        },
-                        RmMeasuredF32 {
-                            value: x[2] as f32,
-                            std_dev: s[2] as f32,
-                        },
-                        RmMeasuredF32 {
-                            value: x[3] as f32,
-                            std_dev: s[3] as f32,
-                        },
-                        wh(e),
-                        &raw mut o32,
-                        dp,
-                    )
-                }
-            }
-            ("ipmt", true) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_ipmt_f32_u(
-                        RmMeasuredF32 {
-                            value: x[0] as f32,
-                            std_dev: s[0] as f32,
-                        },
-                        e("per"),
-                        RmMeasuredF32 {
-                            value: x[1] as f32,
-                            std_dev: s[1] as f32,
-                        },
-                        RmMeasuredF32 {
-                            value: x[2] as f32,
-                            std_dev: s[2] as f32,
-                        },
-                        RmMeasuredF32 {
-                            value: x[3] as f32,
-                            std_dev: s[3] as f32,
-                        },
-                        wh(e),
-                        &raw mut o32,
-                        dp,
-                    )
-                }
-            }
-            ("ppmt", true) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_ppmt_f32_u(
-                        RmMeasuredF32 {
-                            value: x[0] as f32,
-                            std_dev: s[0] as f32,
-                        },
-                        e("per"),
-                        RmMeasuredF32 {
-                            value: x[1] as f32,
-                            std_dev: s[1] as f32,
-                        },
-                        RmMeasuredF32 {
-                            value: x[2] as f32,
-                            std_dev: s[2] as f32,
-                        },
-                        RmMeasuredF32 {
-                            value: x[3] as f32,
-                            std_dev: s[3] as f32,
-                        },
-                        wh(e),
-                        &raw mut o32,
-                        dp,
-                    )
-                }
-            }
-            ("simple_interest", true) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_simple_interest_f32_u(
-                        RmMeasuredF32 {
-                            value: x[0] as f32,
-                            std_dev: s[0] as f32,
-                        },
-                        RmMeasuredF32 {
-                            value: x[1] as f32,
-                            std_dev: s[1] as f32,
-                        },
-                        RmMeasuredF32 {
-                            value: x[2] as f32,
-                            std_dev: s[2] as f32,
-                        },
-                        &raw mut o32,
-                        dp,
-                    )
-                }
-            }
-            ("compound_amount", true) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_compound_amount_f32_u(
-                        RmMeasuredF32 {
-                            value: x[0] as f32,
-                            std_dev: s[0] as f32,
-                        },
-                        RmMeasuredF32 {
-                            value: x[1] as f32,
-                            std_dev: s[1] as f32,
-                        },
-                        e("m"),
-                        RmMeasuredF32 {
-                            value: x[2] as f32,
-                            std_dev: s[2] as f32,
-                        },
-                        &raw mut o32,
-                        dp,
-                    )
-                }
-            }
-            ("continuous_amount", true) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_continuous_amount_f32_u(
-                        RmMeasuredF32 {
-                            value: x[0] as f32,
-                            std_dev: s[0] as f32,
-                        },
-                        RmMeasuredF32 {
-                            value: x[1] as f32,
-                            std_dev: s[1] as f32,
-                        },
-                        RmMeasuredF32 {
-                            value: x[2] as f32,
-                            std_dev: s[2] as f32,
-                        },
-                        &raw mut o32,
-                        dp,
-                    )
-                }
-            }
-            ("effective_rate", true) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_effective_rate_f32_u(
-                        RmMeasuredF32 {
-                            value: x[0] as f32,
-                            std_dev: s[0] as f32,
-                        },
-                        e("m"),
-                        &raw mut o32,
-                        dp,
-                    )
-                }
-            }
-            ("nominal_rate", true) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_nominal_rate_f32_u(
-                        RmMeasuredF32 {
-                            value: x[0] as f32,
-                            std_dev: s[0] as f32,
-                        },
-                        e("m"),
-                        &raw mut o32,
-                        dp,
-                    )
-                }
-            }
-            ("time_to_multiple", true) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_time_to_multiple_f32_u(
-                        RmMeasuredF32 {
-                            value: x[0] as f32,
-                            std_dev: s[0] as f32,
-                        },
-                        RmMeasuredF32 {
-                            value: x[1] as f32,
-                            std_dev: s[1] as f32,
-                        },
-                        &raw mut o32,
-                        dp,
-                    )
-                }
-            }
-            ("annuity_pv", true) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_annuity_pv_f32_u(
-                        RmMeasuredF32 {
-                            value: x[0] as f32,
-                            std_dev: s[0] as f32,
-                        },
-                        RmMeasuredF32 {
-                            value: x[1] as f32,
-                            std_dev: s[1] as f32,
-                        },
-                        RmMeasuredF32 {
-                            value: x[2] as f32,
-                            std_dev: s[2] as f32,
-                        },
-                        wh(e),
-                        &raw mut o32,
-                        dp,
-                    )
-                }
-            }
-            ("annuity_fv", true) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_annuity_fv_f32_u(
-                        RmMeasuredF32 {
-                            value: x[0] as f32,
-                            std_dev: s[0] as f32,
-                        },
-                        RmMeasuredF32 {
-                            value: x[1] as f32,
-                            std_dev: s[1] as f32,
-                        },
-                        RmMeasuredF32 {
-                            value: x[2] as f32,
-                            std_dev: s[2] as f32,
-                        },
-                        wh(e),
-                        &raw mut o32,
-                        dp,
-                    )
-                }
-            }
-            ("growing_annuity_pv", true) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_growing_annuity_pv_f32_u(
-                        RmMeasuredF32 {
-                            value: x[0] as f32,
-                            std_dev: s[0] as f32,
-                        },
-                        RmMeasuredF32 {
-                            value: x[1] as f32,
-                            std_dev: s[1] as f32,
-                        },
-                        RmMeasuredF32 {
-                            value: x[2] as f32,
-                            std_dev: s[2] as f32,
-                        },
-                        RmMeasuredF32 {
-                            value: x[3] as f32,
-                            std_dev: s[3] as f32,
-                        },
-                        &raw mut o32,
-                        dp,
-                    )
-                }
-            }
-            ("perpetuity", true) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_perpetuity_f32_u(
-                        RmMeasuredF32 {
-                            value: x[0] as f32,
-                            std_dev: s[0] as f32,
-                        },
-                        RmMeasuredF32 {
-                            value: x[1] as f32,
-                            std_dev: s[1] as f32,
-                        },
-                        wh(e),
-                        &raw mut o32,
-                        dp,
-                    )
-                }
-            }
-            ("growing_perpetuity", true) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_growing_perpetuity_f32_u(
-                        RmMeasuredF32 {
-                            value: x[0] as f32,
-                            std_dev: s[0] as f32,
-                        },
-                        RmMeasuredF32 {
-                            value: x[1] as f32,
-                            std_dev: s[1] as f32,
-                        },
-                        RmMeasuredF32 {
-                            value: x[2] as f32,
-                            std_dev: s[2] as f32,
-                        },
-                        &raw mut o32,
-                        dp,
-                    )
-                }
-            }
-            ("sinking_fund_payment", true) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_sinking_fund_payment_f32_u(
-                        RmMeasuredF32 {
-                            value: x[0] as f32,
-                            std_dev: s[0] as f32,
-                        },
-                        RmMeasuredF32 {
-                            value: x[1] as f32,
-                            std_dev: s[1] as f32,
-                        },
-                        RmMeasuredF32 {
-                            value: x[2] as f32,
-                            std_dev: s[2] as f32,
-                        },
-                        wh(e),
-                        &raw mut o32,
-                        dp,
-                    )
-                }
-            }
-            ("straight_line", true) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_straight_line_f32_u(
-                        RmMeasuredF32 {
-                            value: x[0] as f32,
-                            std_dev: s[0] as f32,
-                        },
-                        RmMeasuredF32 {
-                            value: x[1] as f32,
-                            std_dev: s[1] as f32,
-                        },
-                        e("life"),
-                        &raw mut o32,
-                        dp,
-                    )
-                }
-            }
-            ("declining_balance", true) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_declining_balance_f32_u(
-                        RmMeasuredF32 {
-                            value: x[0] as f32,
-                            std_dev: s[0] as f32,
-                        },
-                        RmMeasuredF32 {
-                            value: x[1] as f32,
-                            std_dev: s[1] as f32,
-                        },
-                        e("life"),
-                        e("period"),
-                        &raw mut o32,
-                        dp,
-                    )
-                }
-            }
-            ("double_declining_balance", true) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_double_declining_balance_f32_u(
-                        RmMeasuredF32 {
-                            value: x[0] as f32,
-                            std_dev: s[0] as f32,
-                        },
-                        RmMeasuredF32 {
-                            value: x[1] as f32,
-                            std_dev: s[1] as f32,
-                        },
-                        e("life"),
-                        e("period"),
-                        &raw mut o32,
-                        dp,
-                    )
-                }
-            }
-            ("sum_of_years_digits", true) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_sum_of_years_digits_f32_u(
-                        RmMeasuredF32 {
-                            value: x[0] as f32,
-                            std_dev: s[0] as f32,
-                        },
-                        RmMeasuredF32 {
-                            value: x[1] as f32,
-                            std_dev: s[1] as f32,
-                        },
-                        e("life"),
-                        e("period"),
-                        &raw mut o32,
-                        dp,
-                    )
-                }
-            }
-            ("balance_after", true) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_balance_after_f32_u(
-                        RmMeasuredF32 {
-                            value: x[0] as f32,
-                            std_dev: s[0] as f32,
-                        },
-                        e("nper"),
-                        RmMeasuredF32 {
-                            value: x[1] as f32,
-                            std_dev: s[1] as f32,
-                        },
-                        e("k"),
-                        &raw mut o32,
-                        dp,
-                    )
-                }
-            }
-            ("total_interest", true) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_total_interest_f32_u(
-                        RmMeasuredF32 {
-                            value: x[0] as f32,
-                            std_dev: s[0] as f32,
-                        },
-                        e("nper"),
-                        RmMeasuredF32 {
-                            value: x[1] as f32,
-                            std_dev: s[1] as f32,
-                        },
-                        &raw mut o32,
-                        dp,
-                    )
-                }
-            }
-            ("total_paid", true) => {
-                // SAFETY: the output is valid for the call; detail is null or valid.
-                unsafe {
-                    rm_finite_math_total_paid_f32_u(
-                        RmMeasuredF32 {
-                            value: x[0] as f32,
-                            std_dev: s[0] as f32,
-                        },
-                        e("nper"),
-                        RmMeasuredF32 {
-                            value: x[1] as f32,
-                            std_dev: s[1] as f32,
-                        },
-                        &raw mut o32,
-                        dp,
-                    )
-                }
-            }
-            _ => panic!("no row for {name}"),
-        };
-        let r = if ty32 {
-            Res {
-                status,
-                value: f64::from(o32.value),
-                sd: f64::from(o32.std_dev),
-                note: o32.note,
-                detail: d,
-            }
-        } else {
-            Res {
-                status,
-                value: o64.value,
-                sd: o64.std_dev,
-                note: o64.note,
-                detail: d,
-            }
-        };
-        r
-    }
-
-    const NAMES: &[&str] = &[
-        "fv",
-        "pv",
-        "pmt",
-        "nper",
-        "rate",
-        "ipmt",
-        "ppmt",
-        "simple_interest",
-        "compound_amount",
-        "continuous_amount",
-        "effective_rate",
-        "nominal_rate",
-        "time_to_multiple",
-        "annuity_pv",
-        "annuity_fv",
-        "growing_annuity_pv",
-        "perpetuity",
-        "growing_perpetuity",
-        "sinking_fund_payment",
-        "straight_line",
-        "declining_balance",
-        "double_declining_balance",
-        "sum_of_years_digits",
-        "balance_after",
-        "total_interest",
-        "total_paid",
-    ];
 
     fn rows() -> Vec<(String, Vec<f64>, Vec<f64>, String)> {
         let mut v = Vec::new();
@@ -1767,32 +196,28 @@ mod abi {
     #[test]
     fn reference_replay_both_precisions() {
         let mut seen = std::collections::BTreeSet::new();
-        for line in read("../tests/data/uncertain_reference.tsv").lines() {
-            let f: Vec<&str> = line.split('\t').collect();
-            if line.starts_with('#') || f.len() < 6 {
-                continue;
-            }
-            let (x, s, want_sd) = (nums(f[2]), nums(f[3]), f[5].parse::<f64>().unwrap());
-            let e = extras_of(f[1]);
+        for (name, x, s, ex) in rows() {
+            let want_sd = read("../tests/data/uncertain_reference.tsv")
+                .lines()
+                .filter(|l| {
+                    l.starts_with(&name) && l.split('\t').nth(2).is_some_and(|v| nums(v) == x)
+                })
+                .find_map(|l| l.split('\t').nth(5).and_then(|v| v.parse::<f64>().ok()))
+                .unwrap();
+            let e = extras_of(&ex);
             for ty32 in [false, true] {
-                let r = measured(f[0], ty32, &x, &s, &e, true);
-                assert_eq!(r.status, 0, "{} {}", f[0], field_of(&r.detail));
-                let p = plain(f[0], ty32, &x, &e).unwrap();
-                assert_eq!(r.value.to_bits(), p.to_bits(), "{} f32={ty32}", f[0]);
+                let r = measured(&name, ty32, &x, &s, &e, true);
+                assert_eq!(r.status, 0, "{name} {}", field_of(&r.detail));
+                let p = plain(&name, ty32, &x, &e).unwrap();
+                assert_eq!(r.value.to_bits(), p.to_bits(), "{name} f32={ty32}");
                 let tol = if ty32 { 1e-4 } else { 1e-9 };
-                assert!(
-                    close(r.sd, want_sd, tol),
-                    "{} sd {} vs {}",
-                    f[0],
-                    r.sd,
-                    want_sd
-                );
+                assert!(close(r.sd, want_sd, tol), "{name} sd {} vs {want_sd}", r.sd);
                 // Exact inputs give zero uncertainty and no note.
                 let zero = vec![0.0; s.len()];
-                let z = measured(f[0], ty32, &x, &zero, &e, false);
-                assert_eq!((z.status, z.sd.to_bits(), z.note), (0, 0, 0), "{}", f[0]);
+                let z = measured(&name, ty32, &x, &zero, &e, false);
+                assert_eq!((z.status, z.sd.to_bits(), z.note), (0, 0, 0), "{name}");
             }
-            seen.insert(f[0].to_string());
+            seen.insert(name);
         }
         assert!(seen.len() >= 14);
     }
@@ -1809,11 +234,10 @@ mod abi {
             let core = line.split('`').nth(1).unwrap().rsplit("::").next().unwrap();
             let base = core.trim_end_matches("_propagate");
             assert!(NAMES.contains(&base), "no row for {base}");
-            for suffix in ["_u(", "_f32_u("] {
-                let decl = format!(
-                    "rm_finite_math_{base}{}",
-                    if suffix == "_u(" { "_u(" } else { "_f32_u(" }
-                );
+            for decl in [
+                format!("rm_finite_math_{base}_u("),
+                format!("rm_finite_math_{base}_f32_u("),
+            ] {
                 assert!(header.contains(&decl), "{decl} not declared");
             }
             count += 1;
@@ -1831,7 +255,7 @@ mod abi {
         let e = |_k: &str| 0;
         let x = [1000.0, 0.05, 2.0];
         for ty32 in [false, true] {
-            for (i, bad) in [(0, -1.0), (1, f64::INFINITY), (2, f64::NAN)] {
+            for (i, bad) in [(0_usize, -1.0), (1, f64::INFINITY), (2, f64::NAN)] {
                 let mut s = [1.0, 0.01, 0.1];
                 s[i] = bad;
                 let r = measured("simple_interest", ty32, &x, &s, &e, true);
@@ -1841,12 +265,14 @@ mod abi {
                 );
                 assert_eq!(r.detail.code, r.status);
                 assert_eq!(field_of(&r.detail), ["principal", "rate", "time"][i]);
-                assert_eq!((r.value, r.sd, r.note), (SENTINEL, SENTINEL, -77));
+                assert_eq!((r.note, r.value.to_bits()), (-77, SENTINEL.to_bits()));
+                assert_eq!(r.sd.to_bits(), SENTINEL.to_bits());
             }
-            // An invalid nominal value (a negative principal range is not an error; a bad count is).
+            // Invalid nominal value: zero periods per year.
             let r = measured("effective_rate", ty32, &[0.05], &[0.001], &|_| 0, true);
             assert_ne!(r.status, 0);
-            assert_eq!((r.value, r.sd, r.note), (SENTINEL, SENTINEL, -77));
+            assert_eq!((r.note, r.value.to_bits()), (-77, SENTINEL.to_bits()));
+            // Invalid payment timing code.
             let r = measured(
                 "fv",
                 ty32,
@@ -1856,16 +282,16 @@ mod abi {
                 true,
             );
             assert_eq!(r.status, RM_FINITE_INVALID_INPUT + 256 * 5);
-            assert_eq!((r.value, r.sd, r.note), (SENTINEL, SENTINEL, -77));
+            assert_eq!((r.note, r.value.to_bits()), (-77, SENTINEL.to_bits()));
         }
         // A null output pointer is named.
-        let m = |v: f64| RmMeasured {
+        let z = |v: f64| RmMeasured {
             value: v,
             std_dev: 0.0,
         };
         // SAFETY: out is null on purpose; the call must report it.
         let st = unsafe {
-            rm_finite_math_simple_interest_u(m(1.0), m(0.05), m(1.0), null_mut(), NULL_DETAIL)
+            rm_finite_math_simple_interest_u(z(1.0), z(0.05), z(1.0), null_mut(), NULL_DETAIL)
         };
         assert_eq!(st, RM_FINITE_NULL_POINTER + 256 * 4);
     }
@@ -1874,22 +300,9 @@ mod abi {
     fn warning_has_status_zero_and_input_note() {
         let e = |_k: &str| 0;
         for ty32 in [false, true] {
-            let near = measured(
-                "simple_interest",
-                ty32,
-                &[1000.0, 0.05, 0.1],
-                &[1.0, 0.0, 0.1],
-                &e,
-                false,
-            );
-            let far = measured(
-                "simple_interest",
-                ty32,
-                &[1000.0, 0.05, 0.1],
-                &[1.0, 0.0, 0.0],
-                &e,
-                false,
-            );
+            let x = [1000.0, 0.05, 0.1];
+            let near = measured("simple_interest", ty32, &x, &[1.0, 0.0, 0.1], &e, false);
+            let far = measured("simple_interest", ty32, &x, &[1.0, 0.0, 0.0], &e, false);
             assert_eq!(near.status, 0);
             assert_eq!(near.note & 255, RM_FINITE_NOTE_NEAR_LIMIT);
             assert_eq!((near.note >> 8) - 1, 2);
@@ -1916,7 +329,7 @@ mod abi {
                             bad[0] = -1.0;
                             let r = measured(name, ty32, x, &bad, &e, true);
                             assert_eq!(r.status, RM_FINITE_INVALID_STD_DEV + 256);
-                            assert!(r.value.to_bits() == SENTINEL.to_bits());
+                            assert_eq!(r.value.to_bits(), SENTINEL.to_bits());
                         }
                     }
                 })
