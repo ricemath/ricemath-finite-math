@@ -40,7 +40,7 @@ package body Ricemath_Finite_Math.Absorbing is
             Max := Real'Max (Max, abs M (Index (I, J)));
          end loop;
       end loop;
-      Threshold := (Real (Long_Float (N)) * Real'Epsilon) * Max;
+      Threshold := (Real (Long_Float (N)) * Real'Model_Epsilon) * Max;
       for K in 0 .. N - 1 loop
          Pivot := K;
          for I in K + 1 .. N - 1 loop

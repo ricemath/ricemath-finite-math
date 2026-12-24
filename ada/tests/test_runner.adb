@@ -186,7 +186,7 @@ procedure Test_Runner is
 
    procedure Test_Libm64 (T : in out AUnit.Test_Cases.Test_Case'Class) is
       package EF renames Ada.Numerics.Long_Elementary_Functions;
-      Eps : constant Long_Float := Long_Float'Epsilon;
+      Eps : constant Long_Float := Long_Float'Model_Epsilon;
       X   : Long_Float := -700.0;
    begin
       Assert (Libm64.Exp (0.0) = 1.0, "exp 0");
