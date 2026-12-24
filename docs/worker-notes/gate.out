@@ -2900,3 +2900,120 @@ test straight_line_lanes_equal_scalar_f64 ... ok
 test straight_line_lanes_equal_scalar_f32 ... ok
 test simple_interest_lanes_equal_scalar_f64 ... ok
 test simple_interest_lanes_equal_scalar_f32 ... ok
+test products_unchanged ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 35.14s
+
+     Running tests/batch_kernels.rs (target/aarch64-unknown-linux-gnu/debug/build/ricemath-finite-math/ccc35442682ec92c/out/batch_kernels-ccc35442682ec92c)
+
+running 4 tests
+test special_values ... ok
+test odd_lane_counts ... ok
+test dispatch_matches_scalar ... ok
+test selected_and_forced_scalar_bits_match ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.82s
+
+     Running tests/markov.rs (target/aarch64-unknown-linux-gnu/debug/build/ricemath-finite-math/34448bb866313913/out/markov-34448bb866313913)
+
+running 11 tests
+test input_and_arithmetic_edges ... ok
+test stationary_distribution_f32 ... ok
+test distribution_after_f64 ... ok
+test stationary_distribution_f64 ... ok
+test is_row_stochastic_f64 ... ok
+test is_row_stochastic_f32 ... ok
+test distribution_after_f32 ... ok
+test untimed_fixture_rejects_timing_access - should panic ... ok
+test distribution_after_route_p ... ok
+test is_row_stochastic_route_p ... ok
+test stationary_distribution_route_p ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.00s
+
+     Running tests/matrix.rs (target/aarch64-unknown-linux-gnu/debug/build/ricemath-finite-math/e7f01f717c2415f3/out/matrix-e7f01f717c2415f3)
+
+running 11 tests
+test checks_precede_writes_and_arithmetic_overflow_is_reported ... ok
+test multiply_f32 ... ok
+test add_f64 ... ok
+test add_f32 ... ok
+test power_f32 ... ok
+test power_f64 ... ok
+test multiply_f64 ... ok
+test multiplication_preserves_identity ... ok
+test shared_fixture_input_contract ... ok
+test addition_is_commutative ... ok
+test powers_preserve_row_sums ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.59s
+
+
+== C library: release build
+    Finished `release` profile [optimized] target(s) in 0.02s
+
+== C library: C99 smoke test
+328 checks
+
+== C library: optional uncertainty header, C99 test and C++11 syntax
+uncertain header: ok
+propagate: ok
+measured: ok
+
+== C library: header is valid C++11
+
+== C library: example of docs/c-api.md, static and shared library, output as in the document
+
+== WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build (f64 and f32)
+    Finished `release` profile [optimized] target(s) in 0.03s
+types check: 3 exports, 9 declarations, 91 members match
+measured: 53 reference rows ok
+wasm replay: 7040 fixture rows with equal bits (f64 3532, f32 3508), 19 wrapper checks
+wasm fresh: 120 points, 0 beyond one ulp of Rust (sum and solver functions), mapped errors checked
+
+== WebAssembly: example of docs/wasm.md, output as in the document
+
+== WebAssembly: npm page wasm/js/README.md, example and links
+TAP version 13
+# Subtest: the sections are in the order of the row
+ok 1 - the sections are in the order of the row
+  ---
+  duration_ms: 3.60891
+  type: 'test'
+  ...
+# Subtest: every link is an https link or a link inside the page
+ok 2 - every link is an https link or a link inside the page
+  ---
+  duration_ms: 4.299166
+  type: 'test'
+  ...
+# Subtest: each function has a section with the parts of the row
+ok 3 - each function has a section with the parts of the row
+  ---
+  duration_ms: 3.024346
+  type: 'test'
+  ...
+# Subtest: each example that has an output block runs and prints that output
+ok 4 - each example that has an output block runs and prints that output
+  ---
+  duration_ms: 4500.212784
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4654.354128
+
+== Go: build, vet, standard library only (go/)
+
+== Go: gofumpt -l and goimports -l print nothing
+
+== Go: staticcheck and golangci-lint
+0 issues.
+
+== Go: tests with the race detector, benchmarks once
