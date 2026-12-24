@@ -446,3 +446,29 @@ lint standard v1: ok, 1 baseline exceptions
    Compiling libm v0.2.16
    Compiling ricemath-finite-math v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-156502-859ae3ca665641e4bf5e8a1e61d91372/demand-cf926236e97d4331bc4c90c650d1ea54-20261224-045916/work)
    Compiling ricemath-finite-math-capi v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-156502-859ae3ca665641e4bf5e8a1e61d91372/demand-cf926236e97d4331bc4c90c650d1ea54-20261224-045916/work/capi)
+    Finished `release` profile [optimized] target(s) in 11.46s
+[1/5] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-156502-859ae3ca665641e4bf5e8a1e61d91372/demand-cf926236e97d4331bc4c90c650d1ea54-20261224-045916/work/capi/examples/example.c.
+1512 warnings generated.
+[2/5] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-156502-859ae3ca665641e4bf5e8a1e61d91372/demand-cf926236e97d4331bc4c90c650d1ea54-20261224-045916/work/capi/tests/measured.c.
+6567 warnings generated.
+[3/5] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-156502-859ae3ca665641e4bf5e8a1e61d91372/demand-cf926236e97d4331bc4c90c650d1ea54-20261224-045916/work/capi/tests/propagate.c.
+11411 warnings generated.
+[4/5] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-156502-859ae3ca665641e4bf5e8a1e61d91372/demand-cf926236e97d4331bc4c90c650d1ea54-20261224-045916/work/capi/tests/smoke.c.
+15532 warnings generated.
+[5/5] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-156502-859ae3ca665641e4bf5e8a1e61d91372/demand-cf926236e97d4331bc4c90c650d1ea54-20261224-045916/work/capi/tests/uncertain.c.
+17217 warnings generated.
+
+== JavaScript lint v1
+
+== Python: package name prefix is pyrmath
+
+== Python lint v1
+All checks passed!
+
+== shell lint v1
+
+== cargo test
+   Compiling libm v0.2.16
+   Compiling ricemath-finite-math v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-156502-859ae3ca665641e4bf5e8a1e61d91372/demand-cf926236e97d4331bc4c90c650d1ea54-20261224-045916/work)
+   Compiling ricemath-finite-math-capi v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-156502-859ae3ca665641e4bf5e8a1e61d91372/demand-cf926236e97d4331bc4c90c650d1ea54-20261224-045916/work/capi)
+   Compiling ricemath-finite-math-wasm v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-156502-859ae3ca665641e4bf5e8a1e61d91372/demand-cf926236e97d4331bc4c90c650d1ea54-20261224-045916/work/wasm)
