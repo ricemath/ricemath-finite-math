@@ -76,15 +76,154 @@
            UNSTRING REF-LINE DELIMITED BY X"09" INTO
                F-NAME F-EXTRA F-VALS F-STDS F-GRADS F-SD
            PERFORM SET-EXTRA
-           PERFORM LOAD-LISTS
-      *> Default correlations (the identity), then the identity given by the caller.
+           PERFORM LOAD-INPUTS
+      *> Default correlations (none given), then the identity given by the caller.
            PERFORM VARYING W-J FROM 0 BY 1 UNTIL W-J > 1
                MOVE W-J TO RMU-USE-CORR
-               PERFORM LOAD-IDENTITY
-               SET W-UNKNOWN-FLAG TO 0
-               EVALUATE TRUE
-                   WHEN W-UNKNOWN-FLAG = 0 COPY "ucases.cpy".
-               END-EVALUATE
+               PERFORM RUN-ENTRY
+               IF W-UNKNOWN
+                   DISPLAY "FAIL unknown function " F-NAME
+                   ADD 1 TO W-FAILS
+               END-IF
                PERFORM COMPARE-ROW
            END-PERFORM
            ADD 1 TO W-ROWS.
+
+       RUN-ENTRY.
+           MOVE 0 TO W-UNKNOWN-FLAG
+           COPY "ucases.cpy"
+
+      *> Read m=, when=, per=, life= and period= from the extra column.
+       SET-EXTRA.
+           MOVE SPACES TO W-PART(1) W-PART(2) W-PART(3)
+           UNSTRING F-EXTRA DELIMITED BY "," INTO
+               W-PART(1) W-PART(2) W-PART(3)
+           PERFORM VARYING W-I FROM 1 BY 1 UNTIL W-I > 3
+               MOVE SPACES TO W-KEY W-VAL
+               UNSTRING W-PART(W-I) DELIMITED BY "=" INTO W-KEY W-VAL
+               EVALUATE W-KEY
+                   WHEN "m"
+                       COMPUTE RMU-INT-PERIODS-PER-YEAR = FUNCTION NUMVAL(W-VAL)
+                   WHEN "when"
+                       COMPUTE RMU-WHEN = FUNCTION NUMVAL(W-VAL)
+                   WHEN "per"
+                       COMPUTE RMU-INT-PER = FUNCTION NUMVAL(W-VAL)
+                   WHEN "life"
+                       COMPUTE RMU-INT-LIFE = FUNCTION NUMVAL(W-VAL)
+                   WHEN "period"
+                       COMPUTE RMU-INT-PERIOD = FUNCTION NUMVAL(W-VAL)
+               END-EVALUATE
+           END-PERFORM.
+
+      *> Values and standard deviations in plain order, and the identity correlation.
+       LOAD-INPUTS.
+           MOVE 1 TO W-P
+           PERFORM VARYING W-I FROM 1 BY 1 UNTIL W-P > 600
+                   OR F-VALS(W-P:1) = SPACE
+               MOVE SPACES TO W-TOKEN
+               UNSTRING F-VALS DELIMITED BY "," INTO W-TOKEN WITH POINTER W-P
+               COMPUTE RMU-VALUE(W-I) = FUNCTION NUMVAL-F(W-TOKEN)
+           END-PERFORM
+           COMPUTE W-NREAL = W-I - 1
+           MOVE 1 TO W-P
+           PERFORM VARYING W-I FROM 1 BY 1 UNTIL W-P > 600
+                   OR F-STDS(W-P:1) = SPACE
+               MOVE SPACES TO W-TOKEN
+               UNSTRING F-STDS DELIMITED BY "," INTO W-TOKEN WITH POINTER W-P
+               COMPUTE RMU-STD-DEV(W-I) = FUNCTION NUMVAL-F(W-TOKEN)
+           END-PERFORM
+           PERFORM VARYING W-I FROM 1 BY 1 UNTIL W-I > 64
+               MOVE 0 TO RMU-CORR(W-I)
+           END-PERFORM
+           PERFORM VARYING W-I FROM 0 BY 1 UNTIL W-I > W-NREAL - 1
+               MOVE 1 TO RMU-CORR(W-I * W-NREAL + W-I + 1)
+           END-PERFORM.
+
+       COMPARE-ROW.
+           IF RMU-CODE NOT = RM-FINITE-OK
+               DISPLAY "FAIL " FUNCTION TRIM(F-NAME) " code " RMU-CODE
+               ADD 1 TO W-FAILS
+           ELSE
+               COMPUTE W-EXPECT = FUNCTION NUMVAL-F(F-SD)
+               MOVE RMU-OUT-STD-DEV TO W-DIFF
+               PERFORM COMPARE-ONE
+               MOVE 1 TO W-P
+               PERFORM VARYING W-I FROM 1 BY 1 UNTIL W-I > W-NREAL
+                   MOVE SPACES TO W-TOKEN
+                   UNSTRING F-GRADS DELIMITED BY "," INTO W-TOKEN
+                       WITH POINTER W-P
+                   COMPUTE W-EXPECT = FUNCTION NUMVAL-F(W-TOKEN)
+                   MOVE RMU-GRAD(W-I) TO W-DIFF
+                   PERFORM COMPARE-ONE
+               END-PERFORM
+           END-IF.
+
+      *> W-DIFF is the answer of the entry, W-EXPECT the reference: relative 1.0E-9.
+       COMPARE-ONE.
+           MOVE W-EXPECT TO W-SCALE
+           IF W-SCALE < 0 COMPUTE W-SCALE = 0 - W-SCALE END-IF
+           IF W-SCALE < 1 MOVE 1 TO W-SCALE END-IF
+           COMPUTE W-DIFF = W-DIFF - W-EXPECT
+           IF W-DIFF < 0 COMPUTE W-DIFF = 0 - W-DIFF END-IF
+           IF W-DIFF > W-SCALE * 1.0E-9
+               DISPLAY "FAIL " FUNCTION TRIM(F-NAME) " " FUNCTION TRIM(F-EXTRA)
+                   " differs by " W-DIFF
+               ADD 1 TO W-FAILS
+           END-IF.
+
+      *> A negative deviation is refused: kind 16 and the reason names std_dev.
+       CHECK-ERRORS.
+           MOVE 0 TO RMU-USE-CORR
+           MOVE 0.05 TO RMU-VALUE(1)
+           MOVE -1 TO RMU-STD-DEV(1)
+           MOVE 1 TO RMU-INT-PERIODS-PER-YEAR
+           PERFORM RM-NOMINAL-RATE-U
+           MOVE 0 TO W-HITS
+           INSPECT RM-DETAIL-REASON TALLYING W-HITS FOR ALL "std_dev"
+           IF FUNCTION MOD(RMU-CODE, 256) NOT = RM-FINITE-INVALID-STD-DEV
+               OR W-HITS = 0
+               DISPLAY "FAIL negative std_dev code " RMU-CODE
+               ADD 1 TO W-FAILS
+           END-IF.
+
+      *> Two deviations leave the range: the call succeeds and the note names the input.
+       CHECK-LIMIT.
+           MOVE 0 TO RMU-USE-CORR
+           MOVE 1 TO RMU-INT-PERIODS-PER-YEAR
+           MOVE -0.9 TO RMU-VALUE(1)
+           MOVE 0.1 TO RMU-STD-DEV(1)
+           PERFORM RM-EFFECTIVE-RATE-U
+           IF RMU-CODE NOT = RM-FINITE-OK OR RMU-NOTE-KIND NOT = RM-FINITE-NOTE-NEAR-LIMIT
+               OR RMU-NOTE-POSITION NOT = 1
+               DISPLAY "FAIL near limit " RMU-CODE " " RMU-NOTE-KIND
+               ADD 1 TO W-FAILS
+           END-IF
+           IF RMU-NOTE-TEXT = SPACES
+               DISPLAY "FAIL note text empty"
+               ADD 1 TO W-FAILS
+           ELSE
+               DISPLAY "note: " FUNCTION TRIM(RMU-NOTE-TEXT)
+           END-IF.
+
+      *> The value of an entry has the bits of the plain call.
+       CHECK-PLAIN-BITS.
+           MOVE 0 TO RMU-USE-CORR
+           MOVE 0.005 TO RMU-VALUE(1)
+           MOVE 60 TO RMU-VALUE(2)
+           MOVE 10000 TO RMU-VALUE(3)
+           MOVE 0 TO RMU-VALUE(4)
+           PERFORM VARYING W-I FROM 1 BY 1 UNTIL W-I > 4
+               MOVE 0.001 TO RMU-STD-DEV(W-I)
+           END-PERFORM
+           MOVE 0 TO RMU-WHEN
+           PERFORM RM-PMT-U
+           CALL "rm_finite_pmt" USING BY VALUE RMU-VALUE(1) RMU-VALUE(2)
+               RMU-VALUE(3) RMU-VALUE(4) RMU-WHEN
+               BY REFERENCE W-PLAIN RM-DETAIL RETURNING W-PLAIN-CODE
+           IF RMU-CODE NOT = 0 OR W-PLAIN-CODE NOT = 0
+               OR W-PLAIN NOT = RMU-OUT-VALUE
+               DISPLAY "FAIL plain value differs"
+               ADD 1 TO W-FAILS
+           END-IF.
+
+       COPY "rmfinite-u-proc.cpy".
