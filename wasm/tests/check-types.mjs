@@ -14,7 +14,7 @@ try {
   function members(name) {
     const body = types.match(new RegExp(String.raw`export interface ${name} \{([\s\S]*?)^\}`, "m"));
     assert(body, `missing interface ${name}`);
-    return [...body[1].matchAll(/^\s*([A-Za-z_$][\w$]*)\s*(?:\(|:)/gm)].map(m => m[1]);
+    return [...new Set([...body[1].matchAll(/^\s*([A-Za-z_$][\w$]*)\s*(?:\(|:)/gm)].map(m => m[1]))];
   }
   const m = await wrapper.load(await readFile(process.argv[2]));
   const functions = members("Functions");
