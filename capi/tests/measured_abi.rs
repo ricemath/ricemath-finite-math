@@ -181,14 +181,20 @@ mod abi {
             plain(x[0], e("nper"), x[1]), plain32(f(x[0]), e("nper"), f(x[1])), meas(m(x[0], s[0]), e("nper"), m(x[1], s[1])), meas32(m32(x[0], s[0]), e("nper"), m32(x[1], s[1]));
     }
 
-    fn rows() -> Vec<(String, Vec<f64>, Vec<f64>, String)> {
+    fn rows() -> Vec<(String, Vec<f64>, Vec<f64>, String, f64)> {
         let mut v = Vec::new();
         for line in read("../tests/data/uncertain_reference.tsv").lines() {
             let f: Vec<&str> = line.split('\t').collect();
             if line.starts_with('#') || f.len() < 6 {
                 continue;
             }
-            v.push((f[0].to_string(), nums(f[2]), nums(f[3]), f[1].to_string()));
+            v.push((
+                f[0].to_string(),
+                nums(f[2]),
+                nums(f[3]),
+                f[1].to_string(),
+                f[5].parse().unwrap(),
+            ));
         }
         v
     }
@@ -196,14 +202,7 @@ mod abi {
     #[test]
     fn reference_replay_both_precisions() {
         let mut seen = std::collections::BTreeSet::new();
-        for (name, x, s, ex) in rows() {
-            let want_sd = read("../tests/data/uncertain_reference.tsv")
-                .lines()
-                .filter(|l| {
-                    l.starts_with(&name) && l.split('\t').nth(2).is_some_and(|v| nums(v) == x)
-                })
-                .find_map(|l| l.split('\t').nth(5).and_then(|v| v.parse::<f64>().ok()))
-                .unwrap();
+        for (name, x, s, ex, want_sd) in rows() {
             let e = extras_of(&ex);
             for ty32 in [false, true] {
                 let r = measured(&name, ty32, &x, &s, &e, true);
@@ -319,7 +318,7 @@ mod abi {
                 let rows = rows.clone();
                 std::thread::spawn(move || {
                     for _ in 0..20 {
-                        for (name, x, s, ex) in &rows {
+                        for (name, x, s, ex, _) in &rows {
                             let e = extras_of(ex);
                             let ty32 = t % 2 == 1;
                             let ok = measured(name, ty32, x, s, &e, true);
