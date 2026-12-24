@@ -111,20 +111,12 @@ def measured_procedure(name: str, args: list[tuple[str, str]], suf: str, kind: s
                  *refuse("RM_INVALID_INPUT", 0, a, "must be 0 or more"), "end if"]
     body += [f"value = [{', '.join(a + '%value' for a in reals)}]",
              f"dev = [{', '.join(a + '%std_dev' for a in reals)}]",
-             "cptr = c_null_ptr", "if (present(corr)) then",
-             f"   if (size(corr, 1) /= {n} .or. size(corr, 2) /= {n}) then",
-             "      call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &",
-             "         'must be a square matrix with one row for each real input')",
-             "      return", "   end if", "   flat = by_rows(corr)", "   cptr = c_loc(flat)",
-             "end if"]
+             f"call corr_pointer(corr, {n}, flat, cptr, err)", "if (err%failed()) return"]
     call = ["value", "dev", "cptr"] + [f"int({a}, c_int32_t)" for a in ints]
     call += ["timing"] if has_when else []
     call += ["out_v", "out_s", "note", "grad", "detail"]
     body += [f"code = c_{name}_propagate{suf}({', '.join(call)})",
-             "call read_error(code, detail, err)", "if (code /= 0) return",
-             "res%value = out_v", "res%std_dev = out_s", "res%grad = grad",
-             "call read_note(note, names, res%note)",
-             "res%available = res%note%kind /= RM_NOTE_UNAVAILABLE"]
+             "call finish(code, detail, note, names, out_v, out_s, grad, err, res)"]
     lines = [f"   subroutine {specific}({', '.join(formals)})"]
     lines += [f"      {x}" for x in decl + body] + [f"   end subroutine {specific}"]
     return "\n".join(map(wrap, lines))
@@ -319,9 +311,10 @@ def module() -> str:
     measured = measured_names()
     for name, args in functions():
         publics.append(f"   public :: {name}")
-        extra = f", {name}_m64, {name}_m32" if name in measured else ""
+        more = "".join(f"\n      module procedure {name}_m{b}" for b in ("64", "32")
+                       if name in measured)
         generics.append(f"   interface {name}\n"
-                        f"      module procedure {name}_f64, {name}_f32{extra}\n"
+                        f"      module procedure {name}_f64, {name}_f32{more}\n"
                         f"   end interface {name}")
         for suf, kind, specific in (("", "c_double", f"{name}_f64"),
                                     ("_f32", "c_float", f"{name}_f32")):

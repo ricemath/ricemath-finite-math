@@ -118,82 +118,134 @@ module ricemath_finite_math
    public :: schedule
 
    interface fv
-      module procedure fv_f64, fv_f32, fv_m64, fv_m32
+      module procedure fv_f64, fv_f32
+      module procedure fv_m64
+      module procedure fv_m32
    end interface fv
    interface pv
-      module procedure pv_f64, pv_f32, pv_m64, pv_m32
+      module procedure pv_f64, pv_f32
+      module procedure pv_m64
+      module procedure pv_m32
    end interface pv
    interface pmt
-      module procedure pmt_f64, pmt_f32, pmt_m64, pmt_m32
+      module procedure pmt_f64, pmt_f32
+      module procedure pmt_m64
+      module procedure pmt_m32
    end interface pmt
    interface nper
-      module procedure nper_f64, nper_f32, nper_m64, nper_m32
+      module procedure nper_f64, nper_f32
+      module procedure nper_m64
+      module procedure nper_m32
    end interface nper
    interface rate
-      module procedure rate_f64, rate_f32, rate_m64, rate_m32
+      module procedure rate_f64, rate_f32
+      module procedure rate_m64
+      module procedure rate_m32
    end interface rate
    interface ipmt
-      module procedure ipmt_f64, ipmt_f32, ipmt_m64, ipmt_m32
+      module procedure ipmt_f64, ipmt_f32
+      module procedure ipmt_m64
+      module procedure ipmt_m32
    end interface ipmt
    interface ppmt
-      module procedure ppmt_f64, ppmt_f32, ppmt_m64, ppmt_m32
+      module procedure ppmt_f64, ppmt_f32
+      module procedure ppmt_m64
+      module procedure ppmt_m32
    end interface ppmt
    interface simple_interest
-      module procedure simple_interest_f64, simple_interest_f32, simple_interest_m64, simple_interest_m32
+      module procedure simple_interest_f64, simple_interest_f32
+      module procedure simple_interest_m64
+      module procedure simple_interest_m32
    end interface simple_interest
    interface compound_amount
-      module procedure compound_amount_f64, compound_amount_f32, compound_amount_m64, compound_amount_m32
+      module procedure compound_amount_f64, compound_amount_f32
+      module procedure compound_amount_m64
+      module procedure compound_amount_m32
    end interface compound_amount
    interface continuous_amount
-      module procedure continuous_amount_f64, continuous_amount_f32, continuous_amount_m64, continuous_amount_m32
+      module procedure continuous_amount_f64, continuous_amount_f32
+      module procedure continuous_amount_m64
+      module procedure continuous_amount_m32
    end interface continuous_amount
    interface effective_rate
-      module procedure effective_rate_f64, effective_rate_f32, effective_rate_m64, effective_rate_m32
+      module procedure effective_rate_f64, effective_rate_f32
+      module procedure effective_rate_m64
+      module procedure effective_rate_m32
    end interface effective_rate
    interface nominal_rate
-      module procedure nominal_rate_f64, nominal_rate_f32, nominal_rate_m64, nominal_rate_m32
+      module procedure nominal_rate_f64, nominal_rate_f32
+      module procedure nominal_rate_m64
+      module procedure nominal_rate_m32
    end interface nominal_rate
    interface time_to_multiple
-      module procedure time_to_multiple_f64, time_to_multiple_f32, time_to_multiple_m64, time_to_multiple_m32
+      module procedure time_to_multiple_f64, time_to_multiple_f32
+      module procedure time_to_multiple_m64
+      module procedure time_to_multiple_m32
    end interface time_to_multiple
    interface annuity_pv
-      module procedure annuity_pv_f64, annuity_pv_f32, annuity_pv_m64, annuity_pv_m32
+      module procedure annuity_pv_f64, annuity_pv_f32
+      module procedure annuity_pv_m64
+      module procedure annuity_pv_m32
    end interface annuity_pv
    interface annuity_fv
-      module procedure annuity_fv_f64, annuity_fv_f32, annuity_fv_m64, annuity_fv_m32
+      module procedure annuity_fv_f64, annuity_fv_f32
+      module procedure annuity_fv_m64
+      module procedure annuity_fv_m32
    end interface annuity_fv
    interface growing_annuity_pv
-      module procedure growing_annuity_pv_f64, growing_annuity_pv_f32, growing_annuity_pv_m64, growing_annuity_pv_m32
+      module procedure growing_annuity_pv_f64, growing_annuity_pv_f32
+      module procedure growing_annuity_pv_m64
+      module procedure growing_annuity_pv_m32
    end interface growing_annuity_pv
    interface perpetuity
-      module procedure perpetuity_f64, perpetuity_f32, perpetuity_m64, perpetuity_m32
+      module procedure perpetuity_f64, perpetuity_f32
+      module procedure perpetuity_m64
+      module procedure perpetuity_m32
    end interface perpetuity
    interface growing_perpetuity
-      module procedure growing_perpetuity_f64, growing_perpetuity_f32, growing_perpetuity_m64, growing_perpetuity_m32
+      module procedure growing_perpetuity_f64, growing_perpetuity_f32
+      module procedure growing_perpetuity_m64
+      module procedure growing_perpetuity_m32
    end interface growing_perpetuity
    interface sinking_fund_payment
-      module procedure sinking_fund_payment_f64, sinking_fund_payment_f32, sinking_fund_payment_m64, sinking_fund_payment_m32
+      module procedure sinking_fund_payment_f64, sinking_fund_payment_f32
+      module procedure sinking_fund_payment_m64
+      module procedure sinking_fund_payment_m32
    end interface sinking_fund_payment
    interface straight_line
-      module procedure straight_line_f64, straight_line_f32, straight_line_m64, straight_line_m32
+      module procedure straight_line_f64, straight_line_f32
+      module procedure straight_line_m64
+      module procedure straight_line_m32
    end interface straight_line
    interface declining_balance
-      module procedure declining_balance_f64, declining_balance_f32, declining_balance_m64, declining_balance_m32
+      module procedure declining_balance_f64, declining_balance_f32
+      module procedure declining_balance_m64
+      module procedure declining_balance_m32
    end interface declining_balance
    interface double_declining_balance
-      module procedure double_declining_balance_f64, double_declining_balance_f32, double_declining_balance_m64, double_declining_balance_m32
+      module procedure double_declining_balance_f64, double_declining_balance_f32
+      module procedure double_declining_balance_m64
+      module procedure double_declining_balance_m32
    end interface double_declining_balance
    interface sum_of_years_digits
-      module procedure sum_of_years_digits_f64, sum_of_years_digits_f32, sum_of_years_digits_m64, sum_of_years_digits_m32
+      module procedure sum_of_years_digits_f64, sum_of_years_digits_f32
+      module procedure sum_of_years_digits_m64
+      module procedure sum_of_years_digits_m32
    end interface sum_of_years_digits
    interface balance_after
-      module procedure balance_after_f64, balance_after_f32, balance_after_m64, balance_after_m32
+      module procedure balance_after_f64, balance_after_f32
+      module procedure balance_after_m64
+      module procedure balance_after_m32
    end interface balance_after
    interface total_interest
-      module procedure total_interest_f64, total_interest_f32, total_interest_m64, total_interest_m32
+      module procedure total_interest_f64, total_interest_f32
+      module procedure total_interest_m64
+      module procedure total_interest_m32
    end interface total_interest
    interface total_paid
-      module procedure total_paid_f64, total_paid_f32, total_paid_m64, total_paid_m32
+      module procedure total_paid_f64, total_paid_f32
+      module procedure total_paid_m64
+      module procedure total_paid_m32
    end interface total_paid
    interface npv
       module procedure npv_f64, npv_f32
@@ -1824,6 +1876,14 @@ module ricemath_finite_math
       end function c_version
    end interface
 
+   interface finish
+      module procedure finish_f64, finish_f32
+   end interface finish
+
+   interface corr_pointer
+      module procedure corr_pointer_f64, corr_pointer_f32
+   end interface corr_pointer
+
    interface by_rows
       module procedure by_rows_f64, by_rows_f32
    end interface by_rows
@@ -1944,6 +2004,72 @@ contains
       flat = reshape(transpose(a), [size(a)])
    end function by_rows_f32
 
+   !> The row-order copy of an optional correlation matrix; null means the identity.
+   subroutine corr_pointer_f64(corr, n, flat, cptr, err)
+      real(c_double), intent(in), optional :: corr(:, :)
+      integer, intent(in) :: n
+      real(c_double), intent(inout), target :: flat(:)
+      type(c_ptr), intent(out) :: cptr
+      type(rm_error), intent(inout) :: err
+      cptr = c_null_ptr
+      if (.not. present(corr)) return
+      if (size(corr, 1) /= n .or. size(corr, 2) /= n) then
+         call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', 'needs one row for each real input')
+         return
+      end if
+      flat = by_rows(corr)
+      cptr = c_loc(flat)
+   end subroutine corr_pointer_f64
+
+   subroutine corr_pointer_f32(corr, n, flat, cptr, err)
+      real(c_float), intent(in), optional :: corr(:, :)
+      integer, intent(in) :: n
+      real(c_float), intent(inout), target :: flat(:)
+      type(c_ptr), intent(out) :: cptr
+      type(rm_error), intent(inout) :: err
+      cptr = c_null_ptr
+      if (.not. present(corr)) return
+      if (size(corr, 1) /= n .or. size(corr, 2) /= n) then
+         call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', 'needs one row for each real input')
+         return
+      end if
+      flat = by_rows(corr)
+      cptr = c_loc(flat)
+   end subroutine corr_pointer_f32
+
+   !> Store the outcome of a propagate call: the error, or the result with its note.
+   subroutine finish_f64(code, detail, note, names, value, dev, grad, err, res)
+      integer(c_int32_t), intent(in) :: code, note
+      type(rm_detail), intent(in) :: detail
+      character(len=*), intent(in) :: names(:)
+      real(c_double), intent(in) :: value, dev, grad(:)
+      type(rm_error), intent(inout) :: err
+      type(rm_measured_result), intent(out) :: res
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = value
+      res%std_dev = dev
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine finish_f64
+
+   subroutine finish_f32(code, detail, note, names, value, dev, grad, err, res)
+      integer(c_int32_t), intent(in) :: code, note
+      type(rm_detail), intent(in) :: detail
+      character(len=*), intent(in) :: names(:)
+      real(c_float), intent(in) :: value, dev, grad(:)
+      type(rm_error), intent(inout) :: err
+      type(rm_measured_result_f32), intent(out) :: res
+      call read_error(code, detail, err)
+      if (code /= 0) return
+      res%value = value
+      res%std_dev = dev
+      res%grad = grad
+      call read_note(note, names, res%note)
+      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+   end subroutine finish_f32
+
    subroutine fv_f64(rate, nper, pmt, pv, res, err, when)
       real(c_double), intent(in) :: rate
       real(c_double), intent(in) :: nper
@@ -1979,24 +2105,10 @@ contains
       if (present(when)) timing = int(when, c_int32_t)
       value = [rate%value, nper%value, pmt%value, pv%value]
       dev = [rate%std_dev, nper%std_dev, pmt%std_dev, pv%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 4 .or. size(corr, 2) /= 4) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 4, flat, cptr, err)
+      if (err%failed()) return
       code = c_fv_propagate(value, dev, cptr, timing, out_v, out_s, note, grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine fv_m64
 
    subroutine fv_f32(rate, nper, pmt, pv, res, err, when)
@@ -2034,24 +2146,10 @@ contains
       if (present(when)) timing = int(when, c_int32_t)
       value = [rate%value, nper%value, pmt%value, pv%value]
       dev = [rate%std_dev, nper%std_dev, pmt%std_dev, pv%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 4 .or. size(corr, 2) /= 4) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 4, flat, cptr, err)
+      if (err%failed()) return
       code = c_fv_propagate_f32(value, dev, cptr, timing, out_v, out_s, note, grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine fv_m32
 
    subroutine pv_f64(rate, nper, pmt, fv, res, err, when)
@@ -2089,24 +2187,10 @@ contains
       if (present(when)) timing = int(when, c_int32_t)
       value = [rate%value, nper%value, pmt%value, fv%value]
       dev = [rate%std_dev, nper%std_dev, pmt%std_dev, fv%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 4 .or. size(corr, 2) /= 4) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 4, flat, cptr, err)
+      if (err%failed()) return
       code = c_pv_propagate(value, dev, cptr, timing, out_v, out_s, note, grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine pv_m64
 
    subroutine pv_f32(rate, nper, pmt, fv, res, err, when)
@@ -2144,24 +2228,10 @@ contains
       if (present(when)) timing = int(when, c_int32_t)
       value = [rate%value, nper%value, pmt%value, fv%value]
       dev = [rate%std_dev, nper%std_dev, pmt%std_dev, fv%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 4 .or. size(corr, 2) /= 4) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 4, flat, cptr, err)
+      if (err%failed()) return
       code = c_pv_propagate_f32(value, dev, cptr, timing, out_v, out_s, note, grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine pv_m32
 
    subroutine pmt_f64(rate, nper, pv, fv, res, err, when)
@@ -2199,24 +2269,10 @@ contains
       if (present(when)) timing = int(when, c_int32_t)
       value = [rate%value, nper%value, pv%value, fv%value]
       dev = [rate%std_dev, nper%std_dev, pv%std_dev, fv%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 4 .or. size(corr, 2) /= 4) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 4, flat, cptr, err)
+      if (err%failed()) return
       code = c_pmt_propagate(value, dev, cptr, timing, out_v, out_s, note, grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine pmt_m64
 
    subroutine pmt_f32(rate, nper, pv, fv, res, err, when)
@@ -2254,24 +2310,10 @@ contains
       if (present(when)) timing = int(when, c_int32_t)
       value = [rate%value, nper%value, pv%value, fv%value]
       dev = [rate%std_dev, nper%std_dev, pv%std_dev, fv%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 4 .or. size(corr, 2) /= 4) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 4, flat, cptr, err)
+      if (err%failed()) return
       code = c_pmt_propagate_f32(value, dev, cptr, timing, out_v, out_s, note, grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine pmt_m32
 
    subroutine nper_f64(rate, pmt, pv, fv, res, err, when)
@@ -2309,24 +2351,10 @@ contains
       if (present(when)) timing = int(when, c_int32_t)
       value = [rate%value, pmt%value, pv%value, fv%value]
       dev = [rate%std_dev, pmt%std_dev, pv%std_dev, fv%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 4 .or. size(corr, 2) /= 4) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 4, flat, cptr, err)
+      if (err%failed()) return
       code = c_nper_propagate(value, dev, cptr, timing, out_v, out_s, note, grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine nper_m64
 
    subroutine nper_f32(rate, pmt, pv, fv, res, err, when)
@@ -2364,24 +2392,10 @@ contains
       if (present(when)) timing = int(when, c_int32_t)
       value = [rate%value, pmt%value, pv%value, fv%value]
       dev = [rate%std_dev, pmt%std_dev, pv%std_dev, fv%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 4 .or. size(corr, 2) /= 4) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 4, flat, cptr, err)
+      if (err%failed()) return
       code = c_nper_propagate_f32(value, dev, cptr, timing, out_v, out_s, note, grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine nper_m32
 
    subroutine rate_f64(nper, pmt, pv, fv, res, err, when)
@@ -2419,24 +2433,10 @@ contains
       if (present(when)) timing = int(when, c_int32_t)
       value = [nper%value, pmt%value, pv%value, fv%value]
       dev = [nper%std_dev, pmt%std_dev, pv%std_dev, fv%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 4 .or. size(corr, 2) /= 4) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 4, flat, cptr, err)
+      if (err%failed()) return
       code = c_rate_propagate(value, dev, cptr, timing, out_v, out_s, note, grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine rate_m64
 
    subroutine rate_f32(nper, pmt, pv, fv, res, err, when)
@@ -2474,24 +2474,10 @@ contains
       if (present(when)) timing = int(when, c_int32_t)
       value = [nper%value, pmt%value, pv%value, fv%value]
       dev = [nper%std_dev, pmt%std_dev, pv%std_dev, fv%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 4 .or. size(corr, 2) /= 4) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 4, flat, cptr, err)
+      if (err%failed()) return
       code = c_rate_propagate_f32(value, dev, cptr, timing, out_v, out_s, note, grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine rate_m32
 
    subroutine ipmt_f64(rate, per, nper, pv, fv, res, err, when)
@@ -2541,25 +2527,11 @@ contains
       end if
       value = [rate%value, nper%value, pv%value, fv%value]
       dev = [rate%std_dev, nper%std_dev, pv%std_dev, fv%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 4 .or. size(corr, 2) /= 4) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 4, flat, cptr, err)
+      if (err%failed()) return
       code = c_ipmt_propagate(value, dev, cptr, int(per, c_int32_t), timing, out_v, out_s, note, &
           grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine ipmt_m64
 
    subroutine ipmt_f32(rate, per, nper, pv, fv, res, err, when)
@@ -2609,25 +2581,11 @@ contains
       end if
       value = [rate%value, nper%value, pv%value, fv%value]
       dev = [rate%std_dev, nper%std_dev, pv%std_dev, fv%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 4 .or. size(corr, 2) /= 4) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 4, flat, cptr, err)
+      if (err%failed()) return
       code = c_ipmt_propagate_f32(value, dev, cptr, int(per, c_int32_t), timing, out_v, out_s, &
           note, grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine ipmt_m32
 
    subroutine ppmt_f64(rate, per, nper, pv, fv, res, err, when)
@@ -2677,25 +2635,11 @@ contains
       end if
       value = [rate%value, nper%value, pv%value, fv%value]
       dev = [rate%std_dev, nper%std_dev, pv%std_dev, fv%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 4 .or. size(corr, 2) /= 4) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 4, flat, cptr, err)
+      if (err%failed()) return
       code = c_ppmt_propagate(value, dev, cptr, int(per, c_int32_t), timing, out_v, out_s, note, &
           grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine ppmt_m64
 
    subroutine ppmt_f32(rate, per, nper, pv, fv, res, err, when)
@@ -2745,25 +2689,11 @@ contains
       end if
       value = [rate%value, nper%value, pv%value, fv%value]
       dev = [rate%std_dev, nper%std_dev, pv%std_dev, fv%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 4 .or. size(corr, 2) /= 4) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 4, flat, cptr, err)
+      if (err%failed()) return
       code = c_ppmt_propagate_f32(value, dev, cptr, int(per, c_int32_t), timing, out_v, out_s, &
           note, grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine ppmt_m32
 
    subroutine simple_interest_f64(principal, rate, time, res, err)
@@ -2792,24 +2722,10 @@ contains
       character(len=16), parameter :: names(3) = [character(len=16) :: 'principal', 'rate', 'time']
       value = [principal%value, rate%value, time%value]
       dev = [principal%std_dev, rate%std_dev, time%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 3 .or. size(corr, 2) /= 3) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 3, flat, cptr, err)
+      if (err%failed()) return
       code = c_simple_interest_propagate(value, dev, cptr, out_v, out_s, note, grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine simple_interest_m64
 
    subroutine simple_interest_f32(principal, rate, time, res, err)
@@ -2838,24 +2754,10 @@ contains
       character(len=16), parameter :: names(3) = [character(len=16) :: 'principal', 'rate', 'time']
       value = [principal%value, rate%value, time%value]
       dev = [principal%std_dev, rate%std_dev, time%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 3 .or. size(corr, 2) /= 3) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 3, flat, cptr, err)
+      if (err%failed()) return
       code = c_simple_interest_propagate_f32(value, dev, cptr, out_v, out_s, note, grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine simple_interest_m32
 
    subroutine compound_amount_f64(principal, annual_rate, periods_per_year, years, res, err)
@@ -2898,25 +2800,11 @@ contains
       end if
       value = [principal%value, annual_rate%value, years%value]
       dev = [principal%std_dev, annual_rate%std_dev, years%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 3 .or. size(corr, 2) /= 3) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 3, flat, cptr, err)
+      if (err%failed()) return
       code = c_compound_amount_propagate(value, dev, cptr, int(periods_per_year, c_int32_t), &
           out_v, out_s, note, grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine compound_amount_m64
 
    subroutine compound_amount_f32(principal, annual_rate, periods_per_year, years, res, err)
@@ -2959,25 +2847,11 @@ contains
       end if
       value = [principal%value, annual_rate%value, years%value]
       dev = [principal%std_dev, annual_rate%std_dev, years%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 3 .or. size(corr, 2) /= 3) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 3, flat, cptr, err)
+      if (err%failed()) return
       code = c_compound_amount_propagate_f32(value, dev, cptr, int(periods_per_year, c_int32_t), &
           out_v, out_s, note, grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine compound_amount_m32
 
    subroutine continuous_amount_f64(principal, annual_rate, years, res, err)
@@ -3007,24 +2881,10 @@ contains
           'annual_rate', 'years']
       value = [principal%value, annual_rate%value, years%value]
       dev = [principal%std_dev, annual_rate%std_dev, years%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 3 .or. size(corr, 2) /= 3) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 3, flat, cptr, err)
+      if (err%failed()) return
       code = c_continuous_amount_propagate(value, dev, cptr, out_v, out_s, note, grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine continuous_amount_m64
 
    subroutine continuous_amount_f32(principal, annual_rate, years, res, err)
@@ -3054,24 +2914,10 @@ contains
           'annual_rate', 'years']
       value = [principal%value, annual_rate%value, years%value]
       dev = [principal%std_dev, annual_rate%std_dev, years%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 3 .or. size(corr, 2) /= 3) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 3, flat, cptr, err)
+      if (err%failed()) return
       code = c_continuous_amount_propagate_f32(value, dev, cptr, out_v, out_s, note, grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine continuous_amount_m32
 
    subroutine effective_rate_f64(nominal_rate, periods_per_year, res, err)
@@ -3110,25 +2956,11 @@ contains
       end if
       value = [nominal_rate%value]
       dev = [nominal_rate%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 1 .or. size(corr, 2) /= 1) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 1, flat, cptr, err)
+      if (err%failed()) return
       code = c_effective_rate_propagate(value, dev, cptr, int(periods_per_year, c_int32_t), &
           out_v, out_s, note, grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine effective_rate_m64
 
    subroutine effective_rate_f32(nominal_rate, periods_per_year, res, err)
@@ -3167,25 +2999,11 @@ contains
       end if
       value = [nominal_rate%value]
       dev = [nominal_rate%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 1 .or. size(corr, 2) /= 1) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 1, flat, cptr, err)
+      if (err%failed()) return
       code = c_effective_rate_propagate_f32(value, dev, cptr, int(periods_per_year, c_int32_t), &
           out_v, out_s, note, grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine effective_rate_m32
 
    subroutine nominal_rate_f64(effective_rate, periods_per_year, res, err)
@@ -3224,25 +3042,11 @@ contains
       end if
       value = [effective_rate%value]
       dev = [effective_rate%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 1 .or. size(corr, 2) /= 1) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 1, flat, cptr, err)
+      if (err%failed()) return
       code = c_nominal_rate_propagate(value, dev, cptr, int(periods_per_year, c_int32_t), out_v, &
           out_s, note, grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine nominal_rate_m64
 
    subroutine nominal_rate_f32(effective_rate, periods_per_year, res, err)
@@ -3281,25 +3085,11 @@ contains
       end if
       value = [effective_rate%value]
       dev = [effective_rate%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 1 .or. size(corr, 2) /= 1) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 1, flat, cptr, err)
+      if (err%failed()) return
       code = c_nominal_rate_propagate_f32(value, dev, cptr, int(periods_per_year, c_int32_t), &
           out_v, out_s, note, grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine nominal_rate_m32
 
    subroutine time_to_multiple_f64(rate, multiple, res, err)
@@ -3327,24 +3117,10 @@ contains
       character(len=16), parameter :: names(2) = [character(len=16) :: 'rate', 'multiple']
       value = [rate%value, multiple%value]
       dev = [rate%std_dev, multiple%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 2 .or. size(corr, 2) /= 2) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 2, flat, cptr, err)
+      if (err%failed()) return
       code = c_time_to_multiple_propagate(value, dev, cptr, out_v, out_s, note, grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine time_to_multiple_m64
 
    subroutine time_to_multiple_f32(rate, multiple, res, err)
@@ -3372,24 +3148,10 @@ contains
       character(len=16), parameter :: names(2) = [character(len=16) :: 'rate', 'multiple']
       value = [rate%value, multiple%value]
       dev = [rate%std_dev, multiple%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 2 .or. size(corr, 2) /= 2) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 2, flat, cptr, err)
+      if (err%failed()) return
       code = c_time_to_multiple_propagate_f32(value, dev, cptr, out_v, out_s, note, grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine time_to_multiple_m32
 
    subroutine annuity_pv_f64(rate, nper, payment, res, err, when)
@@ -3426,24 +3188,10 @@ contains
       if (present(when)) timing = int(when, c_int32_t)
       value = [rate%value, nper%value, payment%value]
       dev = [rate%std_dev, nper%std_dev, payment%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 3 .or. size(corr, 2) /= 3) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 3, flat, cptr, err)
+      if (err%failed()) return
       code = c_annuity_pv_propagate(value, dev, cptr, timing, out_v, out_s, note, grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine annuity_pv_m64
 
    subroutine annuity_pv_f32(rate, nper, payment, res, err, when)
@@ -3480,24 +3228,10 @@ contains
       if (present(when)) timing = int(when, c_int32_t)
       value = [rate%value, nper%value, payment%value]
       dev = [rate%std_dev, nper%std_dev, payment%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 3 .or. size(corr, 2) /= 3) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 3, flat, cptr, err)
+      if (err%failed()) return
       code = c_annuity_pv_propagate_f32(value, dev, cptr, timing, out_v, out_s, note, grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine annuity_pv_m32
 
    subroutine annuity_fv_f64(rate, nper, payment, res, err, when)
@@ -3534,24 +3268,10 @@ contains
       if (present(when)) timing = int(when, c_int32_t)
       value = [rate%value, nper%value, payment%value]
       dev = [rate%std_dev, nper%std_dev, payment%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 3 .or. size(corr, 2) /= 3) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 3, flat, cptr, err)
+      if (err%failed()) return
       code = c_annuity_fv_propagate(value, dev, cptr, timing, out_v, out_s, note, grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine annuity_fv_m64
 
    subroutine annuity_fv_f32(rate, nper, payment, res, err, when)
@@ -3588,24 +3308,10 @@ contains
       if (present(when)) timing = int(when, c_int32_t)
       value = [rate%value, nper%value, payment%value]
       dev = [rate%std_dev, nper%std_dev, payment%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 3 .or. size(corr, 2) /= 3) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 3, flat, cptr, err)
+      if (err%failed()) return
       code = c_annuity_fv_propagate_f32(value, dev, cptr, timing, out_v, out_s, note, grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine annuity_fv_m32
 
    subroutine growing_annuity_pv_f64(rate, growth, nper, payment, res, err)
@@ -3636,24 +3342,10 @@ contains
           'payment']
       value = [rate%value, growth%value, nper%value, payment%value]
       dev = [rate%std_dev, growth%std_dev, nper%std_dev, payment%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 4 .or. size(corr, 2) /= 4) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 4, flat, cptr, err)
+      if (err%failed()) return
       code = c_growing_annuity_pv_propagate(value, dev, cptr, out_v, out_s, note, grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine growing_annuity_pv_m64
 
    subroutine growing_annuity_pv_f32(rate, growth, nper, payment, res, err)
@@ -3684,24 +3376,10 @@ contains
           'payment']
       value = [rate%value, growth%value, nper%value, payment%value]
       dev = [rate%std_dev, growth%std_dev, nper%std_dev, payment%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 4 .or. size(corr, 2) /= 4) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 4, flat, cptr, err)
+      if (err%failed()) return
       code = c_growing_annuity_pv_propagate_f32(value, dev, cptr, out_v, out_s, note, grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine growing_annuity_pv_m32
 
    subroutine perpetuity_f64(rate, payment, res, err, when)
@@ -3737,24 +3415,10 @@ contains
       if (present(when)) timing = int(when, c_int32_t)
       value = [rate%value, payment%value]
       dev = [rate%std_dev, payment%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 2 .or. size(corr, 2) /= 2) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 2, flat, cptr, err)
+      if (err%failed()) return
       code = c_perpetuity_propagate(value, dev, cptr, timing, out_v, out_s, note, grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine perpetuity_m64
 
    subroutine perpetuity_f32(rate, payment, res, err, when)
@@ -3790,24 +3454,10 @@ contains
       if (present(when)) timing = int(when, c_int32_t)
       value = [rate%value, payment%value]
       dev = [rate%std_dev, payment%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 2 .or. size(corr, 2) /= 2) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 2, flat, cptr, err)
+      if (err%failed()) return
       code = c_perpetuity_propagate_f32(value, dev, cptr, timing, out_v, out_s, note, grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine perpetuity_m32
 
    subroutine growing_perpetuity_f64(rate, growth, payment, res, err)
@@ -3836,24 +3486,10 @@ contains
       character(len=16), parameter :: names(3) = [character(len=16) :: 'rate', 'growth', 'payment']
       value = [rate%value, growth%value, payment%value]
       dev = [rate%std_dev, growth%std_dev, payment%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 3 .or. size(corr, 2) /= 3) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 3, flat, cptr, err)
+      if (err%failed()) return
       code = c_growing_perpetuity_propagate(value, dev, cptr, out_v, out_s, note, grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine growing_perpetuity_m64
 
    subroutine growing_perpetuity_f32(rate, growth, payment, res, err)
@@ -3882,24 +3518,10 @@ contains
       character(len=16), parameter :: names(3) = [character(len=16) :: 'rate', 'growth', 'payment']
       value = [rate%value, growth%value, payment%value]
       dev = [rate%std_dev, growth%std_dev, payment%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 3 .or. size(corr, 2) /= 3) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 3, flat, cptr, err)
+      if (err%failed()) return
       code = c_growing_perpetuity_propagate_f32(value, dev, cptr, out_v, out_s, note, grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine growing_perpetuity_m32
 
    subroutine sinking_fund_payment_f64(rate, nper, future_value, res, err, when)
@@ -3937,25 +3559,11 @@ contains
       if (present(when)) timing = int(when, c_int32_t)
       value = [rate%value, nper%value, future_value%value]
       dev = [rate%std_dev, nper%std_dev, future_value%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 3 .or. size(corr, 2) /= 3) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 3, flat, cptr, err)
+      if (err%failed()) return
       code = c_sinking_fund_payment_propagate(value, dev, cptr, timing, out_v, out_s, note, grad, &
           detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine sinking_fund_payment_m64
 
    subroutine sinking_fund_payment_f32(rate, nper, future_value, res, err, when)
@@ -3993,25 +3601,11 @@ contains
       if (present(when)) timing = int(when, c_int32_t)
       value = [rate%value, nper%value, future_value%value]
       dev = [rate%std_dev, nper%std_dev, future_value%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 3 .or. size(corr, 2) /= 3) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 3, flat, cptr, err)
+      if (err%failed()) return
       code = c_sinking_fund_payment_propagate_f32(value, dev, cptr, timing, out_v, out_s, note, &
           grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine sinking_fund_payment_m32
 
    subroutine straight_line_f64(cost, salvage, life, res, err)
@@ -4051,25 +3645,11 @@ contains
       end if
       value = [cost%value, salvage%value]
       dev = [cost%std_dev, salvage%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 2 .or. size(corr, 2) /= 2) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 2, flat, cptr, err)
+      if (err%failed()) return
       code = c_straight_line_propagate(value, dev, cptr, int(life, c_int32_t), out_v, out_s, &
           note, grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine straight_line_m64
 
    subroutine straight_line_f32(cost, salvage, life, res, err)
@@ -4109,25 +3689,11 @@ contains
       end if
       value = [cost%value, salvage%value]
       dev = [cost%std_dev, salvage%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 2 .or. size(corr, 2) /= 2) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 2, flat, cptr, err)
+      if (err%failed()) return
       code = c_straight_line_propagate_f32(value, dev, cptr, int(life, c_int32_t), out_v, out_s, &
           note, grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine straight_line_m32
 
    subroutine declining_balance_f64(cost, salvage, life, period, res, err)
@@ -4180,25 +3746,11 @@ contains
       end if
       value = [cost%value, salvage%value]
       dev = [cost%std_dev, salvage%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 2 .or. size(corr, 2) /= 2) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 2, flat, cptr, err)
+      if (err%failed()) return
       code = c_declining_balance_propagate(value, dev, cptr, int(life, c_int32_t), int(period, &
           c_int32_t), out_v, out_s, note, grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine declining_balance_m64
 
    subroutine declining_balance_f32(cost, salvage, life, period, res, err)
@@ -4251,25 +3803,11 @@ contains
       end if
       value = [cost%value, salvage%value]
       dev = [cost%std_dev, salvage%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 2 .or. size(corr, 2) /= 2) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 2, flat, cptr, err)
+      if (err%failed()) return
       code = c_declining_balance_propagate_f32(value, dev, cptr, int(life, c_int32_t), &
           int(period, c_int32_t), out_v, out_s, note, grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine declining_balance_m32
 
    subroutine double_declining_balance_f64(cost, salvage, life, period, res, err)
@@ -4322,25 +3860,11 @@ contains
       end if
       value = [cost%value, salvage%value]
       dev = [cost%std_dev, salvage%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 2 .or. size(corr, 2) /= 2) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 2, flat, cptr, err)
+      if (err%failed()) return
       code = c_double_declining_balance_propagate(value, dev, cptr, int(life, c_int32_t), &
           int(period, c_int32_t), out_v, out_s, note, grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine double_declining_balance_m64
 
    subroutine double_declining_balance_f32(cost, salvage, life, period, res, err)
@@ -4393,25 +3917,11 @@ contains
       end if
       value = [cost%value, salvage%value]
       dev = [cost%std_dev, salvage%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 2 .or. size(corr, 2) /= 2) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 2, flat, cptr, err)
+      if (err%failed()) return
       code = c_double_declining_balance_propagate_f32(value, dev, cptr, int(life, c_int32_t), &
           int(period, c_int32_t), out_v, out_s, note, grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine double_declining_balance_m32
 
    subroutine sum_of_years_digits_f64(cost, salvage, life, period, res, err)
@@ -4464,25 +3974,11 @@ contains
       end if
       value = [cost%value, salvage%value]
       dev = [cost%std_dev, salvage%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 2 .or. size(corr, 2) /= 2) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 2, flat, cptr, err)
+      if (err%failed()) return
       code = c_sum_of_years_digits_propagate(value, dev, cptr, int(life, c_int32_t), int(period, &
           c_int32_t), out_v, out_s, note, grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine sum_of_years_digits_m64
 
    subroutine sum_of_years_digits_f32(cost, salvage, life, period, res, err)
@@ -4535,25 +4031,11 @@ contains
       end if
       value = [cost%value, salvage%value]
       dev = [cost%std_dev, salvage%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 2 .or. size(corr, 2) /= 2) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 2, flat, cptr, err)
+      if (err%failed()) return
       code = c_sum_of_years_digits_propagate_f32(value, dev, cptr, int(life, c_int32_t), &
           int(period, c_int32_t), out_v, out_s, note, grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine sum_of_years_digits_m32
 
    subroutine balance_after_f64(rate, nper, principal, k, res, err)
@@ -4605,25 +4087,11 @@ contains
       end if
       value = [rate%value, principal%value]
       dev = [rate%std_dev, principal%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 2 .or. size(corr, 2) /= 2) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 2, flat, cptr, err)
+      if (err%failed()) return
       code = c_balance_after_propagate(value, dev, cptr, int(nper, c_int32_t), int(k, c_int32_t), &
           out_v, out_s, note, grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine balance_after_m64
 
    subroutine balance_after_f32(rate, nper, principal, k, res, err)
@@ -4676,25 +4144,11 @@ contains
       end if
       value = [rate%value, principal%value]
       dev = [rate%std_dev, principal%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 2 .or. size(corr, 2) /= 2) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 2, flat, cptr, err)
+      if (err%failed()) return
       code = c_balance_after_propagate_f32(value, dev, cptr, int(nper, c_int32_t), int(k, &
           c_int32_t), out_v, out_s, note, grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine balance_after_m32
 
    subroutine total_interest_f64(rate, nper, principal, res, err)
@@ -4734,25 +4188,11 @@ contains
       end if
       value = [rate%value, principal%value]
       dev = [rate%std_dev, principal%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 2 .or. size(corr, 2) /= 2) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 2, flat, cptr, err)
+      if (err%failed()) return
       code = c_total_interest_propagate(value, dev, cptr, int(nper, c_int32_t), out_v, out_s, &
           note, grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine total_interest_m64
 
    subroutine total_interest_f32(rate, nper, principal, res, err)
@@ -4792,25 +4232,11 @@ contains
       end if
       value = [rate%value, principal%value]
       dev = [rate%std_dev, principal%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 2 .or. size(corr, 2) /= 2) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 2, flat, cptr, err)
+      if (err%failed()) return
       code = c_total_interest_propagate_f32(value, dev, cptr, int(nper, c_int32_t), out_v, out_s, &
           note, grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine total_interest_m32
 
    subroutine total_paid_f64(rate, nper, principal, res, err)
@@ -4850,25 +4276,11 @@ contains
       end if
       value = [rate%value, principal%value]
       dev = [rate%std_dev, principal%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 2 .or. size(corr, 2) /= 2) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 2, flat, cptr, err)
+      if (err%failed()) return
       code = c_total_paid_propagate(value, dev, cptr, int(nper, c_int32_t), out_v, out_s, note, &
           grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine total_paid_m64
 
    subroutine total_paid_f32(rate, nper, principal, res, err)
@@ -4908,25 +4320,11 @@ contains
       end if
       value = [rate%value, principal%value]
       dev = [rate%std_dev, principal%std_dev]
-      cptr = c_null_ptr
-      if (present(corr)) then
-         if (size(corr, 1) /= 2 .or. size(corr, 2) /= 2) then
-            call local_error(err, RM_LENGTH_MISMATCH, 0, 'corr', &
-               'must be a square matrix with one row for each real input')
-            return
-         end if
-         flat = by_rows(corr)
-         cptr = c_loc(flat)
-      end if
+      call corr_pointer(corr, 2, flat, cptr, err)
+      if (err%failed()) return
       code = c_total_paid_propagate_f32(value, dev, cptr, int(nper, c_int32_t), out_v, out_s, &
           note, grad, detail)
-      call read_error(code, detail, err)
-      if (code /= 0) return
-      res%value = out_v
-      res%std_dev = out_s
-      res%grad = grad
-      call read_note(note, names, res%note)
-      res%available = res%note%kind /= RM_NOTE_UNAVAILABLE
+      call finish(code, detail, note, names, out_v, out_s, grad, err, res)
    end subroutine total_paid_m32
 
    subroutine npv_f64(rate, values, res, err)
