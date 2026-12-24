@@ -90,11 +90,12 @@ function [result, err] = measured_call(outputs, name, args)
         if isstruct(item)
             if numel(item) ~= 1
                 error('ricemath:finitemath:invalid_input', ...
-                      'invalid input %d: a struct array is not accepted, pass one scalar struct', index);
+                      'invalid input %d: a struct array is not accepted, pass a scalar struct', ...
+                      index);
             end
             if ~isequal(sort(fieldnames(item)), {'std_dev'; 'value'})
                 error('ricemath:finitemath:invalid_input', ...
-                      'invalid input %d: a measured input has only the fields value and std_dev', index);
+                      'invalid input %d: a measured input has only value and std_dev', index);
             end
             parts = {item.value, item.std_dev};
             flags(index) = 1;
@@ -102,17 +103,18 @@ function [result, err] = measured_call(outputs, name, args)
             parts = {item, 0};
         end
         for part = 1:2
-            if ~isnumeric(parts{part}) || ~isreal(parts{part}) || ~isscalar(parts{part}) ...
-                    || issparse(parts{part})
+            number = parts{part};
+            if ~isnumeric(number) || ~isreal(number) || ~isscalar(number) || issparse(number)
                 error('ricemath:finitemath:invalid_input', ...
-                      'invalid input %d: a measured call needs full real scalar numbers', index);
+                      'invalid input %d: a measured call needs real scalar numbers', index);
             end
-            single_input = single_input || isa(parts{part}, 'single');
+            single_input = single_input || isa(number, 'single');
         end
         values(index) = double(parts{1});
         spread(index) = double(parts{2});
     end
-    [result, err] = ricemath_finitemath_mex(['measured:' name], values, spread, flags, double(single_input));
+    mode = double(single_input);
+    [result, err] = ricemath_finitemath_mex(['measured:' name], values, spread, flags, mode);
     if isempty(err)
         return
     end

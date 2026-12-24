@@ -2,7 +2,8 @@ function test_measured()
     % TEST_MEASURED Check scalar measured inputs against the reference table and the owner rules.
     % Copyright (c) 2026 Kevin J. Rice
     root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
-    lines = strsplit(strtrim(fileread(fullfile(root, 'tests', 'data', 'uncertain_reference.tsv'))), '\n');
+    table = fullfile(root, 'tests', 'data', 'uncertain_reference.tsv');
+    lines = strsplit(strtrim(fileread(table)), '\n');
     names = struct('m', 'periods_per_year', 'per', 'per', 'when', 'when', 'life', 'life', ...
                    'period', 'period');
     checked = 0;
@@ -28,9 +29,10 @@ function test_measured()
         base = ricemath.finitemath.(function_name)(plain{:});
         assert(result.value == base, ['nominal bits differ: ' function_name]);
         assert(abs(result.std_dev - expected) <= 1e-9 * max(1, abs(expected)), function_name);
-        assert(all(abs(result.gradient - reference) <= 1e-9 * max(1, abs(reference))), function_name);
+        near = abs(result.gradient - reference) <= 1e-9 * max(1, abs(reference));
+        assert(all(near), function_name);
         none = ricemath.finitemath.(function_name)(exact{:});
-        assert(none.std_dev == 0 && none.value == base, 'all-exact inputs give zero deviation');
+        assert(none.std_dev == 0 && none.value == base, 'all-exact: zero deviation');
         checked = checked + 1;
     end
     assert(checked > 30, 'reference rows were not read');
@@ -38,8 +40,8 @@ end
 
 function [measured, plain, exact] = build(name, values, spread, fixed)
     % BUILD Put the measured reals and the fixed integers in the order of the plain call.
-    text = fileread(fullfile(fileparts(mfilename('fullpath')), '..', 'generated', ...
-                             '+ricemath', '+finitemath', [name '.m']));
+    folder = fullfile(fileparts(mfilename('fullpath')), '..', 'generated', '+ricemath');
+    text = fileread(fullfile(folder, '+finitemath', [name '.m']));
     header = regexp(text, '\((.*?)\)', 'tokens', 'once');
     arguments = strtrim(strsplit(header{1}, ','));
     measured = cell(1, numel(arguments));
@@ -67,7 +69,8 @@ end
 %! % Plain calls keep their class, and a single input selects the single path.
 %! plain = ricemath.finitemath.simple_interest(1000, 0.05, 2);
 %! assert(isa(plain, 'double') && plain == 100);
-%! result = ricemath.finitemath.simple_interest(single(1000), 0.05, struct('value', single(2), 'std_dev', 0.1));
+%! item = struct('value', single(2), 'std_dev', 0.1);
+%! result = ricemath.finitemath.simple_interest(single(1000), 0.05, item);
 %! assert(isa(result.value, 'double') && abs(result.value - 100) < 1e-4);
 
 %!test
@@ -87,13 +90,16 @@ end
 %! end
 %! assert(total > identity);
 
-%!error <struct array> ricemath.finitemath.simple_interest(repmat(struct('value', 1, 'std_dev', 1), 2, 1), 0.05, 2)
+%!error <struct array> ricemath.finitemath.simple_interest( ...
+%!       repmat(struct('value', 1, 'std_dev', 1), 2, 1), 0.05, 2)
 %!error <std_dev> ricemath.finitemath.simple_interest(struct('value', 1, 'std_dev', -1), 0.05, 2)
 %!error <std_dev> ricemath.finitemath.simple_interest(struct('value', 1, 'std_dev', Inf), 0.05, 2)
 %!error <std_dev> ricemath.finitemath.simple_interest(struct('value', 1, 'std_dev', NaN), 0.05, 2)
 %!error <time> ricemath.finitemath.simple_interest(1, 0.05, struct('value', -2, 'std_dev', 0))
-%!error <unavailable> ricemath.finitemath.declining_balance(1000, struct('value', 0, 'std_dev', 1), 5, 2)
-%!error <integer> ricemath.finitemath.compound_amount(1, 0.05, struct('value', 12, 'std_dev', 0), 1)
+%!error <unavailable> ricemath.finitemath.declining_balance(1000, ...
+%!       struct('value', 0, 'std_dev', 1), 5, 2)
+%!error <real input> ricemath.finitemath.compound_amount(1, 0.05, ...
+%!       struct('value', 12, 'std_dev', 0), 1)
 
 %!test
 %! % Near a limit the full result is returned with the near_limit warning naming the input.
