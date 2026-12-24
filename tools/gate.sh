@@ -444,6 +444,7 @@ step "Ada: AUnit tests, Float and Long_Float"
 if command -v gprbuild >/dev/null 2>&1 && [ -f /usr/share/gpr/aunit.gpr ]; then
   gprbuild -j2 -q -P ada/tests/ricemath_tests.gpr
   (cd ada/tests && ../../target/ada/tests/test_runner)
+  (cd ada/tests && ../../target/ada/tests/measured_checks)
 else
   echo "SKIPPED: aunit"
 fi
