@@ -1245,6 +1245,8 @@ These functions have a `_U` form: `FV_U`, `PV_U`, `PMT_U`, `NPER_U`, `RATE_U`, `
 
 Not in the `_U` set: `SCHEDULE`, `NPV`, `IRR`, `MIRR` and the matrix functions take ranges (marked out of scope in [the scope table](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/uncertainty-scope.md)). No function that is in scope is missing from Excel.
 
+Read the [guide to numbers with an uncertainty](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/guide/numbers-with-an-uncertainty.md) for warnings, unavailable outputs and correlated inputs.
+
 ## Number types
 
 The add-in uses double precision only. There is no single-precision formula. Excel passes numbers as doubles, and a range is read row by row. `IS_ROW_STOCHASTIC` returns `TRUE` or `FALSE`. The library does not round money to cents.

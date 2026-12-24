@@ -48,6 +48,10 @@ After 10 years you have about 15 692.93.
 
 ![A time line with an arrow up for the money that you receive and arrows down for the payments](../images/cash-flow-timeline.svg)
 
+## Numbers with an uncertainty
+
+Each function below has a line `With uncertainty`. It names the uncertain form, the limits and corners that give a warning, and the jumps where an output is unavailable. See the [guide](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/guide/numbers-with-an-uncertainty.md).
+
 ## Words to know
 
 Each term links to its article on Wikipedia where one exists. Hover over a dotted word to see its short meaning.

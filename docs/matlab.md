@@ -1453,6 +1453,8 @@ Errors: a negative, infinite or NaN `std_dev` raises an error that names `std_de
 
 A RiceMath Uncertain handle stored in a plain `double` cannot be recognized: MATLAB turns the handle into a number, and the correlations that the handle carries are lost before the call starts. Pass a struct with `value` and `std_dev` and use the returned gradient instead.
 
+Read the [guide to numbers with an uncertainty](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/guide/numbers-with-an-uncertainty.md) for warnings, unavailable outputs and correlated inputs.
+
 ## Errors
 
 Computing functions accept `value = ricemath.finitemath.fv(...)` or `[value, err] = ricemath.finitemath.fv(...)`; success

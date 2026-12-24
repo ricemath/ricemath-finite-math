@@ -32,7 +32,7 @@ Rust, plain and uncertain:
 use ricemath_finite_math::{When, pmt, tvm::pmt_u, uncertain::Measured};
 
 fn main() {
-    let plain = pmt(0.01, 12.0, 1000.0, 0.0, When::End).unwrap();
+    let plain: f64 = pmt(0.01, 12.0, 1000.0, 0.0, When::End).unwrap();
     let rate = Measured::new(0.01_f64, 0.002).unwrap();
     let measured = pmt_u(
         rate,
