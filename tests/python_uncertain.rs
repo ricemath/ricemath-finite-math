@@ -1,0 +1,30 @@
+//! Given the Python binding and an offline measured-number class, the uncertain-input tests pass.
+use std::path::Path;
+use std::process::Command;
+
+#[test]
+fn python_uncertain_inputs_pass() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let library = root.join("target/release/libricemath_finite_math_capi.so");
+    if !library.is_file() {
+        return;
+    }
+    let args = [
+        "-c",
+        "import sys, pytest; sys.path.insert(0, 'python'); \
+         sys.exit(pytest.main(['-q', 'python/tests/test_uncertain.py', '-p', 'no:cacheprovider']))",
+    ];
+    let Ok(done) = Command::new("python3")
+        .current_dir(root)
+        .args(args)
+        .output()
+    else {
+        return;
+    };
+    let text = String::from_utf8_lossy(&done.stdout);
+    let errors = String::from_utf8_lossy(&done.stderr);
+    if errors.contains("No module named 'pytest'") {
+        return;
+    }
+    assert!(done.status.success(), "{text}{errors}");
+}

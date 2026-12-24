@@ -5,12 +5,17 @@ import ctypes
 from collections.abc import Sequence
 
 from . import _native as c
+from . import _uncertain
 from ._errors import check
 
 
 def _call(name: str, values: Sequence[float], *rates: float) -> float:
     scalar = ctypes.c_float if name.endswith("_f32") else ctypes.c_double
-    array = (scalar * max(1, len(values)))(*values)
+    try:
+        array = (scalar * max(1, len(values)))(*values)
+    except TypeError:
+        _uncertain.reject_measured_array(name, values)
+        raise
     out, detail = scalar(), c.ErrorDetail()
     args = (array, len(values), *rates) if name.startswith("mirr") else (*rates, array, len(values))
     code = getattr(c.LIB, "rm_finite_" + name)(*args, ctypes.byref(out), ctypes.byref(detail))
