@@ -250,7 +250,12 @@ public final class PropagateTest {
     private static void seam() {
         // A seam of the cap in the double declining balance: the result must stay usable or say why not.
         List<UncertainResult> results = new ArrayList<>();
-        results.add(FiniteMath.decliningBalance(Measured.exact(1000.0), new Measured(0.0, 1.0), 5, 2));
+        try {
+            FiniteMath.decliningBalance(Measured.exact(1000.0), new Measured(0.0, 1.0), 5, 2);
+            check(false, "no available output must throw");
+        } catch (FiniteMathException e) {
+            check(e.kind() == ErrorKind.NO_VALUE, "no available output kind " + e.kind());
+        }
         results.add(FiniteMath.doubleDecliningBalance(new Measured(1000.0, 5.0), new Measured(100.0, 2.0), 5, 4));
         for (UncertainResult r : results) {
             if (r.isAvailable()) {
