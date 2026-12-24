@@ -708,6 +708,38 @@ Money that you pay out is negative, and money that you receive is positive. Each
 
 <!-- end functions -->
 
+## Uncertainty: inputs with a standard deviation
+
+The plain calls above do not change. Their signatures, status codes, results and speed are the same as before. This section is for a program that knows how far each input can be wrong.
+
+For each function there is a second entry that ends in `-U`. It is a paragraph in `rmfinite-u-proc.cpy`; you run it with `PERFORM RM-PMT-U`. It calls `rm_finite_pmt_propagate` from the C library with the arrays by reference.
+
+| | Plain call | `-U` entry |
+|---|---|---|
+| Call | `CALL "rm_finite_pmt" USING BY VALUE ...` | `PERFORM RM-PMT-U` |
+| Input | one number for each input | one value and one `std_dev` for each real input, in the plain order (`RMU-VALUE(n)`, `RMU-STD-DEV(n)`) |
+| Result | `RESULT-VALUE` | `RMU-OUT-VALUE` (the same bits as the plain call), `RMU-OUT-STD-DEV`, and the gradient `RMU-GRAD(n)` |
+| Integer and `when` inputs | by value | `RMU-INT-<NAME>` and `RMU-WHEN` (exact, no deviation) |
+| Correlations | not used | none (the identity) unless `RMU-USE-CORR` is 1; then `RMU-CORR`, row by row |
+| Note | not used | `RMU-NOTE-KIND`, `RMU-NOTE-POSITION` and `RMU-NOTE-TEXT` |
+
+Put `COPY "rmfinite-u-data.cpy".` in `WORKING-STORAGE SECTION`, after `rmfinite.cpy`, and `COPY "rmfinite-u-proc.cpy".` at the end of `PROCEDURE DIVISION`, after `STOP RUN`. A negative or nonfinite `std_dev` gives the status `RM-FINITE-INVALID-STD-DEV` (16), and `RM-DETAIL-REASON` names `std_dev`.
+
+Read the note after every call. When `RMU-CODE` is 0, `RMU-NOTE-KIND` is 0 (nothing to report), `RM-FINITE-NOTE-NEAR-LIMIT` (1: two deviations of the input at `RMU-NOTE-POSITION` leave its range, the result is still good) or `RM-FINITE-NOTE-UNAVAILABLE` (2: the deviation has no value). `RMU-NOTE-TEXT` holds the text from `rm_finite_math_note_text`.
+
+The example `cobol/example/uncertain.cob` runs the entry of `pmt` with a measured rate, then reads a `near_limit` note, then shows the refusal of a negative deviation:
+
+<!-- uncertain example output -->
+```
+monthly payment: -193.33
+std_dev: 2.79
+gradient of pv: -0.0193
+note kind: 0000000000
+note kind: 0000000001 input: 0000000001
+note text: near_limit
+refused: std_dev is negative, infinite or NaN
+```
+
 ## Release notes
 
 - **0.1.1 (in the repository, no tag yet):** the first COBOL binding. It has copybooks and the call rules for all the functions of the C library in 64-bit and 32-bit numbers. The version is the version of the Rust crate.
