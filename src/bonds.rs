@@ -83,7 +83,7 @@ fn check_yield<T: Float>(b: &Bond<T>, y: T) -> Result<T, Error> {
         return Err(invalid("yield", "must be finite"));
     }
     let i = y / T::from_u32(b.frequency);
-    if !(i > -T::ONE) {
+    if i <= -T::ONE {
         return Err(invalid("yield", "must be greater than -frequency"));
     }
     Ok(i)
@@ -241,14 +241,14 @@ pub fn bond_yield<T: Float>(dirty_price: T, bond: &Bond<T>) -> Result<T, Error> 
         }
     };
     let mut lo = T::from_f64(-0.5);
-    while !(price(lo)? > dirty_price) {
+    while price(lo)? <= dirty_price {
         lo = lo + lo;
         if lo < T::from_f64(-80.0) {
             return Err(no_root);
         }
     }
     let mut hi = T::from_f64(0.5);
-    while !(price(hi)? < dirty_price) {
+    while price(hi)? >= dirty_price {
         hi = hi + hi;
         if hi > T::from_f64(700.0) {
             return Err(no_root);
@@ -358,7 +358,7 @@ pub fn zero_coupon_price<T: Float>(
         return Err(invalid("frequency", "must be at least 1"));
     }
     let f = T::from_u32(frequency);
-    if !yield_rate.is_finite() || !(yield_rate / f > -T::ONE) {
+    if !yield_rate.is_finite() || yield_rate / f <= -T::ONE {
         return Err(invalid(
             "yield_rate",
             "must be finite and greater than -frequency",

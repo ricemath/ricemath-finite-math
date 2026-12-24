@@ -1,5 +1,5 @@
-//! Day count replays against tests/fixtures/daycount.tsv (Python datetime and fractions, made by
-//! tools/oracle/gen_bonds.py), and checks of the errors.
+//! Day count replays against `tests/fixtures/daycount.tsv` (Python datetime and fractions, made by
+//! `tools/oracle/gen_bonds.py`), and checks of the errors.
 
 use ricemath_finite_math::Error;
 use ricemath_finite_math::daycount::{
@@ -20,7 +20,11 @@ fn int(s: &str) -> i64 {
 }
 
 fn date(v: &[String]) -> Date {
-    (int(&v[0]) as i32, int(&v[1]) as u32, int(&v[2]) as u32)
+    (
+        i32::try_from(int(&v[0])).unwrap(),
+        u32::try_from(int(&v[1])).unwrap(),
+        u32::try_from(int(&v[2])).unwrap(),
+    )
 }
 
 /// `p/q` of the fixture; the crate's fraction must be equal (cross products).
@@ -32,11 +36,16 @@ fn same(f: &DayCountFactor<f64>, expected: &str) {
         i128::from(p) * i128::from(f.denominator),
         "{f:?} vs {expected}"
     );
-    let exact = p as f64 / q as f64;
+    let exact = expected_parts(expected);
     assert!(
         (f.factor - exact).abs() <= 4.0 * f64::EPSILON * exact.abs(),
         "{f:?} {expected}"
     );
+}
+
+fn expected_parts(expected: &str) -> f64 {
+    let (p, q) = expected.split_once('/').expect("fraction");
+    p.parse::<f64>().unwrap() / q.parse::<f64>().unwrap()
 }
 
 #[test]
@@ -69,7 +78,7 @@ fn icma_matches_fractions() {
         let (a, b, n) = (date(&r[0..3]), date(&r[3..6]), date(&r[6..9]));
         let c = Convention::ActualActualIcma {
             next_coupon: n,
-            frequency: int(&r[9]) as u32,
+            frequency: u32::try_from(int(&r[9])).unwrap(),
         };
         same(&day_count_factor::<f64>(a, b, c).unwrap(), &r[10]);
     }

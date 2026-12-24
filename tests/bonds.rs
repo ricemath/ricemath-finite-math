@@ -1,5 +1,5 @@
-//! Bond price, yield, duration and zero-coupon replays against tests/fixtures/bonds.tsv
-//! (made by tools/oracle/gen_bonds.py), and checks of the properties and of the errors.
+//! Bond price, yield, duration and zero-coupon replays against `tests/fixtures/bonds.tsv`
+//! (made by `tools/oracle/gen_bonds.py`), and checks of the properties and of the errors.
 
 use ricemath_finite_math::bonds::{
     Bond, bond_duration, bond_price, bond_yield, zero_coupon_price, zero_coupon_yield,
@@ -20,12 +20,16 @@ fn rows(kind: &str) -> Vec<Vec<f64>> {
         .collect()
 }
 
+fn count(v: f64) -> u32 {
+    format!("{v}").parse().expect("whole number")
+}
+
 fn bond<T: Float>(r: &[f64]) -> Bond<T> {
     Bond {
         face: T::from_f64(r[0]),
         coupon_rate: T::from_f64(r[1]),
-        frequency: r[2] as u32,
-        periods: r[3] as u32,
+        frequency: count(r[2]),
+        periods: count(r[3]),
         redemption: T::from_f64(r[4]),
         next_coupon_fraction: T::from_f64(r[5]),
     }
@@ -103,7 +107,7 @@ fn yield_replay_and_roundtrip_f64() {
 fn zero_coupon_replay_f64() {
     let (mut worst_p, mut worst_y) = (0.0_f64, 0.0_f64);
     for r in rows("zero") {
-        let f = r[1] as u32;
+        let f = count(r[1]);
         let p = zero_coupon_price(r[0], r[3], f, r[2]).unwrap();
         worst_p = worst_p.max(err(p, r[4], 1e-300) / EPS);
         let y = zero_coupon_yield(r[4], r[0], f, r[2]).unwrap();
@@ -136,10 +140,12 @@ fn par_bond_has_face_price() {
 fn f32_agrees_with_f64() {
     for r in rows("price").iter().take(60) {
         let p64 = bond_price(&bond::<f64>(r), r[6]).unwrap().dirty;
-        let p32 = bond_price(&bond::<f32>(r), r[6] as f32).unwrap().dirty;
+        let p32 = bond_price(&bond::<f32>(r), <f32 as Float>::from_f64(r[6]))
+            .unwrap()
+            .dirty;
         assert!(err(f64::from(p32), p64, 1e-30) < 2e-4, "{r:?} {p32} {p64}");
         let d64 = bond_duration(&bond::<f64>(r), r[6]).unwrap().macaulay;
-        let d32 = bond_duration(&bond::<f32>(r), r[6] as f32)
+        let d32 = bond_duration(&bond::<f32>(r), <f32 as Float>::from_f64(r[6]))
             .unwrap()
             .macaulay;
         assert!(err(f64::from(d32), d64, 1e-30) < 2e-3, "{r:?} {d32} {d64}");
