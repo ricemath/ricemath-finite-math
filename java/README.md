@@ -143,6 +143,8 @@ The `value()` of the measured call has the bits of the plain call. `stdDev()` is
 
 A warning has a `kind()` and the `input()` that it concerns. The kind `near_limit` means that an input is close to a corner or to the limit of its range: the result is given, but treat the standard deviation with care. When the library cannot give the outputs, `isAvailable()` is false and `unavailableReason()` says why; `value()`, `stdDev()` and `gradient()` then throw `FiniteMathException` with the kind `UNAVAILABLE_OUTPUT`. A point where the plain function fails throws the same kind of error as the plain call, and the error names the input.
 
+Read the [guide to numbers with an uncertainty](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/guide/numbers-with-an-uncertainty.md) for warnings, unavailable outputs and correlated inputs.
+
 ## Functions
 
 Names are in lowerCamelCase. A `uint32` input is a Java `long` in the range 0 to 4294967295. A slice is a `double[]` or a `float[]`. The text of each function below says what it does, what it needs and what it gives.

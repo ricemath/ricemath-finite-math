@@ -684,6 +684,8 @@ Plain calls do not change: the same arguments give the same type, the same bits,
 - A result with no finite standard deviation raises `ricemath_error` for a single output. For a result with several outputs, an unavailable field is `NA` and `unavailable` maps its name to the reason, which `print` shows.
 - Arrays (`npv`, `irr`, `mirr`, matrices) take plain numbers only; a measured number there raises `ricemath_type_error`. The library has no Fourier sample arrays, so the `_u` array rule has nothing to apply to.
 
+Read the [guide to numbers with an uncertainty](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/guide/numbers-with-an-uncertainty.md) for warnings, unavailable outputs and correlated inputs.
+
 ## Release notes
 
 - **0.1.1 (in the repository, no tag yet):** the first R package. It has all the functions of the C library in 64-bit and 32-bit numbers. The version is the version of the Rust crate.

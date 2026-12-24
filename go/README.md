@@ -1665,6 +1665,10 @@ The validation report covers 42 functions in both float types. It has 3118 `floa
 
 The Go package takes the same steps as the Rust library. It uses the Go `math` package for `log`, `log1p`, `exp` and `expm1`. The last bit of some results can differ from the Rust result.
 
+## Numbers with an uncertainty
+
+The plain calls above do not change. For an input that comes from a measurement, use the function with the suffix `U`, with one `Measured` (`Value`, `StdDev`) for each input, in the order of the plain function: `PmtU(rate, nper, pv, fv, when)` takes the place of `Pmt`. The result has `Value`, `StdDev` and `Warning`. Read the [guide](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/guide/numbers-with-an-uncertainty.md).
+
 ## Release notes
 
 - **0.1.2 (in the repository, no tag yet):** the Go package has all 42 functions in `float32` and `float64`. The version is the version of the Rust crate.

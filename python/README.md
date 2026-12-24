@@ -1665,6 +1665,8 @@ matrix to the C `_propagate` function. A std_dev or nominal that is out of range
 `NearLimitWarning` (a `UserWarning`) naming the input. Integer inputs and `when` are exact.
 Arrays (`npv`, `irr`, `mirr`, matrix functions) raise `TypeError` for a measured number.
 
+Read the [guide to numbers with an uncertainty](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/guide/numbers-with-an-uncertainty.md) for warnings, unavailable outputs and correlated inputs.
+
 ## Errors
 
 A calculation that fails raises a subclass of `FiniteMathError`.

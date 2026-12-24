@@ -740,6 +740,8 @@ note text: near_limit
 refused: std_dev is negative, infinite or NaN
 ```
 
+Read the [guide to numbers with an uncertainty](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/guide/numbers-with-an-uncertainty.md) for warnings, unavailable outputs and correlated inputs.
+
 ## Release notes
 
 - **0.1.1 (in the repository, no tag yet):** the first COBOL binding. It has copybooks and the call rules for all the functions of the C library in 64-bit and 32-bit numbers. The version is the version of the Rust crate.

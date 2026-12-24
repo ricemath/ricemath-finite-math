@@ -22,6 +22,10 @@ Matrices and Markov chains
 - [Solve a linear system, determinant and inverse](matrix-solve-determinant-inverse.md): solve `A x = b`, and compute determinant, inverse, product and power.
 - [Markov chain stationary distribution and absorption](markov-chain-stationary-and-absorbing.md): compute steady state, fundamental matrix, expected steps and absorption probabilities.
 
+Numbers with an uncertainty
+
+- [Numbers with an uncertainty](numbers-with-an-uncertainty.md): when to use a measured number, what `std_dev` means, warnings, unavailable outputs and correlated inputs. Read it after the plain pages.
+
 ## Which function do I need?
 
 | Question or synonym | Function | Page |

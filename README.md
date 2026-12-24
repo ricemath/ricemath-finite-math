@@ -2159,6 +2159,18 @@ Sources:
 [PROVENANCE.md](https://github.com/ricemath/ricemath-finite-math/blob/main/PROVENANCE.md) has the details and a table of each source and what the authors read.
 The `spec/` folder holds one specification for each function. [NOTICE](https://github.com/ricemath/ricemath-finite-math/blob/main/NOTICE) lists third-party material.
 
+## Numbers with an uncertainty
+
+You can ignore this section. The plain calls above do all the work and stay as they are. If an input comes from a measurement, give it as a measured number: a value and its `std_dev`. The call has the suffix `_u` and the same inputs in the same order.
+
+```rust
+let plain = pmt(0.01, 12.0, 1000.0, 0.0, When::End)?;
+let rate = Measured::new(0.01_f64, 0.002)?;
+let measured = pmt_u(rate, Measured::exact(12.0), Measured::exact(1000.0), Measured::exact(0.0), When::End)?;
+```
+
+The value of `measured` has the same bits as `plain`. Its `std_dev` is the standard deviation of the result. A value near a limit gives a `near_limit` warning. Read the [guide](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/guide/numbers-with-an-uncertainty.md) for warnings, unavailable outputs and correlated inputs.
+
 ## Release notes
 
 Newest first. [CHANGELOG.md](https://github.com/ricemath/ricemath-finite-math/blob/main/CHANGELOG.md) has the full list.

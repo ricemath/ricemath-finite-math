@@ -37,9 +37,15 @@ BANNED = re.split(
 PAGES = re.split(
     " ",
     "README.md r/README.md python/README.md wasm/js/README.md go/README.md java/README.md "
-    "csharp/README.md fortran/README.md cobol/README.md docs/*.md docs/pages/*.md",
+    "csharp/README.md fortran/README.md cobol/README.md docs/*.md docs/pages/*.md "
+    "docs/guide/numbers-with-an-uncertainty.md",
 )
-SOURCE_PAGES = ("functions.md", "under-construction.md", "uncertainty-scope.md")
+SOURCE_PAGES = (
+    "functions.md",
+    "under-construction.md",
+    "uncertainty-scope.md",
+    "numbers-with-an-uncertainty.md",
+)
 PLAIN = "**In plain words:**"
 
 

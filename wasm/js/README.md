@@ -1486,6 +1486,8 @@ A plain number is exact. Measured inputs are independent: the result `stdDev` is
 
 The result has `near_limit` (the name of an input whose two-standard-deviation interval leaves its range or reaches a corner of the formula, else `null`) and `warnings`; each warning is also written with `console.warn`. An output with no usable deviation raises `FiniteMathError`. A negative, infinite or NaN `stdDev` raises an error that names `std_dev`. An object that holds correlations (an Uncertain object of another RiceMath package) is rejected, because one record would lose them. TypeScript declarations give the plain signature first, then the overload for measured inputs.
 
+Read the [guide to numbers with an uncertainty](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/guide/numbers-with-an-uncertainty.md) for warnings, unavailable outputs and correlated inputs.
+
 ## Release notes
 
 Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-finite-math/blob/main/CHANGELOG.md).

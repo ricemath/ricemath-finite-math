@@ -1,6 +1,6 @@
 # Numbers with an uncertainty
 
-@@LANGUAGES@@
+**Languages:** [Rust](https://github.com/ricemath/ricemath-finite-math/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-finite-math/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-finite-math/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-finite-math/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-finite-math/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-finite-math/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-finite-math/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-finite-math/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-finite-math/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/pages/under-construction.md#vb)
 
 ## When to use it
 
@@ -24,7 +24,7 @@ The method is first order. It uses the slope at the nominal point. For a large `
 
 ## One example, in each language
 
-The most used function is `pmt`, the loan payment. The plain call is on the left. The uncertain call has one measured number for the rate: value 0.01 and `std_dev` 0.002. The other inputs stay as they were. Give the same inputs in the same order.
+The most used function is `pmt`, the loan payment. The plain call comes first. The uncertain call has one measured number for the rate: value 0.01 and `std_dev` 0.002. The other inputs stay as they were. Give the same inputs in the same order.
 
 Rust, plain and uncertain:
 
@@ -84,7 +84,7 @@ fv(0.05, 10, -100, -1000)
 fv(rate_measured, 10, -100, -1000)
 ```
 
-Perl and MATLAB also count the inputs as independent. See their pages for the call. Go, Ada, Fortran, COBOL and Excel have the same rules; see the page of your language.
+Perl and MATLAB also count the inputs as independent. See their pages for the call. For the other languages, see the page of your language.
 
 ## A warning
 
@@ -118,4 +118,9 @@ See [functions](../pages/functions.md) for the uncertain form of each function. 
 
 - **0.1.2:** numbers with an uncertainty are in the libraries. Plain calls do not change.
 
-@@FOOTER@@
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->
