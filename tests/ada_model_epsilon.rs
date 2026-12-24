@@ -54,14 +54,25 @@ fn ada_sources_have_no_epsilon_attribute() {
             }
         }
     }
-    assert!(hits.is_empty(), "'Epsilon used, use 'Model_Epsilon: {hits:?}");
+    assert!(
+        hits.is_empty(),
+        "'Epsilon used, use 'Model_Epsilon: {hits:?}"
+    );
 }
 
 #[test]
 fn epsilon_check_accepts_model_epsilon_and_flags_epsilon() {
-    assert!(!has_epsilon_attribute("Threshold := N * Real'Model_Epsilon * Max;"));
-    assert!(!has_epsilon_attribute("Eps : constant := Long_Float'Model_Epsilon;"));
-    assert!(has_epsilon_attribute("Bound : constant Real := 2.0 * Real'Epsilon;"));
+    assert!(!has_epsilon_attribute(
+        "Threshold := N * Real'Model_Epsilon * Max;"
+    ));
+    assert!(!has_epsilon_attribute(
+        "Eps : constant := Long_Float'Model_Epsilon;"
+    ));
+    assert!(has_epsilon_attribute(
+        "Bound : constant Real := 2.0 * Real'Epsilon;"
+    ));
     assert!(has_epsilon_attribute("x := long_float'epsilon;"));
-    assert!(!has_epsilon_attribute("-- 4 * Epsilon in a comment without the attribute"));
+    assert!(!has_epsilon_attribute(
+        "-- 4 * Epsilon in a comment without the attribute"
+    ));
 }
