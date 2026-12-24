@@ -6,6 +6,7 @@ The newest release is first.
 ## Unreleased
 
 - Java: `java/README.md` shows the plain call first, states that plain calls do not change, and has a later section with plain and measured calls side by side. `CompatibilityTest` checks the plain signatures, result bits, errors and the README order.
+- COBOL: each function with an uncertainty form now has an entry that ends in `-U` (for example `PERFORM RM-PMT-U`). It takes one value and one standard deviation for each real input, calls the C `_propagate` function with the arrays by reference, and gives the gradient and a note with its text. The example `cobol/example/uncertain.cob` shows the note. The plain calls do not change.
 - The .NET package `RiceMath.FiniteMath` carries the C library for linux-x64, linux-arm64, osx-x64, osx-arm64 and win-x64. The workflow `nuget.yml` builds, tests and publishes it on a `v*` tag.
 - Fortran: each function with an uncertainty form now has a measured call of the same name (`rm_measured` inputs, `rm_measured_result` with gradient and note, optional `corr`). Plain calls do not change.
 - The Ada library uses the machine epsilon of each float type (`Real'Model_Epsilon`) for its singular-matrix thresholds and its solver stop rule. For `Float` these are 8 times smaller than before, so a nearly singular matrix may now be solved rather than reported singular, and a root may differ in the last digits; for `Long_Float` the values are unchanged.
