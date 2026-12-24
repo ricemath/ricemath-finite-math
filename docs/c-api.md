@@ -1875,7 +1875,11 @@ int main(void)
 ```
 
 ```text
-PLACEHOLDER
+plain: 100
+measured: 100 +/- 20 (units: the principal)
+note: no note
+note: near_limit at input 2
+bad std_dev: code 528 field rate
 ```
 
 ### Warnings and unavailable outputs
