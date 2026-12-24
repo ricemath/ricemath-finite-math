@@ -74,7 +74,7 @@ fn duration_replay_f64() {
     }
     println!("worst duration errors in eps: {worst:?}");
     assert!(worst[0] <= 256.0 && worst[1] <= 256.0, "{worst:?}");
-    assert!(worst[2] <= 4096.0 && worst[3] <= 256.0, "{worst:?}");
+    assert!(worst[2] <= 256.0 && worst[3] <= 256.0, "{worst:?}");
 }
 
 #[test]
@@ -83,15 +83,12 @@ fn yield_replay_and_roundtrip_f64() {
     for r in rows("yield") {
         let b = bond::<f64>(&r);
         let y = bond_yield(r[6], &b).unwrap();
-        // The yield error is relative to max(|y|, 1e-3): the price is flat near some yields.
-        let e = err(y, r[7], 1e-3) / EPS;
-        if e > 200.0 {
-            println!("yield row {r:?} got {y} err {e}");
-        }
-        worst = worst.max(e);
+        // The price is known to a few eps, so y is known to eps / modified duration.
+        let scale = r[7].abs() + 1.0 / bond_duration(&b, r[7]).unwrap().modified;
+        worst = worst.max((y - r[7]).abs() / (EPS * scale));
     }
-    println!("worst yield error in eps: {worst}");
-    assert!(worst <= 256.0, "{worst}");
+    println!("worst yield error in eps * scale: {worst}");
+    assert!(worst <= 16.0, "{worst}");
     for r in rows("price") {
         let b = bond::<f64>(&r);
         if r[6] > -0.015 && r[3] < 100.0 {
@@ -104,20 +101,16 @@ fn yield_replay_and_roundtrip_f64() {
 
 #[test]
 fn zero_coupon_replay_f64() {
-    let mut worst = 0.0_f64;
+    let (mut worst_p, mut worst_y) = (0.0_f64, 0.0_f64);
     for r in rows("zero") {
         let f = r[1] as u32;
         let p = zero_coupon_price(r[0], r[3], f, r[2]).unwrap();
-        worst = worst.max(err(p, r[4], 1e-300) / EPS);
+        worst_p = worst_p.max(err(p, r[4], 1e-300) / EPS);
         let y = zero_coupon_yield(r[4], r[0], f, r[2]).unwrap();
-        let e = err(y, r[5], 1e-3) / EPS;
-        if e > 100.0 {
-            println!("zero row {r:?} got {y} {p} err {e}");
-        }
-        worst = worst.max(e);
+        worst_y = worst_y.max((y - r[5]).abs() / (EPS * (r[5].abs() + 1.0 / r[2])));
     }
-    println!("worst zero error in eps: {worst}");
-    assert!(worst <= 256.0, "{worst}");
+    println!("worst zero errors: price {worst_p} eps, yield {worst_y} eps * scale");
+    assert!(worst_p <= 64.0 && worst_y <= 16.0, "{worst_p} {worst_y}");
 }
 
 #[test]

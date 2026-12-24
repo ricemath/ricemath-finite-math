@@ -25,6 +25,8 @@ MODULES = [
     "linsys",
     "markov",
     "absorbing",
+    "daycount",
+    "bonds",
 ]
 KEYS = [
     "name",
@@ -106,6 +108,8 @@ def main() -> None:
     fixture_names = {
         line.split("\t", 1)[0] for line in fixture.splitlines() if not line.startswith("#")
     }
+    for extra in ("bonds.tsv", "daycount.tsv"):
+        fixture += "\n" + (ROOT / "tests" / "fixtures" / extra).read_text(encoding="utf-8")
     fns = _public_functions(lib, errors)
     seen = set()
     for spec in sorted((ROOT / "spec").glob("*.yaml")):
@@ -122,7 +126,7 @@ def main() -> None:
             errors.append(f"{where}: file name differs from name {name}")
         if mod not in MODULES:
             errors.append(f"{where}: module {mod} is not a function module")
-        if f"pub fn {name}<" not in top["signature"]:
+        if f"pub fn {name}<" not in top["signature"] and f"pub fn {name}(" not in top["signature"]:
             errors.append(f"{where}: signature does not name pub fn {name}")
         if top["fixture"] not in fixture_names:
             errors.append(
