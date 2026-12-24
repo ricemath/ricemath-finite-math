@@ -48,6 +48,9 @@ static size_t plain_args(const char *fn, const char *extra, const double *r, dou
     } else if (strcmp(fn, "fv") == 0 || strcmp(fn, "pv") == 0 || strcmp(fn, "pmt") == 0 || strcmp(fn, "nper") == 0 || strcmp(fn, "rate") == 0) {
         const double v[] = {r[0], r[1], r[2], r[3], when};
         n = 5; (void)memcpy(out, v, sizeof v);
+    } else if (strcmp(fn, "simple_interest") == 0 || strcmp(fn, "continuous_amount") == 0 || strcmp(fn, "time_to_multiple") == 0) {
+        n = strcmp(fn, "time_to_multiple") == 0 ? 2 : 3;
+        for (size_t i = 0; i < n; ++i) { out[i] = r[i]; }
     }
     return n;
 }
@@ -100,7 +103,7 @@ static void check_reference(HMODULE dll, const char *path) {
     while (fgets(line, sizeof line, file) != NULL) {
         char *fields[6] = {0};
         if (line[0] == '#' || line[0] == '\n') { continue; }
-        if (split_row(line, fields) && check_row(dll, fields)) { ++rows; } else { check(0); }
+        if (split_row(line, fields) && check_row(dll, fields)) { ++rows; } else { (void)fprintf(stderr, "reference row failed: %s\n", fields[0]); check(0); }
     }
     (void)fclose(file);
     check(rows >= 40);
