@@ -292,43 +292,46 @@ test('a failing cargo fails the crates.io step', () => {
 
 function checkReleaseWorkflow(yml) {
   assert.match(yml, /^name: release$/m);
-  assert.match(yml, /^on:\n  push:\n    tags: \["v\*"\]\npermissions:\n  contents: read\n/m);
+  assert.match(yml, /^on:\n  push:\n    tags: \["v\*"\]\n  workflow_dispatch:\n\npermissions:\n  contents: read\n/m);
   assert.equal(yml.includes('pull_request'), false);
-  assert.equal(yml.includes('workflow_dispatch'), false);
-  assert.equal(yml.includes('id-token'), false);
-  assert.equal(yml.includes('crates-io-auth-action'), false);
-  assert.equal(yml.split('secrets.').length, 2);
+  assert.equal(yml.includes('secrets.'), false);
   const check = yml.slice(yml.indexOf('\n  check:'), yml.indexOf('\n  publish-crate:'));
   const publish = yml.slice(yml.indexOf('\n  publish-crate:'));
   assert.ok(check.length > 0 && publish.length > 0);
+  assert.equal(check.includes('id-token'), false);
+  assert.equal(check.includes('environment:'), false);
+  assert.equal(check.includes('tools/gate.sh'), false);
   assert.match(publish, /needs: check/);
+  assert.match(publish, /if: startsWith\(github\.ref, 'refs\/tags\/v'\)/);
   assert.match(publish, /environment: crates-io/);
-  assert.match(publish, /permissions:\n      contents: read\n/);
-  assert.match(check, /nice -n 10 tools\/gate\.sh/);
+  assert.match(publish, /permissions:\n      contents: read\n      id-token: write\n/);
   assert.match(check, /test "\$\{GITHUB_REF_NAME\}" = "v\$\{v\}"/);
-  assert.match(check, /cargo publish --dry-run --locked/);
+  assert.match(check, /cargo package --locked/);
   assert.match(publish, /id: exists/);
-  assert.match(
-    publish,
-    /- if: steps\.exists\.outputs\.found == 'false'\n        run: cargo publish --locked\n        env:\n          CARGO_REGISTRY_TOKEN: \$\{\{ secrets\.CARGO_REGISTRY_TOKEN \}\}\n?$/,
-  );
-  assert.equal((publish.match(/if: steps\.exists\.outputs\.found == 'false'/g) ?? []).length, 1);
+  assert.match(publish, /id: auth\n/);
+  assert.match(publish, /CARGO_REGISTRY_TOKEN: \$\{\{ steps\.auth\.outputs\.token \}\}\n?$/);
+  assert.equal((publish.match(/if: steps\.exists\.outputs\.found == 'false'/g) ?? []).length, 2);
+  assert.equal((publish.match(/CARGO_REGISTRY_TOKEN/g) ?? []).length, 1);
   const uses = yml.split('\n').filter((line) => line.includes('uses:'));
   assert.ok(uses.length >= 4);
   for (const line of uses) assert.match(line, /@[0-9a-f]{40} # \S/);
 }
 
-test('release workflow publishes by tag with the organisation token only', () => {
+test('release workflow publishes by tag with trusted publishing and no stored token', () => {
   checkReleaseWorkflow(readFileSync(join(repo, '.github/workflows/release.yml'), 'utf8'));
 });
 
-test('release workflow check fails when the token is set at job level or in a second step', () => {
+test('release workflow check fails when id-token is in the check job, a secret is used, or the environment is removed', () => {
   const yml = readFileSync(join(repo, '.github/workflows/release.yml'), 'utf8');
-  const job = yml.replace('    environment: crates-io\n', '    environment: crates-io\n    env:\n      CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}\n');
-  assert.notEqual(job, yml);
-  assert.throws(() => checkReleaseWorkflow(job));
-  const step = `${yml.trimEnd()}\n      - run: echo again\n        env:\n          CARGO_REGISTRY_TOKEN: \${{ secrets.CARGO_REGISTRY_TOKEN }}\n`;
-  assert.throws(() => checkReleaseWorkflow(step));
+  const check = yml.replace('    runs-on: ubuntu-24.04\n    steps:\n', '    runs-on: ubuntu-24.04\n    permissions:\n      id-token: write\n    steps:\n');
+  assert.notEqual(check, yml);
+  assert.throws(() => checkReleaseWorkflow(check));
+  const secret = yml.replace('CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}', 'CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}');
+  assert.notEqual(secret, yml);
+  assert.throws(() => checkReleaseWorkflow(secret));
+  const env = yml.replace('    environment: crates-io\n', '');
+  assert.notEqual(env, yml);
+  assert.throws(() => checkReleaseWorkflow(env));
 });
 
 test('the setup installs every tool that the gate requires', () => {
