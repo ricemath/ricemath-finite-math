@@ -120,12 +120,12 @@ static void check_u_edges(HMODULE dll) {
     const XLOPER12 *edge = fv.f(-0.99, 12, -100, 0, 0, 0.01, 0, 0, 0);
     check(edge != NULL && edge->xltype == xltypeMulti && note_is(&edge->val.array.lparray[2], "near_limit: rate"));
 }
-static void check_uncertain(HMODULE dll, const char *path) {
-    check_reference(dll, path);
+static void check_uncertain(HMODULE dll, int argc, char **argv) {
+    check_reference(dll, argc > 4 ? argv[4] : NULL);
     check_u_edges(dll);
 }
-static int u_registered(void) {
-    int all = 1;
+static int u_registered(unsigned released_count) {
+    int all = released_count == 44 + U_COUNT;
     for (size_t i = 0; i < U_COUNT; ++i) { all &= seen_u[i] == 1; }
     return all;
 }

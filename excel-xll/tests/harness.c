@@ -360,7 +360,7 @@ int main(int argc, char **argv) {
     reject_registration = 1; check(call.open() == 0);
     reject_registration = 0; check(call.open() == 1);
     for (size_t i = 0; i < 42; ++i) { check(seen[i] == 1); }
-    check(u_registered() && released == 44 + U_COUNT);
+    check(u_registered(released));
     failures += check_docs(dll);
     if (argc == 3 && strcmp(argv[2], "--docs-only") == 0) {
         check(FreeLibrary(dll) != 0);
@@ -392,7 +392,7 @@ int main(int argc, char **argv) {
     action.val.w = 2;
     const XLOPER12 *info = manager.info(&action);
     check(info->xltype == xltypeErr && info->val.err == xlerrValue);
-    check_uncertain(dll, argc > 4 ? argv[4] : NULL);
+    check_uncertain(dll, argc, argv);
     check_array_edges(dll); failures += argc < 3 ? 1 : replay(dll, argv[2]);
     call.raw = GetProcAddress(dll, "xlAutoClose");
     check(call.raw != NULL && call.open() == 1);
