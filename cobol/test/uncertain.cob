@@ -27,6 +27,8 @@
        01 W-I PIC 9(4) COMP-5.
        01 W-J PIC 9(4) COMP-5.
        01 W-TOKEN PIC X(80).
+       01 W-MANT PIC X(80).
+       01 W-EXP PIC X(20).
        01 W-KEY PIC X(20).
        01 W-VAL PIC X(20).
        01 W-PART PIC X(40) OCCURS 5.
@@ -152,10 +154,19 @@
                    MOVE SPACES TO W-TOKEN
                    UNSTRING F-GRADS DELIMITED BY "," INTO W-TOKEN
                        WITH POINTER W-P
-                   COMPUTE W-EXPECT = FUNCTION NUMVAL-F(W-TOKEN)
+                   PERFORM PARSE-TOKEN
                    MOVE RMU-GRAD(W-I) TO W-DIFF
                    PERFORM COMPARE-ONE
                END-PERFORM
+           END-IF.
+
+      *> A number such as 1.5e-101 in W-TOKEN, as COMP-2 in W-EXPECT (a long mantissa).
+       PARSE-TOKEN.
+           MOVE SPACES TO W-MANT W-EXP
+           UNSTRING W-TOKEN DELIMITED BY "e" INTO W-MANT W-EXP
+           COMPUTE W-EXPECT = FUNCTION NUMVAL(W-MANT)
+           IF W-EXP NOT = SPACES
+               COMPUTE W-EXPECT = W-EXPECT * 10 ** FUNCTION NUMVAL(W-EXP)
            END-IF.
 
       *> W-DIFF is the answer of the entry, W-EXPECT the reference: relative 1.0E-9.

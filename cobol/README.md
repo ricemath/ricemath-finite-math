@@ -727,8 +727,17 @@ Put `COPY "rmfinite-u-data.cpy".` in `WORKING-STORAGE SECTION`, after `rmfinite.
 
 Read the note after every call. When `RMU-CODE` is 0, `RMU-NOTE-KIND` is 0 (nothing to report), `RM-FINITE-NOTE-NEAR-LIMIT` (1: two deviations of the input at `RMU-NOTE-POSITION` leave its range, the result is still good) or `RM-FINITE-NOTE-UNAVAILABLE` (2: the deviation has no value). `RMU-NOTE-TEXT` holds the text from `rm_finite_math_note_text`.
 
+The example `cobol/example/uncertain.cob` runs the entry of `pmt` with a measured rate, then reads a `near_limit` note, then shows the refusal of a negative deviation:
+
 <!-- uncertain example output -->
 ```
+monthly payment: -193.33
+std_dev: 2.79
+gradient of pv: -0.0193
+note kind: 0000000000
+note kind: 0000000001 input: 0000000001
+note text: near_limit
+refused: std_dev is negative, infinite or NaN
 ```
 
 ## Release notes
