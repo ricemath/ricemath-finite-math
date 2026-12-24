@@ -280,6 +280,11 @@ __END__
 
 Math::RiceMath::FiniteMath::Uncertain - measured inputs for the plain functions
 
+=head1 SYNOPSIS
+
+    use Math::RiceMath::FiniteMath qw(simple_interest);
+    my $r = simple_interest( 1000, { value => 0.05, std_dev => 0.01 }, 2 );
+
 =head1 DESCRIPTION
 
 Internal gateway. A plain function calls it only when an argument is a hash reference
@@ -288,3 +293,7 @@ C<< { value => ..., std_dev => ... } >>. See L<Math::RiceMath::FiniteMath/MEASUR
 =head1 AUTHOR
 
 Kevin J. Rice E<lt>info@ricemath.comE<gt>.
+
+=head1 LICENSE
+
+Copyright (c) 2026 Kevin J. Rice. MIT OR Apache-2.0.
