@@ -173,12 +173,40 @@ def scalar_binding(name: str, params: list[str], index: int) -> tuple[list, str,
     return cases, entry, wrapper
 
 
+def uncertain_case(name: str, params: list[str], index: int) -> list[str]:
+    """Emit the propagate call of one scalar function, in both precisions."""
+    args = [p.rsplit(" ", 1) for p in params[:-2]]
+    n = len([a for t, a in args if t == "double"])
+    ints = [t for t, _ in args if t != "double"]
+    lines = [f"    case {index}: {{"]
+    for typ, suffix in (("float", "_f32"), ("double", "")):
+        conv = [f"({t})ints[{j}]" for j, t in enumerate(ints)]
+        lines.append("        if (single) {" if suffix else "        else {")
+        if suffix:
+            call = ", ".join(["fv", "fs", "NULL", *conv, "&fo", "&fe", "note", "fg", "detail"])
+            loop = f"            for (size_t i = 0; i < {n}; ++i) "
+            lines += [f"            {typ} fv[{n}], fs[{n}], fg[{n}], fo = 0, fe = 0;",
+                      loop + f"{{ fv[i] = ({typ})v[i]; fs[i] = ({typ})s[i]; fg[i] = 0; }}",
+                      f"            code = rm_finite_{name}_propagate{suffix}({call});",
+                      "            *ov = (double)fo; *os = (double)fe;",
+                      loop + "{ grad[i] = (double)fg[i]; }"]
+        else:
+            call = ", ".join(["v", "s", "NULL", *conv, "ov", "os", "note", "grad", "detail"])
+            lines.append(f"            code = rm_finite_{name}_propagate({call});")
+        lines.append("        }")
+    lines += ["        break;", "    }"]
+    return lines
+
+
 def generate() -> tuple[dict[str, str], list[str], list[str]]:
     """Return all generated paths and their deterministic contents."""
     header = (ROOT / "capi/include/ricemath_finite_math.h").read_text()
     signatures = dict(re.findall(r"int32_t rm_finite_(\w+)\(([^;]+)\);", header))
     files = {"miss_hit.cfg": "enable: false\n"}
     bound, skipped, table, cases, vectors = [], [], [], [], []
+    uheader = (ROOT / "capi/include/ricemath_finite_math_uncertain.h").read_text()
+    propagated = set(re.findall(r"int32_t rm_finite_(\w+)_propagate\(", uheader))
+    ucases, unames = [], []
     for name in sorted(BASE):
         signature = signatures[name]
         params = [p.strip() for p in signature.split(",")]
@@ -189,6 +217,7 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
         if any("*" in p for p in params[:-2]) or params[-2] != "double *out":
             lines, entry, wrapper = vector_binding(name, params, len(bound))
             vectors.extend(lines)
+            unames.append("    {NULL},")
             table.append(entry)
             files[f"+ricemath/+finitemath/{name}.m"] = wrapper
             bound.append(name)
@@ -197,6 +226,12 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
             message = f"incompatible f32 signature: {name}"
             raise ValueError(message)
         lines, entry, wrapper = scalar_binding(name, params, len(bound))
+        if name in propagated:
+            ucases.extend(uncertain_case(name, params, len(bound)))
+            real = [a for t, a in (p.rsplit(" ", 1) for p in params[:-2]) if t == "double"]
+            unames.append("    {" + ", ".join(f'"{a}"' for a in real) + ", NULL},")
+        else:
+            unames.append("    {NULL},")
         cases.extend(lines)
         table.append(entry)
         files[f"+ricemath/+finitemath/{name}.m"] = wrapper
@@ -218,6 +253,14 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
         "                                const mxArray **inputs, mxArray **error)\n{\n"
         "    switch (function) {\n" + "\n".join(vectors) +
         "\n    default: return NULL;\n    }\n}\n")
+    files["ricemath_finitemath_mex_table.h"] += (
+        "static const char *const uncertain_names[][8] = {\n" + "\n".join(unames) + "\n};\n"
+        "static int32_t evaluate_uncertain(size_t function, int single, const double *v,\n"
+        "                                  const double *s, const double *ints, double *ov,\n"
+        "                                  double *os, int32_t *note, double *grad,\n"
+        "                                  rm_finite_error_detail *detail)\n{\n"
+        "    int32_t code = RM_FINITE_UNKNOWN_ERROR;\n    switch (function) {\n" +
+        "\n".join(ucases) + "\n    default: break;\n    }\n    return code;\n}\n")
     return files, bound, skipped
 
 
