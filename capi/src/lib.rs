@@ -3,6 +3,7 @@ use core::ffi::c_char;
 use core::panic::AssertUnwindSafe;
 use ricemath_finite_math::{Error, When};
 use std::panic::catch_unwind;
+pub mod measured;
 pub mod propagate;
 /// Success.
 pub const RM_FINITE_OK: i32 = 0;
