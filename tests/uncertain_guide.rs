@@ -1,3 +1,4 @@
+//! Examples of the uncertainty guide page, run as tests.
 use ricemath_finite_math::{When, pmt, tvm::pmt_u, uncertain::Measured};
 #[test]
 fn probe() {
