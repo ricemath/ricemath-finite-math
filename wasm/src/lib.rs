@@ -5,6 +5,7 @@ use core::{
     cell::RefCell,
     ffi::{CStr, c_char},
 };
+use ricemath_finite_math::uncertain::{Propagated, UncertainError};
 use ricemath_finite_math::{Error, Float};
 use ricemath_finite_math_capi::{
     error_status, rm_finite_status_name, rm_finite_version, when_from_code,
@@ -281,6 +282,196 @@ pub fn call<T: Float>(
     out.push(value.to_f64());
     Ok(())
 }
+
+/// Stores a measured result: value, `std_dev`, the index of the input named by a near-limit
+/// warning (-1 for none), then the gradient.
+fn store_measured<T: Float, const N: usize>(
+    names: &[&str; N],
+    done: Result<Propagated<T, N>, UncertainError>,
+    out: &mut Vec<f64>,
+) -> Result<(), Fault> {
+    let done = done.map_err(|e| {
+        Fault::Core(match e {
+            UncertainError::Plain(p) => p,
+            UncertainError::BadStdDev { input } => Error::InvalidInput {
+                name: input,
+                reason: "std_dev is negative, infinite or NaN",
+            },
+            UncertainError::BadCorrelation { reason } => Error::InvalidInput {
+                name: "corr",
+                reason,
+            },
+            UncertainError::Unavailable(_) => Error::NoValue {
+                reason: "the output is unavailable: no finite standard deviation",
+            },
+            _ => Error::NoValue {
+                reason: "unknown uncertainty error",
+            },
+        })
+    })?;
+    out.push(done.output.value.to_f64());
+    out.push(done.output.std_dev.to_f64());
+    let hit = done
+        .output
+        .warning
+        .and_then(|w| names.iter().position(|n| *n == w.input))
+        .and_then(|i| i32::try_from(i).ok());
+    out.push(hit.map_or(-1.0, f64::from));
+    out.extend(done.gradient.iter().map(|g| g.to_f64()));
+    Ok(())
+}
+// `[reals]` lists the measured inputs of the plain call by position, `[extras]` the exact
+// selectors in call order. The standard deviations follow the plain arguments.
+macro_rules! measured {
+    ($T:ident, $args:ident, $out:ident, $when:ident, $module:ident::$name:ident,
+     [$($r:literal: $n:literal),+], [$($k:ident $i:literal),*]; $($w:ident)?) => {{
+        let _ = $when;
+        let extras: &[&str] = &[$(stringify!($i)),*];
+        let reals = [$($r),+].len();
+        let plain = reals + extras.len();
+        if $args.len() != plain + reals {
+            return Err(Fault::BadCall("wrong argument count"));
+        }
+        $(let $w = when_from_code($when).ok_or(Fault::BadCall("when must be 0 or 1"))?;)?
+        let mut values = [$T::ZERO; [$($r),+].len()];
+        let mut sds = values;
+        for (j, pos) in [$($r),+].into_iter().enumerate() {
+            if let (Some(v), Some(s)) = (values.get_mut(j), sds.get_mut(j)) {
+                *v = $T::from_f64(argument($args, pos)?);
+                *s = $T::from_f64(argument($args, plain + j)?);
+            }
+        }
+        store_measured(
+            &[$($n),+],
+            ricemath_finite_math::$module::$name(values, sds, None, $(measured_input!($T, $args, $k $i),)* $($w)?),
+            $out,
+        )
+    }};
+}
+macro_rules! measured_input {
+    ($ty:ident, $args:ident, i $i:literal) => {
+        integer(argument($args, $i)?)?
+    };
+}
+fn measured_call<T: Float>(
+    function: u32,
+    when: i32,
+    args: &[f64],
+    out: &mut Vec<f64>,
+) -> Result<(), Fault> {
+    out.clear();
+    match function {
+        0 => {
+            measured!(T, args, out, when, tvm::fv_propagate, [0: "rate", 1: "nper", 2: "pmt", 3: "pv"], []; w)
+        }
+        1 => {
+            measured!(T, args, out, when, tvm::pv_propagate, [0: "rate", 1: "nper", 2: "pmt", 3: "fv"], []; w)
+        }
+        2 => {
+            measured!(T, args, out, when, tvm::pmt_propagate, [0: "rate", 1: "nper", 2: "pv", 3: "fv"], []; w)
+        }
+        3 => {
+            measured!(T, args, out, when, periods_rate::nper_propagate, [0: "rate", 1: "pmt", 2: "pv", 3: "fv"], []; w)
+        }
+        4 => {
+            measured!(T, args, out, when, periods_rate::rate_propagate, [0: "nper", 1: "pmt", 2: "pv", 3: "fv"], []; w)
+        }
+        5 => {
+            measured!(T, args, out, when, payment_parts::ipmt_propagate, [0: "rate", 2: "nper", 3: "pv", 4: "fv"], [i 1]; w)
+        }
+        6 => {
+            measured!(T, args, out, when, payment_parts::ppmt_propagate, [0: "rate", 2: "nper", 3: "pv", 4: "fv"], [i 1]; w)
+        }
+        10..=15 => measured_interest::<T>(function, args, out),
+        16..=21 => measured_annuity::<T>(function, when, args, out),
+        23..=29 => measured_depreciation::<T>(function, args, out),
+        _ => Err(Fault::BadCall("unknown or unavailable function")),
+    }
+}
+fn measured_interest<T: Float>(
+    function: u32,
+    args: &[f64],
+    out: &mut Vec<f64>,
+) -> Result<(), Fault> {
+    let when = 0;
+    match function {
+        10 => {
+            measured!(T, args, out, when, interest::simple_interest_propagate, [0: "principal", 1: "rate", 2: "time"], []; )
+        }
+        11 => {
+            measured!(T, args, out, when, interest::compound_amount_propagate, [0: "principal", 1: "annual_rate", 3: "years"], [i 2]; )
+        }
+        12 => {
+            measured!(T, args, out, when, interest::continuous_amount_propagate, [0: "principal", 1: "annual_rate", 2: "years"], []; )
+        }
+        13 => {
+            measured!(T, args, out, when, interest::effective_rate_propagate, [0: "nominal_rate"], [i 1]; )
+        }
+        14 => {
+            measured!(T, args, out, when, interest::nominal_rate_propagate, [0: "effective_rate"], [i 1]; )
+        }
+        _ => {
+            measured!(T, args, out, when, interest::time_to_multiple_propagate, [0: "rate", 1: "multiple"], []; )
+        }
+    }
+}
+fn measured_annuity<T: Float>(
+    function: u32,
+    when: i32,
+    args: &[f64],
+    out: &mut Vec<f64>,
+) -> Result<(), Fault> {
+    match function {
+        16 => {
+            measured!(T, args, out, when, annuity::annuity_pv_propagate, [0: "rate", 1: "nper", 2: "payment"], []; w)
+        }
+        17 => {
+            measured!(T, args, out, when, annuity::annuity_fv_propagate, [0: "rate", 1: "nper", 2: "payment"], []; w)
+        }
+        18 => {
+            measured!(T, args, out, when, annuity::growing_annuity_pv_propagate, [0: "rate", 1: "growth", 2: "nper", 3: "payment"], []; )
+        }
+        19 => {
+            measured!(T, args, out, when, annuity::perpetuity_propagate, [0: "rate", 1: "payment"], []; w)
+        }
+        20 => {
+            measured!(T, args, out, when, annuity::growing_perpetuity_propagate, [0: "rate", 1: "growth", 2: "payment"], []; )
+        }
+        _ => {
+            measured!(T, args, out, when, annuity::sinking_fund_payment_propagate, [0: "rate", 1: "nper", 2: "future_value"], []; w)
+        }
+    }
+}
+fn measured_depreciation<T: Float>(
+    function: u32,
+    args: &[f64],
+    out: &mut Vec<f64>,
+) -> Result<(), Fault> {
+    let when = 0;
+    match function {
+        23 => {
+            measured!(T, args, out, when, amortization::balance_after_propagate, [0: "rate", 2: "principal"], [i 1, i 3]; )
+        }
+        24 => {
+            measured!(T, args, out, when, amortization::total_interest_propagate, [0: "rate", 2: "principal"], [i 1]; )
+        }
+        25 => {
+            measured!(T, args, out, when, amortization::total_paid_propagate, [0: "rate", 2: "principal"], [i 1]; )
+        }
+        26 => {
+            measured!(T, args, out, when, depreciation::straight_line_propagate, [0: "cost", 1: "salvage"], [i 2]; )
+        }
+        27 => {
+            measured!(T, args, out, when, depreciation::declining_balance_propagate, [0: "cost", 1: "salvage"], [i 2, i 3]; )
+        }
+        28 => {
+            measured!(T, args, out, when, depreciation::double_declining_balance_propagate, [0: "cost", 1: "salvage"], [i 2, i 3]; )
+        }
+        _ => {
+            measured!(T, args, out, when, depreciation::sum_of_years_digits_propagate, [0: "cost", 1: "salvage"], [i 2, i 3]; )
+        }
+    }
+}
 /// Error details: start with all fields zero, then set `status`.
 /// `InvalidInput` fills name and reason; `LengthMismatch` fills name, expected and found;
 /// `NoValue` and `NoSolution` fill reason. Text is truncated to 27 name bytes or 79
@@ -356,10 +547,15 @@ fn args_ptr(count: u32) -> *mut f64 {
     })
 }
 fn run<T: Float>(function: u32, when: i32) -> i32 {
+    run_with(function, when, call::<T>)
+}
+/// A call that fills the result vector from the argument list.
+type CallFn = fn(u32, i32, &[f64], &mut Vec<f64>) -> Result<(), Fault>;
+fn run_with(function: u32, when: i32, f: CallFn) -> i32 {
     STATE.with(|s| {
         let mut s = s.borrow_mut();
         let State { args, out, error } = &mut *s;
-        *error = match call::<T>(function, when, args, out) {
+        *error = match f(function, when, args, out) {
             Ok(()) => EMPTY,
             Err(Fault::Core(e)) => {
                 debug_assert_eq!(error_status(&e), error_record(&e).status);
@@ -395,6 +591,8 @@ fn abi_word(value: usize) -> u32 {
 export! { rm_finite_wasm_args(count: u32) -> u32, "Zero the argument buffer; its address lasts until the next argument allocation.", abi_word(args_ptr(count) as usize) }
 export! { rm_finite_wasm_call(function: u32, when: i32) -> i32, "Run an f64 call and update results and error record.", run::<f64>(function, when) }
 export! { rm_finite_wasm_call_f32(function: u32, when: i32) -> i32, "Run an f32 call and widen its results to f64.", run::<f32>(function, when) }
+export! { rm_finite_wasm_call_u(function: u32, when: i32) -> i32, "Run an f64 call with measured inputs: arguments, then one standard deviation per real input.", run_with(function, when, measured_call::<f64>) }
+export! { rm_finite_wasm_call_f32_u(function: u32, when: i32) -> i32, "Run an f32 call with measured inputs.", run_with(function, when, measured_call::<f32>) }
 export! { rm_finite_wasm_result_ptr() -> u32, "Result address, valid until the next call.", STATE.with(|s| abi_word(s.borrow().out.as_ptr() as usize)) }
 export! { rm_finite_wasm_result_len() -> u32, "Number of f64 results of the last call.", STATE.with(|s| abi_word(s.borrow().out.len())) }
 export! { rm_finite_wasm_error_ptr() -> u32, "Address of the last call's 128-byte error record.", STATE.with(|s| abi_word(&raw const s.borrow().error as usize)) }

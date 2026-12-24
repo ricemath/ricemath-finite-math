@@ -44,6 +44,45 @@ const scalars = [
   ["sumOfYearsDigits", "sum_of_years_digits", 4, false],
 ];
 
+
+// Module name -> [positions of the real inputs in the plain call, their names]. Other arguments are exact selectors.
+/** @type {Readonly<Record<string, readonly [ReadonlyArray<number>, ReadonlyArray<string>]>>} */
+const measuredInputs = {
+  fv: [[0, 1, 2, 3], ["rate", "nper", "pmt", "pv"]], pv: [[0, 1, 2, 3], ["rate", "nper", "pmt", "fv"]],
+  pmt: [[0, 1, 2, 3], ["rate", "nper", "pv", "fv"]], nper: [[0, 1, 2, 3], ["rate", "pmt", "pv", "fv"]],
+  rate: [[0, 1, 2, 3], ["nper", "pmt", "pv", "fv"]],
+  ipmt: [[0, 2, 3, 4], ["rate", "nper", "pv", "fv"]], ppmt: [[0, 2, 3, 4], ["rate", "nper", "pv", "fv"]],
+  simple_interest: [[0, 1, 2], ["principal", "rate", "time"]],
+  compound_amount: [[0, 1, 3], ["principal", "annual_rate", "years"]],
+  continuous_amount: [[0, 1, 2], ["principal", "annual_rate", "years"]],
+  effective_rate: [[0], ["nominal_rate"]], nominal_rate: [[0], ["effective_rate"]],
+  time_to_multiple: [[0, 1], ["rate", "multiple"]],
+  annuity_pv: [[0, 1, 2], ["rate", "nper", "payment"]], annuity_fv: [[0, 1, 2], ["rate", "nper", "payment"]],
+  growing_annuity_pv: [[0, 1, 2, 3], ["rate", "growth", "nper", "payment"]],
+  perpetuity: [[0, 1], ["rate", "payment"]], growing_perpetuity: [[0, 1, 2], ["rate", "growth", "payment"]],
+  sinking_fund_payment: [[0, 1, 2], ["rate", "nper", "future_value"]],
+  balance_after: [[0, 2], ["rate", "principal"]], total_interest: [[0, 2], ["rate", "principal"]],
+  total_paid: [[0, 2], ["rate", "principal"]],
+  straight_line: [[0, 1], ["cost", "salvage"]], declining_balance: [[0, 1], ["cost", "salvage"]],
+  double_declining_balance: [[0, 1], ["cost", "salvage"]], sum_of_years_digits: [[0, 1], ["cost", "salvage"]],
+};
+
+/** A measured input: a plain object with a value and a standard deviation.
+ * @param {unknown} v @returns {v is {value: number, stdDev: number}} */
+function isRecord(v) {
+  return typeof v === "object" && v !== null && typeof /** @type {any} */ (v).value === "number"
+    && "stdDev" in v;
+}
+
+/** A RiceMath Uncertain object keeps correlations that one record cannot carry.
+ * @param {unknown} v @returns {boolean} */
+function isUncertainObject(v) {
+  if (typeof v !== "object" || v === null) return false;
+  const o = /** @type {any} */ (v);
+  return o.constructor?.name === "Uncertain" || "correlations" in o || "correlation" in o
+    || ("std_dev" in o && !("stdDev" in o));
+}
+
 /** File name of the module that the npm package holds next to this file. */
 const packagedModule = "finite-math.wasm";
 
@@ -87,7 +126,9 @@ export async function load(source) {
    * rm_finite_wasm_result_len: () => number,
    * rm_finite_wasm_result_ptr: () => number,
    * rm_finite_wasm_call: (id: number, when: number) => number,
-   * rm_finite_wasm_call_f32: (id: number, when: number) => number
+   * rm_finite_wasm_call_f32: (id: number, when: number) => number,
+   * rm_finite_wasm_call_u: (id: number, when: number) => number,
+   * rm_finite_wasm_call_f32_u: (id: number, when: number) => number
    * }} */ (instance.exports);
   const decoder = new TextDecoder();
   /** @param {number} address @param {number} [limit] @returns {string} */
@@ -108,8 +149,20 @@ export async function load(source) {
     return new FiniteMathError(STATUS.BAD_CALL,
       text(exports.rm_finite_wasm_status_name(STATUS.BAD_CALL)), input, reason);
   }
-  /** @param {Function} run @returns {Record<string, Function>} */
-  function functions(run) {
+  /** @returns {FiniteMathError} */
+  function readError() {
+    const pointer = exports.rm_finite_wasm_error_ptr();
+    const record = new DataView(exports.memory.buffer, pointer, 128);
+    const expected = Number(record.getBigUint64(0, true));
+    const found = Number(record.getBigUint64(8, true));
+    const errorStatus = record.getInt32(16, true);
+    const input = text(pointer + 20, 28);
+    const reason = text(pointer + 48, 80);
+    const code = text(exports.rm_finite_wasm_status_name(errorStatus));
+    return new FiniteMathError(errorStatus, code, input, reason, expected, found);
+  }
+  /** @param {Function} run @param {Function} runMeasured @returns {Record<string, Function>} */
+  function functions(run, runMeasured) {
     /** @param {string} name @param {ArrayLike<number>} args @param {string | number} [when]
      * @returns {Float64Array} */
     function call(name, args, when = "end") {
@@ -120,25 +173,56 @@ export async function load(source) {
       const address = exports.rm_finite_wasm_args(args.length);
       new Float64Array(exports.memory.buffer, address, args.length).set(args);
       const status = run(id, timing);
-      if (status !== STATUS.OK) {
-        const pointer = exports.rm_finite_wasm_error_ptr();
-        const record = new DataView(exports.memory.buffer, pointer, 128);
-        const expected = Number(record.getBigUint64(0, true));
-        const found = Number(record.getBigUint64(8, true));
-        const errorStatus = record.getInt32(16, true);
-        const input = text(pointer + 20, 28);
-        const reason = text(pointer + 48, 80);
-        const code = text(exports.rm_finite_wasm_status_name(errorStatus));
-        throw new FiniteMathError(errorStatus, code, input, reason, expected, found);
-      }
+      if (status !== STATUS.OK) throw readError();
       const length = exports.rm_finite_wasm_result_len();
       const pointer = exports.rm_finite_wasm_result_ptr();
       return new Float64Array(new Float64Array(exports.memory.buffer, pointer, length));
     }
     /** @type {Record<string, (...args: any[]) => any>} */
     const api = { call };
+    /** Run a call whose real inputs include measured records (reached only after numeric dispatch fails).
+     * @param {string} name @param {any[]} args @param {string | number} when */
+    function measuredCall(name, args, when = "end") {
+      const id = functionNames.indexOf(name);
+      const [positions, names] = measuredInputs[name] ?? [[], []];
+      const plain = args.map((a) => (typeof a === "number" ? a : NaN));
+      /** @type {number[]} */
+      const sds = [];
+      positions.forEach((p, k) => {
+        const a = args[p];
+        if (isUncertainObject(a)) {
+          throw badCall(names[k] ?? "", "an Uncertain object holds correlations that this call would lose; pass { value, stdDev } and use the gradient");
+        }
+        if (isRecord(a)) {
+          plain[p] = a.value;
+          sds.push(Number(a.stdDev));
+        } else sds.push(0);
+      });
+      const timing = when === "end" || when === 0 ? 0 : when === "begin" || when === 1 ? 1 : -1;
+      if (timing < 0) throw badCall("when", "must be end, begin, 0 or 1");
+      const all = [...plain, ...sds];
+      const address = exports.rm_finite_wasm_args(all.length);
+      new Float64Array(exports.memory.buffer, address, all.length).set(all);
+      const status = runMeasured(id, timing);
+      if (status !== STATUS.OK) throw readError();
+      const length = exports.rm_finite_wasm_result_len();
+      const r = new Float64Array(new Float64Array(exports.memory.buffer, exports.rm_finite_wasm_result_ptr(), length));
+      const hit = r[2] ?? -1;
+      const near = hit >= 0 ? (names[hit] ?? null) : null;
+      const warnings = near === null ? [] : [`near_limit: ${near}`];
+      for (const w of warnings) console.warn(w);
+      return { value: r[0], stdDev: r[1], gradient: Array.from(r.subarray(3)), near_limit: near, warnings, unavailable: {} };
+    }
     for (const [member, name, count, hasWhen] of scalars) {
-      api[member] = (/** @type {number[]} */ ...args) => call(name, args.slice(0, count), hasWhen ? args[count] : "end")[0];
+      api[member] = (/** @type {any[]} */ ...args) => {
+        // Numeric dispatch first: all real inputs numbers is the plain path, unchanged.
+        let numeric = true;
+        for (let i = 0; i < count; i++) if (typeof args[i] !== "number") { numeric = false; break; }
+        if (!numeric && measuredInputs[name] && args.slice(0, count).some((a) => isRecord(a) || isUncertainObject(a))) {
+          return measuredCall(name, args.slice(0, count), hasWhen ? args[count] : "end");
+        }
+        return call(name, args.slice(0, count), hasWhen ? args[count] : "end")[0];
+      };
     }
     /** @type {Record<string, (...args: any[]) => any>} */
     const methods = {
@@ -169,5 +253,6 @@ export async function load(source) {
     return api;
   }
   return { version, exports, functionNames,
-    f64: functions(exports.rm_finite_wasm_call), f32: functions(exports.rm_finite_wasm_call_f32) };
+    f64: functions(exports.rm_finite_wasm_call, exports.rm_finite_wasm_call_u),
+    f32: functions(exports.rm_finite_wasm_call_f32, exports.rm_finite_wasm_call_f32_u) };
 }

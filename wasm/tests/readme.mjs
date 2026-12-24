@@ -16,7 +16,7 @@ const lines = text.split("\n");
 test("the sections are in the order of the row", () => {
   const want = [
     "# @ricemath/finite-math", "## Install", "## Quick start", "## Functions", "## Errors",
-    "## Number types", "## Accuracy", "## Release notes", "## Help", "## Technical notes",
+    "## Number types", "## Accuracy", "## Measured inputs", "## Release notes", "## Help", "## Technical notes",
   ];
   const got = [];
   let fence = false;

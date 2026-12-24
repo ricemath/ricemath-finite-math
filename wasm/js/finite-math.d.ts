@@ -20,37 +20,80 @@ export interface Period {
   principal: number;
   balance: number;
 }
+/** A measured input: a value and its standard deviation. */
+export interface Measured {
+  value: number;
+  stdDev: number;
+}
+/** The result of a call with at least one measured input. */
+export interface MeasuredResult {
+  value: number;
+  stdDev: number;
+  /** Partial derivative of the value for each real input, in call order. */
+  gradient: number[];
+  /** The input whose 2-standard-deviation interval leaves its range or hits a corner, or null. */
+  near_limit: string | null;
+  warnings: string[];
+  /** Outputs without a usable deviation, with reasons (empty for one-output calls). */
+  unavailable: Record<string, string>;
+}
 export interface Functions {
   call(name: string, args: ArrayLike<number>, when?: When): Float64Array;
   fv(rate: number, nper: number, pmt: number, pv: number, when?: When): number;
+  fv(rate: number | Measured, nper: number | Measured, pmt: number | Measured, pv: number | Measured, when?: When): MeasuredResult;
   pv(rate: number, nper: number, pmt: number, fv: number, when?: When): number;
+  pv(rate: number | Measured, nper: number | Measured, pmt: number | Measured, fv: number | Measured, when?: When): MeasuredResult;
   pmt(rate: number, nper: number, pv: number, fv: number, when?: When): number;
+  pmt(rate: number | Measured, nper: number | Measured, pv: number | Measured, fv: number | Measured, when?: When): MeasuredResult;
   nper(rate: number, pmt: number, pv: number, fv: number, when?: When): number;
+  nper(rate: number | Measured, pmt: number | Measured, pv: number | Measured, fv: number | Measured, when?: When): MeasuredResult;
   rate(nper: number, pmt: number, pv: number, fv: number, when?: When): number;
+  rate(nper: number | Measured, pmt: number | Measured, pv: number | Measured, fv: number | Measured, when?: When): MeasuredResult;
   ipmt(rate: number, per: number, nper: number, pv: number, fv: number, when?: When): number;
+  ipmt(rate: number | Measured, per: number, nper: number | Measured, pv: number | Measured, fv: number | Measured, when?: When): MeasuredResult;
   ppmt(rate: number, per: number, nper: number, pv: number, fv: number, when?: When): number;
+  ppmt(rate: number | Measured, per: number, nper: number | Measured, pv: number | Measured, fv: number | Measured, when?: When): MeasuredResult;
   npv(rate: number, values: ArrayLike<number>): number;
   irr(values: ArrayLike<number>): number;
   mirr(values: ArrayLike<number>, financeRate: number, reinvestRate: number): number;
   simpleInterest(principal: number, rate: number, time: number): number;
+  simpleInterest(principal: number | Measured, rate: number | Measured, time: number | Measured): MeasuredResult;
   compoundAmount(principal: number, annualRate: number, periodsPerYear: number, years: number): number;
+  compoundAmount(principal: number | Measured, annualRate: number | Measured, periodsPerYear: number, years: number | Measured): MeasuredResult;
   continuousAmount(principal: number, annualRate: number, years: number): number;
+  continuousAmount(principal: number | Measured, annualRate: number | Measured, years: number | Measured): MeasuredResult;
   effectiveRate(nominalRate: number, periodsPerYear: number): number;
+  effectiveRate(nominalRate: number | Measured, periodsPerYear: number): MeasuredResult;
   nominalRate(effectiveRate: number, periodsPerYear: number): number;
+  nominalRate(effectiveRate: number | Measured, periodsPerYear: number): MeasuredResult;
   timeToMultiple(rate: number, multiple: number): number;
+  timeToMultiple(rate: number | Measured, multiple: number | Measured): MeasuredResult;
   annuityPv(rate: number, nper: number, payment: number, when?: When): number;
+  annuityPv(rate: number | Measured, nper: number | Measured, payment: number | Measured, when?: When): MeasuredResult;
   annuityFv(rate: number, nper: number, payment: number, when?: When): number;
+  annuityFv(rate: number | Measured, nper: number | Measured, payment: number | Measured, when?: When): MeasuredResult;
   growingAnnuityPv(rate: number, growth: number, nper: number, payment: number): number;
+  growingAnnuityPv(rate: number | Measured, growth: number | Measured, nper: number | Measured, payment: number | Measured): MeasuredResult;
   perpetuity(rate: number, payment: number, when?: When): number;
+  perpetuity(rate: number | Measured, payment: number | Measured, when?: When): MeasuredResult;
   growingPerpetuity(rate: number, growth: number, payment: number): number;
+  growingPerpetuity(rate: number | Measured, growth: number | Measured, payment: number | Measured): MeasuredResult;
   sinkingFundPayment(rate: number, nper: number, futureValue: number, when?: When): number;
+  sinkingFundPayment(rate: number | Measured, nper: number | Measured, futureValue: number | Measured, when?: When): MeasuredResult;
   balanceAfter(rate: number, nper: number, principal: number, k: number): number;
+  balanceAfter(rate: number | Measured, nper: number, principal: number | Measured, k: number): MeasuredResult;
   totalInterest(rate: number, nper: number, principal: number): number;
+  totalInterest(rate: number | Measured, nper: number, principal: number | Measured): MeasuredResult;
   totalPaid(rate: number, nper: number, principal: number): number;
+  totalPaid(rate: number | Measured, nper: number, principal: number | Measured): MeasuredResult;
   straightLine(cost: number, salvage: number, life: number): number;
+  straightLine(cost: number | Measured, salvage: number | Measured, life: number): MeasuredResult;
   decliningBalance(cost: number, salvage: number, life: number, period: number): number;
+  decliningBalance(cost: number | Measured, salvage: number | Measured, life: number, period: number): MeasuredResult;
   doubleDecliningBalance(cost: number, salvage: number, life: number, period: number): number;
+  doubleDecliningBalance(cost: number | Measured, salvage: number | Measured, life: number, period: number): MeasuredResult;
   sumOfYearsDigits(cost: number, salvage: number, life: number, period: number): number;
+  sumOfYearsDigits(cost: number | Measured, salvage: number | Measured, life: number, period: number): MeasuredResult;
   determinant(n: number, a: ArrayLike<number>): number;
   add(rows: number, cols: number, a: ArrayLike<number>, b: ArrayLike<number>): Float64Array;
   multiply(m: number, k: number, p: number, a: ArrayLike<number>, b: ArrayLike<number>): Float64Array;
