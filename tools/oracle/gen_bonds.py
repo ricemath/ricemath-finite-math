@@ -44,20 +44,20 @@ def head(name: str) -> str:
     )
 
 
-def flt(v: Any) -> str:
-    """The shortest text that reads back as the same binary64 value."""
+def flt(v: float | mp.mpf) -> str:
+    """Return the shortest text that reads back as the same binary64 value."""
     return repr(float(v))
 
 
 def price_fn(
     terms: tuple[float, float, int, int, float, float],
 ) -> tuple[Callable[[Any], Any], Any, Any]:
-    """The price as a function of the yield, as a direct sum over the coupons."""
+    """Return the price as a function of the yield, as a direct sum over the coupons."""
     face, c, f, n, red, w = terms
     face_m, c_m, red_m, w_m = (mp.mpf(x) for x in (face, c, red, w))
     cpn = face_m * c_m / f
 
-    def price(y: Any) -> Any:
+    def price(y: float | mp.mpf) -> mp.mpf:
         v = 1 / (1 + mp.mpf(y) / f)
         return sum(cpn * v ** (w_m + k) for k in range(n)) + red_m * v ** (w_m + n - 1)
 
