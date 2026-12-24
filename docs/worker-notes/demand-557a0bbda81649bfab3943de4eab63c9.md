@@ -1,2 +1,3 @@
 - 12:15 Plan: fix release.yml to trusted publishing contract, update gate-prerequisites.mjs release tests, correct Go/Perl/README install sentences, untrack scratch files, run tools/gate.sh.
 - 12:15 Found release.yml, mjs release tests, Go/Perl sentences, scratch untrack already on branch. Running gate to verify.
+- 2026-12-24T12:16:35Z launcher: no commit for 64 s; 95 s elapsed. Files changed so far: CHANGELOG.md, cobol/README.md, cobol/build.sh, cobol/copy/rmfinite-u-data.cpy, cobol/copy/rmfinite-u-proc.cpy, cobol/example/uncertain.cob, cobol/test/replay.cob, cobol/test/ucases.cpy, cobol/test/uncertain.cob, cobol/tools/gen.py, docs/worker-notes/demand-557a0bbda81649bfab3943de4eab63c9.md, tests/cobol_uncertain.rs.
