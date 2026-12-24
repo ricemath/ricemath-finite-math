@@ -3054,3 +3054,59 @@ SKIPPED: gnatcheck
 Phase 1 of 3: generation of data representation information ...
 Phase 2 of 3: generation of Global contracts ...
 Phase 3 of 3: flow analysis and proof ...
+ info: unrolling loop [info-unrolling-inlining]
+--> ricemath_finite_math.adb:50:41
+Success: all checks proved (50 checks).
+Summary logged in /home/kevin/.cache/skybuild-keeper-runs/run-156160-567fb48509e74137b10574f4ddfaceac/demand-96e97c473b704485b11cba3f1dd5b780-20261223-224944/work/target/ada/lib/prove/gnatprove/gnatprove.out
+
+== Ada: AUnit tests, Float and Long_Float
+
+OK Errors and constants : finance fixtures and properties, both types
+OK Errors and constants : fixture row counts
+OK Errors and constants : bad row names the line
+OK Errors and constants : Ada float helpers, system values
+OK Errors and constants : Version equals Cargo.toml
+OK Errors and constants : error texts equal the Rust Display text
+OK Errors and constants : length text boundaries
+OK Errors and constants : public constants, both float types
+OK Solver : refine simple root
+OK Solver : nearest root, both types
+OK Solver : no solution and zero
+OK Solver : Illinois and third step trace
+OK Solver : NaN and zero stop
+OK Solver : tolerance and ties
+OK Solver : exact roots
+OK Solver : pick
+OK Solver : grid size, both types
+OK Page, example and index text : example output equals page
+OK Page, example and index text : example code equals page
+OK Page, example and index text : a changed line is named
+OK Page, example and index text : each public function is in the page
+OK Page, example and index text : alire.toml fields
+
+Total Tests Run:   22
+Successful Tests:  22
+Failed Assertions: 0
+Unexpected Errors: 0
+
+== Ada: no 'Epsilon attribute in ada/ (use 'Model_Epsilon)
+OK: no 'Epsilon attribute in ada/
+
+== Python: ruff check and ruff format --check (python/)
+All checks passed!
+33 files already formatted
+
+== Python: package tests under pytest (ctypes over the C library)
+..........................................................               [100%]
+58 passed in 9.08s
+
+== Python: wheel build (maturin, pyo3 module), install and replay
+🍹 Building a mixed python/rust project
+🐍 Found CPython 3.14 at /usr/bin/python3
+🔗 Found pyo3 bindings with abi3-py3.11 support
+📡 Using build options bindings from pyproject.toml
+   Compiling target-lexicon v0.13.6
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling pyo3-build-config v0.30.1
