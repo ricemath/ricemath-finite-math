@@ -28,3 +28,4 @@ Added seam near_limit C test; existing propagate_abi tests pass; running gate.
 - 2026-12-24T03:09:38Z launcher: no commit for 60 s; 1630 s elapsed. Files changed so far: capi/tests/propagate_abi.rs, docs/worker-notes/demand-9d7e00c134d848c4b4f54fbdbbe04ad2.md.
 - 2026-12-24T03:10:39Z launcher: no commit for 60 s; 1691 s elapsed. Files changed so far: capi/tests/propagate_abi.rs, docs/worker-notes/demand-9d7e00c134d848c4b4f54fbdbbe04ad2.md.
 - 2026-12-24T03:11:40Z launcher: no commit for 60 s; 1751 s elapsed. Files changed so far: capi/tests/propagate_abi.rs, docs/worker-notes/demand-9d7e00c134d848c4b4f54fbdbbe04ad2.md.
+- 2026-12-24T03:12:40Z launcher: no commit for 60 s; 1811 s elapsed. Files changed so far: capi/tests/propagate_abi.rs, docs/worker-notes/demand-9d7e00c134d848c4b4f54fbdbbe04ad2.md.
