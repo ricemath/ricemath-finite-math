@@ -194,6 +194,31 @@ static mxArray *measured_result(double value, double deviation, const double *gr
     mxSetField(result, 0, "unavailable", mxCreateString(unavailable));
     return result;
 }
+struct measured_input { double v[8]; double s[8]; double ints[4]; size_t reals; };
+static int measured_arguments(size_t function, const mxArray *prhs[], struct measured_input *in)
+{
+    const size_t count = (size_t)bindings[function].count;
+    size_t whole = 0;
+    for (size_t i = 0; i < count && i < 8; ++i) {
+        const double value = element(prhs[1], i);
+        const char kind = bindings[function].kinds[i];
+        if (kind == 'f') {
+            in->v[in->reals] = value;
+            in->s[in->reals] = element(prhs[2], i);
+            ++in->reals;
+            continue;
+        }
+        integer_argument(value, kind);
+        if (element(prhs[3], i) != 0.0) {
+            mexErrMsgIdAndTxt("ricemath:finitemath:invalid_input",
+                              "A measured input is allowed only for a real input");
+            return 0;
+        }
+        in->ints[whole % 4] = value;
+        ++whole;
+    }
+    return 1;
+}
 static mxArray *compute_measured(size_t function, int nrhs, const mxArray *prhs[], mxArray **error)
 {
     const size_t count = (size_t)bindings[function].count;
@@ -208,26 +233,16 @@ static mxArray *compute_measured(size_t function, int nrhs, const mxArray *prhs[
             return NULL;
         }
     }
-    double v[8] = {0}, s[8] = {0}, ints[4] = {0}, grad[8] = {0};
-    size_t reals = 0, whole = 0;
-    for (size_t i = 0; i < count && i < 8; ++i) {
-        const double value = element(prhs[1], i);
-        const char kind = bindings[function].kinds[i];
-        if (kind == 'f') { v[reals] = value; s[reals] = element(prhs[2], i); ++reals; }
-        else {
-            integer_argument(value, kind);
-            if (element(prhs[3], i) != 0.0) {
-                mexErrMsgIdAndTxt("ricemath:finitemath:invalid_input",
-                                  "A measured input is allowed only for a real input");
-            }
-            ints[whole % 4] = value; ++whole;
-        }
-    }
-    double result_value = 0, result_dev = 0;
+    struct measured_input in = {{0}, {0}, {0}, 0};
+    double grad[8] = {0};
+    if (!measured_arguments(function, prhs, &in)) { return NULL; }
+    double result_value = 0;
+    double result_dev = 0;
     int32_t note = 0;
     rm_finite_error_detail detail = {0};
-    const int32_t code = evaluate_uncertain(function, element(prhs[4], 0) != 0.0, v, s, ints,
-                                            &result_value, &result_dev, &note, grad, &detail);
+    const int32_t code = evaluate_uncertain(function, element(prhs[4], 0) != 0.0, in.v, in.s,
+                                            in.ints, &result_value, &result_dev, &note, grad,
+                                            &detail);
     if (code != 0) {
         *error = error_detail(code, &detail);
         return mxCreateDoubleMatrix(0, 0, mxREAL);
@@ -235,10 +250,10 @@ static mxArray *compute_measured(size_t function, int nrhs, const mxArray *prhs[
     if ((note & 255) == RM_FINITE_NOTE_NEAR_LIMIT) {
         const int position = (note >> 8) - 1;
         mexWarnMsgIdAndTxt("ricemath:finitemath:near_limit", "near_limit: %s",
-                           position >= 0 && (size_t)position < reals ?
+                           position >= 0 && (size_t)position < in.reals ?
                            uncertain_names[function][position] : "the result");
     }
-    return measured_result(result_value, result_dev, grad, reals,
+    return measured_result(result_value, result_dev, grad, in.reals,
                            (note & 255) == RM_FINITE_NOTE_UNAVAILABLE ?
                            rm_finite_math_note_text(note) : "");
 }
