@@ -115,6 +115,7 @@
            PERFORM RUN-FILE
            DISPLAY "replay: rows " W-TOTAL-ROWS ", failed " W-FAILED
                ", skipped " W-SKIPPED
+           MOVE 0 TO RETURN-CODE
            IF W-FAILED NOT = 0 OR W-TOTAL-ROWS = 0
                MOVE 1 TO RETURN-CODE
            END-IF
