@@ -6,7 +6,7 @@ import warnings
 from collections.abc import Sequence
 
 from . import _native as c
-from ._errors import NoValueError, check
+from ._errors import InvalidInputError, NoValueError, check
 
 NOTE_NEAR_LIMIT = 1
 NOTE_UNAVAILABLE = 2
@@ -125,7 +125,9 @@ def propagate(name: str, arguments: tuple[str, ...], values: dict, *, f32: bool)
         if kind == NO_VALUE_KIND:
             raise NoValueError(arguments[-1], detail.reason.decode())
         if code & 255 == STD_DEV_STATUS:
-            names = tuple("std_dev of " + arg for arg in names)
+            position = (code >> 8) - 1
+            label = "std_dev of " + (names[position] if 0 <= position < n else "input")
+            raise InvalidInputError(label, detail.reason.decode())
         check(code, names, detail)
     kind, position = note.value & 255, (note.value >> 8) - 1
     if kind == NOTE_UNAVAILABLE:
