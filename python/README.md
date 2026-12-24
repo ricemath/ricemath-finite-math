@@ -1615,7 +1615,10 @@ Output:
 import pyrmathfinitemath as fm
 
 print(
-    [round(v, 4) for v in fm.absorption_probabilities(2, 1, [0.5, 0.25, 0.25, 0.5], [0.25, 0.25])]
+    [
+        round(v, 4)
+        for v in fm.absorption_probabilities(2, 1, [0.5, 0.25, 0.25, 0.5], [0.25, 0.25])
+    ]
 )
 ```
 
