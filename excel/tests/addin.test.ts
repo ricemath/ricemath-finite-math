@@ -29,7 +29,7 @@ await test("Given JSDoc, when metadata is checked, then all 68 functions match",
   });
   const source = readFileSync(join(dir, "excel/src/register.ts"), "utf8");
   assert.deepEqual(
-    [...source.matchAll(/^  ([A-Z_]+): functions\.\w+,/gm)].map((m): string => m[1] ?? "").sort(),
+    [...source.matchAll(/^  ([A-Z_]+): (?:functions|uncertain)\.\w+,/gm)].map((m): string => m[1] ?? "").sort(),
     data.functions.map((f): string => f.id).sort(),
   );
 });

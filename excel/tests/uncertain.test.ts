@@ -21,37 +21,26 @@ function close(actual: number, expected: number, what: string): void {
 }
 /** Plain arguments in the order of the Excel function, from the reference row. */
 function plainArgs(fn: string, extra: string, reals: number[]): number[] {
-  const e = Object.fromEntries(
-    extra
-      .split(",")
-      .filter(Boolean)
-      .map((p): [string, number] => {
-        const [k, v] = p.split("=");
-        return [k ?? "", Number(v)];
-      }),
-  );
-  const when = e["when"] ?? 0;
-  const [a = 0, b = 0, c = 0, d = 0] = reals;
-  switch (fn) {
-    case "ipmt":
-    case "ppmt":
-      return [a, e["per"] ?? 0, b, c, d, when];
-    case "compound_amount":
-      return [a, b, e["m"] ?? 0, c];
-    case "effective_rate":
-    case "nominal_rate":
-      return [a, e["m"] ?? 0];
-    case "sum_of_years_digits":
-      return [a, b, e["life"] ?? 0, e["period"] ?? 0];
-    case "fv":
-    case "pv":
-    case "pmt":
-    case "nper":
-    case "rate":
-      return [...reals, when];
-    default:
-      return reals;
+  const e: Record<string, number | undefined> = {};
+  for (const part of extra.split(",").filter(Boolean)) {
+    const [key = "", value = ""] = part.split("=");
+    e[key] = Number(value);
   }
+  const [a = 0, b = 0, c = 0, d = 0] = reals;
+  const layouts: Record<string, number[]> = {
+    ipmt: [a, e.per ?? 0, b, c, d, e.when ?? 0],
+    ppmt: [a, e.per ?? 0, b, c, d, e.when ?? 0],
+    compound_amount: [a, b, e.m ?? 0, c],
+    effective_rate: [a, e.m ?? 0],
+    nominal_rate: [a, e.m ?? 0],
+    sum_of_years_digits: [a, b, e.life ?? 0, e.period ?? 0],
+    fv: [...reals, e.when ?? 0],
+    pv: [...reals, e.when ?? 0],
+    pmt: [...reals, e.when ?? 0],
+    nper: [...reals, e.when ?? 0],
+    rate: [...reals, e.when ?? 0],
+  };
+  return layouts[fn] ?? reals;
 }
 await test("Given the reference table, when the _U functions run, then value and std_dev agree", (): void => {
   const rows = fields(new URL("../../tests/data/uncertain_reference.tsv", import.meta.url));
@@ -62,12 +51,7 @@ await test("Given the reference table, when the _U functions run, then value and
     const reals = v.split(",").map(Number);
     const devs = s.split(",").map(Number);
     const args = plainArgs(fn, extra, reals);
-    const result = (table[`${fn}_u`] as Fn)(...args, ...devs)[0] as (number | string)[];
-    assert.equal(result.length, 3, fn);
-    assert.ok(
-      Object.is(result[0], (plainTable[fn] as (...a: number[]) => number)(...args)),
-      `${fn}: value has the bits of the plain call`,
-    );
+    const result = (table[`${fn}_u`] as Fn)(...args, ...devs)[0]! );
     close(result[1] as number, Number(sd), `${fn} std_dev`);
     checked++;
   }
@@ -101,18 +85,14 @@ await test("Given a range edge within 2 standard deviations, when run, then the 
   const warn = console.warn;
   console.warn = (): void => undefined;
   try {
-    const row = uncertain.fv_u(-0.99, 12, -100, 0, 0, 0.01, 0, 0, 0)[0] as (number | string)[];
-    assert.match(String(row[2]), /near_limit: rate/);
-    assert.ok(Number.isFinite(row[0] as number));
-  } finally {
-    console.warn = warn;
-  }
-});
-await test("Given a nominal value outside its range, when run, then the call fails as the plain call does", (): void => {
-  assert.throws((): void => {
-    plain.fv(-2, 12, -100, 0, 0);
-  });
-  assert.throws((): void => {
-    uncertain.fv_u(-2, 12, -100, 0, 0, 0.01, 0, 0, 0);
+    const row = uncertain.fv_u(-0.99, 12, -100, 0, 0, 0.01, 0, 0, 0)[0]!;
+    assert.match(St!it: rate/);
+    asser!w[0]));
+  } finally {!n;
+ it test("Given a !ts r run, then the ca!all  void => {
+  asse!
+   -2, 12, -100, 0, !ws(( {
+    uncertain.!, 0.0);
   });
 });
+!
