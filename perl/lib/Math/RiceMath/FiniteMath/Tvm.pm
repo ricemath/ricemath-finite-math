@@ -18,7 +18,9 @@ sub div_ieee {
 }
 
 sub fv {    ## no critic (Subroutines::RequireArgUnpacking) -- the gateway test reads @_ before the plain path unpacks it
-    return Math::RiceMath::FiniteMath::Uncertain::run( \&fv, Math::RiceMath::FiniteMath::Uncertain::spec(q{fv}), @_ ) if Math::RiceMath::FiniteMath::Uncertain::is_gateway(@_);
+    return Math::RiceMath::FiniteMath::Uncertain::run( \&fv,
+        Math::RiceMath::FiniteMath::Uncertain::spec(q{fv}), @_ )
+        if Math::RiceMath::FiniteMath::Uncertain::is_gateway(@_);
     my ( $rate, $nper, $pmt, $pv, $when ) = @_;
     check_rate( "rate", $rate );
     check_non_negative( "nper", $nper );
@@ -31,7 +33,9 @@ sub fv {    ## no critic (Subroutines::RequireArgUnpacking) -- the gateway test 
 }
 
 sub pv {    ## no critic (Subroutines::RequireArgUnpacking) -- the gateway test reads @_ before the plain path unpacks it
-    return Math::RiceMath::FiniteMath::Uncertain::run( \&pv, Math::RiceMath::FiniteMath::Uncertain::spec(q{pv}), @_ ) if Math::RiceMath::FiniteMath::Uncertain::is_gateway(@_);
+    return Math::RiceMath::FiniteMath::Uncertain::run( \&pv,
+        Math::RiceMath::FiniteMath::Uncertain::spec(q{pv}), @_ )
+        if Math::RiceMath::FiniteMath::Uncertain::is_gateway(@_);
     my ( $rate, $nper, $pmt, $fv, $when ) = @_;
     check_rate( "rate", $rate );
     check_non_negative( "nper", $nper );
@@ -45,7 +49,9 @@ sub pv {    ## no critic (Subroutines::RequireArgUnpacking) -- the gateway test 
 }
 
 sub pmt {    ## no critic (Subroutines::RequireArgUnpacking) -- the gateway test reads @_ before the plain path unpacks it
-    return Math::RiceMath::FiniteMath::Uncertain::run( \&pmt, Math::RiceMath::FiniteMath::Uncertain::spec(q{pmt}), @_ ) if Math::RiceMath::FiniteMath::Uncertain::is_gateway(@_);
+    return Math::RiceMath::FiniteMath::Uncertain::run( \&pmt,
+        Math::RiceMath::FiniteMath::Uncertain::spec(q{pmt}), @_ )
+        if Math::RiceMath::FiniteMath::Uncertain::is_gateway(@_);
     my ( $rate, $nper, $pv, $fv, $when ) = @_;
     check_rate( "rate", $rate );
     check_positive( "nper", $nper );

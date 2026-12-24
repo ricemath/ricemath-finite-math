@@ -18,7 +18,9 @@ sub _check {
 }
 
 sub annuity_pv {    ## no critic (Subroutines::RequireArgUnpacking) -- the gateway test reads @_ before the plain path unpacks it
-    return Math::RiceMath::FiniteMath::Uncertain::run( \&annuity_pv, Math::RiceMath::FiniteMath::Uncertain::spec(q{annuity_pv}), @_ ) if Math::RiceMath::FiniteMath::Uncertain::is_gateway(@_);
+    return Math::RiceMath::FiniteMath::Uncertain::run( \&annuity_pv,
+        Math::RiceMath::FiniteMath::Uncertain::spec(q{annuity_pv}), @_ )
+        if Math::RiceMath::FiniteMath::Uncertain::is_gateway(@_);
     my ( $rate, $nper, $payment, $when ) = @_;
     _check( $rate, $nper, $payment );
     return value( $payment * $nper ) if $rate == 0;
@@ -27,7 +29,9 @@ sub annuity_pv {    ## no critic (Subroutines::RequireArgUnpacking) -- the gatew
 }
 
 sub annuity_fv {    ## no critic (Subroutines::RequireArgUnpacking) -- the gateway test reads @_ before the plain path unpacks it
-    return Math::RiceMath::FiniteMath::Uncertain::run( \&annuity_fv, Math::RiceMath::FiniteMath::Uncertain::spec(q{annuity_fv}), @_ ) if Math::RiceMath::FiniteMath::Uncertain::is_gateway(@_);
+    return Math::RiceMath::FiniteMath::Uncertain::run( \&annuity_fv,
+        Math::RiceMath::FiniteMath::Uncertain::spec(q{annuity_fv}), @_ )
+        if Math::RiceMath::FiniteMath::Uncertain::is_gateway(@_);
     my ( $rate, $nper, $payment, $when ) = @_;
     _check( $rate, $nper, $payment );
     return value( $payment * $nper ) if $rate == 0;
@@ -47,7 +51,9 @@ sub growing_annuity_pv {
 }
 
 sub perpetuity {    ## no critic (Subroutines::RequireArgUnpacking) -- the gateway test reads @_ before the plain path unpacks it
-    return Math::RiceMath::FiniteMath::Uncertain::run( \&perpetuity, Math::RiceMath::FiniteMath::Uncertain::spec(q{perpetuity}), @_ ) if Math::RiceMath::FiniteMath::Uncertain::is_gateway(@_);
+    return Math::RiceMath::FiniteMath::Uncertain::run( \&perpetuity,
+        Math::RiceMath::FiniteMath::Uncertain::spec(q{perpetuity}), @_ )
+        if Math::RiceMath::FiniteMath::Uncertain::is_gateway(@_);
     my ( $rate, $payment, $when ) = @_;
     check_rate( "rate", $rate );
     check_finite( "payment", $payment );
@@ -58,7 +64,9 @@ sub perpetuity {    ## no critic (Subroutines::RequireArgUnpacking) -- the gatew
 }
 
 sub growing_perpetuity {    ## no critic (Subroutines::RequireArgUnpacking) -- the gateway test reads @_ before the plain path unpacks it
-    return Math::RiceMath::FiniteMath::Uncertain::run( \&growing_perpetuity, Math::RiceMath::FiniteMath::Uncertain::spec(q{growing_perpetuity}), @_ ) if Math::RiceMath::FiniteMath::Uncertain::is_gateway(@_);
+    return Math::RiceMath::FiniteMath::Uncertain::run( \&growing_perpetuity,
+        Math::RiceMath::FiniteMath::Uncertain::spec(q{growing_perpetuity}), @_ )
+        if Math::RiceMath::FiniteMath::Uncertain::is_gateway(@_);
     my ( $rate, $growth, $payment ) = @_;
     check_rate( "rate",   $rate );
     check_rate( "growth", $growth );
