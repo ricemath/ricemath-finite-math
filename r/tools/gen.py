@@ -132,7 +132,8 @@ def propagate_wrapper(
         f"static SEXP w_{name}_propagate{suffix}({params}) {{\n{body}"
         f"    int32_t code = rm_finite_{name}_propagate{suffix}({', '.join(call)});\n"
         "    return code != 0 ? failure(code, &detail)\n"
-        f"        : propagated(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);\n}}\n"
+        f"        : propagated_{'f32' if single else 'f64'}"
+        "(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);\n}\n"
     ), len(sexps)
 
 
