@@ -42,7 +42,10 @@ func refFloats(t *testing.T, s string) []float64 {
 func refExtra(extra, key string) uint32 {
 	for _, p := range strings.Split(extra, ",") {
 		if v, ok := strings.CutPrefix(p, key+"="); ok {
-			n, _ := strconv.ParseUint(v, 10, 32)
+			n, err := strconv.ParseUint(v, 10, 32)
+			if err != nil {
+				return 0
+			}
 			return uint32(n)
 		}
 	}

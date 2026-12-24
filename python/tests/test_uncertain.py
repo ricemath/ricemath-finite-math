@@ -7,6 +7,7 @@ import warnings
 
 import pyrmathfinitemath as fm
 import pytest
+from pyrmathfinitemath import _uncertain
 
 
 class Lin:
@@ -119,8 +120,6 @@ def test_near_limit_warning() -> None:
 
 def test_records_and_batches() -> None:
     """Given unavailable outputs, then None fields; given measured arrays, then TypeError."""
-    from pyrmathfinitemath import _uncertain
-
     got = _uncertain.record({"a": 1.0}, {"b": "no sd"})
     assert got.b is None  # pyright: ignore[reportAttributeAccessIssue]
     assert got.unavailable == {"b": "no sd"}

@@ -241,7 +241,10 @@ def uncertain_data() -> str:
         "       78 RM-FINITE-INVALID-STD-DEV   VALUE 16.",
         "       78 RM-FINITE-NOTE-NEAR-LIMIT   VALUE 1.",
         "       78 RM-FINITE-NOTE-UNAVAILABLE  VALUE 2.",
-        "      *> Inputs: one value and one standard deviation for each real input, in order.",
+        (
+            "      *> Inputs: one value and one standard deviation for each real input, "
+            "in plain order."
+        ),
         "       01 RMU-VALUES.",
         f"          05 RMU-VALUE COMP-2 OCCURS {MAX_REALS}.",
         "       01 RMU-STD-DEVS.",
@@ -280,7 +283,8 @@ def uncertain_entry(name: str, reals: list[str], ints: list[str], *, has_when: b
     tail = [f"BY VALUE RMU-INT-{U_INTS[a]}" for a in ints]
     tail += ["BY VALUE RMU-WHEN"] if has_when else []
     tail += ["BY REFERENCE RMU-OUT-VALUE RMU-OUT-STD-DEV RMU-OUT-NOTE RMU-GRADS RM-DETAIL"]
-    out = [f"      *> {name}: {len(reals)} measured inputs ({', '.join(reals)}).", f"       {para}."]
+    note = f"      *> {name}: {len(reals)} measured inputs ({', '.join(reals)})."
+    out = [note, f"       {para}."]
     for corr in ("RMU-USE-CORR = 1", "RMU-USE-CORR NOT = 1"):
         word = "BY REFERENCE RMU-CORRS" if corr.endswith("= 1") and "NOT" not in corr \
             else "BY VALUE RMU-NULL"
