@@ -242,6 +242,30 @@ with one pyo3 batch call over 10 000 lanes (right), both normalized per lane.
 The ratio is left divided by right. The numbers vary per machine and the gate
 does not compare them. `--quick` uses fewer calls for the output smoke test.
 
+## Uncertain inputs
+
+The plain call above stays the same. A function also takes a measured number in place of a
+plain one: any object with numeric `nominal` and `std_dev` attributes, for example from an
+uncertainty package. The library does not import or require such a package.
+
+```python
+import pyrmathfinitemath as fm
+
+plain = fm.fv(0.05, 10, -100, -1000)  # a plain call: a float
+measured = fm.fv(rate, 10, -100, -1000)  # rate is a measured number
+```
+
+The two calls side by side: the plain call does not change. It keeps its signature, its
+result bits and its error messages. The library looks at `nominal` and `std_dev` only after
+the plain path rejects an argument. The measured result has the same nominal bits as the
+plain call and is built with the caller's own operators as
+`value + sum(g[i] * (x[i] - x[i].nominal))`, so a correlation between inputs is kept across
+calls. If the inputs expose `covariance(other)`, the library passes the matching correlation
+matrix to the C `_propagate` function. A std_dev or nominal that is out of range raises
+`InvalidInputError` naming `std_dev of <input>` or the input. A result near a limit emits
+`NearLimitWarning` (a `UserWarning`) naming the input. Integer inputs and `when` are exact.
+Arrays (`npv`, `irr`, `mirr`, matrix functions) raise `TypeError` for a measured number.
+
 ## Example
 
 [python/examples/example.py](../python/examples/example.py) makes the same
