@@ -37,8 +37,14 @@ fn every_in_scope_function_with_a_wrapper_has_a_measured_path() {
         if !root().join(wrapper).is_file() {
             continue;
         }
-        assert!(table.contains(&format!("rm_finite_{name}_propagate(")), "no path: {name}");
-        assert!(table.contains(&format!("rm_finite_{name}_propagate_f32(")), "no f32: {name}");
+        assert!(
+            table.contains(&format!("rm_finite_{name}_propagate(")),
+            "no path: {name}"
+        );
+        assert!(
+            table.contains(&format!("rm_finite_{name}_propagate_f32(")),
+            "no f32: {name}"
+        );
         covered += 1;
     }
     assert!(covered >= 26, "too few functions covered: {covered}");
