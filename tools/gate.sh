@@ -566,6 +566,17 @@ python3 -I fortran/tools/gen.py --check
 step "Fortran: module build, fpm tests, example (fortran/)"
 bash fortran/build.sh
 
+if [ -d cobol ]; then
+  step "COBOL: generated files match the C header"
+  python3 -I cobol/tools/gen.py --check
+  if command -v cobc >/dev/null 2>&1; then
+    step "COBOL: -U entries, reference table, example (cobol/)"
+    bash cobol/build.sh
+  else
+    echo "cobc not found: the COBOL build is skipped"
+  fi
+fi
+
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check
 
