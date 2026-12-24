@@ -1,6 +1,0 @@
-FINITEMATH-REFACTORY-33: restore python/README.md and __init__.pyi to base
-
-An earlier snapshot reverted both files to older content and they are
-outside the packet scope. Restored to the base content.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>

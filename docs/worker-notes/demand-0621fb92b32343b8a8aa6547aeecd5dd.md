@@ -1,3 +1,0 @@
-- Review findings: snapshot 496b42ef reverted python/README.md and python/pyrmathfinitemath/__init__.pyi (outside scope).
-- Fix: restored both files from 496b42ef~1 (identical to the base a531c83e state). No other change.
-- Gate not run in this session; the lint changes were done in earlier attempts.
