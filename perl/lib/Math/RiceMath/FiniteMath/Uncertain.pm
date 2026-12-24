@@ -72,7 +72,7 @@ sub chain {    # f(x) with value fv and derivative fd
     return _new( $fv, map { $fd * $x->[$_] } 1 .. $#{$x} );
 }
 
-package Math::RiceMath::FiniteMath::Uncertain;    ## no critic (Modules::ProhibitMultiplePackages)
+package Math::RiceMath::FiniteMath::Uncertain;    ## no critic (Modules::ProhibitMultiplePackages) -- second class shares the file with its dual helper
 
 sub dexp {
     my ($x) = @_;
