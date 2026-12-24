@@ -3017,3 +3017,23 @@ ok 4 - each example that has an output block runs and prints that output
 0 issues.
 
 == Go: tests with the race detector, benchmarks once
+ok  	ricemath.com/finite-math	5.442s
+ok  	ricemath.com/finite-math/cgo	1.605s
+?   	ricemath.com/finite-math/internal/fixture	[no test files]
+PASS
+ok  	ricemath.com/finite-math	0.008s
+goos: linux
+goarch: amd64
+pkg: ricemath.com/finite-math/cgo
+cpu: Intel(R) Xeon(R) CPU E5-2699 v4 @ 2.20GHz
+BenchmarkIrrGo-88       	       1	    191581 ns/op
+BenchmarkIrrCgo-88      	       1	    225795 ns/op
+BenchmarkSolveGo-88     	       1	     10874 ns/op
+BenchmarkSolveCgo-88    	       1	     71203 ns/op
+BenchmarkFvGo-88        	       1	      3251 ns/op
+BenchmarkFvCgo-88       	       1	     13914 ns/op
+PASS
+ok  	ricemath.com/finite-math/cgo	0.018s
+?   	ricemath.com/finite-math/internal/fixture	[no test files]
+
+== Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x
