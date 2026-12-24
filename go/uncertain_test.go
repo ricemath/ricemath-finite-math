@@ -28,12 +28,12 @@ func TestCorrelatedAndExactInputs(t *testing.T) {
 		t.Fatalf("corr: %v %v", p, err)
 	}
 	c.SD = []float64{0, 0.2}
-	p = mustPropagate(t, &c, c, linearProbe(g))
+	p = mustPropagate(t, &c, linearProbe(g))
 	if !near(p.Output.StdDev, 0.8) || p.Gradient[0] != 3 {
 		t.Fatalf("exact input: %v", p)
 	}
 	c.SD = []float64{0, 0}
-	p = mustPropagate(t, &c, c, linearProbe(g))
+	p = mustPropagate(t, &c, linearProbe(g))
 	if p.Output.StdDev != 0 {
 		t.Fatalf("all exact: %v", p)
 	}
