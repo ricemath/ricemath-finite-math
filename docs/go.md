@@ -39,8 +39,6 @@ length of the work slice of a function that has one follows its Go name.
 | `linsys` | `determinant`: `Determinant` (`n*n`); `solve`: `Solve` (`n*n`); `inverse`: `Inverse` (`n*n`) |
 | `markov` | `is_row_stochastic`: `IsRowStochastic`; `distribution_after`: `DistributionAfter` (`n`); `stationary_distribution`: `StationaryDistribution` (`2*n*n+n`) |
 | `absorbing` | `fundamental_matrix`: `FundamentalMatrix` (`2*t*t`); `expected_steps`: `ExpectedSteps` (`2*t*t+t`); `absorption_probabilities`: `AbsorptionProbabilities` (`3*t*t`) |
-| `uncertain` | `Measured::new`: `NewMeasured`; `Measured::exact`: `Exact`; the limit-free range: `Unlimited`; the shared calculation: `Propagate`; the output check: `Assemble` |
-| `uncertain forms` | each scoped plain function `F` has `FU` (one `Measured` for each uncertain input, plain argument order) and `FPropagate` (slices, a correlation matrix or nil, the full gradient): `AnnuityPvU`, `AnnuityPvPropagate`; `AnnuityFvU`, `AnnuityFvPropagate`; `GrowingAnnuityPvU`, `GrowingAnnuityPvPropagate`; `PerpetuityU`, `PerpetuityPropagate`; `GrowingPerpetuityU`, `GrowingPerpetuityPropagate`; `SinkingFundPaymentU`, `SinkingFundPaymentPropagate`; `BalanceAfterU`, `BalanceAfterPropagate`; `TotalInterestU`, `TotalInterestPropagate`; `TotalPaidU`, `TotalPaidPropagate`; `StraightLineU`, `StraightLinePropagate`; `DecliningBalanceU`, `DecliningBalancePropagate`; `DoubleDecliningBalanceU`, `DoubleDecliningBalancePropagate`; `SumOfYearsDigitsU`, `SumOfYearsDigitsPropagate`; `SimpleInterestU`, `SimpleInterestPropagate`; `CompoundAmountU`, `CompoundAmountPropagate`; `ContinuousAmountU`, `ContinuousAmountPropagate`; `EffectiveRateU`, `EffectiveRatePropagate`; `NominalRateU`, `NominalRatePropagate`; `TimeToMultipleU`, `TimeToMultiplePropagate`; `NperU`, `NperPropagate`; `RateU`, `RatePropagate`; `FvU`, `FvPropagate`; `PvU`, `PvPropagate`; `PmtU`, `PmtPropagate`; `IpmtU`, `IpmtPropagate`; `PpmtU`, `PpmtPropagate` |
 
 The Rust types `Float`, `Period` and `Schedule` keep their names. `When::End` and `When::Begin` are `WhenEnd`
 and `WhenBegin` of the type `When`. `Error` is the Go `error` (see Errors), and `VERSION` is `Version`.
@@ -139,6 +137,26 @@ bad input: rate
 true
 invalid input rate: must be finite and greater than -1
 ```
+
+## Uncertainty
+
+A second set of functions takes inputs with a standard deviation and returns the value with its propagated
+standard deviation. The plain calls above do not change: same signatures, same results, same bits.
+
+| Plain call | Uncertain call |
+|---|---|
+| `SimpleInterest(p, r, t)` | `SimpleInterestU(Measured{p, sp}, Measured{r, sr}, Measured{t, st})` |
+| `Fv(r, n, pmt, pv, w)` | `FvU(Measured{r, sr}, Measured{n, sn}, Measured{pmt, sp}, Measured{pv, sv}, w)` |
+| `SumOfYearsDigits(c, s, life, period)` | `SumOfYearsDigitsU(Measured{c, sc}, Measured{s, ss}, life, period)` |
+
+The `Propagate` form of each function takes slices of values and standard deviations, a correlation matrix or
+nil, and returns the output with the full gradient. The Go tests replay the mpmath table
+`tests/data/uncertain_reference.tsv` through a copy in `go/testdata/`; a test fails if the copy differs.
+
+The Go names:
+
+| `uncertain` | `Measured::new`: `NewMeasured`; `Measured::exact`: `Exact`; the limit-free range: `Unlimited`; the shared calculation: `Propagate`; the output check: `Assemble` |
+| `uncertain forms` | each scoped plain function `F` has `FU` (one `Measured` for each uncertain input, plain argument order) and `FPropagate` (slices, a correlation matrix or nil, the full gradient): `AnnuityPvU`, `AnnuityPvPropagate`; `AnnuityFvU`, `AnnuityFvPropagate`; `GrowingAnnuityPvU`, `GrowingAnnuityPvPropagate`; `PerpetuityU`, `PerpetuityPropagate`; `GrowingPerpetuityU`, `GrowingPerpetuityPropagate`; `SinkingFundPaymentU`, `SinkingFundPaymentPropagate`; `BalanceAfterU`, `BalanceAfterPropagate`; `TotalInterestU`, `TotalInterestPropagate`; `TotalPaidU`, `TotalPaidPropagate`; `StraightLineU`, `StraightLinePropagate`; `DecliningBalanceU`, `DecliningBalancePropagate`; `DoubleDecliningBalanceU`, `DoubleDecliningBalancePropagate`; `SumOfYearsDigitsU`, `SumOfYearsDigitsPropagate`; `SimpleInterestU`, `SimpleInterestPropagate`; `CompoundAmountU`, `CompoundAmountPropagate`; `ContinuousAmountU`, `ContinuousAmountPropagate`; `EffectiveRateU`, `EffectiveRatePropagate`; `NominalRateU`, `NominalRatePropagate`; `TimeToMultipleU`, `TimeToMultiplePropagate`; `NperU`, `NperPropagate`; `RateU`, `RatePropagate`; `FvU`, `FvPropagate`; `PvU`, `PvPropagate`; `PmtU`, `PmtPropagate`; `IpmtU`, `IpmtPropagate`; `PpmtU`, `PpmtPropagate` |
 
 ## cgo package
 
