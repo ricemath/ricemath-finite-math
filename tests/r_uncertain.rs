@@ -35,7 +35,8 @@ fn r_sources_are_generated_and_complete() {
     let wrappers = std::fs::read_to_string(root.join("r/src/wrappers.c")).unwrap();
     let functions = std::fs::read_to_string(root.join("r/R/functions.R")).unwrap();
     let header =
-        std::fs::read_to_string(root.join("capi/include/ricemath_finite_math_uncertain.h")).unwrap();
+        std::fs::read_to_string(root.join("capi/include/ricemath_finite_math_uncertain.h"))
+            .unwrap();
     for line in header.lines().filter(|l| l.contains("_propagate(")) {
         let name = line
             .split("rm_finite_")
@@ -43,7 +44,10 @@ fn r_sources_are_generated_and_complete() {
             .and_then(|s| s.split("_propagate(").next())
             .unwrap();
         assert!(wrappers.contains(&format!("w_{name}_propagate(")), "{name}");
-        assert!(wrappers.contains(&format!("w_{name}_propagate_f32(")), "{name}");
+        assert!(
+            wrappers.contains(&format!("w_{name}_propagate_f32(")),
+            "{name}"
+        );
         assert!(functions.contains(&format!("uncertain('{name}'")), "{name}");
     }
     let readme = std::fs::read_to_string(root.join("r/README.md")).unwrap();
