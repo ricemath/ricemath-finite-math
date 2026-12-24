@@ -22,8 +22,10 @@ run <- function(single, f64, f32, ...) {
 }
 
 num <- function(x, name) {
-  if (!(is.numeric(x) || identical(x, NA)) || length(x) != 1L)
+  if (!(is.numeric(x) || identical(x, NA)) || length(x) != 1L) {
+    if (is_measured(x)) type_error(name, "a measured number is not accepted here")
     refuse(1L, name, "one number is needed")
+  }
   as.double(x)
 }
 
@@ -42,11 +44,13 @@ timing <- function(when) {
 }
 
 vec <- function(x, name) {
+  batch_check(x, name)
   if (!is.numeric(x)) refuse(1L, name, "a numeric vector is needed")
   as.double(x)
 }
 
 need_matrix <- function(x, name) {
+  batch_check(x, name)
   if (!is.matrix(x) || !is.numeric(x)) refuse(1L, name, "a numeric matrix is needed")
 }
 

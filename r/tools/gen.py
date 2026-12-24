@@ -343,6 +343,7 @@ def outputs() -> dict[Path, str]:
         "# Made by r/tools/gen.py. Do not edit.\n"
         'useDynLib(ricemathfinitemath, .registration = TRUE, .fixes = "C_")\n'
         + "".join(f"export({n})\n" for n in exports)
+        + "S3method(print, uncertain_record)\n"
     )
     for name, args in funcs:
         names = signature(name, args)
