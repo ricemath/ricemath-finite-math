@@ -172,6 +172,107 @@ sub run {
         ( defined $warning ? ( warning => "near_limit: $warning" ) : () ),
     };
 }
+# ---- the in-scope functions of Interest and Tvm ------------------------------------------------
+# At rate 0 the formulas of Tvm change branch; the gradient there is the one-sided limit.
+my %SPEC = (
+    simple_interest => {
+        names   => [qw(principal rate time)],
+        pos     => [ 0, 1, 2 ],
+        limits  => sub { return { time => [ 0, 0 ] } },
+        formula => sub { my ($d) = @_; return $d->[0] * $d->[1] * $d->[2] },
+    },
+    compound_amount => {
+        names   => [qw(principal annual_rate years)],
+        pos     => [ 0, 1, 3 ],
+        limits  => sub { return { annual_rate => [ -$_[2], 1 ], years => [ 0, 0 ] } },
+        formula => sub {
+            my ( $d, $a ) = @_;
+            my $m = $a->[2];
+            return $d->[0] * dexp( $m * $d->[2] * dlog1p( $d->[1] / $m ) );
+        },
+    },
+    continuous_amount => {
+        names   => [qw(principal annual_rate years)],
+        pos     => [ 0, 1, 2 ],
+        limits  => sub { return { years => [ 0, 0 ] } },
+        formula => sub { my ($d) = @_; return $d->[0] * dexp( $d->[1] * $d->[2] ) },
+    },
+    effective_rate => {
+        names   => ['nominal_rate'],
+        pos     => [0],
+        limits  => sub { return { nominal_rate => [ -$_[1], 1 ] } },
+        formula => sub { my ( $d, $a ) = @_; my $m = $a->[1]; return dexpm1( $m * dlog1p( $d->[0] / $m ) ) },
+    },
+    nominal_rate => {
+        names   => ['effective_rate'],
+        pos     => [0],
+        limits  => sub { return { effective_rate => [ -1, 1 ] } },
+        formula => sub { my ( $d, $a ) = @_; my $m = $a->[1]; return $m * dexpm1( dlog1p( $d->[0] ) / $m ) },
+    },
+    time_to_multiple => {
+        names   => [qw(rate multiple)],
+        pos     => [ 0, 1 ],
+        limits  => sub { return { rate => [ -1, 1 ], multiple => [ 0, 1 ] } },
+        poles   => { rate => 0 },
+        formula => sub { my ($d) = @_; return dlog( $d->[1] ) / dlog1p( $d->[0] ) },
+    },
+    fv => {
+        names   => [qw(rate nper pmt pv)],
+        pos     => [ 0, 1, 2, 3 ],
+        limits  => sub { return { rate => [ -1, 1 ], nper => [ 0, 0 ] } },
+        formula => sub {
+            my ( $d, $a ) = @_;
+            my ( $r, $n, $p, $v ) = @{$d};
+            my $w = $a->[4]->factor;
+            if ( $r->[0] == 0 ) {
+                my $out = -( $v + $p * $n );
+                $out->[1] = -( $v->[0] * $n->[0] + $p->[0] * ( $w * $n->[0] + $n->[0] * ( $n->[0] - 1 ) / 2 ) );
+                return $out;
+            }
+            my $c = 1 + $r * $w;
+            my $x = $n * dlog1p($r);
+            return -( $v * dexp($x) + $p * $c * ( dexpm1($x) / $r ) );
+        },
+    },
+    pv => {
+        names   => [qw(rate nper pmt fv)],
+        pos     => [ 0, 1, 2, 3 ],
+        limits  => sub { return { rate => [ -1, 1 ], nper => [ 0, 0 ] } },
+        formula => sub {
+            my ( $d, $a ) = @_;
+            my ( $r, $n, $p, $f ) = @{$d};
+            my $w = $a->[4]->factor;
+            if ( $r->[0] == 0 ) {
+                my $out = -( $f + $p * $n );
+                $out->[1] = $n->[0] * $f->[0] + $p->[0] * ( $n->[0] * ( $n->[0] + 1 ) / 2 - $w * $n->[0] );
+                return $out;
+            }
+            my $c = 1 + $r * $w;
+            my $x = $n * dlog1p($r);
+            return -( $f * dexp( -$x ) ) + $p * $c * ( dexpm1( -$x ) / $r );
+        },
+    },
+    pmt => {
+        names   => [qw(rate nper pv fv)],
+        pos     => [ 0, 1, 2, 3 ],
+        limits  => sub { return { rate => [ -1, 1 ], nper => [ 0, 1 ] } },
+        formula => sub {
+            my ( $d, $a ) = @_;
+            my ( $r, $n, $v, $f ) = @{$d};
+            my $w = $a->[4]->factor;
+            if ( $r->[0] == 0 ) {
+                my $out = -( $f + $v ) / $n;
+                $out->[1] = -$v->[0] + ( $f->[0] + $v->[0] ) * ( $w + ( $n->[0] - 1 ) / 2 ) / $n->[0];
+                return $out;
+            }
+            my $c = 1 + $r * $w;
+            my $x = $n * dlog1p($r);
+            return -( $f * dexp( -$x ) + $v ) * $r / ( $c * -dexpm1( -$x ) );
+        },
+    },
+);
+
+sub spec { return $SPEC{ $_[0] } }
 1;
 __END__
 
