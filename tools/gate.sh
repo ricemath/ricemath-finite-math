@@ -720,7 +720,7 @@ CS_NUSPEC="$(unzip -p "$CS_PKG/RiceMath.FiniteMath.$CS_VERSION.nupkg" RiceMath.F
 for field in "<version>$CS_VERSION</version>" "<license type=\"expression\">MIT OR Apache-2.0</license>" "<readme>README.md</readme>" "<repository type=\"git\" url=" "<projectUrl>https://ricemath.com/</projectUrl>"; do
   printf '%s' "$CS_NUSPEC" | grep -qF "$field" || fail "the package metadata lacks $field"
 done
-printf '%s' "$CS_NUSPEC" | grep -q '<dependency ' && fail "the package must have no dependency"
+if grep -q '<dependency ' <<<"$CS_NUSPEC"; then fail "the package must have no dependency"; fi
 unzip -l "$CS_PKG/RiceMath.FiniteMath.$CS_VERSION.nupkg" | grep -q "runtimes/$CS_RID/native/" || fail "the package lacks the C library for $CS_RID"
 CS_FP="-p:FromPackage=true -p:PackageVersion=$CS_VERSION"
 dotnet build csharp/tests/RiceMath.FiniteMath.Tests.csproj -c Release -warnaserror $CS_FP --source "$CS_PKG" || fail "dotnet build against the package failed"
