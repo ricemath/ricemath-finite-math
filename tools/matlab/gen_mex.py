@@ -185,8 +185,8 @@ def uncertain_case(name: str, params: list[str], index: int) -> list[str]:
         if suffix:
             call = ", ".join(["fv", "fs", "NULL"] + conv + ["&fo", "&fe", "note", "fg", "detail"])
             lines += [f"            {typ} fv[{n}], fs[{n}], fg[{n}], fo = 0, fe = 0;",
-                      f"            for (size_t i = 0; i < {n}; ++i) {{ fv[i] = ({typ})v[i]; "
-                      f"fs[i] = ({typ})s[i]; fg[i] = 0; }}",
+                      (f"            for (size_t i = 0; i < {n}; ++i) {{ fv[i] = ({typ})v[i]; "
+                       f"fs[i] = ({typ})s[i]; fg[i] = 0; }}"),
                       f"            code = rm_finite_{name}_propagate{suffix}({call});",
                       "            *ov = (double)fo; *os = (double)fe;",
                       f"            for (size_t i = 0; i < {n}; ++i) {{ grad[i] = (double)fg[i]; }}"]
