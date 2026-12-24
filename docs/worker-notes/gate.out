@@ -2884,3 +2884,19 @@ test solver::tests::refine_rounded_midpoints_and_secant_endpoints ... ok
 test solver::tests::refine_tolerance_and_endpoint_ties ... ok
 test tests::version_is_set ... ok
 test tvm::tests::zero_rate_and_errors ... ok
+test simd::aarch64::tests::f64_parity ... ok
+test simd::aarch64::tests::f32_parity ... ok
+
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
+
+     Running tests/batch.rs (target/aarch64-unknown-linux-gnu/debug/build/ricemath-finite-math/12b96584fbbfe82c/out/batch-12b96584fbbfe82c)
+
+running 9 tests
+test kernel_name ... ok
+test length_mismatch ... ok
+test chunk_edges ... ok
+test shared_fixture_replay_and_conversion_contract ... ok
+test straight_line_lanes_equal_scalar_f64 ... ok
+test straight_line_lanes_equal_scalar_f32 ... ok
+test simple_interest_lanes_equal_scalar_f64 ... ok
+test simple_interest_lanes_equal_scalar_f32 ... ok
