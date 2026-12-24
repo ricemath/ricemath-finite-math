@@ -12,8 +12,8 @@ import pathlib
 import random
 import sys
 from collections.abc import Callable
-from typing import Any
 from fractions import Fraction
+from typing import Any
 
 import mpmath as mp
 

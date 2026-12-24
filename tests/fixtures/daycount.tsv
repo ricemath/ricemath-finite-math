@@ -1,4 +1,4 @@
-# generator: tools/oracle/gen_bonds.py 1.0; python 3.12.3; mpmath 1.2.1; day count reference values (Python datetime, fractions)
+# generator: tools/oracle/gen_bonds.py 1.0; python 3.14.4; mpmath 1.3.0; day count reference values (Python datetime, fractions)
 # columns: pair: y1 m1 d1 y2 m2 d2 days 30bb 30e a360 a365 a364 isda; icma: y1 m1 d1 y2 m2 d2 yn mn dn f factor
 kind	values
 pair	1923	8	1	1945	6	8	7982	7867/360	7867/360	3991/180	7982/365	307/14	7976/365

@@ -1,4 +1,4 @@
-# generator: tools/oracle/gen_bonds.py 1.0; python 3.12.3; mpmath 1.2.1; bond price, yield, duration and zero coupon reference values
+# generator: tools/oracle/gen_bonds.py 1.0; python 3.14.4; mpmath 1.3.0; bond price, yield, duration and zero coupon reference values
 # columns: price: face c f n R w y dirty accrued clean macaulay modified convexity bp_change; yield: face c f n R w dirty y; zero: face f years y price yield
 kind	values
 price	100.0	0.05	1	1	100.0	1.0	0.0	105.0	0.0	105.0	1.0	1.0	2.0	-0.0105
