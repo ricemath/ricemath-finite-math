@@ -7,7 +7,7 @@ const FUNCTIONS: &str = include_str!("../docs/pages/functions.md");
 
 fn call(rate_sd: f64) -> (f64, String) {
     let plain: f64 = pmt(0.01, 12.0, 1000.0, 0.0, When::End).unwrap();
-    let rate = Measured::new(0.01_f64, rate_sd).unwrap();
+    let rate = Measured::new(0.01_f64, rate_sd).unwrap(); // page: 0.002
     let measured = pmt_u(
         rate,
         Measured::exact(12.0),
@@ -38,7 +38,8 @@ fn page_example_block_is_this_code() {
     let body = body.strip_suffix("\n}").unwrap();
     let body = body.replace("println!(\"plain: {plain}\");\n    println!(\"uncertain: {measured}\");", "");
     for line in body.lines().filter(|l| !l.trim().is_empty()) {
-        assert!(include_str!("uncertain_guide.rs").contains(line.trim()), "{line}");
+        let src = include_str!("uncertain_guide.rs").replace("rate_sd", "0.002");
+        assert!(src.contains(line.trim()), "{line}");
     }
 }
 
