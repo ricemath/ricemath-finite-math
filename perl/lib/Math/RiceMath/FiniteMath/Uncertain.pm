@@ -270,6 +270,52 @@ my %SPEC = (
             return -( $f * dexp( -$x ) + $v ) * $r / ( $c * -dexpm1( -$x ) );
         },
     },
+    annuity_pv => {
+        names   => [qw(rate nper payment)],
+        pos     => [ 0, 1, 2 ],
+        limits  => sub { return { rate => [ -1, 1 ], nper => [ 0, 0 ] } },
+        formula => sub {
+            my ( $d, $a ) = @_;
+            my ( $r, $n, $p ) = @{$d};
+            my $w = $a->[3]->factor;
+            if ( $r->[0] == 0 ) {
+                my $out = $p * $n;
+                $out->[1] = $p->[0] * ( $n->[0] * $w - $n->[0] * ( $n->[0] + 1 ) / 2 );
+                return $out;
+            }
+            my $c = 1 + $r * $w;
+            return $p * $c * ( -dexpm1( -$n * dlog1p($r) ) / $r );
+        },
+    },
+    annuity_fv => {
+        names   => [qw(rate nper payment)],
+        pos     => [ 0, 1, 2 ],
+        limits  => sub { return { rate => [ -1, 1 ], nper => [ 0, 0 ] } },
+        formula => sub {
+            my ( $d, $a ) = @_;
+            my ( $r, $n, $p ) = @{$d};
+            my $w = $a->[3]->factor;
+            if ( $r->[0] == 0 ) {
+                my $out = $p * $n;
+                $out->[1] = $p->[0] * ( $n->[0] * $w + $n->[0] * ( $n->[0] - 1 ) / 2 );
+                return $out;
+            }
+            my $c = 1 + $r * $w;
+            return $p * $c * ( dexpm1( $n * dlog1p($r) ) / $r );
+        },
+    },
+    perpetuity => {
+        names   => [qw(rate payment)],
+        pos     => [ 0, 1 ],
+        limits  => sub { return { rate => [ 0, 1 ] } },
+        formula => sub { my ( $d, $a ) = @_; return $d->[1] * ( 1 + $d->[0] * $a->[2]->factor ) / $d->[0] },
+    },
+    growing_perpetuity => {
+        names   => [qw(rate growth payment)],
+        pos     => [ 0, 1, 2 ],
+        limits  => sub { return { rate => [ -1, 1 ], growth => [ -1, 1 ] } },
+        formula => sub { my ($d) = @_; return $d->[2] / ( $d->[0] - $d->[1] ) },
+    },
 );
 
 sub spec { return $SPEC{ $_[0] } }

@@ -104,4 +104,28 @@ for my $i ( 0 .. 3 ) {
 ok( close_to( $c->{std_dev}**2, $ind ), 'independent variance uses identity correlations' );
 ok( $var > 0, 'correlated variance from the gradient' );
 
+# Given the annuity functions, then the rate gradient agrees with a central difference, also at rate 0.
+{
+    use Math::RiceMath::FiniteMath qw(annuity_pv annuity_fv perpetuity growing_perpetuity);
+    my $b = Math::RiceMath::FiniteMath::When->begin;
+    my @cases = (
+        [ \&annuity_pv, [ 0,    10, 30, $b ] ],
+        [ \&annuity_fv, [ 0.03, 10, 30, $b ] ],
+        [ \&annuity_fv, [ 0,    10, 30, $b ] ],
+        [ \&perpetuity, [ 0.03, 30, $b ] ],
+        [ \&growing_perpetuity, [ 0.05, 0.02, 30 ] ],
+    );
+    for my $c (@cases) {
+        my ( $f, $a ) = @{$c};
+        my @m = map { ref $_ ? $_ : { value => $_, std_dev => 0.001 } } @{$a};
+        my $r = $f->(@m);
+        my ( @p, @q ) = ( @{$a}, @{$a} );
+        $p[0] += 1e-6;
+        $q[0] -= 1e-6;
+        my $d = ( $f->(@p) - $f->(@q) ) / 2e-6;
+        ok( abs( $r->{gradient}[0] - $d ) <= 1e-6 * abs($d) + 1e-6, 'annuity rate gradient' );
+        is( $r->{value}, $f->( @{$a} ), 'annuity nominal bits' );
+    }
+}
+
 done_testing;

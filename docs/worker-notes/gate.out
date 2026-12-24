@@ -433,3 +433,23 @@ check_specs: 42 specs, 42 public functions implemented, all consistent
 
 == cargo clippy -D warnings
     Blocking waiting for file lock on build directory
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 24.59s
+
+== lint standard v1
+lint standard v1: ok, 1 baseline exceptions
+lint standard v1: ok, 1 baseline exceptions
+
+== C lint v1
+    Finished `release` profile [optimized] target(s) in 0.06s
+[1/5] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-156160-567fb48509e74137b10574f4ddfaceac/demand-96e97c473b704485b11cba3f1dd5b780-20261223-224944/work/capi/examples/example.c.
+1512 warnings generated.
+[2/5] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-156160-567fb48509e74137b10574f4ddfaceac/demand-96e97c473b704485b11cba3f1dd5b780-20261223-224944/work/capi/tests/measured.c.
+6567 warnings generated.
+[3/5] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-156160-567fb48509e74137b10574f4ddfaceac/demand-96e97c473b704485b11cba3f1dd5b780-20261223-224944/work/capi/tests/propagate.c.
+11411 warnings generated.
+[4/5] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-156160-567fb48509e74137b10574f4ddfaceac/demand-96e97c473b704485b11cba3f1dd5b780-20261223-224944/work/capi/tests/smoke.c.
+15532 warnings generated.
+[5/5] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-156160-567fb48509e74137b10574f4ddfaceac/demand-96e97c473b704485b11cba3f1dd5b780-20261223-224944/work/capi/tests/uncertain.c.
+17217 warnings generated.
+
+== JavaScript lint v1

@@ -4,6 +4,7 @@ use warnings;
 use POSIX qw(log1p expm1);
 use Math::RiceMath::FiniteMath::Input
     qw(check_rate check_non_negative check_positive check_finite value);
+use Math::RiceMath::FiniteMath::Uncertain ();
 use Exporter "import";
 our $VERSION = 'v0.1.2';
 our @EXPORT_OK
@@ -17,6 +18,7 @@ sub _check {
 }
 
 sub annuity_pv {
+    return Math::RiceMath::FiniteMath::Uncertain::run( \&annuity_pv, Math::RiceMath::FiniteMath::Uncertain::spec(q{annuity_pv}), @_ ) if Math::RiceMath::FiniteMath::Uncertain::is_gateway(@_);
     my ( $rate, $nper, $payment, $when ) = @_;
     _check( $rate, $nper, $payment );
     return value( $payment * $nper ) if $rate == 0;
@@ -25,6 +27,7 @@ sub annuity_pv {
 }
 
 sub annuity_fv {
+    return Math::RiceMath::FiniteMath::Uncertain::run( \&annuity_fv, Math::RiceMath::FiniteMath::Uncertain::spec(q{annuity_fv}), @_ ) if Math::RiceMath::FiniteMath::Uncertain::is_gateway(@_);
     my ( $rate, $nper, $payment, $when ) = @_;
     _check( $rate, $nper, $payment );
     return value( $payment * $nper ) if $rate == 0;
@@ -44,6 +47,7 @@ sub growing_annuity_pv {
 }
 
 sub perpetuity {
+    return Math::RiceMath::FiniteMath::Uncertain::run( \&perpetuity, Math::RiceMath::FiniteMath::Uncertain::spec(q{perpetuity}), @_ ) if Math::RiceMath::FiniteMath::Uncertain::is_gateway(@_);
     my ( $rate, $payment, $when ) = @_;
     check_rate( "rate", $rate );
     check_finite( "payment", $payment );
@@ -54,6 +58,7 @@ sub perpetuity {
 }
 
 sub growing_perpetuity {
+    return Math::RiceMath::FiniteMath::Uncertain::run( \&growing_perpetuity, Math::RiceMath::FiniteMath::Uncertain::spec(q{growing_perpetuity}), @_ ) if Math::RiceMath::FiniteMath::Uncertain::is_gateway(@_);
     my ( $rate, $growth, $payment ) = @_;
     check_rate( "rate",   $rate );
     check_rate( "growth", $growth );
