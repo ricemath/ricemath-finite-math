@@ -112,7 +112,7 @@ def main() -> None:
     }
     fns = _public_functions(lib, errors)
     seen = set()
-    for spec in sorted((ROOT / "spec").glob("*.yaml")):
+    for spec in sorted([*(ROOT / "spec").glob("*.yaml"), *(ROOT / "spec" / "expansion").glob("*.yaml")]):
         text = spec.read_text(encoding="utf-8")
         top = dict(re.findall(r"^(\w+):\s*(.*)$", text, re.MULTILINE))
         where = spec.relative_to(ROOT)
