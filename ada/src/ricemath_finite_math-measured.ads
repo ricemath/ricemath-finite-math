@@ -18,7 +18,7 @@ is
    --  Optional correlations, row-major; the empty default is the identity.
    type Correlation is array (Positive range <>, Positive range <>) of Real;
    No_Correlation : constant Correlation (1 .. 0, 1 .. 0) :=
-     (others => (others => 0.0));
+     [others => [others => 0.0]];
    type Note_Kind is (No_Note, Near_Limit, Unavailable);
    type Note_Type is record
       Kind   : Note_Kind := No_Note;
@@ -33,7 +33,7 @@ is
    type Measured_Result is record
       Val   : Real := 0.0;
       Dev   : Real := 0.0;
-      Grad  : Gradient_Array := (others => 0.0);
+      Grad  : Gradient_Array := [others => 0.0];
       Count : Natural := 0;
       Note  : Note_Type;
       Err   : Error;
