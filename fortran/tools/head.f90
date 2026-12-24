@@ -9,6 +9,8 @@ module ricemath_finite_math
    integer, parameter, public :: RM_OK = 0, RM_INVALID_INPUT = 1, RM_LENGTH_MISMATCH = 2
    integer, parameter, public :: RM_SINGULAR = 3, RM_NO_VALUE = 4, RM_NO_SOLUTION = 5
    integer, parameter, public :: RM_NULL_POINTER = 6, RM_PANIC = 7, RM_UNKNOWN_ERROR = 8
+   integer, parameter, public :: RM_INVALID_STD_DEV = 16
+   integer, parameter, public :: RM_NOTE_NONE = 0, RM_NOTE_NEAR_LIMIT = 1, RM_NOTE_UNAVAILABLE = 2
 
    !> The outcome of one call. The code is 0 on success.
    type, public :: rm_error
@@ -20,6 +22,39 @@ module ricemath_finite_math
    contains
       procedure :: failed
    end type rm_error
+
+   !> A measured input: a value with its standard deviation (zero is exact).
+   type, bind(c), public :: rm_measured
+      real(c_double) :: value = 0, std_dev = 0
+   end type rm_measured
+
+   type, bind(c), public :: rm_measured_f32
+      real(c_float) :: value = 0, std_dev = 0
+   end type rm_measured_f32
+
+   !> The note of one output: kind, the input it names (position 0 when none) and its text.
+   type, public :: rm_note
+      integer :: kind = 0
+      integer :: position = 0
+      character(len=32) :: input = ''
+      character(len=32) :: kind_name = ''
+   end type rm_note
+
+   !> A measured result: value, standard deviation, gradient in input order and the note.
+   !> available is false when the output has no usable value.
+   type, public :: rm_measured_result
+      real(c_double) :: value = 0, std_dev = 0
+      real(c_double), allocatable :: grad(:)
+      type(rm_note) :: note
+      logical :: available = .false.
+   end type rm_measured_result
+
+   type, public :: rm_measured_result_f32
+      real(c_float) :: value = 0, std_dev = 0
+      real(c_float), allocatable :: grad(:)
+      type(rm_note) :: note
+      logical :: available = .false.
+   end type rm_measured_result_f32
 
    type, bind(c), public :: rm_period
       integer(c_int32_t) :: number
@@ -38,7 +73,7 @@ module ricemath_finite_math
       character(kind=c_char) :: field(32), reason(128)
    end type rm_detail
 
-   public :: library_version, error_kind, error_kind_name, status_name
+   public :: library_version, error_kind, error_kind_name, status_name, note_text
 !@PUBLIC
 
 !@GENERICS
@@ -60,6 +95,11 @@ module ricemath_finite_math
          integer(c_int32_t), value :: status
          type(c_ptr) :: text
       end function c_status_name
+      function c_note_text(note) bind(c, name="rm_finite_math_note_text") result(text)
+         import
+         integer(c_int32_t), value :: note
+         type(c_ptr) :: text
+      end function c_note_text
       function c_version() bind(c, name="rm_finite_version") result(text)
          import
          type(c_ptr) :: text
@@ -77,6 +117,30 @@ contains
       class(rm_error), intent(in) :: self
       failed = self%code /= 0
    end function failed
+
+   !> The text of a note: empty without a note, else the kind and the input name.
+   function note_text(note) result(text)
+      type(rm_note), intent(in) :: note
+      character(len=:), allocatable :: text
+      text = ''
+      if (note%kind == RM_NOTE_NONE) return
+      text = trim(note%kind_name)
+      if (len_trim(note%input) > 0) text = text // ': ' // trim(note%input)
+   end function note_text
+
+   !> Decode the note code of the C library into a note, naming the input by its position.
+   subroutine read_note(code, names, note)
+      integer(c_int32_t), intent(in) :: code
+      character(len=*), intent(in) :: names(:)
+      type(rm_note), intent(out) :: note
+      if (code <= 0) return
+      note%kind = int(iand(code, 255_c_int32_t))
+      note%kind_name = from_c(c_note_text(code))
+      if (code >= 256) then
+         note%position = int(code / 256)
+         if (note%position <= size(names)) note%input = names(note%position)
+      end if
+   end subroutine read_note
 
    function library_version() result(text)
       character(len=:), allocatable :: text
