@@ -181,7 +181,8 @@ mod abi {
             plain(x[0], e("nper"), x[1]), plain32(f(x[0]), e("nper"), f(x[1])), meas(m(x[0], s[0]), e("nper"), m(x[1], s[1])), meas32(m32(x[0], s[0]), e("nper"), m32(x[1], s[1]));
     }
 
-    fn rows() -> Vec<(String, Vec<f64>, Vec<f64>, String, f64)> {
+    type Row = (String, Vec<f64>, Vec<f64>, String, f64);
+    fn rows() -> Vec<Row> {
         let mut v = Vec::new();
         for line in read("../tests/data/uncertain_reference.tsv").lines() {
             let f: Vec<&str> = line.split('\t').collect();
