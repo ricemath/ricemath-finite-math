@@ -42,7 +42,7 @@ sub _pair {
     return ( $x, $y );
 }
 
-sub _add {
+sub _add {    ## no critic (Subroutines::RequireArgUnpacking) -- operator callback reads its slots by index
     my ( $a, $b ) = _pair( @_[ 0, 1 ] );
     return _new( map { $a->[$_] + $b->[$_] } 0 .. $#{$a} );
 }
@@ -54,7 +54,7 @@ sub _sub {
     return _new( map { $a->[$_] - $b->[$_] } 0 .. $#{$a} );
 }
 
-sub _mul {
+sub _mul {    ## no critic (Subroutines::RequireArgUnpacking) -- operator callback reads its slots by index
     my ( $a, $b ) = _pair( @_[ 0, 1 ] );
     return _new( $a->[0] * $b->[0], map { $a->[0] * $b->[$_] + $a->[$_] * $b->[0] } 1 .. $#{$a} );
 }
@@ -100,7 +100,7 @@ sub dexpm1 {
 }
 
 # True when an argument is a measured hash or a RiceMath Uncertain object. A When selector is not.
-sub is_gateway {
+sub is_gateway {    ## no critic (Subroutines::RequireArgUnpacking) -- scans the raw call arguments
     for my $a (@_) {
         next unless ref $a;
         return 1 if ref $a eq 'HASH';
@@ -116,7 +116,7 @@ sub _bad {
 
 # spec: names (real inputs), pos (argument index of each), limits (code: raw args -> {name => [at, strict]}),
 #       poles ({name => value}), formula (code: dual real inputs, raw args -> dual).
-sub run {
+sub run {    ## no critic (Subroutines::ProhibitExcessComplexity) -- one linear pass over the owner rules
     my ( $plain, $spec, @args ) = @_;
     my ( @x, @u );
     my $n = @{ $spec->{names} };
@@ -318,7 +318,8 @@ my %SPEC = (
     },
 );
 
-sub spec { return $SPEC{ $_[0] } }
+sub spec {    ## no critic (Subroutines::RequireArgUnpacking) -- single lookup
+    return $SPEC{ $_[0] } }
 1;
 __END__
 
