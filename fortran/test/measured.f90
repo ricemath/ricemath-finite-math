@@ -246,13 +246,13 @@ contains
       inf = ieee_value(1.0_real64, ieee_positive_inf)
       call simple_interest(rm_measured(1000.0_real64, -1.0_real64), rm_measured(0.05_real64, 0.0_real64), &
                            rm_measured(2.0_real64, 0.0_real64), res, err)
-      call check('negative deviation', err%failed() .and. err%field == 'std_dev')
+      call check('negative deviation', err%kind == RM_INVALID_STD_DEV .and. err%field == 'principal')
       call simple_interest(rm_measured(1000.0_real64, 0.0_real64), rm_measured(0.05_real64, nan), &
                            rm_measured(2.0_real64, 0.0_real64), res, err)
-      call check('NaN deviation', err%failed() .and. err%field == 'std_dev')
+      call check('NaN deviation', err%kind == RM_INVALID_STD_DEV .and. err%field == 'rate')
       call simple_interest(rm_measured(1000.0_real64, 0.0_real64), rm_measured(0.05_real64, 0.0_real64), &
                            rm_measured(2.0_real64, inf), res, err)
-      call check('infinite deviation', err%failed() .and. err%field == 'std_dev')
+      call check('infinite deviation', err%kind == RM_INVALID_STD_DEV .and. err%field == 'time')
       call check('failure leaves the result unavailable', .not. res%available)
       ! A nominal range error keeps the reason of the plain call.
       call effective_rate(rm_measured(-13.0_real64, 0.1_real64), 12, res, err)
@@ -311,7 +311,7 @@ contains
       call check('single precision deviation', abs(res%std_dev - 20.6397_real32) < 1.0e-3_real32)
       call simple_interest(rm_measured_f32(1000.0_real32, -1.0_real32), rm_measured_f32(0.05_real32, 0.0_real32), &
                            rm_measured_f32(2.0_real32, 0.0_real32), res, err)
-      call check('single precision negative deviation', err%field == 'std_dev')
+      call check('single precision negative deviation', err%kind == RM_INVALID_STD_DEV .and. err%field == 'principal')
    end subroutine single_precision
 
 end program measured

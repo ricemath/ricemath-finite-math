@@ -724,7 +724,7 @@ How to read the note of a result:
 - `note_text(m%note)` gives the text, for example `near_limit: nominal_rate`. It is empty when
   there is no note, and it names the input when one input is the cause.
 - A call with a note still succeeds. Check `err%failed()` for an error.
-- A negative, infinite or NaN `std_dev` is an error that names `std_dev`.
+- A negative, infinite or NaN `std_dev` is an error of kind `RM_INVALID_STD_DEV`. `err%field` names the input that has the bad deviation.
 - A value that is not allowed in a plain call gives the same error as the plain call.
 - When no output remains usable, the call returns an error.
 
