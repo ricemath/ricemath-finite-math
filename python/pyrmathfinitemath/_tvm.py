@@ -6,6 +6,7 @@ from collections.abc import Callable
 from enum import IntEnum
 from inspect import Parameter, Signature
 
+from . import _uncertain
 from ._errors import check
 from ._native import ARGUMENTS, LIB, ErrorDetail
 
@@ -41,7 +42,12 @@ def _function(name: str, arguments: tuple[str, ...], *, f32: bool) -> Callable[.
         out, detail = scalar(), ErrorDetail()
         values["when"] = int(values["when"])
         output = (ctypes.byref(out), ctypes.byref(detail))
-        code = getattr(LIB, "rm_finite_" + name)(*bound.args, *output)
+        try:
+            code = getattr(LIB, "rm_finite_" + name)(*bound.args, *output)
+        except ctypes.ArgumentError:
+            if not any(_uncertain.is_measured(v) for v in bound.args):
+                raise
+            return _uncertain.propagate(name, arguments, values, f32=f32)
         check(code, arguments, detail)
         return out.value
 
