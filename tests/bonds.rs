@@ -11,7 +11,12 @@ fn rows(kind: &str) -> Vec<Vec<f64>> {
     let text = std::fs::read_to_string(path).expect("read fixture");
     text.lines()
         .filter(|l| l.starts_with(kind) && l[kind.len()..].starts_with('\t'))
-        .map(|l| l.split('\t').skip(1).map(|v| v.parse().expect("number")).collect())
+        .map(|l| {
+            l.split('\t')
+                .skip(1)
+                .map(|v| v.parse().expect("number"))
+                .collect()
+        })
         .collect()
 }
 
@@ -79,7 +84,11 @@ fn yield_replay_and_roundtrip_f64() {
         let b = bond::<f64>(&r);
         let y = bond_yield(r[6], &b).unwrap();
         // The yield error is relative to max(|y|, 1e-3): the price is flat near some yields.
-        worst = worst.max(err(y, r[7], 1e-3) / EPS);
+        let e = err(y, r[7], 1e-3) / EPS;
+        if e > 200.0 {
+            println!("yield row {r:?} got {y} err {e}");
+        }
+        worst = worst.max(e);
     }
     println!("worst yield error in eps: {worst}");
     assert!(worst <= 256.0, "{worst}");
@@ -101,7 +110,11 @@ fn zero_coupon_replay_f64() {
         let p = zero_coupon_price(r[0], r[3], f, r[2]).unwrap();
         worst = worst.max(err(p, r[4], 1e-300) / EPS);
         let y = zero_coupon_yield(r[4], r[0], f, r[2]).unwrap();
-        worst = worst.max(err(y, r[5], 1e-3) / EPS);
+        let e = err(y, r[5], 1e-3) / EPS;
+        if e > 100.0 {
+            println!("zero row {r:?} got {y} {p} err {e}");
+        }
+        worst = worst.max(e);
     }
     println!("worst zero error in eps: {worst}");
     assert!(worst <= 256.0, "{worst}");
@@ -133,7 +146,9 @@ fn f32_agrees_with_f64() {
         let p32 = bond_price(&bond::<f32>(r), r[6] as f32).unwrap().dirty;
         assert!(err(f64::from(p32), p64, 1e-30) < 2e-4, "{r:?} {p32} {p64}");
         let d64 = bond_duration(&bond::<f64>(r), r[6]).unwrap().macaulay;
-        let d32 = bond_duration(&bond::<f32>(r), r[6] as f32).unwrap().macaulay;
+        let d32 = bond_duration(&bond::<f32>(r), r[6] as f32)
+            .unwrap()
+            .macaulay;
         assert!(err(f64::from(d32), d64, 1e-30) < 2e-3, "{r:?} {d32} {d64}");
     }
 }
@@ -160,18 +175,64 @@ fn is_invalid<V: core::fmt::Debug>(r: Result<V, Error>, name: &str) {
 fn invalid_inputs_are_errors() {
     let ok = sample();
     is_invalid(bond_price(&Bond { face: 0.0, ..ok }, 0.05), "face");
-    is_invalid(bond_price(&Bond { coupon_rate: -0.01, ..ok }, 0.05), "coupon_rate");
+    is_invalid(
+        bond_price(
+            &Bond {
+                coupon_rate: -0.01,
+                ..ok
+            },
+            0.05,
+        ),
+        "coupon_rate",
+    );
     is_invalid(bond_price(&Bond { frequency: 0, ..ok }, 0.05), "frequency");
     is_invalid(bond_price(&Bond { periods: 0, ..ok }, 0.05), "periods");
-    is_invalid(bond_price(&Bond { redemption: f64::NAN, ..ok }, 0.05), "redemption");
-    is_invalid(bond_price(&Bond { next_coupon_fraction: 0.0, ..ok }, 0.05), "next_coupon_fraction");
-    is_invalid(bond_price(&Bond { next_coupon_fraction: 1.5, ..ok }, 0.05), "next_coupon_fraction");
+    is_invalid(
+        bond_price(
+            &Bond {
+                redemption: f64::NAN,
+                ..ok
+            },
+            0.05,
+        ),
+        "redemption",
+    );
+    is_invalid(
+        bond_price(
+            &Bond {
+                next_coupon_fraction: 0.0,
+                ..ok
+            },
+            0.05,
+        ),
+        "next_coupon_fraction",
+    );
+    is_invalid(
+        bond_price(
+            &Bond {
+                next_coupon_fraction: 1.5,
+                ..ok
+            },
+            0.05,
+        ),
+        "next_coupon_fraction",
+    );
     is_invalid(bond_price(&ok, -2.0), "yield");
     is_invalid(bond_price(&ok, f64::INFINITY), "yield");
     is_invalid(bond_duration(&ok, -2.5), "yield");
     is_invalid(bond_yield(0.0, &ok), "dirty_price");
     is_invalid(bond_yield(f64::NAN, &ok), "dirty_price");
-    is_invalid(bond_yield(10.0, &Bond { coupon_rate: 0.0, redemption: 0.0, ..ok }), "redemption");
+    is_invalid(
+        bond_yield(
+            10.0,
+            &Bond {
+                coupon_rate: 0.0,
+                redemption: 0.0,
+                ..ok
+            },
+        ),
+        "redemption",
+    );
     is_invalid(zero_coupon_price(0.0, 0.05, 1, 1.0), "face");
     is_invalid(zero_coupon_price(1.0, -1.0, 1, 1.0), "yield_rate");
     is_invalid(zero_coupon_price(1.0, 0.05, 0, 1.0), "frequency");
