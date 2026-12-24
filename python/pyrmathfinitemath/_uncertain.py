@@ -4,6 +4,8 @@
 import ctypes
 import warnings
 from collections.abc import Sequence
+from itertools import chain
+from typing import Any
 
 from . import _native as c
 from ._errors import InvalidInputError, NoValueError, check
@@ -39,7 +41,7 @@ class UncertainRecord:
         """Keep the available fields as attributes and the reasons in a map."""
         self.__dict__.update(dict.fromkeys(unavailable))
         self.__dict__.update(fields)
-        self.unavailable = dict(unavailable)
+        self.unavailable = unavailable.copy()
 
     def __repr__(self) -> str:
         """Show the fields and the reasons."""
@@ -55,7 +57,7 @@ def record(fields: dict[str, object], unavailable: dict[str, str]) -> UncertainR
     return UncertainRecord(fields, unavailable)
 
 
-def _correlation(inputs: list[object]) -> list[float] | None:
+def _correlation(inputs: list[Any]) -> list[float] | None:
     """Return a row-major correlation matrix from `covariance`, or None for the identity."""
     n = len(inputs)
     sds = [float(x.std_dev) if is_measured(x) else 0.0 for x in inputs]
@@ -76,14 +78,13 @@ def _correlation(inputs: list[object]) -> list[float] | None:
                 continue
             matrix[i][j] = matrix[j][i] = value
             found = found or value != 0.0
-    return [v for row in matrix for v in row] if found else None
+    return list(chain.from_iterable(matrix)) if found else None
 
 
-def propagate(
-    name: str, arguments: tuple[str, ...], values: dict, *, f32: bool
-) -> object:
-    """Evaluate one scalar function with measured inputs; return a value of the caller's type."""
-    base = name.removesuffix("_f32")
+def _exact_and_names(
+    base: str, arguments: tuple[str, ...], values: dict
+) -> tuple[list[str], tuple[str, ...]]:
+    """Split the exact selector arguments from the measurable ones."""
     if base == "schedule":
         message = "schedule does not take measured numbers"
         raise TypeError(message)
@@ -96,12 +97,11 @@ def propagate(
         if is_measured(values[arg]):
             message = f"{arg} is an exact selector and cannot be a measured number"
             raise TypeError(message)
-    names = tuple(arg for arg in arguments[:-1] if arg not in exact)
-    inputs = [values[arg] for arg in names]
-    n = len(inputs)
-    nominal = [float(x.nominal) if is_measured(x) else float(x) for x in inputs]
-    sds = [float(x.std_dev) if is_measured(x) else 0.0 for x in inputs]
-    corr = _correlation(inputs)
+    return exact, tuple(arg for arg in arguments[:-1] if arg not in exact)
+
+
+def _native(base: str, exact: list[str], *, f32: bool) -> Any:
+    """Return the C propagate function with its argument types set."""
     scalar = ctypes.c_float if f32 else ctypes.c_double
     function = getattr(
         c.LIB, "rm_finite_" + base + ("_propagate_f32" if f32 else "_propagate")
@@ -114,6 +114,34 @@ def propagate(
         + [pointer, pointer, ctypes.POINTER(ctypes.c_int32), pointer]
         + [ctypes.POINTER(c.ErrorDetail)]
     )
+    return function
+
+
+def _raise_for_code(code: int, names: tuple[str, ...], output: str, detail: Any) -> None:
+    """Raise the binding error that names the input or output for a C error code."""
+    kind = c.LIB.rm_finite_error_kind(code)
+    if kind == NO_VALUE_KIND:
+        raise NoValueError(output, detail.reason.decode())
+    if code & 255 == STD_DEV_STATUS:
+        position = (code >> 8) - 1
+        label = "std_dev of " + (names[position] if 0 <= position < len(names) else "input")
+        raise InvalidInputError(label, detail.reason.decode())
+    check(code, names, detail)
+
+
+def propagate(
+    name: str, arguments: tuple[str, ...], values: dict, *, f32: bool
+) -> Any:
+    """Evaluate one scalar function with measured inputs; return a value of the caller's type."""
+    base = name.removesuffix("_f32")
+    exact, names = _exact_and_names(base, arguments, values)
+    inputs = [values[arg] for arg in names]
+    n = len(inputs)
+    nominal = [float(x.nominal) if is_measured(x) else float(x) for x in inputs]
+    sds = [float(x.std_dev) if is_measured(x) else 0.0 for x in inputs]
+    corr = _correlation(inputs)
+    scalar = ctypes.c_float if f32 else ctypes.c_double
+    function = _native(base, exact, f32=f32)
     out_value, out_sd, note, detail = (
         scalar(),
         scalar(),
@@ -133,14 +161,7 @@ def propagate(
         ctypes.byref(detail),
     )
     if code:
-        kind = c.LIB.rm_finite_error_kind(code)
-        if kind == NO_VALUE_KIND:
-            raise NoValueError(arguments[-1], detail.reason.decode())
-        if code & 255 == STD_DEV_STATUS:
-            position = (code >> 8) - 1
-            label = "std_dev of " + (names[position] if 0 <= position < n else "input")
-            raise InvalidInputError(label, detail.reason.decode())
-        check(code, names, detail)
+        _raise_for_code(code, names, arguments[-1], detail)
     kind, position = note.value & 255, (note.value >> 8) - 1
     if kind == NOTE_UNAVAILABLE:
         record({}, {arguments[-1]: "the output has no finite standard deviation here"})

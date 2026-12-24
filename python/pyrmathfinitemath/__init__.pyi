@@ -1,4 +1,5 @@
 # Copyright (c) 2026 Kevin J. Rice
+# pyright: reportOverlappingOverload=false
 from collections.abc import Sequence
 from enum import IntEnum
 from typing import Protocol, overload
