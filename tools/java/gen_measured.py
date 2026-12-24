@@ -5,9 +5,9 @@ java/src/main/java/com/ricemath/finitemath/FiniteMath.java. Run it again after a
 the table below; do not edit the block by hand. Standard library only.
 """
 
-from itertools import starmap
 import pathlib
 import re
+from itertools import starmap
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 TARGET = ROOT / "java/src/main/java/com/ricemath/finitemath/FiniteMath.java"
