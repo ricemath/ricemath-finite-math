@@ -61,17 +61,19 @@ def render() -> str:
         picked = [(i, c) for i, c in enumerate(layout) if c in SELECTOR]
         checks = [SELECTOR[c][0].format(p=plain[i]) for i, c in picked]
         calls = "".join(", " + SELECTOR[c][1].format(p=plain[i]) for i, c in picked)
-        out.append(f"__declspec(dllexport) XLOPER12 *WINAPI xll_{fn}_u({params});")
-        out.append(f"__declspec(dllexport) XLOPER12 *WINAPI xll_{fn}_u({params}) {{")
         condition = " && ".join(checks) if checks else "1"
-        out.append(f"    if (!({condition})) {{ return error(RM_FINITE_INVALID_INPUT); }}")
-        out.append(f"    const double value[] = {{{', '.join(real_args)}}};")
-        out.append(f"    const double dev[] = {{{', '.join(devs)}}};")
-        out.append("    Measured out = {0};")
         outs = "&out.value, &out.std_dev, &out.note, NULL, NULL"
-        out.append(f"    int32_t code = rm_finite_{fn}_propagate(value, dev, NULL{calls}, {outs});")
-        out.append(f'    return measured_row(code, &out, "{",".join(real_names)}");')
-        out.append("}")
+        out.extend((
+            f"__declspec(dllexport) XLOPER12 *WINAPI xll_{fn}_u({params});",
+            f"__declspec(dllexport) XLOPER12 *WINAPI xll_{fn}_u({params}) {{",
+            f"    if (!({condition})) {{ return error(RM_FINITE_INVALID_INPUT); }}",
+            f"    const double value[] = {{{', '.join(real_args)}}};",
+            f"    const double dev[] = {{{', '.join(devs)}}};",
+            "    Measured out = {0};",
+            f"    int32_t code = rm_finite_{fn}_propagate(value, dev, NULL{calls}, {outs});",
+            f'    return measured_row(code, &out, "{",".join(real_names)}");',
+            "}",
+        ))
         arg_names = ",".join(plain_names + [f"{r}_std_dev" for r in real_names])
         help_text = (
             f"{ident} with standard deviations: one row of value, std_dev and note. "
@@ -81,8 +83,7 @@ def render() -> str:
         types = "Q" + "B" * (len(layout) + len(real_names)) + "$"
         proc, excel_id = f"xll_{fn}_u", f"FINITEMATH.{ident}_U"
         rows.append(f'    {{"{proc}", "{types}", "{excel_id}", "{arg_names}", "{help_text}"}},')
-    out.append("#define UDF_U_ROWS \\")
-    out.append(" \\\n".join(rows))
+    out.extend(("#define UDF_U_ROWS \\", " \\\n".join(rows)))
     return "\n".join(out) + "\n"
 
 
