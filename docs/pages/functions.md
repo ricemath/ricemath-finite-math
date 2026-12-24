@@ -48,6 +48,10 @@ After 10 years you have about 15 692.93.
 
 ![A time line with an arrow up for the money that you receive and arrows down for the payments](../images/cash-flow-timeline.svg)
 
+## Numbers with an uncertainty
+
+Each function below has a line `With uncertainty`. It names the uncertain form, the limits and corners that give a warning, and the jumps where an output is unavailable. See the [guide](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/guide/numbers-with-an-uncertainty.md).
+
 ## Words to know
 
 Each term links to its article on Wikipedia where one exists. Hover over a dotted word to see its short meaning.
@@ -140,6 +144,8 @@ These functions use the sign rule: money that you pay out is negative, and money
 
 **It fails when:** An input is not finite, `rate` is -1 or less, or `nper` is below 0. It also fails when the result is too large for the float type.
 
+**With uncertainty:** Call `fv_u` in Rust, or the same name in the other languages, with one measured number (value, std_dev) for each real input, in the order of the plain call. Warning `near_limit`: the nominal value plus or minus 2 std_dev leaves the range (rate > -1; nper >= 0; amounts finite). Corners and jumps: Z, W; nper = 0 is the one-sided domain edge. At a corner you get the result with a `near_limit` warning and the larger +/-. At a jump the output is unavailable, with the reason.
+
 **Method:** Closed form of compound growth, with a stable form when the rate is near 0.
 
 ### pv
@@ -162,6 +168,8 @@ These functions use the sign rule: money that you pay out is negative, and money
 
 **It fails when:** An input is not finite, `rate` is -1 or less, or `nper` is below 0. It also fails when the result is too large.
 
+**With uncertainty:** Call `pv_u` in Rust, or the same name in the other languages, with one measured number (value, std_dev) for each real input, in the order of the plain call. Warning `near_limit`: the nominal value plus or minus 2 std_dev leaves the range (rate > -1; nper >= 0; amounts finite). Corners and jumps: Z, X, W; nper = 0 is the one-sided domain edge. At a corner you get the result with a `near_limit` warning and the larger +/-. At a jump the output is unavailable, with the reason.
+
 **Method:** Closed form of discounting, with a stable form when the rate is near 0.
 
 ### pmt
@@ -183,6 +191,8 @@ These functions use the sign rule: money that you pay out is negative, and money
 **Result:** The payment in each period, in your currency.
 
 **It fails when:** An input is not finite, `rate` is -1 or less, or `nper` is 0 or below. It also fails when the result is too large.
+
+**With uncertainty:** Call `pmt_u` in Rust, or the same name in the other languages, with one measured number (value, std_dev) for each real input, in the order of the plain call. Warning `near_limit`: the nominal value plus or minus 2 std_dev leaves the range (rate > -1; nper > 0; amounts finite). Corners and jumps: Z, X, U, W. At a corner you get the result with a `near_limit` warning and the larger +/-. At a jump the output is unavailable, with the reason.
 
 **Method:** Solves the time value of money equation for the payment.
 
@@ -210,6 +220,8 @@ These functions find an unknown number of periods or an unknown rate. The sign r
 
 **It fails when:** An input is not finite, or `rate` is -1 or less. It gives no value when the payment is 0 at a rate of 0, or when the logarithm has no real answer.
 
+**With uncertainty:** Call `nper_u` in Rust, or the same name in the other languages, with one measured number (value, std_dev) for each real input, in the order of the plain call. Warning `near_limit`: the nominal value plus or minus 2 std_dev leaves the range (rate > -1; amounts finite; at zero rate payment != 0; otherwise denominator != 0 and log argument > -1). Corners and jumps: Z, W; denominator = 0 and log argument = -1 are singular boundaries. At a corner you get the result with a `near_limit` warning and the larger +/-. At a jump the output is unavailable, with the reason.
+
 **Method:** Solves the time value of money equation for the number of periods with a logarithm.
 
 ### rate
@@ -231,6 +243,8 @@ These functions find an unknown number of periods or an unknown rate. The sign r
 **Result:** The rate for one period, as a decimal.
 
 **It fails when:** An input is not finite, or `nper` is 0 or below. It gives no solution when the search finds no root.
+
+**With uncertainty:** Call `rate_u` in Rust, or the same name in the other languages, with one measured number (value, std_dev) for each real input, in the order of the plain call. Warning `near_limit`: the nominal value plus or minus 2 std_dev leaves the range (nper > 0; amounts finite; a root must be found on the search grid). Corners and jumps: R, W; zero residual at r = 0; root collision and loss of bracket. At a corner you get the result with a `near_limit` warning and the larger +/-. At a jump the output is unavailable, with the reason.
 
 **Method:** Searches for the root of the time value of money equation on a grid, then refines it.
 
@@ -261,6 +275,8 @@ These functions split one payment of a loan into interest and principal. The sig
 
 **It fails when:** An input is not finite, `rate` is -1 or less, `nper` is 0 or below, or `per` is outside 1 to `nper`.
 
+**With uncertainty:** Call `ipmt_u` in Rust, or the same name in the other languages, with one measured number (value, std_dev) for each real input, in the order of the plain call. Warning `near_limit`: the nominal value plus or minus 2 std_dev leaves the range (rate > -1; nper > 0; 1 <= per <= nper; amounts finite). Corners and jumps: Z, X, W; Begin and per = 1 returns zero. At a corner you get the result with a `near_limit` warning and the larger +/-. At a jump the output is unavailable, with the reason.
+
 **Method:** Takes the balance before the payment and multiplies it by the rate.
 
 ### ppmt
@@ -283,6 +299,8 @@ These functions split one payment of a loan into interest and principal. The sig
 **Result:** The principal part of payment number `per`.
 
 **It fails when:** An input is not finite, `rate` is -1 or less, `nper` is 0 or below, or `per` is outside 1 to `nper`.
+
+**With uncertainty:** Call `ppmt_u` in Rust, or the same name in the other languages, with one measured number (value, std_dev) for each real input, in the order of the plain call. Warning `near_limit`: the nominal value plus or minus 2 std_dev leaves the range (rate > -1; nper > 0; 1 <= per <= nper; amounts finite). Corners and jumps: Z, X, E, W; Begin and per = 1 returns pmt. At a corner you get the result with a `near_limit` warning and the larger +/-. At a jump the output is unavailable, with the reason.
 
 **Method:** Takes the whole payment and subtracts the interest part.
 
@@ -307,6 +325,8 @@ A cash flow list holds amounts at equal time steps. The first amount is today. A
 
 **It fails when:** `rate` is not finite or is -1 or less, `values` is empty, or an amount is not finite.
 
+**With uncertainty:** This function takes plain numbers only (takes arrays).
+
 **Method:** Divides each amount by the growth factor of its time step and adds them.
 
 ### irr
@@ -324,6 +344,8 @@ A cash flow list holds amounts at equal time steps. The first amount is today. A
 **Result:** The internal rate of return per time step, as a decimal.
 
 **It fails when:** Fewer than two amounts, or an amount is not finite. It gives no solution when all amounts have one sign, or when the search finds no root.
+
+**With uncertainty:** This function takes plain numbers only (takes arrays).
 
 **Method:** Searches for the rate where the net present value is 0.
 
@@ -344,6 +366,8 @@ A cash flow list holds amounts at equal time steps. The first amount is today. A
 **Result:** The modified internal rate of return per time step.
 
 **It fails when:** Fewer than two amounts, an amount or a rate is not finite, or a rate is -1 or less. It gives no solution when all amounts have one sign.
+
+**With uncertainty:** This function takes plain numbers only (takes arrays).
 
 **Method:** Compares the grown receipts with the discounted payments and takes a root.
 
@@ -369,6 +393,8 @@ Rates are decimals (0.05 means 5 %). Match the time unit of the rate and the tim
 
 **It fails when:** An input is not finite or `time` is below 0.
 
+**With uncertainty:** Call `simple_interest_u` in Rust, or the same name in the other languages, with one measured number (value, std_dev) for each real input, in the order of the plain call. Warning `near_limit`: the nominal value plus or minus 2 std_dev leaves the range (time >= 0; principal and rate finite (rate has no lower bound)). Corners and jumps: none inside the domain, so no output is unavailable. At a corner you get the result with a `near_limit` warning and the larger +/-. At a jump the output is unavailable, with the reason.
+
 **Method:** Multiplies principal, rate and time.
 
 ### compound_amount
@@ -390,6 +416,8 @@ Rates are decimals (0.05 means 5 %). Match the time unit of the rate and the tim
 
 **It fails when:** An input is not finite, `years` is below 0, `periods_per_year` is 0, or the rate for one period is -1 or less.
 
+**With uncertainty:** Call `compound_amount_u` in Rust, or the same name in the other languages, with one measured number (value, std_dev) for each real input, in the order of the plain call. Warning `near_limit`: the nominal value plus or minus 2 std_dev leaves the range (m >= 1; years >= 0; annual_rate / T(m) > -1; principal finite). Corners and jumps: M; no interior real-input seam. At a corner you get the result with a `near_limit` warning and the larger +/-. At a jump the output is unavailable, with the reason.
+
 **Method:** Raises the growth factor of one period to the number of periods.
 
 ### continuous_amount
@@ -410,6 +438,8 @@ Rates are decimals (0.05 means 5 %). Match the time unit of the rate and the tim
 
 **It fails when:** An input is not finite or `years` is below 0.
 
+**With uncertainty:** Call `continuous_amount_u` in Rust, or the same name in the other languages, with one measured number (value, std_dev) for each real input, in the order of the plain call. Warning `near_limit`: the nominal value plus or minus 2 std_dev leaves the range (years >= 0; principal and annual_rate finite). Corners and jumps: none inside the domain, so no output is unavailable. At a corner you get the result with a `near_limit` warning and the larger +/-. At a jump the output is unavailable, with the reason.
+
 **Method:** Multiplies the principal by the exponential of rate times years.
 
 ### effective_rate
@@ -428,6 +458,8 @@ Rates are decimals (0.05 means 5 %). Match the time unit of the rate and the tim
 **Result:** The effective yearly rate, as a decimal.
 
 **It fails when:** `nominal_rate` is not finite, `periods_per_year` is 0, or the rate for one period is -1 or less.
+
+**With uncertainty:** Call `effective_rate_u` in Rust, or the same name in the other languages, with one measured number (value, std_dev) for each real input, in the order of the plain call. Warning `near_limit`: the nominal value plus or minus 2 std_dev leaves the range (m >= 1; nominal_rate / T(m) > -1). Corners and jumps: M; no interior real-input seam. At a corner you get the result with a `near_limit` warning and the larger +/-. At a jump the output is unavailable, with the reason.
 
 **Method:** Raises the growth factor of one period to the number of periods and subtracts 1.
 
@@ -448,6 +480,8 @@ Rates are decimals (0.05 means 5 %). Match the time unit of the rate and the tim
 
 **It fails when:** `effective_rate` is not finite or is -1 or less, or `periods_per_year` is 0.
 
+**With uncertainty:** Call `nominal_rate_u` in Rust, or the same name in the other languages, with one measured number (value, std_dev) for each real input, in the order of the plain call. Warning `near_limit`: the nominal value plus or minus 2 std_dev leaves the range (m >= 1; effective_rate > -1). Corners and jumps: M; no interior real-input seam. At a corner you get the result with a `near_limit` warning and the larger +/-. At a jump the output is unavailable, with the reason.
+
 **Method:** Takes the root of the growth factor and scales the result.
 
 ### time_to_multiple
@@ -466,6 +500,8 @@ Rates are decimals (0.05 means 5 %). Match the time unit of the rate and the tim
 **Result:** The time, in the time unit of the rate.
 
 **It fails when:** `rate` is not finite or is -1 or less, or `multiple` is not finite or is 0 or below. It gives no value when `rate` is 0.
+
+**With uncertainty:** Call `time_to_multiple_u` in Rust, or the same name in the other languages, with one measured number (value, std_dev) for each real input, in the order of the plain call. Warning `near_limit`: the nominal value plus or minus 2 std_dev leaves the range (rate > -1 and rate != 0; multiple > 0). Corners and jumps: rate = 0 is a pole; multiple = 1 gives zero except at the excluded pole. At a corner you get the result with a `near_limit` warning and the larger +/-. At a jump the output is unavailable, with the reason.
 
 **Method:** Divides the logarithm of the multiple by the logarithm of the growth factor.
 
@@ -492,6 +528,8 @@ An annuity is a series of equal payments. `rate` is a decimal rate per period.
 
 **It fails when:** An input is not finite, `rate` is -1 or less, or `nper` is below 0. It gives no value when the result is too large.
 
+**With uncertainty:** Call `annuity_pv_u` in Rust, or the same name in the other languages, with one measured number (value, std_dev) for each real input, in the order of the plain call. Warning `near_limit`: the nominal value plus or minus 2 std_dev leaves the range (rate > -1; nper >= 0; payment finite). Corners and jumps: Z, W; nper = 0 domain edge. At a corner you get the result with a `near_limit` warning and the larger +/-. At a jump the output is unavailable, with the reason.
+
 **Method:** Sums the discounted payments with a closed form.
 
 ### annuity_fv
@@ -512,6 +550,8 @@ An annuity is a series of equal payments. `rate` is a decimal rate per period.
 **Result:** The future value, in your currency.
 
 **It fails when:** An input is not finite, `rate` is -1 or less, or `nper` is below 0. It gives no value when the result is too large.
+
+**With uncertainty:** Call `annuity_fv_u` in Rust, or the same name in the other languages, with one measured number (value, std_dev) for each real input, in the order of the plain call. Warning `near_limit`: the nominal value plus or minus 2 std_dev leaves the range (rate > -1; nper >= 0; payment finite). Corners and jumps: Z, W; nper = 0 domain edge. At a corner you get the result with a `near_limit` warning and the larger +/-. At a jump the output is unavailable, with the reason.
 
 **Method:** Sums the grown payments with a closed form.
 
@@ -534,6 +574,8 @@ An annuity is a series of equal payments. `rate` is a decimal rate per period.
 
 **It fails when:** An input is not finite, `rate` or `growth` is -1 or less, or `nper` is below 0. It gives no value when the result is not finite.
 
+**With uncertainty:** Call `growing_annuity_pv_u` in Rust, or the same name in the other languages, with one measured number (value, std_dev) for each real input, in the order of the plain call. Warning `near_limit`: the nominal value plus or minus 2 std_dev leaves the range (rate > -1; growth > -1; nper >= 0; payment finite). Corners and jumps: G; nper = 0 domain edge. At a corner you get the result with a `near_limit` warning and the larger +/-. At a jump the output is unavailable, with the reason.
+
 **Method:** Sums the discounted growing payments with a closed form.
 
 ### perpetuity
@@ -553,6 +595,8 @@ An annuity is a series of equal payments. `rate` is a decimal rate per period.
 **Result:** The present value, in your currency.
 
 **It fails when:** An input is not finite or `rate` is -1 or less. It gives no value when `rate` is 0 or below.
+
+**With uncertainty:** Call `perpetuity_u` in Rust, or the same name in the other languages, with one measured number (value, std_dev) for each real input, in the order of the plain call. Warning `near_limit`: the nominal value plus or minus 2 std_dev leaves the range (rate > 0 for a value; payment finite; -1 < rate <= 0 returns NoValue). Corners and jumps: W; rate = 0 is a pole. At a corner you get the result with a `near_limit` warning and the larger +/-. At a jump the output is unavailable, with the reason.
 
 **Method:** Divides the payment by the rate.
 
@@ -574,6 +618,8 @@ An annuity is a series of equal payments. `rate` is a decimal rate per period.
 
 **It fails when:** An input is not finite, or `rate` or `growth` is -1 or less. It gives no value when `rate` is not above `growth`.
 
+**With uncertainty:** Call `growing_perpetuity_u` in Rust, or the same name in the other languages, with one measured number (value, std_dev) for each real input, in the order of the plain call. Warning `near_limit`: the nominal value plus or minus 2 std_dev leaves the range (rate > growth > -1 for a value; payment finite). Corners and jumps: rate = growth is a pole. At a corner you get the result with a `near_limit` warning and the larger +/-. At a jump the output is unavailable, with the reason.
+
 **Method:** Divides the first payment by the rate minus the growth.
 
 ### sinking_fund_payment
@@ -594,6 +640,8 @@ An annuity is a series of equal payments. `rate` is a decimal rate per period.
 **Result:** The payment in each period, in your currency.
 
 **It fails when:** An input is not finite, `rate` is -1 or less, or `nper` is 0 or below.
+
+**With uncertainty:** Call `sinking_fund_payment_u` in Rust, or the same name in the other languages, with one measured number (value, std_dev) for each real input, in the order of the plain call. Warning `near_limit`: the nominal value plus or minus 2 std_dev leaves the range (rate > -1; nper > 0; future_value finite). Corners and jumps: Z, X, U, W. At a corner you get the result with a `near_limit` warning and the larger +/-. At a jump the output is unavailable, with the reason.
 
 **Method:** Divides the target by the growth factor of an annuity.
 
@@ -619,6 +667,8 @@ These functions work on a loan that you pay back with equal payments. `nper` is 
 
 **It fails when:** `rate` or `principal` is not finite, `rate` is -1 or less, or `nper` is 0.
 
+**With uncertainty:** This function takes plain numbers only (returns an iterator, not a small numeric record).
+
 **Method:** Computes the level payment, then steps through the periods one by one.
 
 ### balance_after
@@ -640,6 +690,8 @@ These functions work on a loan that you pay back with equal payments. `nper` is 
 
 **It fails when:** `rate` or `principal` is not finite, `rate` is -1 or less, `nper` is 0, or `k` is above `nper`.
 
+**With uncertainty:** Call `balance_after_u` in Rust, or the same name in the other languages, with one measured number (value, std_dev) for each real input, in the order of the plain call. Warning `near_limit`: the nominal value plus or minus 2 std_dev leaves the range (rate > -1; nper >= 1; 0 <= k <= nper; principal finite). Corners and jumps: Z, X; k = 0 returns principal, k = nper returns exactly zero; integer k is fixed. At a corner you get the result with a `near_limit` warning and the larger +/-. At a jump the output is unavailable, with the reason.
+
 **Method:** Uses a closed form for the balance of a level-payment loan.
 
 ### total_interest
@@ -660,6 +712,8 @@ These functions work on a loan that you pay back with equal payments. `nper` is 
 
 **It fails when:** `rate` or `principal` is not finite, `rate` is -1 or less, or `nper` is 0.
 
+**With uncertainty:** Call `total_interest_u` in Rust, or the same name in the other languages, with one measured number (value, std_dev) for each real input, in the order of the plain call. Warning `near_limit`: the nominal value plus or minus 2 std_dev leaves the range (rate > -1; nper >= 1; principal finite). Corners and jumps: Z, X; integer nper is fixed. At a corner you get the result with a `near_limit` warning and the larger +/-. At a jump the output is unavailable, with the reason.
+
 **Method:** Multiplies the level payment by `nper` and subtracts the principal.
 
 ### total_paid
@@ -679,6 +733,8 @@ These functions work on a loan that you pay back with equal payments. `nper` is 
 **Result:** The sum of all payments, in your currency.
 
 **It fails when:** `rate` or `principal` is not finite, `rate` is -1 or less, or `nper` is 0.
+
+**With uncertainty:** Call `total_paid_u` in Rust, or the same name in the other languages, with one measured number (value, std_dev) for each real input, in the order of the plain call. Warning `near_limit`: the nominal value plus or minus 2 std_dev leaves the range (rate > -1; nper >= 1; principal finite). Corners and jumps: Z, X; integer nper is fixed. At a corner you get the result with a `near_limit` warning and the larger +/-. At a jump the output is unavailable, with the reason.
 
 **Method:** Multiplies the level payment by `nper`.
 
@@ -704,6 +760,8 @@ Depreciation spreads the cost of an asset over its life. `salvage` is the value 
 
 **It fails when:** `cost` is not finite or not above 0, `salvage` is outside 0 to `cost`, or `life` is 0.
 
+**With uncertainty:** Call `straight_line_u` in Rust, or the same name in the other languages, with one measured number (value, std_dev) for each real input, in the order of the plain call. Warning `near_limit`: the nominal value plus or minus 2 std_dev leaves the range (cost > 0; 0 <= salvage <= cost; life >= 1). Corners and jumps: no interior seam; integer life is fixed. At a corner you get the result with a `near_limit` warning and the larger +/-. At a jump the output is unavailable, with the reason.
+
 **Method:** Subtracts the salvage from the cost and divides by the life.
 
 ### declining_balance
@@ -724,6 +782,8 @@ Depreciation spreads the cost of an asset over its life. `salvage` is the value 
 **Result:** The depreciation of that period, in your currency.
 
 **It fails when:** `cost` is not finite or not above 0, `salvage` is outside 0 to `cost`, `life` is 0, or `period` is outside 1 to `life`.
+
+**With uncertainty:** Call `declining_balance_u` in Rust, or the same name in the other languages, with one measured number (value, std_dev) for each real input, in the order of the plain call. Warning `near_limit`: the nominal value plus or minus 2 std_dev leaves the range (cost > 0; 0 <= salvage <= cost; life >= 1; 1 <= period <= life). Corners and jumps: D0, DH, DU; integer life and period are fixed; `_u`: salvage = 0 has an infinite slope in salvage (life above 1), so an uncertain salvage there is unavailable. At a corner you get the result with a `near_limit` warning and the larger +/-. At a jump the output is unavailable, with the reason.
 
 **Method:** Uses the fixed rate that takes the cost down to the salvage.
 
@@ -746,6 +806,8 @@ Depreciation spreads the cost of an asset over its life. `salvage` is the value 
 
 **It fails when:** `cost` is not finite or not above 0, `salvage` is outside 0 to `cost`, `life` is 0, or `period` is outside 1 to `life`.
 
+**With uncertainty:** Call `double_declining_balance_u` in Rust, or the same name in the other languages, with one measured number (value, std_dev) for each real input, in the order of the plain call. Warning `near_limit`: the nominal value plus or minus 2 std_dev leaves the range (cost > 0; 0 <= salvage <= cost; life >= 1; 1 <= period <= life). Corners and jumps: DC, DZ; life <= 2 consumes the remaining amount; integer life and period are fixed; `_u`: both seams (cap starts, cap ends) are continuous (step 0), the largest std_dev of the sides is used with the near_limit warning. At a corner you get the result with a `near_limit` warning and the larger +/-. At a jump the output is unavailable, with the reason.
+
 **Method:** Takes twice the straight-line rate of the remaining value, and stops at the salvage.
 
 ### sum_of_years_digits
@@ -766,6 +828,8 @@ Depreciation spreads the cost of an asset over its life. `salvage` is the value 
 **Result:** The depreciation of that period, in your currency.
 
 **It fails when:** `cost` is not finite or not above 0, `salvage` is outside 0 to `cost`, `life` is 0, or `period` is outside 1 to `life`.
+
+**With uncertainty:** Call `sum_of_years_digits_u` in Rust, or the same name in the other languages, with one measured number (value, std_dev) for each real input, in the order of the plain call. Warning `near_limit`: the nominal value plus or minus 2 std_dev leaves the range (cost > 0; 0 <= salvage <= cost; life >= 1; 1 <= period <= life). Corners and jumps: no interior seam; integer life and period are fixed. At a corner you get the result with a `near_limit` warning and the larger +/-. At a jump the output is unavailable, with the reason.
 
 **Method:** Multiplies the depreciable amount by the years left over the sum of all year numbers.
 
@@ -791,6 +855,8 @@ A matrix is a table of numbers. You pass it as one flat list, row by row. All si
 
 **It fails when:** A size is 0 or too large, a list has the wrong length, or a number is not finite.
 
+**With uncertainty:** This function takes plain numbers only (takes arrays).
+
 **Method:** Adds each pair of cells.
 
 ### multiply
@@ -810,6 +876,8 @@ A matrix is a table of numbers. You pass it as one flat list, row by row. All si
 **Result:** The product is written to `out`.
 
 **It fails when:** A size is 0 or too large, a list has the wrong length, or a number is not finite.
+
+**With uncertainty:** This function takes plain numbers only (takes arrays).
 
 **Method:** Takes the sum of products of each row of `a` with each column of `b`.
 
@@ -832,6 +900,8 @@ A matrix is a table of numbers. You pass it as one flat list, row by row. All si
 **Result:** The matrix to the power `e` is written to `out`.
 
 **It fails when:** `n` is 0 or too large, a list has the wrong length, or a number is not finite.
+
+**With uncertainty:** This function takes plain numbers only (takes arrays).
 
 **Method:** Multiplies by repeated squaring.
 
@@ -857,6 +927,8 @@ These functions work on a square matrix with `n` rows and `n` columns, in one fl
 
 **It fails when:** `n` is 0 or too large, a list has the wrong length, or a number is not finite. It gives no value when the arithmetic overflows.
 
+**With uncertainty:** This function takes plain numbers only (takes arrays).
+
 **Method:** Eliminates row by row with pivots and multiplies the pivots.
 
 ### solve
@@ -879,6 +951,8 @@ These functions work on a square matrix with `n` rows and `n` columns, in one fl
 
 **It fails when:** `n` is 0 or too large, a list has the wrong length, a number is not finite, or the matrix is singular (it has no single answer).
 
+**With uncertainty:** This function takes plain numbers only (takes arrays).
+
 **Method:** Eliminates with pivots, then solves backwards.
 
 ### inverse
@@ -899,6 +973,8 @@ These functions work on a square matrix with `n` rows and `n` columns, in one fl
 **Result:** The inverse is written to `out`.
 
 **It fails when:** `n` is 0 or too large, a list has the wrong length, a number is not finite, or the matrix is singular.
+
+**With uncertainty:** This function takes plain numbers only (takes arrays).
 
 **Method:** Eliminates with pivots on the matrix next to the identity matrix.
 
@@ -924,6 +1000,8 @@ A Markov chain is a set of states with a chance to move from each state to each 
 
 **It fails when:** `n` is 0, a list has the wrong length, a number is not finite, or `tol` is below 0 or not finite.
 
+**With uncertainty:** This function takes plain numbers only (takes arrays).
+
 **Method:** Checks each entry and compares each row sum with 1.
 
 ### distribution_after
@@ -947,6 +1025,8 @@ A Markov chain is a set of states with a chance to move from each state to each 
 
 **It fails when:** `n` is 0, a list has the wrong length, or a number is not finite. It gives no value when the arithmetic overflows. It does not check that `p` is valid.
 
+**With uncertainty:** This function takes plain numbers only (takes arrays).
+
 **Method:** Multiplies the start vector by the matrix power.
 
 ### stationary_distribution
@@ -967,6 +1047,8 @@ A Markov chain is a set of states with a chance to move from each state to each 
 **Result:** The long-term chances are written to `out`.
 
 **It fails when:** `n` is 0, a list has the wrong length, or a number is not finite. It fails when the system is singular, for example when the chain has more than one long-term answer.
+
+**With uncertainty:** This function takes plain numbers only (takes arrays).
 
 **Method:** Solves the balance equations together with the rule that the chances sum to 1.
 
@@ -995,6 +1077,8 @@ An absorbing chain has states that it never leaves. The matrix `q` holds the cha
 
 **It fails when:** `t` is 0 or too large, a list has the wrong length, or a number is not finite. It fails when the matrix is singular.
 
+**With uncertainty:** This function takes plain numbers only (takes arrays).
+
 **Method:** Inverts the identity matrix minus `q`.
 
 ### expected_steps
@@ -1015,6 +1099,8 @@ An absorbing chain has states that it never leaves. The matrix `q` holds the cha
 **Result:** The expected number of steps for each start state is written to `out`.
 
 **It fails when:** `t` is 0 or too large, a list has the wrong length, or a number is not finite. It fails when the matrix is singular.
+
+**With uncertainty:** This function takes plain numbers only (takes arrays).
 
 **Method:** Sums each row of the fundamental matrix.
 
@@ -1038,6 +1124,8 @@ An absorbing chain has states that it never leaves. The matrix `q` holds the cha
 **Result:** The chances are written to `out`.
 
 **It fails when:** `t` or `a` is 0 or too large, a list has the wrong length, or a number is not finite. It fails when the matrix is singular.
+
+**With uncertainty:** This function takes plain numbers only (takes arrays).
 
 **Method:** Multiplies the fundamental matrix by `r`.
 

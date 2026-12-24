@@ -147,6 +147,8 @@ independent std_dev: 63.3403
 
 Errors: a negative, infinite or NaN `std_dev` raises an error that names `std_dev`. A RiceMath Uncertain object is rejected because its correlations would be lost. When a value is within two standard deviations of the edge of its range, the call uses `carp` to report `near_limit: <input>` and still returns the full result. If the gradient is not finite for a measured input, the call raises an error with the reason `unavailable`.
 
+Read the [guide to numbers with an uncertainty](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/guide/numbers-with-an-uncertainty.md) for warnings, unavailable outputs and correlated inputs.
+
 ## Functions
 
 Arguments are plain numbers. Matrices are flat array references in row-major order. Money that you pay out is negative. Money that you receive is positive. A `rate` is a decimal rate for one period (0.05 means 5 %). A function that fills an output array reference returns nothing. Each example below is a complete program.

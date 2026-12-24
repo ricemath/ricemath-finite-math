@@ -1416,6 +1416,8 @@ When a two-standard-deviation interval of an input leaves its range, the call st
 and `R.Note` is `Near_Limit` with the input name. Reading `Value` or `Std_Dev` of an
 unavailable output raises `Unavailable_Value`.
 
+Read the [guide to numbers with an uncertainty](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/guide/numbers-with-an-uncertainty.md) for warnings, unavailable outputs and correlated inputs.
+
 ## Licence
 
 Licensed under the MIT licence or the Apache Licence 2.0, at your option.
