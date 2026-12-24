@@ -31,7 +31,7 @@ export interface MeasuredResult {
   stdDev: number;
   /** Partial derivative of the value for each real input, in call order. */
   gradient: number[];
-  /** The input whose two-standard-deviation interval leaves its range or reaches a corner, or null. */
+  /** The input whose 2-standard-deviation interval leaves its range or hits a corner, or null. */
   near_limit: string | null;
   warnings: string[];
   /** Outputs without a usable deviation, with reasons (empty for one-output calls). */
