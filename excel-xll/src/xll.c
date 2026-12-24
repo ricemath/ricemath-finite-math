@@ -24,7 +24,7 @@ static _Thread_local XLOPER12 *cells;
 static XLOPER12 *error(int32_t code) {
     int32_t kind = rm_finite_error_kind(code);
     result.xltype = xltypeErr;
-    result.val.err = kind == RM_FINITE_INVALID_INPUT || kind == RM_FINITE_NO_VALUE ? xlerrNum : xlerrValue;
+    result.val.err = kind == RM_FINITE_INVALID_INPUT || kind == RM_FINITE_NO_VALUE || kind == RM_FINITE_INVALID_STD_DEV ? xlerrNum : xlerrValue;
     return &result;
 }
 static int integer(double number, double minimum, double maximum) {
