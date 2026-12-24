@@ -17,7 +17,11 @@ public enum ErrorKind {
     /** The core calculation stopped with a panic. */
     PANIC(7),
     /** The core reported an error that the library does not know. */
-    UNKNOWN_ERROR(8);
+    UNKNOWN_ERROR(8),
+    /** A standard deviation is negative, infinite or NaN. */
+    INVALID_STD_DEV(16),
+    /** An output of an uncertainty result is not available. */
+    UNAVAILABLE_OUTPUT(17);
 
     final int code;
 
