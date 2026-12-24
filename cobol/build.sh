@@ -21,3 +21,7 @@ build example cobol/example/example.cob
 awk '/^<!-- example output -->$/ { m = 1; next } m && /^```/ { if (b) exit; b = 1; next } b' cobol/README.md > "$out/example.expected"
 test -s "$out/example.expected"
 diff -u "$out/example.expected" "$out/example.actual"
+"$out/uexample" > "$out/uexample.actual"
+awk '/^<!-- uncertain example output -->$/ { m = 1; next } m && /^```/ { if (b) exit; b = 1; next } b' cobol/README.md > "$out/uexample.expected"
+test -s "$out/uexample.expected"
+diff -u "$out/uexample.expected" "$out/uexample.actual"
