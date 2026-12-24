@@ -182,7 +182,7 @@ export async function load(source) {
     const api = { call };
     /** Run a call whose real inputs include measured records (reached only after numeric dispatch fails).
      * @param {string} name @param {any[]} args @param {string | number} when */
-    function measuredCall(name, args, when) {
+    function measuredCall(name, args, when = "end") {
       const id = functionNames.indexOf(name);
       const [positions, names] = measuredInputs[name] ?? [[], []];
       const plain = args.map((a) => (typeof a === "number" ? a : NaN));

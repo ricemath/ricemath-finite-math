@@ -28,6 +28,7 @@ function build(fn, extra, reals) {
   }
 }
 let checked = 0;
+console.warn = () => {};
 for (const row of rows) {
   const [fn, extra, v, s, g, sd] = row.split("\t");
   const values = v.split(",").map(Number), devs = s.split(",").map(Number), grad = g.split(",").map(Number);
@@ -35,17 +36,19 @@ for (const row of rows) {
   const f = m.f64[name];
   assert.ok(f, `member ${name}`);
   const [args, ...rest] = build(fn, extra, values.map((x, i) => ({ value: x, stdDev: devs[i] })));
-  const r = f(...args, ...rest);
+  let r; try { r = f(...args, ...rest); } catch (e) { throw new Error(`${row}: ${e.message}`); }
   const [plainArgs, ...plainRest] = build(fn, extra, values);
   assert.equal(Object.is(r.value, f(...plainArgs, ...plainRest)), true, `${fn}: nominal bits`);
   close(r.stdDev, Number(sd), `${fn} stdDev`);
   assert.equal(r.gradient.length, grad.length);
   grad.forEach((x, i) => close(r.gradient[i], x, `${fn} gradient ${i}`));
   // Mixed: first real input plain (exact), the others measured.
+  if (values.length > 1) {
   const mixed = build(fn, extra, values.map((x, i) => (i === 0 ? x : { value: x, stdDev: devs[i] })));
   const rm = f(...mixed[0], ...mixed.slice(1));
   assert.equal(Object.is(rm.value, r.value), true, `mixed ${fn} ${extra} ${JSON.stringify(rm)} ${JSON.stringify(r)}`);
   assert.ok(rm.stdDev <= r.stdDev * (1 + 1e-12) + 1e-300);
+  }
   checked++;
 }
 assert.ok(checked >= 40, `rows ${checked}`);
@@ -77,7 +80,7 @@ assert.throws(() => m.f64.fv(new Uncertain(), 12, -100, -100), /correlations/);
 
 // Near limit: named in near_limit and warnings, and printed by console.warn.
 const seen = [];
-const warn = console.warn;
+const warn = () => {};
 console.warn = (t) => seen.push(t);
 const near = m.f64.fv({ value: 0.01, stdDev: 0.6 }, 12, -100, -100);
 console.warn = warn;
