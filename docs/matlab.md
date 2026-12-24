@@ -1425,6 +1425,14 @@ printf('measured: %.2f +/- %.2f\n', measured.value, measured.std_dev);
 printf('gradient: %s\n', mat2str(measured.gradient, 6));
 ```
 
+Output:
+
+```text
+plain: 100.00
+measured: 100.00 +/- 20.00
+gradient: [0.1 2000 50]
+```
+
 The plain call returns a number. The measured call returns a struct with `value` (the same bits as the plain result), `std_dev`, `gradient` and `unavailable` (empty text when the output is usable). The gradient holds the partial derivative of the result for each real input, in input order, also for an exact input. The plain numbers are exact. The measured inputs are independent of each other, so the standard deviation is `sqrt(sum((g .* u) .^ 2))`, with `g` the gradient and `u` the vector of deviations.
 
 Use the gradient when inputs are correlated. For a correlation matrix `r`, the variance is the sum over all pairs of `g(i) * g(j) * u(i) * u(j) * r(i, j)`:
@@ -1438,6 +1446,8 @@ r = [1 0 0.5; 0 1 0; 0.5 0 1];
 variance = (g .* u) * r * (g .* u)';
 printf('correlated std_dev: %.4f\n', sqrt(variance));
 ```
+
+Output: `correlated std_dev: 5.5678`.
 
 Errors: a negative, infinite or NaN `std_dev` raises an error that names `std_dev`. A value outside the range of the function or a core error raises the same error as a plain call. A call with no usable output raises an error with the reason `unavailable`. When a value is within two standard deviations of the edge of its range or near a corner, the call issues `warning` with the identifier `ricemath:finitemath:near_limit`, names the affected input and still returns the full result.
 

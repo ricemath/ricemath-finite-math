@@ -9,11 +9,11 @@ function [result, err] = ricemath_finitemath_call(outputs, name, varargin)
     shape = 0;
     for index = 1:numel(varargin)
         value = varargin{index};
-        if isstruct(value) && ~vector_call
-            [result, err] = measured_call(outputs, name, varargin);
-            return
-        end
         if ~isnumeric(value) || ~isreal(value) || issparse(value)
+            if isstruct(value) && ~vector_call
+                [result, err] = measured_call(outputs, name, varargin);
+                return
+            end
             error('ricemath:finitemath:invalid_input', 'Inputs must be full real numeric arrays');
         end
         if ~isa(value, 'single')
