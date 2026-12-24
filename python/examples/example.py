@@ -14,8 +14,12 @@ for period in fm.schedule(0.01, 3, 1000):
         f"{period.principal:.15g} {period.balance:.15g}\n",
     )
 stationary = fm.stationary_distribution(2, [0.9, 0.1, 0.5, 0.5])
-sys.stdout.write(f"stationary_distribution: {stationary[0]:.15g} {stationary[1]:.15g}\n")
+sys.stdout.write(
+    f"stationary_distribution: {stationary[0]:.15g} {stationary[1]:.15g}\n"
+)
 try:
     fm.fv(-1, 120, -100, -100)
 except fm.InvalidInputError as error:
-    sys.stdout.write(f"fv error: {error.status} {error.status_name} {error.name}: {error.reason}\n")
+    sys.stdout.write(
+        f"fv error: {error.status} {error.status_name} {error.name}: {error.reason}\n"
+    )

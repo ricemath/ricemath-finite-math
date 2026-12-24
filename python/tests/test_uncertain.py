@@ -64,7 +64,9 @@ def test_measured_matches_derivative() -> None:
     result = fm.fv(rate, 10, -100, -1000)
     assert result.nominal == fm.fv(0.05, 10, -100, -1000)
     step = 1e-6
-    slope = (fm.fv(0.05 + step, 10, -100, -1000) - fm.fv(0.05 - step, 10, -100, -1000)) / (2 * step)
+    slope = (
+        fm.fv(0.05 + step, 10, -100, -1000) - fm.fv(0.05 - step, 10, -100, -1000)
+    ) / (2 * step)
     assert result.std_dev == pytest.approx(abs(slope) * 0.01, rel=1e-5)
     other = fm.simple_interest(1000, source(0.05, 0.01, "r"), 2)
     assert other.std_dev == pytest.approx(1000 * 2 * 0.01, rel=1e-12)
@@ -100,7 +102,7 @@ def test_named_errors() -> None:
         fm.fv(source(-2.0, 0.1, "r"), 10, -1, -1)
 
 
-class _bad_sd:  # noqa: N801
+class _bad_sd:
     """A measured object with a negative standard deviation."""
 
     nominal, std_dev = 0.05, -1.0
@@ -117,7 +119,7 @@ def test_near_limit_warning() -> None:
 
 def test_records_and_batches() -> None:
     """Given unavailable outputs, then None fields; given measured arrays, then TypeError."""
-    from pyrmathfinitemath import _uncertain  # noqa: PLC0415
+    from pyrmathfinitemath import _uncertain
 
     got = _uncertain.record({"a": 1.0}, {"b": "no sd"})
     assert got.b is None

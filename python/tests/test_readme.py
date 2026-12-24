@@ -12,7 +12,9 @@ from unittest import TestCase
 eq, ok = TestCase().assertEqual, TestCase().assertTrue
 PYTHON = Path(__file__).resolve().parents[1]
 README = (PYTHON / "README.md").read_text(encoding="utf-8")
-PAIR = re.compile(r"```python\n((?:(?!```).)*?)```\n\nOutput:\n\n```text\n(.*?)```", re.DOTALL)
+PAIR = re.compile(
+    r"```python\n((?:(?!```).)*?)```\n\nOutput:\n\n```text\n(.*?)```", re.DOTALL
+)
 
 
 def test_example_output() -> None:
@@ -43,6 +45,7 @@ def test_sections() -> None:
             "Install",
             "Quick start",
             "Functions",
+            "Uncertain inputs",
             "Errors",
             "Number types",
             "Accuracy",
@@ -59,7 +62,15 @@ def test_each_function_has_a_section() -> None:
     names = re.findall(r"^def ([a-z]\w*)", stub, re.MULTILINE)
     names = [n for n in names if not n.endswith("_f32")]
     ok(len(names) >= 42, len(names))
-    labels = ("In plain words", "Call", "Inputs", "Result", "Errors", "Example", "Method")
+    labels = (
+        "In plain words",
+        "Call",
+        "Inputs",
+        "Result",
+        "Errors",
+        "Example",
+        "Method",
+    )
     for name in names:
         pattern = rf"^### `{name}`\n(.*?)(?=^##|\Z)"
         match = re.search(pattern, README, re.MULTILINE | re.DOTALL)
@@ -88,4 +99,9 @@ def test_metadata() -> None:
     ok(len(project["description"]) <= 120, project["description"])
     ok(project["keywords"])
     for key in ("Homepage", "Documentation", "Repository", "Issues", "Changelog"):
-        ok(project["urls"][key].startswith("https://github.com/ricemath/ricemath-finite-math"), key)
+        ok(
+            project["urls"][key].startswith(
+                "https://github.com/ricemath/ricemath-finite-math"
+            ),
+            key,
+        )

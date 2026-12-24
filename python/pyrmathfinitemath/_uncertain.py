@@ -63,7 +63,10 @@ def _correlation(inputs: list[object]) -> list[float] | None:
     found = False
     for i in range(n):
         for j in range(i + 1, n):
-            if not (is_measured(inputs[i]) and is_measured(inputs[j])) or sds[i] * sds[j] == 0:
+            if (
+                not (is_measured(inputs[i]) and is_measured(inputs[j]))
+                or sds[i] * sds[j] == 0
+            ):
                 continue
             if inputs[i] is inputs[j]:
                 value = 1.0
@@ -76,7 +79,9 @@ def _correlation(inputs: list[object]) -> list[float] | None:
     return [v for row in matrix for v in row] if found else None
 
 
-def propagate(name: str, arguments: tuple[str, ...], values: dict, *, f32: bool) -> object:
+def propagate(
+    name: str, arguments: tuple[str, ...], values: dict, *, f32: bool
+) -> object:
     """Evaluate one scalar function with measured inputs; return a value of the caller's type."""
     base = name.removesuffix("_f32")
     if base == "schedule":
@@ -98,7 +103,9 @@ def propagate(name: str, arguments: tuple[str, ...], values: dict, *, f32: bool)
     sds = [float(x.std_dev) if is_measured(x) else 0.0 for x in inputs]
     corr = _correlation(inputs)
     scalar = ctypes.c_float if f32 else ctypes.c_double
-    function = getattr(c.LIB, "rm_finite_" + base + ("_propagate_f32" if f32 else "_propagate"))
+    function = getattr(
+        c.LIB, "rm_finite_" + base + ("_propagate_f32" if f32 else "_propagate")
+    )
     pointer = ctypes.POINTER(scalar)
     function.restype = ctypes.c_int32
     function.argtypes = (
@@ -107,7 +114,12 @@ def propagate(name: str, arguments: tuple[str, ...], values: dict, *, f32: bool)
         + [pointer, pointer, ctypes.POINTER(ctypes.c_int32), pointer]
         + [ctypes.POINTER(c.ErrorDetail)]
     )
-    out_value, out_sd, note, detail = scalar(), scalar(), ctypes.c_int32(), c.ErrorDetail()
+    out_value, out_sd, note, detail = (
+        scalar(),
+        scalar(),
+        ctypes.c_int32(),
+        c.ErrorDetail(),
+    )
     grad = (scalar * n)()
     code = function(
         (scalar * n)(*nominal),
@@ -133,8 +145,12 @@ def propagate(name: str, arguments: tuple[str, ...], values: dict, *, f32: bool)
     if kind == NOTE_UNAVAILABLE:
         record({}, {arguments[-1]: "the output has no finite standard deviation here"})
     if kind == NOTE_NEAR_LIMIT:
-        where = f"input {names[position]}" if 0 <= position < n else "a seam of the model"
-        warnings.warn(NearLimitWarning(f"{base}: {where} is near a limit"), stacklevel=4)
+        where = (
+            f"input {names[position]}" if 0 <= position < n else "a seam of the model"
+        )
+        warnings.warn(
+            NearLimitWarning(f"{base}: {where} is near a limit"), stacklevel=4
+        )
     result = out_value.value
     for x, g, nom in zip(inputs, grad, nominal, strict=True):
         if is_measured(x):

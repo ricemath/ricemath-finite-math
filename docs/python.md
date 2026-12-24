@@ -135,6 +135,8 @@ class has `expected` or `found`. Invalid Python argument types, integer ranges
 and timing values can also raise built-in `TypeError`, `ValueError` or
 `OverflowError` before C is called.
 
+`NearLimitWarning` is the `UserWarning` that a call with a measured input emits near a limit; see the later section on uncertain inputs.
+
 ## Arrays
 
 Pass flat sequences in row order; results are new `list[float]` values.

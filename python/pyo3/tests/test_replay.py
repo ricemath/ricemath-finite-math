@@ -16,7 +16,9 @@ eq, ok = TestCase().assertEqual, TestCase().assertTrue
 STUB = ast.parse(
     (Path(__file__).resolve().parents[1] / "ricemath_finite_math_pyo3.pyi").read_text()
 )
-PARAMETERS = {node.name: node.args.args for node in STUB.body if isinstance(node, ast.FunctionDef)}
+PARAMETERS = {
+    node.name: node.args.args for node in STUB.body if isinstance(node, ast.FunctionDef)
+}
 MATRICES = [
     "add",
     "multiply",
@@ -32,7 +34,9 @@ MATRICES = [
     "absorption_probabilities",
 ]
 # Reuse the ctypes reference reader and its missing-reference contract test.
-REFERENCE = runpy.run_path(str(Path(__file__).resolve().parents[2] / "tests" / "test_replay.py"))
+REFERENCE = runpy.run_path(
+    str(Path(__file__).resolve().parents[2] / "tests" / "test_replay.py")
+)
 rows = REFERENCE["rows"]
 test_reference_required = REFERENCE["test_reference_required"]
 
@@ -57,12 +61,23 @@ def invoke(record: list[str]) -> list[float]:
         data = args[prefix:]
         inputs = {
             "add": lambda: [n, int(args[1]), data[:count], data[count:]],
-            "multiply": lambda: [n, int(args[1]), int(args[2]), data[:count], data[count:]],
+            "multiply": lambda: [
+                n,
+                int(args[1]),
+                int(args[2]),
+                data[:count],
+                data[count:],
+            ],
             "power": lambda: [n, data, int(args[1])],
             "solve": lambda: [n, data[:count], data[count:]],
             "is_row_stochastic": lambda: [n, data, args[1]],
             "distribution_after": lambda: [n, data[:count], data[count:], int(args[1])],
-            "absorption_probabilities": lambda: [n, int(args[1]), data[:count], data[count:]],
+            "absorption_probabilities": lambda: [
+                n,
+                int(args[1]),
+                data[:count],
+                data[count:],
+            ],
         }
         args = inputs.get(name, lambda: [n, data])()
     elif name in ("npv", "irr", "mirr"):
@@ -77,7 +92,12 @@ def invoke(record: list[str]) -> list[float]:
         return [
             value
             for period in (periods if k == 0 else periods[k - 1 : k])
-            for value in (period.payment, period.interest, period.principal, period.balance)
+            for value in (
+                period.payment,
+                period.interest,
+                period.principal,
+                period.balance,
+            )
         ]
     else:
         parameters = PARAMETERS[function.__name__]
@@ -108,7 +128,9 @@ def replay(precision: str) -> None:
         expected = (int(record[6]), "" if record[8] == "-" else record[8], record[7])
         actual = (status, name, bits)
         if actual != expected:
-            differences.append(f"{precision} {record[2]} case {record[3]}: {actual} != {expected}")
+            differences.append(
+                f"{precision} {record[2]} case {record[3]}: {actual} != {expected}"
+            )
     ok(count > 0, f"no {precision} rows")
     eq(differences[:10], [], f"{len(differences)} differences")
 
@@ -151,5 +173,7 @@ def test_batch_replay(precision: str, name: str) -> None:
         actual = (status, "-" if status else struct.pack(">d", value).hex())
         expected = (int(record[6]), record[7])
         if actual != expected:
-            differences.append(f"{precision} {name} case {record[3]}: {actual} != {expected}")
+            differences.append(
+                f"{precision} {name} case {record[3]}: {actual} != {expected}"
+            )
     eq(differences[:10], [], f"{len(differences)} differences")

@@ -84,7 +84,8 @@ class Period(ctypes.Structure):
     """Mirror of rm_finite_period."""
 
     _fields_ = [("number", ctypes.c_uint32)] + [
-        (name, ctypes.c_double) for name in ("payment", "interest", "principal", "balance")
+        (name, ctypes.c_double)
+        for name in ("payment", "interest", "principal", "balance")
     ]
 
 
@@ -92,7 +93,8 @@ class PeriodF32(ctypes.Structure):
     """Mirror of rm_finite_period_f32."""
 
     _fields_ = [("number", ctypes.c_uint32)] + [
-        (name, ctypes.c_float) for name in ("payment", "interest", "principal", "balance")
+        (name, ctypes.c_float)
+        for name in ("payment", "interest", "principal", "balance")
     ]
 
 

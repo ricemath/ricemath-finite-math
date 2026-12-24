@@ -15,11 +15,19 @@ def test_cash_bits(suffix: str, fmt: str) -> None:
     """Given cash-flow examples, when evaluated, then match Rust core bits."""
     # Expected bytes recorded from one run through the Rust core C interface.
     for name, args, bits64, bits32 in [
-        ("npv", (0.08, [-40000, 5000, 8000, 12000, 30000]), "ea49900172f2a740", "8c933f45"),
+        (
+            "npv",
+            (0.08, [-40000, 5000, 8000, 12000, 30000]),
+            "ea49900172f2a740",
+            "8c933f45",
+        ),
         ("irr", ([-100, 39, 59, 55, 20],), "e8ab2f160ffbd13f", "79d88f3e"),
         ("mirr", ([-100, 39, 59, 55, 20], 0.05, 0.08), "999fe14908b6c73f", "3eb03d3e"),
     ]:
-        eq(struct.pack(fmt, getattr(fm, name + suffix)(*args)).hex(), bits32 if suffix else bits64)
+        eq(
+            struct.pack(fmt, getattr(fm, name + suffix)(*args)).hex(),
+            bits32 if suffix else bits64,
+        )
     eq(f"{fm.irr((-100, 39, 59, 55, 20)):.15g}", "0.280948421159961")
 
 

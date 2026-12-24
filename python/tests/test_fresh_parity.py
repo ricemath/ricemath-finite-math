@@ -104,7 +104,13 @@ def rust_reference() -> dict[tuple[str, str, str], tuple[int, str]]:
 
 def run(helpers: ModuleType, row: dict[str, str]) -> tuple[int, list[float]]:
     """Call the binding; return (0, values) or (error kind, []); a bad call answers -1."""
-    expected = (helpers.fm.FiniteMathError, ArithmeticError, LookupError, TypeError, ValueError)
+    expected = (
+        helpers.fm.FiniteMathError,
+        ArithmeticError,
+        LookupError,
+        TypeError,
+        ValueError,
+    )
     try:
         return 0, helpers.invoke(record(row))
     except expected as error:
@@ -139,7 +145,9 @@ def check_parity(helpers: ModuleType, kind: str) -> None:
             if error != (status & 0xFF if status != 100 else -1):
                 failures.append(f"{label}: error kind {error} vs Rust status {status}")
             continue
-        bits = ",".join(f"{struct.unpack('>Q', struct.pack('>d', v))[0]:016x}" for v in got)
+        bits = ",".join(
+            f"{struct.unpack('>Q', struct.pack('>d', v))[0]:016x}" for v in got
+        )
         if bits != want:
             failures.append(f"{label}: {bits} vs Rust {want}")
     assert not failures, f"{len(failures)} differ: {failures[:10]}"

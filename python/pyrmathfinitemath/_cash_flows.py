@@ -17,8 +17,14 @@ def _call(name: str, values: Sequence[float], *rates: float) -> float:
         _uncertain.reject_measured_array(name, values)
         raise
     out, detail = scalar(), c.ErrorDetail()
-    args = (array, len(values), *rates) if name.startswith("mirr") else (*rates, array, len(values))
-    code = getattr(c.LIB, "rm_finite_" + name)(*args, ctypes.byref(out), ctypes.byref(detail))
+    args = (
+        (array, len(values), *rates)
+        if name.startswith("mirr")
+        else (*rates, array, len(values))
+    )
+    code = getattr(c.LIB, "rm_finite_" + name)(
+        *args, ctypes.byref(out), ctypes.byref(detail)
+    )
     check(code, c.CASH_ARGUMENTS[name.removesuffix("_f32")], detail)
     return out.value
 
@@ -48,6 +54,8 @@ def mirr(values: Sequence[float], finance_rate: float, reinvest_rate: float) -> 
     return _call("mirr", values, finance_rate, reinvest_rate)
 
 
-def mirr_f32(values: Sequence[float], finance_rate: float, reinvest_rate: float) -> float:
+def mirr_f32(
+    values: Sequence[float], finance_rate: float, reinvest_rate: float
+) -> float:
     """Return the modified internal rate of return in binary32."""
     return _call("mirr_f32", values, finance_rate, reinvest_rate)
