@@ -94,6 +94,8 @@ func deprCore(kind deprKind, life, period uint32, x, sd []float64, corr [][]floa
 			return DecliningBalance(x[0], x[1], life, period)
 		case deprDouble:
 			return DoubleDecliningBalance(x[0], x[1], life, period)
+		case deprSum:
+			return SumOfYearsDigits(x[0], x[1], life, period)
 		}
 		return SumOfYearsDigits(x[0], x[1], life, period)
 	}, func(v, u []float64, r [][]float64) Probe {

@@ -17,6 +17,8 @@ func amortCore(kind amortKind, nper, k uint32, x, sd []float64, corr [][]float64
 			return BalanceAfter(x[0], nper, x[1], k)
 		case amortInterest:
 			return TotalInterest(x[0], nper, x[1])
+		case amortPaid:
+			return TotalPaid(x[0], nper, x[1])
 		}
 		return TotalPaid(x[0], nper, x[1])
 	}, func(v, u []float64, _ [][]float64) Probe {
