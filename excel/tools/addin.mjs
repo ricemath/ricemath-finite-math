@@ -20,7 +20,8 @@ function shape(type) {
   if (type === "Range" || type === "number[][]")
     return { type: "number", dimensionality: "matrix" };
   if (type === "string[][]") return { type: "string", dimensionality: "matrix" };
-  if (type === "(number | string)[][]" || type === "FractionRange") return { type: "any", dimensionality: "matrix" };
+  if (type === "(number | string)[][]" || type === "FractionRange")
+    return { type: "any", dimensionality: "matrix" };
   if (!["number", "boolean", "string"].includes(type)) fail(`Unsupported type: ${type}`);
   return { type, dimensionality: "scalar" };
 }
