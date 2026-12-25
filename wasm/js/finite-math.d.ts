@@ -37,17 +37,6 @@ export interface MeasuredResult {
   /** Outputs without a usable deviation, with reasons (empty for one-output calls). */
   unavailable: Record<string, string>;
 }
-/** The result of lpSolve. For infeasible and unbounded problems only status and pivots are meaningful. */
-export interface LpResult {
-  status: "optimal" | "infeasible" | "unbounded";
-  objective: number;
-  pivots: number;
-  alternativeOptima: boolean;
-  x: number[];
-  slack: number[];
-  dual: number[];
-  reducedCost: number[];
-}
 export interface Functions {
   call(name: string, args: ArrayLike<number>, when?: When): Float64Array;
   fv(rate: number, nper: number, pmt: number, pv: number, when?: When): number;
@@ -129,3 +118,14 @@ export interface FiniteMath {
 }
 /** With no argument, loads finite-math.wasm packaged next to finite-math.js. */
 export declare function load(source?: BufferSource | WebAssembly.Module): Promise<FiniteMath>;
+/** The result of lpSolve. For infeasible and unbounded problems only status and pivots are meaningful. */
+export interface LpResult {
+  status: "optimal" | "infeasible" | "unbounded";
+  objective: number;
+  pivots: number;
+  alternativeOptima: boolean;
+  x: number[];
+  slack: number[];
+  dual: number[];
+  reducedCost: number[];
+}
