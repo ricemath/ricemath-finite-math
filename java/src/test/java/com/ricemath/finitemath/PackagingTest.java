@@ -114,13 +114,15 @@ public final class PackagingTest {
         }
         String cRelease = Files.readString(Path.of(".github/workflows/c-release.yml"));
         var targets = java.util.regex.Pattern.compile("- target: (\\S+)\\s+os: (\\S+)").matcher(cRelease);
-        int count = 0;
+        java.util.Set<String> seen = new java.util.TreeSet<>();
         while (targets.find()) {
+            if (!seen.add(targets.group(1) + " " + targets.group(2)) || targets.group(1).equals("aarch64-pc-windows-msvc")) {
+                continue; // level builds repeat a runner; Windows on ARM64 has no Java library yet
+            }
             require(workflow.contains("- target: " + targets.group(1) + "\n            os: " + targets.group(2)),
                     "missing real runner: " + targets.group(1));
-            count++;
         }
-        require(count == 5, "five C platforms");
+        require(seen.size() == 6, "five C platforms");
         String script = Files.readString(Path.of("java/publish.sh"));
         for (String required : List.of("MAVEN_CENTRAL_USERNAME", "MAVEN_CENTRAL_PASSWORD",
                 "MAVEN_GPG_KEY", "MAVEN_GPG_PASSPHRASE", "method='HEAD'",

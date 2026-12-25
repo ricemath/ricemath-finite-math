@@ -2,12 +2,13 @@
 use std::{fs, path::Path};
 
 const RELEASE_IF: &str = "    if: github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/c-v'))";
-const TARGETS: [&str; 5] = [
+const TARGETS: [&str; 6] = [
     "x86_64-unknown-linux-gnu",
     "aarch64-unknown-linux-gnu",
     "x86_64-apple-darwin",
     "aarch64-apple-darwin",
     "x86_64-pc-windows-msvc",
+    "aarch64-pc-windows-msvc",
 ];
 
 fn read(relative: &str) -> Result<String, Box<dyn core::error::Error>> {
@@ -153,5 +154,61 @@ fn given_c_docs_when_read_then_prebuilt_downloads_are_explained()
         ],
     )?;
     require(&docs, &TARGETS)?;
+    Ok(())
+}
+
+#[test]
+fn given_workflow_when_read_then_ten_matrix_entries_and_level_rules_hold()
+-> Result<(), Box<dyn core::error::Error>> {
+    let workflow = read("../.github/workflows/c-release.yml")?;
+    let matrix = workflow
+        .split_once("        include:\n")
+        .and_then(|(_, rest)| rest.split_once("    runs-on:"))
+        .ok_or("missing matrix")?
+        .0;
+    assert_eq!(matrix.matches("- target:").count(), 10);
+    assert_eq!(matrix.matches("level: baseline").count(), 6);
+    for level in ["x86-64-v3", "x86-64-v4"] {
+        assert_eq!(matrix.matches(&format!("level: {level}")).count(), 2);
+    }
+    require(
+        matrix,
+        &["target: aarch64-pc-windows-msvc\n            os: windows-11-arm"],
+    )?;
+    require(
+        &workflow,
+        &[
+            "export RUSTFLAGS=\"-C target-cpu=$LEVEL -C target-feature=-fma\"",
+            "-arch=$arch -host_arch=$arch",
+            "Microsoft.VisualStudio.Component.VC.Tools.ARM64",
+            "built and not run",
+            "RICEMATH_FINITE_MATH_LIB",
+            "python/tests/test_replay.py",
+            "--example \"$LIB_REPLAY_EXAMPLE\"",
+            "test \"${#archives[@]}\" -eq 10",
+            "name: c-archive-${{ matrix.target }}-${{ matrix.level }}",
+        ],
+    )?;
+    assert!(!workflow.contains("target-cpu=native"));
+    assert!(!workflow.contains("-eq 5"));
+    assert!(!workflow.contains("-arch=x64"));
+    Ok(())
+}
+
+#[test]
+fn given_c_docs_when_read_then_archive_table_lists_normal_first()
+-> Result<(), Box<dyn core::error::Error>> {
+    let docs = read("../docs/c-api.md")?;
+    require(
+        &docs,
+        &[
+            "/lib64/ld-linux-x86-64.so.2 --help",
+            "x86-64-v3",
+            "x86-64-v4",
+        ],
+    )?;
+    let normal = docs.find("| Normal (recommended)").ok_or("no normal row")?;
+    let v3 = docs.find("| x86-64-v3 |").ok_or("no v3 row")?;
+    assert!(normal < v3);
     Ok(())
 }
