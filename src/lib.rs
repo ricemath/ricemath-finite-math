@@ -60,6 +60,7 @@ pub mod linsys;
 pub mod markov;
 pub mod matrix;
 pub mod payment_parts;
+pub mod simplex;
 pub mod periods_rate;
 pub mod tvm;
 pub mod uncertain;
