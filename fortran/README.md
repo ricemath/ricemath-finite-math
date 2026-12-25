@@ -705,7 +705,7 @@ exists for `real64` and for `real32`. A year has 365 days (see `docs/pages/funct
 - `call xnpv_u(rate, rate_std_dev, amounts, amount_std_devs, day_numbers, value, std_dev, err)`: present value and its standard deviation.
 - `call xirr_u(amounts, amount_std_devs, day_numbers, guess, value, std_dev, err)`: rate and its standard deviation.
 
-The test `fortran/test/dated.f90` replays `tests/fixtures/dated.tsv` and tests invalid input.
+The test `fortran/test/dated.f90` replays the common reference file of the tests folder (`dated.tsv`) and tests invalid input.
 
 ## Measured inputs and uncertainty
 

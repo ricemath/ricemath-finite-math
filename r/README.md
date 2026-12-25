@@ -777,7 +777,7 @@ only the difference to the first day counts. `amounts`, `times`, `amount_std_dev
 must have the same length, or the call stops with a `LengthMismatch` error that names the argument.
 `xirr_all` returns the rates found, at most `max_roots` of them. `xnpv_u` and `xirr_u` return a
 named vector `c(value, std_dev)`. A year has 365 days (see `docs/pages/functions.md`). The test
-`tests/testthat/test-dated.R` replays `tests/fixtures/dated.tsv` and tests invalid input.
+`tests/testthat/test-dated.R` replays the common reference file of the tests folder (`dated.tsv`) and tests invalid input.
 
 ## Measured numbers
 
