@@ -99,12 +99,14 @@ R_RESULTS = {
     "schedule": "**Result:** A data frame with one row for each payment and the columns `number`, "
     "`payment`, `interest`, `principal` and `balance`.",
 }
-EXTRA = ["error_kind", "error_kind_name", "status_name", "library_version", "lp_solve", "lp_solve_exact", "lp_solve_steps",
-         "bond_price", "bond_yield", "bond_duration", "zero_coupon_price", "zero_coupon_yield",
+EXTRA = ["error_kind", "error_kind_name", "status_name", "library_version", "lp_solve",
+         "lp_solve_exact", "lp_solve_steps", "bond_price", "bond_yield", "bond_duration",
+         "zero_coupon_price", "zero_coupon_yield",
          "day_count_factor", "days_between", "is_leap_year"]
 
 
-# Header functions that the generator does not cover: they are written by hand in r/src/bonds.c and r/R/bonds.R.
+# Header functions that the generator does not cover: they are written by hand in
+# r/src/bonds.c and r/R/bonds.R.
 NOT_OFFERED = {
     "bond_price", "bond_yield", "bond_duration", "zero_coupon_price", "zero_coupon_yield",
     "day_count_factor", "days_between", "is_leap_year",
@@ -121,7 +123,9 @@ def functions() -> list[tuple[str, list[tuple[str, str]]]]:
     text = HEADER.read_text()
     out = []
     for m in re.finditer(r"^int32_t rm_finite_(\w+)\((.*)\);$", text, re.MULTILINE):
-        if m.group(1).endswith("_f32") or m.group(1) == "error_kind" or m.group(1).startswith("lp_") or m.group(1) in NOT_OFFERED:
+        fname = m.group(1)
+        if (fname.endswith("_f32") or fname == "error_kind" or fname.startswith("lp_")
+                or fname in NOT_OFFERED):
             continue
         args = [a.strip().rsplit(" ", 1) for a in m.group(2).split(",")]
         out.append((m.group(1), [(t + " *" if a[0] == "*" else t, a.lstrip("*")) for t, a in args]))
@@ -323,18 +327,15 @@ def r_argument(name: str, ctype: str, arg: str) -> str:
     if "int64" in ctype:
         return f"days({arg}, '{arg}')"
     if "*" in ctype:
-        if arg in ("a", "b", "p", "q", "r") and not (arg == "b" and name == "solve"):
-            return f"rows_of({arg}, '{arg}')"
-        return f"vec({arg}, '{arg}')"
+        rows = arg in ("a", "b", "p", "q", "r") and not (arg == "b" and name == "solve")
+        return f"rows_of({arg}, '{arg}')" if rows else f"vec({arg}, '{arg}')"
     if arg in ("rows", "cols", "m", "k", "n", "t") or (
         name in ("multiply", "absorption_probabilities") and arg in ("p", "a")
     ):
         return arg
     if ctype in ("uint32_t", "size_t"):
         return f"whole({arg}, '{arg}')"
-    if arg == "when":
-        return "timing(when)"
-    return f"num({arg}, '{arg}')"
+    return "timing(when)" if arg == "when" else f"num({arg}, '{arg}')"
 
 
 def r_function(name: str, args: list[tuple[str, str]]) -> str:
