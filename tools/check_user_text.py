@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Check that the text a user reads has no internal words.
 
 Fails, with file and line, on:
@@ -32,6 +31,7 @@ WORK_NOTES = {
 
 EXCLUDED_DIRS = ("cobol", "docs/planning", "docs/expansion", "docs/sources")
 EXCLUDED_FILES = ("PROVENANCE.md", "PLAN.md")
+PAGE_FOLDERS = ("docs/pages", "docs/guide", "docs/validation")
 
 PLAN_ROW = re.compile(r"\bplan rows?\b", re.IGNORECASE)
 TASK_NAME = re.compile(r"FINITEMATH-[A-Z0-9]+(?:-[A-Z0-9]+){2,}")
@@ -65,31 +65,35 @@ def problems(text, name, only_citations=False, doc_comments=False):
             yield name, number, "task name is internal wording"
 
 
+def _files_in(folder):
+    """Return the files under a folder of the repository, sorted."""
+    return sorted(path for path in (ROOT / folder).rglob("*") if path.is_file())
+
+
+def _listed_paths():
+    """Return (path, options) for every file named by the scope, before exclusions."""
+    listed = [(ROOT / name, {}) for name in ("README.md", "CHANGELOG.md")]
+    listed += [(path, {}) for path in sorted(ROOT.glob("*/README.md"))]
+    listed += [(path, {}) for path in sorted(ROOT.glob("docs/*.md"))]
+    listed += [(path, {}) for folder in PAGE_FOLDERS for path in _files_in(folder)]
+    listed += [(path, {"only_citations": True}) for path in _files_in("spec")]
+    listed += [(path, {"doc_comments": True}) for path in sorted((ROOT / "src").rglob("*.rs"))]
+    return listed
+
+
+def _excluded(rel):
+    """Return True when a repository path is not scanned."""
+    if rel in WORK_NOTES or rel in EXCLUDED_FILES:
+        return True
+    return any(rel == d or rel.startswith(d + "/") for d in EXCLUDED_DIRS)
+
+
 def scope():
-    """Yield (path, options) for every file in scope."""
-    files = []
-    for name in ("README.md", "CHANGELOG.md"):
-        files.append((ROOT / name, {}))
-    for path in sorted(ROOT.glob("*/README.md")):
-        files.append((path, {}))
-    for path in sorted(ROOT.glob("docs/*.md")):
-        files.append((path, {}))
-    for folder in ("docs/pages", "docs/guide", "docs/validation"):
-        for path in sorted((ROOT / folder).rglob("*")):
-            if path.is_file():
-                files.append((path, {}))
-    for path in sorted((ROOT / "spec").rglob("*")):
-        if path.is_file():
-            files.append((path, {"only_citations": True}))
-    for path in sorted((ROOT / "src").rglob("*.rs")):
-        files.append((path, {"doc_comments": True}))
-    for path, options in files:
+    """Yield (path, rel, options) for every file in scope."""
+    for path, options in _listed_paths():
         rel = path.relative_to(ROOT).as_posix()
-        if rel in WORK_NOTES or rel in EXCLUDED_FILES:
-            continue
-        if any(rel == d or rel.startswith(d + "/") for d in EXCLUDED_DIRS):
-            continue
-        yield path, rel, options
+        if not _excluded(rel):
+            yield path, rel, options
 
 
 def check_repository():
@@ -99,7 +103,7 @@ def check_repository():
             text = path.read_text(encoding="utf-8")
         except (UnicodeDecodeError, OSError):
             continue
-        found.extend(problems(text, rel, **options))
+        found += problems(text, rel, **options)
     return found
 
 
@@ -116,15 +120,9 @@ def self_test():
         "The library has no task list for the user.",
         "Use the FINITEMATH library from a package manager.",
     ]
-    failures = []
-    for line in bad:
-        if not list(problems(line, "self-test")):
-            failures.append("should fail: " + line)
-    for line in good:
-        if list(problems(line, "self-test")):
-            failures.append("should pass: " + line)
-    fenced = "```\nplan row 4\n```\n"
-    if list(problems(fenced, "self-test")):
+    failures = [f"should fail: {line}" for line in bad if not list(problems(line, "self-test"))]
+    failures += [f"should pass: {line}" for line in good if list(problems(line, "self-test"))]
+    if list(problems("```\nplan row 4\n```\n", "self-test")):
         failures.append("should skip code blocks")
     citation = 'source: "the task FINITEMATH-AAA-BBB-CCC"'
     if not list(problems(citation, "self-test", only_citations=True)):
@@ -144,9 +142,9 @@ def main(argv):
         return self_test()
     found = check_repository()
     for name, number, message in found:
-        print("%s:%d: %s" % (name, number, message))
+        print(f"{name}:{number}: {message}")
     if found:
-        print("check_user_text: %d line(s) with internal words" % len(found))
+        print(f"check_user_text: {len(found)} line(s) with internal words")
         return 1
     print("check_user_text: OK")
     return 0
