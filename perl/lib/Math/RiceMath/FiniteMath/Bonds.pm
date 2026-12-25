@@ -23,7 +23,7 @@ sub _invalid {
 }
 
 # The bond is a list: face, coupon_rate, frequency, periods, redemption, next_coupon_fraction.
-sub _check_bond {
+sub _check_bond {    ## no critic (Subroutines::ProhibitManyArgs) -- the bond is six values, as in the C signature
     my ( $face, $coupon, $freq, $periods, $redemption, $w ) = @_;
     check_positive( 'face',            $face );
     check_non_negative( 'coupon_rate', $coupon );
@@ -89,7 +89,7 @@ sub _moments {
     );
 }
 
-sub bond_price {
+sub bond_price {    ## no critic (Subroutines::ProhibitManyArgs) -- matches the C signature
     my ( $face, $coupon, $freq, $periods, $red, $w, $yield ) = @_;
     my @bond = ( $face, $coupon, $freq, $periods, $red, $w );
     _check_bond(@bond);
@@ -100,7 +100,7 @@ sub bond_price {
     return { dirty => $dirty, accrued => $accrued, clean => $dirty - $accrued };
 }
 
-sub bond_yield {
+sub bond_yield {    ## no critic (Subroutines::ProhibitManyArgs) -- matches the C signature
     my ( $dirty, $face, $coupon, $freq, $periods, $red, $w ) = @_;
     my @bond = ( $face, $coupon, $freq, $periods, $red, $w );
     _check_bond(@bond);
@@ -137,7 +137,7 @@ sub bond_yield {
     return value( $freq * expm1($x) );
 }
 
-sub bond_duration {
+sub bond_duration {    ## no critic (Subroutines::ProhibitManyArgs) -- matches the C signature
     my ( $face, $coupon, $freq, $periods, $red, $w, $yield ) = @_;
     my @bond = ( $face, $coupon, $freq, $periods, $red, $w );
     _check_bond(@bond);

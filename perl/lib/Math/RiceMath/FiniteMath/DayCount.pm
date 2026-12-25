@@ -97,7 +97,7 @@ sub day_count_factor {
     my $k = defined $convention ? $CONVENTION{$convention} : undef;
     _invalid( 'convention', 'unknown convention' ) if !defined $k;
     my ( $num, $den );
-    if    ( $k == 0 ) { ( $num, $den ) = _thirty( $start, $end, 0 ) }
+    if ( $k == 0 ) { ( $num, $den ) = _thirty( $start, $end, 0 ) }    ## no critic (ControlStructures::ProhibitCascadingIfElse) -- one branch per convention, as in the Rust match
     elsif ( $k == 1 ) { ( $num, $den ) = _thirty( $start, $end, 1 ) }
     elsif ( $k == 2 ) { ( $num, $den ) = ( $days, 360 ) }
     elsif ( $k == 3 ) { ( $num, $den ) = ( $days, 365 ) }

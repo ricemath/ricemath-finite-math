@@ -431,7 +431,7 @@ sub _ppmt_dual {
             if ( $r->[0] == $g->[0] ) {
                 my ( $rv, $nv, $pv ) = ( $r->[0], $n->[0], $p->[0] );
                 my $q = ( 1 + $rv )**2;
-                return Math::RiceMath::FiniteMath::Uncertain::Dual::_new(
+                return Math::RiceMath::FiniteMath::Uncertain::Dual::_new(    ## no critic (Subroutines::ProtectPrivateSubs) -- the constructor is internal to this file
                     $pv * $nv / ( 1 + $rv ),
                     -$pv * $nv * ( $nv + 1 ) / ( 2 * $q ),
                     $pv * $nv * ( $nv - 1 ) / ( 2 * $q ),

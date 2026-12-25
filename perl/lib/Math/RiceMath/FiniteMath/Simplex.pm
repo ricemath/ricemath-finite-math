@@ -101,7 +101,7 @@ sub _zeros {
     return [ map { Math::BigRat->bzero } 1 .. $k ];
 }
 
-sub _solve {
+sub _solve {    ## no critic (Subroutines::ProhibitExcessComplexity, Subroutines::ProhibitManyArgs) -- one simplex loop, as in the Rust solver
     my ( $sense, $c, $a, $rel, $b, $on ) = @_;
     my ( $n, $m, $cf, $af, $bf ) = _check( $sense, $c, $a, $rel, $b );
     my ( @flip, @nrel, @init );
@@ -164,7 +164,7 @@ sub _solve {
     return _finish( $st, $sense, $n, $cf, $af, $bf, \@init, \@flip, $art0 );
 }
 
-sub _finish {
+sub _finish {    ## no critic (Subroutines::ProhibitManyArgs) -- the solver state is passed as values
     my ( $st, $sense, $n, $c, $a, $b, $init, $flip, $art0 ) = @_;
     my ( $t, $bas, $m, $cols ) = @{$st}{qw(t bas m cols)};
     my $maxi = $sense eq 'max' ? 1 : 0;
@@ -199,7 +199,7 @@ sub lp_solve_exact {
     return _solve( $sense, $c, $a, $rel, $b, sub { return } );
 }
 
-sub lp_solve_steps {
+sub lp_solve_steps {    ## no critic (Subroutines::ProhibitManyArgs) -- matches the C signature
     my ( $sense, $c, $a, $rel, $b, $callback ) = @_;
     return _bad( 'on_tableau', 'must be a code reference' ) if ref $callback ne 'CODE';
     my $on = sub {
