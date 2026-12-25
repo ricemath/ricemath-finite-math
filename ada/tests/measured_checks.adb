@@ -274,7 +274,13 @@ procedure Measured_Checks is
       Check
         ("paid correlated variance",
          abs (Am.Meas.Std_Dev (Tc) ** 2 - Cov_Tp) <= 1.0e-9 * Cov_Tp);
-      Check ("ddb correlated differs", Dp.Meas.Std_Dev (Dc) /= Dp.Meas.Std_Dev (Dd));
+      --  Uncapped regime: no slope in salvage, so correlation adds nothing.
+      Check
+        ("ddb correlated variance",
+         abs (Dp.Meas.Std_Dev (Dc) ** 2
+              - (Dd.Grad (1) ** 2 * 10.0 ** 2
+                 + 2.0 * Dd.Grad (1) * Dd.Grad (2) * 0.6 * 10.0 * 5.0
+                 + Dd.Grad (2) ** 2 * 5.0 ** 2)) <= 1.0e-9);
       Check ("syd near_limit", Sy_Near.Note.Kind = Dp.Meas.Near_Limit);
       Check ("interest near_limit", Edge.Note.Kind = Am.Meas.Near_Limit);
       Check ("far from limit no note", Ba.Note.Kind = Am.Meas.No_Note);
