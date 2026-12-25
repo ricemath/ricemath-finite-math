@@ -1,0 +1,39 @@
+# Milestone FINITEMATH-MS-RELEASE-017fb2f6: Release: the next version
+
+- FINITEMATH-CSHARP-1-BINDING-TESTS-AND-PAGE | finitemath: C# binding in csharp/ over the C library, with replay tests and the user page | 6c33f953844f5a75f6db6b72349f519afb963daa
+  - FINITEMATH-JAVA-2-JAR-WITH-LIBRARIES-AND-MAVEN-WORKFLOW | finitemath: Java jar with the C library for each platform, and the Maven Central workflow | 26e62194e72301971d71aa89c05d4e7a387aaffc
+    - FINITEMATH-JAVA-1-BINDING-TESTS-AND-PAGE | finitemath: Java binding in java/ over the C library, with replay tests and the user page | 33ad44efe3f6a4a9cf3594113ae63120261a46c8
+    - FINITEMATH-PLATFORM-TEMPLATE | ricemath-finite-math: own platform workflows for Linux, macOS, Windows (Intel and ARM) and Python wheels, from the template | 14be297b23d09eb82c71ed6a4abf411fa92951f3
+- FINITEMATH-CSHARP-2-NUGET-PACKAGE-AND-WORKFLOW | finitemath: NuGet package with the C library for each platform, and its publish workflow | 60a31994239da55fe93a4644aa216d8429153f66
+- FINITEMATH-UNCERTAIN-04-PYTHON-AND-R | finitemath: Python and R functions accept uncertain numbers under the same name | none (closed without a recorded merge)
+  - FINITEMATH-UNCERTAIN-03-C-ABI | finitemath: C functions with _u for numbers with an uncertainty | none (closed without a recorded merge)
+    - FINITEMATH-UNCERTAIN-02-PART-2-RUST-U-FUNCTIONS | finitemath: Rust functions with _u take and return numbers with an uncertainty (part 2 of 2) | fe98b956db2df40b8d25e7b8d9147a4117c0fe67
+      - FINITEMATH-UNCERTAIN-02-RUST-U-FUNCTIONS | finitemath: Rust functions with _u take and return numbers with an uncertainty (part 1 of 2) | 42ca04b75ab6b7b8fd1e8ae085cc9af6ae0664af
+        - FINITEMATH-UNCERTAIN-01-PLAIN-CALLS-PINNED | finitemath: a test pins the plain signatures and results, and a table lists the functions, limits and seams for uncertain numbers | 2c7e8315c808717ef43cbb45f530f8d0636308f5
+    - FINITEMATH-UNCERTAIN-02-REST-RUST-U-FUNCTIONS | Rest: finitemath: Rust functions with _u take and return numbers with an uncertainty (part 1 of 2) | e3b3874dda222eb86a610327beb9067f785988e7
+    - FINITEMATH-UNCERTAIN-03-C-ABI-1 | finitemath: Add the optional measured C types, notes and shared uncertainty support | cab10fc63f147fca97da4e240456c6080c51bf16
+      - FINITEMATH-UNCERTAIN-02-REST-2-SUM-OF-YEARS-DIGITS | Uncertainty 2, rest: Rust forms of the sum-of-years-digits depreciation | 87c4dc4cda0d5e9a30f484096146fa86f2fa4ff9
+    - FINITEMATH-UNCERTAIN-03-C-ABI-2 | finitemath: Export correlated C propagation for every in-scope function | 2067b653f7549cf1e0f4d60c65d05f8b7c82e9c3
+    - FINITEMATH-UNCERTAIN-03-C-ABI-3 | finitemath: Complete measured C calls, examples and end-to-end verification | 803fa69c4e4d5c1314d6f7c25c7a1cc9176a621a
+  - FINITEMATH-UNCERTAIN-04-PYTHON-AND-R-1 | finitemath: Verify and complete C uncertainty propagation for the scoped functions | 70f1ad335bff8e300623409ef43717d3be031460
+  - FINITEMATH-UNCERTAIN-04-PYTHON-AND-R-2 | finitemath: Accept uncertain inputs through existing Python functions | 435ed4d881262837e49afb6205c4789b0e62e608
+  - FINITEMATH-UNCERTAIN-04-PYTHON-AND-R-3 | finitemath: Accept S3 uncertain inputs in R and verify the complete binding change | 8462d2a98e5099768353a5382c31550a822fa659
+- FINITEMATH-UNCERTAIN-05-JAVASCRIPT-PERL-MATLAB | finitemath: JavaScript, Perl and MATLAB functions accept uncertain numbers under the same name | none (closed without a recorded merge)
+  - FINITEMATH-UNCERTAIN-05-JAVASCRIPT-PERL-MATLAB-1 | finitemath: Support measured inputs in JavaScript and expose the uncertainty calculation through WASM | a2f1269a9de1c4cba175d5ad7f7a67a992a91907
+  - FINITEMATH-UNCERTAIN-05-JAVASCRIPT-PERL-MATLAB-2 | finitemath: Support measured inputs and uncertainty diagnostics in Perl | 0473ae71cecf117410498cd01737fec6d37b8321
+  - FINITEMATH-UNCERTAIN-05-JAVASCRIPT-PERL-MATLAB-3 | finitemath: Support scalar measured inputs through MATLAB MEX and verify all language bindings | 7508510773eaba770835695eba6a97727e838cc6
+- FINITEMATH-UNCERTAIN-06-ADA-FORTRAN-COBOL | finitemath: Ada and Fortran accept uncertain numbers under the same name, COBOL has _u calls | none (closed without a recorded merge)
+  - FINITEMATH-UNCERTAIN-06-ADA-FORTRAN-COBOL-1 | finitemath: Add same-name measured overloads and uncertainty notes in Ada | 92a8b1c48ada31d8123f1b0b6d5d5b3a5892b084
+  - FINITEMATH-UNCERTAIN-06-ADA-FORTRAN-COBOL-2 | finitemath: Add measured generic interfaces and uncertainty notes in Fortran | 3c4bee03710a986c3d81520a988f083ee8606275
+  - FINITEMATH-UNCERTAIN-06-ADA-FORTRAN-COBOL-3 | finitemath: Add COBOL -U copybook calls and verify all language bindings | fd5262a3244c2b03b01cb825456756d002ca367c
+- FINITEMATH-UNCERTAIN-07-GO | finitemath: Go functions with the suffix U take and return numbers with an uncertainty | none (closed without a recorded merge)
+  - FINITEMATH-UNCERTAIN-07-GO-1 | finitemath: Implement native Go uncertainty propagation and result types | 62b780376dc80babf746dbcd223a17435b69938f
+  - FINITEMATH-UNCERTAIN-07-GO-2 | finitemath: Port all scoped Go U and Propagate functions from Rust | 9ac4a72c481c4035faf7ab8de7a634c46efcd863
+  - FINITEMATH-UNCERTAIN-07-GO-3 | finitemath: Replay Go uncertainty references, document usage and verify the gate | 732f0fec623962aa57890f136fcbaa0c4153e9d6
+- FINITEMATH-UNCERTAIN-08-EXCEL | finitemath: Excel functions with _U take values and standard deviations from cells | 3eb4502949951a522d78af9cde288a25ce29de14
+- FINITEMATH-UNCERTAIN-09-JAVA | finitemath: Java methods accept uncertain numbers under the same name | none (closed without a recorded merge)
+  - FINITEMATH-UNCERTAIN-09-JAVA-1 | finitemath: Add Java measured inputs, uncertainty results and binding errors | 5fedc01cf1b67884e80105bb6c8159b0afd804ae
+  - FINITEMATH-UNCERTAIN-09-JAVA-2 | finitemath: Bind every in-scope Java method to C uncertainty propagation | 81bfa1183afd6dbaacb002b6b5c532cf77f09ccc
+  - FINITEMATH-UNCERTAIN-09-JAVA-3 | finitemath: Verify plain Java compatibility and document measured calls | 60b6a849aea208fcc482665605b54ed56669eccd
+- FINITEMATH-UNCERTAIN-10-USER-DOCUMENTATION | finitemath: user pages explain numbers with an uncertainty and that plain calls do not change | 209691dd5e6fc179449e38c9d51c6286dd936ac4
+- FINITEMATH-UNCERTAIN-11-CSHARP | finitemath: C# methods accept uncertain numbers under the same name | 2ee7e94f4e824c8ffcf063f5e4083554edae5fdd
