@@ -2,7 +2,8 @@
 # pyright: reportOverlappingOverload=false
 from collections.abc import Sequence
 from enum import IntEnum
-from typing import Protocol, overload
+from collections.abc import Callable
+from typing import Any, NamedTuple, Protocol, overload
 
 from ._errors import FiniteMathError as FiniteMathError
 from ._errors import InvalidInputError as InvalidInputError
@@ -465,3 +466,40 @@ def absorption_probabilities_f32(
     q: Sequence[float],
     r: Sequence[float],
 ) -> list[float]: ...
+
+MAXIMIZE: int
+MINIMIZE: int
+LE: int
+EQ: int
+GE: int
+
+class LpResult(NamedTuple):
+    status: str
+    x: list[Any]
+    objective: Any
+    slack: list[Any]
+    dual: list[Any]
+    reduced_cost: list[Any]
+
+def lp_solve(
+    sense: int,
+    cost: Sequence[float],
+    a: Sequence[float],
+    relations: Sequence[int],
+    b: Sequence[float],
+) -> LpResult: ...
+def lp_solve_exact(
+    sense: int,
+    cost: Sequence[Any],
+    a: Sequence[Any],
+    relations: Sequence[int],
+    b: Sequence[Any],
+) -> LpResult: ...
+def lp_solve_steps(
+    sense: int,
+    cost: Sequence[Any],
+    a: Sequence[Any],
+    relations: Sequence[int],
+    b: Sequence[Any],
+    callback: Callable[..., Any],
+) -> str: ...
