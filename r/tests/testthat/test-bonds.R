@@ -75,7 +75,7 @@ test_that("lp_solve_steps shows each tableau and agrees with lp_solve_exact", {
   expect_identical(length(r$tableaux), 2L)
   expect_identical(seen, 2)
   expect_true(is.na(r$tableaux[[2]]$entering))
-  expect_identical(dim(r$tableaux[[2]]$cells), c(r$tableaux[[2]]$rows + 1, r$tableaux[[2]]$cols + 1))
+  expect_equal(dim(r$tableaux[[2]]$cells), c(r$tableaux[[2]]$rows + 1, r$tableaux[[2]]$cols + 1))
   a <- matrix(c(1, 0, 0, 2, 3, 2), 3, 2, byrow = TRUE)
   s <- lp_solve_steps("max", c(3, 5), a, rep("<=", 3), c(4, 12, 18))
   expect_identical(s$status, lp_solve_exact("max", c(3, 5), a, rep("<=", 3), c(4, 12, 18))$status)
