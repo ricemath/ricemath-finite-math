@@ -123,6 +123,26 @@ Money that you receive is positive, and money that you pay is negative.
 | [`fundamentalMatrix`](#fundamentalmatrix) | Tells you how often the chain visits each transient state before it stops. |
 | [`expectedSteps`](#expectedsteps) | Tells you how many steps the chain takes, on average, before it stops, from each transient state. |
 | [`absorptionProbabilities`](#absorptionprobabilities) | Tells you the chance that the chain ends in each absorbing state, from each start state. |
+| [`isLeapYear`](#isleapyear) | Tells you whether a year has 366 days. |
+| [`daysBetween`](#daysbetween) | Tells you how many days there are from one date to another. |
+| [`dayCountFactor`](#daycountfactor) | Tells you what part of a year lies between two dates, by the rule that a bond or loan contract names. |
+| [`bondPrice`](#bondprice) | Tells you what a bond is worth at a yield: the dirty price, the accrued interest and the clean price. |
+| [`bondYield`](#bondyield) | Tells you the yield that a given dirty price means. |
+| [`bondDuration`](#bondduration) | Tells you how much the price of a bond moves when the yield moves. |
+| [`zeroCouponPrice`](#zerocouponprice) | Tells you what a bond without coupons is worth now. |
+| [`zeroCouponYield`](#zerocouponyield) | Tells you the yield of a bond without coupons, from its price. |
+| [`npvDated`](#npvdated) | Tells you what money paid at given times is worth now, when the times are in years. |
+| [`irrDated`](#irrdated) | Tells you the yearly rate of return of money paid at given times in years. |
+| [`xnpv`](#xnpv) | Tells you what money paid on given days is worth on the first day (the spreadsheet function XNPV). |
+| [`xnpvWith`](#xnpvwith) | Tells you the same as `xnpv`, with a year of another length. |
+| [`xirr`](#xirr) | Tells you the yearly rate of return of money paid on given days (the spreadsheet function XIRR). |
+| [`xirrAll`](#xirrall) | Tells you every yearly rate of return in a range, when there may be more than one. |
+| [`xnpvU`](#xnpvu) | Tells you `xnpv` with the uncertainty that comes from an uncertain rate and uncertain amounts. |
+| [`xirrU`](#xirru) | Tells you `xirr` with the uncertainty that comes from uncertain amounts. |
+| [`lpSolve`](#lpsolve) | Finds the best value of a linear goal, such as a profit, when the rows limit what you can do. It gives the answer in exact fractions, with the shadow price of each row. |
+| [`lpSolveSteps`](#lpsolvesteps) | Solves the same problem as `lp_solve` and shows you every table of the work, so you can print each step as in a textbook. |
+
+Not in this language: `xnpv_dates`, `lp_solve_f64`.
 
 ### `fv`
 
@@ -1409,6 +1429,543 @@ console.log(Array.from(m.f64.absorptionProbabilities(2, 1, [0.5, 0.25, 0.25, 0.5
 ```
 
 - **Method:** Multiplies the fundamental matrix by `r`.
+
+### `isLeapYear`
+
+- **In plain words:** Tells you whether a year has 366 days.
+- **Call:** `m.f64.isLeapYear(year: number)` returns `boolean`.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `year` | `number` | calendar year | the year to test | a whole number |
+
+- **Result:** `boolean`. `true` for a leap year.
+- **Errors:** It never fails. It throws a `FiniteMathError`. Read `error.code` and `error.input` to see the cause. Correct the input that `error.input` names.
+- **Example:**
+
+```js
+import { load } from "@ricemath/finite-math";
+
+const m = await load();
+console.log(m.f64.isLeapYear(2000), m.f64.isLeapYear(1900));
+```
+
+```text
+true false
+```
+
+- **Method:** The rule of the Gregorian calendar with integer remainders.
+
+### `daysBetween`
+
+- **In plain words:** Tells you how many days there are from one date to another.
+- **Call:** `m.f64.daysBetween(start: Date3, end: Date3)` returns `number`.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `start` | `[number, number, number]` | [year, month, day] | first date | a date that exists, year 1 to 9999 |
+  | `end` | `[number, number, number]` | [year, month, day] | second date | a date that exists, year 1 to 9999 |
+
+- **Result:** `number`. The whole number of days from `start` to `end`. It is negative when `end` comes first.
+- **Errors:** A date does not exist (month 13, 30 February, year 0 or over 9999). It throws a `FiniteMathError`. Read `error.code` and `error.input` to see the cause. Correct the input that `error.input` names.
+- **Example:**
+
+```js
+import { load } from "@ricemath/finite-math";
+
+const m = await load();
+console.log(m.f64.daysBetween([2024, 2, 28], [2024, 3, 1]));
+```
+
+```text
+2
+```
+
+- **Method:** The difference of two day numbers, counted from 1 January of year 1.
+
+### `dayCountFactor`
+
+- **In plain words:** Tells you what part of a year lies between two dates, by the rule that a bond or loan contract names.
+- **Call:** `m.f64.dayCountFactor(start: Date3, end: Date3, convention: DayCountConvention, icma?: { nextCoupon: Date3; frequency: number })` returns `DayCountFactor`.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `start` | `[number, number, number]` | [year, month, day] | first date | a date that exists; not after `end` |
+  | `end` | `[number, number, number]` | [year, month, day] | second date | a date that exists |
+  | `convention` | `string` | none | the rule: `"30/360"`, `"30E/360"`, `"Actual/360"`, `"Actual/365"`, `"Actual/364"`, `"Actual/Actual ISDA"` or `"Actual/Actual ICMA"` | one of these seven names |
+  | `icma` | `object` | none | only for `"Actual/Actual ICMA"`: `nextCoupon` (a date) and `frequency` (coupons a year) | `nextCoupon` after `start` and not before `end`; `frequency` at least 1 |
+
+- **Result:** `DayCountFactor` with `numerator`, `denominator` (whole numbers) and `factor`, in years.
+- **Errors:** A date does not exist, `end` is before `start`, or the ICMA data do not fit. It throws a `FiniteMathError`. Read `error.code` and `error.input` to see the cause. Correct the input that `error.input` names.
+- **Example:**
+
+```js
+import { load } from "@ricemath/finite-math";
+
+const m = await load();
+const d = m.f64.dayCountFactor([2024, 1, 1], [2024, 7, 1], "Actual/360");
+console.log(d.numerator, d.denominator, d.factor);
+```
+
+```text
+182 360 0.5055555555555555
+```
+
+- **Method:** The rules of the article "Day count convention" of Wikipedia, as written in the task that added them.
+
+### `bondPrice`
+
+- **In plain words:** Tells you what a bond is worth at a yield: the dirty price, the accrued interest and the clean price.
+- **Call:** `m.f64.bondPrice(bond: Bond, yieldRate: number)` returns `BondPrice`.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `bond` | ``Bond`` | see below | the terms of the bond: `face`, `couponRate`, `frequency`, `periods`, `redemption`, `nextCouponFraction` | `face` more than 0; `couponRate` and `redemption` at least 0; `frequency` and `periods` at least 1 |
+  | `yieldRate` | `number` | decimal (0.06 = 6 %) | yearly yield, compounded `frequency` times a year | finite, more than `-frequency` |
+
+- **Result:** `BondPrice` with `dirty`, `accrued` and `clean`, in the currency of `face`.
+- **Errors:** An input is outside its range, or the result is not finite. It throws a `FiniteMathError`. Read `error.code` and `error.input` to see the cause. Correct the input that `error.input` names.
+- **Example:**
+
+```js
+import { load } from "@ricemath/finite-math";
+
+const m = await load();
+const bond = { face: 100, couponRate: 0.05, frequency: 2, periods: 10, redemption: 100, nextCouponFraction: 1 };
+console.log(m.f64.bondPrice(bond, 0.06));
+```
+
+```text
+{ dirty: 95.73489858161209, accrued: 0, clean: 95.73489858161209 }
+```
+
+- **Method:** `P = sum of (F c / f) v^(w+i) for i = 0 to n-1, plus R v^(w+n-1)`, with `v = 1 / (1 + y / f)`.
+
+### `bondYield`
+
+- **In plain words:** Tells you the yield that a given dirty price means.
+- **Call:** `m.f64.bondYield(dirtyPrice: number, bond: Bond)` returns `number`.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `dirtyPrice` | `number` | currency | the dirty price of the bond | more than 0 |
+  | `bond` | ``Bond`` | see below | the terms of the bond: `face`, `couponRate`, `frequency`, `periods`, `redemption`, `nextCouponFraction` | `face` more than 0; `couponRate` and `redemption` at least 0; `frequency` and `periods` at least 1 |
+
+- **Result:** `number`. The yearly yield as a decimal, compounded `frequency` times a year.
+- **Errors:** An input is outside its range, or no yield gives the price. It throws a `FiniteMathError`. Read `error.code` and `error.input` to see the cause. Correct the input that `error.input` names.
+- **Example:**
+
+```js
+import { load } from "@ricemath/finite-math";
+
+const m = await load();
+const bond = { face: 100, couponRate: 0.05, frequency: 2, periods: 10, redemption: 100, nextCouponFraction: 1 };
+console.log(m.f64.bondYield(95.73489858161209, bond));
+```
+
+```text
+0.05999999999999999
+```
+
+- **Method:** Newton steps in `ln(1 + y / f)` inside a bracket, with bisection when a step leaves it.
+
+### `bondDuration`
+
+- **In plain words:** Tells you how much the price of a bond moves when the yield moves.
+- **Call:** `m.f64.bondDuration(bond: Bond, yieldRate: number)` returns `BondDuration`.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `bond` | ``Bond`` | see below | the terms of the bond: `face`, `couponRate`, `frequency`, `periods`, `redemption`, `nextCouponFraction` | `face` more than 0; `couponRate` and `redemption` at least 0; `frequency` and `periods` at least 1 |
+  | `yieldRate` | `number` | decimal (0.05 = 5 %) | yearly yield | finite, more than `-frequency` |
+
+- **Result:** `BondDuration` with `macaulay` and `modified` (years), `convexity` (years squared) and `priceChange1bp` (currency).
+- **Errors:** An input is outside its range, or the price or a result is not finite. It throws a `FiniteMathError`. Read `error.code` and `error.input` to see the cause. Correct the input that `error.input` names.
+- **Example:**
+
+```js
+import { load } from "@ricemath/finite-math";
+
+const m = await load();
+const bond = { face: 100, couponRate: 0.05, frequency: 2, periods: 10, redemption: 100, nextCouponFraction: 1 };
+console.log(m.f64.bondDuration(bond, 0.05));
+```
+
+```text
+{
+  macaulay: 4.485432764622604,
+  modified: 4.376031965485468,
+  convexity: 22.61232218513058,
+  priceChange1bp: -0.04376031965485468
+}
+```
+
+- **Method:** Closed forms of the sums of `t v^t` and `t^2 v^t`, with series near a yield of 0.
+
+### `zeroCouponPrice`
+
+- **In plain words:** Tells you what a bond without coupons is worth now.
+- **Call:** `m.f64.zeroCouponPrice(face: number, yieldRate: number, frequency: number, years: number)` returns `number`.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `face` | `number` | currency | the payment at the end | more than 0 |
+  | `yieldRate` | `number` | decimal | yearly yield, compounded `frequency` times a year | more than `-frequency` |
+  | `frequency` | `number` | none (count a year) | compounding periods a year | at least 1 |
+  | `years` | `number` | years | time to payment | at least 0 |
+
+- **Result:** `number`. The price, in the currency of `face`.
+- **Errors:** An input is outside its range, or the result is not finite. It throws a `FiniteMathError`. Read `error.code` and `error.input` to see the cause. Correct the input that `error.input` names.
+- **Example:**
+
+```js
+import { load } from "@ricemath/finite-math";
+
+const m = await load();
+console.log(m.f64.zeroCouponPrice(100, 0.04, 2, 5));
+```
+
+```text
+82.03482998751552
+```
+
+- **Method:** `P = F (1 + y / f)^(-f t)`, computed with `ln_1p` and `exp`.
+
+### `zeroCouponYield`
+
+- **In plain words:** Tells you the yield of a bond without coupons, from its price.
+- **Call:** `m.f64.zeroCouponYield(price: number, face: number, frequency: number, years: number)` returns `number`.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `price` | `number` | currency | the price now | more than 0 |
+  | `face` | `number` | currency | the payment at the end | more than 0 |
+  | `frequency` | `number` | none (count a year) | compounding periods a year | at least 1 |
+  | `years` | `number` | years | time to payment | more than 0 |
+
+- **Result:** `number`. The yearly yield as a decimal, compounded `frequency` times a year.
+- **Errors:** An input is outside its range, or the result is not finite. It throws a `FiniteMathError`. Read `error.code` and `error.input` to see the cause. Correct the input that `error.input` names.
+- **Example:**
+
+```js
+import { load } from "@ricemath/finite-math";
+
+const m = await load();
+console.log(m.f64.zeroCouponYield(82.03482998751552, 100, 2, 5));
+```
+
+```text
+0.04
+```
+
+- **Method:** `y = f ((F / P)^(1 / (f t)) - 1)`, computed with `ln` and `exp_m1`.
+
+### `npvDated`
+
+- **In plain words:** Tells you what money paid at given times is worth now, when the times are in years.
+- **Call:** `m.f64.npvDated(rate: number, amounts: ArrayLike<number>, times: ArrayLike<number>)` returns `number`.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `rate` | `number` | decimal (0.05 = 5 %) | yearly rate | finite, more than -1 |
+  | `amounts` | `ArrayLike<number>` | currency | the amounts | at least 1, all finite |
+  | `times` | `ArrayLike<number>` | years | years from today, one for each amount | finite, at least 0; same length as `amounts` |
+
+- **Result:** `number`. The present value, in the currency of the amounts.
+- **Errors:** A rate, an amount or a time is outside its range, `times` has another length than `amounts`, or the sum is not finite. It throws a `FiniteMathError`. Read `error.code` and `error.input` to see the cause. Correct the input that `error.input` names.
+- **Example:**
+
+```js
+import { load } from "@ricemath/finite-math";
+
+const m = await load();
+console.log(m.f64.npvDated(0.1, [-100, 110], [0, 1]));
+```
+
+```text
+0
+```
+
+- **Method:** `sum of P_i (1 + rate)^(-t_i)`; the draft of `npv_dated` of an earlier task and the `present_value_at_times` of the task text are this one function.
+
+### `irrDated`
+
+- **In plain words:** Tells you the yearly rate of return of money paid at given times in years.
+- **Call:** `m.f64.irrDated(amounts: ArrayLike<number>, times: ArrayLike<number>)` returns `number`.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `amounts` | `ArrayLike<number>` | currency | the amounts | one amount above 0 and one below 0 |
+  | `times` | `ArrayLike<number>` | years | years from today, one for each amount | finite, at least 0; same length as `amounts` |
+
+- **Result:** `number`. The yearly rate as a decimal.
+- **Errors:** The amounts have one sign, a slice is wrong, or the sum has no change of sign (`no rate found`; also when all the times are equal). It throws a `FiniteMathError`. Read `error.code` and `error.input` to see the cause. Correct the input that `error.input` names.
+- **Example:**
+
+```js
+import { load } from "@ricemath/finite-math";
+
+const m = await load();
+console.log(m.f64.irrDated([-100, 110], [0, 1]));
+```
+
+```text
+0.10000000000000009
+```
+
+- **Method:** The root of `sum of P_i x^(-t_i)` in `x = 1 + rate`, scanned in `u = ln(1 + rate)` and refined to 1e-14 relative in `1 + rate`.
+
+### `xnpv`
+
+- **In plain words:** Tells you what money paid on given days is worth on the first day (the spreadsheet function XNPV).
+- **Call:** `m.f64.xnpv(rate: number, amounts: ArrayLike<number>, days: ArrayLike<number | Date>)` returns `number`.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `rate` | `number` | decimal (0.05 = 5 %) | yearly rate | finite, more than -1 |
+  | `amounts` | `ArrayLike<number>` | currency | the amounts | at least 1, all finite |
+  | `days` | `ArrayLike<number | Date>` | day number or `Date` | the day of each amount; a `Date` is cut to its day | none before the first; same length as `amounts` |
+
+- **Result:** `number`. The present value on the first day.
+- **Errors:** An input is outside its range, a slice has the wrong length, a day is before the first day, or the sum is not finite. It throws a `FiniteMathError`. Read `error.code` and `error.input` to see the cause. Correct the input that `error.input` names.
+- **Example:**
+
+```js
+import { load } from "@ricemath/finite-math";
+
+const m = await load();
+console.log(m.f64.xnpv(0.1, [-100, 110], [0, 365]));
+```
+
+```text
+0
+```
+
+- **Method:** `sum of P_i / (1 + rate)^((d_i - d_1) / 365)` (Microsoft support page of XNPV, via the task text).
+
+### `xnpvWith`
+
+- **In plain words:** Tells you the same as `xnpv`, with a year of another length.
+- **Call:** `m.f64.xnpvWith(rate: number, amounts: ArrayLike<number>, days: ArrayLike<number | Date>, yearDays: number)` returns `number`.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `rate` | `number` | decimal | yearly rate | finite, more than -1 |
+  | `amounts` | `ArrayLike<number>` | currency | the amounts | at least 1, all finite |
+  | `days` | `ArrayLike<number | Date>` | day number or `Date` | the day of each amount | none before the first |
+  | `yearDays` | `number` | days | the length of a year | finite, more than 0 |
+
+- **Result:** `number`. The present value on the first day.
+- **Errors:** As `xnpv`; also a `year_days` that is not more than 0. It throws a `FiniteMathError`. Read `error.code` and `error.input` to see the cause. Correct the input that `error.input` names.
+- **Example:**
+
+```js
+import { load } from "@ricemath/finite-math";
+
+const m = await load();
+console.log(m.f64.xnpvWith(0.1, [-100, 110], [0, 360], 360));
+```
+
+```text
+0
+```
+
+- **Method:** `sum of P_i / (1 + rate)^((d_i - d_1) / year_days)`.
+
+### `xirr`
+
+- **In plain words:** Tells you the yearly rate of return of money paid on given days (the spreadsheet function XIRR).
+- **Call:** `m.f64.xirr(amounts: ArrayLike<number>, days: ArrayLike<number | Date>, guess?: number)` returns `number`.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `amounts` | `ArrayLike<number>` | currency | the amounts | one amount above 0 and one below 0 |
+  | `days` | `ArrayLike<number | Date>` | day number or `Date` | the day of each amount | none before the first |
+  | `guess` | `number` | decimal | start of the search; the default is 0.1 | more than -1 |
+
+- **Result:** `number`. The yearly rate as a decimal.
+- **Errors:** The amounts have one sign, an input is wrong, or the sum has no change of sign (`no rate found`). It throws a `FiniteMathError`. Read `error.code` and `error.input` to see the cause. Correct the input that `error.input` names.
+- **Example:**
+
+```js
+import { load } from "@ricemath/finite-math";
+
+const m = await load();
+console.log(m.f64.xirr([-100, 110], [0, 365]));
+```
+
+```text
+0.1
+```
+
+- **Method:** The root of `xnpv`, with a solver of the crate; the page of Microsoft prints 0.373362535 for this example.
+
+### `xirrAll`
+
+- **In plain words:** Tells you every yearly rate of return in a range, when there may be more than one.
+- **Call:** `m.f64.xirrAll(amounts: ArrayLike<number>, days: ArrayLike<number | Date>, low: number, high: number, maxRoots?: number)` returns `Float64Array`.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `amounts` | `ArrayLike<number>` | currency | the amounts | one amount above 0 and one below 0 |
+  | `days` | `ArrayLike<number | Date>` | day number or `Date` | the day of each amount | none before the first |
+  | `low` | `number` | decimal | lowest rate to look at | at least -0.999999 and below `high` |
+  | `high` | `number` | decimal | highest rate to look at | at most 1e6 |
+  | `maxRoots` | `number` | count | room for the roots | optional |
+
+- **Result:** `Float64Array`. Every rate found, in rising order.
+- **Errors:** An input is wrong, or `out` is too short (`LengthMismatch`). It throws a `FiniteMathError`. Read `error.code` and `error.input` to see the cause. Correct the input that `error.input` names.
+- **Example:**
+
+```js
+import { load } from "@ricemath/finite-math";
+
+const m = await load();
+console.log(m.f64.xirrAll([-100, 110], [0, 365], -0.5, 1));
+```
+
+```text
+Float64Array(1) [ 0.10000000000000009 ]
+```
+
+- **Method:** Scan and refine as `xirr`.
+
+### `xnpvU`
+
+- **In plain words:** Tells you `xnpv` with the uncertainty that comes from an uncertain rate and uncertain amounts.
+- **Call:** `m.f64.xnpvU(rate: number, rateStdDev: number, amounts: ArrayLike<number>, amountStdDevs: ArrayLike<number>, days: ArrayLike<number | Date>)` returns `{ value: number; stdDev: number }`.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `rate` | `number` | decimal | yearly rate | finite, more than -1 |
+  | `rateStdDev` | `number` | decimal | standard deviation of the rate | finite, at least 0 |
+  | `amounts` | `ArrayLike<number>` | currency | the amounts | at least 1, all finite |
+  | `amountStdDevs` | `ArrayLike<number>` | currency | standard deviation of each amount | finite, at least 0; same length as `amounts` |
+  | `days` | `ArrayLike<number | Date>` | day number or `Date` | the day of each amount | none before the first |
+
+- **Result:** `{ value, stdDev }`. The present value and its standard deviation.
+- **Errors:** As `xnpv`; also a bad standard deviation or a wrong `grad` length. It throws a `FiniteMathError`. Read `error.code` and `error.input` to see the cause. Correct the input that `error.input` names.
+- **Example:**
+
+```js
+import { load } from "@ricemath/finite-math";
+
+const m = await load();
+console.log(m.f64.xnpvU(0.1, 0.01, [-100, 110], [1, 1], [0, 365]));
+```
+
+```text
+{ value: 0, stdDev: 1.6287702606517196 }
+```
+
+- **Method:** `dXNPV/drate = sum of -P_i t_i (1 + rate)^(-t_i - 1)`. This is the first-order form of `xnpv` and has no further uncertain form.
+
+### `xirrU`
+
+- **In plain words:** Tells you `xirr` with the uncertainty that comes from uncertain amounts.
+- **Call:** `m.f64.xirrU(amounts: ArrayLike<number>, amountStdDevs: ArrayLike<number>, days: ArrayLike<number | Date>, guess?: number)` returns `{ value: number; stdDev: number }`.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `amounts` | `ArrayLike<number>` | currency | the amounts | one amount above 0 and one below 0 |
+  | `amountStdDevs` | `ArrayLike<number>` | currency | standard deviation of each amount | finite, at least 0 |
+  | `days` | `ArrayLike<number | Date>` | day number or `Date` | the day of each amount | none before the first |
+  | `guess` | `number` | decimal | start of the search; the default is 0.1 | more than -1 |
+
+- **Result:** `{ value, stdDev }`. The rate and its standard deviation.
+- **Errors:** As `xirr`; also a zero slope at the root, a bad standard deviation or a wrong `grad` length. It throws a `FiniteMathError`. Read `error.code` and `error.input` to see the cause. Correct the input that `error.input` names.
+- **Example:**
+
+```js
+import { load } from "@ricemath/finite-math";
+
+const m = await load();
+console.log(m.f64.xirrU([-100, 110], [1, 1], [0, 365]));
+```
+
+```text
+{ value: 0.1, stdDev: 0.014866068747318507 }
+```
+
+- **Method:** The first-order form of `xirr`.
+
+### `lpSolve`
+
+- **In plain words:** Finds the best value of a linear goal, such as a profit, when the rows limit what you can do. It gives the answer in exact fractions, with the shadow price of each row.
+- **Call:** `m.f64.lpSolve(sense: "max" | "min", c: ArrayLike<number>, a: ArrayLike<number>, relations: ReadonlyArray<"<=" | ">=" | "=">, b: ArrayLike<number>)` returns `LpResult`.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `sense` | `string` | none | `"max"` or `"min"` | one of these two |
+  | `c` | `ArrayLike<number>` | none | the goal, one value for each variable (all `x >= 0`) | 1 to 64 variables, finite |
+  | `a` | `ArrayLike<number>` | none | the rows, row by row, `m * n` values | m from 1 to 64, finite |
+  | `relations` | `string[]` | none | `"<="`, `">="` or `"="` for each row | `m` entries |
+  | `b` | `ArrayLike<number>` | none | the right-hand sides | `m` entries, finite |
+
+- **Result:** `LpResult` with `status` (`"optimal"`, `"infeasible"` or `"unbounded"`), `objective`, `x`, `slack`, `dual`, `reducedCost`, `pivots` and `alternativeOptima`. The work is exact: each number is taken as its exact binary fraction. `m.f64.lpSolveExact` takes and gives exact fractions (`"p/q"`, `[p, q]` or whole numbers).
+- **Errors:** `n` or `m` is outside 1 to 64, a length does not fit, or an `i128` operation overflows. It throws a `FiniteMathError`. Read `error.code` and `error.input` to see the cause. Correct the input that `error.input` names.
+- **Example:**
+
+```js
+import { load } from "@ricemath/finite-math";
+
+const m = await load();
+const r = m.f64.lpSolve("max", [3, 2], [1, 1, 1, 3], ["<=", "<="], [4, 6]);
+console.log(r.status, r.objective, r.x, r.dual);
+```
+
+```text
+optimal 12 [ 4, 0 ] [ 3, 0 ]
+```
+
+- **Method:** Two-phase simplex written from general knowledge (no source code read), see `spec/simplex.md`.
+
+### `lpSolveSteps`
+
+- **In plain words:** Solves the same problem as `lp_solve` and shows you every table of the work, so you can print each step as in a textbook.
+- **Call:** `m.f64.lpSolveSteps(sense, c, a, relations, b, onTableau: (tableau: LpTableau) => void)` returns `{ status; pivots: number; alternativeOptima: boolean }`.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `sense, c, a, relations, b` | as `lpSolveExact` | none | the same problem as `lpSolve`; each value is a whole number, a text `"p/q"` or a `[p, q]` pair | parts of at most 2^53 |
+  | `onTableau` | `function` | none | called with each tableau (`phase`, `entering`, `leaving`, `rows`, `cols`, `cells`) | must be a function |
+
+- **Result:** `{ status, pivots, alternativeOptima }`. Your function receives each tableau before each pivot and once at the end. At the end `entering` and `leaving` are `null`.
+- **Errors:** The same cases as `lp_solve`. It throws a `FiniteMathError`. Read `error.code` and `error.input` to see the cause. Correct the input that `error.input` names.
+- **Example:**
+
+```js
+import { load } from "@ricemath/finite-math";
+
+const m = await load();
+let tables = 0;
+const r = m.f64.lpSolveSteps("max", [3, 2], [1, 1, 1, 3], ["<=", "<="], [4, 6], () => { tables += 1; });
+console.log(r.status, r.pivots, tables);
+```
+
+```text
+optimal 1 2
+```
+
+- **Method:** As `lp_solve`.
 
 ## Errors
 
