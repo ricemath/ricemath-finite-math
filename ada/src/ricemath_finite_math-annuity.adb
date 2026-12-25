@@ -323,8 +323,7 @@ package body Ricemath_Finite_Math.Annuity is
       return Measured_Result
    is
       Plain : constant Scalar_Result :=
-        Sinking_Fund_Payment
-          (Rate.Value, Nper.Value, Future_Value.Value, W);
+        Sinking_Fund_Payment (Rate.Value, Nper.Value, Future_Value.Value, W);
       G     : Meas.Real_Array (1 .. 3) := [others => 0.0];
    begin
       if Plain.Err.Kind = Ok then

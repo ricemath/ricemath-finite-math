@@ -93,7 +93,8 @@ package body Ricemath_Finite_Math.Depreciation is
    end Sum_Of_Years_Digits;
    Inf : constant Real := Real'Last;
    --  A real beyond Real'Last (an infinite slope); Big is never static.
-   function Neg_Inf (Big : Real) return Real is (-Big * 2.0);
+   function Neg_Inf (Big : Real) return Real
+   is (-Big * 2.0);
    function Corner_Of
      (Cost, Salvage : Measured; Corr : Correlation) return String
    is
@@ -109,18 +110,18 @@ package body Ricemath_Finite_Math.Depreciation is
      (Cost, Salvage : Measured;
       Plain         : Scalar_Result;
       G             : Meas.Real_Array;
-      Corr          : Correlation) return Measured_Result is
-     (Meas.Propagate
-        ("cost,salvage",
-         [Cost, Salvage],
-         [0.0, 0.0],
-         [Inf, Inf],
-         Plain.Value,
-         Plain.Err,
-         G,
-         Corr,
-         [True, False],
-         Corner_Of (Cost, Salvage, Corr)));
+      Corr          : Correlation) return Measured_Result
+   is (Meas.Propagate
+         ("cost,salvage",
+          [Cost, Salvage],
+          [0.0, 0.0],
+          [Inf, Inf],
+          Plain.Value,
+          Plain.Err,
+          G,
+          Corr,
+          [True, False],
+          Corner_Of (Cost, Salvage, Corr)));
    function Straight_Line
      (Cost, Salvage : Measured;
       Life          : Count;
