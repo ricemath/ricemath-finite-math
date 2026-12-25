@@ -18,9 +18,17 @@ def cases() -> list[tuple]:
         if line.startswith("#"):
             continue
         f = line.split("\t")
-        out.append((f[0], 0 if f[1] == "max" else 1, [Fraction(t) for t in f[4].split()],
-                    [Fraction(t) for t in f[5].split()], [REL[t] for t in f[6].split()],
-                    [Fraction(t) for t in f[7].split()], f[8]))
+        out.append(
+            (
+                f[0],
+                0 if f[1] == "max" else 1,
+                [Fraction(t) for t in f[4].split()],
+                [Fraction(t) for t in f[5].split()],
+                [REL[t] for t in f[6].split()],
+                [Fraction(t) for t in f[7].split()],
+                f[8],
+            )
+        )
     return out
 
 
@@ -39,11 +47,18 @@ def test_reference_cases_exact_and_double() -> None:
         count += 1
         if any(v.denominator & (v.denominator - 1) for v in (*c, *a, *b)):
             continue  # a float with a non-binary denominator can overflow i128 (documented)
-        dbl = fm.lp_solve(sense, [float(v) for v in c], [float(v) for v in a], rel,
-                          [float(v) for v in b])
+        dbl = fm.lp_solve(
+            sense,
+            [float(v) for v in c],
+            [float(v) for v in a],
+            rel,
+            [float(v) for v in b],
+        )
         assert dbl.status == exact.status
         if kind == "opt":
-            assert dbl.objective == pytest.approx(float(Fraction(want)), rel=1e-9, abs=1e-9)
+            assert dbl.objective == pytest.approx(
+                float(Fraction(want)), rel=1e-9, abs=1e-9
+            )
     assert count >= 120
 
 
