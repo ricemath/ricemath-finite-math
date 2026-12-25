@@ -13,7 +13,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 FIX = ROOT / "tests" / "fixtures"
-HEADER = "# generator: tools/oracle/gen_fixtures.py "
+HEADER = ("# generator: tools/oracle/gen_fixtures.py ", "# generator: tools/oracle/gen_bonds.py ")
 
 
 def _fixture_errors(path: pathlib.Path, data: bytes, rows: str, rel: str) -> list[str]:

@@ -12,6 +12,14 @@ real inputs. `T(m)` denotes the caller-type conversion of the integer frequency.
 
 | Function | Decision | Input limits for a numeric result | Seams and exact selectors |
 |---|---|---|---|
+| `bonds::bond_duration` | out of scope: no uncertain version yet; the closed-form moments need a separate first-order rule per input | rate and terms as `bond_price` | exact selectors: frequency, periods |
+| `bonds::bond_price` | out of scope: no uncertain version yet; a first-order rule needs the durations of `bond_duration` and is left to a later task | face > 0; coupon_rate >= 0; redemption >= 0; 0 < next_coupon_fraction <= 1; yield > -frequency | exact selectors: frequency, periods |
+| `bonds::bond_yield` | out of scope: root of an equation solved with a bracketed iteration; the first-order rule is the inverse of the price slope and is left to a later task | price > 0; terms as `bond_price` | exact selectors: frequency, periods |
+| `bonds::zero_coupon_price` | out of scope: no uncertain version yet; the first-order rule is simple and is left to a later task | face > 0; years >= 0; yield > -frequency | exact selector: frequency |
+| `bonds::zero_coupon_yield` | out of scope: no uncertain version yet; the first-order rule is simple and is left to a later task | price > 0; face > 0; years > 0 | exact selector: frequency |
+| `daycount::day_count_factor` | out of scope: dates and the convention are exact integers and selectors, not uncertain reals | valid dates, start not after end | exact selectors: dates, convention |
+| `daycount::days_between` | out of scope: exact integer arithmetic on dates | valid dates | exact selectors: dates |
+| `daycount::is_leap_year` | out of scope: exact integer rule | any year | exact selector: year |
 | `Float::abs` | out of scope: helper; representation, conversion or timing selector | — | — |
 | `Float::exp` | out of scope: helper; representation, conversion or timing selector | — | — |
 | `Float::exp_m1` | out of scope: helper; representation, conversion or timing selector | — | — |

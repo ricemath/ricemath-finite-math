@@ -1129,6 +1129,232 @@ An absorbing chain has states that it never leaves. The matrix `q` holds the cha
 
 **Method:** Multiplies the fundamental matrix by `r`.
 
+## Bonds and day counts
+
+These functions are in the Rust crate only for now. They are mathematics, not advice: a contract can have other rules (end-of-month rules, holidays, ex-coupon periods, call dates, taxes). A date is `(year, month, day)` of the Gregorian calendar, with the year from 1 to 9999. Bond terms go in a `Bond` value: `face`, `coupon_rate` (a year), `frequency` (coupons a year), `periods` (coupons left), `redemption` and `next_coupon_fraction` (the part of a period from the settlement day to the next coupon, more than 0 and at most 1).
+
+### is_leap_year
+
+**In plain words:** Tells you whether a year has 366 days.
+
+**More detail:** A year is a leap year if 4 divides it, except when 100 divides it, unless 400 divides it. So 2000 and 2024 are leap years, and 1900 is not.
+
+**Inputs:**
+
+- `year`: a calendar year.
+
+**Result:** `true` or `false`.
+
+**It fails when:** It never fails.
+
+**With uncertainty:** There is no uncertainty form. The year is an exact whole number.
+
+**Example:**
+
+```rust
+use ricemath_finite_math::daycount::is_leap_year;
+assert!(is_leap_year(2000) && !is_leap_year(1900));
+```
+
+**Method:** The rule of the Gregorian calendar with integer remainders.
+
+### days_between
+
+**In plain words:** Tells you how many days there are from one date to another.
+
+**More detail:** The result is negative if the end date comes first. For example, from 28 February 2024 to 1 March 2024 there are 2 days, because 2024 is a leap year.
+
+**Inputs:**
+
+- `start`: a date `(year, month, day)`; it must exist.
+- `end`: a date `(year, month, day)`; it must exist.
+
+**Result:** The number of days, a whole number.
+
+**It fails when:** A date does not exist (month 13, 30 February, year 0 or over 9999).
+
+**With uncertainty:** There is no uncertainty form. Dates are exact.
+
+**Example:**
+
+```rust
+use ricemath_finite_math::daycount::days_between;
+assert_eq!(days_between((2024, 2, 28), (2024, 3, 1)).unwrap(), 2);
+```
+
+**Method:** The difference of two day numbers, counted from 1 January of year 1.
+
+### day_count_factor
+
+**In plain words:** Tells you what part of a year lies between two dates, by the rule that a bond or loan contract names.
+
+**More detail:** The conventions are `Thirty360BondBasis`, `Thirty360European`, `Actual360`, `Actual365Fixed`, `Actual364`, `ActualActualIsda` and `ActualActualIcma`. The result has the numerator and the denominator as whole numbers, and the quotient. For the ISDA rule the start day counts and the end day does not. The ICMA rule is for regular periods only and needs the next coupon date and the coupons a year.
+
+**Inputs:**
+
+- `start`: a date; it must not be after `end`.
+- `end`: a date.
+- `convention`: the rule. For ICMA: `next_coupon` after `start` and not before `end`, and `frequency` at least 1.
+
+**Result:** A `DayCountFactor` with `numerator`, `denominator` and `factor`, in years.
+
+**It fails when:** A date does not exist, `end` is before `start`, or the ICMA data do not fit.
+
+**With uncertainty:** There is no uncertainty form. Dates are exact.
+
+**Example:**
+
+```rust
+use ricemath_finite_math::daycount::{day_count_factor, Convention};
+let f = day_count_factor::<f64>((2024, 1, 31), (2024, 3, 31), Convention::Thirty360BondBasis).unwrap();
+assert_eq!((f.numerator, f.denominator), (60, 360));
+```
+
+**Method:** The rules of the article "Day count convention" of Wikipedia, as written in the task that added them.
+
+### bond_price
+
+**In plain words:** Tells you what a bond is worth at a yield: the dirty price, the accrued interest and the clean price.
+
+**More detail:** The dirty price is the value now of all the coming coupons and of the redemption. The accrued interest is the coupon times the part of the period that has passed. The clean price is the dirty price minus the accrued interest. A bond whose coupon rate equals the yield, with `next_coupon_fraction` 1 and redemption equal to the face, has the face as its price. The sum of the coupons has a closed form, and `expm1` keeps a yield near 0 exact.
+
+**Inputs:**
+
+- `bond`: the terms (see above); `face` more than 0, `coupon_rate` and `redemption` at least 0, `frequency` and `periods` at least 1.
+- `yield_rate`: yearly yield as a decimal, compounded `frequency` times a year; finite and more than `-frequency`.
+
+**Result:** `BondPrice` with `dirty`, `accrued` and `clean`, in the currency of `face`.
+
+**It fails when:** An input is outside its range, or the result is not finite.
+
+**With uncertainty:** There is no uncertainty form yet; `docs/uncertainty-scope.md` gives the reason.
+
+**Example:**
+
+```rust
+use ricemath_finite_math::bonds::{bond_price, Bond};
+let b = Bond { face: 100.0_f64, coupon_rate: 0.05, frequency: 2, periods: 10,
+    redemption: 100.0, next_coupon_fraction: 1.0 };
+assert!((bond_price(&b, 0.05).unwrap().dirty - 100.0).abs() < 1e-12);
+```
+
+**Method:** `P = sum of (F c / f) v^(w+i) for i = 0 to n-1, plus R v^(w+n-1)`, with `v = 1 / (1 + y / f)`.
+
+### bond_yield
+
+**In plain words:** Tells you the yield that a given dirty price means.
+
+**More detail:** The price falls when the yield rises, so there is one answer. The search starts in a bracket from just above `-frequency`, and keeps each step inside it.
+
+**Inputs:**
+
+- `dirty_price`: more than 0, in the currency of `face`.
+- `bond`: the terms; the coupon rate or the redemption must be more than 0.
+
+**Result:** The yearly yield as a decimal, compounded `frequency` times a year.
+
+**It fails when:** An input is outside its range, or no yield gives the price.
+
+**With uncertainty:** There is no uncertainty form yet; `docs/uncertainty-scope.md` gives the reason.
+
+**Example:**
+
+```rust
+use ricemath_finite_math::bonds::{bond_price, bond_yield, Bond};
+let b = Bond { face: 100.0_f64, coupon_rate: 0.04, frequency: 2, periods: 8,
+    redemption: 100.0, next_coupon_fraction: 0.5 };
+let p = bond_price(&b, 0.06).unwrap().dirty;
+assert!((bond_yield(p, &b).unwrap() - 0.06).abs() < 1e-12);
+```
+
+**Method:** Newton steps in `ln(1 + y / f)` inside a bracket, with bisection when a step leaves it.
+
+### bond_duration
+
+**In plain words:** Tells you how much the price of a bond moves when the yield moves.
+
+**More detail:** Macaulay duration is the average time to the cash flows, weighted by their value, in years. Modified duration is Macaulay divided by `1 + y / f`. Convexity is the second derivative of the price by the yield, divided by the price. `price_change_1bp` is the first-order change of the price for a rise of the yield by 0.0001.
+
+**Inputs:**
+
+- `bond`: the terms, as in `bond_price`.
+- `yield_rate`: yearly yield; finite and more than `-frequency`.
+
+**Result:** `BondDuration` with `macaulay`, `modified` (years), `convexity` (years squared) and `price_change_1bp` (currency).
+
+**It fails when:** An input is outside its range, or the price or a result is not finite.
+
+**With uncertainty:** There is no uncertainty form yet; `docs/uncertainty-scope.md` gives the reason.
+
+**Example:**
+
+```rust
+use ricemath_finite_math::bonds::{bond_duration, Bond};
+let b = Bond { face: 100.0_f64, coupon_rate: 0.0, frequency: 1, periods: 5,
+    redemption: 100.0, next_coupon_fraction: 1.0 };
+assert!((bond_duration(&b, 0.05).unwrap().macaulay - 5.0).abs() < 1e-12);
+```
+
+**Method:** Closed forms of the sums of `t v^t` and `t^2 v^t`, with series near a yield of 0.
+
+### zero_coupon_price
+
+**In plain words:** Tells you what a bond without coupons is worth now.
+
+**More detail:** The one payment of the face value is discounted for the years that are left.
+
+**Inputs:**
+
+- `face`: more than 0.
+- `yield_rate`: yearly yield, compounded `frequency` times a year; more than `-frequency`.
+- `frequency`: at least 1.
+- `years`: time to payment, at least 0.
+
+**Result:** The price, in the currency of `face`.
+
+**It fails when:** An input is outside its range, or the result is not finite.
+
+**With uncertainty:** There is no uncertainty form yet; `docs/uncertainty-scope.md` gives the reason.
+
+**Example:**
+
+```rust
+use ricemath_finite_math::bonds::zero_coupon_price;
+let p = zero_coupon_price(100.0_f64, 0.05, 1, 2.0).unwrap();
+assert!((p - 100.0 / 1.1025).abs() < 1e-12);
+```
+
+**Method:** `P = F (1 + y / f)^(-f t)`, computed with `ln_1p` and `exp`.
+
+### zero_coupon_yield
+
+**In plain words:** Tells you the yield of a bond without coupons, from its price.
+
+**More detail:** This is the inverse of `zero_coupon_price`.
+
+**Inputs:**
+
+- `price`: more than 0.
+- `face`: more than 0.
+- `frequency`: at least 1.
+- `years`: more than 0.
+
+**Result:** The yearly yield as a decimal, compounded `frequency` times a year.
+
+**It fails when:** An input is outside its range, or the result is not finite.
+
+**With uncertainty:** There is no uncertainty form yet; `docs/uncertainty-scope.md` gives the reason.
+
+**Example:**
+
+```rust
+use ricemath_finite_math::bonds::zero_coupon_yield;
+let y = zero_coupon_yield(100.0 / 1.1025_f64, 100.0, 1, 2.0).unwrap();
+assert!((y - 0.05).abs() < 1e-12);
+```
+
+**Method:** `y = f ((F / P)^(1 / (f t)) - 1)`, computed with `ln` and `exp_m1`.
+
 ## Numbers with an uncertainty (Rust)
 
 Each function below has a `_u` form that takes a measured number (value and standard deviation) for each real input, in the order of the plain call, and a `_propagate` form with arrays and an optional correlation matrix. The value is the same as the plain result. A warning `near_limit` names an input that is within 2 standard deviations of its limit or of a corner. Where an output has no single finite slope, the call gives an error `Unavailable` that names the input.
