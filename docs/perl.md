@@ -121,6 +121,8 @@ measured: 100.00 +/- 20.00
 gradient: 0.1, 2000.0, 50.0
 ```
 
+A measured input is also accepted by `balance_after`, `total_interest`, `total_paid`, `growing_annuity_pv`, `sinking_fund_payment`, `ipmt`, `ppmt`, `straight_line`, `declining_balance`, `double_declining_balance` and `sum_of_years_digits`. Counts such as `nper` (where the plain function takes a whole number), `k`, `per`, `life` and `period` stay plain.
+
 The plain call gives the same number as before. The measured call returns `value` (the same bits as the plain result), `std_dev` and `gradient`, in input order. A plain input is exact, so it adds no deviation. Measured inputs are independent: `std_dev` is `sqrt(sum (g[i] u[i])^2)`. The gradient holds the partial derivative of each input, also of an exact one.
 
 If your inputs are correlated, use the gradient `g`, the deviations `u` and your own correlation matrix `r`: the variance is the sum of `g[i] g[j] u[i] u[j] r[i][j]` over all pairs.
@@ -1760,7 +1762,7 @@ If you find a fault or have a question, open an issue: [issues page](https://git
 
 ## Bonds and day counts
 
-Perl has `is_leap_year`, `days_between`, `day_count_factor`, `zero_coupon_price` and `zero_coupon_yield` (modules `DayCount` and `ZeroCoupon`). A date is an array ref `[year, month, day]`; a convention is a text such as `30/360` or `Actual/Actual ICMA`; `day_count_factor` gives a hash ref with `numerator`, `denominator` and `factor`. A bad input throws `InvalidInput`. Perl does not offer `bond_price`, `bond_yield` and `bond_duration` yet. The reason: they need a port of the coupon-sum code of `src/bonds.rs` (the pricing sums and the yield solver), and that port is not written. The functions are in C, Python, C# and Java, and in Rust; see [the function list](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/pages/functions.md#bonds-and-day-counts).
+Perl has `is_leap_year`, `days_between`, `day_count_factor`, `zero_coupon_price` and `zero_coupon_yield` (modules `DayCount` and `ZeroCoupon`). A date is an array ref `[year, month, day]`; a convention is a text such as `30/360` or `Actual/Actual ICMA`; `day_count_factor` gives a hash ref with `numerator`, `denominator` and `factor`. A bad input throws `InvalidInput`. Perl also has `bond_price`, `bond_yield` and `bond_duration` (module `Bonds`). `bond_price` and `bond_duration` take `$face, $coupon_rate, $frequency, $periods, $redemption, $next_coupon_fraction, $yield_rate` and give a hash ref (`dirty`, `accrued`, `clean` and `macaulay`, `modified`, `convexity`, `price_change_1bp`); `bond_yield` takes the dirty price first and gives the yield. Perl does not offer `lp_solve`, `lp_solve_exact` and `lp_solve_steps` yet. The reason: the exact simplex needs fractions with big integers, and the Perl port of `src/simplex.rs` is not written; the functions are in C, Go, Python, C# and Java, and in Rust. The functions are in C, Python, C# and Java, and in Rust; see [the function list](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/pages/functions.md#bonds-and-day-counts).
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.

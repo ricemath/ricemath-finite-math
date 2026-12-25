@@ -5,7 +5,7 @@ The newest release is first.
 
 ## Unreleased
 
-- JavaScript and WebAssembly: `lpSolveExact` and `lpSolveSteps`; Excel add-in: `LP_SOLVE_EXACT`. R: `bond_price`, `bond_yield`, `bond_duration`, `zero_coupon_price`, `zero_coupon_yield`, `day_count_factor`, `days_between`, `is_leap_year` and `lp_solve_steps`. Perl: `is_leap_year`, `days_between`, `day_count_factor`, `zero_coupon_price`, `zero_coupon_yield`. Still open in Perl: `bond_price`, `bond_yield`, `bond_duration`, `lp_solve_exact`, `lp_solve_steps` and eleven uncertainty forms.
+- JavaScript and WebAssembly: `lpSolveExact` and `lpSolveSteps`; Excel add-in: `LP_SOLVE_EXACT`. R: `bond_price`, `bond_yield`, `bond_duration`, `zero_coupon_price`, `zero_coupon_yield`, `day_count_factor`, `days_between`, `is_leap_year` and `lp_solve_steps`. Perl: `is_leap_year`, `days_between`, `day_count_factor`, `zero_coupon_price`, `zero_coupon_yield`, `bond_price`, `bond_yield`, `bond_duration` and the measured forms of eleven loan, annuity, depreciation and payment-part functions. Still open in Perl: `lp_solve_exact`, `lp_solve_steps`.
 - Go, Ada, JavaScript and the Excel add-in: exact linear programming (`LpSolve`, `Simplex.Solve`, `lpSolve`, `LP_SOLVE`); Perl, MATLAB and Octave, COBOL and the Excel XLL follow.
 - Python: `wheels.yml` builds a source package (no built library; the ctypes layer can load the pyo3 module file) and wheels for free-threaded Python 3.14t; both are uploaded as `extra-*` artifacts and are not published.
 - Dated cash flows (`npv_dated`, `irr_dated`, `xnpv`, `xnpv_with`, `xirr`, `xirr_all`, `xnpv_u`, `xirr_u`) in Go, Ada, WebAssembly and JavaScript, and the Excel add-in (`NPV_ON_DATES` and others).
