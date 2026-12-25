@@ -2066,13 +2066,13 @@
         {
           "name": "c",
           "description": "Range of n objective coefficients, one row or one column; each a whole number or a fraction text such as 3/4.",
-          "type": "number",
+          "type": "any",
           "dimensionality": "matrix"
         },
         {
           "name": "a",
           "description": "Range of exactly m*n constraint entries, read row by row; each a whole number or a fraction text such as 3/4.",
-          "type": "number",
+          "type": "any",
           "dimensionality": "matrix"
         },
         {
@@ -2084,7 +2084,7 @@
         {
           "name": "b",
           "description": "Range of m right-hand sides, one row or one column; each a whole number or a fraction text such as 3/4.",
-          "type": "number",
+          "type": "any",
           "dimensionality": "matrix"
         }
       ],

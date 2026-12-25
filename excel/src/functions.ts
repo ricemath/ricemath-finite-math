@@ -298,6 +298,7 @@ export function timing(when: number): 0 | 1 {
 
 const int = integer;
 type Range = number[][];
+type FractionRange = (number | string)[][];
 
 /** Signed determinant by partial-pivot elimination.
  * @customfunction DETERMINANT
@@ -859,10 +860,10 @@ export function lp_solve(
  * @returns Rows: status and pivots; objective, then one row per x, then one row per dual value, each as label, numerator, denominator. */
 export function lp_solve_exact(
   sense: string,
-  c: (number | string)[][],
-  a: (number | string)[][],
+  c: FractionRange,
+  a: FractionRange,
   relations: string[][],
-  b: (number | string)[][],
+  b: FractionRange,
 ): (number | string)[][] {
   return call(() => {
     const kind = sense.trim().toLowerCase();
