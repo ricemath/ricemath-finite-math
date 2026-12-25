@@ -120,12 +120,30 @@ impl Frac {
     }
 
     /// The numerator (sign of the fraction).
+    /// # Usage
+    /// Read the numerator.
+    /// # Examples
+    /// ```
+    /// use ricemath_finite_math::simplex::Frac;
+    /// assert_eq!(Frac::new(1, 2).unwrap().num(), 1);
+    /// ```
+    /// # See also
+    /// [`Frac::den`].
     #[must_use]
     pub fn num(&self) -> i128 {
         self.num
     }
 
     /// The denominator (more than 0).
+    /// # Usage
+    /// Read the denominator.
+    /// # Examples
+    /// ```
+    /// use ricemath_finite_math::simplex::Frac;
+    /// assert_eq!(Frac::new(1, 2).unwrap().den(), 2);
+    /// ```
+    /// # See also
+    /// [`Frac::num`].
     #[must_use]
     pub fn den(&self) -> i128 {
         self.den
@@ -338,22 +356,78 @@ pub struct Tableau<'a> {
 
 impl Tableau<'_> {
     /// Number of constraint rows (the cost row is row `m`).
+    /// # Usage
+    /// Read the row count of a tableau.
+    /// # Examples
+    /// ```
+    /// use ricemath_finite_math::simplex::*;
+    /// let f = Frac::from_int;
+    /// let mut work = [Frac::ZERO; 16];
+    /// let mut seen = 0;
+    /// lp_solve_steps(Sense::Maximize, &[f(1)], &[f(1)], &[Relation::Le], &[f(2)], &mut work,
+    ///     |t, _e, _l| { seen = t.rows(); }).unwrap();
+    /// assert_eq!(seen, 1);
+    /// ```
+    /// # See also
+    /// [`Tableau::cols`].
     #[must_use]
     pub fn rows(&self) -> usize {
         self.m
     }
     /// Number of columns without the right-hand side.
+    /// # Usage
+    /// Read the column count of a tableau.
+    /// # Examples
+    /// ```
+    /// use ricemath_finite_math::simplex::*;
+    /// let f = Frac::from_int;
+    /// let mut work = [Frac::ZERO; 16];
+    /// let mut seen = 0;
+    /// lp_solve_steps(Sense::Maximize, &[f(1)], &[f(1)], &[Relation::Le], &[f(2)], &mut work,
+    ///     |t, _e, _l| { seen = t.cols(); }).unwrap();
+    /// assert_eq!(seen, 2);
+    /// ```
+    /// # See also
+    /// [`Tableau::rows`].
     #[must_use]
     pub fn cols(&self) -> usize {
         self.cols
     }
     /// The phase, 1 or 2.
+    /// # Usage
+    /// Read the phase of a tableau.
+    /// # Examples
+    /// ```
+    /// use ricemath_finite_math::simplex::*;
+    /// let f = Frac::from_int;
+    /// let mut work = [Frac::ZERO; 16];
+    /// let mut seen = 0;
+    /// lp_solve_steps(Sense::Maximize, &[f(1)], &[f(1)], &[Relation::Le], &[f(2)], &mut work,
+    ///     |t, _e, _l| { seen = usize::from(t.phase()); }).unwrap();
+    /// assert_eq!(seen, 2);
+    /// ```
+    /// # See also
+    /// [`Tableau::rows`].
     #[must_use]
     pub fn phase(&self) -> u8 {
         self.phase
     }
     /// Entry of row `i` (row `rows()` is the cost row `c_j - z_j` of the minimization form) and
     /// column `j`; `j == cols()` is the right-hand side (in the cost row: minus the objective of the minimization form, so +36 for a maximum of 36).
+    /// # Usage
+    /// Read one entry of a tableau.
+    /// # Examples
+    /// ```
+    /// use ricemath_finite_math::simplex::*;
+    /// let f = Frac::from_int;
+    /// let mut work = [Frac::ZERO; 16];
+    /// let mut seen = 0;
+    /// lp_solve_steps(Sense::Maximize, &[f(1)], &[f(1)], &[Relation::Le], &[f(2)], &mut work,
+    ///     |t, _e, _l| { seen = usize::from(t.get(0, 0) == f(1)); }).unwrap();
+    /// assert_eq!(seen, 1);
+    /// ```
+    /// # See also
+    /// [`Tableau::basis`].
     #[must_use]
     pub fn get(&self, i: usize, j: usize) -> Frac {
         self.cells
@@ -362,6 +436,20 @@ impl Tableau<'_> {
             .unwrap_or(Frac::ZERO)
     }
     /// The basic column of row `i`.
+    /// # Usage
+    /// Read the basic column of a row.
+    /// # Examples
+    /// ```
+    /// use ricemath_finite_math::simplex::*;
+    /// let f = Frac::from_int;
+    /// let mut work = [Frac::ZERO; 16];
+    /// let mut seen = 0;
+    /// lp_solve_steps(Sense::Maximize, &[f(1)], &[f(1)], &[Relation::Le], &[f(2)], &mut work,
+    ///     |t, _e, _l| { seen = t.basis(0); }).unwrap();
+    /// assert_eq!(seen, 0);
+    /// ```
+    /// # See also
+    /// [`Tableau::get`].
     #[must_use]
     pub fn basis(&self, i: usize) -> usize {
         self.basis
