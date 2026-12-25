@@ -5,7 +5,6 @@ from fractions import Fraction
 from pathlib import Path
 
 import pytest
-
 from pyrmathfinitemath import _simplex as fm
 
 CASES = Path(__file__).resolve().parents[2] / "tests" / "data" / "simplex_cases.tsv"
