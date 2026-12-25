@@ -45,6 +45,7 @@ const registrations = {
   DETERMINANT: functions.determinant,
   SOLVE: functions.solve,
   LP_SOLVE: functions.lp_solve,
+  LP_SOLVE_EXACT: functions.lp_solve_exact,
   INVERSE: functions.inverse,
   FUNDAMENTAL_MATRIX: functions.fundamental_matrix,
   EXPECTED_STEPS: functions.expected_steps,

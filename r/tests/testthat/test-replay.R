@@ -76,9 +76,8 @@ test_that("each function agrees with the C results of the fixtures", {
   dated <- c("npv_dated", "irr_dated", "xnpv", "xnpv_with", "xirr", "xirr_all", "xnpv_u", "xirr_u")
   dated <- c(dated, paste0(dated, "_f32"))
   wanted <- setdiff(sub("^int32_t rm_finite_", "", found), c("error_kind", "lp_solve", "lp_solve_exact", "lp_solve_steps", dated))
-  # The bond, zero-coupon and day count functions are not in R; the R page names them and the reason.
-  not_in_r <- "^(bond_|zero_coupon_|day_count_factor|days_between|is_leap_year)"
-  wanted <- wanted[!grepl(not_in_r, wanted)]
+  # The bond, zero-coupon and day count functions are replayed from tests/fixtures/bonds.tsv and daycount.tsv in test-bonds.R.
+  wanted <- wanted[!grepl("^(bond_|zero_coupon_|day_count_factor|days_between|is_leap_year)", wanted)]
   seen <- vapply(rows, function(f) paste0(f[3], if (f[2] == "f32") "_f32" else ""), "")
   expect_identical(setdiff(wanted, seen), character(0))
 })

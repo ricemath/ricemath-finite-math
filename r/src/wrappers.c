@@ -2037,6 +2037,15 @@ static SEXP w_total_paid_propagate_f32(SEXP s_value, SEXP s_std_dev, SEXP s_corr
 
 SEXP w_lp_solve(SEXP, SEXP, SEXP, SEXP, SEXP);
 SEXP w_lp_solve_exact(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+SEXP w_bond_price(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+SEXP w_bond_yield(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+SEXP w_bond_duration(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+SEXP w_zero_coupon_price(SEXP, SEXP, SEXP, SEXP);
+SEXP w_zero_coupon_yield(SEXP, SEXP, SEXP, SEXP);
+SEXP w_day_count_factor(SEXP, SEXP, SEXP, SEXP, SEXP);
+SEXP w_days_between(SEXP, SEXP);
+SEXP w_is_leap_year(SEXP);
+SEXP w_lp_solve_steps(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 static const R_CallMethodDef calls[] = {
     {"w_fv", (DL_FUNC)&w_fv, 5},
     {"w_fv_f32", (DL_FUNC)&w_fv_f32, 5},
@@ -2192,6 +2201,15 @@ static const R_CallMethodDef calls[] = {
     {"w_total_paid_propagate_f32", (DL_FUNC)&w_total_paid_propagate_f32, 4},
     {"w_lp_solve", (DL_FUNC)&w_lp_solve, 5},
     {"w_lp_solve_exact", (DL_FUNC)&w_lp_solve_exact, 8},
+    {"w_bond_price", (DL_FUNC)&w_bond_price, 7},
+    {"w_bond_yield", (DL_FUNC)&w_bond_yield, 7},
+    {"w_bond_duration", (DL_FUNC)&w_bond_duration, 7},
+    {"w_zero_coupon_price", (DL_FUNC)&w_zero_coupon_price, 4},
+    {"w_zero_coupon_yield", (DL_FUNC)&w_zero_coupon_yield, 4},
+    {"w_day_count_factor", (DL_FUNC)&w_day_count_factor, 5},
+    {"w_days_between", (DL_FUNC)&w_days_between, 2},
+    {"w_is_leap_year", (DL_FUNC)&w_is_leap_year, 1},
+    {"w_lp_solve_steps", (DL_FUNC)&w_lp_solve_steps, 8},
     {"w_error_kind", (DL_FUNC)&w_error_kind, 1},
     {"w_error_kind_name", (DL_FUNC)&w_error_kind_name, 1},
     {"w_status_name", (DL_FUNC)&w_status_name, 1},

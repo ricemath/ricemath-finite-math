@@ -16,13 +16,13 @@ function run(dir: string, ...args: string[]): ReturnType<typeof spawnSync> {
     timeout: 10000,
   });
 }
-await test("Given JSDoc, when metadata is checked, then all 86 functions match", (): void => {
+await test("Given JSDoc, when metadata is checked, then all 87 functions match", (): void => {
   const dir = sandbox();
   assert.equal(run(dir, "functions-json", "--check").status, 0);
   const json = readFileSync(join(dir, "excel/generated/functions.json"), "utf8");
   const data = JSON.parse(json) as { functions: { id: string; result: object }[] };
-  assert.equal(data.functions.length, 86);
-  assert.equal(new Set(data.functions.map((f): string => f.id)).size, 86);
+  assert.equal(data.functions.length, 87);
+  assert.equal(new Set(data.functions.map((f): string => f.id)).size, 87);
   assert.deepEqual(data.functions.find((f): boolean => f.id === "SOLVE")?.result, {
     type: "number",
     dimensionality: "matrix",
@@ -108,7 +108,7 @@ await test("Given build tools, when built, then resources and wrapper imports wo
       Error: class extends Error { constructor(code, message) { super(message); this.code = code; } } };
     globalThis.fetch = async () => ({ ok: true, arrayBuffer: () => readFileSync(process.argv[1]) });
     await import(process.argv[2]); await ready;
-    assert.equal(registered.size, 86);
+    assert.equal(registered.size, 87);
     assert.equal(registered.get('FV')(0, 10, -10, 100, 0), -0);
     assert.throws(() => registered.get('FV')(-1, 10, -10, 100, 0), { code: 'NUM' });
     assert.throws(() => registered.get('SOLVE')(1, [[0]], [[1]]), { code: 'VALUE' });

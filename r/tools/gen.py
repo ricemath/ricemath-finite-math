@@ -99,14 +99,22 @@ R_RESULTS = {
     "schedule": "**Result:** A data frame with one row for each payment and the columns `number`, "
     "`payment`, `interest`, `principal` and `balance`.",
 }
-EXTRA = ["error_kind", "error_kind_name", "status_name", "library_version", "lp_solve", "lp_solve_exact"]
+EXTRA = ["error_kind", "error_kind_name", "status_name", "library_version", "lp_solve", "lp_solve_exact", "lp_solve_steps",
+         "bond_price", "bond_yield", "bond_duration", "zero_coupon_price", "zero_coupon_yield",
+         "day_count_factor", "days_between", "is_leap_year"]
 
 
-# Header functions that this language does not offer yet; the language page names them with the reason.
+# Header functions that the generator does not cover: they are written by hand in r/src/bonds.c and r/R/bonds.R.
 NOT_OFFERED = {
     "bond_price", "bond_yield", "bond_duration", "zero_coupon_price", "zero_coupon_yield",
     "day_count_factor", "days_between", "is_leap_year",
 }  # fmt: skip
+HAND_WRITTEN = [
+    ("bond_price", 7), ("bond_yield", 7), ("bond_duration", 7), ("zero_coupon_price", 4),
+    ("zero_coupon_yield", 4), ("day_count_factor", 5), ("days_between", 2), ("is_leap_year", 1),
+    ("lp_solve_steps", 8),
+]
+
 
 def functions() -> list[tuple[str, list[tuple[str, str]]]]:
     """Return (name, [(ctype, argument)]) for each f64 computing function."""
@@ -274,9 +282,11 @@ def c_file() -> str:
     parts.append(
         "SEXP w_lp_solve(SEXP, SEXP, SEXP, SEXP, SEXP);\n"
         "SEXP w_lp_solve_exact(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);\n"
+        + "".join(f"SEXP w_{n}({', '.join(['SEXP'] * k)});\n" for n, k in HAND_WRITTEN) +
         "static const R_CallMethodDef calls[] = {\n" + "\n".join(table) + "\n"
         '    {"w_lp_solve", (DL_FUNC)&w_lp_solve, 5},\n'
         '    {"w_lp_solve_exact", (DL_FUNC)&w_lp_solve_exact, 8},\n'
+        + "".join(f'    {{"w_{n}", (DL_FUNC)&w_{n}, {k}}},\n' for n, k in HAND_WRITTEN) +
         '    {"w_error_kind", (DL_FUNC)&w_error_kind, 1},\n'
         '    {"w_error_kind_name", (DL_FUNC)&w_error_kind_name, 1},\n'
         '    {"w_status_name", (DL_FUNC)&w_status_name, 1},\n'
