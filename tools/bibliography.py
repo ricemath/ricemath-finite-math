@@ -9,6 +9,7 @@ rustdoc of each public function, a Sources line in docs/pages/functions.md and o
 """
 
 import argparse
+import itertools
 import re
 import sys
 import tomllib
@@ -312,7 +313,7 @@ def generated(root: Path) -> dict[str, tuple[str, str]]:
     out = {}
     out["bib"] = (
         "docs/bibliography/works.bib",
-        "\n".join(bibtex(k, w) for k, w in sorted(works.items())),
+        "\n".join(itertools.starmap(bibtex, sorted(works.items()))),
     )
     users: dict[str, list[str]] = {k: [] for k in works}
     state: dict[str, str] = {}
@@ -402,7 +403,7 @@ def rustdoc_edits(root: Path, funcs: dict, gaps: dict, src: dict) -> dict[str, s
     for f, items in by_file.items():
         lines = (root / "src" / f).read_text(encoding="utf-8").splitlines()
         for i, n in sorted(items, reverse=True):
-            ind = re.match(r"\s*", lines[i]).group(0)
+            ind = lines[i][: len(lines[i]) - len(lines[i].lstrip())]
             j = i - 1
             while j >= 0 and lines[j].strip().startswith("#["):
                 j -= 1
