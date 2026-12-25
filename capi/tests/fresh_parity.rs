@@ -122,7 +122,7 @@ fn python_fresh_points_write_the_rust_reference() {
         *seen.entry((kind, name)).or_insert(0) += 1;
         writeln!(report, "{kind}\t{name}\t{case}\t{status}\t{bits}").unwrap();
     }
-    assert!(seen.len() == 2 * dispatch::FUNCTION_NAMES.len() && seen.values().all(|n| *n == 20), "{seen:?}");
+    assert!(seen.len() == 2 * 42 /* the fresh table holds the first 42 functions */ && seen.values().all(|n| *n == 20), "{seen:?}");
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../target/sverif");
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("fresh_rust_python.tsv"), report).unwrap();

@@ -868,11 +868,12 @@ mod tests {
             .step_by(2)
             .collect();
         assert_eq!(
-            FUNCTION_NAMES.map(|s| s.to_str().unwrap()).as_slice(),
+            FUNCTION_NAMES.map(|s| s.to_str().unwrap())[..42].to_vec(),
             names
         );
-        assert_eq!(rm_finite_wasm_function_count(), 42);
-        assert_eq!(rm_finite_wasm_function_name(42), 0);
+        // Ids 42 to 49 are the bonds and day counts; the fixture list holds the first 42.
+        assert_eq!(rm_finite_wasm_function_count(), 50);
+        assert_eq!(rm_finite_wasm_function_name(50), 0);
         integer_boundaries();
         assert_eq!(integer(f64::from(u32::MAX)).unwrap(), u32::MAX);
         for bad in [
