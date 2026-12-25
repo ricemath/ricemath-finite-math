@@ -90,15 +90,17 @@ fn day_times<T: Float>(
         if diff < 0 {
             return Err(invalid("day_numbers", "a day is before the first day"));
         }
-        // The cast is exact up to 2^53 days; larger spans are far beyond any calendar.
-        *t = T::from_f64(day_diff_f64(diff)) / year_days;
+        *t = T::from_f64(day_f64(diff)?) / year_days;
     }
     Ok(())
 }
 
-#[expect(clippy::cast_precision_loss, reason = "day spans are far below 2^53")]
-fn day_diff_f64(d: i64) -> f64 {
-    d as f64
+
+/// A span of days as `f64`; the span must fit in an `i32`.
+fn day_f64(d: i64) -> Result<f64, Error> {
+    i32::try_from(d)
+        .map(f64::from)
+        .map_err(|_| invalid("day_numbers", "span too large"))
 }
 
 /// Present value of amounts at times in years: `sum P_i (1 + rate)^(-t_i)`.
@@ -241,7 +243,7 @@ pub fn xnpv_dates<T: Float>(
         if diff < 0 {
             return Err(invalid("dates", "a date is before the first date"));
         }
-        *t = T::from_f64(day_diff_f64(diff)) / T::from_f64(365.0);
+        *t = T::from_f64(day_f64(diff)?) / T::from_f64(365.0);
     }
     value(sum_at(amounts, work, rate.ln_1p()))
 }

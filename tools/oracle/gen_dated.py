@@ -32,12 +32,16 @@ def flt(v: float | mp.mpf) -> str:
 def pv(rate: mp.mpf, amounts: list[float], days: list[int]) -> mp.mpf:
     """Present value: direct sum of powers."""
     x = 1 + mp.mpf(rate)
-    return sum(mp.mpf(p) * x ** (-mp.mpf(d - days[0]) / YEAR) for p, d in zip(amounts, days, strict=True))
+    return sum(
+        mp.mpf(p) * x ** (-mp.mpf(d - days[0]) / YEAR) for p, d in zip(amounts, days, strict=True)
+    )
 
 
 def pv_x(x: mp.mpf, amounts: list[float], days: list[int]) -> mp.mpf:
     """Present value as a function of x = 1 + rate."""
-    return sum(mp.mpf(p) * x ** (-mp.mpf(d - days[0]) / YEAR) for p, d in zip(amounts, days, strict=True))
+    return sum(
+        mp.mpf(p) * x ** (-mp.mpf(d - days[0]) / YEAR) for p, d in zip(amounts, days, strict=True)
+    )
 
 
 def bisect_root(amounts: list[float], days: list[int], lo: float, hi: float) -> mp.mpf:
@@ -45,7 +49,8 @@ def bisect_root(amounts: list[float], days: list[int], lo: float, hi: float) -> 
     a, b = mp.mpf(lo), mp.mpf(hi)
     fa = pv_x(a, amounts, days)
     if fa * pv_x(b, amounts, days) > 0:
-        raise ValueError("no sign change")
+        msg = "no sign change"
+        raise ValueError(msg)
     for _ in range(220):
         m = (a + b) / 2
         fm = pv_x(m, amounts, days)
@@ -56,7 +61,9 @@ def bisect_root(amounts: list[float], days: list[int], lo: float, hi: float) -> 
     return (a + b) / 2 - 1
 
 
-def scale_slope(rate: mp.mpf, amounts: list[float], days: list[int]) -> tuple[mp.mpf, mp.mpf, mp.mpf]:
+def scale_slope(
+    rate: mp.mpf, amounts: list[float], days: list[int]
+) -> tuple[mp.mpf, mp.mpf, mp.mpf]:
     """Return sum|P x^-t|, dXNPV/drate and sum|P t x^(-t-1)|."""
     x = 1 + mp.mpf(rate)
     sc = sl = sa = mp.mpf(0)
@@ -96,8 +103,17 @@ def xnpv_rows(rng: _SeededRandom) -> list[str]:
         sc, sl, sa = scale_slope(rate, amounts, days)
         rows.append(
             "\t".join(
-                ["xnpv", flt(rate), str(len(amounts)), *join(amounts), *join(days)]
-                + [flt(pv(rate, amounts, days)), flt(sc), flt(sl), flt(sa)]
+                [
+                    "xnpv",
+                    flt(rate),
+                    str(len(amounts)),
+                    *join(amounts),
+                    *join(days),
+                    flt(pv(rate, amounts, days)),
+                    flt(sc),
+                    flt(sl),
+                    flt(sa),
+                ]
             )
         )
     return rows
@@ -130,11 +146,19 @@ def xirr_rows(rng: _SeededRandom) -> list[str]:
             hi, lo = list(amounts), list(amounts)
             hi[idx] = mp.mpf(amounts[idx]) + h  # type: ignore[call-overload]
             lo[idx] = mp.mpf(amounts[idx]) - h  # type: ignore[call-overload]
-            grads.append((bisect_root(hi, days, 1e-6, 1e6 + 1) - bisect_root(lo, days, 1e-6, 1e6 + 1)) / (2 * h))
+            grads.append(
+                (bisect_root(hi, days, 1e-6, 1e6 + 1) - bisect_root(lo, days, 1e-6, 1e6 + 1))
+                / (2 * h)
+            )
         rows.append(
             "\t".join(
-                ["xirr", str(len(amounts)), *join(amounts), *join(days)]
-                + [flt(root), flt(sc), flt(sl), flt(sa), flt(grads[0]), flt(grads[1])]
+                [
+                    "xirr",
+                    str(len(amounts)),
+                    *join(amounts),
+                    *join(days),
+                    *(flt(v) for v in (root, sc, sl, sa, grads[0], grads[1])),
+                ]
             )
         )
     # Two roots: -1000, 2300, -1320 on days 0, 365, 730; roots 0.1 and 0.2 by the quadratic.
@@ -147,10 +171,19 @@ def xirr_rows(rng: _SeededRandom) -> list[str]:
         assert abs(pv(r, amounts, days)) < mp.mpf("1e-30")
     rows.append(
         "\t".join(
-            ["roots", str(3), *join(amounts), *join(days), "-0.5", "5.0", "2", *(flt(r) for r in roots)]
+            [
+                "roots",
+                str(3),
+                *join(amounts),
+                *join(days),
+                "-0.5",
+                "5.0",
+                "2",
+                *(flt(r) for r in roots),
+            ]
         )
     )
-    rows.append("\t".join(["err", "3", "-5.0", "10.0", "-1.0", "7", "7", "7"]))
+    rows.append("err\t3\t-5.0\t10.0\t-1.0\t7\t7\t7")
     return rows
 
 
