@@ -1276,3 +1276,104 @@ mod tests {
         assert_eq!(text(&d.field).len(), 31);
     }
 }
+// Bonds and day counts. A bond is six flat arguments; a result with several values goes to one caller array.
+macro_rules! export_bonds {
+    ($float:ident, $price:ident, $yield_:ident, $duration:ident, $zprice:ident, $zyield:ident, $factor:ident) => {
+        /// C wrapper for `bonds::bond_price`. `out` holds 3 values: dirty, accrued, clean.
+        /// # Safety
+        /// A non-null `out` must be aligned and valid for 3 writes; `detail` is null or valid for one struct write.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $price(face: $float, coupon_rate: $float, frequency: u32, periods: u32, redemption: $float, next_coupon_fraction: $float, yield_rate: $float, out: *mut $float, detail: *mut RmFiniteErrorDetail) -> i32 {
+            let bond = ricemath_finite_math::bonds::Bond { face, coupon_rate, frequency, periods, redemption, next_coupon_fraction };
+            let args = ["face", "coupon_rate", "frequency", "periods", "redemption", "next_coupon_fraction", "yield_rate", "out"];
+            finish(scalar_boundary(out.cast::<[$float; 3]>(), 0, &args, |_| {
+                ricemath_finite_math::bonds::bond_price(&bond, yield_rate).map(|p| [p.dirty, p.accrued, p.clean]).map_err(CallError::Core)
+            }), detail)
+        }
+        /// C wrapper for `bonds::bond_yield`.
+        /// # Safety
+        /// A non-null `out` must be aligned and valid for one write; `detail` is null or valid for one struct write.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $yield_(dirty_price: $float, face: $float, coupon_rate: $float, frequency: u32, periods: u32, redemption: $float, next_coupon_fraction: $float, out: *mut $float, detail: *mut RmFiniteErrorDetail) -> i32 {
+            let bond = ricemath_finite_math::bonds::Bond { face, coupon_rate, frequency, periods, redemption, next_coupon_fraction };
+            let args = ["dirty_price", "face", "coupon_rate", "frequency", "periods", "redemption", "next_coupon_fraction", "out"];
+            finish(scalar_boundary(out, 0, &args, |_| ricemath_finite_math::bonds::bond_yield(dirty_price, &bond).map_err(CallError::Core)), detail)
+        }
+        /// C wrapper for `bonds::bond_duration`. `out` holds 4 values: Macaulay, modified, convexity, price change for 1 basis point.
+        /// # Safety
+        /// A non-null `out` must be aligned and valid for 4 writes; `detail` is null or valid for one struct write.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $duration(face: $float, coupon_rate: $float, frequency: u32, periods: u32, redemption: $float, next_coupon_fraction: $float, yield_rate: $float, out: *mut $float, detail: *mut RmFiniteErrorDetail) -> i32 {
+            let bond = ricemath_finite_math::bonds::Bond { face, coupon_rate, frequency, periods, redemption, next_coupon_fraction };
+            let args = ["face", "coupon_rate", "frequency", "periods", "redemption", "next_coupon_fraction", "yield_rate", "out"];
+            finish(scalar_boundary(out.cast::<[$float; 4]>(), 0, &args, |_| {
+                ricemath_finite_math::bonds::bond_duration(&bond, yield_rate).map(|d| [d.macaulay, d.modified, d.convexity, d.price_change_1bp]).map_err(CallError::Core)
+            }), detail)
+        }
+        /// C wrapper for `bonds::zero_coupon_price`.
+        /// # Safety
+        /// A non-null `out` must be aligned and valid for one write; `detail` is null or valid for one struct write.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $zprice(face: $float, yield_rate: $float, frequency: u32, years: $float, out: *mut $float, detail: *mut RmFiniteErrorDetail) -> i32 {
+            let args = ["face", "yield_rate", "frequency", "years", "out"];
+            finish(scalar_boundary(out, 0, &args, |_| ricemath_finite_math::bonds::zero_coupon_price(face, yield_rate, frequency, years).map_err(CallError::Core)), detail)
+        }
+        /// C wrapper for `bonds::zero_coupon_yield`.
+        /// # Safety
+        /// A non-null `out` must be aligned and valid for one write; `detail` is null or valid for one struct write.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $zyield(price: $float, face: $float, frequency: u32, years: $float, out: *mut $float, detail: *mut RmFiniteErrorDetail) -> i32 {
+            let args = ["price", "face", "frequency", "years", "out"];
+            finish(scalar_boundary(out, 0, &args, |_| ricemath_finite_math::bonds::zero_coupon_yield(price, face, frequency, years).map_err(CallError::Core)), detail)
+        }
+        /// C wrapper for `daycount::day_count_factor`. `convention`: 0 30/360 bond basis, 1 30E/360, 2 Actual/360,
+        /// 3 Actual/365 fixed, 4 Actual/364, 5 Actual/Actual ISDA, 6 Actual/Actual ICMA (uses the next coupon date and `frequency`).
+        /// `out` is the factor; `fraction` holds 2 values: numerator and denominator.
+        /// # Safety
+        /// Non-null `out` and `fraction` must be aligned, valid for 1 and 2 writes, and not overlap; `detail` is null or valid for one struct write.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $factor(start_year: i32, start_month: u32, start_day: u32, end_year: i32, end_month: u32, end_day: u32, convention: i32, next_year: i32, next_month: u32, next_day: u32, frequency: u32, out: *mut $float, fraction: *mut i64, detail: *mut RmFiniteErrorDetail) -> i32 {
+            use ricemath_finite_math::daycount::Convention as C;
+            let args = ["start_year", "start_month", "start_day", "end_year", "end_month", "end_day", "convention", "next_year", "next_month", "next_day", "frequency", "out", "fraction"];
+            finish(scalar_boundary(out, 0, &args, |_| {
+                if fraction.is_null() {
+                    return Err(CallError::Null("fraction"));
+                }
+                let c = match convention {
+                    0 => C::Thirty360BondBasis,
+                    1 => C::Thirty360European,
+                    2 => C::Actual360,
+                    3 => C::Actual365Fixed,
+                    4 => C::Actual364,
+                    5 => C::ActualActualIsda,
+                    6 => C::ActualActualIcma { next_coupon: (next_year, next_month, next_day), frequency },
+                    _ => return Err(CallError::Core(Error::InvalidInput { name: "convention", reason: "must be 0 to 6" })),
+                };
+                let f = ricemath_finite_math::daycount::day_count_factor::<$float>((start_year, start_month, start_day), (end_year, end_month, end_day), c).map_err(CallError::Core)?;
+                // SAFETY: the caller guarantees `fraction` is valid for 2 writes; null was checked.
+                unsafe {
+                    fraction.write(f.numerator);
+                    fraction.add(1).write(f.denominator);
+                }
+                Ok(f.factor)
+            }), detail)
+        }
+    };
+}
+export_bonds!(f64, rm_finite_bond_price, rm_finite_bond_yield, rm_finite_bond_duration, rm_finite_zero_coupon_price, rm_finite_zero_coupon_yield, rm_finite_day_count_factor);
+export_bonds!(f32, rm_finite_bond_price_f32, rm_finite_bond_yield_f32, rm_finite_bond_duration_f32, rm_finite_zero_coupon_price_f32, rm_finite_zero_coupon_yield_f32, rm_finite_day_count_factor_f32);
+/// C wrapper for `daycount::days_between`.
+/// # Safety
+/// A non-null `out` must be aligned and valid for one write; `detail` is null or valid for one struct write.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_finite_days_between(start_year: i32, start_month: u32, start_day: u32, end_year: i32, end_month: u32, end_day: u32, out: *mut i64, detail: *mut RmFiniteErrorDetail) -> i32 {
+    let args = ["start_year", "start_month", "start_day", "end_year", "end_month", "end_day", "out"];
+    finish(scalar_boundary(out, 0, &args, |_| ricemath_finite_math::daycount::days_between((start_year, start_month, start_day), (end_year, end_month, end_day)).map_err(CallError::Core)), detail)
+}
+/// C wrapper for `daycount::is_leap_year`: `out` is 1 for a leap year, else 0.
+/// # Safety
+/// A non-null `out` must be aligned and valid for one write; `detail` is null or valid for one struct write.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_finite_is_leap_year(year: i32, out: *mut i32, detail: *mut RmFiniteErrorDetail) -> i32 {
+    finish(scalar_boundary(out, 0, &["year", "out"], |_| Ok(i32::from(ricemath_finite_math::daycount::is_leap_year(year)))), detail)
+}

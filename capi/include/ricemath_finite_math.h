@@ -138,6 +138,29 @@ int32_t rm_finite_irr_f32(const float *values, size_t count, float *out, rm_fini
 int32_t rm_finite_mirr(const double *values, size_t count, double finance_rate, double reinvest_rate, double *out, rm_finite_error_detail *detail);
 /* values: count; out: one value. */
 int32_t rm_finite_mirr_f32(const float *values, size_t count, float finance_rate, float reinvest_rate, float *out, rm_finite_error_detail *detail);
+/* Bonds and day counts. */
+/* out: 3 values (dirty, accrued, clean). */
+int32_t rm_finite_bond_price(double face, double coupon_rate, uint32_t frequency, uint32_t periods, double redemption, double next_coupon_fraction, double yield_rate, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_bond_yield(double dirty_price, double face, double coupon_rate, uint32_t frequency, uint32_t periods, double redemption, double next_coupon_fraction, double *out, rm_finite_error_detail *detail);
+/* out: 4 values (macaulay, modified, convexity, price change for 1 basis point). */
+int32_t rm_finite_bond_duration(double face, double coupon_rate, uint32_t frequency, uint32_t periods, double redemption, double next_coupon_fraction, double yield_rate, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_zero_coupon_price(double face, double yield_rate, uint32_t frequency, double years, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_zero_coupon_yield(double price, double face, uint32_t frequency, double years, double *out, rm_finite_error_detail *detail);
+/* convention: 0 30/360 bond basis, 1 30E/360, 2 Actual/360, 3 Actual/365 fixed, 4 Actual/364, 5 Actual/Actual ISDA, 6 Actual/Actual ICMA (next date and frequency used only for 6). out: factor; fraction: 2 values (numerator, denominator). */
+int32_t rm_finite_day_count_factor(int32_t start_year, uint32_t start_month, uint32_t start_day, int32_t end_year, uint32_t end_month, uint32_t end_day, int32_t convention, int32_t next_year, uint32_t next_month, uint32_t next_day, uint32_t frequency, double *out, int64_t *fraction, rm_finite_error_detail *detail);
+/* out: 3 values (dirty, accrued, clean). */
+int32_t rm_finite_bond_price_f32(float face, float coupon_rate, uint32_t frequency, uint32_t periods, float redemption, float next_coupon_fraction, float yield_rate, float *out, rm_finite_error_detail *detail);
+int32_t rm_finite_bond_yield_f32(float dirty_price, float face, float coupon_rate, uint32_t frequency, uint32_t periods, float redemption, float next_coupon_fraction, float *out, rm_finite_error_detail *detail);
+/* out: 4 values (macaulay, modified, convexity, price change for 1 basis point). */
+int32_t rm_finite_bond_duration_f32(float face, float coupon_rate, uint32_t frequency, uint32_t periods, float redemption, float next_coupon_fraction, float yield_rate, float *out, rm_finite_error_detail *detail);
+int32_t rm_finite_zero_coupon_price_f32(float face, float yield_rate, uint32_t frequency, float years, float *out, rm_finite_error_detail *detail);
+int32_t rm_finite_zero_coupon_yield_f32(float price, float face, uint32_t frequency, float years, float *out, rm_finite_error_detail *detail);
+/* convention: 0 30/360 bond basis, 1 30E/360, 2 Actual/360, 3 Actual/365 fixed, 4 Actual/364, 5 Actual/Actual ISDA, 6 Actual/Actual ICMA (next date and frequency used only for 6). out: factor; fraction: 2 values (numerator, denominator). */
+int32_t rm_finite_day_count_factor_f32(int32_t start_year, uint32_t start_month, uint32_t start_day, int32_t end_year, uint32_t end_month, uint32_t end_day, int32_t convention, int32_t next_year, uint32_t next_month, uint32_t next_day, uint32_t frequency, float *out, int64_t *fraction, rm_finite_error_detail *detail);
+/* out: days between two dates. */
+int32_t rm_finite_days_between(int32_t start_year, uint32_t start_month, uint32_t start_day, int32_t end_year, uint32_t end_month, uint32_t end_day, int64_t *out, rm_finite_error_detail *detail);
+/* out: 1 for a leap year, else 0. */
+int32_t rm_finite_is_leap_year(int32_t year, int32_t *out, rm_finite_error_detail *detail);
 int32_t rm_finite_error_kind(int32_t code);
 const char *rm_finite_error_kind_name(int32_t code);
 const char *rm_finite_status_name(int32_t status);
