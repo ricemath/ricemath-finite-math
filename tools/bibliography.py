@@ -160,6 +160,8 @@ def check(root: Path) -> list[str]:
             errs.append(f"{name}: gap name is not in first-gaps.txt (the list only gets shorter)")
         if name not in src:
             errs.append(f"{name}: gap name does not exist in src/")
+    if errs:
+        return errs  # the generated files cannot be judged while the register is broken
     for path, text in generated(root).values():
         p = root / path
         if not p.exists() or p.read_text(encoding="utf-8") != text:

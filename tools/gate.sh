@@ -243,6 +243,10 @@ python3 -I tools/check_pages.py
 step "each public function has a spec, each spec names a function module (standard-library check)"
 python3 -I tools/check_specs.py
 
+step "sources and methods of the public functions (standard-library check and its tests)"
+python3 -I tests/bibliography/test_bibliography.py
+python3 -I tools/bibliography.py --check
+
 step "public functions have Usage, Examples, See also and Errors rustdoc sections"
 python3 -I tools/lint/check_fn_docs.py
 

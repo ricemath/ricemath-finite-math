@@ -42,7 +42,7 @@ def sample(src=SRC, works=WORKS, funcs=FUNCS, gaps="", first="", methods=METHODS
     (d / "spec").mkdir()
     try:
         bib.main(["--write", "--root", str(d)])
-    except (KeyError, TypeError):
+    except (KeyError, TypeError, ValueError):
         pass  # a broken register cannot be written; the check must still name the fault
     return d
 

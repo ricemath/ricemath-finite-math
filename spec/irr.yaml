@@ -13,9 +13,11 @@ rules: "I5 (values: at least 2, all finite); NoSolution when all values have one
 k_min: 64
 citations:
   - source: "numpy-financial (BSD-3-Clause), function irr"
+    work: numpyfinancial2026
     locator: "function irr in numpy_financial/_financial.py (docstring and code)"
     read: direct
   - source: "L. J. Gitman, Principles of Managerial Finance, Brief, 3rd ed., Addison-Wesley, 2003."
+    work: gitman2003
     locator: "missing"
     read: via
     via: "numpy-financial (BSD-3-Clause), numpy_financial/_financial.py, sha256 e385f7ccbd78cbba2f69755a5c20412333393a5c930c48b01e59c4e0d8596e4f (main branch, read 2026-11-30), the references of irr; the source was not read"
