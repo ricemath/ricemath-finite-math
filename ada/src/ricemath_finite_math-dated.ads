@@ -20,7 +20,7 @@ is
 
    function Npv_Dated
      (Rate : Real; Amounts, Times : Vector) return Scalar_Result;
-   --  Sum Amounts(i) * (1 + Rate)**(-Times(i)); Times are in years, at least 0.
+   --  Sum Amounts(i) * (1 + Rate)**(-Times(i)); Times are in years, >= 0.
    --  Invalid_Input: rate, amounts, times; Length_Mismatch: times;
    --  No_Value: nonfinite sum.
 

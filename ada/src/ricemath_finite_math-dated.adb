@@ -63,7 +63,9 @@ package body Ricemath_Finite_Math.Dated is
       if Err.Kind /= Ok then
          return;
       elsif Days'Length /= Amounts'Length then
-         Err := Length_Mismatch_Error ("day_numbers", Amounts'Length, Days'Length);
+         Err :=
+           Length_Mismatch_Error
+             ("day_numbers", Amounts'Length, Days'Length);
          return;
       end if;
       Err := Bound_Check ("year_days", Year_Days, Positive_Only => True);
@@ -77,7 +79,7 @@ package body Ricemath_Finite_Math.Dated is
               Invalid_Input_Error
                 ("day_numbers", "a day is before the first day");
             return;
-         elsif First < 0 and then Days (I) > Long_Long_Integer'Last + First
+         elsif (First < 0 and then Days (I) > Long_Long_Integer'Last + First)
            or else Days (I) - First > 2**31 - 1
          then
             Err := Invalid_Input_Error ("day_numbers", "span too large");
@@ -165,9 +167,13 @@ package body Ricemath_Finite_Math.Dated is
             if F = 0.0 then
                return (Rt.Expm1 (Next), (Kind => Ok));
             end if;
-            if Finite (F) and then Finite (F_Up) and then (F < 0.0) /= (F_Up < 0.0)
+            if Finite (F)
+              and then Finite (F_Up)
+              and then (F < 0.0) /= (F_Up < 0.0)
             then
-               return (Refine_U (Amounts, Times, Up, Next, F_Up, F), (Kind => Ok));
+               return
+                 (Refine_U (Amounts, Times, Up, Next, F_Up, F),
+                  (Kind => Ok));
             end if;
             Up := Next;
             F_Up := F;
@@ -182,9 +188,13 @@ package body Ricemath_Finite_Math.Dated is
             if F = 0.0 then
                return (Rt.Expm1 (Next), (Kind => Ok));
             end if;
-            if Finite (F) and then Finite (F_Dn) and then (F < 0.0) /= (F_Dn < 0.0)
+            if Finite (F)
+              and then Finite (F_Dn)
+              and then (F < 0.0) /= (F_Dn < 0.0)
             then
-               return (Refine_U (Amounts, Times, Next, Dn, F, F_Dn), (Kind => Ok));
+               return
+                 (Refine_U (Amounts, Times, Next, Dn, F, F_Dn),
+                  (Kind => Ok));
             end if;
             Dn := Next;
             F_Dn := F;
@@ -344,8 +354,11 @@ package body Ricemath_Finite_Math.Dated is
       Ln_X := Log_One_Plus (Rate);
       for I in Amounts'Range loop
          Disc := Math.Exp (-Times (I - Amounts'First + 1) * Ln_X);
-         D_Rate := D_Rate - Amounts (I) * Times (I - Amounts'First + 1) * Disc / X;
-         G := Disc * Amount_Std_Devs (I - Amounts'First + Amount_Std_Devs'First);
+         D_Rate :=
+           D_Rate - Amounts (I) * Times (I - Amounts'First + 1) * Disc / X;
+         G :=
+           Disc
+           * Amount_Std_Devs (I - Amounts'First + Amount_Std_Devs'First);
          Sum := Sum + G * G;
       end loop;
       Sum := Sum + (D_Rate * Rate_Std_Dev) ** 2;
@@ -378,13 +391,18 @@ package body Ricemath_Finite_Math.Dated is
       X := 1.0 + R.Value;
       for I in Times'Range loop
          Slope :=
-           Slope - Amounts (I - 1 + Amounts'First) * Times (I) * Math.Exp (-Times (I) * Ln_X) / X;
+           Slope
+           - Amounts (I - 1 + Amounts'First)
+             * Times (I)
+             * Math.Exp (-Times (I) * Ln_X)
+             / X;
       end loop;
       if Slope = 0.0 or else not Finite (Slope) then
          return
            (0.0,
             0.0,
-            No_Value_Error ("the slope of the present value at the root is 0"));
+            No_Value_Error
+              ("the slope of the present value at the root is 0"));
       end if;
       for I in Times'Range loop
          G :=
