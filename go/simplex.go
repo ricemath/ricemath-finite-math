@@ -313,9 +313,11 @@ func lpDot(a, x []Frac) (Frac, error) {
 }
 
 func lpStatusOnly(status LpStatus, n, m, pivots int) LpResult {
-	r := LpResult{Status: status, N: n, M: m, Pivots: pivots, Objective: FracZero,
+	r := LpResult{
+		Status: status, N: n, M: m, Pivots: pivots, Objective: FracZero,
 		X: make([]Frac, n), Slack: make([]Frac, m), Dual: make([]Frac, m),
-		ReducedCost: make([]Frac, n), Basis: make([]int, m)}
+		ReducedCost: make([]Frac, n), Basis: make([]int, m),
+	}
 	for j := range r.X {
 		r.X[j], r.ReducedCost[j] = FracZero, FracZero
 	}
@@ -564,7 +566,8 @@ func LpSolve(sense Sense, c, a []Frac, relations []Relation, b []Frac) (LpResult
 // row indexes, or -1 when absent. The call at the end has both at -1. A panic in the callback is
 // not caught: it is the caller's code.
 func LpSolveSteps(sense Sense, c, a []Frac, relations []Relation, b []Frac,
-	onTableau func(t LpTableau, entering, leaving int)) (LpResult, error) {
+	onTableau func(t LpTableau, entering, leaving int),
+) (LpResult, error) {
 	return lpSolveCore(sense, c, a, relations, b, onTableau)
 }
 
@@ -618,7 +621,9 @@ func LpSolveFloat64(sense Sense, c, a []float64, relations []Relation, b []float
 		}
 		return out
 	}
-	return LpResultFloat64{Status: r.Status, X: fl(r.X), Objective: r.Objective.Float64(), Slack: fl(r.Slack),
+	return LpResultFloat64{
+		Status: r.Status, X: fl(r.X), Objective: r.Objective.Float64(), Slack: fl(r.Slack),
 		Dual: fl(r.Dual), ReducedCost: fl(r.ReducedCost), Basis: r.Basis, Pivots: r.Pivots,
-		AlternativeOptima: r.AlternativeOptima}, nil
+		AlternativeOptima: r.AlternativeOptima,
+	}, nil
 }
