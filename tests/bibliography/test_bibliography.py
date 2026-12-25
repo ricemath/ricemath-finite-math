@@ -3,7 +3,8 @@
 import importlib.util
 import shutil
 import tempfile
-import unittest
+import contextlib
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -26,96 +27,131 @@ FUNCS = (
 METHODS = "# M\n\n## f\n\nDefinition: f is f.\n\n## g\n\ng is from w1.\n"
 
 
-def sample(src=SRC, works=WORKS, funcs=FUNCS, gaps="", first="", methods=METHODS):
+def sample(**kw: str) -> Path:
     """Make a sample repository, write its generated files, and return its root."""
     d = Path(tempfile.mkdtemp())
-    for rel, text in {
-        "src/lib.rs": src,
-        "docs/bibliography/works.toml": works,
-        "docs/bibliography/functions.toml": funcs,
-        "docs/bibliography/first-gaps.txt": first,
-        "docs/missing-citations.txt": gaps,
-        "docs/methods/m.md": methods,
-    }.items():
+    files = {
+        "src/lib.rs": kw.get("src", SRC),
+        "docs/bibliography/works.toml": kw.get("works", WORKS),
+        "docs/bibliography/functions.toml": kw.get("funcs", FUNCS),
+        "docs/bibliography/first-gaps.txt": kw.get("first", ""),
+        "docs/missing-citations.txt": kw.get("gaps", ""),
+        "docs/methods/m.md": kw.get("methods", METHODS),
+    }
+    for rel, text in files.items():
         (d / rel).parent.mkdir(parents=True, exist_ok=True)
         (d / rel).write_text(text, encoding="utf-8")
     (d / "spec").mkdir()
-    try:
+    # A broken register cannot be written; the check must still name the fault.
+    with contextlib.suppress(KeyError, TypeError, ValueError):
         bib.main(["--write", "--root", str(d)])
-    except (KeyError, TypeError, ValueError):
-        pass  # a broken register cannot be written; the check must still name the fault
     return d
 
 
-class Check(unittest.TestCase):
-    """One test for each rule of --check."""
+def faults(d: Path) -> str:
+    """Return the faults of a sample, and remove it."""
+    try:
+        return "\n".join(bib.check(d))
+    finally:
+        shutil.rmtree(d)
 
-    def faults(self, d):
-        """Return the faults of a sample, and remove it."""
-        try:
-            return "\n".join(bib.check(d))
-        finally:
-            shutil.rmtree(d)
 
-    def test_good_sample_passes(self):
-        self.assertEqual(self.faults(sample()), "")
+def test_good_sample_passes() -> None:
+    """Good sample passes."""
+    assert faults(sample()) == ""
 
-    def test_function_without_entry_fails_and_names_it(self):
-        d = sample(src=SRC + "\npub fn h() {}\n")
-        self.assertIn("h: public function has no entry", self.faults(d))
 
-    def test_complete_function_in_gap_list_fails(self):
-        d = sample(gaps="f\tnot needed\n", first="f\n")
-        self.assertIn("f: complete, so remove it", self.faults(d))
+def test_function_without_entry_fails_and_names_it() -> None:
+    """Function without entry fails and names it."""
+    d = sample(src=SRC + "\npub fn h() {}\n")
+    assert "h: public function has no entry" in faults(d)
 
-    def test_gap_name_not_in_first_gaps_fails(self):
-        d = sample(src=SRC + "\npub fn h() {}\n", gaps="h\tnext part\n", first="")
-        self.assertIn("h: gap name is not in first-gaps.txt", self.faults(d))
 
-    def test_gap_name_missing_in_src_fails(self):
-        d = sample(gaps="zz\tnext part\n", first="zz\n")
-        self.assertIn("zz: gap name does not exist in src/", self.faults(d))
+def test_complete_function_in_gap_list_fails() -> None:
+    """Complete function in gap list fails."""
+    d = sample(gaps="f\tnot needed\n", first="f\n")
+    assert "f: complete, so remove it" in faults(d)
 
-    def test_read_none_without_derivation_must_be_in_gap_list(self):
-        funcs = FUNCS.replace('read = "direct"', 'read = "none"').replace('"p. 1"', '"missing"')
-        d = sample(funcs=funcs)
-        self.assertIn("g: not complete and not in missing-citations.txt", self.faults(d))
 
-    def test_read_none_in_gap_list_passes(self):
-        funcs = FUNCS.replace('read = "direct"', 'read = "none"').replace('"p. 1"', '"missing"')
-        d = sample(funcs=funcs, gaps="g\tnobody read it\n", first="g\n")
-        self.assertEqual(self.faults(d), "")
+def test_gap_name_not_in_first_gaps_fails() -> None:
+    """Gap name not in first gaps fails."""
+    d = sample(src=SRC + "\npub fn h() {}\n", gaps="h\tnext part\n", first="")
+    assert "h: gap name is not in first-gaps.txt" in faults(d)
 
-    def test_name_not_in_src_fails(self):
-        d = sample(funcs=FUNCS + '["nope"]\nkind = "definition"\nmethod = "docs/methods/m.md#f"\n')
-        self.assertIn("nope: not a public function in src/", self.faults(d))
 
-    def test_ref_to_unknown_work_fails(self):
-        d = sample(funcs=FUNCS.replace('work = "w1"', 'work = "w9"'))
-        self.assertIn("ref names no work", self.faults(d))
+def test_gap_name_missing_in_src_fails() -> None:
+    """Gap name missing in src fails."""
+    d = sample(gaps="zz\tnext part\n", first="zz\n")
+    assert "zz: gap name does not exist in src/" in faults(d)
 
-    def test_via_without_key_fails(self):
-        d = sample(funcs=FUNCS.replace('read = "direct"', 'read = "via"'))
-        self.assertIn("needs via = key of a work", self.faults(d))
 
-    def test_missing_heading_fails(self):
-        d = sample(methods="# M\n\n## f\n\nDefinition: f.\n")
-        self.assertIn("g: method heading is missing", self.faults(d))
+def test_read_none_without_derivation_must_be_in_gap_list() -> None:
+    """Read none without derivation must be in gap list."""
+    funcs = FUNCS.replace('read = "direct"', 'read = "none"').replace('"p. 1"', '"missing"')
+    d = sample(funcs=funcs)
+    assert "g: not complete and not in missing-citations.txt" in faults(d)
 
-    def test_direct_ref_without_locator_fails(self):
-        d = sample(funcs=FUNCS.replace('"p. 1"', '"missing"'), gaps="g\tx\n", first="g\n")
-        self.assertIn("a direct or via ref needs a locator", self.faults(d))
 
-    def test_edited_generated_file_fails(self):
-        d = sample()
-        (d / "docs/pages/bibliography.md").write_text("changed\n", encoding="utf-8")
-        self.assertIn("docs/pages/bibliography.md: differs", self.faults(d))
+def test_read_none_in_gap_list_passes() -> None:
+    """Read none in gap list passes."""
+    funcs = FUNCS.replace('read = "direct"', 'read = "none"').replace('"p. 1"', '"missing"')
+    d = sample(funcs=funcs, gaps="g\tnobody read it\n", first="g\n")
+    assert faults(d) == ""
 
-    def test_spec_read_more_than_register_fails(self):
-        d = sample(funcs=FUNCS.replace('read = "direct"', 'read = "none"').replace('"p. 1"', '"missing"'), gaps="g\tx\n", first="g\n")
-        (d / "spec/g.yaml").write_text("citations:\n  - source: x\n    work: w1\n    locator: y\n    read: direct\n", encoding="utf-8")
-        self.assertIn("is more than the register says", self.faults(d))
+
+def test_name_not_in_src_fails() -> None:
+    """Name not in src fails."""
+    d = sample(funcs=FUNCS + '["nope"]\nkind = "definition"\nmethod = "docs/methods/m.md#f"\n')
+    assert "nope: not a public function in src/" in faults(d)
+
+
+def test_ref_to_unknown_work_fails() -> None:
+    """Ref to unknown work fails."""
+    d = sample(funcs=FUNCS.replace('work = "w1"', 'work = "w9"'))
+    assert "ref names no work" in faults(d)
+
+
+def test_via_without_key_fails() -> None:
+    """Via without key fails."""
+    d = sample(funcs=FUNCS.replace('read = "direct"', 'read = "via"'))
+    assert "needs via = key of a work" in faults(d)
+
+
+def test_missing_heading_fails() -> None:
+    """Missing heading fails."""
+    d = sample(methods="# M\n\n## f\n\nDefinition: f.\n")
+    assert "g: method heading is missing" in faults(d)
+
+
+def test_direct_ref_without_locator_fails() -> None:
+    """Direct ref without locator fails."""
+    d = sample(funcs=FUNCS.replace('"p. 1"', '"missing"'), gaps="g\tx\n", first="g\n")
+    assert "a direct or via ref needs a locator" in faults(d)
+
+
+def test_edited_generated_file_fails() -> None:
+    """Edited generated file fails."""
+    d = sample()
+    (d / "docs/pages/bibliography.md").write_text("changed\n", encoding="utf-8")
+    assert "docs/pages/bibliography.md: differs" in faults(d)
+
+
+def test_spec_read_more_than_register_fails() -> None:
+    """Spec read more than register fails."""
+    d = sample(
+        funcs=FUNCS.replace('read = "direct"', 'read = "none"').replace('"p. 1"', '"missing"'),
+        gaps="g\tx\n",
+        first="g\n",
+    )
+    (d / "spec/g.yaml").write_text(
+        "citations:\n  - source: x\n    work: w1\n    locator: y\n    read: direct\n",
+        encoding="utf-8",
+    )
+    assert "is more than the register says" in faults(d)
 
 
 if __name__ == "__main__":
-    unittest.main()
+    tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
+    for fn in tests:
+        fn()
+    sys.stdout.write(f"{len(tests)} tests ok\n")
