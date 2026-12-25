@@ -58,7 +58,7 @@ static unsigned replay_bond_file(const BondFns *f, const char *path, unsigned *r
         if (strncmp(line, "price\t", 6) != 0 && strncmp(line, "yield\t", 6) != 0 && strncmp(line, "zero\t", 5) != 0) { continue; }
         char copy[8192]; (void)snprintf(copy, sizeof copy, "%s", line);
         (void)bond_fields(copy, v, 32); ++*rows;
-        differences += bond_row_differences(f, line, v);
+        { unsigned dd = bond_row_differences(f, line, v); if (dd) { XLOPER12 *r = f->yield.bond(v[6], v[0], v[1], v[2], v[3], v[4], v[5]); (void)fprintf(stderr, "DIFF %.60s exp=%g type=%u got=%g\n", line, v[7], r->xltype, r->val.num); } differences += dd; }
     }
     (void)fclose(file);
     return differences;
