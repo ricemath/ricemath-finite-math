@@ -320,7 +320,8 @@ static XLOPER12 *bond_four(BondArray fn, double face, double coupon, double freq
 static XLOPER12 *bond_yield_value(BondYield fn, double dirty, double face, double coupon, double frequency, double periods, double redemption, double fraction) {
     double value = 0;
     if (!bond_integers(frequency, periods)) { return error(RM_FINITE_INVALID_INPUT); }
-    return number(fn(dirty, face, coupon, (uint32_t)frequency, (uint32_t)periods, redemption, fraction, &value, NULL), value);
+    const int32_t code = fn(dirty, face, coupon, (uint32_t)frequency, (uint32_t)periods, redemption, fraction, &value, NULL);
+    return number(code, value);
 }
 static int date_integers(double year, double month, double day) {
     return integer(year, INT32_MIN, INT32_MAX) && integer(month, 0, UINT32_MAX) && integer(day, 0, UINT32_MAX);
@@ -329,7 +330,8 @@ static XLOPER12 *day_count(DayCount fn, double sy, double sm, double sd, double 
     double value = 0;
     int64_t fraction[2] = {0, 0};
     if (!date_integers(sy, sm, sd) || !date_integers(ey, em, ed) || !date_integers(ny, nm, nd) || !integer(convention, INT32_MIN, INT32_MAX) || !integer(frequency, 0, UINT32_MAX)) { return error(RM_FINITE_INVALID_INPUT); }
-    return number(fn((int32_t)sy, (uint32_t)sm, (uint32_t)sd, (int32_t)ey, (uint32_t)em, (uint32_t)ed, (int32_t)convention, (int32_t)ny, (uint32_t)nm, (uint32_t)nd, (uint32_t)frequency, &value, fraction, NULL), value);
+    const int32_t code = fn((int32_t)sy, (uint32_t)sm, (uint32_t)sd, (int32_t)ey, (uint32_t)em, (uint32_t)ed, (int32_t)convention, (int32_t)ny, (uint32_t)nm, (uint32_t)nd, (uint32_t)frequency, &value, fraction, NULL);
+    return number(code, value);
 }
 static XLOPER12 *date_diff(DaysBetween fn, double sy, double sm, double sd, double ey, double em, double ed) {
     int64_t days = 0;
