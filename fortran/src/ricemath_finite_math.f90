@@ -116,6 +116,14 @@ module ricemath_finite_math
    public :: expected_steps
    public :: absorption_probabilities
    public :: schedule
+   public :: npv_dated
+   public :: irr_dated
+   public :: xnpv
+   public :: xnpv_with
+   public :: xirr
+   public :: xirr_all
+   public :: xnpv_u
+   public :: xirr_u
 
    interface fv
       module procedure fv_f64, fv_f32
@@ -295,6 +303,30 @@ module ricemath_finite_math
    interface schedule
       module procedure schedule_f64, schedule_f32
    end interface schedule
+   interface npv_dated
+      module procedure npv_dated_f64, npv_dated_f32
+   end interface npv_dated
+   interface irr_dated
+      module procedure irr_dated_f64, irr_dated_f32
+   end interface irr_dated
+   interface xnpv
+      module procedure xnpv_f64, xnpv_f32
+   end interface xnpv
+   interface xnpv_with
+      module procedure xnpv_with_f64, xnpv_with_f32
+   end interface xnpv_with
+   interface xirr
+      module procedure xirr_f64, xirr_f32
+   end interface xirr
+   interface xirr_all
+      module procedure xirr_all_f64, xirr_all_f32
+   end interface xirr_all
+   interface xnpv_u
+      module procedure xnpv_u_f64, xnpv_u_f32
+   end interface xnpv_u
+   interface xirr_u
+      module procedure xirr_u_f64, xirr_u_f32
+   end interface xirr_u
 
    interface
       function c_fv(rate, nper, pmt, pv, when, out, detail) bind(c, &
@@ -1850,6 +1882,198 @@ module ricemath_finite_math
          type(rm_detail), intent(out) :: detail
          integer(c_int32_t) :: code
       end function c_schedule_f32
+      function c_npv_dated(rate, amounts, times, count, out, detail) bind(c, &
+          name="rm_finite_npv_dated") result(code)
+         import
+         real(c_double), value :: rate
+         real(c_double), intent(in) :: amounts(*)
+         real(c_double), intent(in) :: times(*)
+         integer(c_size_t), value :: count
+         real(c_double), intent(inout) :: out
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_npv_dated
+      function c_npv_dated_f32(rate, amounts, times, count, out, detail) bind(c, &
+          name="rm_finite_npv_dated_f32") result(code)
+         import
+         real(c_float), value :: rate
+         real(c_float), intent(in) :: amounts(*)
+         real(c_float), intent(in) :: times(*)
+         integer(c_size_t), value :: count
+         real(c_float), intent(inout) :: out
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_npv_dated_f32
+      function c_irr_dated(amounts, times, count, out, detail) bind(c, &
+          name="rm_finite_irr_dated") result(code)
+         import
+         real(c_double), intent(in) :: amounts(*)
+         real(c_double), intent(in) :: times(*)
+         integer(c_size_t), value :: count
+         real(c_double), intent(inout) :: out
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_irr_dated
+      function c_irr_dated_f32(amounts, times, count, out, detail) bind(c, &
+          name="rm_finite_irr_dated_f32") result(code)
+         import
+         real(c_float), intent(in) :: amounts(*)
+         real(c_float), intent(in) :: times(*)
+         integer(c_size_t), value :: count
+         real(c_float), intent(inout) :: out
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_irr_dated_f32
+      function c_xnpv(rate, amounts, day_numbers, count, out, detail) bind(c, &
+          name="rm_finite_xnpv") result(code)
+         import
+         real(c_double), value :: rate
+         real(c_double), intent(in) :: amounts(*)
+         integer(c_int64_t), intent(in) :: day_numbers(*)
+         integer(c_size_t), value :: count
+         real(c_double), intent(inout) :: out
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_xnpv
+      function c_xnpv_f32(rate, amounts, day_numbers, count, out, detail) bind(c, &
+          name="rm_finite_xnpv_f32") result(code)
+         import
+         real(c_float), value :: rate
+         real(c_float), intent(in) :: amounts(*)
+         integer(c_int64_t), intent(in) :: day_numbers(*)
+         integer(c_size_t), value :: count
+         real(c_float), intent(inout) :: out
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_xnpv_f32
+      function c_xnpv_with(rate, amounts, day_numbers, count, year_days, out, detail) bind(c, &
+          name="rm_finite_xnpv_with") result(code)
+         import
+         real(c_double), value :: rate
+         real(c_double), intent(in) :: amounts(*)
+         integer(c_int64_t), intent(in) :: day_numbers(*)
+         integer(c_size_t), value :: count
+         real(c_double), value :: year_days
+         real(c_double), intent(inout) :: out
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_xnpv_with
+      function c_xnpv_with_f32(rate, amounts, day_numbers, count, year_days, out, detail) bind(c, &
+          name="rm_finite_xnpv_with_f32") result(code)
+         import
+         real(c_float), value :: rate
+         real(c_float), intent(in) :: amounts(*)
+         integer(c_int64_t), intent(in) :: day_numbers(*)
+         integer(c_size_t), value :: count
+         real(c_float), value :: year_days
+         real(c_float), intent(inout) :: out
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_xnpv_with_f32
+      function c_xirr(amounts, day_numbers, count, guess, out, detail) bind(c, &
+          name="rm_finite_xirr") result(code)
+         import
+         real(c_double), intent(in) :: amounts(*)
+         integer(c_int64_t), intent(in) :: day_numbers(*)
+         integer(c_size_t), value :: count
+         real(c_double), value :: guess
+         real(c_double), intent(inout) :: out
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_xirr
+      function c_xirr_f32(amounts, day_numbers, count, guess, out, detail) bind(c, &
+          name="rm_finite_xirr_f32") result(code)
+         import
+         real(c_float), intent(in) :: amounts(*)
+         integer(c_int64_t), intent(in) :: day_numbers(*)
+         integer(c_size_t), value :: count
+         real(c_float), value :: guess
+         real(c_float), intent(inout) :: out
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_xirr_f32
+      function c_xirr_all(amounts, day_numbers, count, low, high, out, out_len, found, &
+          detail) bind(c, name="rm_finite_xirr_all") result(code)
+         import
+         real(c_double), intent(in) :: amounts(*)
+         integer(c_int64_t), intent(in) :: day_numbers(*)
+         integer(c_size_t), value :: count
+         real(c_double), value :: low
+         real(c_double), value :: high
+         real(c_double), intent(inout) :: out(*)
+         integer(c_size_t), value :: out_len
+         integer(c_size_t), intent(inout) :: found
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_xirr_all
+      function c_xirr_all_f32(amounts, day_numbers, count, low, high, out, out_len, found, &
+          detail) bind(c, name="rm_finite_xirr_all_f32") result(code)
+         import
+         real(c_float), intent(in) :: amounts(*)
+         integer(c_int64_t), intent(in) :: day_numbers(*)
+         integer(c_size_t), value :: count
+         real(c_float), value :: low
+         real(c_float), value :: high
+         real(c_float), intent(inout) :: out(*)
+         integer(c_size_t), value :: out_len
+         integer(c_size_t), intent(inout) :: found
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_xirr_all_f32
+      function c_xnpv_u(rate, rate_std_dev, amounts, amount_std_devs, day_numbers, count, &
+          out_value, out_std_dev, detail) bind(c, name="rm_finite_xnpv_u") result(code)
+         import
+         real(c_double), value :: rate
+         real(c_double), value :: rate_std_dev
+         real(c_double), intent(in) :: amounts(*)
+         real(c_double), intent(in) :: amount_std_devs(*)
+         integer(c_int64_t), intent(in) :: day_numbers(*)
+         integer(c_size_t), value :: count
+         real(c_double), intent(inout) :: out_value
+         real(c_double), intent(inout) :: out_std_dev
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_xnpv_u
+      function c_xnpv_u_f32(rate, rate_std_dev, amounts, amount_std_devs, day_numbers, count, &
+          out_value, out_std_dev, detail) bind(c, name="rm_finite_xnpv_u_f32") result(code)
+         import
+         real(c_float), value :: rate
+         real(c_float), value :: rate_std_dev
+         real(c_float), intent(in) :: amounts(*)
+         real(c_float), intent(in) :: amount_std_devs(*)
+         integer(c_int64_t), intent(in) :: day_numbers(*)
+         integer(c_size_t), value :: count
+         real(c_float), intent(inout) :: out_value
+         real(c_float), intent(inout) :: out_std_dev
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_xnpv_u_f32
+      function c_xirr_u(amounts, amount_std_devs, day_numbers, count, guess, out_value, &
+          out_std_dev, detail) bind(c, name="rm_finite_xirr_u") result(code)
+         import
+         real(c_double), intent(in) :: amounts(*)
+         real(c_double), intent(in) :: amount_std_devs(*)
+         integer(c_int64_t), intent(in) :: day_numbers(*)
+         integer(c_size_t), value :: count
+         real(c_double), value :: guess
+         real(c_double), intent(inout) :: out_value
+         real(c_double), intent(inout) :: out_std_dev
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_xirr_u
+      function c_xirr_u_f32(amounts, amount_std_devs, day_numbers, count, guess, out_value, &
+          out_std_dev, detail) bind(c, name="rm_finite_xirr_u_f32") result(code)
+         import
+         real(c_float), intent(in) :: amounts(*)
+         real(c_float), intent(in) :: amount_std_devs(*)
+         integer(c_int64_t), intent(in) :: day_numbers(*)
+         integer(c_size_t), value :: count
+         real(c_float), value :: guess
+         real(c_float), intent(inout) :: out_value
+         real(c_float), intent(inout) :: out_std_dev
+         type(rm_detail), intent(out) :: detail
+         integer(c_int32_t) :: code
+      end function c_xirr_u_f32
       function c_error_kind(code) bind(c, name="rm_finite_error_kind") result(kind)
          import
          integer(c_int32_t), value :: code
@@ -5240,5 +5464,347 @@ contains
       call read_error(code, detail, err)
       if (code /= 0) deallocate(res)
    end subroutine schedule_f32
+
+   subroutine npv_dated_f64(rate, amounts, times, res, err)
+      real(c_double), intent(in) :: rate
+      real(c_double), intent(in) :: amounts(:)
+      real(c_double), intent(in) :: times(:)
+      real(c_double), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code
+      res = 0
+      if (size(times) /= size(amounts)) then
+         call local_error(err, RM_LENGTH_MISMATCH, 1, 'times', &
+            'must have as many values as the amounts')
+         return
+      end if
+      code = c_npv_dated(rate, amounts, times, int(size(amounts), c_size_t), res, detail)
+      call read_error(code, detail, err)
+   end subroutine npv_dated_f64
+
+   subroutine npv_dated_f32(rate, amounts, times, res, err)
+      real(c_float), intent(in) :: rate
+      real(c_float), intent(in) :: amounts(:)
+      real(c_float), intent(in) :: times(:)
+      real(c_float), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code
+      res = 0
+      if (size(times) /= size(amounts)) then
+         call local_error(err, RM_LENGTH_MISMATCH, 1, 'times', &
+            'must have as many values as the amounts')
+         return
+      end if
+      code = c_npv_dated_f32(rate, amounts, times, int(size(amounts), c_size_t), res, detail)
+      call read_error(code, detail, err)
+   end subroutine npv_dated_f32
+
+   subroutine irr_dated_f64(amounts, times, res, err)
+      real(c_double), intent(in) :: amounts(:)
+      real(c_double), intent(in) :: times(:)
+      real(c_double), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code
+      res = 0
+      if (size(times) /= size(amounts)) then
+         call local_error(err, RM_LENGTH_MISMATCH, 0, 'times', &
+            'must have as many values as the amounts')
+         return
+      end if
+      code = c_irr_dated(amounts, times, int(size(amounts), c_size_t), res, detail)
+      call read_error(code, detail, err)
+   end subroutine irr_dated_f64
+
+   subroutine irr_dated_f32(amounts, times, res, err)
+      real(c_float), intent(in) :: amounts(:)
+      real(c_float), intent(in) :: times(:)
+      real(c_float), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code
+      res = 0
+      if (size(times) /= size(amounts)) then
+         call local_error(err, RM_LENGTH_MISMATCH, 0, 'times', &
+            'must have as many values as the amounts')
+         return
+      end if
+      code = c_irr_dated_f32(amounts, times, int(size(amounts), c_size_t), res, detail)
+      call read_error(code, detail, err)
+   end subroutine irr_dated_f32
+
+   subroutine xnpv_f64(rate, amounts, day_numbers, res, err)
+      real(c_double), intent(in) :: rate
+      real(c_double), intent(in) :: amounts(:)
+      integer(c_int64_t), intent(in) :: day_numbers(:)
+      real(c_double), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code
+      res = 0
+      if (size(day_numbers) /= size(amounts)) then
+         call local_error(err, RM_LENGTH_MISMATCH, 1, 'day_numbers', &
+            'must have as many values as the amounts')
+         return
+      end if
+      code = c_xnpv(rate, amounts, day_numbers, int(size(amounts), c_size_t), res, detail)
+      call read_error(code, detail, err)
+   end subroutine xnpv_f64
+
+   subroutine xnpv_f32(rate, amounts, day_numbers, res, err)
+      real(c_float), intent(in) :: rate
+      real(c_float), intent(in) :: amounts(:)
+      integer(c_int64_t), intent(in) :: day_numbers(:)
+      real(c_float), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code
+      res = 0
+      if (size(day_numbers) /= size(amounts)) then
+         call local_error(err, RM_LENGTH_MISMATCH, 1, 'day_numbers', &
+            'must have as many values as the amounts')
+         return
+      end if
+      code = c_xnpv_f32(rate, amounts, day_numbers, int(size(amounts), c_size_t), res, detail)
+      call read_error(code, detail, err)
+   end subroutine xnpv_f32
+
+   subroutine xnpv_with_f64(rate, amounts, day_numbers, year_days, res, err)
+      real(c_double), intent(in) :: rate
+      real(c_double), intent(in) :: amounts(:)
+      integer(c_int64_t), intent(in) :: day_numbers(:)
+      real(c_double), intent(in) :: year_days
+      real(c_double), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code
+      res = 0
+      if (size(day_numbers) /= size(amounts)) then
+         call local_error(err, RM_LENGTH_MISMATCH, 1, 'day_numbers', &
+            'must have as many values as the amounts')
+         return
+      end if
+      code = c_xnpv_with(rate, amounts, day_numbers, int(size(amounts), c_size_t), year_days, &
+          res, detail)
+      call read_error(code, detail, err)
+   end subroutine xnpv_with_f64
+
+   subroutine xnpv_with_f32(rate, amounts, day_numbers, year_days, res, err)
+      real(c_float), intent(in) :: rate
+      real(c_float), intent(in) :: amounts(:)
+      integer(c_int64_t), intent(in) :: day_numbers(:)
+      real(c_float), intent(in) :: year_days
+      real(c_float), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code
+      res = 0
+      if (size(day_numbers) /= size(amounts)) then
+         call local_error(err, RM_LENGTH_MISMATCH, 1, 'day_numbers', &
+            'must have as many values as the amounts')
+         return
+      end if
+      code = c_xnpv_with_f32(rate, amounts, day_numbers, int(size(amounts), c_size_t), year_days, &
+          res, detail)
+      call read_error(code, detail, err)
+   end subroutine xnpv_with_f32
+
+   subroutine xirr_f64(amounts, day_numbers, guess, res, err)
+      real(c_double), intent(in) :: amounts(:)
+      integer(c_int64_t), intent(in) :: day_numbers(:)
+      real(c_double), intent(in) :: guess
+      real(c_double), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code
+      res = 0
+      if (size(day_numbers) /= size(amounts)) then
+         call local_error(err, RM_LENGTH_MISMATCH, 0, 'day_numbers', &
+            'must have as many values as the amounts')
+         return
+      end if
+      code = c_xirr(amounts, day_numbers, int(size(amounts), c_size_t), guess, res, detail)
+      call read_error(code, detail, err)
+   end subroutine xirr_f64
+
+   subroutine xirr_f32(amounts, day_numbers, guess, res, err)
+      real(c_float), intent(in) :: amounts(:)
+      integer(c_int64_t), intent(in) :: day_numbers(:)
+      real(c_float), intent(in) :: guess
+      real(c_float), intent(out) :: res
+      type(rm_error), intent(out) :: err
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code
+      res = 0
+      if (size(day_numbers) /= size(amounts)) then
+         call local_error(err, RM_LENGTH_MISMATCH, 0, 'day_numbers', &
+            'must have as many values as the amounts')
+         return
+      end if
+      code = c_xirr_f32(amounts, day_numbers, int(size(amounts), c_size_t), guess, res, detail)
+      call read_error(code, detail, err)
+   end subroutine xirr_f32
+
+   subroutine xirr_all_f64(amounts, day_numbers, low, high, res, found, err)
+      real(c_double), intent(in) :: amounts(:)
+      integer(c_int64_t), intent(in) :: day_numbers(:)
+      real(c_double), intent(in) :: low
+      real(c_double), intent(in) :: high
+      real(c_double), intent(inout) :: res(:)
+      integer, intent(out) :: found
+      type(rm_error), intent(out) :: err
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code
+      integer(c_size_t) :: found_c
+      found = 0
+      found_c = 0
+      if (size(day_numbers) /= size(amounts)) then
+         call local_error(err, RM_LENGTH_MISMATCH, 0, 'day_numbers', &
+            'must have as many values as the amounts')
+         return
+      end if
+      code = c_xirr_all(amounts, day_numbers, int(size(amounts), c_size_t), low, high, res, &
+          int(size(res), c_size_t), found_c, detail)
+      call read_error(code, detail, err)
+      found = int(found_c)
+   end subroutine xirr_all_f64
+
+   subroutine xirr_all_f32(amounts, day_numbers, low, high, res, found, err)
+      real(c_float), intent(in) :: amounts(:)
+      integer(c_int64_t), intent(in) :: day_numbers(:)
+      real(c_float), intent(in) :: low
+      real(c_float), intent(in) :: high
+      real(c_float), intent(inout) :: res(:)
+      integer, intent(out) :: found
+      type(rm_error), intent(out) :: err
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code
+      integer(c_size_t) :: found_c
+      found = 0
+      found_c = 0
+      if (size(day_numbers) /= size(amounts)) then
+         call local_error(err, RM_LENGTH_MISMATCH, 0, 'day_numbers', &
+            'must have as many values as the amounts')
+         return
+      end if
+      code = c_xirr_all_f32(amounts, day_numbers, int(size(amounts), c_size_t), low, high, res, &
+          int(size(res), c_size_t), found_c, detail)
+      call read_error(code, detail, err)
+      found = int(found_c)
+   end subroutine xirr_all_f32
+
+   subroutine xnpv_u_f64(rate, rate_std_dev, amounts, amount_std_devs, day_numbers, value, &
+       std_dev, err)
+      real(c_double), intent(in) :: rate
+      real(c_double), intent(in) :: rate_std_dev
+      real(c_double), intent(in) :: amounts(:)
+      real(c_double), intent(in) :: amount_std_devs(:)
+      integer(c_int64_t), intent(in) :: day_numbers(:)
+      real(c_double), intent(out) :: value
+      real(c_double), intent(out) :: std_dev
+      type(rm_error), intent(out) :: err
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code
+      value = 0
+      std_dev = 0
+      if (size(amount_std_devs) /= size(amounts)) then
+         call local_error(err, RM_LENGTH_MISMATCH, 2, 'amount_std_devs', &
+            'must have as many values as the amounts')
+         return
+      end if
+      if (size(day_numbers) /= size(amounts)) then
+         call local_error(err, RM_LENGTH_MISMATCH, 3, 'day_numbers', &
+            'must have as many values as the amounts')
+         return
+      end if
+      code = c_xnpv_u(rate, rate_std_dev, amounts, amount_std_devs, day_numbers, &
+          int(size(amounts), c_size_t), value, std_dev, detail)
+      call read_error(code, detail, err)
+   end subroutine xnpv_u_f64
+
+   subroutine xnpv_u_f32(rate, rate_std_dev, amounts, amount_std_devs, day_numbers, value, &
+       std_dev, err)
+      real(c_float), intent(in) :: rate
+      real(c_float), intent(in) :: rate_std_dev
+      real(c_float), intent(in) :: amounts(:)
+      real(c_float), intent(in) :: amount_std_devs(:)
+      integer(c_int64_t), intent(in) :: day_numbers(:)
+      real(c_float), intent(out) :: value
+      real(c_float), intent(out) :: std_dev
+      type(rm_error), intent(out) :: err
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code
+      value = 0
+      std_dev = 0
+      if (size(amount_std_devs) /= size(amounts)) then
+         call local_error(err, RM_LENGTH_MISMATCH, 2, 'amount_std_devs', &
+            'must have as many values as the amounts')
+         return
+      end if
+      if (size(day_numbers) /= size(amounts)) then
+         call local_error(err, RM_LENGTH_MISMATCH, 3, 'day_numbers', &
+            'must have as many values as the amounts')
+         return
+      end if
+      code = c_xnpv_u_f32(rate, rate_std_dev, amounts, amount_std_devs, day_numbers, &
+          int(size(amounts), c_size_t), value, std_dev, detail)
+      call read_error(code, detail, err)
+   end subroutine xnpv_u_f32
+
+   subroutine xirr_u_f64(amounts, amount_std_devs, day_numbers, guess, value, std_dev, err)
+      real(c_double), intent(in) :: amounts(:)
+      real(c_double), intent(in) :: amount_std_devs(:)
+      integer(c_int64_t), intent(in) :: day_numbers(:)
+      real(c_double), intent(in) :: guess
+      real(c_double), intent(out) :: value
+      real(c_double), intent(out) :: std_dev
+      type(rm_error), intent(out) :: err
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code
+      value = 0
+      std_dev = 0
+      if (size(amount_std_devs) /= size(amounts)) then
+         call local_error(err, RM_LENGTH_MISMATCH, 0, 'amount_std_devs', &
+            'must have as many values as the amounts')
+         return
+      end if
+      if (size(day_numbers) /= size(amounts)) then
+         call local_error(err, RM_LENGTH_MISMATCH, 1, 'day_numbers', &
+            'must have as many values as the amounts')
+         return
+      end if
+      code = c_xirr_u(amounts, amount_std_devs, day_numbers, int(size(amounts), c_size_t), guess, &
+          value, std_dev, detail)
+      call read_error(code, detail, err)
+   end subroutine xirr_u_f64
+
+   subroutine xirr_u_f32(amounts, amount_std_devs, day_numbers, guess, value, std_dev, err)
+      real(c_float), intent(in) :: amounts(:)
+      real(c_float), intent(in) :: amount_std_devs(:)
+      integer(c_int64_t), intent(in) :: day_numbers(:)
+      real(c_float), intent(in) :: guess
+      real(c_float), intent(out) :: value
+      real(c_float), intent(out) :: std_dev
+      type(rm_error), intent(out) :: err
+      type(rm_detail) :: detail
+      integer(c_int32_t) :: code
+      value = 0
+      std_dev = 0
+      if (size(amount_std_devs) /= size(amounts)) then
+         call local_error(err, RM_LENGTH_MISMATCH, 0, 'amount_std_devs', &
+            'must have as many values as the amounts')
+         return
+      end if
+      if (size(day_numbers) /= size(amounts)) then
+         call local_error(err, RM_LENGTH_MISMATCH, 1, 'day_numbers', &
+            'must have as many values as the amounts')
+         return
+      end if
+      code = c_xirr_u_f32(amounts, amount_std_devs, day_numbers, int(size(amounts), c_size_t), &
+          guess, value, std_dev, detail)
+      call read_error(code, detail, err)
+   end subroutine xirr_u_f32
 
 end module ricemath_finite_math

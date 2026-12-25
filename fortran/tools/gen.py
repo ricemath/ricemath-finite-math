@@ -43,12 +43,120 @@ ARRAYS = {
 }
 
 
+DATED = ("npv_dated", "irr_dated", "xnpv", "xnpv_with", "xirr", "xirr_all", "xnpv_u", "xirr_u")
+
+
+def dated_functions() -> list[tuple[str, list[tuple[str, str]]]]:
+    """Return (name, [(ctype, argument)]) for the dated cash flow functions (f64 forms)."""
+    pat = r"^int32_t rm_finite_(\w+)\((.*)\);$"
+    out = []
+    for m in re.finditer(pat, HEADER.read_text(), re.MULTILINE):
+        if m.group(1) in DATED:
+            args = [a.strip().rsplit(" ", 1) for a in m.group(2).split(",")]
+            out.append((m.group(1), [(t + " *" if a[0] == "*" else t, a.lstrip("*"))
+                                     for t, a in args]))
+    return out
+
+
+RESULT_NAMES = {"out": "res", "out_value": "value", "out_std_dev": "std_dev"}
+
+
+def dated_formals(name: str, args: list[tuple[str, str]]) -> list[str]:
+    """Return the Fortran dummy names of one dated function, without `err`."""
+    skip = {"count", "detail", "out_len", "found"}
+    return [RESULT_NAMES.get(a, a) for _, a in args if a not in skip]
+
+
+def dated_interface(name: str, args: list[tuple[str, str]], suf: str, kind: str) -> str:
+    """Return the C interface of one dated function."""
+    decls = []
+    for ctype, a in args:
+        word = ctype.replace("const ", "").replace(" *", "")
+        if a == "detail":
+            decls.append(f"type(rm_detail), intent(out) :: {a}")
+            continue
+        base = {"size_t": "integer(c_size_t)", "int64_t": "integer(c_int64_t)"}.get(
+            word, f"real({kind})")
+        if ctype.startswith("const "):
+            decls.append(f"{base}, intent(in) :: {a}(*)")
+        elif "*" not in ctype:
+            decls.append(f"{base}, value :: {a}")
+        elif a == "out" and name == "xirr_all":
+            decls.append(f"{base}, intent(inout) :: {a}(*)")
+        else:
+            decls.append(f"{base}, intent(inout) :: {a}")
+    names = ", ".join(a for _, a in args)
+    head = (f'      function c_{name}{suf}({names}) bind(c, name="rm_finite_{name}{suf}") '
+            "result(code)")
+    lines = [head, "         import"] + [f"         {d}" for d in decls]
+    lines += ["         integer(c_int32_t) :: code", f"      end function c_{name}{suf}"]
+    return "\n".join(map(wrap, lines))
+
+
+def dated_procedure(name: str, args: list[tuple[str, str]], suf: str, kind: str) -> str:
+    """Return the Fortran subroutine of one dated function and one precision."""
+    formals = dated_formals(name, args)
+    arrays = [RESULT_NAMES.get(a, a) for t, a in args if t.startswith("const ")]
+    first = arrays[0]
+    decl = []
+    for t, a in args:
+        f = RESULT_NAMES.get(a, a)
+        if a in ("count", "detail", "out_len", "found"):
+            continue
+        if t.startswith("const "):
+            base = "integer(c_int64_t)" if "int64" in t else f"real({kind})"
+            decl.append(f"{base}, intent(in) :: {f}(:)")
+        elif a == "out" and name == "xirr_all":
+            decl.append(f"real({kind}), intent(inout) :: res(:)")
+        elif a.startswith("out"):
+            decl.append(f"real({kind}), intent(out) :: {f}")
+        else:
+            decl.append(f"real({kind}), intent(in) :: {f}")
+    if name == "xirr_all":
+        decl.append("integer, intent(out) :: found")
+        formals.append("found")
+    decl += ["type(rm_error), intent(out) :: err", "type(rm_detail) :: detail",
+             "integer(c_int32_t) :: code"]
+    if name == "xirr_all":
+        decl.append("integer(c_size_t) :: found_c")
+    body = []
+    outs = [RESULT_NAMES.get(a, a) for t, a in args if a.startswith("out") and a != "out_len"]
+    if name == "xirr_all":
+        body += ["found = 0", "found_c = 0"]
+    else:
+        body += [f"{o} = 0" for o in outs]
+    position = [a for _, a in args]
+    for f in arrays[1:]:
+        orig = next(a for a in position if RESULT_NAMES.get(a, a) == f)
+        body += [f"if (size({f}) /= size({first})) then",
+                 f"   call local_error(err, RM_LENGTH_MISMATCH, {position.index(orig) - 1}, '{f}', &",
+                 "      'must have as many values as the amounts')", "   return", "end if"]
+    call = []
+    for t, a in args:
+        f = RESULT_NAMES.get(a, a)
+        if a == "count":
+            call.append(f"int(size({first}), c_size_t)")
+        elif a == "out_len":
+            call.append("int(size(res), c_size_t)")
+        elif a == "found":
+            call.append("found_c")
+        else:
+            call.append(f)
+    body += [f"code = c_{name}{suf}({', '.join(call)})", "call read_error(code, detail, err)"]
+    if name == "xirr_all":
+        body.append("found = int(found_c)")
+    specific = f"{name}_f32" if suf else f"{name}_f64"
+    lines = [f"   subroutine {specific}({', '.join(formals + ['err'])})"]
+    lines += [f"      {x}" for x in decl + body] + [f"   end subroutine {specific}"]
+    return "\n".join(map(wrap, lines))
+
+
 def functions() -> list[tuple[str, list[tuple[str, str]]]]:
     """Return (name, [(ctype, argument)]) for each f64 computing function."""
     out = []
     pat = r"^int32_t rm_finite_(\w+)\((.*)\);$"
     for m in re.finditer(pat, HEADER.read_text(), re.MULTILINE):
-        if m.group(1).endswith("_f32") or m.group(1) == "error_kind":
+        if m.group(1).endswith("_f32") or m.group(1) == "error_kind" or m.group(1) in DATED:
             continue
         args = [a.strip().rsplit(" ", 1) for a in m.group(2).split(",")]
         out.append((m.group(1), [(t + " *" if a[0] == "*" else t, a.lstrip("*")) for t, a in args]))
@@ -325,6 +433,13 @@ def module() -> str:
                 short = "m64" if not suf else "m32"
                 faces.append(measured_interface(name, args, suf, kind))
                 procs.append(measured_procedure(name, args, suf, kind, f"{name}_{short}"))
+    for name, args in dated_functions():
+        publics.append(f"   public :: {name}")
+        generics.append(f"   interface {name}\n      module procedure {name}_f64, {name}_f32\n"
+                        f"   end interface {name}")
+        for suf, kind in (("", "c_double"), ("_f32", "c_float")):
+            faces.append(dated_interface(name, args, suf, kind))
+            procs.append(dated_procedure(name, args, suf, kind))
     return (
         head.replace("!@PUBLIC", "\n".join(publics)).replace("!@GENERICS", "\n".join(generics))
         .replace("!@INTERFACES", "\n".join(faces)).replace("!@PROCEDURES", "\n\n".join(procs))
