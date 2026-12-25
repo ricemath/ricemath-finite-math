@@ -15,7 +15,12 @@ skip_all(q{repository checkout required}) if !-e File::Spec->catfile( $dir, 'day
 sub rows {
     my ( $file, $kind ) = @_;
     open my $fh, '<', File::Spec->catfile( $dir, $file ) or croak $!;
-    my @out = map { [ split /\t/msx, $_ ] } grep { /^\Q$kind\E\t/msx } map { chomp; $_ } <$fh>;
+    my @lines = <$fh>;
+    chomp @lines;
+    my @out;
+    for my $line ( grep { /^\Q$kind\E\t/msx } @lines ) {
+        push @out, [ split /\t/msx, $line ];
+    }
     close $fh or croak $!;
     shift @{$_} for @out;
     return @out;

@@ -15,7 +15,10 @@ sub close_to {
     return abs( $got - $want ) <= $tol * abs($want) + 1e-12;
 }
 
-sub m_ { return { value => $_[0], std_dev => 0.001 } }
+sub m_ {
+    my ($v) = @_;
+    return { value => $v, std_dev => 0.001 };
+}
 
 my $end = Math::RiceMath::FiniteMath::When->new('End');
 

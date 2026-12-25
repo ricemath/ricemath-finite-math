@@ -1,4 +1,4 @@
-package main;
+package main;    ## no critic (Modules::ProhibitExcessMainComplexity) -- one flat table-driven test script
 use strict;
 use warnings;
 use Test2::V0;
@@ -63,10 +63,11 @@ is( scalar @{ $seen[0]{cells} }, 4, 'rows + 1 rows' );
 
 # Given an invalid input, when a function is called, then it throws the error of the module.
 like( dies { lp_solve_exact( 'up', [1], [1], ['<='], [1] ) },              qr/sense/,    'sense' );
-like( dies { lp_solve_exact( 'max', [], [], ['<='], [1] ) },               qr/c:/,       'no variables' );
+like( dies { lp_solve_exact( 'max', [], [], ['<='], [1] ) },               qr/c:/msx,      'no variables' );
 like( dies { lp_solve_exact( 'max', [1], [ 1, 2 ], ['<='], [1] ) },        qr/slice a/,  'length of a' );
 like( dies { lp_solve_exact( 'max', [1], [1], ['<'], [1] ) },              qr/relations/, 'relation' );
 like( dies { lp_solve_exact( 'max', ['x'], [1], ['<='], [1] ) },           qr/finite/,   'not a number' );
 like( dies { lp_solve_steps( 'max', [1], [1], ['<='], [1], 'no' ) },       qr/on_tableau/, 'callback' );
 
 done_testing;
+1;
