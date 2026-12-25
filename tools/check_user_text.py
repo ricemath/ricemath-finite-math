@@ -21,6 +21,7 @@ Standard library only. Usage:
 import pathlib
 import re
 import sys
+from collections.abc import Iterator
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
@@ -41,12 +42,15 @@ FENCE = re.compile(r"^\s*(```|~~~)")
 DOC_COMMENT = re.compile(r"^\s*(?://[/!])\s?(.*)$")
 
 
-def problems(text, name, only_citations=False, doc_comments=False):
+def problems(
+    text: str, name: str, *, only_citations: bool = False, doc_comments: bool = False
+) -> Iterator[tuple[str, int, str]]:
     """Yield (path, line number, message) for each bad line of text."""
     in_fence = False
-    for number, line in enumerate(text.splitlines(), 1):
+    for number, raw in enumerate(text.splitlines(), 1):
+        line = raw
         if doc_comments:
-            match = DOC_COMMENT.match(line)
+            match = DOC_COMMENT.match(raw)
             if not match:
                 continue
             line = match.group(1)
@@ -65,12 +69,12 @@ def problems(text, name, only_citations=False, doc_comments=False):
             yield name, number, "task name is internal wording"
 
 
-def _files_in(folder):
+def _files_in(folder: str) -> list[pathlib.Path]:
     """Return the files under a folder of the repository, sorted."""
     return sorted(path for path in (ROOT / folder).rglob("*") if path.is_file())
 
 
-def _listed_paths():
+def _listed_paths() -> list[tuple[pathlib.Path, dict[str, bool]]]:
     """Return (path, options) for every file named by the scope, before exclusions."""
     listed = [(ROOT / name, {}) for name in ("README.md", "CHANGELOG.md")]
     listed += [(path, {}) for path in sorted(ROOT.glob("*/README.md"))]
@@ -81,14 +85,15 @@ def _listed_paths():
     return listed
 
 
-def _excluded(rel):
+def _excluded(rel: str) -> bool:
     """Return True when a repository path is not scanned."""
     if rel in WORK_NOTES or rel in EXCLUDED_FILES:
         return True
     return any(rel == d or rel.startswith(d + "/") for d in EXCLUDED_DIRS)
 
 
-def scope():
+def scope() -> Iterator[tuple[pathlib.Path, str, dict[str, bool]]]:
+    """Yield (path, rel, options) for every file in scope."""
     """Yield (path, rel, options) for every file in scope."""
     for path, options in _listed_paths():
         rel = path.relative_to(ROOT).as_posix()
@@ -96,7 +101,8 @@ def scope():
             yield path, rel, options
 
 
-def check_repository():
+def check_repository() -> list[tuple[str, int, str]]:
+    """Return every bad line of the user-facing text."""
     found = []
     for path, rel, options in scope():
         try:
@@ -107,7 +113,8 @@ def check_repository():
     return found
 
 
-def self_test():
+def self_test() -> int:
+    """Check the checker itself; return 0 when it passes."""
     bad = [
         "The step is in plan row 4.",
         "See the plan rows above.",
@@ -137,7 +144,8 @@ def self_test():
     return 0
 
 
-def main(argv):
+def main(argv: list[str]) -> int:
+    """Run the self-test or the repository check; return the exit code."""
     if "--self-test" in argv:
         return self_test()
     found = check_repository()
