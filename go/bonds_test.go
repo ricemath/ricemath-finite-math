@@ -43,8 +43,10 @@ func bondRows(t *testing.T, kind string) [][]float64 {
 }
 
 func bondOf(r []float64) Bond[float64] {
-	return Bond[float64]{Face: r[0], CouponRate: r[1], Frequency: uint32(r[2]), Periods: uint32(r[3]),
-		Redemption: r[4], NextCouponFraction: r[5]}
+	return Bond[float64]{
+		Face: r[0], CouponRate: r[1], Frequency: uint32(r[2]), Periods: uint32(r[3]),
+		Redemption: r[4], NextCouponFraction: r[5],
+	}
 }
 
 func relErr(y, o float64) float64 { return math.Abs(y-o) / math.Max(math.Abs(o), 1e-300) }

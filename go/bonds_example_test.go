@@ -8,8 +8,10 @@ import (
 
 // BondPriceAt prices a bond at a yield; a bond whose coupon rate equals the yield has the face as its price.
 func ExampleBondPriceAt() {
-	bond := finitemath.Bond[float64]{Face: 100, CouponRate: 0.05, Frequency: 2, Periods: 10,
-		Redemption: 100, NextCouponFraction: 1}
+	bond := finitemath.Bond[float64]{
+		Face: 100, CouponRate: 0.05, Frequency: 2, Periods: 10,
+		Redemption: 100, NextCouponFraction: 1,
+	}
 	p, err := finitemath.BondPriceAt(bond, 0.05)
 	fmt.Printf("%.6f %.6f %v\n", p.Dirty, p.Accrued, err)
 	y, err := finitemath.BondYield(p.Dirty, bond)
