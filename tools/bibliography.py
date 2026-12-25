@@ -358,7 +358,7 @@ def generated(root: Path) -> dict[str, tuple[str, str]]:
         done = len([n for n in src if complete(root, funcs, n)])
         line = (
             f"{README_MARK} {done} of {total} are complete; {total - done} are in the gap list."
-            " See [the bibliography](docs/pages/bibliography.md)."
+            " See [the bibliography](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/pages/bibliography.md)."
         )
         t = re.sub(
             rf"^{re.escape(README_MARK)}.*\n?",
@@ -366,7 +366,13 @@ def generated(root: Path) -> dict[str, tuple[str, str]]:
             rd.read_text(encoding="utf-8"),
             flags=re.MULTILINE,
         )
-        out["readme"] = ("README.md", t.rstrip("\n") + "\n\n" + line + "\n")
+        t = re.sub(r"\n{3,}", "\n\n", t)
+        anchor = "## Numbers with an uncertainty"
+        if anchor in t:
+            t = t.replace(anchor, f"{line}\n\n{anchor}", 1)
+        else:
+            t = t.replace("<!-- user-page -->", f"{line}\n\n<!-- user-page -->", 1)
+        out["readme"] = ("README.md", t)
     for fname, text in rustdoc_edits(root, funcs, gaps, src).items():
         out[fname] = (fname, text)
     return out

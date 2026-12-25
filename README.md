@@ -2159,6 +2159,8 @@ Sources:
 [PROVENANCE.md](https://github.com/ricemath/ricemath-finite-math/blob/main/PROVENANCE.md) has the details and a table of each source and what the authors read.
 The `spec/` folder holds one specification for each function. [NOTICE](https://github.com/ricemath/ricemath-finite-math/blob/main/NOTICE) lists third-party material.
 
+Sources of the public functions: 51 of 134 are complete; 83 are in the gap list. See [the bibliography](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/pages/bibliography.md).
+
 ## Numbers with an uncertainty
 
 You can ignore this section. The plain calls above do all the work and stay as they are. If an input comes from a measurement, give it as a measured number: a value and its `std_dev`. The call has the suffix `_u` and the same inputs in the same order.
@@ -2214,5 +2216,3 @@ Ask a question or report a fault on [the issues page](https://github.com/ricemat
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
-
-Sources of the public functions: 51 of 134 are complete; 83 are in the gap list. See [the bibliography](docs/pages/bibliography.md).
