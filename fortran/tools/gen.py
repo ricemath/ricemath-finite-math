@@ -325,10 +325,15 @@ def module() -> str:
                 short = "m64" if not suf else "m32"
                 faces.append(measured_interface(name, args, suf, kind))
                 procs.append(measured_procedure(name, args, suf, kind, f"{name}_{short}"))
-    return (
+    text = (
         head.replace("!@PUBLIC", "\n".join(publics)).replace("!@GENERICS", "\n".join(generics))
         .replace("!@INTERFACES", "\n".join(faces)).replace("!@PROCEDURES", "\n\n".join(procs))
     )
+    # The linear programming code is written by hand: types and interfaces, then procedures.
+    decl = (ROOT / "fortran/tools/lp_decl.f90").read_text()
+    proc = (ROOT / "fortran/tools/lp_proc.f90").read_text()
+    text = text.replace("   end interface corr_pointer\n\n", "   end interface corr_pointer\n\n" + decl, 1)
+    return text.replace("\nend module ricemath_finite_math", proc + "\nend module ricemath_finite_math", 1)
 
 
 def replay_case(name: str, args: list[tuple[str, str]], *, single: bool) -> str:
