@@ -95,7 +95,6 @@ fn day_times<T: Float>(
     Ok(())
 }
 
-
 /// A span of days as `f64`; the span must fit in an `i32`.
 fn day_f64(d: i64) -> Result<f64, Error> {
     i32::try_from(d)
