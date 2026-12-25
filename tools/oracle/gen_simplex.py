@@ -40,8 +40,42 @@ def solve_square(mat, rhs):
     return [aug[i][k] for i in range(k)]
 
 
+def independent_rows(a, rel, b):
+    """Indices of rows that are independent in standard form; None when a dropped row contradicts."""
+    m, n = len(a), len(a[0])
+    ns = sum(1 for r in rel if r != "=")
+    full, si = [], n
+    for i in range(m):
+        r = list(a[i]) + [F(0)] * ns
+        if rel[i] != "=":
+            r[si] = F(1 if rel[i] == "<=" else -1)
+            si += 1
+        full.append(r + [b[i]])
+    basis, keep = [], []
+    for i, r in enumerate(full):
+        r = r[:]
+        for br, pc in basis:
+            if r[pc] != 0:
+                f = r[pc]
+                r = [x - f * y for x, y in zip(r, br)]
+        pc = next((j for j in range(n + ns) if r[j] != 0), None)
+        if pc is None:
+            if r[-1] != 0:
+                return None
+            continue
+        r = [x / r[pc] for x in r]
+        basis.append((r, pc))
+        keep.append(i)
+    return keep
+
+
 def brute(sense, c, a, rel, b):
     """Best objective over basic feasible solutions, or None when there is none."""
+    keep = independent_rows(a, rel, b)
+    if keep is None:
+        return None
+    # Slack columns of kept rows only; a dropped row is an equality implied by the others.
+    a, rel, b = [a[i] for i in keep], [rel[i] for i in keep], [b[i] for i in keep]
     m, n = len(a), len(c)
     cols = [[a[i][j] for i in range(m)] for j in range(n)]
     cost = list(c)
