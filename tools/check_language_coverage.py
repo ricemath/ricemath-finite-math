@@ -1,4 +1,4 @@
-"""Fail when a function of the C header is not in the Fortran or Excel XLL folder.
+"""Fail when a function of the C header is not in the Fortran, Excel XLL or COBOL folder.
 
 Usage: check_language_coverage.py [--root DIR]. Each exception has a reason; the user page of the
 language names the same reasons. Standard library only.
@@ -24,6 +24,17 @@ XLL_EXCEPTIONS = {
 }
 
 
+# COBOL calls the C function by name. The bond, day count and dated functions return several values and take
+# dates; the generator of the call table does not cover that shape (named on cobol/README.md).
+COBOL_EXCEPTIONS = {
+    "error_kind": "an error helper, not a computing function",
+    **{n: "several results and dates; the call table has no such shape (named on cobol/README.md)"
+       for n in ("bond_price", "bond_yield", "bond_duration", "zero_coupon_price", "zero_coupon_yield",
+                 "day_count_factor", "days_between", "is_leap_year", "npv_dated", "irr_dated", "xnpv",
+                 "xnpv_with", "xirr", "xirr_all")},
+}
+
+
 def header_names() -> list[str]:
     """Return the base C function names of the header."""
     names = re.findall(r"int32_t rm_finite_(\w+)\(", HEADER.read_text())
@@ -37,6 +48,12 @@ def missing(language: str) -> list[str]:
         have = set(re.findall(r"^\s*public :: ([\w, ]+)$", text, re.MULTILINE))
         have = {n.strip() for group in have for n in group.split(",")}
         skip = FORTRAN_EXCEPTIONS
+    elif language == "cobol":
+        readme = (ROOT / "cobol/README.md").read_text()
+        have = set(re.findall(r"^### (\w+)", readme, re.MULTILINE))
+        for test in (ROOT / "cobol/test").glob("*.cob"):
+            have |= set(re.findall(r'CALL "rm_finite_(\w+)"', test.read_text()))
+        skip = COBOL_EXCEPTIONS
     else:
         text = (ROOT / "excel-xll/src/udf_list.h").read_text()
         have = set(re.findall(r"^UDF\((\w+),", text, re.MULTILINE))
@@ -46,7 +63,7 @@ def missing(language: str) -> list[str]:
 
 def main() -> None:
     """Print each missing function and exit 1 when one is missing."""
-    bad = {lang: missing(lang) for lang in ("fortran", "xll")}
+    bad = {lang: missing(lang) for lang in ("fortran", "xll", "cobol")}
     for lang, names in bad.items():
         for name in names:
             print(f"{lang}: the C function is not in the folder: {name}")
