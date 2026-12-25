@@ -64,8 +64,7 @@ package body Ricemath_Finite_Math.Dated is
          return;
       elsif Days'Length /= Amounts'Length then
          Err :=
-           Length_Mismatch_Error
-             ("day_numbers", Amounts'Length, Days'Length);
+           Length_Mismatch_Error ("day_numbers", Amounts'Length, Days'Length);
          return;
       end if;
       Err := Bound_Check ("year_days", Year_Days, Positive_Only => True);
@@ -141,8 +140,7 @@ package body Ricemath_Finite_Math.Dated is
         - 1.0;
    end Refine_U;
 
-   function Nearest
-     (Amounts, Times : Vector; U0 : Real) return Scalar_Result
+   function Nearest (Amounts, Times : Vector; U0 : Real) return Scalar_Result
    is
       F0         : constant Real := Sum_At (Amounts, Times, U0);
       U_Hi       : constant Real := Log_One_Plus (Rate_Max);
@@ -172,8 +170,7 @@ package body Ricemath_Finite_Math.Dated is
               and then (F < 0.0) /= (F_Up < 0.0)
             then
                return
-                 (Refine_U (Amounts, Times, Up, Next, F_Up, F),
-                  (Kind => Ok));
+                 (Refine_U (Amounts, Times, Up, Next, F_Up, F), (Kind => Ok));
             end if;
             Up := Next;
             F_Up := F;
@@ -193,8 +190,7 @@ package body Ricemath_Finite_Math.Dated is
               and then (F < 0.0) /= (F_Dn < 0.0)
             then
                return
-                 (Refine_U (Amounts, Times, Next, Dn, F, F_Dn),
-                  (Kind => Ok));
+                 (Refine_U (Amounts, Times, Next, Dn, F, F_Dn), (Kind => Ok));
             end if;
             Dn := Next;
             F_Dn := F;
@@ -254,7 +250,7 @@ package body Ricemath_Finite_Math.Dated is
       Count   : out Natural;
       Err     : out Error)
    is
-      Times : Vector (1 .. Amounts'Length);
+      Times                           : Vector (1 .. Amounts'Length);
       U0, U1, H, Prev_U, Prev_F, U, F : Real;
 
       procedure Push (R : Real) is
@@ -330,22 +326,24 @@ package body Ricemath_Finite_Math.Dated is
    end Sds_Check;
 
    function Xnpv_U
-     (Rate, Rate_Std_Dev : Real;
+     (Rate, Rate_Std_Dev       : Real;
       Amounts, Amount_Std_Devs : Vector;
-      Days : Day_Vector) return Uncertain_Result
+      Days                     : Day_Vector) return Uncertain_Result
    is
-      V     : constant Scalar_Result := Xnpv (Rate, Amounts, Days);
-      E     : Error := V.Err;
-      Times : Vector (1 .. Amounts'Length);
-      E2    : Error;
-      Ln_X  : Real;
-      X     : constant Real := 1.0 + Rate;
+      V                    : constant Scalar_Result :=
+        Xnpv (Rate, Amounts, Days);
+      E                    : Error := V.Err;
+      Times                : Vector (1 .. Amounts'Length);
+      E2                   : Error;
+      Ln_X                 : Real;
+      X                    : constant Real := 1.0 + Rate;
       Disc, D_Rate, Sum, G : Real := 0.0;
    begin
       if E.Kind /= Ok then
          return (0.0, 0.0, E);
       end if;
-      E := Sds_Check (Amounts, Amount_Std_Devs)
+      E :=
+        Sds_Check (Amounts, Amount_Std_Devs)
         and Bound_Check ("rate_std_dev", Rate_Std_Dev);
       if E.Kind /= Ok then
          return (0.0, 0.0, E);
@@ -357,11 +355,10 @@ package body Ricemath_Finite_Math.Dated is
          D_Rate :=
            D_Rate - Amounts (I) * Times (I - Amounts'First + 1) * Disc / X;
          G :=
-           Disc
-           * Amount_Std_Devs (I - Amounts'First + Amount_Std_Devs'First);
+           Disc * Amount_Std_Devs (I - Amounts'First + Amount_Std_Devs'First);
          Sum := Sum + G * G;
       end loop;
-      Sum := Sum + (D_Rate * Rate_Std_Dev) ** 2;
+      Sum := Sum + (D_Rate * Rate_Std_Dev)**2;
       declare
          R : constant Scalar_Result := Checked (Math.Sqrt (Sum));
       begin
@@ -373,10 +370,11 @@ package body Ricemath_Finite_Math.Dated is
      (Amounts, Amount_Std_Devs : Vector; Days : Day_Vector; Guess : Real)
       return Uncertain_Result
    is
-      R     : constant Scalar_Result := Xirr (Amounts, Days, Guess);
-      E     : Error := R.Err;
-      Times : Vector (1 .. Amounts'Length);
-      E2    : Error;
+      R                      : constant Scalar_Result :=
+        Xirr (Amounts, Days, Guess);
+      E                      : Error := R.Err;
+      Times                  : Vector (1 .. Amounts'Length);
+      E2                     : Error;
       Ln_X, X, Slope, Sum, G : Real := 0.0;
    begin
       if E.Kind /= Ok then
@@ -406,7 +404,8 @@ package body Ricemath_Finite_Math.Dated is
       end if;
       for I in Times'Range loop
          G :=
-           -Math.Exp (-Times (I) * Ln_X) / Slope
+           -Math.Exp (-Times (I) * Ln_X)
+           / Slope
            * Amount_Std_Devs (I - 1 + Amount_Std_Devs'First);
          Sum := Sum + G * G;
       end loop;

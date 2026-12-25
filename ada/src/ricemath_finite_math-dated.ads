@@ -55,9 +55,9 @@ is
    --  Roots (1 .. Count). Length_Mismatch (name out) when Roots is too short.
 
    function Xnpv_U
-     (Rate, Rate_Std_Dev : Real;
+     (Rate, Rate_Std_Dev       : Real;
       Amounts, Amount_Std_Devs : Vector;
-      Days : Day_Vector) return Uncertain_Result;
+      Days                     : Day_Vector) return Uncertain_Result;
    --  Xnpv and its standard deviation (first order, independent inputs).
 
    function Xirr_U
