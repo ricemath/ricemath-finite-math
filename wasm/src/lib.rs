@@ -339,8 +339,15 @@ fn dated_call<T: Float>(
         Ok(())
     };
     match function {
-        0 => one(dated::npv_dated(h(0), &first, &reals::<T>(take(args, &mut at, n)?))),
-        1 => one(dated::irr_dated(&first, &reals::<T>(take(args, &mut at, n)?))),
+        0 => one(dated::npv_dated(
+            h(0),
+            &first,
+            &reals::<T>(take(args, &mut at, n)?),
+        )),
+        1 => one(dated::irr_dated(
+            &first,
+            &reals::<T>(take(args, &mut at, n)?),
+        )),
         2..=5 => {
             let days = take(args, &mut at, n)?
                 .iter()
@@ -354,9 +361,8 @@ fn dated_call<T: Float>(
                     let max = dimension(integer(h(2).to_f64())?)?;
                     bounded(Some(max))?;
                     let mut roots = vec![T::ZERO; max];
-                    let found =
-                        dated::xirr_all(&first, &days, h(0), h(1), &mut roots, &mut work)
-                            .map_err(Fault::Core)?;
+                    let found = dated::xirr_all(&first, &days, h(0), h(1), &mut roots, &mut work)
+                        .map_err(Fault::Core)?;
                     out.extend(roots.iter().take(found).map(|r| r.to_f64()));
                     Ok(())
                 }
