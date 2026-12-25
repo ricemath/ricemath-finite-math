@@ -25,7 +25,7 @@ def fmt(q):
 
 def solve_square(mat, rhs):
     k = len(mat)
-    aug = [row[:] + [rhs[i]] for i, row in enumerate(mat)]
+    aug = [[*row[:], rhs[i]] for i, row in enumerate(mat)]
     for col in range(k):
         piv = next((r for r in range(col, k) if aug[r][col] != 0), None)
         if piv is None:
@@ -36,7 +36,7 @@ def solve_square(mat, rhs):
         for r in range(k):
             if r != col and aug[r][col] != 0:
                 f = aug[r][col]
-                aug[r] = [x - f * y for x, y in zip(aug[r], aug[col])]
+                aug[r] = [x - f * y for x, y in zip(aug[r], aug[col], strict=False)]
     return [aug[i][k] for i in range(k)]
 
 
@@ -50,14 +50,14 @@ def independent_rows(a, rel, b):
         if rel[i] != "=":
             r[si] = F(1 if rel[i] == "<=" else -1)
             si += 1
-        full.append(r + [b[i]])
+        full.append([*r, b[i]])
     basis, keep = [], []
     for i, r in enumerate(full):
         r = r[:]
         for br, pc in basis:
             if r[pc] != 0:
                 f = r[pc]
-                r = [x - f * y for x, y in zip(r, br)]
+                r = [x - f * y for x, y in zip(r, br, strict=False)]
         pc = next((j for j in range(n + ns) if r[j] != 0), None)
         if pc is None:
             if r[-1] != 0:
@@ -89,7 +89,7 @@ def brute(sense, c, a, rel, b):
         sol = solve_square(mat, list(b))
         if sol is None or any(v < 0 for v in sol):
             continue
-        val = sum(cost[j] * v for j, v in zip(pick, sol))
+        val = sum(cost[j] * v for j, v in zip(pick, sol, strict=False))
         if best is None or (val > best if sense == "max" else val < best):
             best = val
     return best
@@ -105,7 +105,10 @@ def row(case):
     status, sense, c, a, rel, b, obj = case
     n, m = len(c), len(a)
     cells = [
-        status, sense, str(n), str(m),
+        status,
+        sense,
+        str(n),
+        str(m),
         " ".join(map(fmt, c)),
         " ".join(fmt(v) for r in a for v in r),
         " ".join(rel),
@@ -121,7 +124,7 @@ def feasible_point_rows(rng, n, m, frac_ok, bounded):
     for _ in range(m):
         r = [num(rng, frac_ok) for _ in range(n)]
         kind = rng.choice(["<=", "<=", ">=", "="])
-        ax = sum(x * y for x, y in zip(r, p))
+        ax = sum(x * y for x, y in zip(r, p, strict=False))
         off = F(0) if rng.random() < 0.5 else F(rng.randint(0, 3))
         a.append(r)
         rel.append(kind)
@@ -133,20 +136,33 @@ def feasible_point_rows(rng, n, m, frac_ok, bounded):
     return a, rel, b
 
 
-def main():
+def main() -> None:
     rng = random.Random(20261225)
     rows = []
     # Hand cases.
-    rows.append(row(("opt", "max", [F(3), F(5)], [[F(1), F(0)], [F(0), F(2)], [F(3), F(2)]],
-                     ["<=", "<=", "<="], [F(4), F(12), F(18)], F(36))))
-    rows.append(row(("infeasible", "max", [F(1)], [[F(1)], [F(1)]], ["<=", ">="], [F(1), F(2)], None)))
+    rows.append(
+        row(
+            (
+                "opt",
+                "max",
+                [F(3), F(5)],
+                [[F(1), F(0)], [F(0), F(2)], [F(3), F(2)]],
+                ["<=", "<=", "<="],
+                [F(4), F(12), F(18)],
+                F(36),
+            )
+        )
+    )
+    rows.append(
+        row(("infeasible", "max", [F(1)], [[F(1)], [F(1)]], ["<=", ">="], [F(1), F(2)], None))
+    )
     rows.append(row(("unbounded", "max", [F(1), F(0)], [[F(1), F(-1)]], ["<="], [F(1)], None)))
     # Degenerate: three lines through one point.
     for k in range(10):
         p = (F(rng.randint(1, 3)), F(rng.randint(1, 3)))
         a = [[F(1), F(0)], [F(0), F(1)], [F(1), F(1)]]
         a[2] = [F(rng.randint(1, 2)), F(rng.randint(1, 2))]
-        b = [sum(x * y for x, y in zip(r, p)) for r in a]
+        b = [sum(x * y for x, y in zip(r, p, strict=False)) for r in a]
         c = [F(rng.randint(1, 4)), F(rng.randint(1, 4))]
         a.append([F(1), F(1)])
         b.append(F(20))
@@ -195,7 +211,7 @@ def main():
             r = [num(rng, False) for _ in range(n)]
             kind = rng.choice(["<=", ">=", "="])
             r[kk] = F(-abs(r[kk])) if kind == "<=" else F(abs(r[kk])) if kind == ">=" else F(0)
-            ax = sum(x * y for x, y in zip(r, p))
+            ax = sum(x * y for x, y in zip(r, p, strict=False))
             a.append(r)
             rel.append(kind)
             b.append(ax)
@@ -204,7 +220,11 @@ def main():
         c[kk] = F(rng.randint(1, 4)) * (1 if sense == "max" else -1)
         rows.append(row(("unbounded", sense, c, a, rel, b, None)))
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text("# generator tools/oracle/gen_simplex.py, python fractions, seed 20261225\n" + "\n".join(rows) + "\n")
+    OUT.write_text(
+        "# generator tools/oracle/gen_simplex.py, python fractions, seed 20261225\n"
+        + "\n".join(rows)
+        + "\n"
+    )
     print(f"wrote {len(rows)} cases to {OUT}")
 
 
