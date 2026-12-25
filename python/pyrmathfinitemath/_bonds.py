@@ -124,14 +124,17 @@ def _yield(scalar: Any, *args: float) -> float:
     return _bond(scalar, "bond_yield" + _sfx(scalar), 1, args[:1], args[1:], ())[0]
 
 
-def _zero_price(scalar: Any, face: float, yield_rate: float, frequency: int, years: float) -> float:
+def _zero(name: str, scalar: Any, first: float, second: float, frequency: int, years: float) -> float:
     _unsigned(frequency=frequency)
-    return _run("zero_coupon_price" + _sfx(scalar), scalar, 1, face, yield_rate, frequency, years)[0]
+    return _run(name + _sfx(scalar), scalar, 1, first, second, frequency, years)[0]
+
+
+def _zero_price(scalar: Any, face: float, yield_rate: float, frequency: int, years: float) -> float:
+    return _zero("zero_coupon_price", scalar, face, yield_rate, frequency, years)
 
 
 def _zero_yield(scalar: Any, price: float, face: float, frequency: int, years: float) -> float:
-    _unsigned(frequency=frequency)
-    return _run("zero_coupon_yield" + _sfx(scalar), scalar, 1, price, face, frequency, years)[0]
+    return _zero("zero_coupon_yield", scalar, price, face, frequency, years)
 
 
 def _factor(

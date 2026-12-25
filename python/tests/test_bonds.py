@@ -76,7 +76,13 @@ def test_day_count_replay() -> None:
     assert len(icma) == 300
     for r in icma:
         d = [int(x) for x in r[:10]]
-        f = fm.day_count_factor(date(d[0:3]), date(d[3:6]), fm.Convention.ACTUAL_ACTUAL_ICMA, date(d[6:9]), d[9])
+        f = fm.day_count_factor(
+            date(d[0:3]),
+            date(d[3:6]),
+            fm.Convention.ACTUAL_ACTUAL_ICMA,
+            date(d[6:9]),
+            d[9],
+        )
         assert Fraction(f.numerator, f.denominator) == Fraction(r[10])
 
 
@@ -91,4 +97,6 @@ def test_invalid_input_and_leap_year() -> None:
     with pytest.raises(ValueError, match="frequency"):
         fm.zero_coupon_price(100.0, 0.05, -1, 1.0)
     assert fm.is_leap_year(2024) and not fm.is_leap_year(1900)
-    assert fm.bond_price_f32(100.0, 0.05, 1, 1, 100.0, 1.0, 0.0).dirty == pytest.approx(105.0, rel=1e-6)
+    assert fm.bond_price_f32(100.0, 0.05, 1, 1, 100.0, 1.0, 0.0).dirty == pytest.approx(
+        105.0, rel=1e-6
+    )
