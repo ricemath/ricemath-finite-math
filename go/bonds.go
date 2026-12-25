@@ -72,13 +72,6 @@ var bondKSeries = [10]float64{
 	-2.174_868_698_558_062e-16,
 }
 
-func absT[T Float](v T) T {
-	if v < 0 {
-		return -v
-	}
-	return v
-}
-
 // bondHK returns h(z) = 1/expm1(z) - 1/z and k(z) = (h(z) + 1/2) / z, both smooth at 0.
 func bondHK[T Float](z T) (h, k T) {
 	if absT(z) < 1 {
