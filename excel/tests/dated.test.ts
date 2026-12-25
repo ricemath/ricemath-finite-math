@@ -92,3 +92,17 @@ await test("Given an invalid input, when a cell function runs, then the cell sho
   assert.throws((): number => npv_on_dates(-1, p, col([0, 365])), /rate/);
   assert.throws((): number => irr_on_dates(col([100, 110]), col([0, 365]), 0.1), /amounts/);
 });
+
+await test("Given docs/excel.md, when its dated example runs, then the output equals the page", (): void => {
+  const page = readFileSync(fileURLToPath(new URL("../../docs/excel.md", import.meta.url)), "utf8");
+  const block = /<!-- expected output of the dated example -->\s*```text\n([\s\S]*?)```/.exec(page);
+  assert.ok(block, "docs/excel.md: missing expected output of the dated example");
+  const p = "{-10000;2750;4250;3250;2750}";
+  const d = "{0;60;303;411;456}";
+  const amounts = col([-10000, 2750, 4250, 3250, 2750]);
+  const dates = col([0, 60, 303, 411, 456]);
+  const shown =
+    `=FINITEMATH.NPV_ON_DATES(0.09,${p},${d})\t${npv_on_dates(0.09, amounts, dates).toPrecision(12)}\n` +
+    `=FINITEMATH.IRR_ON_DATES(${p},${d},0.1)\t${irr_on_dates(amounts, dates, 0.1).toPrecision(12)}\n`;
+  assert.equal(block[1], shown);
+});

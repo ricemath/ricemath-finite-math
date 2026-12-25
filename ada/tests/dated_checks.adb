@@ -1,4 +1,6 @@
 with Ada.Command_Line;
+with Ada.Strings.Fixed;
+with Ada.Strings;
 with Ada.Text_IO;
 with Fixture_Reader;
 with Ricemath_Finite_Math; use Ricemath_Finite_Math;
@@ -169,6 +171,41 @@ begin
         ("day before first",
          Bad.Err.Kind = Invalid_Input
          and then Bad.Err.Name.Data = "day_numbers");
+   end;
+   --  The example of docs/ada.md: the page block must equal the output.
+   declare
+      P  : constant Vector := [-10000.0, 2750.0, 4250.0, 3250.0, 2750.0];
+      Dy : constant Day_Vector := [0, 60, 303, 411, 456];
+      V  : constant Scalar_Result := Xnpv (0.09, P, Dy);
+      R  : constant Scalar_Result := Xirr (P, Dy, 0.1);
+      function Six (X : Long_Float) return String is
+         package F_IO is new Ada.Text_IO.Float_IO (Long_Float);
+         Buf : String (1 .. 24);
+      begin
+         F_IO.Put (Buf, X, Aft => 6, Exp => 0);
+         return Ada.Strings.Fixed.Trim (Buf, Ada.Strings.Both);
+      end Six;
+      Marker : constant String := "<!-- expected output of the dated example -->";
+      Page : Ada.Text_IO.File_Type;
+      Seen_Marker : Boolean := False;
+      Matched : Natural := 0;
+   begin
+      Ada.Text_IO.Open (Page, Ada.Text_IO.In_File, "../../docs/ada.md");
+      while not Ada.Text_IO.End_Of_File (Page) loop
+         declare
+            Line : constant String := Ada.Text_IO.Get_Line (Page);
+         begin
+            if Line = Marker then
+               Seen_Marker := True;
+            elsif Seen_Marker and then Line = "dated xnpv " & Six (V.Value) then
+               Matched := Matched + 1;
+            elsif Seen_Marker and then Line = "dated xirr " & Six (R.Value) then
+               Matched := Matched + 1;
+            end if;
+         end;
+      end loop;
+      Ada.Text_IO.Close (Page);
+      Check ("page example", Seen_Marker and then Matched = 2);
    end;
    if Failures = 0 then
       Ada.Text_IO.Put_Line ("dated_checks: OK");

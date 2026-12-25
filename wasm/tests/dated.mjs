@@ -52,4 +52,11 @@ assert.ok(Math.abs(m.f64.xirr(p, dates) - 0.373362535) < 5e-9);
 // One invalid input: a day before the first day. The error does not cross the call as a trap.
 assert.throws(() => m.f64.xnpv(0.1, [-100, 110], [10, 5]), (e) => e instanceof FiniteMathError && e.input === "day_numbers");
 assert.throws(() => m.f64.xnpv(0.1, [-100, 110], [0, 0.5]), (e) => e instanceof FiniteMathError && e.status === 100);
+// The example of docs/wasm.md: the page block must equal the output.
+const page = readFileSync(new URL("../../docs/wasm.md", import.meta.url), "utf8");
+const block = /<!-- expected output of the dated example -->\s*```text\n([\s\S]*?)```/.exec(page);
+assert.ok(block, "docs/wasm.md: missing expected output of the dated example");
+const d0 = [0, 60, 303, 411, 456];
+const shown = `dated xnpv ${m.f64.xnpv(0.09, p, d0).toFixed(6)}\ndated xirr ${m.f64.xirr(p, d0, 0.1).toFixed(6)}\n`;
+assert.equal(block[1], shown);
 console.log("dated.mjs: OK");

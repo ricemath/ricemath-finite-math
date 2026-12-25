@@ -2,6 +2,7 @@ package finitemath
 
 import (
 	"errors"
+	"fmt"
 	"math"
 	"strconv"
 	"strings"
@@ -178,5 +179,24 @@ func TestDatedXnpvDates(t *testing.T) {
 	got, err := XnpvDates(0.09, p, []time.Time{day(2008, 1, 1), day(2008, 3, 1), day(2008, 10, 30), day(2009, 2, 15), day(2009, 4, 1)})
 	if err != nil || got != want {
 		t.Fatalf("%v %v %v", got, want, err)
+	}
+}
+
+func TestDatedPageExample(t *testing.T) {
+	page := string(repoFile(t, "docs/go.md"))
+	const marker = "<!-- expected output of the dated example -->\n\n```text\n"
+	i := strings.Index(page, marker)
+	if i < 0 {
+		t.Fatal("docs/go.md: missing expected output of the dated example")
+	}
+	rest := page[i+len(marker):]
+	block := rest[:strings.Index(rest, "```")]
+	p := []float64{-10000, 2750, 4250, 3250, 2750}
+	d := []int64{0, 60, 303, 411, 456}
+	v, _ := Xnpv(0.09, p, d)
+	r, _ := Xirr(p, d, 0.1)
+	want := fmt.Sprintf("dated xnpv %.6f\ndated xirr %.6f\n", v, r)
+	if block != want {
+		t.Fatalf("page %q, example %q", block, want)
 	}
 }
