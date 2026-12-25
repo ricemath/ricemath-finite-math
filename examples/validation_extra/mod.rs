@@ -363,8 +363,9 @@ fn lp_err(kind: &str, status: LpStatus, objective: Frac, want: &str) -> io::Resu
 
 fn simplex() -> io::Result<Vec<String>> {
     let text = include_str!("../../tests/data/simplex_cases.tsv");
-    #[cfg_attr(not(feature = "std"), allow(unused_mut))]
     let (mut s, mut st, mut sf) = (Meas::default(), Meas::default(), Meas::default());
+    #[cfg(not(feature = "std"))]
+    let _ = &mut sf;
     for l in text.lines().filter(|l| !l.starts_with('#')) {
         let f: Vec<&str> = l.split('\t').collect();
         let col = |i: usize| f.get(i).copied().ok_or_else(|| bad("column"));
@@ -427,12 +428,10 @@ fn simplex() -> io::Result<Vec<String>> {
             }
         }
     }
-    #[cfg_attr(not(feature = "std"), allow(unused_variables))]
-    let sf_line = line("lp_solve_f64", &sf);
+    let mut out = vec![line("lp_solve", &s)];
     #[cfg(feature = "std")]
-    let out = vec![line("lp_solve", &s), sf_line, line("lp_solve_steps", &st)];
-    #[cfg(not(feature = "std"))]
-    let out = vec![line("lp_solve", &s), line("lp_solve_steps", &st)];
+    out.push(line("lp_solve_f64", &sf));
+    out.push(line("lp_solve_steps", &st));
     Ok(out)
 }
 
