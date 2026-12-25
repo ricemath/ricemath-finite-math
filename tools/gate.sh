@@ -365,6 +365,7 @@ cp target/wasm32-unknown-unknown/release/ricemath_finite_math_wasm.wasm target/w
 node wasm/tests/check-types.mjs target/wasm/ricemath_finite_math_wasm.wasm
 python3 tools/wasm/gen_dts.py --check
 node wasm/tests/measured.mjs target/wasm/ricemath_finite_math_wasm.wasm tests/data/uncertain_reference.tsv
+node wasm/tests/dated.mjs target/wasm/ricemath_finite_math_wasm.wasm tests/fixtures/dated.tsv
 cargo run --offline --locked $J --quiet -p ricemath-finite-math-wasm --example fixture_results > target/wasm/fixture_results.tsv
 node wasm/tests/replay.mjs target/wasm/ricemath_finite_math_wasm.wasm < target/wasm/fixture_results.tsv
 node wasm/tests/fresh.mjs target/wasm/ricemath_finite_math_wasm.wasm target/sverif/fresh_rust.tsv

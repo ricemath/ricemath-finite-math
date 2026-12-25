@@ -107,6 +107,19 @@ export interface Functions {
   absorptionProbabilities(t: number, a: number, q: ArrayLike<number>, r: ArrayLike<number>): Float64Array;
   isRowStochastic(n: number, p: ArrayLike<number>, tol: number): boolean;
   schedule(rate: number, nper: number, principal: number): Period[];
+  npvDated(rate: number, amounts: ArrayLike<number>, times: ArrayLike<number>): number;
+  npvDated(rate: number | Measured, amounts: number | Measured, times: number | Measured): MeasuredResult;
+  irrDated(amounts: ArrayLike<number>, times: ArrayLike<number>): number;
+  irrDated(amounts: number | Measured, times: number | Measured): MeasuredResult;
+  xnpv(rate: number, amounts: ArrayLike<number>, days: ArrayLike<number | Date>): number;
+  xnpv(rate: number | Measured, amounts: number | Measured, days: number | Measured): MeasuredResult;
+  xnpvWith(rate: number, amounts: ArrayLike<number>, days: ArrayLike<number | Date>, yearDays: number): number;
+  xnpvWith(rate: number | Measured, amounts: number | Measured, days: number | Measured, yearDays: number | Measured): MeasuredResult;
+  xirr(amounts: ArrayLike<number>, days: ArrayLike<number | Date>, guess?: number): number;
+  xirr(amounts: number | Measured, days: number | Measured, guess?: number | Measured): MeasuredResult;
+  xirrAll(amounts: ArrayLike<number>, days: ArrayLike<number | Date>, low: number, high: number, maxRoots?: number): Float64Array;
+  xnpvU(rate: number, rateStdDev: number, amounts: ArrayLike<number>, amountStdDevs: ArrayLike<number>, days: ArrayLike<number | Date>): { value: number; stdDev: number };
+  xirrU(amounts: ArrayLike<number>, amountStdDevs: ArrayLike<number>, days: ArrayLike<number | Date>, guess?: number): { value: number; stdDev: number };
 }
 export interface FiniteMath {
   version: string;
