@@ -181,19 +181,19 @@ fn bond_from<T: Float>(
     })
 }
 fn date_from(args: &[f64], at: usize) -> Result<ricemath_finite_math::daycount::Date, Fault> {
-    let year = argument(args, at)?;
-    if year.fract() != 0.0 || !(f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&year) {
-        return Err(Fault::BadCall("integer out of range"));
-    }
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "year is whole and inside i32, checked above"
-    )]
+    let year = i32::try_from(integer(argument(args, at)?)?)
+        .map_err(|_| Fault::BadCall("integer out of range"))?;
     Ok((
-        year as i32,
+        year,
         integer(argument(args, at + 1)?)?,
         integer(argument(args, at + 2)?)?,
     ))
+}
+/// A day count is far below 2^31, so it converts to `f64` exactly.
+fn whole(value: i64) -> Result<f64, Fault> {
+    i32::try_from(value)
+        .map(f64::from)
+        .map_err(|_| Fault::BadCall("integer out of range"))
 }
 fn day_count_call<T: Float>(args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
     use ricemath_finite_math::daycount;
@@ -217,8 +217,11 @@ fn day_count_call<T: Float>(args: &[f64], out: &mut Vec<f64>) -> Result<(), Faul
     };
     let f = daycount::day_count_factor::<T>(date_from(args, 0)?, date_from(args, 3)?, convention)
         .map_err(Fault::Core)?;
-    #[expect(clippy::cast_precision_loss, reason = "day counts are far below 2^53")]
-    out.extend([f.factor.to_f64(), f.numerator as f64, f.denominator as f64]);
+    out.extend([
+        f.factor.to_f64(),
+        whole(f.numerator)?,
+        whole(f.denominator)?,
+    ]);
     Ok(())
 }
 /// Bonds and day counts (ids 42 to 49). Results: price 3 values, duration 4, day count factor
@@ -271,8 +274,7 @@ fn bond_call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Resul
             count(6)?;
             let d = daycount::days_between(date_from(args, 0)?, date_from(args, 3)?)
                 .map_err(Fault::Core)?;
-            #[expect(clippy::cast_precision_loss, reason = "day counts are far below 2^53")]
-            out.push(d as f64);
+            out.push(whole(d)?);
         }
         _ => {
             count(1)?;
