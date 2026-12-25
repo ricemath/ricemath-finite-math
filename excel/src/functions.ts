@@ -555,7 +555,7 @@ export function lp_solve(
   sense: string,
   c: Range,
   a: Range,
-  relations: (number | string)[][],
+  relations: string[][],
   b: Range,
 ): (number | string)[][] {
   return call(() => {
@@ -569,9 +569,7 @@ export function lp_solve(
       rel as ("<=" | ">=" | "=")[],
       b.flat(),
     );
-    const head: (number | string)[][] = [
-      ["status", result.status, result.pivots],
-    ];
+    const head: (number | string)[][] = [["status", result.status, result.pivots]];
     if (result.status !== "optimal") return head;
     const row = (label: string, v: number): (number | string)[] => [label, v, fractionText(v)];
     return [
