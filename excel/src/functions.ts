@@ -794,6 +794,8 @@ export function day_count_factor_icma(
  */
 export function is_leap_year(year: number): boolean {
   return call(() => engine().f64.isLeapYear(integer("year", year, -2147483648, 2147483647)));
+}
+
 /** The shortest fraction p/q with q up to 1000000 that has the same float value as x. */
 function fractionText(x: number): string {
   if (!Number.isFinite(x) || Number.isInteger(x)) return String(x);
