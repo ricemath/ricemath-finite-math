@@ -65,7 +65,7 @@ impl core::error::Error for BatchError {}
 ///
 /// # References
 ///
-/// a definition. Method: docs/methods/batch.md#batch_kernel.
+/// Method: `docs/methods/batch.md#batch_kernel`.
 #[must_use]
 pub fn batch_kernel() -> &'static str {
     #[cfg(feature = "simd")]
@@ -115,7 +115,7 @@ pub fn batch_kernel() -> &'static str {
 ///
 /// # References
 ///
-/// same method as `simple_interest`.
+/// Same method as `simple_interest`.
 pub fn simple_interest_batch<T: Float>(
     principal: &[T],
     rate: &[T],
@@ -175,7 +175,7 @@ pub fn simple_interest_batch<T: Float>(
 ///
 /// # References
 ///
-/// same method as `straight_line`.
+/// Same method as `straight_line`.
 pub fn straight_line_batch<T: Float>(
     cost: &[T],
     salvage: &[T],

@@ -52,7 +52,7 @@ fn dimension(n: usize) -> Result<usize, Error> {
 ///
 /// # References
 ///
-/// a definition. Method: docs/methods/markov.md#is_row_stochastic.
+/// Method: `docs/methods/markov.md#is_row_stochastic`.
 pub fn is_row_stochastic<T: Float>(n: usize, p: &[T], tol: T) -> Result<bool, Error> {
     let size = dimension(n)?;
     check_len("p", p, size)?;
@@ -122,7 +122,8 @@ pub fn is_row_stochastic<T: Float>(n: usize, p: &[T], tol: T) -> Result<bool, Er
 ///
 /// # References
 ///
-/// Kemeny, J. G., Snell, J. L. (1960), Finite Markov Chains, missing (see-also; not read by the authors). Method: docs/methods/markov.md#distribution_after.
+/// `kemeny1960`, `missing`: see-also; not read.
+/// Method: `docs/methods/markov.md#distribution_after`.
 pub fn distribution_after<T: Float>(
     n: usize,
     p: &[T],
@@ -206,7 +207,8 @@ pub fn distribution_after<T: Float>(
 ///
 /// # References
 ///
-/// Kemeny, J. G., Snell, J. L. (1960), Finite Markov Chains, missing (see-also; not read by the authors). Method: docs/methods/markov.md#stationary_distribution.
+/// `kemeny1960`, `missing`: see-also; not read.
+/// Method: `docs/methods/markov.md#stationary_distribution`.
 pub fn stationary_distribution<T: Float>(
     n: usize,
     p: &[T],

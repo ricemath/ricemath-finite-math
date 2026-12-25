@@ -159,7 +159,7 @@ impl<T: Float> Iterator for Schedule<T> {
 ///
 /// # References
 ///
-/// derived in this repository. Method: docs/methods/amortization.md#schedule.
+/// Method: `docs/methods/amortization.md#schedule`.
 pub fn schedule<T: Float>(rate: T, nper: u32, principal: T) -> Result<Schedule<T>, Error> {
     check_loan(rate, nper, principal)?;
     let payment = value(payment(rate, nper, principal))?;
@@ -212,7 +212,7 @@ pub fn schedule<T: Float>(rate: T, nper: u32, principal: T) -> Result<Schedule<T
 ///
 /// # References
 ///
-/// derived in this repository. Method: docs/methods/amortization.md#balance_after.
+/// Method: `docs/methods/amortization.md#balance_after`.
 pub fn balance_after<T: Float>(rate: T, nper: u32, principal: T, k: u32) -> Result<T, Error> {
     check_loan(rate, nper, principal)?;
     check_count("k", k, 0, nper)?;
@@ -255,7 +255,7 @@ pub fn balance_after<T: Float>(rate: T, nper: u32, principal: T, k: u32) -> Resu
 ///
 /// # References
 ///
-/// derived in this repository. Method: docs/methods/amortization.md#total_interest.
+/// Method: `docs/methods/amortization.md#total_interest`.
 pub fn total_interest<T: Float>(rate: T, nper: u32, principal: T) -> Result<T, Error> {
     check_loan(rate, nper, principal)?;
     value(T::from_u32(nper) * payment(rate, nper, principal) - principal)
@@ -296,7 +296,7 @@ pub fn total_interest<T: Float>(rate: T, nper: u32, principal: T) -> Result<T, E
 ///
 /// # References
 ///
-/// derived in this repository. Method: docs/methods/amortization.md#total_paid.
+/// Method: `docs/methods/amortization.md#total_paid`.
 pub fn total_paid<T: Float>(rate: T, nper: u32, principal: T) -> Result<T, Error> {
     check_loan(rate, nper, principal)?;
     value(T::from_u32(nper) * payment(rate, nper, principal))

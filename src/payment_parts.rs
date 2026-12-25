@@ -76,7 +76,9 @@ fn check_inputs<T: Float>(rate: T, per: u32, nper: T, pv: T, fv: T) -> Result<()
 ///
 /// # References
 ///
-/// NumPy Developers (2026), numpy-financial, numpy_financial/_financial.py (BSD-3-Clause), function ipmt in numpy_financial/_financial.py (docstring and code) (formula; read directly); Wheeler, D. A., Rathke, E., Weir, R. (Eds.) (2009), Open Document Format for Office Applications (OpenDocument) v1.2, Part 2: Recalculated Formula (OpenFormula) Format, Pre-Draft 12, as cited in the references of ipmt in numpy_financial/_financial.py (see-also; not read; known through numpy-financial, numpy_financial/_financial.py (BSD-3-Clause)). Method: docs/methods/payment_parts.md#ipmt.
+/// `numpyfinancial2026`, `function ipmt in numpy_financial/_financial.py (docstring and code)`: formula; read directly.
+/// `wheeler2009`, `as cited in the references of ipmt in numpy_financial/_financial.py`: see-also; not read; known through `numpyfinancial2026`.
+/// Method: `docs/methods/payment_parts.md#ipmt`.
 pub fn ipmt<T: Float>(rate: T, per: u32, nper: T, pv: T, fv: T, when: When) -> Result<T, Error> {
     check_inputs(rate, per, nper, pv, fv)?;
     if rate == T::ZERO || (when == When::Begin && per == 1) {
@@ -162,7 +164,9 @@ pub fn ipmt<T: Float>(rate: T, per: u32, nper: T, pv: T, fv: T, when: When) -> R
 ///
 /// # References
 ///
-/// NumPy Developers (2026), numpy-financial, numpy_financial/_financial.py (BSD-3-Clause), function ppmt in numpy_financial/_financial.py (docstring and code) (formula; read directly); Wheeler, D. A., Rathke, E., Weir, R. (Eds.) (2009), Open Document Format for Office Applications (OpenDocument) v1.2, Part 2: Recalculated Formula (OpenFormula) Format, Pre-Draft 12, as cited in the references of ppmt in numpy_financial/_financial.py (see-also; not read; known through numpy-financial, numpy_financial/_financial.py (BSD-3-Clause)). Method: docs/methods/payment_parts.md#ppmt.
+/// `numpyfinancial2026`, `function ppmt in numpy_financial/_financial.py (docstring and code)`: formula; read directly.
+/// `wheeler2009`, `as cited in the references of ppmt in numpy_financial/_financial.py`: see-also; not read; known through `numpyfinancial2026`.
+/// Method: `docs/methods/payment_parts.md#ppmt`.
 pub fn ppmt<T: Float>(rate: T, per: u32, nper: T, pv: T, fv: T, when: When) -> Result<T, Error> {
     check_inputs(rate, per, nper, pv, fv)?;
     if rate == T::ZERO || (when == When::Begin && per == 1) {

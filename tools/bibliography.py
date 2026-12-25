@@ -267,6 +267,24 @@ def source_text(funcs: dict, works: dict, gaps: dict, root: Path, name: str) -> 
     return f"{head}. Method: {e['method']}.{tail}"
 
 
+def rustdoc_lines(funcs: dict, gaps: dict, root: Path, name: str) -> list[str]:
+    """Give the lines of the rustdoc References part (work keys and locators in backticks)."""
+    e = entry_of(funcs, name)
+    if e is None:
+        return [f"Not complete: {gaps.get(name, 'no entry')}."]
+    if e["kind"] == "same-as":
+        return [f"Same method as `{e['of']}`."]
+    lines = []
+    for r in e.get("refs", []):
+        state = {"direct": "read directly", "via": "not read; known through", "none": "not read"}
+        via = f" `{r['via']}`" if r["read"] == "via" else ""
+        lines.append(f"`{r['work']}`, `{r['locator']}`: {r['role']}; {state[r['read']]}{via}.")
+    lines.append(f"Method: `{e['method']}`.")
+    if not complete(root, funcs, name):
+        lines.append(f"Not complete: {gaps.get(name, 'see the gap list')}.")
+    return lines
+
+
 def bibtex(key: str, w: dict) -> str:
     """One BibTeX entry."""
     typ = {"paper": "article", "book": "book", "report": "techreport"}.get(w["kind"], "misc")
@@ -349,7 +367,7 @@ def generated(root: Path) -> dict[str, tuple[str, str]]:
             flags=re.MULTILINE,
         )
         out["readme"] = ("README.md", t.rstrip("\n") + "\n\n" + line + "\n")
-    for fname, text in rustdoc_edits(root, funcs, works, gaps, src).items():
+    for fname, text in rustdoc_edits(root, funcs, gaps, src).items():
         out[fname] = (fname, text)
     return out
 
@@ -369,7 +387,7 @@ def page_text(text: str, ctx: tuple[dict, dict, dict, Path], src: dict) -> str:
     return "".join(res).rstrip("\n") + "\n"
 
 
-def rustdoc_edits(root: Path, funcs: dict, works: dict, gaps: dict, src: dict) -> dict[str, str]:
+def rustdoc_edits(root: Path, funcs: dict, gaps: dict, src: dict) -> dict[str, str]:
     """Return src/<file> -> text with the generated '# References' part in each doc comment."""
     by_file: dict[str, list[tuple[int, str]]] = {}
     for n, (f, i) in src.items():
@@ -394,13 +412,13 @@ def rustdoc_edits(root: Path, funcs: dict, works: dict, gaps: dict, src: dict) -
                 keep.append(b)
             while keep and keep[-1].strip() == "///":
                 keep.pop()
-            text = source_text(funcs, works, gaps, root, n)
+            refs = [f"{ind}/// {x}" for x in rustdoc_lines(funcs, gaps, root, n)]
             lines[j + 1 : end + 1] = [
                 *keep,
                 f"{ind}///",
                 f"{ind}/// # References",
                 f"{ind}///",
-                f"{ind}/// {text}",
+                *refs,
             ]
         out[f"src/{f}"] = "\n".join(lines) + "\n"
     return out

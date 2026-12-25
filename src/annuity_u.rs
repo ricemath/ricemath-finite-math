@@ -81,7 +81,7 @@ pub(crate) fn split<T: Float, const N: usize>(m: [Measured<T>; N]) -> ([T; N], [
 ///
 /// # References
 ///
-/// not complete: next part.
+/// Not complete: next part.
 pub fn annuity_pv_u<T: Float>(
     rate: Measured<T>,
     nper: Measured<T>,
@@ -118,7 +118,7 @@ pub fn annuity_pv_u<T: Float>(
 ///
 /// # References
 ///
-/// not complete: next part.
+/// Not complete: next part.
 pub fn annuity_pv_propagate<T: Float>(
     values: [T; 3],
     std_devs: [T; 3],
@@ -184,7 +184,7 @@ fn annuity_pv_core<T: Float>(
 ///
 /// # References
 ///
-/// not complete: next part.
+/// Not complete: next part.
 pub fn annuity_fv_u<T: Float>(
     rate: Measured<T>,
     nper: Measured<T>,
@@ -219,7 +219,7 @@ pub fn annuity_fv_u<T: Float>(
 ///
 /// # References
 ///
-/// not complete: next part.
+/// Not complete: next part.
 pub fn annuity_fv_propagate<T: Float>(
     values: [T; 3],
     std_devs: [T; 3],
@@ -289,7 +289,7 @@ fn annuity_fv_core<T: Float>(
 ///
 /// # References
 ///
-/// not complete: next part.
+/// Not complete: next part.
 pub fn growing_annuity_pv_u<T: Float>(
     rate: Measured<T>,
     growth: Measured<T>,
@@ -325,7 +325,7 @@ pub fn growing_annuity_pv_u<T: Float>(
 ///
 /// # References
 ///
-/// not complete: next part.
+/// Not complete: next part.
 pub fn growing_annuity_pv_propagate<T: Float>(
     values: [T; 4],
     std_devs: [T; 4],
@@ -420,7 +420,7 @@ fn growing_annuity_pv_core<T: Float>(
 ///
 /// # References
 ///
-/// not complete: next part.
+/// Not complete: next part.
 pub fn perpetuity_u<T: Float>(
     rate: Measured<T>,
     payment: Measured<T>,
@@ -454,7 +454,7 @@ pub fn perpetuity_u<T: Float>(
 ///
 /// # References
 ///
-/// not complete: next part.
+/// Not complete: next part.
 pub fn perpetuity_propagate<T: Float>(
     values: [T; 2],
     std_devs: [T; 2],
@@ -521,7 +521,7 @@ fn perpetuity_core<T: Float>(
 ///
 /// # References
 ///
-/// not complete: next part.
+/// Not complete: next part.
 pub fn growing_perpetuity_u<T: Float>(
     rate: Measured<T>,
     growth: Measured<T>,
@@ -556,7 +556,7 @@ pub fn growing_perpetuity_u<T: Float>(
 ///
 /// # References
 ///
-/// not complete: next part.
+/// Not complete: next part.
 pub fn growing_perpetuity_propagate<T: Float>(
     values: [T; 3],
     std_devs: [T; 3],
@@ -621,7 +621,7 @@ fn growing_perpetuity_core<T: Float>(
 ///
 /// # References
 ///
-/// not complete: next part.
+/// Not complete: next part.
 pub fn sinking_fund_payment_u<T: Float>(
     rate: Measured<T>,
     nper: Measured<T>,
@@ -657,7 +657,7 @@ pub fn sinking_fund_payment_u<T: Float>(
 ///
 /// # References
 ///
-/// not complete: next part.
+/// Not complete: next part.
 pub fn sinking_fund_payment_propagate<T: Float>(
     values: [T; 3],
     std_devs: [T; 3],

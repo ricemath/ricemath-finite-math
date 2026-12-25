@@ -146,7 +146,8 @@ fn back_substitute<T: Float>(n: usize, a: &[T], rhs: &mut [T], cols: usize) -> R
 ///
 /// # References
 ///
-/// textbook. Method: docs/methods/linsys.md#determinant. Not complete: textbook method (elimination with partial pivoting); no textbook was read and the section has no full derivation yet.
+/// Method: `docs/methods/linsys.md#determinant`.
+/// Not complete: textbook method (elimination with partial pivoting); no textbook was read and the section has no full derivation yet.
 pub fn determinant<T: Float>(n: usize, a: &[T], work: &mut [T]) -> Result<T, Error> {
     let size = dimension(n)?;
     check_len("a", a, size)?;
@@ -206,7 +207,8 @@ pub fn determinant<T: Float>(n: usize, a: &[T], work: &mut [T]) -> Result<T, Err
 ///
 /// # References
 ///
-/// textbook. Method: docs/methods/linsys.md#solve. Not complete: textbook method (elimination with partial pivoting); no textbook was read and the section has no full derivation yet.
+/// Method: `docs/methods/linsys.md#solve`.
+/// Not complete: textbook method (elimination with partial pivoting); no textbook was read and the section has no full derivation yet.
 pub fn solve<T: Float>(
     n: usize,
     a: &[T],
@@ -274,7 +276,8 @@ pub fn solve<T: Float>(
 ///
 /// # References
 ///
-/// textbook. Method: docs/methods/linsys.md#inverse. Not complete: textbook method (elimination with partial pivoting); no textbook was read and the section has no full derivation yet.
+/// Method: `docs/methods/linsys.md#inverse`.
+/// Not complete: textbook method (elimination with partial pivoting); no textbook was read and the section has no full derivation yet.
 pub fn inverse<T: Float>(n: usize, a: &[T], out: &mut [T], work: &mut [T]) -> Result<(), Error> {
     let size = dimension(n)?;
     check_len("a", a, size)?;

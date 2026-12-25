@@ -57,7 +57,7 @@ use crate::input::{
 ///
 /// # References
 ///
-/// derived in this repository. Method: docs/methods/annuity.md#annuity_pv.
+/// Method: `docs/methods/annuity.md#annuity_pv`.
 pub fn annuity_pv<T: Float>(rate: T, nper: T, payment: T, when: When) -> Result<T, Error> {
     check_rate("rate", rate)?;
     check_non_negative("nper", nper)?;
@@ -107,7 +107,7 @@ pub fn annuity_pv<T: Float>(rate: T, nper: T, payment: T, when: When) -> Result<
 ///
 /// # References
 ///
-/// derived in this repository. Method: docs/methods/annuity.md#annuity_fv.
+/// Method: `docs/methods/annuity.md#annuity_fv`.
 pub fn annuity_fv<T: Float>(rate: T, nper: T, payment: T, when: When) -> Result<T, Error> {
     check_rate("rate", rate)?;
     check_non_negative("nper", nper)?;
@@ -159,7 +159,7 @@ pub fn annuity_fv<T: Float>(rate: T, nper: T, payment: T, when: When) -> Result<
 ///
 /// # References
 ///
-/// derived in this repository. Method: docs/methods/annuity.md#growing_annuity_pv.
+/// Method: `docs/methods/annuity.md#growing_annuity_pv`.
 pub fn growing_annuity_pv<T: Float>(rate: T, growth: T, nper: T, payment: T) -> Result<T, Error> {
     check_rate("rate", rate)?;
     check_rate("growth", growth)?;
@@ -211,7 +211,7 @@ pub fn growing_annuity_pv<T: Float>(rate: T, growth: T, nper: T, payment: T) -> 
 ///
 /// # References
 ///
-/// derived in this repository. Method: docs/methods/annuity.md#perpetuity.
+/// Method: `docs/methods/annuity.md#perpetuity`.
 pub fn perpetuity<T: Float>(rate: T, payment: T, when: When) -> Result<T, Error> {
     check_rate("rate", rate)?;
     check_finite("payment", payment)?;
@@ -261,7 +261,7 @@ pub fn perpetuity<T: Float>(rate: T, payment: T, when: When) -> Result<T, Error>
 ///
 /// # References
 ///
-/// derived in this repository. Method: docs/methods/annuity.md#growing_perpetuity.
+/// Method: `docs/methods/annuity.md#growing_perpetuity`.
 pub fn growing_perpetuity<T: Float>(rate: T, growth: T, payment: T) -> Result<T, Error> {
     check_rate("rate", rate)?;
     check_rate("growth", growth)?;
@@ -314,7 +314,7 @@ pub fn growing_perpetuity<T: Float>(rate: T, growth: T, payment: T) -> Result<T,
 ///
 /// # References
 ///
-/// derived in this repository. Method: docs/methods/annuity.md#sinking_fund_payment.
+/// Method: `docs/methods/annuity.md#sinking_fund_payment`.
 pub fn sinking_fund_payment<T: Float>(
     rate: T,
     nper: T,

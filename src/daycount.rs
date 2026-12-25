@@ -92,7 +92,7 @@ fn days_before_month(month: u32) -> i64 {
 ///
 /// # References
 ///
-/// a definition. Method: docs/methods/daycount.md#is_leap_year.
+/// Method: `docs/methods/daycount.md#is_leap_year`.
 #[must_use]
 pub fn is_leap_year(year: i32) -> bool {
     (year % 4 == 0 && year % 100 != 0) || year % 400 == 0
@@ -155,7 +155,7 @@ fn ordinal(d: Date) -> i64 {
 ///
 /// # References
 ///
-/// a definition. Method: docs/methods/daycount.md#days_between.
+/// Method: `docs/methods/daycount.md#days_between`.
 pub fn days_between(start: Date, end: Date) -> Result<i64, Error> {
     check_date("start", start)?;
     check_date("end", end)?;
@@ -229,7 +229,8 @@ fn isda(start: Date, end: Date) -> DayCountFactor<f64> {
 ///
 /// # References
 ///
-/// Wikipedia contributors (2026), Day count convention, article 'Day count convention'; conventions of the Convention enum (formula; read directly). Method: docs/methods/daycount.md#day_count_factor.
+/// `daycountwiki2026`, `article 'Day count convention'; conventions of the Convention enum`: formula; read directly.
+/// Method: `docs/methods/daycount.md#day_count_factor`.
 pub fn day_count_factor<T: Float>(
     start: Date,
     end: Date,

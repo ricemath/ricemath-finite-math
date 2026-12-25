@@ -76,7 +76,7 @@ use crate::input::{
 ///
 /// # References
 ///
-/// not complete: next part.
+/// Not complete: next part.
 pub fn fv<T: Float>(rate: T, nper: T, pmt: T, pv: T, when: When) -> Result<T, Error> {
     check_rate("rate", rate)?;
     check_non_negative("nper", nper)?;
@@ -138,7 +138,7 @@ pub fn fv<T: Float>(rate: T, nper: T, pmt: T, pv: T, when: When) -> Result<T, Er
 ///
 /// # References
 ///
-/// not complete: next part.
+/// Not complete: next part.
 pub fn pv<T: Float>(rate: T, nper: T, pmt: T, fv: T, when: When) -> Result<T, Error> {
     check_rate("rate", rate)?;
     check_non_negative("nper", nper)?;
@@ -205,7 +205,7 @@ pub fn pv<T: Float>(rate: T, nper: T, pmt: T, fv: T, when: When) -> Result<T, Er
 ///
 /// # References
 ///
-/// not complete: next part.
+/// Not complete: next part.
 pub fn pmt<T: Float>(rate: T, nper: T, pv: T, fv: T, when: When) -> Result<T, Error> {
     check_rate("rate", rate)?;
     check_positive("nper", nper)?;

@@ -62,7 +62,7 @@ fn length(name: &'static str, rows: usize, cols: usize) -> Result<usize, Error> 
 ///
 /// # References
 ///
-/// a definition. Method: docs/methods/matrix.md#add.
+/// Method: `docs/methods/matrix.md#add`.
 pub fn add<T: Float>(
     rows: usize,
     cols: usize,
@@ -138,7 +138,7 @@ pub fn add<T: Float>(
 ///
 /// # References
 ///
-/// a definition. Method: docs/methods/matrix.md#multiply.
+/// Method: `docs/methods/matrix.md#multiply`.
 pub fn multiply<T: Float>(
     m: usize,
     k: usize,
@@ -241,7 +241,7 @@ fn product<T: Float>(
 ///
 /// # References
 ///
-/// derived in this repository. Method: docs/methods/matrix.md#power.
+/// Method: `docs/methods/matrix.md#power`.
 pub fn power<T: Float>(
     n: usize,
     a: &[T],

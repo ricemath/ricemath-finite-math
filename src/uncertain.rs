@@ -42,7 +42,7 @@ impl<T: Float> Measured<T> {
     ///
     /// # References
     ///
-    /// not complete: next part.
+    /// Not complete: next part.
     pub fn new(value: T, std_dev: T) -> Result<Self, UncertainError> {
         if std_dev.is_nan() || !std_dev.is_finite() || std_dev < T::ZERO {
             return Err(UncertainError::BadStdDev { input: "" });
@@ -66,7 +66,7 @@ impl<T: Float> Measured<T> {
     ///
     /// # References
     ///
-    /// not complete: next part.
+    /// Not complete: next part.
     pub fn exact(value: T) -> Self {
         Self {
             value,
@@ -92,7 +92,7 @@ impl<T: Copy> Measured<T> {
     ///
     /// # References
     ///
-    /// not complete: next part.
+    /// Not complete: next part.
     pub fn value(&self) -> T {
         self.value
     }
@@ -112,7 +112,7 @@ impl<T: Copy> Measured<T> {
     ///
     /// # References
     ///
-    /// not complete: next part.
+    /// Not complete: next part.
     pub fn std_dev(&self) -> T {
         self.std_dev
     }

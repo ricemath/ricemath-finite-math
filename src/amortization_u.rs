@@ -96,7 +96,7 @@ fn core<T: Float>(
 ///
 /// # References
 ///
-/// not complete: next part.
+/// Not complete: next part.
 pub fn balance_after_u<T: Float>(
     rate: Measured<T>,
     nper: u32,
@@ -133,7 +133,7 @@ pub fn balance_after_u<T: Float>(
 ///
 /// # References
 ///
-/// not complete: next part.
+/// Not complete: next part.
 pub fn balance_after_propagate<T: Float>(
     values: [T; 2],
     std_devs: [T; 2],
@@ -173,7 +173,7 @@ pub fn balance_after_propagate<T: Float>(
 ///
 /// # References
 ///
-/// not complete: next part.
+/// Not complete: next part.
 pub fn total_interest_u<T: Float>(
     rate: Measured<T>,
     nper: u32,
@@ -209,7 +209,7 @@ pub fn total_interest_u<T: Float>(
 ///
 /// # References
 ///
-/// not complete: next part.
+/// Not complete: next part.
 pub fn total_interest_propagate<T: Float>(
     values: [T; 2],
     std_devs: [T; 2],
@@ -248,7 +248,7 @@ pub fn total_interest_propagate<T: Float>(
 ///
 /// # References
 ///
-/// not complete: next part.
+/// Not complete: next part.
 pub fn total_paid_u<T: Float>(
     rate: Measured<T>,
     nper: u32,
@@ -284,7 +284,7 @@ pub fn total_paid_u<T: Float>(
 ///
 /// # References
 ///
-/// not complete: next part.
+/// Not complete: next part.
 pub fn total_paid_propagate<T: Float>(
     values: [T; 2],
     std_devs: [T; 2],

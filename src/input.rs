@@ -38,7 +38,7 @@ impl When {
     ///
     /// # References
     ///
-    /// a definition. Method: docs/methods/input.md#when-factor.
+    /// Method: `docs/methods/input.md#when-factor`.
     #[inline]
     #[must_use]
     pub fn factor<T: Float>(self) -> T {

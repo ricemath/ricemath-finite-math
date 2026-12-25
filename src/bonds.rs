@@ -184,7 +184,7 @@ fn moments<T: Float>(b: &Bond<T>, x: T) -> (T, T, T) {
 ///
 /// # References
 ///
-/// derived in this repository. Method: docs/methods/bonds.md#bond_price.
+/// Method: `docs/methods/bonds.md#bond_price`.
 pub fn bond_price<T: Float>(bond: &Bond<T>, yield_rate: T) -> Result<BondPrice<T>, Error> {
     check_bond(bond)?;
     let i = check_yield(bond, yield_rate)?;
@@ -231,7 +231,8 @@ pub fn bond_price<T: Float>(bond: &Bond<T>, yield_rate: T) -> Result<BondPrice<T
 ///
 /// # References
 ///
-/// algorithm. Method: docs/methods/bonds.md#bond_yield. Not complete: an algorithm of this repository (a search or a series); no source was read and the section has no full derivation yet.
+/// Method: `docs/methods/bonds.md#bond_yield`.
+/// Not complete: an algorithm of this repository (a search or a series); no source was read and the section has no full derivation yet.
 pub fn bond_yield<T: Float>(dirty_price: T, bond: &Bond<T>) -> Result<T, Error> {
     check_bond(bond)?;
     check_positive("dirty_price", dirty_price)?;
@@ -322,7 +323,8 @@ pub fn bond_yield<T: Float>(dirty_price: T, bond: &Bond<T>) -> Result<T, Error> 
 ///
 /// # References
 ///
-/// algorithm. Method: docs/methods/bonds.md#bond_duration. Not complete: an algorithm of this repository (a search or a series); no source was read and the section has no full derivation yet.
+/// Method: `docs/methods/bonds.md#bond_duration`.
+/// Not complete: an algorithm of this repository (a search or a series); no source was read and the section has no full derivation yet.
 pub fn bond_duration<T: Float>(bond: &Bond<T>, yield_rate: T) -> Result<BondDuration<T>, Error> {
     check_bond(bond)?;
     let i = check_yield(bond, yield_rate)?;
@@ -373,7 +375,7 @@ pub fn bond_duration<T: Float>(bond: &Bond<T>, yield_rate: T) -> Result<BondDura
 ///
 /// # References
 ///
-/// derived in this repository. Method: docs/methods/bonds.md#zero_coupon_price.
+/// Method: `docs/methods/bonds.md#zero_coupon_price`.
 pub fn zero_coupon_price<T: Float>(
     face: T,
     yield_rate: T,
@@ -420,7 +422,7 @@ pub fn zero_coupon_price<T: Float>(
 ///
 /// # References
 ///
-/// derived in this repository. Method: docs/methods/bonds.md#zero_coupon_yield.
+/// Method: `docs/methods/bonds.md#zero_coupon_yield`.
 pub fn zero_coupon_yield<T: Float>(
     price: T,
     face: T,

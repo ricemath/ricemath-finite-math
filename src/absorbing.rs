@@ -86,7 +86,8 @@ fn identity_minus<T: Float>(t: usize, q: &[T], matrix: &mut [T]) -> Result<(), E
 ///
 /// # References
 ///
-/// Kemeny, J. G., Snell, J. L. (1960), Finite Markov Chains, missing (see-also; not read by the authors). Method: docs/methods/absorbing.md#fundamental_matrix.
+/// `kemeny1960`, `missing`: see-also; not read.
+/// Method: `docs/methods/absorbing.md#fundamental_matrix`.
 pub fn fundamental_matrix<T: Float>(
     t: usize,
     q: &[T],
@@ -148,7 +149,8 @@ pub fn fundamental_matrix<T: Float>(
 ///
 /// # References
 ///
-/// Kemeny, J. G., Snell, J. L. (1960), Finite Markov Chains, missing (see-also; not read by the authors). Method: docs/methods/absorbing.md#expected_steps.
+/// `kemeny1960`, `missing`: see-also; not read.
+/// Method: `docs/methods/absorbing.md#expected_steps`.
 pub fn expected_steps<T: Float>(
     t: usize,
     q: &[T],
@@ -212,7 +214,8 @@ pub fn expected_steps<T: Float>(
 ///
 /// # References
 ///
-/// Kemeny, J. G., Snell, J. L. (1960), Finite Markov Chains, missing (see-also; not read by the authors). Method: docs/methods/absorbing.md#absorption_probabilities.
+/// `kemeny1960`, `missing`: see-also; not read.
+/// Method: `docs/methods/absorbing.md#absorption_probabilities`.
 pub fn absorption_probabilities<T: Float>(
     t: usize,
     a: usize,

@@ -60,7 +60,7 @@ use crate::input::{
 ///
 /// # References
 ///
-/// a definition. Method: docs/methods/interest.md#simple_interest.
+/// Method: `docs/methods/interest.md#simple_interest`.
 pub fn simple_interest<T: Float>(principal: T, rate: T, time: T) -> Result<T, Error> {
     check_finite("principal", principal)?;
     check_finite("rate", rate)?;
@@ -116,7 +116,7 @@ pub fn simple_interest<T: Float>(principal: T, rate: T, time: T) -> Result<T, Er
 ///
 /// # References
 ///
-/// derived in this repository. Method: docs/methods/interest.md#compound_amount.
+/// Method: `docs/methods/interest.md#compound_amount`.
 pub fn compound_amount<T: Float>(
     principal: T,
     annual_rate: T,
@@ -175,7 +175,7 @@ pub fn compound_amount<T: Float>(
 ///
 /// # References
 ///
-/// derived in this repository. Method: docs/methods/interest.md#continuous_amount.
+/// Method: `docs/methods/interest.md#continuous_amount`.
 pub fn continuous_amount<T: Float>(principal: T, annual_rate: T, years: T) -> Result<T, Error> {
     check_finite("principal", principal)?;
     check_finite("annual_rate", annual_rate)?;
@@ -228,7 +228,7 @@ pub fn continuous_amount<T: Float>(principal: T, annual_rate: T, years: T) -> Re
 ///
 /// # References
 ///
-/// derived in this repository. Method: docs/methods/interest.md#effective_rate.
+/// Method: `docs/methods/interest.md#effective_rate`.
 pub fn effective_rate<T: Float>(nominal_rate: T, periods_per_year: u32) -> Result<T, Error> {
     check_finite("nominal_rate", nominal_rate)?;
     check_count("periods_per_year", periods_per_year, 1, u32::MAX)?;
@@ -282,7 +282,7 @@ pub fn effective_rate<T: Float>(nominal_rate: T, periods_per_year: u32) -> Resul
 ///
 /// # References
 ///
-/// derived in this repository. Method: docs/methods/interest.md#nominal_rate.
+/// Method: `docs/methods/interest.md#nominal_rate`.
 pub fn nominal_rate<T: Float>(effective_rate: T, periods_per_year: u32) -> Result<T, Error> {
     check_rate("effective_rate", effective_rate)?;
     check_count("periods_per_year", periods_per_year, 1, u32::MAX)?;
@@ -337,7 +337,7 @@ pub fn nominal_rate<T: Float>(effective_rate: T, periods_per_year: u32) -> Resul
 ///
 /// # References
 ///
-/// derived in this repository. Method: docs/methods/interest.md#time_to_multiple.
+/// Method: `docs/methods/interest.md#time_to_multiple`.
 pub fn time_to_multiple<T: Float>(rate: T, multiple: T) -> Result<T, Error> {
     check_rate("rate", rate)?;
     check_positive("multiple", multiple)?;
