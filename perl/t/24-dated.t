@@ -11,7 +11,7 @@ my $EPS  = 2**-52;
 my $path = File::Spec->catfile( $Bin, File::Spec->updir, File::Spec->updir,
     qw(tests fixtures dated.tsv) );
 skip_all(q{repository checkout required}) if !-e $path;
-open my $fh, '<', $path or croak $!;  ## no critic (InputOutput::RequireBriefOpen) -- reads all rows
+open my $fh, '<', $path or croak $!;    ## no critic (InputOutput::RequireBriefOpen) -- reads all rows
 my ( $nx, $ni ) = ( 0, 0 );
 
 # Given the reference rows, when replayed, then values are within 64 eps of the scale.
