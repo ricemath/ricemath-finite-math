@@ -1,3 +1,0 @@
-- Goal: fix gate failure "check_lints: tools/lint/ruff-baseline.toml: ruff (file, code) pairs differ".
-- Plan: find check_lints, see which ruff pairs differ, fix the Python files or baseline.
-- Fixed ruff findings in tools/check_language_coverage.py and tools/matlab/gen_mex.py; check_lints ok, gen_mex --check ok. Committing.
