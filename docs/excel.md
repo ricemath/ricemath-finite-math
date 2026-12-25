@@ -167,8 +167,14 @@ Each section below gives one function.
 | [`FINITEMATH.ANNUITY_FV`](#annuity_fv) | rate, nper, payment, when |
 | [`FINITEMATH.ANNUITY_PV`](#annuity_pv) | rate, nper, payment, when |
 | [`FINITEMATH.BALANCE_AFTER`](#balance_after) | rate, nper, principal, k |
+| [`FINITEMATH.BOND_DURATION`](#bond_duration) | face, coupon_rate, frequency, periods, redemption, next_coupon_fraction, yield_rate |
+| [`FINITEMATH.BOND_PRICE`](#bond_price) | face, coupon_rate, frequency, periods, redemption, next_coupon_fraction, yield_rate |
+| [`FINITEMATH.BOND_YIELD`](#bond_yield) | dirty_price, face, coupon_rate, frequency, periods, redemption, next_coupon_fraction |
 | [`FINITEMATH.COMPOUND_AMOUNT`](#compound_amount) | principal, annual_rate, periods_per_year, years |
 | [`FINITEMATH.CONTINUOUS_AMOUNT`](#continuous_amount) | principal, annual_rate, years |
+| [`FINITEMATH.DAYS_BETWEEN`](#days_between) | year1, month1, day1, year2, month2, day2 |
+| [`FINITEMATH.DAY_COUNT_FACTOR`](#day_count_factor) | year1, month1, day1, year2, month2, day2, convention |
+| [`FINITEMATH.DAY_COUNT_FACTOR_ICMA`](#day_count_factor_icma) | year1, month1, day1, year2, month2, day2, next_year, next_month, next_day, frequency |
 | [`FINITEMATH.DECLINING_BALANCE`](#declining_balance) | cost, salvage, life, period |
 | [`FINITEMATH.DETERMINANT`](#determinant) | n, a |
 | [`FINITEMATH.DISTRIBUTION_AFTER`](#distribution_after) | n, p, start, steps |
@@ -182,6 +188,7 @@ Each section below gives one function.
 | [`FINITEMATH.INVERSE`](#inverse) | n, a |
 | [`FINITEMATH.IPMT`](#ipmt) | rate, per, nper, pv, fv, when |
 | [`FINITEMATH.IRR`](#irr) | values |
+| [`FINITEMATH.IS_LEAP_YEAR`](#is_leap_year) | year |
 | [`FINITEMATH.IS_ROW_STOCHASTIC`](#is_row_stochastic) | n, p, tol |
 | [`FINITEMATH.MIRR`](#mirr) | values, finance_rate, reinvest_rate |
 | [`FINITEMATH.MULTIPLY`](#multiply) | m, k, p, a, b |
@@ -204,6 +211,8 @@ Each section below gives one function.
 | [`FINITEMATH.TIME_TO_MULTIPLE`](#time_to_multiple) | rate, multiple |
 | [`FINITEMATH.TOTAL_INTEREST`](#total_interest) | rate, nper, principal |
 | [`FINITEMATH.TOTAL_PAID`](#total_paid) | rate, nper, principal |
+| [`FINITEMATH.ZERO_COUPON_PRICE`](#zero_coupon_price) | face, yield_rate, frequency, years |
+| [`FINITEMATH.ZERO_COUPON_YIELD`](#zero_coupon_yield) | price, face, frequency, years |
 
 ### `SCHEDULE`
 
@@ -1214,6 +1223,162 @@ TRUE
 
 - **Method:** Takes the whole payment and subtracts the interest part.
 
+### `BOND_PRICE`
+
+- **In plain words:** Gives the price of a bond for a yield: the price with accrued interest, the accrued interest, and the price without it.
+- **Call:** type `=FINITEMATH.BOND_PRICE(face, coupon_rate, frequency, periods, redemption, next_coupon_fraction, yield_rate)` in a cell.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `face` | number or cell | money | face value | greater than 0 |
+| `coupon_rate` | number or cell | fraction per year | yearly coupon rate | at least 0 |
+| `frequency` | number or cell | coupons per year | coupon count a year | integer, at least 1 |
+| `periods` | number or cell | coupons | coupons left | integer, at least 1 |
+| `redemption` | number or cell | money | paid with the last coupon | at least 0 |
+| `next_coupon_fraction` | number or cell | part of a period | time to the next coupon | above 0, at most 1 |
+| `yield_rate` | number or cell | fraction per year | yearly yield, compounded `frequency` times a year | finite; above -`frequency` |
+
+- **Result:** 1 row by 3 columns of numbers: dirty price, accrued interest, clean price, in money units. Excel spills them to the right.
+- **Errors:** A bond field is outside its limit, or the yield is not finite or is `-frequency` or less. The cell shows `#NUM!` when an input is outside its limits or when the result has no value. Hover over the cell to read the cause, then correct that input.
+- **Method:** Sums the discounted coupons and the redemption in a closed form, so the cost does not grow with the number of coupons.
+
+### `BOND_YIELD`
+
+- **In plain words:** Gives the yearly yield that makes a bond cost a given price with accrued interest.
+- **Call:** type `=FINITEMATH.BOND_YIELD(dirty_price, face, coupon_rate, frequency, periods, redemption, next_coupon_fraction)` in a cell.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `dirty_price` | number or cell | money | price with accrued interest | greater than 0 |
+| `face` | number or cell | money | face value | greater than 0 |
+| `coupon_rate` | number or cell | fraction per year | yearly coupon rate | at least 0 |
+| `frequency` | number or cell | coupons per year | coupon count a year | integer, at least 1 |
+| `periods` | number or cell | coupons | coupons left | integer, at least 1 |
+| `redemption` | number or cell | money | paid with the last coupon | at least 0 |
+| `next_coupon_fraction` | number or cell | part of a period | time to the next coupon | above 0, at most 1 |
+
+- **Result:** One number: the yearly yield as a fraction.
+- **Errors:** A bond field is outside its limit, or the price is 0 or less. No yield gives the price: the cell shows `#VALUE!`. The cell shows `#NUM!` when an input is outside its limits or when the result has no value. Hover over the cell to read the cause, then correct that input.
+- **Method:** Brackets the root, then takes Newton steps and bisects when a step leaves the bracket.
+
+### `BOND_DURATION`
+
+- **In plain words:** Tells how much a bond price reacts to the yield: durations, convexity and the price change for one basis point.
+- **Call:** type `=FINITEMATH.BOND_DURATION(face, coupon_rate, frequency, periods, redemption, next_coupon_fraction, yield_rate)` in a cell.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `face` | number or cell | money | face value | greater than 0 |
+| `coupon_rate` | number or cell | fraction per year | yearly coupon rate | at least 0 |
+| `frequency` | number or cell | coupons per year | coupon count a year | integer, at least 1 |
+| `periods` | number or cell | coupons | coupons left | integer, at least 1 |
+| `redemption` | number or cell | money | paid with the last coupon | at least 0 |
+| `next_coupon_fraction` | number or cell | part of a period | time to the next coupon | above 0, at most 1 |
+| `yield_rate` | number or cell | fraction per year | yearly yield, compounded `frequency` times a year | finite; above -`frequency` |
+
+- **Result:** 1 row by 4 columns of numbers: Macaulay duration (years), modified duration (years), convexity, price change for a rise of 1 basis point (money, first order).
+- **Errors:** A bond field is outside its limit, or the yield is not finite or is `-frequency` or less. The cell shows `#NUM!` when an input is outside its limits or when the result has no value. Hover over the cell to read the cause, then correct that input.
+- **Method:** Uses the first and second moments of the discount times, in a closed form.
+
+### `ZERO_COUPON_PRICE`
+
+- **In plain words:** Gives the price of a bond that pays only its face value at the end.
+- **Call:** type `=FINITEMATH.ZERO_COUPON_PRICE(face, yield_rate, frequency, years)` in a cell.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `face` | number or cell | money | face value | greater than 0 |
+| `yield_rate` | number or cell | fraction per year | yearly yield, compounded `frequency` times a year | finite; above -`frequency` |
+| `frequency` | number or cell | periods per year | compounding count a year | integer, at least 1 |
+| `years` | number or cell | years | time to maturity | at least 0 |
+
+- **Result:** One number: the price, in money units.
+- **Errors:** An input is outside its limit. The cell shows `#NUM!` when an input is outside its limits or when the result has no value. Hover over the cell to read the cause, then correct that input.
+- **Method:** Computes `face * (1 + yield_rate / frequency) ^ (-frequency * years)`.
+
+### `ZERO_COUPON_YIELD`
+
+- **In plain words:** Gives the yearly yield of a bond that pays only its face value at the end.
+- **Call:** type `=FINITEMATH.ZERO_COUPON_YIELD(price, face, frequency, years)` in a cell.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `price` | number or cell | money | price | greater than 0 |
+| `face` | number or cell | money | face value | greater than 0 |
+| `frequency` | number or cell | periods per year | compounding count a year | integer, at least 1 |
+| `years` | number or cell | years | time to maturity | greater than 0 |
+
+- **Result:** One number: the yearly yield as a fraction.
+- **Errors:** An input is outside its limit. The cell shows `#NUM!` when an input is outside its limits or when the result has no value. Hover over the cell to read the cause, then correct that input.
+- **Method:** Computes `frequency * ((face / price) ^ (1 / (frequency * years)) - 1)`.
+
+### `DAYS_BETWEEN`
+
+- **In plain words:** Counts the whole days from one date to another.
+- **Call:** type `=FINITEMATH.DAYS_BETWEEN(year1, month1, day1, year2, month2, day2)` in a cell.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `year1`, `month1`, `day1` | number or cell | date parts | start date | integers; year 1 through 9999; a real calendar day |
+| `year2`, `month2`, `day2` | number or cell | date parts | end date | integers; year 1 through 9999; a real calendar day |
+
+- **Result:** One number: the days. It is negative when the end date is earlier.
+- **Errors:** A date is not a real calendar day or its year is outside 1 through 9999. The cell shows `#NUM!` when an input is outside its limits or when the result has no value. Hover over the cell to read the cause, then correct that input.
+- **Method:** Counts days from a fixed day number of the Gregorian calendar.
+
+### `DAY_COUNT_FACTOR`
+
+- **In plain words:** Gives the part of a year between two dates by a day count rule.
+- **Call:** type `=FINITEMATH.DAY_COUNT_FACTOR(year1, month1, day1, year2, month2, day2, convention)` in a cell.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `year1`, `month1`, `day1` | number or cell | date parts | start date | integers; year 1 through 9999; a real calendar day |
+| `year2`, `month2`, `day2` | number or cell | date parts | end date | integers; year 1 through 9999; a real calendar day |
+| `convention` | number or cell | selector | 0 for 30/360, 1 for 30E/360, 2 for Actual/360, 3 for Actual/365, 4 for Actual/364, 5 for Actual/Actual ISDA | integer 0 through 5 |
+
+- **Result:** 1 row by 3 columns of numbers: numerator, denominator, and the factor in years. Use `DAY_COUNT_FACTOR_ICMA` for Actual/Actual ICMA.
+- **Errors:** A date is not a real calendar day, the end is before the start, or `convention` is not 0 through 5. The cell shows `#NUM!` when an input is outside its limits or when the result has no value. Hover over the cell to read the cause, then correct that input.
+- **Method:** Computes an exact whole-number fraction, then divides once.
+
+### `DAY_COUNT_FACTOR_ICMA`
+
+- **In plain words:** Gives the part of a coupon period between two dates by the Actual/Actual ICMA rule.
+- **Call:** type `=FINITEMATH.DAY_COUNT_FACTOR_ICMA(year1, month1, day1, year2, month2, day2, next_year, next_month, next_day, frequency)` in a cell.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `year1`, `month1`, `day1` | number or cell | date parts | start date | integers; year 1 through 9999; a real calendar day |
+| `year2`, `month2`, `day2` | number or cell | date parts | end date | integers; year 1 through 9999; a real calendar day |
+| `next_year`, `next_month`, `next_day` | number or cell | date parts | next coupon date | integers; a real calendar day after the start |
+| `frequency` | number or cell | coupons per year | coupon count a year | integer, at least 1 |
+
+- **Result:** 1 row by 3 columns of numbers: numerator, denominator, and the factor in years.
+- **Errors:** A date is not a real calendar day, the end is before the start, or `frequency` is 0. The cell shows `#NUM!` when an input is outside its limits or when the result has no value. Hover over the cell to read the cause, then correct that input.
+- **Method:** Divides the days of the period by `frequency` times the days to the next coupon.
+
+### `IS_LEAP_YEAR`
+
+- **In plain words:** Tells whether a year has 366 days.
+- **Call:** type `=FINITEMATH.IS_LEAP_YEAR(year)` in a cell.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `year` | number or cell | year | the year | integer |
+
+- **Result:** `TRUE` for a leap year, `FALSE` otherwise.
+- **Errors:** The year is not an integer. The cell shows `#NUM!` when an input is outside its limits or when the result has no value. Hover over the cell to read the cause, then correct that input.
+- **Method:** Applies the Gregorian rule: divisible by 4, except centuries that are not divisible by 400.
+
 ## Errors
 
 `call` in `excel/src/engine.ts` catches `FiniteMathError`. Status `invalid_input` (1) and `no_value` (4)
@@ -1334,7 +1499,7 @@ already runs every `excel/tests/*.test.ts`.
 
 ## Bonds and day counts
 
-Excel does not offer `bond_price`, `bond_yield`, `bond_duration`, `zero_coupon_price`, `zero_coupon_yield`, `day_count_factor`, `days_between` and `is_leap_year` yet. The reason: The Excel add-in has a user-defined function for each worksheet function; a bond with several results and a date argument needs a design for cells that is not made yet. The functions are in C, Python, C# and Java, and in Rust; see [the function list](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/pages/functions.md#bonds-and-day-counts).
+`BOND_PRICE`, `BOND_YIELD`, `BOND_DURATION`, `ZERO_COUPON_PRICE`, `ZERO_COUPON_YIELD`, `DAYS_BETWEEN`, `DAY_COUNT_FACTOR`, `DAY_COUNT_FACTOR_ICMA` and `IS_LEAP_YEAR` are in the Office add-in. A date is three numbers (year, month, day), not an Excel date serial. A result of several values spills as one row. Actual/Actual ICMA has its own function, because it needs the next coupon date and the coupon count. The XLL does not have these functions yet. See [the function list](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/pages/functions.md#bonds-and-day-counts).
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
