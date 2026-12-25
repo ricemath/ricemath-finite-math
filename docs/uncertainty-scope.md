@@ -20,6 +20,15 @@ real inputs. `T(m)` denotes the caller-type conversion of the integer frequency.
 | `daycount::day_count_factor` | out of scope: dates and the convention are exact integers and selectors, not uncertain reals | valid dates, start not after end | exact selectors: dates, convention |
 | `daycount::days_between` | out of scope: exact integer arithmetic on dates | valid dates | exact selectors: dates |
 | `daycount::is_leap_year` | out of scope: exact integer rule | any year | exact selector: year |
+| `dated::npv_dated` | out of scope: the time-in-years form has no uncertain version; `xnpv_u` is the first-order form for day numbers | rate > -1; times >= 0 | exact selector: none |
+| `dated::irr_dated` | out of scope: no uncertain version; `xirr_u` is the first-order form for day numbers | amounts of both signs; times >= 0 | exact selector: none |
+| `dated::xnpv` | out of scope: the plain call; `xnpv_u` is the uncertain form with a rate and amounts | rate > -1; day numbers not before the first | exact selectors: day numbers |
+| `dated::xnpv_with` | out of scope: the plain call of another year length; `xnpv_u` is the 365-day form | rate > -1; year_days > 0 | exact selectors: day numbers |
+| `dated::xnpv_dates` | out of scope: dates are exact integers, not uncertain real inputs | rate > -1; dates not before the first | exact selectors: dates |
+| `dated::xirr` | out of scope: the plain call; `xirr_u` is the uncertain form for the amounts | amounts of both signs; guess > -1 | exact selectors: day numbers |
+| `dated::xirr_all` | out of scope: it returns many roots; `xirr_u` takes one root nearest to a guess | amounts of both signs; -0.999999 <= low < high <= 1e6 | exact selectors: day numbers |
+| `dated::xnpv_u` | out of scope: it is itself the uncertain form (independent inputs, first order) | as `dated::xnpv`; standard deviations at least 0 | exact selectors: day numbers |
+| `dated::xirr_u` | out of scope: it is itself the uncertain form (independent amounts, first order) | as `dated::xirr`; standard deviations at least 0 | exact selectors: day numbers |
 | `Float::abs` | out of scope: helper; representation, conversion or timing selector | — | — |
 | `Float::exp` | out of scope: helper; representation, conversion or timing selector | — | — |
 | `Float::exp_m1` | out of scope: helper; representation, conversion or timing selector | — | — |
