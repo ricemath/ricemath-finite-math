@@ -4,7 +4,8 @@
 import ctypes
 from collections.abc import Callable, Sequence
 from fractions import Fraction
-from typing import NamedTuple
+from itertools import starmap
+from typing import Any, NamedTuple
 
 from . import _native as c
 from ._errors import FiniteMathError, InvalidInputError, check
@@ -110,7 +111,7 @@ def lp_solve_exact(sense: int, cost: Sequence, a: Sequence, relations: Sequence[
     if status.value:
         return LpResult(name, [], None, [], [], [])
     def frac(k: str) -> list:
-        return [Fraction(p, q) for p, q in zip(*bufs[k])]
+        return list(starmap(Fraction, zip(*bufs[k])))
     return LpResult(name, frac("x"), frac("objective")[0], frac("slack"), frac("dual"),
                     frac("reduced_cost"))
 
@@ -127,13 +128,13 @@ def lp_solve_steps(sense: int, cost: Sequence, a: Sequence, relations: Sequence[
     (cn, cd), (an, ad), (bn, bd) = _fractions(cost), _fractions(a), _fractions(b)
     failure: list[Exception] = []
 
-    def trampoline(_user: object, phase: int, rows: int, cols: int, num: object, den: object,
+    def trampoline(_user: object, phase: int, rows: int, cols: int, num: Any, den: Any,
                    entering: int, leaving: int) -> int:
         try:
             count = (rows + 1) * (cols + 1)
             cells = [Fraction(num[i], den[i]) for i in range(count)]
             return 1 if callback(phase, rows, cols, cells, entering, leaving) else 0
-        except Exception as exc:  # the error must not cross the C frame; it is raised again after the call
+        except Exception as exc:  # noqa: BLE001 - the error must not cross the C frame; it is raised again after the call
             failure.append(exc)
             return 1
 

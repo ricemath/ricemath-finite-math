@@ -4,8 +4,9 @@
 from fractions import Fraction
 from pathlib import Path
 
-import pyrmathfinitemath as fm
 import pytest
+
+from pyrmathfinitemath import _simplex as fm
 
 CASES = Path(__file__).resolve().parents[2] / "tests" / "data" / "simplex_cases.tsv"
 REL = {"<=": -1, "=": 0, ">=": 1}
@@ -32,6 +33,10 @@ def test_reference_cases_exact_and_double() -> None:
         assert exact.status == {"opt": "optimal"}.get(kind, kind)
         if kind == "opt":
             assert exact.objective == Fraction(want)
+            assert len(exact.x) == len(c)
+            assert len(exact.slack) == len(b)
+            assert len(exact.dual) == len(b)
+            assert len(exact.reduced_cost) == len(c)
         count += 1
         if any(v.denominator & (v.denominator - 1) for v in (*c, *a, *b)):
             continue  # a float with a non-binary denominator can overflow i128 (documented)
