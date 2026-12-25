@@ -14,7 +14,14 @@ NAMES = [cls.__name__ for cls in _error_types] + [
 _functions = (
     _native.ARGUMENTS | _native.SCALAR_ARGUMENTS | _native.CASH_ARGUMENTS | _native.MATRIX_ARGUMENTS
 )
-NAMES += ["Convention", "BondPrice", "BondDuration", "DayCountFactor", "days_between", "is_leap_year"]
+NAMES += [
+    "Convention",
+    "BondPrice",
+    "BondDuration",
+    "DayCountFactor",
+    "days_between",
+    "is_leap_year",
+]
 NAMES += [
     name + suffix
     for name in (

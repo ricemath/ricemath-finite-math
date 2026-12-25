@@ -251,17 +251,71 @@ class DayCountFactor(NamedTuple):
     denominator: int
     factor: float
 
-def bond_price(face: float, coupon_rate: float, frequency: int, periods: int, redemption: float, next_coupon_fraction: float, yield_rate: float) -> BondPrice: ...
-def bond_price_f32(face: float, coupon_rate: float, frequency: int, periods: int, redemption: float, next_coupon_fraction: float, yield_rate: float) -> BondPrice: ...
-def bond_yield(dirty_price: float, face: float, coupon_rate: float, frequency: int, periods: int, redemption: float, next_coupon_fraction: float) -> float: ...
-def bond_yield_f32(dirty_price: float, face: float, coupon_rate: float, frequency: int, periods: int, redemption: float, next_coupon_fraction: float) -> float: ...
-def bond_duration(face: float, coupon_rate: float, frequency: int, periods: int, redemption: float, next_coupon_fraction: float, yield_rate: float) -> BondDuration: ...
-def bond_duration_f32(face: float, coupon_rate: float, frequency: int, periods: int, redemption: float, next_coupon_fraction: float, yield_rate: float) -> BondDuration: ...
+def bond_price(
+    face: float,
+    coupon_rate: float,
+    frequency: int,
+    periods: int,
+    redemption: float,
+    next_coupon_fraction: float,
+    yield_rate: float,
+) -> BondPrice: ...
+def bond_price_f32(
+    face: float,
+    coupon_rate: float,
+    frequency: int,
+    periods: int,
+    redemption: float,
+    next_coupon_fraction: float,
+    yield_rate: float,
+) -> BondPrice: ...
+def bond_yield(
+    dirty_price: float,
+    face: float,
+    coupon_rate: float,
+    frequency: int,
+    periods: int,
+    redemption: float,
+    next_coupon_fraction: float,
+) -> float: ...
+def bond_yield_f32(
+    dirty_price: float,
+    face: float,
+    coupon_rate: float,
+    frequency: int,
+    periods: int,
+    redemption: float,
+    next_coupon_fraction: float,
+) -> float: ...
+def bond_duration(
+    face: float,
+    coupon_rate: float,
+    frequency: int,
+    periods: int,
+    redemption: float,
+    next_coupon_fraction: float,
+    yield_rate: float,
+) -> BondDuration: ...
+def bond_duration_f32(
+    face: float,
+    coupon_rate: float,
+    frequency: int,
+    periods: int,
+    redemption: float,
+    next_coupon_fraction: float,
+    yield_rate: float,
+) -> BondDuration: ...
 def zero_coupon_price(face: float, yield_rate: float, frequency: int, years: float) -> float: ...
-def zero_coupon_price_f32(face: float, yield_rate: float, frequency: int, years: float) -> float: ...
+def zero_coupon_price_f32(
+    face: float, yield_rate: float, frequency: int, years: float
+) -> float: ...
 def zero_coupon_yield(price: float, face: float, frequency: int, years: float) -> float: ...
 def zero_coupon_yield_f32(price: float, face: float, frequency: int, years: float) -> float: ...
-def day_count_factor(start: Date, end: Date, convention: int, next_coupon: Date | None = None, frequency: int = 0) -> DayCountFactor: ...
-def day_count_factor_f32(start: Date, end: Date, convention: int, next_coupon: Date | None = None, frequency: int = 0) -> DayCountFactor: ...
+def day_count_factor(
+    start: Date, end: Date, convention: int, next_coupon: Date | None = None, frequency: int = 0
+) -> DayCountFactor: ...
+def day_count_factor_f32(
+    start: Date, end: Date, convention: int, next_coupon: Date | None = None, frequency: int = 0
+) -> DayCountFactor: ...
 def days_between(start: Date, end: Date) -> int: ...
 def is_leap_year(year: int) -> bool: ...

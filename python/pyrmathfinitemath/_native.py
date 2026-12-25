@@ -118,7 +118,7 @@ def module_file() -> Path | None:
 
 
 def load() -> ctypes.CDLL:
-    """Load the explicit path, the wheel library, the repository library, or the pyo3 module file."""
+    """Load the explicit path, the wheel library, the repository library or the pyo3 module."""
     explicit, bundled, default = candidates()
     module = module_file()
     fallback = bundled if bundled.is_file() else default
