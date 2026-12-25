@@ -14,7 +14,16 @@ const path = process.env.RICEMATH_FINITE_MATH_WASM;
 assert.ok(path, "RICEMATH_FINITE_MATH_WASM must name the wasm module");
 setEngine(await load(readFileSync(path)));
 // Dated functions live in src/dated.ts under worksheet names; tests/dated.test.ts covers them.
-const dated = new Set(["npvDated", "irrDated", "xnpv", "xnpvWith", "xirr", "xirrAll", "xnpvU", "xirrU"]);
+const dated = new Set([
+  "npvDated",
+  "irrDated",
+  "xnpv",
+  "xnpvWith",
+  "xirr",
+  "xirrAll",
+  "xnpvU",
+  "xirrU",
+]);
 function members(): string[] {
   return Object.keys(engine().f64).filter((name): boolean => name !== "call" && !dated.has(name));
 }
