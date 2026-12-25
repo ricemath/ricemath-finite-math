@@ -17,7 +17,7 @@ procedure Simplex_Checks (Path : String) is
       if E >= 0 and then L >= 0 then
          Pivots_Seen := Pivots_Seen + 1;
       end if;
-   end Count;
+   end Tick;
 
    function Parse (Tok : String) return S.Frac is
       F : S.Frac;
@@ -212,6 +212,7 @@ procedure Simplex_Checks (Path : String) is
       E : Error;
       F : S.Frac;
       Empty : S.Frac_Vector (1 .. 0);
+      Found : Boolean;
    begin
       S.Solve (S.Maximize, Empty, Empty, [S.Less_Equal], [One], R, E);
       Assert (E.Kind = Invalid_Input and then E.Name.Data = "c", "empty c");
@@ -222,7 +223,7 @@ procedure Simplex_Checks (Path : String) is
               "bad relations");
       S.Make (1, 0, F, E);
       Assert (E.Kind = Invalid_Input, "zero denominator");
-      S.From_Float (Long_Float'Last * 2.0, F, E);
+      S.From_Float (Fixture_Reader.Parse_Float ("inf", Found), F, E);
       Assert (E.Kind = Invalid_Input, "infinite float");
    end Invalid;
 begin
