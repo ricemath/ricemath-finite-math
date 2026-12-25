@@ -1,0 +1,291 @@
+# One table for each public function of this part. See docs/bibliography/README.md.
+
+
+["simple_interest"]
+kind = "definition"
+method = "docs/methods/interest.md#simple_interest"
+
+["compound_amount"]
+kind = "derived"
+method = "docs/methods/interest.md#compound_amount"
+
+["continuous_amount"]
+kind = "derived"
+method = "docs/methods/interest.md#continuous_amount"
+
+["effective_rate"]
+kind = "derived"
+method = "docs/methods/interest.md#effective_rate"
+
+["nominal_rate"]
+kind = "derived"
+method = "docs/methods/interest.md#nominal_rate"
+
+["time_to_multiple"]
+kind = "derived"
+method = "docs/methods/interest.md#time_to_multiple"
+
+["annuity_pv"]
+kind = "derived"
+method = "docs/methods/annuity.md#annuity_pv"
+
+["annuity_fv"]
+kind = "derived"
+method = "docs/methods/annuity.md#annuity_fv"
+
+["growing_annuity_pv"]
+kind = "derived"
+method = "docs/methods/annuity.md#growing_annuity_pv"
+
+["perpetuity"]
+kind = "derived"
+method = "docs/methods/annuity.md#perpetuity"
+
+["growing_perpetuity"]
+kind = "derived"
+method = "docs/methods/annuity.md#growing_perpetuity"
+
+["sinking_fund_payment"]
+kind = "derived"
+method = "docs/methods/annuity.md#sinking_fund_payment"
+
+["straight_line"]
+kind = "definition"
+method = "docs/methods/depreciation.md#straight_line"
+
+["double_declining_balance"]
+kind = "definition"
+method = "docs/methods/depreciation.md#double_declining_balance"
+
+["sum_of_years_digits"]
+kind = "definition"
+method = "docs/methods/depreciation.md#sum_of_years_digits"
+
+["declining_balance"]
+kind = "derived"
+method = "docs/methods/depreciation.md#declining_balance"
+
+["balance_after"]
+kind = "derived"
+method = "docs/methods/amortization.md#balance_after"
+
+["total_interest"]
+kind = "derived"
+method = "docs/methods/amortization.md#total_interest"
+
+["total_paid"]
+kind = "derived"
+method = "docs/methods/amortization.md#total_paid"
+
+["schedule"]
+kind = "derived"
+method = "docs/methods/amortization.md#schedule"
+
+["add"]
+kind = "definition"
+method = "docs/methods/matrix.md#add"
+
+["multiply"]
+kind = "definition"
+method = "docs/methods/matrix.md#multiply"
+
+["power"]
+kind = "derived"
+method = "docs/methods/matrix.md#power"
+
+["is_row_stochastic"]
+kind = "definition"
+method = "docs/methods/markov.md#is_row_stochastic"
+
+["distribution_after"]
+kind = "derived"
+method = "docs/methods/markov.md#distribution_after"
+refs = [
+  { work = "kemeny1960", locator = "missing", read = "none", role = "see-also" },
+]
+
+["stationary_distribution"]
+kind = "derived"
+method = "docs/methods/markov.md#stationary_distribution"
+refs = [
+  { work = "kemeny1960", locator = "missing", read = "none", role = "see-also" },
+]
+
+["fundamental_matrix"]
+kind = "derived"
+method = "docs/methods/absorbing.md#fundamental_matrix"
+refs = [
+  { work = "kemeny1960", locator = "missing", read = "none", role = "see-also" },
+]
+
+["expected_steps"]
+kind = "derived"
+method = "docs/methods/absorbing.md#expected_steps"
+refs = [
+  { work = "kemeny1960", locator = "missing", read = "none", role = "see-also" },
+]
+
+["absorption_probabilities"]
+kind = "derived"
+method = "docs/methods/absorbing.md#absorption_probabilities"
+refs = [
+  { work = "kemeny1960", locator = "missing", read = "none", role = "see-also" },
+]
+
+["npv"]
+kind = "published"
+method = "docs/methods/cash_flows.md#npv"
+refs = [
+  { work = "numpyfinancial2026", locator = "function npv in numpy_financial/_financial.py (docstring and code)", read = "direct", role = "formula" },
+  { work = "gitman2003", locator = "missing", read = "via", via = "numpyfinancial2026", role = "see-also" },
+]
+
+["irr"]
+kind = "published"
+method = "docs/methods/cash_flows.md#irr"
+note = "Formula and sign rule are from numpy-financial; the code does not copy its root method. It uses a bracketing search on a grid in ln(1 + r) (src/solver.rs, nearest_root), so it returns the root nearest to 0 that has a sign change."
+refs = [
+  { work = "numpyfinancial2026", locator = "function irr in numpy_financial/_financial.py (docstring and code)", read = "direct", role = "formula" },
+  { work = "gitman2003", locator = "missing", read = "via", via = "numpyfinancial2026", role = "see-also" },
+]
+
+["mirr"]
+kind = "published"
+method = "docs/methods/cash_flows.md#mirr"
+refs = [
+  { work = "numpyfinancial2026", locator = "function mirr in numpy_financial/_financial.py (docstring and code)", read = "direct", role = "formula" },
+  { work = "wheeler2009", locator = "missing", read = "via", via = "numpyfinancial2026", role = "see-also" },
+]
+
+["ipmt"]
+kind = "published"
+method = "docs/methods/payment_parts.md#ipmt"
+refs = [
+  { work = "numpyfinancial2026", locator = "function ipmt in numpy_financial/_financial.py (docstring and code)", read = "direct", role = "formula" },
+  { work = "wheeler2009", locator = "missing", read = "via", via = "numpyfinancial2026", role = "see-also" },
+]
+
+["ppmt"]
+kind = "published"
+method = "docs/methods/payment_parts.md#ppmt"
+refs = [
+  { work = "numpyfinancial2026", locator = "function ppmt in numpy_financial/_financial.py (docstring and code)", read = "direct", role = "formula" },
+  { work = "wheeler2009", locator = "missing", read = "via", via = "numpyfinancial2026", role = "see-also" },
+]
+
+["nper"]
+kind = "published"
+method = "docs/methods/periods_rate.md#nper"
+refs = [
+  { work = "numpyfinancial2026", locator = "function nper in numpy_financial/_financial.py (docstring and code)", read = "direct", role = "formula" },
+  { work = "wheeler2009", locator = "missing", read = "via", via = "numpyfinancial2026", role = "see-also" },
+]
+
+["rate"]
+kind = "published"
+method = "docs/methods/periods_rate.md#rate"
+note = "Equation and sign rule are from numpy-financial; the code solves with a bracketing search (src/solver.rs, nearest_root), not the iteration of numpy-financial."
+refs = [
+  { work = "numpyfinancial2026", locator = "function rate in numpy_financial/_financial.py (docstring and code)", read = "direct", role = "formula" },
+  { work = "wheeler2009", locator = "missing", read = "via", via = "numpyfinancial2026", role = "see-also" },
+]
+
+["npv_dated"]
+kind = "definition"
+method = "docs/methods/dated.md#npv_dated"
+
+["xnpv_with"]
+kind = "definition"
+method = "docs/methods/dated.md#xnpv_with"
+
+["xnpv"]
+kind = "same-as"
+of = "xnpv_with"
+
+["xnpv_dates"]
+kind = "same-as"
+of = "xnpv_with"
+
+["xnpv_u"]
+kind = "same-as"
+of = "xnpv"
+
+["irr_dated"]
+kind = "algorithm"
+method = "docs/methods/dated.md#irr_dated"
+
+["xirr"]
+kind = "same-as"
+of = "irr_dated"
+
+["xirr_all"]
+kind = "algorithm"
+method = "docs/methods/dated.md#xirr_all"
+
+["xirr_u"]
+kind = "same-as"
+of = "xirr"
+
+["is_leap_year"]
+kind = "definition"
+method = "docs/methods/daycount.md#is_leap_year"
+
+["days_between"]
+kind = "definition"
+method = "docs/methods/daycount.md#days_between"
+
+["day_count_factor"]
+kind = "published"
+method = "docs/methods/daycount.md#day_count_factor"
+note = "Wikipedia text is not copied; only the rules of the conventions are used. The owner may want to check the licence use under the decision of 2026-12-25."
+refs = [
+  { work = "daycountwiki2026", locator = "article 'Day count convention'; conventions of the Convention enum", read = "direct", role = "formula" },
+]
+
+["bond_price"]
+kind = "derived"
+method = "docs/methods/bonds.md#bond_price"
+
+["bond_yield"]
+kind = "algorithm"
+method = "docs/methods/bonds.md#bond_yield"
+
+["bond_duration"]
+kind = "algorithm"
+method = "docs/methods/bonds.md#bond_duration"
+
+["zero_coupon_price"]
+kind = "derived"
+method = "docs/methods/bonds.md#zero_coupon_price"
+
+["zero_coupon_yield"]
+kind = "derived"
+method = "docs/methods/bonds.md#zero_coupon_yield"
+
+["batch_kernel"]
+kind = "definition"
+method = "docs/methods/batch.md#batch_kernel"
+
+["simple_interest_batch"]
+kind = "same-as"
+of = "simple_interest"
+
+["straight_line_batch"]
+kind = "same-as"
+of = "straight_line"
+
+["When::factor"]
+kind = "definition"
+method = "docs/methods/input.md#when-factor"
+
+["determinant"]
+kind = "textbook"
+method = "docs/methods/linsys.md#determinant"
+
+["solve"]
+kind = "textbook"
+method = "docs/methods/linsys.md#solve"
+
+["inverse"]
+kind = "textbook"
+method = "docs/methods/linsys.md#inverse"
