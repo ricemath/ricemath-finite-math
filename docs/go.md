@@ -54,6 +54,10 @@ Matrices are slices in row-major order: element `(i, j)` of a matrix with `cols`
 
 The package works on floats only. It has no money type. Rounding an amount to cents is the work of the caller.
 
+## Linear programming
+
+`LpSolve(sense, c, a, relations, b)` finds the best value of a linear goal in exact fractions, with the shadow price of each row. `c` has n coefficients, `a` has m*n entries row by row, `relations` is `RelLe`, `RelGe` or `RelEq` for each row, `b` has m limits; n and m are 1 to 64. The result `LpResult` has `Status`, `Objective`, `X`, `Slack`, `Dual`, `ReducedCost`, `Basis`, `Pivots` and `AlternativeOptima`. `LpSolveSteps` also calls a function for each tableau. `LpSolveFloat64` takes floats. A bad size gives `ErrInvalidInput` or `ErrLengthMismatch`; a fraction above 127 bits gives `ErrNoValue`. Fractions are `Frac` values; `String()` gives `3/2`. Tests: `go test -run Lp` replays `tests/data/simplex_cases.tsv`.
+
 ## Errors
 
 Each variant of the Rust `Error` has a sentinel. All but the singular matrix also have an error type with the

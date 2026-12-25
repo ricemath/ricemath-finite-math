@@ -5,6 +5,7 @@ The newest release is first.
 
 ## Unreleased
 
+- Go, Ada, JavaScript and the Excel add-in: exact linear programming (`LpSolve`, `Simplex.Solve`, `lpSolve`, `LP_SOLVE`); Perl, MATLAB and Octave, COBOL and the Excel XLL follow.
 - C: new exports `rm_finite_lp_solve`, `rm_finite_lp_solve_exact` and `rm_finite_lp_solve_steps` for exact linear programming. C#, Java, Python, Fortran and R now have them; Perl, MATLAB and Octave, COBOL and the Excel XLL follow.
 - Rust: new module `dated` (`xnpv`, `xnpv_with`, `xnpv_dates`, `xirr`, `xirr_all`, `npv_dated`, `irr_dated`, `xnpv_u`, `xirr_u`): present value and rate of return for cash flows on dates. Present functions do not change; other languages follow.
 - C, C#, Java, Python, Perl, R and Fortran: the dated cash flow functions (`xnpv`, `xirr` and the others), with dates as 64-bit day numbers; MATLAB, COBOL and the Excel add-in follow.

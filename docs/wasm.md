@@ -200,6 +200,10 @@ A positive loan principal gives a negative payment: paid and received cash flows
 have opposite signs. Supply `"begin"` as the last argument for payments at the start
 of each period; the default is `"end"`.
 
+## Linear programming
+
+`lpSolve(sense, c, a, relations, b)` finds the best value of a linear goal. `sense` is `"max"` or `"min"`, `c` has n coefficients, `a` has m*n entries row by row, `relations` has m texts `"<="`, `">="` or `"="`, `b` has m limits; n and m are 1 to 64. Each number is taken as its exact binary fraction and the solve is exact; the result is in floats: `status`, `objective`, `pivots`, `alternativeOptima`, `x`, `slack`, `dual` and `reducedCost`. A bad size gives a `FiniteMathError`; a number such as 0.1 can overflow the exact fraction (`no_value`). The module has no step form and no exact-fraction (numerator and denominator) form, because its call interface takes `f64` only. Tests: `wasm/tests/lp.mjs`.
+
 ## Measured inputs
 
 Every scalar function also accepts measured inputs through the same name. Use `{ value, stdDev }` in any real-number position, mixed with plain numbers. The module has two more calls, `rm_finite_wasm_call_u` and `rm_finite_wasm_call_f32_u`: the arguments are the plain arguments, then one standard deviation for each real input (zero for an exact input). The results are the value, the standard deviation, the index of the input named by a near-limit warning (-1 for none) and the gradient. Errors use the same record as the plain call. Plain calls do not change.
