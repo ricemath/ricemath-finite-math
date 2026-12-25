@@ -190,7 +190,11 @@ func TestDatedPageExample(t *testing.T) {
 		t.Fatal("docs/go.md: missing expected output of the dated example")
 	}
 	rest := page[i+len(marker):]
-	block := rest[:strings.Index(rest, "```")]
+	end := strings.Index(rest, "```")
+	if end < 0 {
+		t.Fatal("docs/go.md: unterminated expected output block")
+	}
+	block := rest[:end]
 	p := []float64{-10000, 2750, 4250, 3250, 2750}
 	d := []int64{0, 60, 303, 411, 456}
 	v, _ := Xnpv(0.09, p, d)

@@ -148,7 +148,7 @@ func nearestDated[T Float](amounts, times []T, u0 T) (T, error) {
 	up, fUp := u0, f0
 	dn, fDn := u0, f0
 	upDone, dnDone := false, false
-	for !(upDone && dnDone) {
+	for !upDone || !dnDone {
 		if !upDone {
 			next := up + step
 			if next >= uHi {
