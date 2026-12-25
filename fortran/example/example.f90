@@ -4,7 +4,7 @@ program example
    use ricemath_finite_math
    implicit none
    real(real64) :: monthly_rate, payment, interest
-   real(real64) :: pv
+   real(real64) :: dated_value
    type(rm_error) :: err
 
    ! A loan of 10 000 at 6 % a year, paid in 60 monthly payments.
@@ -17,8 +17,8 @@ program example
    ! Present value of cash flows on dates (day numbers, as the spreadsheet XNPV).
    call xnpv(0.09_real64, [-10000.0_real64, 2750.0_real64, 4250.0_real64, 3250.0_real64, &
       2750.0_real64], [0_c_int64_t, 60_c_int64_t, 303_c_int64_t, 411_c_int64_t, &
-      456_c_int64_t], pv, err)
-   print '(a,f0.2)', 'xnpv: ', pv
+      456_c_int64_t], dated_value, err)
+   print '(a,f0.2)', 'xnpv: ', dated_value
 
    ! A rate of -200 % is not accepted.
    call pmt(-2.0_real64, 60.0_real64, 10000.0_real64, 0.0_real64, payment, err)
