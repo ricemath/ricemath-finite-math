@@ -135,21 +135,19 @@ def _yield(scalar: _Scalar, *args: float) -> float:
     return _bond(scalar, "bond_yield" + _sfx(scalar), 1, args, 1)[0]
 
 
-def _zero(  # noqa: PLR0913, PLR0917 - internal helper, one argument a part of the C call
-    name: str, scalar: _Scalar, first: float, second: float, frequency: int, years: float
-) -> float:
-    _unsigned(frequency=frequency)
-    return _run(name + _sfx(scalar), scalar, 1, first, second, frequency, years)[0]
+def _zero(name: str, scalar: _Scalar, values: tuple[float, float, int, float]) -> float:
+    _unsigned(frequency=values[2])
+    return _run(name + _sfx(scalar), scalar, 1, *values)[0]
 
 
 def _zero_price(
     scalar: _Scalar, face: float, yield_rate: float, frequency: int, years: float
 ) -> float:
-    return _zero("zero_coupon_price", scalar, face, yield_rate, frequency, years)
+    return _zero("zero_coupon_price", scalar, (face, yield_rate, frequency, years))
 
 
 def _zero_yield(scalar: _Scalar, price: float, face: float, frequency: int, years: float) -> float:
-    return _zero("zero_coupon_yield", scalar, price, face, frequency, years)
+    return _zero("zero_coupon_yield", scalar, (price, face, frequency, years))
 
 
 def _factor(
