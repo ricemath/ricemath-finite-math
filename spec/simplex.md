@@ -4,7 +4,7 @@ Row: FINITEMATH-LINEAR-PROGRAMMING-EXACT-RS. Functions: `lp_solve`, `lp_solve_st
 
 ## Citations
 
-- Source: the text of task FINITEMATH-LINEAR-PROGRAMMING-EXACT-RS. Locator: missing. `read: via`, via: the task.
+- Source: the text that asked for this function. Locator: missing. `read: via`, via: the text that asked for this function.
   The method (two-phase simplex, Bland's rule, dual values read from the final tableau) was written
   for the task text from general knowledge, not from a read source. No source code of another library
   was read. Textbooks on finite mathematics: `read: none`.
@@ -26,11 +26,18 @@ row. The sign is turned once when the row was multiplied by -1, and once for max
 value equals `sum b_i y_i`; `y_i >= 0` for `<=` rows when maximizing and for `>=` rows when minimizing.
 Reduced cost `r_j = c_j - sum_i y_i a_ij` in the sense of the problem as given.
 
+## Signatures and range
+
+- `pub fn lp_solve(sense: Sense, c: &[Frac], a: &[Frac], relations: &[Relation], b: &[Frac], work: &mut [Frac]) -> Result<LpResult, Error>`
+- `pub fn lp_solve_steps<F: FnMut(&Tableau<'_>, Option<usize>, Option<usize>)>(sense, c, a, relations, b, work, on_step: F) -> Result<LpResult, Error>`: the same solve, with a callback at each pivot and at the end.
+- `pub fn lp_solve_f64(sense: Sense, c: &[f64], a: &[f64], relations: &[Relation], b: &[f64]) -> Result<LpResultF64, Error>` (feature `std`): each float becomes its exact fraction, then the exact solve.
+- Range: all inputs finite; `a` has `m * n` entries in row order; `work` has at least `lp_work_len(m, n)` entries; the data must keep every numerator and denominator inside `i128` (else `Error::NoValue`).
+
 ## Validation
 
 - Route O: `tools/oracle/gen_simplex.py` (Python `fractions`): brute force over all bases, writes
   `tests/data/simplex_cases.tsv` (158 cases: whole numbers and fractions, degenerate vertices, redundant rows,
-  equality rows, alternative optima, infeasible and unbounded by design). Test: `tests/simplex.rs`.
+  equality rows, alternative optima, infeasible and unbounded by design). Test: `tests/simplex.rs`. The report entries `lp_solve`, `lp_solve_steps` and `lp_solve_f64` in `docs/validation-report.json` replay these cases (`lp_solve_f64`: the cases with whole-number data).
 - Route P: strong duality, complementary slackness, row feasibility, all exact (`tests/simplex.rs`).
 - Hand cases: optimum 36 at (2, 6) with duals (0, 3/2, 1); `x <= 1, x >= 2` infeasible; `max x, x - y <= 1` unbounded.
 

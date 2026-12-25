@@ -10,7 +10,7 @@ The library does the calculations of money and of tables of numbers. It tells yo
 
 ## Install
 
-With Alire, add the crate to your project:
+The package is not on the Alire index yet. When it is, this command adds it:
 
 ```text
 alr with ricemath_finite_math

@@ -10,7 +10,9 @@ The package needs Java 22 or newer. It uses the Foreign Function and Memory API 
 
 ## Install
 
-Add one dependency. The jar includes the C library; no separate native installation is needed.
+The package is not on Maven Central yet. To use it today, build it from the source (steps after the platform notes below).
+
+When the package is on Maven Central, this command installs it (the jar then includes the C library):
 
 Maven:
 
@@ -40,8 +42,14 @@ For a custom build, set `-Dricemath.finite-math.lib=/full/path/to/library` or
 the bundled resource, then the system library path. If no library loads, its error
 names the platform resource and the property to set.
 
-To build from source, build `capi/` with Cargo and compile the Java sources with
-Java 22 or newer. `bash java/ci.sh package` builds the Maven jar with resources
+To build from the source, run these steps in the repository root:
+
+1. `cargo build --release -p ricemath-finite-math-capi`
+2. `javac --release 22 -d out/classes $(find java/src/main/java -name '*.java')`
+3. `jar --create --file out/ricemath-finite-math.jar -C out/classes .`
+4. Run Java with `-Dricemath.finite-math.lib=<full path of the C library in target/release/>` and `--enable-native-access=ALL-UNNAMED`.
+
+Java 22 or newer is needed. `bash java/ci.sh package` builds the Maven jar with resources
 staged under `java/src/main/resources/native/`; the offline gate uses `jar` directly.
 
 The Maven workflow builds the five libraries on real runners, collects them in one

@@ -10,13 +10,22 @@ The assembly targets .NET 10 (`net10.0`). It calls the C library `ricemath_finit
 
 ## Install
 
-Add the package to your project:
+The package is not on NuGet yet. To use it today, build it from the source (steps below).
+
+When the package is on NuGet, this command installs it:
 
 ```text
 dotnet add package RiceMath.FiniteMath
 ```
 
 The package carries the C library for each platform that it supports. Platforms: linux-x64, linux-arm64, osx-x64, osx-arm64 and win-x64. Not built, so not in the package: win-arm64 (the C library workflows do not build a Windows Arm library for release); on that platform set the variable below. To use a library file of your own, set the environment variable `RICEMATH_FINITE_MATH_LIB` to the path of the file. The expected file name is `libricemath_finite_math_capi.so` on Linux, `libricemath_finite_math_capi.dylib` on macOS and `ricemath_finite_math_capi.dll` on Windows. If no library is found, the first call throws a `DllNotFoundException` whose message names the variable and the file name.
+
+From the source, run these steps in the repository root:
+
+1. `cargo build --release -p ricemath-finite-math-capi`
+2. `dotnet build csharp/src/RiceMath.FiniteMath.csproj`
+3. `dotnet add <your-project> reference csharp/src/RiceMath.FiniteMath.csproj`
+4. Set the environment variable `RICEMATH_FINITE_MATH_LIB` to the full path of the C library in `target/release/` (see the file names above).
 
 ## A complete example
 
