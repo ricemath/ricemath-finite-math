@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Check that the C header declarations and the exported rm_ functions are the same set.
 
 Usage: python3 -I tools/check_c_exports.py <static library> <header> [<header> ...]
@@ -11,20 +10,22 @@ import platform
 import re
 import subprocess
 import sys
+from pathlib import Path
 
 PREFIX = "rm_"
 CALL_NAME = re.compile(r"\b(rm_[A-Za-z0-9_]+)\s*\(")
-TOKEN = re.compile(r"\b(static|typedef)\b")
+SKIP_WORDS = re.compile(r"\b(static|typedef)\b")
+EXTERN_C = re.compile(r'extern\s+"C"\s*\{')
 
 
-def strip_comments(text):
-    """Remove /* */ and // comments; keep line breaks so line structure stays."""
-    text = re.sub(r"/\*.*?\*/", lambda m: "\n" * m.group(0).count("\n"), text, flags=re.S)
+def strip_comments(text: str) -> str:
+    """Remove block and line comments; keep line breaks so the line structure stays."""
+    text = re.sub(r"/\*.*?\*/", lambda m: "\n" * m.group(0).count("\n"), text, flags=re.DOTALL)
     return re.sub(r"//[^\n]*", "", text)
 
 
-def strip_preprocessor(text):
-    """Remove preprocessor lines, including backslash-continued ones."""
+def strip_preprocessor(text: str) -> str:
+    """Blank preprocessor lines, including backslash-continued ones."""
     out = []
     continued = False
     for line in text.split("\n"):
@@ -36,11 +37,12 @@ def strip_preprocessor(text):
     return "\n".join(out)
 
 
-def file_level_statements(text):
-    """Yield the text of each statement at file level (outside any braces or parentheses)."""
+def file_level_statements(text: str) -> list[str]:
+    """Return each statement outside any braces or parentheses, without its ';'."""
+    statements = []
     brace = 0
     paren = 0
-    buf = []
+    buf: list[str] = []
     for ch in text:
         if ch == "{":
             brace += 1
@@ -55,15 +57,16 @@ def file_level_statements(text):
         if ch == "(":
             paren += 1
         elif ch == ")":
-            paren -= 1
+            paren = max(paren - 1, 0)
         if ch == ";" and paren == 0:
-            yield "".join(buf)
+            statements.append("".join(buf))
             buf = []
             continue
         buf.append(ch)
+    return statements
 
 
-def top_level_parens(statement):
+def top_level_parens(statement: str) -> str:
     """Return the statement with everything inside parentheses blanked to spaces."""
     out = []
     depth = 0
@@ -72,7 +75,7 @@ def top_level_parens(statement):
             depth += 1
             out.append("(")
         elif ch == ")":
-            depth -= 1
+            depth = max(depth - 1, 0)
             out.append(")")
         elif depth > 0:
             out.append(" ")
@@ -81,32 +84,31 @@ def top_level_parens(statement):
     return "".join(out)
 
 
-def declared_names(text):
+def declared_names(text: str) -> set[str]:
     """Return the rm_ function names declared at file level in one header text."""
     names = set()
     text = strip_preprocessor(strip_comments(text))
     # The C++ guard opens a linkage block whose declarations are file level.
-    text = re.sub(r'extern\s+"C"\s*\{', " ", text)
+    text = EXTERN_C.sub(" ", text)
     for statement in file_level_statements(text):
-        if TOKEN.search(statement):
+        if SKIP_WORDS.search(statement):
             continue
-        flat = top_level_parens(statement)
         # The name is the one directly before the first '(' at parenthesis depth 0.
-        match = CALL_NAME.search(flat)
+        match = CALL_NAME.search(top_level_parens(statement))
         if match and match.group(1).startswith(PREFIX):
             names.add(match.group(1))
     return names
 
 
-def header_names(paths):
-    names = set()
+def header_names(paths: list[str]) -> set[str]:
+    """Return the rm_ names declared in all the given header files."""
+    names: set[str] = set()
     for path in paths:
-        with open(path, encoding="utf-8") as handle:
-            names |= declared_names(handle.read())
+        names |= declared_names(Path(path).read_text(encoding="utf-8"))
     return names
 
 
-def exported_names(library):
+def exported_names(library: str) -> set[str]:
     """Return the defined global T symbols starting with rm_ (leading '_' removed on macOS)."""
     try:
         result = subprocess.run(
@@ -115,10 +117,12 @@ def exported_names(library):
             capture_output=True,
             text=True,
         )
-    except FileNotFoundError:
-        raise SystemExit("check_c_exports: nm is missing")
+    except FileNotFoundError as error:
+        msg = "check_c_exports: nm is missing"
+        raise SystemExit(msg) from error
     except subprocess.CalledProcessError as error:
-        raise SystemExit("check_c_exports: nm failed: " + error.stderr.strip())
+        msg = "check_c_exports: nm failed: " + error.stderr.strip()
+        raise SystemExit(msg) from error
     names = set()
     mac = platform.system() == "Darwin"
     for line in result.stdout.splitlines():
@@ -133,7 +137,8 @@ def exported_names(library):
     return names
 
 
-def main(argv):
+def main(argv: list[str]) -> int:
+    """Compare the exports of the library with the declarations of the headers."""
     if len(argv) < 3:
         print("usage: check_c_exports.py <static library> <header> [<header> ...]", file=sys.stderr)
         return 1
@@ -155,7 +160,7 @@ def main(argv):
         failed = True
     if failed:
         return 1
-    print("header equals exports: %d functions" % len(exported))
+    print(f"header equals exports: {len(exported)} functions")
     return 0
 
 
