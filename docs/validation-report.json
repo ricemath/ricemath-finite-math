@@ -82,5 +82,21 @@
   {"function":"expected_steps","type":"f64","rows":26,"errors":3,"max_o_err":2.246e-1},
   {"function":"expected_steps","type":"f32","rows":26,"errors":3,"max_o_err":2.809e-1},
   {"function":"absorption_probabilities","type":"f64","rows":26,"errors":3,"max_o_err":3.349e-1},
-  {"function":"absorption_probabilities","type":"f32","rows":26,"errors":3,"max_o_err":3.235e-1}
+  {"function":"absorption_probabilities","type":"f32","rows":26,"errors":3,"max_o_err":3.235e-1},
+  {"function":"bond_price","type":"f64","rows":176,"errors":0,"max_o_err":2.886e0},
+  {"function":"bond_yield","type":"f64","rows":176,"errors":0,"max_o_err":1.119e0},
+  {"function":"bond_duration","type":"f64","rows":176,"errors":0,"max_o_err":6.917e1},
+  {"function":"zero_coupon_price","type":"f64","rows":60,"errors":0,"max_o_err":3.659e0},
+  {"function":"zero_coupon_yield","type":"f64","rows":60,"errors":0,"max_o_err":5.769e-1},
+  {"function":"xnpv","type":"f64","rows":21,"errors":0,"max_o_err":2.484e0},
+  {"function":"xnpv_with","type":"f64","rows":21,"errors":0,"max_o_err":2.484e0},
+  {"function":"npv_dated","type":"f64","rows":21,"errors":0,"max_o_err":2.484e0},
+  {"function":"xirr","type":"f64","rows":19,"errors":1,"max_o_err":1.667e0},
+  {"function":"irr_dated","type":"f64","rows":19,"errors":1,"max_o_err":1.111e0},
+  {"function":"xirr_all","type":"f64","rows":1,"errors":0,"max_o_err":1.188e1},
+  {"function":"days_between","type":"f64","rows":2000,"errors":0,"max_o_err":0.000e0},
+  {"function":"day_count_factor","type":"f64","rows":2300,"errors":0,"max_o_err":0.000e0},
+  {"function":"lp_solve","type":"f64","rows":158,"errors":0,"max_o_err":0.000e0},
+  {"function":"lp_solve_f64","type":"f64","rows":105,"errors":0,"max_o_err":0.000e0},
+  {"function":"lp_solve_steps","type":"f64","rows":158,"errors":0,"max_o_err":0.000e0}
 ]

@@ -145,6 +145,8 @@ export async function load(source) {
    * rm_finite_wasm_call_u: (id: number, when: number) => number,
    * rm_finite_wasm_call_f32_u: (id: number, when: number) => number,
    * rm_finite_wasm_lp_solve: () => number,
+   * rm_finite_wasm_lp_solve_exact: () => number,
+   * rm_finite_wasm_lp_solve_steps: () => number,
    * rm_finite_wasm_call_dated: (id: number, when: number) => number,
    * rm_finite_wasm_call_dated_f32: (id: number, when: number) => number
    * }} */ (instance.exports);
@@ -253,6 +255,80 @@ export async function load(source) {
         dual: Array.from(r.subarray(4 + n + m, 4 + n + 2 * m)),
         reducedCost: Array.from(r.subarray(4 + n + 2 * m, 4 + 2 * n + 2 * m)),
       };
+    };
+    /** A fraction input: a whole number, a "p/q" text or a [p, q] pair, as numerator and denominator.
+     * @param {any} v @param {string} name @returns {[number, number]} */
+    function fractionPart(v, name) {
+      /** @type {[number, number]} */
+      let pair;
+      if (typeof v === "number") pair = [v, 1];
+      else if (typeof v === "string") {
+        const t = v.trim().split("/");
+        pair = [Number(t[0]), t.length === 2 ? Number(t[1]) : 1];
+        if (t.length > 2 || t.some((x) => x.trim() === "")) throw badCall(name, "must be a whole number or a text p/q");
+      } else if (Array.isArray(v) && v.length === 2) pair = [Number(v[0]), Number(v[1])];
+      else throw badCall(name, "must be a whole number, a text p/q or a [p, q] pair");
+      const limit = Number.MAX_SAFE_INTEGER;
+      if (!pair.every((k) => Number.isInteger(k) && Math.abs(k) <= limit)) throw badCall(name, "each part must be a whole number of at most 2^53");
+      return pair;
+    }
+    /** @param {any} sense @param {ArrayLike<any>} c @param {ArrayLike<any>} a @param {ReadonlyArray<string>} relations @param {ArrayLike<any>} b */
+    function exactArguments(sense, c, a, relations, b) {
+      if (sense !== "max" && sense !== "min") throw badCall("sense", "must be max or min");
+      const codes = relations.map((r) => /** @type {Record<string, number>} */ (relationCodes)[r]);
+      if (codes.some((k) => k === undefined)) throw badCall("relations", "each must be <=, >= or =");
+      const n = c.length, m = b.length;
+      const cp = Array.from(c, (v) => fractionPart(v, "c")), ap = Array.from(a, (v) => fractionPart(v, "a")), bp = Array.from(b, (v) => fractionPart(v, "b"));
+      const all = [sense === "max" ? 0 : 1, n, m, ...cp.map((p) => p[0]), ...cp.map((p) => p[1]), ...ap.map((p) => p[0]), ...ap.map((p) => p[1]),
+        ...codes, ...bp.map((p) => p[0]), ...bp.map((p) => p[1])];
+      const address = exports.rm_finite_wasm_args(all.length);
+      new Float64Array(exports.memory.buffer, address, all.length).set(all);
+      return { n, m };
+    }
+    /** @param {Float64Array} r @param {number} at @returns {{ num: number, den: number }} */
+    const fractionAt = (r, at) => ({ num: r[at], den: r[at + 1] });
+    /** Exact linear programming with fractions in and out. Each value is a whole number, a text "p/q" or a [p, q] pair; parts are at most 2^53.
+     * @param {"max" | "min"} sense @param {ArrayLike<any>} c @param {ArrayLike<any>} a
+     * @param {ReadonlyArray<"<=" | ">=" | "=">} relations @param {ArrayLike<any>} b */
+    api.lpSolveExact = (sense, c, a, relations, b) => {
+      const { n, m } = exactArguments(sense, c, a, relations, b);
+      if (exports.rm_finite_wasm_lp_solve_exact() !== STATUS.OK) throw readError();
+      const length = exports.rm_finite_wasm_result_len();
+      const r = new Float64Array(new Float64Array(exports.memory.buffer, exports.rm_finite_wasm_result_ptr(), length));
+      const out = { status: statusNames[r[0]], pivots: r[1], alternativeOptima: r[2] === 1, objective: { num: 0, den: 1 }, x: /** @type {any[]} */ ([]), slack: /** @type {any[]} */ ([]), dual: /** @type {any[]} */ ([]), reducedCost: /** @type {any[]} */ ([]) };
+      if (r[0] !== 0) return out;
+      let at = 3;
+      out.objective = fractionAt(r, at); at += 2;
+      for (const [list, k] of /** @type {[any[], number][]} */ ([[out.x, n], [out.slack, m], [out.dual, m], [out.reducedCost, n]])) {
+        for (let i = 0; i < k; i++, at += 2) list.push(fractionAt(r, at));
+      }
+      return out;
+    };
+    /** Exact linear programming that shows each tableau. `onTableau` is called with
+     * { phase, entering, leaving, rows, cols, cells } before each pivot and at the end (entering and leaving are null when none);
+     * `cells` is (rows+1) rows of (cols+1) fractions, the last row the cost row, the last column the right side.
+     * @param {"max" | "min"} sense @param {ArrayLike<any>} c @param {ArrayLike<any>} a
+     * @param {ReadonlyArray<"<=" | ">=" | "=">} relations @param {ArrayLike<any>} b
+     * @param {(t: { phase: number, entering: number | null, leaving: number | null, rows: number, cols: number, cells: { num: number, den: number }[][] }) => void} onTableau */
+    api.lpSolveSteps = (sense, c, a, relations, b, onTableau) => {
+      if (typeof onTableau !== "function") throw badCall("onTableau", "must be a function");
+      exactArguments(sense, c, a, relations, b);
+      if (exports.rm_finite_wasm_lp_solve_steps() !== STATUS.OK) throw readError();
+      const length = exports.rm_finite_wasm_result_len();
+      const r = new Float64Array(new Float64Array(exports.memory.buffer, exports.rm_finite_wasm_result_ptr(), length));
+      let at = 4;
+      for (let t = 0; t < r[3]; t++) {
+        const [phase, entering, leaving, rows, cols] = [r[at], r[at + 1], r[at + 2], r[at + 3], r[at + 4]];
+        at += 5;
+        const cells = [];
+        for (let i = 0; i <= rows; i++) {
+          const row = [];
+          for (let j = 0; j <= cols; j++, at += 2) row.push(fractionAt(r, at));
+          cells.push(row);
+        }
+        onTableau({ phase, entering: entering < 0 ? null : entering, leaving: leaving < 0 ? null : leaving, rows, cols, cells });
+      }
+      return { status: statusNames[r[0]], pivots: r[1], alternativeOptima: r[2] === 1 };
     };
     for (const [member, name, count, hasWhen] of scalars) {
       api[member] = (/** @type {any[]} */ ...args) => {

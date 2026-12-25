@@ -16,15 +16,15 @@
 #include <libloaderapi.h>
 #include <stdint.h>
 
-static unsigned seen[42];
+static unsigned seen[52];
 static const char *const u_names[] = {"FV", "PV", "PMT", "NPER", "RATE", "IPMT", "PPMT", "SIMPLE_INTEREST", "COMPOUND_AMOUNT", "CONTINUOUS_AMOUNT", "EFFECTIVE_RATE", "NOMINAL_RATE", "TIME_TO_MULTIPLE", "ANNUITY_PV", "ANNUITY_FV", "GROWING_ANNUITY_PV", "PERPETUITY", "GROWING_PERPETUITY", "SINKING_FUND_PAYMENT", "BALANCE_AFTER", "TOTAL_INTEREST", "TOTAL_PAID", "STRAIGHT_LINE", "DECLINING_BALANCE", "DOUBLE_DECLINING_BALANCE", "SUM_OF_YEARS_DIGITS"};
 #define U_COUNT (sizeof u_names / sizeof u_names[0])
 static unsigned seen_u[U_COUNT];
 static unsigned failures;
 static int reject_registration;
 static unsigned released;
-static const char *const names[] = {"SCHEDULE", "BALANCE_AFTER", "TOTAL_INTEREST", "TOTAL_PAID", "ANNUITY_PV", "ANNUITY_FV", "GROWING_ANNUITY_PV", "PERPETUITY", "GROWING_PERPETUITY", "SINKING_FUND_PAYMENT", "NPV", "IRR", "MIRR", "STRAIGHT_LINE", "DECLINING_BALANCE", "DOUBLE_DECLINING_BALANCE", "SUM_OF_YEARS_DIGITS", "SIMPLE_INTEREST", "COMPOUND_AMOUNT", "CONTINUOUS_AMOUNT", "EFFECTIVE_RATE", "NOMINAL_RATE", "TIME_TO_MULTIPLE", "DETERMINANT", "SOLVE", "INVERSE", "FUNDAMENTAL_MATRIX", "EXPECTED_STEPS", "ABSORPTION_PROBABILITIES", "IS_ROW_STOCHASTIC", "DISTRIBUTION_AFTER", "STATIONARY_DISTRIBUTION", "ADD", "MULTIPLY", "POWER", "NPER", "RATE", "FV", "PV", "PMT", "IPMT", "PPMT"};
-static const char *const types[] = {"QBBB$", "QBBBB$", "QBBB$", "QBBB$", "QBBBB$", "QBBBB$", "QBBBB$", "QBBB$", "QBBB$", "QBBBB$", "QBQ$", "QQ$", "QQBB$", "QBBB$", "QBBBB$", "QBBBB$", "QBBBB$", "QBBB$", "QBBBB$", "QBBB$", "QBB$", "QBB$", "QBB$", "QBQ$", "QBQQ$", "QBQ$", "QBQ$", "QBQ$", "QBBQQ$", "QBQB$", "QBQQB$", "QBQ$", "QBBQQ$", "QBBBQQ$", "QBQB$", "QBBBBB$", "QBBBBB$", "QBBBBB$", "QBBBBB$", "QBBBBB$", "QBBBBBB$", "QBBBBBB$"};
+static const char *const names[] = {"SCHEDULE", "BALANCE_AFTER", "TOTAL_INTEREST", "TOTAL_PAID", "ANNUITY_PV", "ANNUITY_FV", "GROWING_ANNUITY_PV", "PERPETUITY", "GROWING_PERPETUITY", "SINKING_FUND_PAYMENT", "NPV", "IRR", "MIRR", "STRAIGHT_LINE", "DECLINING_BALANCE", "DOUBLE_DECLINING_BALANCE", "SUM_OF_YEARS_DIGITS", "SIMPLE_INTEREST", "COMPOUND_AMOUNT", "CONTINUOUS_AMOUNT", "EFFECTIVE_RATE", "NOMINAL_RATE", "TIME_TO_MULTIPLE", "DETERMINANT", "SOLVE", "INVERSE", "FUNDAMENTAL_MATRIX", "EXPECTED_STEPS", "ABSORPTION_PROBABILITIES", "IS_ROW_STOCHASTIC", "DISTRIBUTION_AFTER", "STATIONARY_DISTRIBUTION", "ADD", "MULTIPLY", "POWER", "NPER", "RATE", "FV", "PV", "PMT", "IPMT", "PPMT", "BOND_PRICE", "BOND_YIELD", "BOND_DURATION", "ZERO_COUPON_PRICE", "ZERO_COUPON_YIELD", "DAY_COUNT_FACTOR", "DAYS_BETWEEN", "IS_LEAP_YEAR", "LP_SOLVE", "LP_SOLVE_EXACT"};
+static const char *const types[] = {"QBBB$", "QBBBB$", "QBBB$", "QBBB$", "QBBBB$", "QBBBB$", "QBBBB$", "QBBB$", "QBBB$", "QBBBB$", "QBQ$", "QQ$", "QQBB$", "QBBB$", "QBBBB$", "QBBBB$", "QBBBB$", "QBBB$", "QBBBB$", "QBBB$", "QBB$", "QBB$", "QBB$", "QBQ$", "QBQQ$", "QBQ$", "QBQ$", "QBQ$", "QBBQQ$", "QBQB$", "QBQQB$", "QBQ$", "QBBQQ$", "QBBBQQ$", "QBQB$", "QBBBBB$", "QBBBBB$", "QBBBBB$", "QBBBBB$", "QBBBBB$", "QBBBBBB$", "QBBBBBB$", "QBBBBBBB$", "QBBBBBBB$", "QBBBBBBB$", "QBBBB$", "QBBBB$", "QBBBBBBBBBBB$", "QBBBBBB$", "QB$", "QBBBQQQQ$", "QBBBQQQQQQQ$"};
 static void check(int ok) { if (!ok) { ++failures; } }
 static int equals(const XLOPER12 *value, const char *text) {
     size_t len = strlen(text);
@@ -55,7 +55,7 @@ __declspec(dllexport) int WINAPI MdCallBack12(int fn, int count, XLOPER12 **args
     if (fn == xlCoerce && count == 2 && args != NULL && result != NULL) { *result = *args[0]; result->xltype |= xlbitXLFree; return xlretSuccess; }
     if (fn == xlfRegister && reject_registration != 0) { return 1; }
     if (fn != xlfRegister || count != 10 || args == NULL || result == NULL) { ++failures; return 1; }
-    for (size_t i = 0; i < 42; ++i) {
+    for (size_t i = 0; i < 52; ++i) {
         char name[64] = "FINITEMATH.";
         char proc[64] = "xll_";
         (void)snprintf(name, sizeof name, "FINITEMATH.%s", names[i]);
@@ -133,6 +133,15 @@ static XLOPER12 *replay_add(FARPROC address, const double *a, size_t count, doub
 static XLOPER12 *replay_absorption_probabilities(FARPROC address, const double *a, size_t count, double when) { static XLOPER12 x = {0}; static XLOPER12 y = {0}; static XLOPER12 storage[4096]; (void)x; (void)y; (void)storage; (void)count; (void)when;  union { FARPROC raw; XLOPER12 *(WINAPI *fn)(double, double, XLOPER12 *, XLOPER12 *); } call = {.raw = address}; split_ranges(&x,&y,storage,a,count,2,(size_t)(a[0]*a[0])); return call.fn(a[0],a[1],&x,&y);  }
 static XLOPER12 *replay_multiply(FARPROC address, const double *a, size_t count, double when) { static XLOPER12 x = {0}; static XLOPER12 y = {0}; static XLOPER12 storage[4096]; (void)x; (void)y; (void)storage; (void)count; (void)when;  union { FARPROC raw; XLOPER12 *(WINAPI *fn)(double, double, double, XLOPER12 *, XLOPER12 *); } call = {.raw = address}; split_ranges(&x,&y,storage,a,count,3,(size_t)(a[0]*a[1])); return call.fn(a[0],a[1],a[2],&x,&y);  }
 static XLOPER12 *replay_distribution_after(FARPROC address, const double *a, size_t count, double when) { static XLOPER12 x = {0}; static XLOPER12 y = {0}; static XLOPER12 storage[4096]; (void)x; (void)y; (void)storage; (void)count; (void)when;  union { FARPROC raw; XLOPER12 *(WINAPI *fn)(double, XLOPER12 *, XLOPER12 *, double); } call = {.raw = address}; split_ranges(&x,&y,storage,a,count,2,(size_t)(a[0]*a[0])); return call.fn(a[0],&x,&y,a[1]);  }
+/* The LP functions have no fixture rows; check_lp in lp_checks.h runs them against the C library. */
+static XLOPER12 *replay_lp(FARPROC address, const double *a, size_t count, double when) { (void)address; (void)a; (void)count; (void)when; return NULL; }
+static XLOPER12 *replay_lp_exact(FARPROC address, const double *a, size_t count, double when) { (void)address; (void)a; (void)count; (void)when; return NULL; }
+static XLOPER12 *replay_bond_three(FARPROC address, const double *a, size_t count, double when) { (void)when; if (count < 7) { return NULL; } union { FARPROC raw; XLOPER12 *(WINAPI *fn)(double, double, double, double, double, double, double); } call = {.raw = address}; return call.fn(a[0], a[1], a[2], a[3], a[4], a[5], a[6]); }
+static XLOPER12 *replay_bond_four(FARPROC address, const double *a, size_t count, double when) { (void)when; if (count < 7) { return NULL; } union { FARPROC raw; XLOPER12 *(WINAPI *fn)(double, double, double, double, double, double, double); } call = {.raw = address}; return call.fn(a[0], a[1], a[2], a[3], a[4], a[5], a[6]); }
+static XLOPER12 *replay_bond_yield_value(FARPROC address, const double *a, size_t count, double when) { (void)when; if (count < 7) { return NULL; } union { FARPROC raw; XLOPER12 *(WINAPI *fn)(double, double, double, double, double, double, double); } call = {.raw = address}; return call.fn(a[0], a[1], a[2], a[3], a[4], a[5], a[6]); }
+static XLOPER12 *replay_day_count(FARPROC address, const double *a, size_t count, double when) { (void)when; if (count < 11) { return NULL; } union { FARPROC raw; XLOPER12 *(WINAPI *fn)(double, double, double, double, double, double, double, double, double, double, double); } call = {.raw = address}; return call.fn(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[10]); }
+static XLOPER12 *replay_date_diff(FARPROC address, const double *a, size_t count, double when) { (void)when; if (count < 6) { return NULL; } union { FARPROC raw; XLOPER12 *(WINAPI *fn)(double, double, double, double, double, double); } call = {.raw = address}; return call.fn(a[0], a[1], a[2], a[3], a[4], a[5]); }
+static XLOPER12 *replay_leap_year(FARPROC address, const double *a, size_t count, double when) { (void)when; if (count < 1) { return NULL; } union { FARPROC raw; XLOPER12 *(WINAPI *fn)(double); } call = {.raw = address}; return call.fn(a[0]); }
 static const struct { const char *name; XLOPER12 *(*call)(FARPROC, const double *, size_t, double); } replay_udfs[] = {
 #define UDF(fn, id, shape, help) {#fn, replay_##shape},
 #include "../src/udf_list.h"
@@ -302,7 +311,7 @@ static unsigned check_docs(HMODULE dll) {
         (void)fprintf(stderr, "XLL docs: cannot read docs/excel-xll.md\n");
         return 1;
     }
-    unsigned documented[42] = {0};
+    unsigned documented[52] = {0};
     unsigned errors = 0;
     unsigned markers = 0;
     size_t line_number = 0;
@@ -348,7 +357,19 @@ static void check_array_edges(HMODULE dll) {
     if (call.raw == NULL) { check(0); return; } scalar(call.npv(args[0], &input), expected); input.xltype = xltypeStr;
     const XLOPER12 *value = call.npv(args[0], &input); check(value != NULL && value->xltype == xltypeErr && value->val.err == xlerrValue);
 }
+static void check_totals(HMODULE dll) {
+    double expected = 0;
+    for (size_t i = 2; i < 4; ++i) {
+        union { FARPROC raw; Three three; } call = {.raw = GetProcAddress(dll, i == 2 ? "xll_total_interest" : "xll_total_paid")};
+        if (call.raw == NULL) { check(0); return; }
+        int32_t status = i == 2 ? rm_finite_total_interest(0.01, 3, 1000, &expected, NULL) : rm_finite_total_paid(0.01, 3, 1000, &expected, NULL);
+        check(status == RM_FINITE_OK); scalar(call.three(0.01, 3, 1000), expected);
+        numeric_error(call.three(-1, 3, 1000)); numeric_error(call.three(0.01, NAN, 1000));
+    }
+}
 #include "uncertain_checks.h"
+#include "bonds_checks.h"
+#include "lp_checks.h"
 int main(int argc, char **argv) {
     WCHAR path[1024] = {0};
     if (argc < 2 || MultiByteToWideChar(CP_UTF8, 0, argv[1], -1, path, 1024) == 0) { return 1; }
@@ -359,7 +380,7 @@ int main(int argc, char **argv) {
     if (call.raw == NULL) { return 1; }
     reject_registration = 1; check(call.open() == 0);
     reject_registration = 0; check(call.open() == 1);
-    for (size_t i = 0; i < 42; ++i) { check(seen[i] == 1); }
+    for (size_t i = 0; i < 52; ++i) { check(seen[i] == 1); }
     check(u_registered(released));
     failures += check_docs(dll);
     if (argc == 3 && strcmp(argv[2], "--docs-only") == 0) {
@@ -375,13 +396,7 @@ int main(int argc, char **argv) {
     check(rm_finite_balance_after(0.01, 3, 1000, 2, &expected, NULL) == RM_FINITE_OK);
     scalar(call.four(0.01, 3, 1000, 2), expected);
     numeric_error(call.four(-1, 3, 1000, 2)); numeric_error(call.four(0.01, 3, 1000, 4));
-    for (size_t i = 2; i < 4; ++i) {
-        call.raw = GetProcAddress(dll, i == 2 ? "xll_total_interest" : "xll_total_paid");
-        if (call.raw == NULL) { return 1; }
-        int32_t status = i == 2 ? rm_finite_total_interest(0.01, 3, 1000, &expected, NULL) : rm_finite_total_paid(0.01, 3, 1000, &expected, NULL);
-        check(status == RM_FINITE_OK); scalar(call.three(0.01, 3, 1000), expected);
-        numeric_error(call.three(-1, 3, 1000)); numeric_error(call.three(0.01, NAN, 1000));
-    }
+    check_totals(dll);
     union { FARPROC raw; XLOPER12 *(WINAPI *info)(XLOPER12 *); } manager;
     manager.raw = GetProcAddress(dll, "xlAddInManagerInfo12");
     XLOPER12 action = {.val.w = 1, .xltype = xltypeInt};
@@ -392,11 +407,12 @@ int main(int argc, char **argv) {
     action.val.w = 2;
     const XLOPER12 *info = manager.info(&action);
     check(info->xltype == xltypeErr && info->val.err == xlerrValue);
-    check_uncertain(dll, argc, argv);
+    check_uncertain(dll, argc, argv); check_lp(dll);
     check_array_edges(dll); failures += argc < 3 ? 1 : replay(dll, argv[2]);
+    failures += argc < 4 ? 1 : replay_bonds(dll, argv[3]);
     call.raw = GetProcAddress(dll, "xlAutoClose");
     check(call.raw != NULL && call.open() == 1);
     check(FreeLibrary(dll) != 0);
-    (void)printf("XLL: %u registrations, 42 UDFs, %u _U UDFs, %u failures\n", (unsigned)(42 + U_COUNT), (unsigned)U_COUNT, failures);
+    (void)printf("XLL: %u registrations, %u UDFs, %u _U UDFs, %u failures\n", (unsigned)(52 + U_COUNT), 52u, (unsigned)U_COUNT, failures);
     return failures != 0;
 }

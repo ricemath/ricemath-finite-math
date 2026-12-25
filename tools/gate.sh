@@ -6,6 +6,7 @@ set -euo pipefail
 JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"
 export PATH="$JS_TOOLS/node_modules/.bin:$HOME/.local/bin:$HOME/.cargo/bin:$HOME/.local/go/bin:$HOME/go/bin:$HOME/perl5/bin:$PATH:$HOME/.local/rlang/bin"
 export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
+export RICEMATH_REPO_TESTS=1
 
 fail() { printf 'gate: ERROR: %s\n' "$*" >&2; exit 1; }
 require_tool() { command -v "$1" >/dev/null 2>&1 || fail "required tool $1 is not installed"; }
@@ -378,6 +379,7 @@ python3 tools/wasm/gen_dts.py --check
 node wasm/tests/measured.mjs target/wasm/ricemath_finite_math_wasm.wasm tests/data/uncertain_reference.tsv
 node wasm/tests/bonds.mjs target/wasm/ricemath_finite_math_wasm.wasm tests/fixtures/bonds.tsv tests/fixtures/daycount.tsv
 node wasm/tests/dated.mjs target/wasm/ricemath_finite_math_wasm.wasm tests/fixtures/dated.tsv
+node wasm/tests/lp_exact.mjs target/wasm/ricemath_finite_math_wasm.wasm
 cargo run --offline --locked $J --quiet -p ricemath-finite-math-wasm --example fixture_results > target/wasm/fixture_results.tsv
 node wasm/tests/replay.mjs target/wasm/ricemath_finite_math_wasm.wasm < target/wasm/fixture_results.tsv
 node wasm/tests/fresh.mjs target/wasm/ricemath_finite_math_wasm.wasm target/sverif/fresh_rust.tsv
@@ -570,7 +572,7 @@ while IFS= read -r f; do
 done < <(find perl -type f -name '*.pm' | sort)
 
 step "Perl: perlcritic severity 3 with perl/.perlcriticrc"
-if perl_files | xargs grep -nE '##[[:space:]]*no critic' | grep -vE '## *no critic \([A-Za-z:]+::[A-Za-z]+\) -- .+'; then
+if perl_files | xargs grep -nE '##[[:space:]]*no critic' | grep -vE '## *no critic \([A-Za-z:]+::[A-Za-z]+(, *[A-Za-z:]+::[A-Za-z]+)*\) -- .+'; then
   echo "a '## no critic' line needs a named policy and ' -- ' reason"; exit 1
 fi
 perl_files | xargs perlcritic --profile perl/.perlcriticrc --severity 3
@@ -616,6 +618,9 @@ gcc -std=gnu99 -Wall -Wextra -Wshadow -Werror -Wno-cast-function-type -isystem "
 
 step "R: package build, install, testthat tests, example (r/)"
 bash r/build.sh
+
+step "Fortran and XLL: every C function is in the folder or has a named reason"
+python3 -I tools/check_language_coverage.py
 
 step "Fortran: generated files match the C header"
 python3 -I fortran/tools/gen.py --check

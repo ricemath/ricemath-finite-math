@@ -1514,11 +1514,39 @@ Exceptions use `%| pragma Justify(mh_metric, "<metric>", "<reason>");` or `% mh:
 ---
 ## Cash flows on dates
 
-The dated cash flow functions (`xnpv`, `xnpv_with`, `xirr`, `xirr_all`, `npv_dated`, `irr_dated`, `xnpv_u`, `xirr_u`) are not in this package yet. The MEX layer reads inputs as double or single vectors and has no 64-bit day vector or call with two results. Use the C library or Python. `xnpv_dates` is only in Rust.
+These functions take amounts and day numbers as real vectors of the same length. A day number must be a whole number. A wrong input gives the error kind `invalid_input`, in the same way as the other functions. The result is a column vector of double.
+
+- `ricemath.finitemath.xnpv(rate, amounts, day_numbers)` returns the net present value.
+- `ricemath.finitemath.xnpv_with(rate, amounts, day_numbers, year_days)` is the same with the number of days in a year.
+- `ricemath.finitemath.npv_dated(rate, amounts, times)` takes times in years.
+- `ricemath.finitemath.xirr(amounts, day_numbers, guess)` returns the internal rate of return.
+- `ricemath.finitemath.irr_dated(amounts, times)` takes times in years.
+- `ricemath.finitemath.xirr_all(amounts, day_numbers, low, high)` returns every root between the limits (at most 32).
+- `ricemath.finitemath.xnpv_u(rate, rate_std_dev, amounts, amount_std_devs, day_numbers)` and `ricemath.finitemath.xirr_u(amounts, amount_std_devs, day_numbers, guess)` return value and standard deviation.
+
+Test: `matlab/tests/test_dated.m` replays `tests/fixtures/dated.tsv`. `xnpv_dates` is only in Rust.
+
+## Linear programming
+
+- `ricemath.finitemath.lp_solve(sense, n, m, c, a, relations, b)` returns the column vector status, objective, x (n values), slack (m), dual (m), reduced cost (n). When the status is 1 (no solution) or 2 (no bound), it returns the status only.
+- `ricemath.finitemath.lp_solve_exact(sense, n, m, c_num, c_den, a_num, a_den, relations, b_num, b_den)` takes fractions and returns the status, then the numerators, then the denominators of objective, x, slack, dual and reduced cost. The numbers must be below 2^53.
+- `lp_solve_steps` is not in this package. It takes a callback for each tableau, and the MEX gateway has no callback. Use the C library, Python or Rust.
+
+Test: `matlab/tests/test_dated.m` solves the textbook program and checks invalid inputs.
 
 ## Bonds and day counts
 
-MATLAB and Octave does not offer `bond_price`, `bond_yield`, `bond_duration`, `zero_coupon_price`, `zero_coupon_yield`, `day_count_factor`, `days_between` and `is_leap_year` yet. The reason: The MEX gateway is made from a fixed list of functions with one result each; these functions return several values and take dates, and the list does not include them yet. The functions are in C, Python, C# and Java, and in Rust; see [the function list](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/pages/functions.md#bonds-and-day-counts).
+These functions return a column vector, like the matrix functions. A wrong input gives the error kind `invalid_input`, in the same way as the other functions.
+
+- `ricemath.finitemath.bond_price(face, coupon_rate, frequency, periods, redemption, next_coupon_fraction, yield_rate)` returns 3 values: dirty price, accrued interest, clean price.
+- `ricemath.finitemath.bond_yield(dirty_price, face, coupon_rate, frequency, periods, redemption, next_coupon_fraction)` returns the yield.
+- `ricemath.finitemath.bond_duration(face, coupon_rate, frequency, periods, redemption, next_coupon_fraction, yield_rate)` returns 4 values: Macaulay duration, modified duration, convexity, price change for 1 basis point.
+- `ricemath.finitemath.zero_coupon_price(face, yield_rate, frequency, years)` and `ricemath.finitemath.zero_coupon_yield(price, face, frequency, years)` return one value.
+- `ricemath.finitemath.day_count_factor(start_year, start_month, start_day, end_year, end_month, end_day, convention, next_year, next_month, next_day, frequency)` returns 3 values: the factor, and the numerator and denominator of the exact fraction. The conventions are in the function list.
+- `ricemath.finitemath.days_between(start_year, start_month, start_day, end_year, end_month, end_day)` returns the number of days.
+- `ricemath.finitemath.is_leap_year(year)` returns 1 for a leap year, else 0.
+
+Test: `matlab/tests/test_bonds.m` replays `tests/fixtures/bonds.tsv` and `tests/fixtures/daycount.tsv`.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
