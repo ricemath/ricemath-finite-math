@@ -3,11 +3,16 @@
 Usage: check_language_coverage.py [--root DIR]. Each exception has a reason; the user page of the
 language names the same reasons. Standard library only.
 """
+
 import re
 import sys
 from pathlib import Path
 
-ROOT = Path(sys.argv[sys.argv.index("--root") + 1]) if "--root" in sys.argv else Path(__file__).resolve().parents[1]
+ROOT = (
+    Path(sys.argv[sys.argv.index("--root") + 1])
+    if "--root" in sys.argv
+    else Path(__file__).resolve().parents[1]
+)
 HEADER = ROOT / "capi/include/ricemath_finite_math.h"
 UNCERTAIN_ENDINGS = ("_f32", "_propagate", "_propagate_f32", "_u")
 
@@ -16,8 +21,10 @@ FORTRAN_EXCEPTIONS = {"error_kind": "an error helper, not a computing function"}
 # The XLL cannot offer a function that takes a callback,.
 XLL_EXCEPTIONS = {
     "error_kind": "an error helper, not a computing function",
-    **{n: "Excel has XNPV and XIRR itself (named on docs/excel-xll.md)"
-       for n in ("npv_dated", "irr_dated", "xnpv", "xnpv_with", "xirr", "xirr_all")},
+    **dict.fromkeys(
+        ("npv_dated", "irr_dated", "xnpv", "xnpv_with", "xirr", "xirr_all"),
+        "Excel has XNPV and XIRR itself (named on docs/excel-xll.md)",
+    ),
     "lp_solve_steps": "takes a callback; a worksheet function cannot give one",
 }
 
@@ -26,10 +33,25 @@ XLL_EXCEPTIONS = {
 # dates; the generator of the call table does not cover that shape (named on cobol/README.md).
 COBOL_EXCEPTIONS = {
     "error_kind": "an error helper, not a computing function",
-    **{n: "several results and dates; the call table has no such shape (named on cobol/README.md)"
-       for n in ("bond_price", "bond_yield", "bond_duration", "zero_coupon_price", "zero_coupon_yield",
-                 "day_count_factor", "days_between", "is_leap_year", "npv_dated", "irr_dated", "xnpv",
-                 "xnpv_with", "xirr", "xirr_all")},
+    **dict.fromkeys(
+        (
+            "bond_price",
+            "bond_yield",
+            "bond_duration",
+            "zero_coupon_price",
+            "zero_coupon_yield",
+            "day_count_factor",
+            "days_between",
+            "is_leap_year",
+            "npv_dated",
+            "irr_dated",
+            "xnpv",
+            "xnpv_with",
+            "xirr",
+            "xirr_all",
+        ),
+        "several results and dates; the call table has no such shape (named on cobol/README.md)",
+    ),
 }
 
 

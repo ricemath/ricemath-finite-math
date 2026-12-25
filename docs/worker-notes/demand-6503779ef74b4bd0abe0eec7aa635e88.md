@@ -1,0 +1,2 @@
+- Goal: fix gate failure "check_lints: tools/lint/ruff-baseline.toml: ruff (file, code) pairs differ".
+- Plan: find check_lints, see which ruff pairs differ, fix the Python files or baseline.

@@ -1,4 +1,5 @@
 """Generate the MATLAB binding from the public C header."""
+
 import argparse
 import difflib
 import re
@@ -8,19 +9,56 @@ ROOT = Path(__file__).resolve().parents[2]
 DEST = ROOT / "matlab/generated"
 COPYRIGHT = "% Copyright (c) 2026 Kevin J. Rice\n"
 BASE = {
-    "absorption_probabilities", "add", "annuity_fv", "annuity_pv",
-    "balance_after", "compound_amount", "continuous_amount", "declining_balance",
-    "determinant", "distribution_after", "double_declining_balance", "effective_rate",
-    "expected_steps", "fundamental_matrix", "fv", "growing_annuity_pv",
-    "growing_perpetuity", "inverse", "ipmt", "irr",
-    "is_row_stochastic", "mirr", "multiply", "nominal_rate",
-    "nper", "npv", "perpetuity", "pmt",
-    "power", "ppmt", "pv", "rate",
-    "schedule", "simple_interest", "sinking_fund_payment", "solve",
-    "stationary_distribution", "straight_line", "sum_of_years_digits", "time_to_multiple",
-    "total_interest", "total_paid",
-    "bond_price", "bond_yield", "bond_duration", "zero_coupon_price", "zero_coupon_yield",
-    "day_count_factor", "days_between", "is_leap_year",
+    "absorption_probabilities",
+    "add",
+    "annuity_fv",
+    "annuity_pv",
+    "balance_after",
+    "compound_amount",
+    "continuous_amount",
+    "declining_balance",
+    "determinant",
+    "distribution_after",
+    "double_declining_balance",
+    "effective_rate",
+    "expected_steps",
+    "fundamental_matrix",
+    "fv",
+    "growing_annuity_pv",
+    "growing_perpetuity",
+    "inverse",
+    "ipmt",
+    "irr",
+    "is_row_stochastic",
+    "mirr",
+    "multiply",
+    "nominal_rate",
+    "nper",
+    "npv",
+    "perpetuity",
+    "pmt",
+    "power",
+    "ppmt",
+    "pv",
+    "rate",
+    "schedule",
+    "simple_interest",
+    "sinking_fund_payment",
+    "solve",
+    "stationary_distribution",
+    "straight_line",
+    "sum_of_years_digits",
+    "time_to_multiple",
+    "total_interest",
+    "total_paid",
+    "bond_price",
+    "bond_yield",
+    "bond_duration",
+    "zero_coupon_price",
+    "zero_coupon_yield",
+    "day_count_factor",
+    "days_between",
+    "is_leap_year",
 }
 # Functions that have no _f32 export in the C header (the double export serves both classes).
 NO_F32 = {"days_between", "is_leap_year"}
@@ -31,8 +69,7 @@ SHAPES = {
     "npv": ({"values": "count"}, "1", "0"),
     "irr": ({"values": "count"}, "1", "0"),
     "mirr": ({"values": "count"}, "1", "0"),
-    "add": ({"a": "product(rows, cols)", "b": "product(rows, cols)"},
-            "product(rows, cols)", "0"),
+    "add": ({"a": "product(rows, cols)", "b": "product(rows, cols)"}, "product(rows, cols)", "0"),
     "multiply": ({"a": "product(m, k)", "b": "product(k, p)"}, "product(m, p)", "0"),
     "power": ({"a": "product(n, n)"}, "product(n, n)", "product(2, product(n, n))"),
     "determinant": ({"a": "product(n, n)"}, "1", "product(n, n)"),
@@ -43,8 +80,11 @@ SHAPES = {
     "stationary_distribution": ({"p": "product(n, n)"}, "n", "sum(product(2, product(n, n)), n)"),
     "fundamental_matrix": ({"q": "product(t, t)"}, "product(t, t)", "product(2, product(t, t))"),
     "expected_steps": ({"q": "product(t, t)"}, "t", "sum(product(2, product(t, t)), t)"),
-    "absorption_probabilities": ({"q": "product(t, t)", "r": "product(t, a)"},
-                                 "product(t, a)", "product(3, product(t, t))"),
+    "absorption_probabilities": (
+        {"q": "product(t, t)", "r": "product(t, a)"},
+        "product(t, a)",
+        "product(3, product(t, t))",
+    ),
     "schedule": ({}, "product(5, nper)", "0"),
     "bond_price": ({}, "3", "0"),
     "bond_yield": ({}, "1", "0"),
@@ -66,8 +106,10 @@ LOCALS = {
 }
 # C "out" argument expression, by function (default: the result data).
 OUT_ARG = {
-    "is_row_stochastic": "&truth", "days_between": "&days",
-    "is_leap_year": "&leap", "schedule": "periods",
+    "is_row_stochastic": "&truth",
+    "days_between": "&days",
+    "is_leap_year": "&leap",
+    "schedule": "periods",
 }
 # Result slots copied from a local after the call: (slot, local, cast).
 COPY_BACK = {
@@ -98,23 +140,31 @@ def vector_call(name: str, params: list[str], args: list, typ: str, suffix: str)
     lengths = SHAPES[name][0]
     data = f"(({typ} *)mxGetData(result))"
     lines = ["        if (single) {" if suffix else "        else {"]
-    lines += [f"            {typ} *{arg} = vector_data(inputs[{i}], single);"
-              for i, (_, arg) in enumerate(args) if arg in lengths]
+    lines += [
+        f"            {typ} *{arg} = vector_data(inputs[{i}], single);"
+        for i, (_, arg) in enumerate(args)
+        if arg in lengths
+    ]
     if name in LOCALS:
         lines.append("            " + LOCALS[name])
     if name == "schedule":
-        lines.append(f"            rm_finite_period{suffix} *periods = "
-                     "mxCalloc(nper ? nper : 1, sizeof(*periods));")
+        lines.append(
+            f"            rm_finite_period{suffix} *periods = "
+            "mxCalloc(nper ? nper : 1, sizeof(*periods));"
+        )
     values = [call_value(name, param, typ) for param in params[:-1]]
     suffix = "" if name in NO_F32 else suffix
     lines.append(f"            code = rm_finite_{name}{suffix}({', '.join(values)}, &detail);")
-    lines += [f"            {data}[{slot}] = ({typ}){local};"
-              for slot, local in COPY_BACK.get(name, [])]
+    lines += [
+        f"            {data}[{slot}] = ({typ}){local};" for slot, local in COPY_BACK.get(name, [])
+    ]
     if name == "schedule":
         for j, field in enumerate(["number", "payment", "interest", "principal", "balance"]):
             cast = f"({typ})" if field == "number" else ""
-            lines.append(f"            for (size_t i = 0; i < nper; ++i) {{ "
-                         f"{data}[5*i+{j}] = {cast}periods[i].{field}; }}")
+            lines.append(
+                f"            for (size_t i = 0; i < nper; ++i) {{ "
+                f"{data}[5*i+{j}] = {cast}periods[i].{field}; }}"
+            )
         lines.append("            mxFree(periods);")
     lines.extend(f"            mxFree({arg});" for arg in lengths)
     lines.append("        }")
@@ -124,15 +174,25 @@ def vector_call(name: str, params: list[str], args: list, typ: str, suffix: str)
 def vector_binding(name: str, params: list[str], index: int) -> tuple[list, str, str]:
     """Generate checked storage and precision-specific C calls, never formulas."""
     lengths, output, work = SHAPES[name]
-    inputs = [p for p in params[:-1] if not ("*" in p and not p.startswith("const"))
-              and p != "size_t count"]
+    inputs = [
+        p
+        for p in params[:-1]
+        if not ("*" in p and not p.startswith("const")) and p != "size_t count"
+    ]
     args = [p.rsplit(" ", 1) for p in inputs]
     args = [(t, n.lstrip("*")) for t, n in args]
     lines = [f"    case {index}: {{"]
     for i, (typ, arg) in enumerate(args):
         if arg not in lengths:
-            kind = ("f" if typ == "double" else "z" if typ == "size_t" else
-                    "w" if typ == "int32_t" else "u")
+            kind = (
+                "f"
+                if typ == "double"
+                else "z"
+                if typ == "size_t"
+                else "w"
+                if typ == "int32_t"
+                else "u"
+            )
             cast = "" if typ == "double" else f"({typ})"
             lines.append(f"        const {typ} {arg} = {cast}scalar(inputs[{i}], '{kind}');")
     if "values" in lengths:
@@ -141,36 +201,54 @@ def vector_binding(name: str, params: list[str], index: int) -> tuple[list, str,
     for typ, arg in args:
         if typ == "size_t":
             pos = next(j for j, p in enumerate(params) if p.endswith(" " + arg))
-            lines.append(f'        if ({arg} == 0) {{ '
-                         f'return dimension_error("{arg}", {pos}, error); }}')
+            lines.append(
+                f'        if ({arg} == 0) {{ return dimension_error("{arg}", {pos}, error); }}'
+            )
     for i, (_, arg) in enumerate(args):
         if arg in lengths:
             pos = next(j for j, p in enumerate(params) if p.endswith("*" + arg))
-            lines.append(f'        if (!vector_length(inputs[{i}], {lengths[arg]}, '
-                         f'"{arg}", {pos}, error)) {{ '
-                         'return mxCreateDoubleMatrix(0, 0, mxREAL); }')
-    lines += [f"        const size_t output = {output};",
-              f"        const size_t workspace = {work};",
-              "        mxArray *result = numeric(output, single);",
-              "        void *scratch = mxCalloc(workspace ? workspace : 1, sizeof(double));",
-              "        rm_finite_error_detail detail = {0};", "        int32_t code = 0;"]
+            lines.append(
+                f"        if (!vector_length(inputs[{i}], {lengths[arg]}, "
+                f'"{arg}", {pos}, error)) {{ '
+                "return mxCreateDoubleMatrix(0, 0, mxREAL); }"
+            )
+    lines += [
+        f"        const size_t output = {output};",
+        f"        const size_t workspace = {work};",
+        "        mxArray *result = numeric(output, single);",
+        "        void *scratch = mxCalloc(workspace ? workspace : 1, sizeof(double));",
+        "        rm_finite_error_detail detail = {0};",
+        "        int32_t code = 0;",
+    ]
     for typ, suffix in (("float", "_f32"), ("double", "")):
         lines.extend(vector_call(name, params, args, typ, suffix))
-    lines += ["        mxFree(scratch);", "        *error = error_detail(code, &detail);",
-              ("        if (code != 0) { mxDestroyArray(result); "
-               "result = mxCreateDoubleMatrix(0, 0, mxREAL); }"),
-              "        return result;", "    }"]
+    lines += [
+        "        mxFree(scratch);",
+        "        *error = error_detail(code, &detail);",
+        (
+            "        if (code != 0) { mxDestroyArray(result); "
+            "result = mxCreateDoubleMatrix(0, 0, mxREAL); }"
+        ),
+        "        return result;",
+        "    }",
+    ]
     names = ", ".join(n for _, n in args)
-    wrapper = (f"function [result, err] = {name}({names})\n"
-               f"% {name.upper()} Call the C library; vectors use row-order matrix storage.\n"
-               f"% Usage: result = ricemath.finitemath.{name}({names})\n"
-               "% Dimensions and counts are scalars; slices are full real vectors.\n"
-               "% Output: column vector (single if any input is single).\n" +
-               ("% Schedule records: number, payment, interest, principal, balance.\n"
-                if name == "schedule" else "") +
-               "% Errors: ricemath:finitemath:<kind>, including length_mismatch.\n" + COPYRIGHT +
-               f"    [result, err] = ricemath_finitemath_call(nargout, '{name}', {{{names}}});\n"
-               "end\n")
+    wrapper = (
+        f"function [result, err] = {name}({names})\n"
+        f"% {name.upper()} Call the C library; vectors use row-order matrix storage.\n"
+        f"% Usage: result = ricemath.finitemath.{name}({names})\n"
+        "% Dimensions and counts are scalars; slices are full real vectors.\n"
+        "% Output: column vector (single if any input is single).\n"
+        + (
+            "% Schedule records: number, payment, interest, principal, balance.\n"
+            if name == "schedule"
+            else ""
+        )
+        + "% Errors: ricemath:finitemath:<kind>, including length_mismatch.\n"
+        + COPYRIGHT
+        + f"    [result, err] = ricemath_finitemath_call(nargout, '{name}', {{{names}}});\n"
+        "end\n"
+    )
     return lines, f'    {{"{name}", {len(args)}, "v"}},', wrapper
 
 
@@ -182,8 +260,12 @@ def scalar_unit(typ: str, arg: str) -> str:
         return "integer count"
     if "rate" in arg or arg == "growth":
         return "fraction per period"
-    return {"nper": "periods", "time": "periods", "years": "years",
-            "multiple": "dimensionless ratio"}.get(arg, "currency units")
+    return {
+        "nper": "periods",
+        "time": "periods",
+        "years": "years",
+        "multiple": "dimensionless ratio",
+    }.get(arg, "currency units")
 
 
 def scalar_binding(name: str, params: list[str], index: int) -> tuple[list, str, str]:
@@ -193,25 +275,36 @@ def scalar_binding(name: str, params: list[str], index: int) -> tuple[list, str,
     entry = f'    {{"{name}", {len(args)}, "{kinds}"}},'
     cases = [f"    case {index}: {{"]
     for ctype, suffix in (("float", "_f32"), ("double", "")):
-        values = ", ".join(f"({ctype if t == 'double' else t})a[{i}]"
-                           for i, (t, _) in enumerate(args))
+        values = ", ".join(
+            f"({ctype if t == 'double' else t})a[{i}]" for i, (t, _) in enumerate(args)
+        )
         condition = "if (single)" if suffix else "else"
-        cases.extend([f"        {condition} {{", f"            {ctype} value = 0;",
-                      f"            code = rm_finite_{name}{suffix}({values}, &value, detail);",
-                      "            *out = (double)value;", "        }"])
+        cases.extend(
+            [
+                f"        {condition} {{",
+                f"            {ctype} value = 0;",
+                f"            code = rm_finite_{name}{suffix}({values}, &value, detail);",
+                "            *out = (double)value;",
+                "        }",
+            ]
+        )
     cases.extend(["        break;", "    }"])
     names = ", ".join(n for _, n in args)
-    help_lines = [f"function [result, err] = {name}({names})",
-                  f"% {name.upper()} Compute {name.replace('_', ' ')}.",
-                  f"% Usage: result = ricemath.finitemath.{name}({names})",
-                  "% Inputs (real arrays, with singleton expansion):"]
+    help_lines = [
+        f"function [result, err] = {name}({names})",
+        f"% {name.upper()} Compute {name.replace('_', ' ')}.",
+        f"% Usage: result = ricemath.finitemath.{name}({names})",
+        "% Inputs (real arrays, with singleton expansion):",
+    ]
     for typ, arg in args:
         unit = scalar_unit(typ, arg)
         help_lines.append(f"%   {arg}: {unit}.")
     wrapper = "\n".join(help_lines) + (
         "%\n% Output: numeric array; any single input selects the C f32 export.\n"
-        "% Errors: ricemath:finitemath:<kind>, with C error detail text.\n" + COPYRIGHT +
-        f"    [result, err] = ricemath_finitemath_call(nargout, '{name}', {names});\nend\n")
+        "% Errors: ricemath:finitemath:<kind>, with C error detail text.\n"
+        + COPYRIGHT
+        + f"    [result, err] = ricemath_finitemath_call(nargout, '{name}', {names});\nend\n"
+    )
     return cases, entry, wrapper
 
 
@@ -227,11 +320,13 @@ def uncertain_case(name: str, params: list[str], index: int) -> list[str]:
         if suffix:
             call = ", ".join(["fv", "fs", "NULL", *conv, "&fo", "&fe", "note", "fg", "detail"])
             loop = f"            for (size_t i = 0; i < {n}; ++i) "
-            lines += [f"            {typ} fv[{n}], fs[{n}], fg[{n}], fo = 0, fe = 0;",
-                      loop + f"{{ fv[i] = ({typ})v[i]; fs[i] = ({typ})s[i]; fg[i] = 0; }}",
-                      f"            code = rm_finite_{name}_propagate{suffix}({call});",
-                      "            *ov = (double)fo; *os = (double)fe;",
-                      loop + "{ grad[i] = (double)fg[i]; }"]
+            lines += [
+                f"            {typ} fv[{n}], fs[{n}], fg[{n}], fo = 0, fe = 0;",
+                loop + f"{{ fv[i] = ({typ})v[i]; fs[i] = ({typ})s[i]; fg[i] = 0; }}",
+                f"            code = rm_finite_{name}_propagate{suffix}({call});",
+                "            *ov = (double)fo; *os = (double)fe;",
+                loop + "{ grad[i] = (double)fg[i]; }",
+            ]
         else:
             call = ", ".join(["v", "s", "NULL", *conv, "ov", "os", "note", "grad", "detail"])
             lines.append(f"            code = rm_finite_{name}_propagate({call});")
@@ -239,30 +334,68 @@ def uncertain_case(name: str, params: list[str], index: int) -> list[str]:
     lines += ["        break;", "    }"]
     return lines
 
+
 # Dated cash flows: (inputs, C call after the inputs are read, output length, doc line).
 # Inputs: f scalar, a amounts, t times, d day numbers (integers), s amount deviations.
 DATED = {
-    "npv_dated": ("f a t", "rm_finite_npv_dated(rate, amounts, times, count, out, &detail)", "1",
-                  "Net present value; times are years."),
-    "irr_dated": ("a t", "rm_finite_irr_dated(amounts, times, count, out, &detail)", "1",
-                  "Internal rate of return; times are years."),
-    "xnpv": ("f a d", "rm_finite_xnpv(rate, amounts, days, count, out, &detail)", "1",
-             "Net present value of dated cash flows; days are day numbers."),
-    "xnpv_with": ("f a d f", "rm_finite_xnpv_with(rate, amounts, days, count, year_days, out, &detail)",
-                  "1", "Like xnpv with the number of days in a year."),
-    "xirr": ("a d f", "rm_finite_xirr(amounts, days, count, guess, out, &detail)", "1",
-             "Internal rate of return of dated cash flows."),
-    "xirr_all": ("a d f f", "rm_finite_xirr_all(amounts, days, count, low, high, out, 32, &found, &detail)",
-                 "found", "Every root between low and high (at most 32), as a column vector."),
-    "xnpv_u": ("f f a s d", ("rm_finite_xnpv_u(rate, rate_std_dev, amounts, amount_std_devs, days, count, "
-                "&out[0], &out[1], &detail)"), "2",
-               "Value and standard deviation of xnpv, from a standard deviation for each input."),
-    "xirr_u": ("a s d f", ("rm_finite_xirr_u(amounts, amount_std_devs, days, count, guess, "
-                "&out[0], &out[1], &detail)"), "2",
-               "Value and standard deviation of xirr, from a standard deviation for each input."),
+    "npv_dated": (
+        "f a t",
+        "rm_finite_npv_dated(rate, amounts, times, count, out, &detail)",
+        "1",
+        "Net present value; times are years.",
+    ),
+    "irr_dated": (
+        "a t",
+        "rm_finite_irr_dated(amounts, times, count, out, &detail)",
+        "1",
+        "Internal rate of return; times are years.",
+    ),
+    "xnpv": (
+        "f a d",
+        "rm_finite_xnpv(rate, amounts, days, count, out, &detail)",
+        "1",
+        "Net present value of dated cash flows; days are day numbers.",
+    ),
+    "xnpv_with": (
+        "f a d f",
+        "rm_finite_xnpv_with(rate, amounts, days, count, year_days, out, &detail)",
+        "1",
+        "Like xnpv with the number of days in a year.",
+    ),
+    "xirr": (
+        "a d f",
+        "rm_finite_xirr(amounts, days, count, guess, out, &detail)",
+        "1",
+        "Internal rate of return of dated cash flows.",
+    ),
+    "xirr_all": (
+        "a d f f",
+        "rm_finite_xirr_all(amounts, days, count, low, high, out, 32, &found, &detail)",
+        "found",
+        "Every root between low and high (at most 32), as a column vector.",
+    ),
+    "xnpv_u": (
+        "f f a s d",
+        (
+            "rm_finite_xnpv_u(rate, rate_std_dev, amounts, amount_std_devs, days, count, "
+            "&out[0], &out[1], &detail)"
+        ),
+        "2",
+        "Value and standard deviation of xnpv, from a standard deviation for each input.",
+    ),
+    "xirr_u": (
+        "a s d f",
+        (
+            "rm_finite_xirr_u(amounts, amount_std_devs, days, count, guess, "
+            "&out[0], &out[1], &detail)"
+        ),
+        "2",
+        "Value and standard deviation of xirr, from a standard deviation for each input.",
+    ),
 }
 DATED_NAMES = {
-    "npv_dated": ["rate", "amounts", "times"], "irr_dated": ["amounts", "times"],
+    "npv_dated": ["rate", "amounts", "times"],
+    "irr_dated": ["amounts", "times"],
     "xnpv": ["rate", "amounts", "day_numbers"],
     "xnpv_with": ["rate", "amounts", "day_numbers", "year_days"],
     "xirr": ["amounts", "day_numbers", "guess"],
@@ -279,7 +412,7 @@ def dated_binding(name: str, index: int) -> tuple[list, str, str]:
     lines = [f"    case {index}: {{"]
     vectors = []
     cvar = {"a": "amounts", "t": "times", "d": "days", "s": "amount_std_devs"}
-    for i, (kind, arg) in enumerate(zip(kinds.split(), names)):
+    for i, (kind, arg) in enumerate(zip(kinds.split(), names, strict=True)):
         if kind == "f":
             lines.append(f"        const double {arg} = scalar(inputs[{i}], 'f');")
         else:
@@ -287,51 +420,72 @@ def dated_binding(name: str, index: int) -> tuple[list, str, str]:
     first = vectors[0][0]
     lines.append(f"        const size_t count = mxGetNumberOfElements(inputs[{first}]);")
     for i, _, arg in vectors:
-        lines.append(f'        if (!vector_length(inputs[{i}], count, "{arg}", {i}, error)) {{ '
-                     "return mxCreateDoubleMatrix(0, 0, mxREAL); }")
-    for i, kind, arg in vectors:
+        lines.append(
+            f'        if (!vector_length(inputs[{i}], count, "{arg}", {i}, error)) {{ '
+            "return mxCreateDoubleMatrix(0, 0, mxREAL); }"
+        )
+    for i, kind, _arg in vectors:
         if kind == "d":
             lines.append(f"        int64_t *days = day_data(inputs[{i}], count);")
         else:
             lines.append(f"        double *{cvar[kind]} = vector_data(inputs[{i}], 0);")
-    lines += ["        size_t found = 0;", "        double out[32] = {0};",
-              "        rm_finite_error_detail detail = {0};",
-              f"        const int32_t code = {call};",
-              "        (void)found;"]
+    lines += [
+        "        size_t found = 0;",
+        "        double out[32] = {0};",
+        "        rm_finite_error_detail detail = {0};",
+        f"        const int32_t code = {call};",
+        "        (void)found;",
+    ]
     lines += [f"        mxFree({cvar[k]});" for _, k, _ in vectors]
-    lines += ["        *error = error_detail(code, &detail);",
-              "        mxArray *result = code == 0 ? numeric(" + size + ", 0) : "
-              "mxCreateDoubleMatrix(0, 0, mxREAL);",
-              f"        if (code == 0) {{ memcpy(mxGetData(result), out, ({size}) * sizeof(double)); }}",
-              "        return result;", "    }"]
-    wrapper = (f"function [result, err] = {name}({', '.join(names)})\n"
-               f"% {name.upper()} {doc}\n"
-               f"% Usage: result = ricemath.finitemath.{name}({', '.join(names)})\n"
-               "% Amounts and day numbers are real vectors of the same length; day numbers are integers.\n"
-               "% Output: column vector of double.\n"
-               "% Errors: ricemath:finitemath:<kind>, including length_mismatch.\n" + COPYRIGHT +
-               f"    [result, err] = ricemath_finitemath_call(nargout, '{name}', {{{', '.join(names)}}});\n"
-               "end\n")
+    lines += [
+        "        *error = error_detail(code, &detail);",
+        "        mxArray *result = code == 0 ? numeric(" + size + ", 0) : "
+        "mxCreateDoubleMatrix(0, 0, mxREAL);",
+        f"        if (code == 0) {{ memcpy(mxGetData(result), out, ({size}) * sizeof(double)); }}",
+        "        return result;",
+        "    }",
+    ]
+    wrapper = (
+        f"function [result, err] = {name}({', '.join(names)})\n"
+        f"% {name.upper()} {doc}\n"
+        f"% Usage: result = ricemath.finitemath.{name}({', '.join(names)})\n"
+        "% Amounts and day numbers are real vectors of the same length; day numbers are integers.\n"
+        "% Output: column vector of double.\n"
+        "% Errors: ricemath:finitemath:<kind>, including length_mismatch.\n"
+        + COPYRIGHT
+        + f"    [result, err] = ricemath_finitemath_call(nargout, '{name}', {{{joined}}});\n"
+        "end\n"
+    )
     return lines, f'    {{"{name}", {len(names)}, "v"}},', wrapper
 
 
 LP_NAMES = {
     "lp_solve": ["sense", "n", "m", "c", "a", "relations", "b"],
-    "lp_solve_exact": ["sense", "n", "m", "c_num", "c_den", "a_num", "a_den", "relations",
-                       "b_num", "b_den"],
+    "lp_solve_exact": [
+        "sense",
+        "n",
+        "m",
+        "c_num",
+        "c_den",
+        "a_num",
+        "a_den",
+        "relations",
+        "b_num",
+        "b_den",
+    ],
 }
 LP_DOC = {
     "lp_solve": "Solve a linear program. Result: status, objective, x(n), slack(m), dual(m), "
-                "reduced_cost(n).",
+    "reduced_cost(n).",
     "lp_solve_exact": "Solve a linear program with fractions (int64 numerator and denominator). "
-                      "Result: status, then each number of lp_solve as numerator and denominator.",
+    "Result: status, then each number of lp_solve as numerator and denominator.",
 }
 LP_PRELUDE = [
     "        const int32_t sense = (int32_t)scalar(inputs[0], 'w');",
     "        const size_t n = (size_t)scalar(inputs[1], 'z');",
     "        const size_t m = (size_t)scalar(inputs[2], 'z');",
-    "        if (n == 0 || n > 64) { return dimension_error(\"n\", 1, error); }",
-    "        if (m == 0 || m > 64) { return dimension_error(\"m\", 2, error); }",
+    '        if (n == 0 || n > 64) { return dimension_error("n", 1, error); }',
+    '        if (m == 0 || m > 64) { return dimension_error("m", 2, error); }',
 ]
 LP_BODY = {
     "lp_solve": [
@@ -348,8 +502,10 @@ LP_BODY = {
         "        double *w = mxCalloc(sum(product(2, n), sum(product(2, m), 2)), sizeof(double));",
         "        int32_t status = 0;",
         "        rm_finite_error_detail detail = {0};",
-        ("        const int32_t code = rm_finite_lp_solve(sense, n, m, c, a, rel, b, &status, w + 2,"
-         " &w[1], w + 2 + n, w + 2 + n + m, w + 2 + n + 2 * m, &detail);"),
+        (
+            "        const int32_t code = rm_finite_lp_solve(sense, n, m, c, a, rel, b, &status, w + 2,"
+            " &w[1], w + 2 + n, w + 2 + n + m, w + 2 + n + 2 * m, &detail);"
+        ),
         "        mxFree(c); mxFree(a); mxFree(rel); mxFree(b);",
         "        *error = error_detail(code, &detail);",
         "        mxArray *result = mxCreateDoubleMatrix(0, 0, mxREAL);",
@@ -387,8 +543,10 @@ LP_BODY = {
         "            nu + 1 + n + m, de + 1 + n + m, nu + 1 + n + 2 * m, de + 1 + n + 2 * m};",
         "        int32_t status = 0;",
         "        rm_finite_error_detail detail = {0};",
-        ("        const int32_t code = rm_finite_lp_solve_exact(sense, n, m, cn, cd, an, ad, rel,"
-         " bn, bd, &status, &out, &detail);"),
+        (
+            "        const int32_t code = rm_finite_lp_solve_exact(sense, n, m, cn, cd, an, ad, rel,"
+            " bn, bd, &status, &out, &detail);"
+        ),
         "        mxFree(cn); mxFree(cd); mxFree(an); mxFree(ad); mxFree(rel); mxFree(bn); mxFree(bd);",
         "        *error = error_detail(code, &detail);",
         "        mxArray *result = mxCreateDoubleMatrix(0, 0, mxREAL);",
@@ -413,19 +571,25 @@ def lp_binding(name: str, index: int) -> tuple[list, str, str]:
     """Generate the gateway case of an LP function (double results)."""
     names = LP_NAMES[name]
     lines = [f"    case {index}: {{", *LP_PRELUDE, *LP_BODY[name], "    }"]
-    layout = ("% Output: column vector [status; objective; x; slack; dual; reduced_cost]; only the\n"
-              "% status when it is not 0 (1 infeasible, 2 unbounded).\n" if name == "lp_solve" else
-              "% Output: column vector [status; numerators; denominators]. Each half holds objective,\n"
-              "% x, slack, dual, reduced_cost in this order; only the status when it is not 0.\n"
-              "% Numerators and denominators are integers below 2^53.\n")
-    wrapper = (f"function [result, err] = {name}({', '.join(names)})\n"
-               f"% {name.upper()} {LP_DOC[name]}\n"
-               f"% Usage: result = ricemath.finitemath.{name}({', '.join(names)})\n"
-               "% sense: 0 maximize, 1 minimize. relations: -1 <=, 0 =, 1 >=. a is m*n, row-major.\n"
-               + layout +
-               "% Errors: ricemath:finitemath:<kind>, including length_mismatch.\n" + COPYRIGHT +
-               f"    [result, err] = ricemath_finitemath_call(nargout, '{name}', {{{', '.join(names)}}});\n"
-               "end\n")
+    layout = (
+        "% Output: column vector [status; objective; x; slack; dual; reduced_cost]; only the\n"
+        "% status when it is not 0 (1 infeasible, 2 unbounded).\n"
+        if name == "lp_solve"
+        else "% Output: column vector [status; numerators; denominators]. Each half holds objective,\n"
+        "% x, slack, dual, reduced_cost in this order; only the status when it is not 0.\n"
+        "% Numerators and denominators are integers below 2^53.\n"
+    )
+    wrapper = (
+        f"function [result, err] = {name}({', '.join(names)})\n"
+        f"% {name.upper()} {LP_DOC[name]}\n"
+        f"% Usage: result = ricemath.finitemath.{name}({', '.join(names)})\n"
+        "% sense: 0 maximize, 1 minimize. relations: -1 <=, 0 =, 1 >=. a is m*n, row-major.\n"
+        + layout
+        + "% Errors: ricemath:finitemath:<kind>, including length_mismatch.\n"
+        + COPYRIGHT
+        + f"    [result, err] = ricemath_finitemath_call(nargout, '{name}', {{{joined}}});\n"
+        "end\n"
+    )
     return lines, f'    {{"{name}", {len(names)}, "v"}},', wrapper
 
 
@@ -441,8 +605,9 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
     for name in sorted(BASE):
         signature = signatures[name]
         params = [p.strip() for p in signature.split(",")]
-        if name not in NO_F32 and signatures[name + "_f32"] != signature.replace("double", "float").replace(
-                "rm_finite_period ", "rm_finite_period_f32 "):
+        if name not in NO_F32 and signatures[name + "_f32"] != signature.replace(
+            "double", "float"
+        ).replace("rm_finite_period ", "rm_finite_period_f32 "):
             message = f"incompatible f32 signature: {name}"
             raise ValueError(message)
         if name in SHAPES or any("*" in p for p in params[:-2]) or params[-2] != "double *out":
@@ -477,28 +642,34 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
     files["+ricemath/+finitemath/version.m"] = (
         "function result = version()\n% VERSION Return the C library version string.\n"
         "% Usage: result = ricemath.finitemath.version()\n% Inputs: none. Output: version text.\n"
-        "% Errors: gateway load errors.\n" + COPYRIGHT +
-        "    result = ricemath_finitemath_mex('version');\nend\n")
+        "% Errors: gateway load errors.\n"
+        + COPYRIGHT
+        + "    result = ricemath_finitemath_mex('version');\nend\n"
+    )
     files["ricemath_finitemath_mex_table.h"] = (
         "/* Generated by tools/matlab/gen_mex.py; do not edit. */\n"
         "static const struct binding bindings[] = {\n" + "\n".join(table) + "\n};\n"
         "static int32_t evaluate(size_t function, int single, const double *a,\n"
         "                        double *out, rm_finite_error_detail *detail)\n{\n"
-        "    int32_t code = RM_FINITE_UNKNOWN_ERROR;\n    switch (function) {\n" +
-        "\n".join(cases) + "\n    default: break;\n    }\n    return code;\n}\n")
+        "    int32_t code = RM_FINITE_UNKNOWN_ERROR;\n    switch (function) {\n"
+        + "\n".join(cases)
+        + "\n    default: break;\n    }\n    return code;\n}\n"
+    )
     files["ricemath_finitemath_mex_table.h"] += (
         "static mxArray *evaluate_vector(size_t function, int single,\n"
         "                                const mxArray **inputs, mxArray **error)\n{\n"
-        "    switch (function) {\n" + "\n".join(vectors) +
-        "\n    default: return NULL;\n    }\n}\n")
+        "    switch (function) {\n" + "\n".join(vectors) + "\n    default: return NULL;\n    }\n}\n"
+    )
     files["ricemath_finitemath_mex_table.h"] += (
         "static const char *const uncertain_names[][8] = {\n" + "\n".join(unames) + "\n};\n"
         "static int32_t evaluate_uncertain(size_t function, int single, const double *v,\n"
         "                                  const double *s, const double *ints, double *ov,\n"
         "                                  double *os, int32_t *note, double *grad,\n"
         "                                  rm_finite_error_detail *detail)\n{\n"
-        "    int32_t code = RM_FINITE_UNKNOWN_ERROR;\n    switch (function) {\n" +
-        "\n".join(ucases) + "\n    default: break;\n    }\n    return code;\n}\n")
+        "    int32_t code = RM_FINITE_UNKNOWN_ERROR;\n    switch (function) {\n"
+        + "\n".join(ucases)
+        + "\n    default: break;\n    }\n    return code;\n}\n"
+    )
     return files, bound, skipped
 
 
@@ -523,9 +694,16 @@ def main() -> None:
         new = files.get(name, "")
         if options.check:
             if old != new or name in stale or not path.exists():
-                print("".join(difflib.unified_diff(
-                    old.splitlines(keepends=True), new.splitlines(keepends=True),
-                                                fromfile=str(path), tofile="generated/" + name)))
+                print(
+                    "".join(
+                        difflib.unified_diff(
+                            old.splitlines(keepends=True),
+                            new.splitlines(keepends=True),
+                            fromfile=str(path),
+                            tofile="generated/" + name,
+                        )
+                    )
+                )
                 print(f"generated file differs: {name}")
                 failed = True
         elif name in stale:
