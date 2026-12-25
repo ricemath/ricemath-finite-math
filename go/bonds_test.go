@@ -27,8 +27,9 @@ func fixtureLines(t *testing.T, file, kind string) [][]string {
 
 func bondRows(t *testing.T, kind string) [][]float64 {
 	t.Helper()
-	var out [][]float64
-	for _, f := range fixtureLines(t, "bonds.tsv", kind) {
+	lines := fixtureLines(t, "bonds.tsv", kind)
+	out := make([][]float64, 0, len(lines))
+	for _, f := range lines {
 		r := make([]float64, len(f))
 		for i, s := range f {
 			v, err := strconv.ParseFloat(s, 64)
@@ -179,7 +180,7 @@ func dateOf(t *testing.T, s []string) Date {
 		}
 		v[i] = n
 	}
-	return Date{int32(v[0]), uint32(v[1]), uint32(v[2])}
+	return Date{Year: int32(v[0]) /* #nosec G115 -- a fixture year */, Month: uint32(v[1]), Day: uint32(v[2])}
 }
 
 func sameFraction(t *testing.T, f DayCountFactor[float64], expected string) {

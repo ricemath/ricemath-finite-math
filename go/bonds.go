@@ -132,6 +132,48 @@ func BondPriceAt[T Float](bond Bond[T], yield T) (BondPrice[T], error) {
 	return BondPrice[T]{Dirty: dirty, Accrued: accrued, Clean: dirty - accrued}, nil
 }
 
+// bondYieldBracket finds a bracket [lo, hi] of the log growth factor in which the price falls
+// through dirtyPrice, or a NoSolutionError.
+func bondYieldBracket[T Float](bond *Bond[T], dirtyPrice T) (lo, hi T, err error) {
+	noRoot := &NoSolutionError{Reason: "no yield gives this price"}
+	price := func(x T) (T, error) {
+		p, _, _ := bondMoments(bond, x)
+		if math.IsNaN(float64(p)) {
+			return 0, &NoValueError{Reason: "price is not a number"}
+		}
+		return p, nil
+	}
+	lo = T(-0.5)
+	for {
+		p, err := price(lo)
+		if err != nil {
+			return 0, 0, err
+		}
+		if p > dirtyPrice {
+			break
+		}
+		lo += lo
+		if lo < -80 {
+			return 0, 0, noRoot
+		}
+	}
+	hi = T(0.5)
+	for {
+		p, err := price(hi)
+		if err != nil {
+			return 0, 0, err
+		}
+		if p < dirtyPrice {
+			break
+		}
+		hi += hi
+		if hi > 700 {
+			return 0, 0, noRoot
+		}
+	}
+	return lo, hi, nil
+}
+
 // BondYield tells you the yield at which a bond has the given dirty price.
 // It returns an InvalidInputError for a term or the price outside its range, or a bond with no
 // cash flow, and a NoSolutionError if no yield in the bracket gives the price.
@@ -145,55 +187,24 @@ func BondYield[T Float](dirtyPrice T, bond Bond[T]) (T, error) {
 	if bond.CouponRate == 0 && bond.Redemption == 0 {
 		return 0, check(false, "redemption", "a bond with no cash flow has no yield")
 	}
-	noRoot := &NoSolutionError{Reason: "no yield gives this price"}
-	price := func(x T) (T, error) {
-		p, _, _ := bondMoments(&bond, x)
-		if p != p {
-			return 0, &NoValueError{Reason: "price is not a number"}
-		}
-		return p, nil
-	}
-	lo := T(-0.5)
-	for {
-		p, err := price(lo)
-		if err != nil {
-			return 0, err
-		}
-		if p > dirtyPrice {
-			break
-		}
-		lo += lo
-		if lo < -80 {
-			return 0, noRoot
-		}
-	}
-	hi := T(0.5)
-	for {
-		p, err := price(hi)
-		if err != nil {
-			return 0, err
-		}
-		if p < dirtyPrice {
-			break
-		}
-		hi += hi
-		if hi > 700 {
-			return 0, noRoot
-		}
+	lo, hi, err := bondYieldBracket(&bond, dirtyPrice)
+	if err != nil {
+		return 0, err
 	}
 	eps := epsilon[T]()
 	x := T(0.5) * (lo + hi)
 	for range 200 {
 		p, q1, _ := bondMoments(&bond, x)
-		if p > dirtyPrice {
-			lo = x
-		} else if p < dirtyPrice {
-			hi = x
-		} else {
+		if p == dirtyPrice {
 			break
 		}
+		if p > dirtyPrice {
+			lo = x
+		} else {
+			hi = x
+		}
 		next := x + (p-dirtyPrice)/q1
-		if !(next > lo && next < hi) {
+		if next <= lo || next >= hi || math.IsNaN(float64(next)) {
 			next = T(0.5) * (lo + hi)
 		}
 		step := absT(next - x)
