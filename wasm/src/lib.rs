@@ -5,7 +5,9 @@ use core::{
     cell::RefCell,
     ffi::{CStr, c_char},
 };
-use ricemath_finite_math::simplex::{LpStatus, Relation, Sense, lp_solve_f64};
+use ricemath_finite_math::simplex::{
+    Frac, LpStatus, Relation, Sense, lp_solve, lp_solve_f64, lp_solve_steps, lp_work_len,
+};
 use ricemath_finite_math::uncertain::{Propagated, UncertainError};
 use ricemath_finite_math::{Error, Float};
 use ricemath_finite_math_capi::{
@@ -864,6 +866,154 @@ pub fn lp_call(args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
 fn lp_call_fn(_function: u32, _when: i32, args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
     lp_call(args, out)
 }
+/// A whole number held in an `f64` (at most 2^53 in size) as an `i64`.
+fn whole(value: f64) -> Result<i64, Fault> {
+    if !value.is_finite() || value.fract() != 0.0 || value.abs() > 9_007_199_254_740_992.0 {
+        return Err(Fault::BadCall("a fraction part must be a whole number of at most 2^53"));
+    }
+    #[expect(clippy::cast_possible_truncation, reason = "checked whole and within 2^53")]
+    Ok(value as i64)
+}
+type ExactProblem = (Sense, Vec<Frac>, Vec<Frac>, Vec<Relation>, Vec<Frac>);
+fn fractions(num: &[f64], den: &[f64]) -> Result<Vec<Frac>, Fault> {
+    num.iter()
+        .zip(den)
+        .map(|(&p, &q)| Frac::new(i128::from(whole(p)?), i128::from(whole(q)?)).map_err(Fault::Core))
+        .collect()
+}
+/// Read the exact problem: sense, n, m, c numerators, c denominators, a numerators, a denominators,
+/// relation codes, b numerators, b denominators.
+fn exact_problem(args: &[f64]) -> Result<(ExactProblem, usize, usize), Fault> {
+    if args.len() < 3 {
+        return Err(Fault::BadCall("not enough arguments"));
+    }
+    let sense = match integer(argument(args, 0)?)? {
+        0 => Sense::Maximize,
+        1 => Sense::Minimize,
+        _ => return Err(Fault::BadCall("sense must be 0 or 1")),
+    };
+    let n = integer(argument(args, 1)?)? as usize;
+    let m = integer(argument(args, 2)?)? as usize;
+    if n > 64 || m > 64 {
+        return Err(Fault::BadCall("n and m are at most 64"));
+    }
+    if args.len() != 3 + 2 * n + 2 * n * m + 3 * m {
+        return Err(Fault::BadCall("argument count does not fit n and m"));
+    }
+    let rest = args.get(3..).ok_or(Fault::BadCall("not enough arguments"))?;
+    let (cn, rest) = rest.split_at(n);
+    let (cd, rest) = rest.split_at(n);
+    let (an, rest) = rest.split_at(n * m);
+    let (ad, rest) = rest.split_at(n * m);
+    let (codes, rest) = rest.split_at(m);
+    let (bn, bd) = rest.split_at(m);
+    let mut relations = Vec::with_capacity(m);
+    for &code in codes {
+        relations.push(match integer(code)? {
+            0 => Relation::Le,
+            1 => Relation::Ge,
+            2 => Relation::Eq,
+            _ => return Err(Fault::BadCall("relation must be 0, 1 or 2")),
+        });
+    }
+    Ok((
+        (sense, fractions(cn, cd)?, fractions(an, ad)?, relations, fractions(bn, bd)?),
+        n,
+        m,
+    ))
+}
+fn push_frac(out: &mut Vec<f64>, f: &Frac) -> Result<(), Fault> {
+    let narrow = |v: i128| {
+        let w = i64::try_from(v).map_err(|_| Fault::Core(Error::NoValue))?;
+        if w.unsigned_abs() > 1 << 53 {
+            return Err(Fault::Core(Error::NoValue));
+        }
+        #[expect(clippy::cast_precision_loss, reason = "checked within 2^53")]
+        Ok(w as f64)
+    };
+    out.push(narrow(f.num())?);
+    out.push(narrow(f.den())?);
+    Ok(())
+}
+fn status_code(s: LpStatus) -> f64 {
+    match s {
+        LpStatus::Optimal => 0.0,
+        LpStatus::Infeasible => 1.0,
+        LpStatus::Unbounded => 2.0,
+    }
+}
+/// Exact LP with fractions: results are `[status, pivots, alternative, objective n, d, x.., slack.., dual.., reduced..]`
+/// (each fraction two numbers) and only the first three when the status is not optimal.
+///
+/// # Errors
+/// [`Fault::BadCall`] for a malformed buffer or a part above 2^53; [`Fault::Core`] for the core errors.
+pub fn lp_exact_call(args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
+    out.clear();
+    let ((sense, c, a, rel, b), n, m) = exact_problem(args)?;
+    let mut work = vec![Frac::ZERO; lp_work_len(m, n)];
+    let r = lp_solve(sense, &c, &a, &rel, &b, &mut work).map_err(Fault::Core)?;
+    out.push(status_code(r.status));
+    out.push(f64::from(u32::try_from(r.pivots).unwrap_or(u32::MAX)));
+    out.push(f64::from(u8::from(r.alternative_optima)));
+    if r.status == LpStatus::Optimal {
+        push_frac(out, &r.objective)?;
+        for (v, k) in [(&r.x, n), (&r.slack, m), (&r.dual, m), (&r.reduced_cost, n)] {
+            for f in v.iter().take(k) {
+                push_frac(out, f)?;
+            }
+        }
+    }
+    Ok(())
+}
+/// Exact LP with every tableau recorded: `[status, pivots, alternative, count, then per tableau
+/// phase, entering, leaving (-1 for none), rows, cols, and (rows+1)*(cols+1) fractions as number pairs]`.
+///
+/// # Errors
+/// As [`lp_exact_call`].
+pub fn lp_steps_call(args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
+    out.clear();
+    let ((sense, c, a, rel, b), n, m) = exact_problem(args)?;
+    let mut work = vec![Frac::ZERO; lp_work_len(m, n)];
+    let mut body: Vec<f64> = Vec::new();
+    let mut count = 0.0;
+    let mut failure: Option<Fault> = None;
+    let r = lp_solve_steps(sense, &c, &a, &rel, &b, &mut work, |t, e, l| {
+        if failure.is_some() {
+            return;
+        }
+        let idx = |v: Option<usize>| v.map_or(-1.0, |k| f64::from(u32::try_from(k).unwrap_or(u32::MAX)));
+        count += 1.0;
+        body.push(f64::from(t.phase()));
+        body.push(idx(e));
+        body.push(idx(l));
+        body.push(idx(Some(t.rows())));
+        body.push(idx(Some(t.cols())));
+        for i in 0..=t.rows() {
+            for j in 0..=t.cols() {
+                if let Err(f) = push_frac(&mut body, &t.get(i, j)) {
+                    failure = Some(f);
+                    return;
+                }
+            }
+        }
+    })
+    .map_err(Fault::Core)?;
+    if let Some(f) = failure {
+        return Err(f);
+    }
+    out.push(status_code(r.status));
+    out.push(f64::from(u32::try_from(r.pivots).unwrap_or(u32::MAX)));
+    out.push(f64::from(u8::from(r.alternative_optima)));
+    out.push(count);
+    out.extend_from_slice(&body);
+    Ok(())
+}
+fn lp_exact_fn(_function: u32, _when: i32, args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
+    lp_exact_call(args, out)
+}
+fn lp_steps_fn(_function: u32, _when: i32, args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
+    lp_steps_call(args, out)
+}
 macro_rules! export {
     ($name:ident($($arg:ident: $ty:ty),*) -> $ret:ty, $doc:literal, $body:expr) => {
         #[doc = $doc]
@@ -883,6 +1033,8 @@ export! { rm_finite_wasm_call_f32(function: u32, when: i32) -> i32, "Run an f32 
 export! { rm_finite_wasm_call_u(function: u32, when: i32) -> i32, "Run an f64 call with measured inputs: arguments, then one standard deviation per real input.", run_with(function, when, measured_call::<f64>) }
 export! { rm_finite_wasm_call_f32_u(function: u32, when: i32) -> i32, "Run an f32 call with measured inputs.", run_with(function, when, measured_call::<f32>) }
 export! { rm_finite_wasm_lp_solve() -> i32, "Run the exact simplex solve over the argument buffer (see `lp_call`).", run_with(0, 0, lp_call_fn) }
+export! { rm_finite_wasm_lp_solve_exact() -> i32, "Run the exact simplex solve with fraction input and output (see `lp_exact_call`).", run_with(0, 0, lp_exact_fn) }
+export! { rm_finite_wasm_lp_solve_steps() -> i32, "Run the exact simplex solve and record each tableau (see `lp_steps_call`).", run_with(0, 0, lp_steps_fn) }
 export! { rm_finite_wasm_call_dated(function: u32, when: i32) -> i32, "Run an f64 dated cash flow call (see `DATED_NAMES`).", run_with(function, when, dated_call::<f64>) }
 export! { rm_finite_wasm_call_dated_f32(function: u32, when: i32) -> i32, "Run an f32 dated cash flow call.", run_with(function, when, dated_call::<f32>) }
 export! { rm_finite_wasm_result_ptr() -> u32, "Result address, valid until the next call.", STATE.with(|s| abi_word(s.borrow().out.as_ptr() as usize)) }
