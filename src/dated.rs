@@ -109,7 +109,7 @@ fn day_f64(d: i64) -> Result<f64, Error> {
 /// finite, one for each amount. The first time need not be 0. Amounts are in one currency.
 ///
 /// # Precision
-/// D45 rule: caller-type computation. Every step runs in `T`. The powers have fractional
+/// D45 rule: caller-type computation. Every step runs in `T`. The powers have fractional The result is rounded once, by the final operation in `T`.
 /// exponents, so there is no exact form.
 ///
 /// # Errors
@@ -140,7 +140,7 @@ pub fn npv_dated<T: Float>(rate: T, amounts: &[T], times: &[T]) -> Result<T, Err
 /// function fills with the times in years.
 ///
 /// # Precision
-/// D45 rule: caller-type computation, no exact form (fractional powers).
+/// D45 rule: caller-type computation, no exact form (fractional powers). The result is rounded once, by the final operation in `T`.
 ///
 /// # Errors
 /// As [`xnpv`]; [`Error::InvalidInput`] also for a `year_days` that is not finite or not above 0.
@@ -177,7 +177,7 @@ pub fn xnpv_with<T: Float>(
 /// is a decimal a year, greater than -1. `work` has the length of `amounts` and holds the times.
 ///
 /// # Precision
-/// D45 rule: caller-type computation. No exact form (fractional powers).
+/// D45 rule: caller-type computation. No exact form (fractional powers). The result is rounded once, by the final operation in `T`.
 ///
 /// # Errors
 /// [`Error::InvalidInput`] for a bad rate, a non-finite amount, no amount or a day before the first
@@ -211,7 +211,7 @@ pub fn xnpv<T: Float>(
 /// [`days_between`].
 ///
 /// # Precision
-/// D45 rule: caller-type computation; no exact form.
+/// D45 rule: caller-type computation; no exact form. The result is rounded once, by the final operation in `T`.
 ///
 /// # Errors
 /// As [`xnpv`]; [`Error::InvalidInput`] for a date that does not exist.
@@ -331,7 +331,7 @@ fn rate_search<T: Float>(amounts: &[T], times: &[T], guess: T) -> Result<T, Erro
 /// rates of -0.999999 and 1e6; the first sign change is refined to 1e-14 relative in `1 + rate`.
 ///
 /// # Precision
-/// D45 rule: caller-type computation. A double root gives no sign change and can be missed.
+/// D45 rule: caller-type computation. A double root gives no sign change and can be missed. The result is rounded once, by the final operation in `T`.
 ///
 /// # Errors
 /// [`Error::InvalidInput`] for amounts without both signs or for bad slices;
@@ -362,7 +362,7 @@ pub fn irr_dated<T: Float>(amounts: &[T], times: &[T]) -> Result<T, Error> {
 /// has the length of `amounts`.
 ///
 /// # Precision
-/// D45 rule: caller-type computation. A double root can be missed; use [`xirr_all`].
+/// D45 rule: caller-type computation. A double root can be missed; use [`xirr_all`]. The result is rounded once, by the final operation in `T`.
 ///
 /// # Errors
 /// [`Error::InvalidInput`] for a bad guess, bad slices, or amounts of one sign;
@@ -397,7 +397,7 @@ pub fn xirr<T: Float>(
 /// `out` must have room for all of them; `work` has the length of `amounts`.
 ///
 /// # Precision
-/// D45 rule: caller-type computation. A double root, or two roots in one step, can be missed.
+/// D45 rule: caller-type computation. A double root, or two roots in one step, can be missed. The result is rounded once, by the final operation in `T`.
 ///
 /// # Errors
 /// [`Error::InvalidInput`] for bad limits, slices or amounts of one sign;
@@ -503,7 +503,7 @@ fn root_sd<T: Float>(terms: impl Iterator<Item = (T, T)>) -> T {
 /// derivation is made for this crate (no source read). Correlated inputs are not supported.
 ///
 /// # Precision
-/// D45 rule: caller-type computation; first-order propagation only.
+/// D45 rule: caller-type computation; first-order propagation only. The result is rounded once, by the final operation in `T`.
 ///
 /// # Errors
 /// As [`xnpv`]; [`Error::InvalidInput`] for a bad standard deviation; [`Error::LengthMismatch`]
@@ -564,7 +564,7 @@ pub fn xnpv_u<T: Float>(
 /// crate (no source read). A root where `dXNPV/drate` is 0 has no slope and gives an error.
 ///
 /// # Precision
-/// D45 rule: caller-type computation; first-order propagation only.
+/// D45 rule: caller-type computation; first-order propagation only. The result is rounded once, by the final operation in `T`.
 ///
 /// # Errors
 /// As [`xirr`]; [`Error::NoValue`] where the slope of the sum is 0; [`Error::InvalidInput`] for a
