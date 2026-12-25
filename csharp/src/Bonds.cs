@@ -95,7 +95,7 @@ internal static unsafe partial class Native
     internal static partial int BondPrice(double face, double couponRate, uint frequency, uint periods, double redemption, double next, double yield, double* @out, Detail* detail);
 
     [LibraryImport(Library, EntryPoint = "rm_finite_bond_price_f32")]
-    internal static partial int BondPriceResultF32(float face, float couponRate, uint frequency, uint periods, float redemption, float next, float yield, float* @out, Detail* detail);
+    internal static partial int BondPriceF32(float face, float couponRate, uint frequency, uint periods, float redemption, float next, float yield, float* @out, Detail* detail);
 
     [LibraryImport(Library, EntryPoint = "rm_finite_bond_yield")]
     internal static partial int BondYield(double dirty, double face, double couponRate, uint frequency, uint periods, double redemption, double next, double* @out, Detail* detail);
@@ -107,7 +107,7 @@ internal static unsafe partial class Native
     internal static partial int BondDuration(double face, double couponRate, uint frequency, uint periods, double redemption, double next, double yield, double* @out, Detail* detail);
 
     [LibraryImport(Library, EntryPoint = "rm_finite_bond_duration_f32")]
-    internal static partial int BondDurationResultF32(float face, float couponRate, uint frequency, uint periods, float redemption, float next, float yield, float* @out, Detail* detail);
+    internal static partial int BondDurationF32(float face, float couponRate, uint frequency, uint periods, float redemption, float next, float yield, float* @out, Detail* detail);
 
     [LibraryImport(Library, EntryPoint = "rm_finite_zero_coupon_price")]
     internal static partial int ZeroCouponPrice(double face, double yield, uint frequency, double years, double* @out, Detail* detail);
@@ -125,7 +125,7 @@ internal static unsafe partial class Native
     internal static partial int DayCountFactor(int sy, uint sm, uint sd, int ey, uint em, uint ed, int convention, int ny, uint nm, uint nd, uint frequency, double* @out, long* fraction, Detail* detail);
 
     [LibraryImport(Library, EntryPoint = "rm_finite_day_count_factor_f32")]
-    internal static partial int DayCountFactorResultF32(int sy, uint sm, uint sd, int ey, uint em, uint ed, int convention, int ny, uint nm, uint nd, uint frequency, float* @out, long* fraction, Detail* detail);
+    internal static partial int DayCountFactorF32(int sy, uint sm, uint sd, int ey, uint em, uint ed, int convention, int ny, uint nm, uint nd, uint frequency, float* @out, long* fraction, Detail* detail);
 
     [LibraryImport(Library, EntryPoint = "rm_finite_days_between")]
     internal static partial int DaysBetween(int sy, uint sm, uint sd, int ey, uint em, uint ed, long* @out, Detail* detail);
@@ -157,7 +157,7 @@ public static partial class Calc
     {
         float* v = stackalloc float[3];
         Detail d = default;
-        int code = Native.BondPriceResultF32(bond.Face, bond.CouponRate, bond.Frequency, bond.Periods, bond.Redemption, bond.NextCouponFraction, yieldRate, v, &d);
+        int code = Native.BondPriceF32(bond.Face, bond.CouponRate, bond.Frequency, bond.Periods, bond.Redemption, bond.NextCouponFraction, yieldRate, v, &d);
         if (code != 0) { throw Failure("BondPrice", code, &d); }
         return new BondPriceResultF32(v[0], v[1], v[2]);
     }
@@ -209,7 +209,7 @@ public static partial class Calc
     {
         float* v = stackalloc float[4];
         Detail d = default;
-        int code = Native.BondDurationResultF32(bond.Face, bond.CouponRate, bond.Frequency, bond.Periods, bond.Redemption, bond.NextCouponFraction, yieldRate, v, &d);
+        int code = Native.BondDurationF32(bond.Face, bond.CouponRate, bond.Frequency, bond.Periods, bond.Redemption, bond.NextCouponFraction, yieldRate, v, &d);
         if (code != 0) { throw Failure("BondDuration", code, &d); }
         return new BondDurationResultF32(v[0], v[1], v[2], v[3]);
     }
@@ -298,12 +298,12 @@ public static partial class Calc
     /// <param name="nextCoupon">The next coupon date, used only by Actual/Actual ICMA.</param>
     /// <param name="frequency">The coupons a year, used only by Actual/Actual ICMA.</param>
     /// <returns>The exact fraction and its value in binary32.</returns>
-    public static unsafe DayCountFactorResultF32 DayCountFactorResultF32(Date start, Date end, Convention convention, Date nextCoupon = default, uint frequency = 0)
+    public static unsafe DayCountFactorResultF32 DayCountFactorF32(Date start, Date end, Convention convention, Date nextCoupon = default, uint frequency = 0)
     {
         float value = 0;
         long* fraction = stackalloc long[2];
         Detail d = default;
-        int code = Native.DayCountFactorResultF32(start.Year, start.Month, start.Day, end.Year, end.Month, end.Day, (int)convention, nextCoupon.Year, nextCoupon.Month, nextCoupon.Day, frequency, &value, fraction, &d);
+        int code = Native.DayCountFactorF32(start.Year, start.Month, start.Day, end.Year, end.Month, end.Day, (int)convention, nextCoupon.Year, nextCoupon.Month, nextCoupon.Day, frequency, &value, fraction, &d);
         if (code != 0) { throw Failure("DayCountFactor", code, &d); }
         return new DayCountFactorResultF32(fraction[0], fraction[1], value);
     }

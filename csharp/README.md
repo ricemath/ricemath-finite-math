@@ -1011,3 +1011,4 @@ Ask a question or report a fault on the [issues page](https://github.com/ricemat
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+- `rm_finite_day_count_factor_f32`: offered as `Calc.DayCountFactorF32`; the date arguments have no float type, so it cannot be an overload of `Calc.DayCountFactor`.
