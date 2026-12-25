@@ -5,7 +5,7 @@ import ctypes
 import inspect
 from collections.abc import Callable
 from enum import IntEnum
-from typing import Any, NamedTuple
+from typing import Any, NamedTuple, cast
 
 from . import _native as c
 from ._errors import check
@@ -49,6 +49,7 @@ class DayCountFactor(NamedTuple):
 _Scalar = (
     type[ctypes.c_double] | type[ctypes.c_float] | type[ctypes.c_int64] | type[ctypes.c_int32]
 )
+_Extra = Date | int | None
 _Native = Callable[..., int]
 
 
@@ -153,13 +154,12 @@ def _zero_yield(scalar: _Scalar, price: float, face: float, frequency: int, year
 
 
 def _factor(
-    scalar: _Scalar,
-    start: Date,
-    end: Date,
-    convention: int,
-    next_coupon: Date | None = None,
-    frequency: int = 0,
+    scalar: _Scalar, start: Date, end: Date, convention: int, *tail: _Extra, **named: _Extra
 ) -> DayCountFactor:
+    names = ("next_coupon", "frequency")
+    given = {**dict(zip(names, tail, strict=False)), **named}
+    next_coupon = cast("Date | None", given.get("next_coupon"))
+    frequency = cast("int", given.get("frequency", 0))
     _unsigned(frequency=frequency)
     nxt = next_coupon if next_coupon is not None else (0, 0, 0)
     out, fraction, detail = scalar(), (ctypes.c_int64 * 2)(), c.ErrorDetail()
@@ -169,6 +169,20 @@ def _factor(
     )
     check(code, _NAMES["day_count_factor"], detail)
     return DayCountFactor(fraction[0], fraction[1], out.value)
+
+
+_FACTOR_PARAMETERS = [
+    inspect.Parameter(n, inspect.Parameter.POSITIONAL_OR_KEYWORD, default=d)
+    for n, d in (
+        ("scalar", inspect.Parameter.empty),
+        ("start", inspect.Parameter.empty),
+        ("end", inspect.Parameter.empty),
+        ("convention", inspect.Parameter.empty),
+        ("next_coupon", None),
+        ("frequency", 0),
+    )
+]
+_factor.__signature__ = inspect.Signature(_FACTOR_PARAMETERS)  # type: ignore[attr-defined]
 
 
 def _variant(impl: Callable[..., Any], scalar: _Scalar, name: str, doc: str) -> Callable[..., Any]:
