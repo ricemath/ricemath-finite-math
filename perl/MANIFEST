@@ -38,6 +38,7 @@ t/22-page-examples.t
 t/23-uncertain.t
 t/24-dated.t
 t/25-daycount.t
+t/26-coverage.t
 t/22-pod.t
 t/fixtures/finite_f32.tsv
 t/fixtures/finite.tsv

@@ -1760,7 +1760,7 @@ If you find a fault or have a question, open an issue: [issues page](https://git
 
 ## Bonds and day counts
 
-Perl does not offer `bond_price`, `bond_yield`, `bond_duration`, `zero_coupon_price`, `zero_coupon_yield`, `day_count_factor`, `days_between` and `is_leap_year` yet. The reason: The Perl module has a hand-written binding for each function; these functions are not written yet. The functions are in C, Python, C# and Java, and in Rust; see [the function list](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/pages/functions.md#bonds-and-day-counts).
+Perl has `is_leap_year`, `days_between`, `day_count_factor`, `zero_coupon_price` and `zero_coupon_yield` (modules `DayCount` and `ZeroCoupon`). A date is an array ref `[year, month, day]`; a convention is a text such as `30/360` or `Actual/Actual ICMA`; `day_count_factor` gives a hash ref with `numerator`, `denominator` and `factor`. A bad input throws `InvalidInput`. Perl does not offer `bond_price`, `bond_yield` and `bond_duration` yet. The reason: they need a port of the coupon-sum code of `src/bonds.rs` (the pricing sums and the yield solver), and that port is not written. The functions are in C, Python, C# and Java, and in Rust; see [the function list](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/pages/functions.md#bonds-and-day-counts).
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
