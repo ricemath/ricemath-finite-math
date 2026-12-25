@@ -5,9 +5,8 @@ import sys
 from fractions import Fraction
 from pathlib import Path
 
-import pytest
-
 import pyrmathfinitemath as fm
+import pytest
 
 EPS = sys.float_info.epsilon
 FIXTURES = Path(__file__).resolve().parents[2] / "tests" / "fixtures"

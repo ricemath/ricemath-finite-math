@@ -3,9 +3,10 @@
 
 import ctypes
 import inspect
+from collections import namedtuple
 from collections.abc import Callable
 from enum import IntEnum
-from typing import Any, NamedTuple
+from typing import Any
 
 from . import _native as c
 from ._errors import check
@@ -13,41 +14,19 @@ from ._errors import check
 Date = tuple[int, int, int]
 
 
-class Convention(IntEnum):
-    """Day count convention; the values are the C codes."""
-
-    THIRTY_360_BOND_BASIS = 0
-    THIRTY_360_EUROPEAN = 1
-    ACTUAL_360 = 2
-    ACTUAL_365_FIXED = 3
-    ACTUAL_364 = 4
-    ACTUAL_ACTUAL_ISDA = 5
-    ACTUAL_ACTUAL_ICMA = 6
-
-
-class BondPrice(NamedTuple):
-    """Dirty price, accrued interest and clean price."""
-
-    dirty: float
-    accrued: float
-    clean: float
-
-
-class BondDuration(NamedTuple):
-    """Macaulay and modified duration, convexity, and the price change for 1 basis point."""
-
-    macaulay: float
-    modified: float
-    convexity: float
-    price_change_1bp: float
-
-
-class DayCountFactor(NamedTuple):
-    """The exact fraction of a year (numerator over denominator) and its floating-point value."""
-
-    numerator: int
-    denominator: int
-    factor: float
+Convention = IntEnum(
+    "Convention",
+    "THIRTY_360_BOND_BASIS THIRTY_360_EUROPEAN ACTUAL_360 ACTUAL_365_FIXED ACTUAL_364"
+    " ACTUAL_ACTUAL_ISDA ACTUAL_ACTUAL_ICMA",
+    start=0,
+)  # the values are the C day count codes
+BondPrice = namedtuple(
+    "BondPrice", "dirty accrued clean"
+)  # dirty price, accrued interest, clean price
+BondDuration = namedtuple("BondDuration", "macaulay modified convexity price_change_1bp")  # noqa: PYI024
+DayCountFactor = namedtuple(
+    "DayCountFactor", "numerator denominator factor"
+)  # exact fraction and its value
 
 
 _DATES = ("start_year", "start_month", "start_day", "end_year", "end_month", "end_day")
@@ -58,7 +37,16 @@ _NAMES = {
     "bond_duration": (*_BOND, "yield_rate", "out"),
     "zero_coupon_price": ("face", "yield_rate", "frequency", "years", "out"),
     "zero_coupon_yield": ("price", "face", "frequency", "years", "out"),
-    "day_count_factor": (*_DATES, "convention", "next_year", "next_month", "next_day", "frequency", "out", "fraction"),
+    "day_count_factor": (
+        *_DATES,
+        "convention",
+        "next_year",
+        "next_month",
+        "next_day",
+        "frequency",
+        "out",
+        "fraction",
+    ),
     "days_between": (*_DATES, "out"),
     "is_leap_year": ("year", "out"),
 }
@@ -125,7 +113,9 @@ def _yield(scalar: Any, *args: float) -> float:
     return _bond(scalar, "bond_yield" + _sfx(scalar), 1, args[:1], args[1:], ())[0]
 
 
-def _zero(name: str, scalar: Any, first: float, second: float, frequency: int, years: float) -> float:
+def _zero(
+    name: str, scalar: Any, first: float, second: float, frequency: int, years: float
+) -> float:
     _unsigned(frequency=frequency)
     return _run(name + _sfx(scalar), scalar, 1, first, second, frequency, years)[0]
 
@@ -139,13 +129,20 @@ def _zero_yield(scalar: Any, price: float, face: float, frequency: int, years: f
 
 
 def _factor(
-    scalar: Any, start: Date, end: Date, convention: int, next_coupon: Date | None = None, frequency: int = 0
+    scalar: Any,
+    start: Date,
+    end: Date,
+    convention: int,
+    next_coupon: Date | None = None,
+    frequency: int = 0,
 ) -> DayCountFactor:
     _unsigned(frequency=frequency)
     nxt = next_coupon if next_coupon is not None else (0, 0, 0)
     out, fraction, detail = scalar(), (ctypes.c_int64 * 2)(), c.ErrorDetail()
     function = _bind("day_count_factor" + _sfx(scalar), scalar)
-    code = function(*start, *end, convention, *nxt, frequency, ctypes.byref(out), fraction, ctypes.byref(detail))
+    code = function(
+        *start, *end, convention, *nxt, frequency, ctypes.byref(out), fraction, ctypes.byref(detail)
+    )
     check(code, _NAMES["day_count_factor"], detail)
     return DayCountFactor(fraction[0], fraction[1], out.value)
 
@@ -156,29 +153,59 @@ def _variant(impl: Callable, scalar: Any, name: str, doc: str) -> Callable:
     def function(*args: Any, **kwargs: Any) -> Any:
         return impl(scalar, *args, **kwargs)
 
-    function.__name__ = function.__qualname__ = name
-    function.__doc__ = doc
+    for attribute, value in (("__name__", name), ("__qualname__", name), ("__doc__", doc)):
+        setattr(function, attribute, value)
     parameters = list(inspect.signature(impl).parameters.values())[1:]
     if any(p.kind is p.VAR_POSITIONAL for p in parameters):
         names = [n for n in _NAMES[name.removesuffix("_f32")] if n != "out"]
-        parameters = [inspect.Parameter(n, inspect.Parameter.POSITIONAL_OR_KEYWORD, annotation=float) for n in names]
-    function.__signature__ = inspect.Signature(parameters)  # type: ignore[attr-defined]
+        parameters = [
+            inspect.Parameter(n, inspect.Parameter.POSITIONAL_OR_KEYWORD, annotation=float)
+            for n in names
+        ]
+    setattr(function, "__signature__", inspect.Signature(parameters))
     return function
 
 
 _DOUBLE, _SINGLE = ctypes.c_double, ctypes.c_float
-bond_price = _variant(_price, _DOUBLE, "bond_price", "Return the dirty price, accrued interest and clean price of a bond.")
+bond_price = _variant(
+    _price,
+    _DOUBLE,
+    "bond_price",
+    "Return the dirty price, accrued interest and clean price of a bond.",
+)
 bond_price_f32 = _variant(_price, _SINGLE, "bond_price_f32", "Return the bond price in binary32.")
 bond_yield = _variant(_yield, _DOUBLE, "bond_yield", "Return the yield a year for a dirty price.")
 bond_yield_f32 = _variant(_yield, _SINGLE, "bond_yield_f32", "Return the bond yield in binary32.")
-bond_duration = _variant(_duration, _DOUBLE, "bond_duration", "Return Macaulay and modified duration, convexity and the price change for 1 basis point.")
-bond_duration_f32 = _variant(_duration, _SINGLE, "bond_duration_f32", "Return the bond duration measures in binary32.")
-zero_coupon_price = _variant(_zero_price, _DOUBLE, "zero_coupon_price", "Return the price of a zero-coupon bond.")
-zero_coupon_price_f32 = _variant(_zero_price, _SINGLE, "zero_coupon_price_f32", "Return the zero-coupon price in binary32.")
-zero_coupon_yield = _variant(_zero_yield, _DOUBLE, "zero_coupon_yield", "Return the yield of a zero-coupon bond.")
-zero_coupon_yield_f32 = _variant(_zero_yield, _SINGLE, "zero_coupon_yield_f32", "Return the zero-coupon yield in binary32.")
-day_count_factor = _variant(_factor, _DOUBLE, "day_count_factor", "Return the fraction of a year between two dates; ICMA needs `next_coupon` and `frequency`.")
-day_count_factor_f32 = _variant(_factor, _SINGLE, "day_count_factor_f32", "Return the day count factor in binary32.")
+bond_duration = _variant(
+    _duration,
+    _DOUBLE,
+    "bond_duration",
+    "Return Macaulay and modified duration, convexity and the price change for 1 basis point.",
+)
+bond_duration_f32 = _variant(
+    _duration, _SINGLE, "bond_duration_f32", "Return the bond duration measures in binary32."
+)
+zero_coupon_price = _variant(
+    _zero_price, _DOUBLE, "zero_coupon_price", "Return the price of a zero-coupon bond."
+)
+zero_coupon_price_f32 = _variant(
+    _zero_price, _SINGLE, "zero_coupon_price_f32", "Return the zero-coupon price in binary32."
+)
+zero_coupon_yield = _variant(
+    _zero_yield, _DOUBLE, "zero_coupon_yield", "Return the yield of a zero-coupon bond."
+)
+zero_coupon_yield_f32 = _variant(
+    _zero_yield, _SINGLE, "zero_coupon_yield_f32", "Return the zero-coupon yield in binary32."
+)
+day_count_factor = _variant(
+    _factor,
+    _DOUBLE,
+    "day_count_factor",
+    "Return the fraction of a year between two dates; ICMA needs `next_coupon` and `frequency`.",
+)
+day_count_factor_f32 = _variant(
+    _factor, _SINGLE, "day_count_factor_f32", "Return the day count factor in binary32."
+)
 
 
 def days_between(start: Date, end: Date) -> int:
