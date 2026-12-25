@@ -295,7 +295,7 @@ func seamResult(c *Call, p Probe, r [][]float64, near []Seam, grad []float64, st
 // error for bad inputs (std_dev, correlation, range, lengths). An output that
 // has no correct standard deviation is not an error here: its Err field is set,
 // its StdDev is NaN, and Assemble decides whether the whole call fails.
-func Propagate(c Call, probe func(x, u []float64, r [][]float64) Probe) (Propagated, error) { //nolint:gocritic // hugeParam: public signature stays
+func Propagate(c Call, probe func(x, u []float64, r [][]float64) Probe) (Propagated, error) {
 	r, err := validate(&c)
 	if err != nil {
 		return Propagated{}, err
