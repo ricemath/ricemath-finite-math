@@ -39,6 +39,8 @@ length of the work slice of a function that has one follows its Go name.
 | `linsys` | `determinant`: `Determinant` (`n*n`); `solve`: `Solve` (`n*n`); `inverse`: `Inverse` (`n*n`) |
 | `markov` | `is_row_stochastic`: `IsRowStochastic`; `distribution_after`: `DistributionAfter` (`n`); `stationary_distribution`: `StationaryDistribution` (`2*n*n+n`) |
 | `absorbing` | `fundamental_matrix`: `FundamentalMatrix` (`2*t*t`); `expected_steps`: `ExpectedSteps` (`2*t*t+t`); `absorption_probabilities`: `AbsorptionProbabilities` (`3*t*t`) |
+| `daycount` | `is_leap_year`: `IsLeapYear`; `days_between`: `DaysBetween`; `day_count_factor`: `DayCountFactorOf` |
+| `bonds` | `bond_price`: `BondPriceAt`; `bond_yield`: `BondYield`; `bond_duration`: `BondDurationAt`; `zero_coupon_price`: `ZeroCouponPrice`; `zero_coupon_yield`: `ZeroCouponYield` |
 
 The Rust types `Float`, `Period` and `Schedule` keep their names. `When::End` and `When::Begin` are `WhenEnd`
 and `WhenBegin` of the type `When`. `Error` is the Go `error` (see Errors), and `VERSION` is `Version`.
@@ -137,6 +139,30 @@ bad input: rate
 true
 invalid input rate: must be finite and greater than -1
 ```
+
+## Bonds and day counts
+
+The Go package has all eight functions of [the note](expansion/bonds-and-day-counts.md). It is a native port of the Rust code. This is mathematics, not advice: a contract can have other rules.
+
+- `Bond[T]` holds `Face`, `CouponRate`, `Frequency`, `Periods`, `Redemption` and `NextCouponFraction`. `BondPriceAt(bond, yield)` returns a `BondPrice` with `Dirty`, `Accrued` and `Clean`. `BondYield(dirtyPrice, bond)` returns the yearly yield. `BondDurationAt(bond, yield)` returns a `BondDuration` with `Macaulay`, `Modified`, `Convexity` and `PriceChange1bp`.
+- `ZeroCouponPrice(face, yield, frequency, years)` and `ZeroCouponYield(price, face, frequency, years)` handle a bond without coupons.
+- A `Date` has `Year` (1 to 9999), `Month` and `Day`. `DaysBetween(start, end)` gives whole days. `DayCountFactorOf(start, end, convention, icma)` gives a `DayCountFactor` with the exact `Numerator` and `Denominator` and the `Factor`. The conventions are `Thirty360BondBasis`, `Thirty360European`, `Actual360`, `Actual365Fixed`, `Actual364`, `ActualActualIsda` and `ActualActualIcma`. Only `ActualActualIcma` reads `icma` (an `*IcmaPeriod` with `NextCoupon` and `Frequency`); give `nil` for the others.
+- Rates are decimals. Prices are in the currency of `Face`. Durations are in years and convexity in years squared.
+- An input out of range gives an `InvalidInputError`. A price that no yield gives is a `NoSolutionError`. A result that is not finite is a `NoValueError`.
+- The uncertainty forms of these functions do not exist yet; `docs/uncertainty-scope.md` gives the reason.
+
+```go
+bond := finitemath.Bond[float64]{Face: 100, CouponRate: 0.05, Frequency: 2, Periods: 10,
+	Redemption: 100, NextCouponFraction: 1}
+p, err := finitemath.BondPriceAt(bond, 0.05)
+fmt.Printf("%.6f %.6f %v\n", p.Dirty, p.Accrued, err)
+```
+
+```text
+100.000000 0.000000 <nil>
+```
+
+The Go tests replay `tests/fixtures/bonds.tsv` and `tests/fixtures/daycount.tsv` in place, with the tolerances of the Rust tests.
 
 ## Uncertainty
 
