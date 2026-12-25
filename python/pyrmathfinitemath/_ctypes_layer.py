@@ -1,7 +1,17 @@
 # Copyright (c) 2026 Kevin J. Rice
 """The public names of the ctypes layer over the C library."""
 
-from . import _bonds, _cash_flows, _dated, _errors, _matrix, _native, _scalar, _tvm, _uncertain
+from . import (
+    _bonds,
+    _cash_flows,
+    _dated,
+    _errors,
+    _matrix,
+    _native,
+    _scalar,
+    _tvm,
+    _uncertain,
+)
 
 __version__: str = _native.LIB.rm_finite_version().decode()
 _error_types = (_errors.FiniteMathError, *_errors.FiniteMathError.__subclasses__())
