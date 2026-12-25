@@ -119,5 +119,6 @@ fn exceptions_have_reasons() {
 #[test]
 fn gate_runs_coverage() {
     let gate = fs::read_to_string(root().join("tools/gate.sh")).unwrap();
+    assert!(gate.contains("cargo test --offline --locked $J --test ada_uncertain_coverage"));
     assert!(gate.contains("cargo test --offline --locked $J --workspace"));
 }
