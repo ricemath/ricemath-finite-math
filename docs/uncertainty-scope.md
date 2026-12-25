@@ -20,6 +20,21 @@ real inputs. `T(m)` denotes the caller-type conversion of the integer frequency.
 | `daycount::day_count_factor` | out of scope: dates and the convention are exact integers and selectors, not uncertain reals | valid dates, start not after end | exact selectors: dates, convention |
 | `daycount::days_between` | out of scope: exact integer arithmetic on dates | valid dates | exact selectors: dates |
 | `daycount::is_leap_year` | out of scope: exact integer rule | any year | exact selector: year |
+| `simplex::lp_solve` | out of scope: the exact optimum is a vertex and piecewise linear in the data; a first-order rule through the dual values is left to a later task | 1 <= n, m <= 64; finite data | exact selectors: sense, relations |
+| `simplex::lp_solve_steps` | out of scope: teaching tool over `lp_solve` | 1 <= n, m <= 64; finite data | exact selectors: sense, relations |
+| `simplex::lp_solve_f64` | out of scope: exact solve of float data, see `lp_solve` | 1 <= n, m <= 64; finite data | exact selectors: sense, relations |
+| `simplex::lp_work_len` | out of scope: integer sizes, no uncertain input | 1 <= n, m <= 64; finite data | exact selectors: sense, relations |
+| `simplex::new` | out of scope: exact fraction or tableau accessor, no uncertain input | see `lp_solve` | none |
+| `simplex::from_int` | out of scope: exact fraction or tableau accessor, no uncertain input | see `lp_solve` | none |
+| `simplex::num` | out of scope: exact fraction or tableau accessor, no uncertain input | see `lp_solve` | none |
+| `simplex::den` | out of scope: exact fraction or tableau accessor, no uncertain input | see `lp_solve` | none |
+| `simplex::to_f64` | out of scope: exact fraction or tableau accessor, no uncertain input | see `lp_solve` | none |
+| `simplex::from_f64` | out of scope: exact fraction or tableau accessor, no uncertain input | see `lp_solve` | none |
+| `simplex::rows` | out of scope: exact fraction or tableau accessor, no uncertain input | see `lp_solve` | none |
+| `simplex::cols` | out of scope: exact fraction or tableau accessor, no uncertain input | see `lp_solve` | none |
+| `simplex::phase` | out of scope: exact fraction or tableau accessor, no uncertain input | see `lp_solve` | none |
+| `simplex::get` | out of scope: exact fraction or tableau accessor, no uncertain input | see `lp_solve` | none |
+| `simplex::basis` | out of scope: exact fraction or tableau accessor, no uncertain input | see `lp_solve` | none |
 | `Float::abs` | out of scope: helper; representation, conversion or timing selector | — | — |
 | `Float::exp` | out of scope: helper; representation, conversion or timing selector | — | — |
 | `Float::exp_m1` | out of scope: helper; representation, conversion or timing selector | — | — |

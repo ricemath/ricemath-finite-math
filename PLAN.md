@@ -39,7 +39,7 @@ Adjustments to the recommended scope, after a read of the plan and of numpy-fina
 - `growing_annuity_pv` only (no growing annuity future value): the future value is `pv * (1 + rate)^nper`.
 - numpy_financial is not installed on the generator host, so the time-value functions have no route X.
 
-Later, not in 0.1: linear programming (exact rational simplex, deferred); calendars and business-day rules (bond price, yield, duration and day count factors are done: `docs/expansion/bonds-and-day-counts.md`);
+Later, not in 0.1: calendars (linear programming in exact fractions is done: `docs/expansion/linear-programming-exact-rs.md`); and business-day rules (bond price, yield, duration and day count factors are done: `docs/expansion/bonds-and-day-counts.md`);
  a decimal money type; counting and probability functions (they belong to the
 crate `combinatorics` of the discrete shelf and to the statistics shelf); larger linear algebra (the shelf
 module `linalg-small`); calculator pages; the platform matrix of the owner decision of 2026-11-28 (a row of
