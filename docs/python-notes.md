@@ -169,3 +169,7 @@ print(fm._native_pyo3 is not None)
 - A Rust matrix function takes slices and an output slice. The Python function returns a new list.
 - A Rust function returns `Result`. The Python function raises an exception of the table above.
 - `schedule` returns a list of `Period` objects.
+
+## Source package and free-threaded Python
+
+The workflow `wheels.yml` builds a source package with `maturin sdist`. It holds the Rust sources and no built library, and `tools/python/sdist_install_check.sh` installs it and replays the fixtures. The pyo3 module links the C API crate as a Rust library and keeps every exported C function in its own file (`python/pyo3/src/keep.rs`, made by `tools/gen_keep.py`), so the ctypes layer can load the module file when no C library is installed. The feature `free-threaded` replaces the abi3 feature and declares the module with `gil_used = false`; the job `freethreaded` builds it for Python 3.14t, and its artifacts start with `extra-`, so `publish` does not take them.
