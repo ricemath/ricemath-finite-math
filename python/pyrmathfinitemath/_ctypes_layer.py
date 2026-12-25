@@ -16,14 +16,5 @@ _functions = (
 )
 NAMES += ["Period"] + [name + suffix for name in _functions for suffix in ("", "_f32")]
 NAMES += [name + suffix for name in _dated.ARGUMENTS for suffix in ("", "_f32")]
-for _module in (
-    _errors,
-    _native,
-    _tvm,
-    _scalar,
-    _cash_flows,
-    _dated,
-    _matrix,
-    _uncertain,
-):
+for _module in (_errors, _native, _tvm, _scalar, _cash_flows, _dated, _matrix, _uncertain):
     globals().update({name: getattr(_module, name) for name in NAMES if hasattr(_module, name)})
