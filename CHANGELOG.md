@@ -5,6 +5,7 @@ The newest release is first.
 
 ## Unreleased
 
+- Python: `wheels.yml` builds a source package (no built library; the ctypes layer can load the pyo3 module file) and wheels for free-threaded Python 3.14t; both are uploaded as `extra-*` artifacts and are not published.
 - Rust: new module `dated` (`xnpv`, `xnpv_with`, `xnpv_dates`, `xirr`, `xirr_all`, `npv_dated`, `irr_dated`, `xnpv_u`, `xirr_u`): present value and rate of return for cash flows on dates. Present functions do not change; other languages follow.
 - Rust: new module `simplex` (`lp_solve`, `lp_solve_steps`, `lp_solve_f64`, exact two-phase simplex with shadow prices and every tableau). Present functions do not change; other languages follow.
 - C archives: the release has an archive for Windows on Arm64, and x86-64-v3 and x86-64-v4 archives for Linux and Windows (FMA off, replayed against the baseline results). The normal archive stays the recommended one.

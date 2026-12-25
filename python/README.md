@@ -37,6 +37,14 @@ See also [Install](https://github.com/ricemath/ricemath-finite-math/blob/main/do
 [Python notes](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/python-notes.md).
 For a build from source, see the [Python guide](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/python.md).
 
+## Platforms and packages
+
+| Platform | Package | State |
+| --- | --- | --- |
+| Linux, macOS and Windows (CPython 3.11 and later) | wheel (abi3) | on PyPI |
+| Other platforms with Rust (for example FreeBSD, riscv64, ppc64le) | source package | not on PyPI yet |
+| Free-threaded Python 3.14t | wheel built with the `free-threaded` feature | built by the `freethreaded` job, not on PyPI |
+
 ## Quick start
 
 This program calculates a monthly loan payment, a net present value and an internal rate of return.
