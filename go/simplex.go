@@ -441,13 +441,12 @@ func lpFinish(core *lpCore, sense Sense, c, a, b []Frac, p *lpPlan, pivots int) 
 		return res, err
 	}
 	for i := 0; i < m; i++ {
-		var ax Frac
-		ax, err = lpDot(a[i*n:(i+1)*n], res.X)
-		if err != nil {
-			return res, err
+		ax, aerr := lpDot(a[i*n:(i+1)*n], res.X)
+		if aerr != nil {
+			return res, aerr
 		}
-		if res.Slack[i], err = b[i].sub(ax); err != nil {
-			return res, err
+		if res.Slack[i], aerr = b[i].sub(ax); aerr != nil {
+			return res, aerr
 		}
 		y := core.cells[m][p.initCol[i]].neg()
 		if p.flip[i] == maxi {
@@ -463,13 +462,12 @@ func lpFinish(core *lpCore, sense Sense, c, a, b []Frac, p *lpPlan, pivots int) 
 			if aij.isZero() || yi.isZero() {
 				continue
 			}
-			var prod Frac
-			prod, err = yi.mul(aij)
-			if err != nil {
-				return res, err
+			prod, perr := yi.mul(aij)
+			if perr != nil {
+				return res, perr
 			}
-			if s, err = s.add(prod); err != nil {
-				return res, err
+			if s, perr = s.add(prod); perr != nil {
+				return res, perr
 			}
 		}
 		if res.ReducedCost[j], err = c[j].sub(s); err != nil {
