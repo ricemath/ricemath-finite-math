@@ -4,6 +4,7 @@ lib/Math/RiceMath/FiniteMath/Absorbing.pm
 lib/Math/RiceMath/FiniteMath/Amortization.pm
 lib/Math/RiceMath/FiniteMath/Annuity.pm
 lib/Math/RiceMath/FiniteMath/CashFlows.pm
+lib/Math/RiceMath/FiniteMath/Dated.pm
 lib/Math/RiceMath/FiniteMath/Depreciation.pm
 lib/Math/RiceMath/FiniteMath/Error.pm
 lib/Math/RiceMath/FiniteMath/Input.pm
@@ -33,6 +34,7 @@ t/20-docs.t
 t/21-dist.t
 t/22-page-examples.t
 t/23-uncertain.t
+t/24-dated.t
 t/22-pod.t
 t/fixtures/finite_f32.tsv
 t/fixtures/finite.tsv

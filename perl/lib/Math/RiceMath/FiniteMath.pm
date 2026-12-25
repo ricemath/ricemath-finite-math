@@ -10,6 +10,7 @@ use Math::RiceMath::FiniteMath::Input        ();
 use Math::RiceMath::FiniteMath::Amortization ();
 use Math::RiceMath::FiniteMath::Annuity      ();
 use Math::RiceMath::FiniteMath::CashFlows    ();
+use Math::RiceMath::FiniteMath::Dated        ();
 use Math::RiceMath::FiniteMath::Depreciation ();
 use Math::RiceMath::FiniteMath::Interest     ();
 use Math::RiceMath::FiniteMath::Linsys       ();
@@ -43,7 +44,7 @@ Math::RiceMath::FiniteMath::CashFlows->import(@Math::RiceMath::FiniteMath::CashF
 push @EXPORT_OK, @Math::RiceMath::FiniteMath::CashFlows::EXPORT_OK;
 for my $module (
     qw(Depreciation Interest Linsys Matrix Markov Absorbing
-    Tvm PeriodsRate PaymentParts)
+    Tvm PeriodsRate PaymentParts Dated)
     )
 {
     my $pkg = "Math::RiceMath::FiniteMath::$module";
@@ -311,6 +312,42 @@ C<value($v)> returns the supplied finite number unchanged. It throws C<NoValue> 
 =head2 is_finite
 
 C<is_finite($v)> returns a truth value for a defined, finite number. It returns false for undef, NaN or infinity. It throws no library error. Supply a numeric scalar or undef. Example: C<< print is_finite(100) ? "finite\n" : "not finite\n" >>.
+
+=head2 npv_dated
+
+Returns the present value of amounts at times in years. Call: C<npv_dated( $rate, $amounts, $times )>. C<rate E<gt> -1>; each time is at least 0. Errors: C<InvalidInput>, C<LengthMismatch>, C<NoValue>.
+
+=head2 irr_dated
+
+Returns the rate where C<npv_dated> is 0, the root nearest to rate 0. Call: C<irr_dated( $amounts, $times )>. Errors: C<InvalidInput>, C<NoSolution>.
+
+=head2 xnpv
+
+Returns the present value of amounts on dates; 365 days make one year. Call: C<xnpv( $rate, $amounts, $dates )>. A date is a day number, C<[year, month, day]> or a C<Time::Piece> or C<DateTime> object; a time of day is cut. Errors: C<InvalidInput>, C<LengthMismatch>, C<NoValue>.
+
+=head2 xnpv_with
+
+As C<xnpv> with your own year length. Call: C<xnpv_with( $rate, $amounts, $dates, $year_days )>. Errors: C<InvalidInput>, C<LengthMismatch>, C<NoValue>.
+
+=head2 xnpv_dates
+
+As C<xnpv>, for date values. Call: C<xnpv_dates( $rate, $amounts, $dates )>. Errors: C<InvalidInput>, C<LengthMismatch>, C<NoValue>.
+
+=head2 xirr
+
+Returns the rate where C<xnpv> is 0, nearest to the guess (0.1 if none). Call: C<xirr( $amounts, $dates, $guess )>. Errors: C<InvalidInput>, C<NoSolution>, C<NoValue>.
+
+=head2 xirr_all
+
+Returns an array reference of every rate between C<$low> and C<$high> where C<xnpv> is 0, in rising order. Call: C<xirr_all( $amounts, $dates, $low, $high )>. A double root can be missed. Errors: C<InvalidInput>.
+
+=head2 xnpv_u
+
+Returns a hash reference with C<value>, C<std_dev> and C<gradient> (the rate first) for independent inputs. Call: C<xnpv_u( $rate, $rate_sd, $amounts, $amount_sds, $dates )>. Errors: C<InvalidInput>, C<LengthMismatch>, C<NoValue>.
+
+=head2 xirr_u
+
+Returns a hash reference with C<value>, C<std_dev> and C<gradient> for independent amounts. Call: C<xirr_u( $amounts, $amount_sds, $dates, $guess )>. Errors: C<InvalidInput>, C<NoSolution>, C<NoValue>.
 
 =head1 ERRORS
 

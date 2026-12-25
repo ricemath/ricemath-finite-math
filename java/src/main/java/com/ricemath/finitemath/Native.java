@@ -231,6 +231,12 @@ final class Native {
         return segment;
     }
 
+    static MemorySegment input(Arena arena, long[] values) {
+        MemorySegment segment = arena.allocate(values.length * 8L, 8);
+        MemorySegment.copy(values, 0, segment, ValueLayout.JAVA_LONG, 0, values.length);
+        return segment;
+    }
+
     /** Checks a value for the range of uint32_t. */
     static int u32(String field, long value) {
         if (value < 0 || value > 0xFFFF_FFFFL) {
