@@ -1669,6 +1669,36 @@ printf("\n");
 
 - **Method:** Multiplies the fundamental matrix by `r`.
 
+### rm_finite_lp_solve
+
+- **What it does:** Finds the best value of a linear goal (for example a profit) when rows limit the choice. All variables are 0 or more. It also gives the shadow price of each row.
+- **Signature:** `int32_t rm_finite_lp_solve(int32_t sense, size_t n, size_t m, const double *c, const double *a, const int32_t *relations, const double *b, int32_t *status, double *x, double *objective, double *slack, double *dual, double *reduced_cost, rm_finite_error_detail *detail)`
+- **Inputs:** `sense` is 0 for maximize and 1 for minimize. `n` and `m` are 1 to 64. `c` has `n` values. `a` has `m * n` values, one flat row-major array. `relations` has `m` codes: -1 for <=, 0 for =, 1 for >=. `b` has `m` values. No pointer is null.
+- **Result:** `status` is 0 (optimal), 1 (infeasible) or 2 (unbounded). Only when `status` is 0, the function writes `x` and `reduced_cost` (`n` values each), `slack` and `dual` (`m` values each) and `objective` (one value). The solve is exact; each double is the nearest one to the exact value.
+- **Errors:** A bad `sense`, `n`, `m` or relation code, a null pointer, a number that is not finite, or an overflow of the exact numbers. The function returns a code that is not 0 and writes no result.
+- **Exact form:** `rm_finite_lp_solve_exact` takes each fraction as an `int64_t` numerator array and an `int64_t` denominator array (`c_num`, `c_den`, ...) and writes the results into the arrays of one `rm_finite_lp_exact_out` struct. A result that does not fit in 64 bits is an error.
+- **Step form:** `rm_finite_lp_solve_steps` calls your function for each tableau (phase, rows, cols, numerators, denominators, entering and leaving index, -1 for none). If your function returns a value that is not 0, the solve stops with an error code. The callback is C and must not unwind; a panic in the library is caught and returned as a code.
+- **Float form:** the Rust function exists for `f64` only, so there is no `_f32` export.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+const double c[] = {3, 5};
+const double a[] = {1, 0, 0, 2, 3, 2};
+const double b[] = {4, 12, 18};
+const int32_t rel[] = {-1, -1, -1};
+int32_t st = -1;
+double x[2], obj, sl[3], du[3], rc[2];
+int32_t status = rm_finite_lp_solve(0, 2, 3, c, a, rel, b, &st, x, &obj, sl, du, rc, NULL);
+if (status != RM_FINITE_OK || st != 0) return 1;
+printf("%.15g %.15g %.15g %.15g\n", obj, x[0], x[1], du[1]);
+```
+
+```text
+36 2 6 1.5
+```
+
+- **Method:** Two-phase simplex method with Bland's rule in exact fractions.
+
 ## Errors
 
 ### Status codes
