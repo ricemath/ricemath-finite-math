@@ -125,8 +125,8 @@ func exportedFunctions(t *testing.T) []string {
 func TestDocsGoNamesEveryFunction(t *testing.T) {
 	doc := readText(t, "docs/go.md")
 	names := exportedFunctions(t)
-	if len(names) != 116 {
-		t.Fatalf("the package has %d exported functions, want 116: %v", len(names), names)
+	if len(names) != 122 {
+		t.Fatalf("the package has %d exported functions, want 122: %v", len(names), names)
 	}
 	for _, name := range names {
 		if !strings.Contains(doc, "`"+name+"`") {
