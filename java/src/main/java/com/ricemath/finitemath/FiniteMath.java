@@ -2787,39 +2787,6 @@ public final class FiniteMath {
     }
     // END GENERATED MEASURED
 
-<<<<<<< HEAD
-    // BEGIN DATED CASH FLOWS
-    private static long[] days(LocalDate[] dates) {
-        Objects.requireNonNull(dates, "dates");
-        long[] days = new long[dates.length];
-        for (int i = 0; i < dates.length; i++) {
-            days[i] = Objects.requireNonNull(dates[i], "dates").toEpochDay();
-        }
-        return days;
-    }
-
-    /**
-     * Tells you what cash flows on dates are worth today. Times are in years from the first flow.
-     * 
-     *
-     * @param rate decimal rate per year; finite, greater than -1
-     * @param amounts the amounts; at least one, all finite
-     * @param times the time of each amount in years; same length as {@code amounts}
-     * @return The net present value, in your currency.
-     * @throws FiniteMathException when the C library rejects an input; the exception names the error kind
-     */
-    public static double npvDated(double rate, double[] amounts, double[] times) {
-        Objects.requireNonNull(amounts, "amounts");
-        Objects.requireNonNull(times, "times");
-        Native.length("times", times.length, amounts.length);
-        try (Arena arena = Arena.ofConfined()) {
-            MemorySegment a = Native.input(arena, amounts);
-            MemorySegment t = Native.input(arena, times);
-            MemorySegment out = Native.output(arena, 1, 8);
-            MemorySegment detail = Native.detail(arena);
-            int status = Native.call("rm_finite_npv_dated", "dpplpp", rate, a, t, (long) amounts.length, out, detail);
-            Native.check("npvDated", status, detail);
-=======
     /**
      * Prices a bond from its yield.
      *
@@ -2862,33 +2829,11 @@ public final class FiniteMath {
             MemorySegment detail = Native.detail(arena);
             int status = Native.call("rm_finite_bond_yield", "dddiiddpp", dirtyPrice, face, couponRate, Native.u32("frequency", frequency), Native.u32("periods", periods), redemption, nextCouponFraction, out, detail);
             Native.check("bondYield", status, detail);
->>>>>>> origin/dev-002
             return out.get(ValueLayout.JAVA_DOUBLE, 0);
         }
     }
 
     /**
-<<<<<<< HEAD
-     * Tells you the yearly return of cash flows whose times are given in years, the rate that makes their value 0.
-     * 
-     *
-     * @param amounts the amounts; one positive and one negative at least
-     * @param times the time of each amount in years; same length as {@code amounts}
-     * @return The rate per year, as a decimal.
-     * @throws FiniteMathException when the C library rejects an input; the exception names the error kind
-     */
-    public static double irrDated(double[] amounts, double[] times) {
-        Objects.requireNonNull(amounts, "amounts");
-        Objects.requireNonNull(times, "times");
-        Native.length("times", times.length, amounts.length);
-        try (Arena arena = Arena.ofConfined()) {
-            MemorySegment a = Native.input(arena, amounts);
-            MemorySegment t = Native.input(arena, times);
-            MemorySegment out = Native.output(arena, 1, 8);
-            MemorySegment detail = Native.detail(arena);
-            int status = Native.call("rm_finite_irr_dated", "pplpp", a, t, (long) amounts.length, out, detail);
-            Native.check("irrDated", status, detail);
-=======
      * Gives the duration, convexity and one-basis-point price change of a bond.
      *
      * @param face the face value
@@ -2927,35 +2872,11 @@ public final class FiniteMath {
             MemorySegment detail = Native.detail(arena);
             int status = Native.call("rm_finite_zero_coupon_price", "ddidpp", face, yieldRate, Native.u32("frequency", frequency), years, out, detail);
             Native.check("zeroCouponPrice", status, detail);
->>>>>>> origin/dev-002
             return out.get(ValueLayout.JAVA_DOUBLE, 0);
         }
     }
 
     /**
-<<<<<<< HEAD
-     * Tells you what cash flows on dates are worth today (XNPV, a 365-day year).
-     * The days are day numbers; only the differences to the first day count.
-     * 
-     *
-     * @param rate decimal rate per year; finite, greater than -1
-     * @param amounts the amounts; at least one, all finite
-     * @param dayNumbers the day of each amount as a whole day number; none before the first
-     * @return The present value at the first day.
-     * @throws FiniteMathException when the C library rejects an input; the exception names the error kind
-     */
-    public static double xnpv(double rate, double[] amounts, long[] dayNumbers) {
-        Objects.requireNonNull(amounts, "amounts");
-        Objects.requireNonNull(dayNumbers, "dayNumbers");
-        Native.length("day_numbers", dayNumbers.length, amounts.length);
-        try (Arena arena = Arena.ofConfined()) {
-            MemorySegment a = Native.input(arena, amounts);
-            MemorySegment d = Native.input(arena, dayNumbers);
-            MemorySegment out = Native.output(arena, 1, 8);
-            MemorySegment detail = Native.detail(arena);
-            int status = Native.call("rm_finite_xnpv", "dpplpp", rate, a, d, (long) amounts.length, out, detail);
-            Native.check("xnpv", status, detail);
-=======
      * Finds the yield of a zero-coupon bond.
      *
      * @param price the price
@@ -2971,50 +2892,11 @@ public final class FiniteMath {
             MemorySegment detail = Native.detail(arena);
             int status = Native.call("rm_finite_zero_coupon_yield", "ddidpp", price, face, Native.u32("frequency", frequency), years, out, detail);
             Native.check("zeroCouponYield", status, detail);
->>>>>>> origin/dev-002
             return out.get(ValueLayout.JAVA_DOUBLE, 0);
         }
     }
 
     /**
-<<<<<<< HEAD
-     * Same as {@link #xnpv(double, double[], long[])} with dates. A date has no time of day.
-     * 
-     *
-     * @param rate decimal rate per year; finite, greater than -1
-     * @param amounts the amounts
-     * @param dates the date of each amount
-     * @return The present value at the first date.
-     * @throws FiniteMathException when the C library rejects an input; the exception names the error kind
-     */
-    public static double xnpv(double rate, double[] amounts, LocalDate[] dates) {
-        return xnpv(rate, amounts, days(dates));
-    }
-
-    /**
-     * Tells you what cash flows on dates are worth today with a year of your own length in days.
-     * 
-     *
-     * @param rate decimal rate per year; finite, greater than -1
-     * @param amounts the amounts
-     * @param dayNumbers the day of each amount as a whole day number
-     * @param yearDays the number of days in a year; finite, above 0
-     * @return The present value at the first day.
-     * @throws FiniteMathException when the C library rejects an input; the exception names the error kind
-     */
-    public static double xnpvWith(double rate, double[] amounts, long[] dayNumbers, double yearDays) {
-        Objects.requireNonNull(amounts, "amounts");
-        Objects.requireNonNull(dayNumbers, "dayNumbers");
-        Native.length("day_numbers", dayNumbers.length, amounts.length);
-        try (Arena arena = Arena.ofConfined()) {
-            MemorySegment a = Native.input(arena, amounts);
-            MemorySegment d = Native.input(arena, dayNumbers);
-            MemorySegment out = Native.output(arena, 1, 8);
-            MemorySegment detail = Native.detail(arena);
-            int status = Native.call("rm_finite_xnpv_with", "dppldpp", rate, a, d, (long) amounts.length, yearDays, out, detail);
-            Native.check("xnpvWith", status, detail);
-            return out.get(ValueLayout.JAVA_DOUBLE, 0);
-=======
      * Prices a bond from its yield. This form uses {@code float}.
      *
      * @param face the face value
@@ -3193,12 +3075,152 @@ public final class FiniteMath {
             int status = Native.call("rm_finite_days_between", "iiiiiipp", a[0], a[1], a[2], b[0], b[1], b[2], out, detail);
             Native.check("daysBetween", status, detail);
             return out.get(ValueLayout.JAVA_LONG, 0);
->>>>>>> origin/dev-002
         }
     }
 
     /**
-<<<<<<< HEAD
+     * Tells whether a year is a leap year of the Gregorian calendar.
+     *
+     * @param year the year
+     * @return {@code true} for a leap year
+     * @throws FiniteMathException when the C library rejects an input; the exception names the error kind
+     */
+    public static boolean isLeapYear(int year) {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment out = Native.output(arena, 1, 4);
+            MemorySegment detail = Native.detail(arena);
+            int status = Native.call("rm_finite_is_leap_year", "ipp", year, out, detail);
+            Native.check("isLeapYear", status, detail);
+            return out.get(ValueLayout.JAVA_INT, 0) != 0;
+        }
+    }
+
+    // BEGIN DATED CASH FLOWS
+    private static long[] days(LocalDate[] dates) {
+        Objects.requireNonNull(dates, "dates");
+        long[] days = new long[dates.length];
+        for (int i = 0; i < dates.length; i++) {
+            days[i] = Objects.requireNonNull(dates[i], "dates").toEpochDay();
+        }
+        return days;
+    }
+
+    /**
+     * Tells you what cash flows on dates are worth today. Times are in years from the first flow.
+     * 
+     *
+     * @param rate decimal rate per year; finite, greater than -1
+     * @param amounts the amounts; at least one, all finite
+     * @param times the time of each amount in years; same length as {@code amounts}
+     * @return The net present value, in your currency.
+     * @throws FiniteMathException when the C library rejects an input; the exception names the error kind
+     */
+    public static double npvDated(double rate, double[] amounts, double[] times) {
+        Objects.requireNonNull(amounts, "amounts");
+        Objects.requireNonNull(times, "times");
+        Native.length("times", times.length, amounts.length);
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment a = Native.input(arena, amounts);
+            MemorySegment t = Native.input(arena, times);
+            MemorySegment out = Native.output(arena, 1, 8);
+            MemorySegment detail = Native.detail(arena);
+            int status = Native.call("rm_finite_npv_dated", "dpplpp", rate, a, t, (long) amounts.length, out, detail);
+            Native.check("npvDated", status, detail);
+            return out.get(ValueLayout.JAVA_DOUBLE, 0);
+        }
+    }
+
+    /**
+     * Tells you the yearly return of cash flows whose times are given in years, the rate that makes their value 0.
+     * 
+     *
+     * @param amounts the amounts; one positive and one negative at least
+     * @param times the time of each amount in years; same length as {@code amounts}
+     * @return The rate per year, as a decimal.
+     * @throws FiniteMathException when the C library rejects an input; the exception names the error kind
+     */
+    public static double irrDated(double[] amounts, double[] times) {
+        Objects.requireNonNull(amounts, "amounts");
+        Objects.requireNonNull(times, "times");
+        Native.length("times", times.length, amounts.length);
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment a = Native.input(arena, amounts);
+            MemorySegment t = Native.input(arena, times);
+            MemorySegment out = Native.output(arena, 1, 8);
+            MemorySegment detail = Native.detail(arena);
+            int status = Native.call("rm_finite_irr_dated", "pplpp", a, t, (long) amounts.length, out, detail);
+            Native.check("irrDated", status, detail);
+            return out.get(ValueLayout.JAVA_DOUBLE, 0);
+        }
+    }
+
+    /**
+     * Tells you what cash flows on dates are worth today (XNPV, a 365-day year).
+     * The days are day numbers; only the differences to the first day count.
+     * 
+     *
+     * @param rate decimal rate per year; finite, greater than -1
+     * @param amounts the amounts; at least one, all finite
+     * @param dayNumbers the day of each amount as a whole day number; none before the first
+     * @return The present value at the first day.
+     * @throws FiniteMathException when the C library rejects an input; the exception names the error kind
+     */
+    public static double xnpv(double rate, double[] amounts, long[] dayNumbers) {
+        Objects.requireNonNull(amounts, "amounts");
+        Objects.requireNonNull(dayNumbers, "dayNumbers");
+        Native.length("day_numbers", dayNumbers.length, amounts.length);
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment a = Native.input(arena, amounts);
+            MemorySegment d = Native.input(arena, dayNumbers);
+            MemorySegment out = Native.output(arena, 1, 8);
+            MemorySegment detail = Native.detail(arena);
+            int status = Native.call("rm_finite_xnpv", "dpplpp", rate, a, d, (long) amounts.length, out, detail);
+            Native.check("xnpv", status, detail);
+            return out.get(ValueLayout.JAVA_DOUBLE, 0);
+        }
+    }
+
+    /**
+     * Same as {@link #xnpv(double, double[], long[])} with dates. A date has no time of day.
+     * 
+     *
+     * @param rate decimal rate per year; finite, greater than -1
+     * @param amounts the amounts
+     * @param dates the date of each amount
+     * @return The present value at the first date.
+     * @throws FiniteMathException when the C library rejects an input; the exception names the error kind
+     */
+    public static double xnpv(double rate, double[] amounts, LocalDate[] dates) {
+        return xnpv(rate, amounts, days(dates));
+    }
+
+    /**
+     * Tells you what cash flows on dates are worth today with a year of your own length in days.
+     * 
+     *
+     * @param rate decimal rate per year; finite, greater than -1
+     * @param amounts the amounts
+     * @param dayNumbers the day of each amount as a whole day number
+     * @param yearDays the number of days in a year; finite, above 0
+     * @return The present value at the first day.
+     * @throws FiniteMathException when the C library rejects an input; the exception names the error kind
+     */
+    public static double xnpvWith(double rate, double[] amounts, long[] dayNumbers, double yearDays) {
+        Objects.requireNonNull(amounts, "amounts");
+        Objects.requireNonNull(dayNumbers, "dayNumbers");
+        Native.length("day_numbers", dayNumbers.length, amounts.length);
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment a = Native.input(arena, amounts);
+            MemorySegment d = Native.input(arena, dayNumbers);
+            MemorySegment out = Native.output(arena, 1, 8);
+            MemorySegment detail = Native.detail(arena);
+            int status = Native.call("rm_finite_xnpv_with", "dppldpp", rate, a, d, (long) amounts.length, yearDays, out, detail);
+            Native.check("xnpvWith", status, detail);
+            return out.get(ValueLayout.JAVA_DOUBLE, 0);
+        }
+    }
+
+    /**
      * Tells you the yearly return of cash flows on dates (XIRR), the root nearest to the guess.
      * 
      *
@@ -3575,21 +3597,4 @@ public final class FiniteMath {
         }
     }
     // END DATED CASH FLOWS
-=======
-     * Tells whether a year is a leap year of the Gregorian calendar.
-     *
-     * @param year the year
-     * @return {@code true} for a leap year
-     * @throws FiniteMathException when the C library rejects an input; the exception names the error kind
-     */
-    public static boolean isLeapYear(int year) {
-        try (Arena arena = Arena.ofConfined()) {
-            MemorySegment out = Native.output(arena, 1, 4);
-            MemorySegment detail = Native.detail(arena);
-            int status = Native.call("rm_finite_is_leap_year", "ipp", year, out, detail);
-            Native.check("isLeapYear", status, detail);
-            return out.get(ValueLayout.JAVA_INT, 0) != 0;
-        }
-    }
->>>>>>> origin/dev-002
 }
