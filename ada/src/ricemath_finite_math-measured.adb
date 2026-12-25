@@ -95,6 +95,30 @@ package body Ricemath_Finite_Math.Measured is
          return (B, (N * E / (1.0 + R) - B) / R, X * E / R);
       end;
    end Accumulation;
+   function Lin_Sd
+     (G, U : Real_Array; Corr : Correlation := No_Correlation) return Real
+   is
+      S : Real := 0.0;
+      R0 : constant Integer := Corr'First (1);
+      C0 : constant Integer := Corr'First (2);
+   begin
+      for I in G'Range loop
+         for J in G'Range loop
+            declare
+               C : constant Real :=
+                 (if Corr'Length (1) = 0
+                  then (if I = J then 1.0 else 0.0)
+                  else Corr (R0 + I - G'First, C0 + J - G'First));
+            begin
+               S :=
+                 S
+                 + G (I) * G (J) * U (U'First + I - G'First)
+                   * U (U'First + J - G'First) * C;
+            end;
+         end loop;
+      end loop;
+      return Math.Sqrt (Real'Max (S, 0.0));
+   end Lin_Sd;
    function Propagate
      (Names     : String;
       X         : Measured_Array;
