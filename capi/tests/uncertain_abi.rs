@@ -5,6 +5,12 @@ use std::fs;
 use std::path::Path;
 use std::process::Command;
 
+#[allow(dead_code)]
+#[path = "tool_present/mod.rs"]
+mod tool_present;
+#[cfg(unix)]
+use tool_present::tool_present;
+
 const ROOT: &str = env!("CARGO_MANIFEST_DIR");
 
 fn read(path: &str) -> String {
@@ -95,7 +101,11 @@ fn invalid_std_dev_writes_nothing() {
 }
 
 #[test]
+#[cfg(unix)]
 fn c99_and_cpp_clients_compile_in_both_orders() {
+    if !tool_present("cc", "--version") || !tool_present("c++", "--version") {
+        return;
+    }
     let inc = Path::new(ROOT).join("include");
     let dir = std::env::temp_dir().join(format!("rm_unc_{}", std::process::id()));
     fs::create_dir_all(&dir).unwrap();
