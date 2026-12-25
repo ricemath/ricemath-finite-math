@@ -108,175 +108,51 @@ def _same_length(name: str, expected: int, found: int) -> None:
         raise LengthMismatchError(name, expected, found, "wrong array length")
 
 
-def npv_dated(rate: float, amounts: Sequence[float], times: Sequence[float]) -> float:
-    """Return the present value of amounts at times in years."""
-    return _call("npv_dated", f32=False, rate=rate, amounts=amounts, times=times)[0]
+def _make(name: str, order: tuple[str, ...], doc: str, f32: bool):
+    """Build the public function of one dated C export, in binary64 or binary32."""
+
+    def function(*args: object, **kwargs: object) -> object:
+        given = dict(zip(order, args))
+        given.update(kwargs)
+        for key, value in DEFAULTS.get(name, {}).items():
+            given.setdefault(key, value)
+        out = _call(name, f32=f32, **given)
+        if name == "xirr_all":
+            return list(out)
+        return out if name.endswith("_u") else out[0]
+
+    function.__name__ = name + ("_f32" if f32 else "")
+    function.__doc__ = doc + (" In binary32." if f32 else "")
+    return function
 
 
-def npv_dated_f32(rate: float, amounts: Sequence[float], times: Sequence[float]) -> float:
-    """Return the present value of amounts at times in years, in binary32."""
-    return _call("npv_dated", f32=True, rate=rate, amounts=amounts, times=times)[0]
-
-
-def irr_dated(amounts: Sequence[float], times: Sequence[float]) -> float:
-    """Return the rate per year at which amounts at times in years have value 0."""
-    return _call("irr_dated", f32=False, amounts=amounts, times=times)[0]
-
-
-def irr_dated_f32(amounts: Sequence[float], times: Sequence[float]) -> float:
-    """Return the rate per year at which amounts at times in years have value 0, in binary32."""
-    return _call("irr_dated", f32=True, amounts=amounts, times=times)[0]
-
-
-def xnpv(rate: float, amounts: Sequence[float], dates: Sequence["int | dt.date"]) -> float:
-    """Return the present value of amounts on dates (365-day year), at the first date."""
-    return _call("xnpv", f32=False, rate=rate, amounts=amounts, day_numbers=dates)[0]
-
-
-def xnpv_f32(rate: float, amounts: Sequence[float], dates: Sequence["int | dt.date"]) -> float:
-    """Return the present value of amounts on dates, in binary32."""
-    return _call("xnpv", f32=True, rate=rate, amounts=amounts, day_numbers=dates)[0]
-
-
-def xnpv_with(
-    rate: float,
-    amounts: Sequence[float],
-    dates: Sequence["int | dt.date"],
-    year_days: float,
-) -> float:
-    """Return the present value with a year of year_days days."""
-    return _call(
-        "xnpv_with",
-        f32=False,
-        rate=rate,
-        amounts=amounts,
-        day_numbers=dates,
-        year_days=year_days,
-    )[0]
-
-
-def xnpv_with_f32(
-    rate: float,
-    amounts: Sequence[float],
-    dates: Sequence["int | dt.date"],
-    year_days: float,
-) -> float:
-    """Return the present value with a year of year_days days, in binary32."""
-    return _call(
-        "xnpv_with",
-        f32=True,
-        rate=rate,
-        amounts=amounts,
-        day_numbers=dates,
-        year_days=year_days,
-    )[0]
-
-
-def xirr(amounts: Sequence[float], dates: Sequence["int | dt.date"], guess: float = 0.1) -> float:
-    """Return the rate per year where the present value is 0, nearest to guess."""
-    return _call("xirr", f32=False, amounts=amounts, day_numbers=dates, guess=guess)[0]
-
-
-def xirr_f32(
-    amounts: Sequence[float], dates: Sequence["int | dt.date"], guess: float = 0.1
-) -> float:
-    """Return the rate per year where the present value is 0, in binary32."""
-    return _call("xirr", f32=True, amounts=amounts, day_numbers=dates, guess=guess)[0]
-
-
-def xirr_all(
-    amounts: Sequence[float],
-    dates: Sequence["int | dt.date"],
-    low: float,
-    high: float,
-) -> list[float]:
-    """Return all rates between low and high (at most 64) where the present value is 0."""
-    return list(
-        _call("xirr_all", f32=False, amounts=amounts, day_numbers=dates, low=low, high=high)
-    )
-
-
-def xirr_all_f32(
-    amounts: Sequence[float],
-    dates: Sequence["int | dt.date"],
-    low: float,
-    high: float,
-) -> list[float]:
-    """Return all rates between low and high in binary32."""
-    return list(_call("xirr_all", f32=True, amounts=amounts, day_numbers=dates, low=low, high=high))
-
-
-def xnpv_u(
-    rate: float,
-    rate_std_dev: float,
-    amounts: Sequence[float],
-    amount_std_devs: Sequence[float],
-    dates: Sequence["int | dt.date"],
-) -> tuple[float, float]:
-    """Return the present value and its standard deviation (independent inputs)."""
-    value, std_dev = _call(
-        "xnpv_u",
-        f32=False,
-        rate=rate,
-        rate_std_dev=rate_std_dev,
-        amounts=amounts,
-        amount_std_devs=amount_std_devs,
-        day_numbers=dates,
-    )
-    return value, std_dev
-
-
-def xnpv_u_f32(
-    rate: float,
-    rate_std_dev: float,
-    amounts: Sequence[float],
-    amount_std_devs: Sequence[float],
-    dates: Sequence["int | dt.date"],
-) -> tuple[float, float]:
-    """Return the present value and its standard deviation, in binary32."""
-    value, std_dev = _call(
-        "xnpv_u",
-        f32=True,
-        rate=rate,
-        rate_std_dev=rate_std_dev,
-        amounts=amounts,
-        amount_std_devs=amount_std_devs,
-        day_numbers=dates,
-    )
-    return value, std_dev
-
-
-def xirr_u(
-    amounts: Sequence[float],
-    amount_std_devs: Sequence[float],
-    dates: Sequence["int | dt.date"],
-    guess: float = 0.1,
-) -> tuple[float, float]:
-    """Return the rate and its standard deviation (independent inputs)."""
-    value, std_dev = _call(
-        "xirr_u",
-        f32=False,
-        amounts=amounts,
-        amount_std_devs=amount_std_devs,
-        day_numbers=dates,
-        guess=guess,
-    )
-    return value, std_dev
-
-
-def xirr_u_f32(
-    amounts: Sequence[float],
-    amount_std_devs: Sequence[float],
-    dates: Sequence["int | dt.date"],
-    guess: float = 0.1,
-) -> tuple[float, float]:
-    """Return the rate and its standard deviation, in binary32."""
-    value, std_dev = _call(
-        "xirr_u",
-        f32=True,
-        amounts=amounts,
-        amount_std_devs=amount_std_devs,
-        day_numbers=dates,
-        guess=guess,
-    )
-    return value, std_dev
+DEFAULTS = {"xirr": {"guess": 0.1}, "xirr_u": {"guess": 0.1}}
+_PUBLIC = {
+    "npv_dated": (("rate", "amounts", "times"), "Return the present value at times in years."),
+    "irr_dated": (("amounts", "times"), "Return the rate per year where the value is 0."),
+    "xnpv": (
+        ("rate", "amounts", "dates"),
+        "Return the present value on dates (365-day year), at the first date.",
+    ),
+    "xnpv_with": (
+        ("rate", "amounts", "dates", "year_days"),
+        "Return the present value with a year of year_days days.",
+    ),
+    "xirr": (("amounts", "dates", "guess"), "Return the rate per year where the value is 0."),
+    "xirr_all": (
+        ("amounts", "dates", "low", "high"),
+        "Return all rates between low and high (at most 64) where the value is 0.",
+    ),
+    "xnpv_u": (
+        ("rate", "rate_std_dev", "amounts", "amount_std_devs", "dates"),
+        "Return the present value and its standard deviation (independent inputs).",
+    ),
+    "xirr_u": (
+        ("amounts", "amount_std_devs", "dates", "guess"),
+        "Return the rate and its standard deviation (independent inputs).",
+    ),
+}
+for _n, (_order, _doc) in _PUBLIC.items():
+    for _f32 in (False, True):
+        _f = _make(_n, tuple("day_numbers" if o == "dates" else o for o in _order), _doc, _f32)
+        globals()[_f.__name__] = _f
