@@ -61,6 +61,7 @@ pub mod markov;
 pub mod matrix;
 pub mod payment_parts;
 pub mod periods_rate;
+pub mod simplex;
 pub mod tvm;
 pub mod uncertain;
 mod uncertain_core;

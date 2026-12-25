@@ -1355,6 +1355,98 @@ assert!((y - 0.05).abs() < 1e-12);
 
 **Method:** `y = f ((F / P)^(1 / (f t)) - 1)`, computed with `ln` and `exp_m1`.
 
+## Linear programming (exact)
+
+### lp_solve
+
+**In plain words:** Finds the best value of a linear goal, such as a profit, when the rows limit what you can do. It gives the answer in exact fractions, with the shadow price of each row.
+
+**More detail:** The method is the two-phase simplex method with Bland's rule, so it ends on degenerate problems too. The numbers are `Frac` values (two `i128` integers), and each step is checked: an overflow is an error, never a wrong result. The shadow price of a row is the change of the best value for a rise of 1 in the right-hand side; the sum of right-hand side times shadow price equals the best value. The caller gives the work memory; its length is `lp_work_len(m, n)`.
+
+**Inputs:**
+
+- `sense`: `Sense::Maximize` or `Sense::Minimize`.
+- `c`: the goal, `n` entries, 1 to 64 variables (all `x >= 0`).
+- `a`: the rows, row by row, `m * n` entries, `m` from 1 to 64.
+- `relations`: `Relation::Le`, `Ge` or `Eq` for each row.
+- `b`: the right-hand sides, `m` entries.
+- `work`: at least `lp_work_len(m, n)` entries; it is overwritten.
+
+**Result:** `LpResult` with `status` (`Optimal`, `Infeasible` or `Unbounded`), `x`, `objective`, `slack`, `dual`, `reduced_cost`, `basis`, `pivots` and `alternative_optima`, all exact.
+
+**It fails when:** `n` or `m` is outside 1 to 64, a length does not fit, or an `i128` operation overflows.
+
+**With uncertainty:** There is no uncertainty form yet; the answer is a vertex, so it is piecewise linear and has no useful first-order rule. A later task can give the change of the best value for a change of `b` through the shadow prices.
+
+**Example:**
+
+```rust
+use ricemath_finite_math::simplex::*;
+let f = Frac::from_int;
+let a = [f(1), f(0), f(0), f(2), f(3), f(2)];
+let mut work = [Frac::ZERO; 64];
+let r = lp_solve(Sense::Maximize, &[f(3), f(5)], &a, &[Relation::Le; 3], &[f(4), f(12), f(18)], &mut work).unwrap();
+assert_eq!(r.objective, f(36));
+assert_eq!(r.dual[1], Frac::new(3, 2).unwrap());
+```
+
+**Method:** Two-phase simplex written from general knowledge (no source code read), see `spec/simplex.md`.
+
+### lp_solve_steps
+
+**In plain words:** Solves the same problem as `lp_solve` and shows you every table of the work, so you can print each step as in a textbook.
+
+**More detail:** Before each pivot, and once at the end, it calls your function with the table, the entering column and the leaving row. At the end both are `None`.
+
+**Inputs:**
+
+- The inputs of `lp_solve`, and `on_tableau`, a function that takes the `Tableau`, `Option<usize>` for the entering column and `Option<usize>` for the leaving row.
+
+**Result:** The same `LpResult` as `lp_solve`.
+
+**It fails when:** The same cases as `lp_solve`.
+
+**With uncertainty:** There is no uncertainty form; it is a teaching tool, see `lp_solve`.
+
+**Example:**
+
+```rust
+use ricemath_finite_math::simplex::*;
+let f = Frac::from_int;
+let mut work = [Frac::ZERO; 16];
+let mut calls = 0;
+let r = lp_solve_steps(Sense::Maximize, &[f(1)], &[f(1)], &[Relation::Le], &[f(2)], &mut work, |_t, _e, _l| calls += 1).unwrap();
+assert_eq!((r.objective, calls), (f(2), 2));
+```
+
+**Method:** As `lp_solve`.
+
+### lp_solve_f64
+
+**In plain words:** Solves a linear program given as ordinary decimal numbers and gives the answer as decimal numbers, but the work is exact.
+
+**More detail:** Each float is turned into its exact fraction (a power of 2 below the line). Whole numbers, halves and quarters are safe. A general float such as `0.1` has a denominator of `2^55`, and a problem with many of them can overflow; then you get an error, not a wrong answer. It needs the `std` feature because it allocates the work memory.
+
+**Inputs:**
+
+- `sense`, `c`, `a`, `relations`, `b` as in `lp_solve`, with `f64` values that are finite.
+
+**Result:** `LpResultF64` with the same fields as `LpResult`, as `f64` values and vectors.
+
+**It fails when:** An input is NaN or infinite, a size is outside 1 to 64, or an `i128` operation overflows.
+
+**With uncertainty:** There is no uncertainty form; see `lp_solve`.
+
+**Example:**
+
+```rust
+use ricemath_finite_math::simplex::*;
+let r = lp_solve_f64(Sense::Maximize, &[1.0], &[1.0], &[Relation::Le], &[2.5]).unwrap();
+assert_eq!(r.objective, 2.5);
+```
+
+**Method:** Exact conversion of each float, then `lp_solve`.
+
 ## Numbers with an uncertainty (Rust)
 
 Each function below has a `_u` form that takes a measured number (value and standard deviation) for each real input, in the order of the plain call, and a `_propagate` form with arrays and an optional correlation matrix. The value is the same as the plain result. A warning `near_limit` names an input that is within 2 standard deviations of its limit or of a corner. Where an output has no single finite slope, the call gives an error `Unavailable` that names the input.
