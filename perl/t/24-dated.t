@@ -64,3 +64,5 @@ ok( abs( $u->{value} - 0.1 ) < 1e-12 && $u->{std_dev} > 0, 'xirr_u' );
 my $err = dies { xnpv( 0.1, [ -1, 2 ], [ 5, 4 ] ) };
 isa_ok( $err, ['Math::RiceMath::FiniteMath::Error::InvalidInput'], 'invalid day' );
 done_testing;
+
+1;
