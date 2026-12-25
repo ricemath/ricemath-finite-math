@@ -71,8 +71,7 @@ sub total_paid {
     return value( $nper * _payment( $rate, $nper, $principal ) );
 }
 
-package Math::RiceMath::FiniteMath::Period
-    ;    ## no critic (Modules::ProhibitMultiplePackages) -- one file per Rust module
+package Math::RiceMath::FiniteMath::Period;    ## no critic (Modules::ProhibitMultiplePackages) -- one file per Rust module
 
 $Math::RiceMath::FiniteMath::Period::VERSION = 'v0.1.2';
 
@@ -81,8 +80,7 @@ sub new {
     return bless {%fields}, $class;
 }
 
-package Math::RiceMath::FiniteMath::Schedule
-    ;    ## no critic (Modules::ProhibitMultiplePackages) -- one file per Rust module
+package Math::RiceMath::FiniteMath::Schedule;    ## no critic (Modules::ProhibitMultiplePackages) -- one file per Rust module
 
 $Math::RiceMath::FiniteMath::Schedule::VERSION = 'v0.1.2';
 
@@ -91,13 +89,12 @@ sub new {
     return bless {%fields}, $class;
 }
 
-sub next {   ## no critic (Subroutines::ProhibitBuiltinHomonyms) -- matches the Rust iterator method
+sub next {    ## no critic (Subroutines::ProhibitBuiltinHomonyms) -- matches the Rust iterator method
     my ($self) = @_;
     return if $self->{completed} == $self->{nper};
-    my $previous
-        = Math::RiceMath::FiniteMath::Amortization::_balance( ## no critic (Subroutines::ProtectPrivateSubs) -- internal helper shared by the module and its iterator
+    my $previous = Math::RiceMath::FiniteMath::Amortization::_balance(    ## no critic (Subroutines::ProtectPrivateSubs) -- internal helper shared by the module and its iterator
         @{$self}{qw(rate nper principal completed)}
-        );
+    );
     $self->{completed}++;
     my $interest = $self->{rate} * $previous;
     my $is_final = $self->{completed} == $self->{nper};
@@ -106,10 +103,9 @@ sub next {   ## no critic (Subroutines::ProhibitBuiltinHomonyms) -- matches the 
         payment   => $is_final ? $previous + $interest : $self->{payment},
         interest  => $interest,
         principal => $is_final ? $previous : $self->{payment} - $interest,
-        balance   =>
-            Math::RiceMath::FiniteMath::Amortization::_balance( ## no critic (Subroutines::ProtectPrivateSubs) -- internal helper shared by the module and its iterator
+        balance   => Math::RiceMath::FiniteMath::Amortization::_balance(     ## no critic (Subroutines::ProtectPrivateSubs) -- internal helper shared by the module and its iterator
             @{$self}{qw(rate nper principal completed)}
-            ),
+        ),
     );
 }
 

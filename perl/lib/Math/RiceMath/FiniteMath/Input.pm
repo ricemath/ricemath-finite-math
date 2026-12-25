@@ -92,8 +92,7 @@ sub value {
     return "${E}::NoValue"->throw( reason => 'the formula gives no finite value for these inputs' );
 }
 
-package Math::RiceMath::FiniteMath::When
-    ; ## no critic (Modules::ProhibitMultiplePackages) -- the When class ships with the input checks
+package Math::RiceMath::FiniteMath::When;    ## no critic (Modules::ProhibitMultiplePackages) -- the When class ships with the input checks
 
 use Carp ();
 

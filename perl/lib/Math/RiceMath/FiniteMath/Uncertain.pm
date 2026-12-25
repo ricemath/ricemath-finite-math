@@ -13,8 +13,7 @@ my $E   = 'Math::RiceMath::FiniteMath::Error';
 my $INF = 9**9**9;
 
 # ---- forward-mode dual numbers: [value, gradient...] -----------------------------------------
-package Math::RiceMath::FiniteMath::Uncertain::Dual
-    ;    ## no critic (Modules::ProhibitMultiplePackages) -- private helper class
+package Math::RiceMath::FiniteMath::Uncertain::Dual;    ## no critic (Modules::ProhibitMultiplePackages) -- private helper class
 use overload
     '+'   => \&_add,
     '-'   => \&_sub,
@@ -45,8 +44,7 @@ sub _pair {
     return ( $x, $y );
 }
 
-sub _add
-{    ## no critic (Subroutines::RequireArgUnpacking) -- operator callback reads its slots by index
+sub _add {    ## no critic (Subroutines::RequireArgUnpacking) -- operator callback reads its slots by index
     my ( $a, $b ) = _pair( @_[ 0, 1 ] );
     return _new( map { $a->[$_] + $b->[$_] } 0 .. $#{$a} );
 }
@@ -58,8 +56,7 @@ sub _sub {
     return _new( map { $a->[$_] - $b->[$_] } 0 .. $#{$a} );
 }
 
-sub _mul
-{    ## no critic (Subroutines::RequireArgUnpacking) -- operator callback reads its slots by index
+sub _mul {    ## no critic (Subroutines::RequireArgUnpacking) -- operator callback reads its slots by index
     my ( $a, $b ) = _pair( @_[ 0, 1 ] );
     return _new( $a->[0] * $b->[0], map { $a->[0] * $b->[$_] + $a->[$_] * $b->[0] } 1 .. $#{$a} );
 }
@@ -77,8 +74,7 @@ sub chain {    # f(x) with value fv and derivative fd
     return _new( $fv, map { $fd * $x->[$_] } 1 .. $#{$x} );
 }
 
-package Math::RiceMath::FiniteMath::Uncertain
-    ; ## no critic (Modules::ProhibitMultiplePackages) -- second class shares the file with its dual helper
+package Math::RiceMath::FiniteMath::Uncertain;    ## no critic (Modules::ProhibitMultiplePackages) -- second class shares the file with its dual helper
 
 sub dexp {
     my ($x) = @_;
@@ -127,8 +123,7 @@ sub _bad {
 
 # spec: names (real inputs), pos (argument index of each), limits (code: raw args -> {name => [at, strict]}),
 #       poles ({name => value}), formula (code: dual real inputs, raw args -> dual).
-sub run
-{    ## no critic (Subroutines::ProhibitExcessComplexity) -- one linear pass over the owner rules
+sub run {    ## no critic (Subroutines::ProhibitExcessComplexity) -- one linear pass over the owner rules
     my ( $plain, $spec, @args ) = @_;
     my ( @x, @u );
     my $n = @{ $spec->{names} };

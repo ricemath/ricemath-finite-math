@@ -17,8 +17,7 @@ sub _check {
     return check_finite( "payment", $payment );
 }
 
-sub annuity_pv
-{ ## no critic (Subroutines::RequireArgUnpacking) -- the gateway test reads @_ before the plain path unpacks it
+sub annuity_pv {    ## no critic (Subroutines::RequireArgUnpacking) -- the gateway test reads @_ before the plain path unpacks it
     return Math::RiceMath::FiniteMath::Uncertain::run( \&annuity_pv,
         Math::RiceMath::FiniteMath::Uncertain::spec(q{annuity_pv}), @_ )
         if Math::RiceMath::FiniteMath::Uncertain::is_gateway(@_);
@@ -29,8 +28,7 @@ sub annuity_pv
     return value( $payment * $c * ( -expm1( -$nper * log1p($rate) ) / $rate ) );
 }
 
-sub annuity_fv
-{ ## no critic (Subroutines::RequireArgUnpacking) -- the gateway test reads @_ before the plain path unpacks it
+sub annuity_fv {    ## no critic (Subroutines::RequireArgUnpacking) -- the gateway test reads @_ before the plain path unpacks it
     return Math::RiceMath::FiniteMath::Uncertain::run( \&annuity_fv,
         Math::RiceMath::FiniteMath::Uncertain::spec(q{annuity_fv}), @_ )
         if Math::RiceMath::FiniteMath::Uncertain::is_gateway(@_);
@@ -52,8 +50,7 @@ sub growing_annuity_pv {
     return value( $payment * -expm1( $nper * $d ) / ( $rate - $growth ) );
 }
 
-sub perpetuity
-{ ## no critic (Subroutines::RequireArgUnpacking) -- the gateway test reads @_ before the plain path unpacks it
+sub perpetuity {    ## no critic (Subroutines::RequireArgUnpacking) -- the gateway test reads @_ before the plain path unpacks it
     return Math::RiceMath::FiniteMath::Uncertain::run( \&perpetuity,
         Math::RiceMath::FiniteMath::Uncertain::spec(q{perpetuity}), @_ )
         if Math::RiceMath::FiniteMath::Uncertain::is_gateway(@_);
@@ -66,8 +63,7 @@ sub perpetuity
     return value( $payment * ( 1 + $rate * $when->factor ) / $rate );
 }
 
-sub growing_perpetuity
-{ ## no critic (Subroutines::RequireArgUnpacking) -- the gateway test reads @_ before the plain path unpacks it
+sub growing_perpetuity {    ## no critic (Subroutines::RequireArgUnpacking) -- the gateway test reads @_ before the plain path unpacks it
     return Math::RiceMath::FiniteMath::Uncertain::run( \&growing_perpetuity,
         Math::RiceMath::FiniteMath::Uncertain::spec(q{growing_perpetuity}), @_ )
         if Math::RiceMath::FiniteMath::Uncertain::is_gateway(@_);

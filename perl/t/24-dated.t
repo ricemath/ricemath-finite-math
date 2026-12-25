@@ -7,13 +7,11 @@ use File::Spec;
 use Carp                       qw(croak);
 use Math::RiceMath::FiniteMath qw(xnpv xirr xirr_all npv_dated irr_dated xnpv_dates xnpv_u xirr_u);
 
-my $EPS  = 2**-52;
+my $EPS = 2**-52;
 my $path = File::Spec->catfile( $Bin, File::Spec->updir, File::Spec->updir,
     qw(tests fixtures dated.tsv) );
 skip_all(q{repository checkout required}) if !-e $path;
-open my $fh, '<', $path
-    or croak "cannot open $path: $!"
-    ;    ## no critic (InputOutput::RequireBriefOpen) -- the loop reads the whole file
+open my $fh, '<', $path or croak "cannot open $path: $!";    ## no critic (InputOutput::RequireBriefOpen) -- the loop reads the whole file
 my ( $nx, $ni ) = ( 0, 0 );
 
 # Given the reference rows, when replayed, then values are within 64 eps of the scale.
@@ -28,8 +26,7 @@ while ( my $line = <$fh> ) {
         my ( $want, $scale ) = @v[ 2 + 2 * $k, 3 + 2 * $k ];
         ok( abs( xnpv( $v[0], \@a, \@d ) - $want ) <= 64 * $EPS * $scale, "xnpv row $nx" );
         my @t = map { $_ / 365 } map { $_ - $d[0] } @d;
-        ok( abs( npv_dated( $v[0], \@a, \@t ) - $want ) <= 64 * $EPS * $scale,
-            "npv_dated row $nx" );
+        ok( abs( npv_dated( $v[0], \@a, \@t ) - $want ) <= 64 * $EPS * $scale, "npv_dated row $nx" );
         $nx++;
     }
     elsif ( $kind eq 'xirr' ) {
@@ -37,7 +34,7 @@ while ( my $line = <$fh> ) {
         my @a = @v[ 1 .. $k ];
         my @d = @v[ 1 + $k .. 2 * $k ];
         my ( $root, $scale, $slope ) = @v[ 1 + 2 * $k .. 3 + 2 * $k ];
-        my $x       = 1 + $root;
+        my $x = 1 + $root;
         my $allowed = $EPS * $scale / abs($slope) * $x;
         $allowed = $EPS * $x if $allowed < $EPS * $x;
         ok( abs( xirr( \@a, \@d, 0.1 ) - $root ) <= 64 * $allowed, "xirr row $ni" );
@@ -51,18 +48,13 @@ ok( $nx >= 21 && $ni >= 18, "replayed $nx and $ni rows" );
 my @a = ( -10000, 2750, 4250, 3250, 2750 );
 my $n = xnpv( 0.09, \@a, [ 0, 60, 303, 411, 456 ] );
 ok( abs( $n - 2086.6476020315 ) < 1e-9, 'xnpv example' );
-is( xnpv_dates(
-        0.09, \@a,
-        [ [ 2008, 1, 1 ], [ 2008, 3, 1 ], [ 2008, 10, 30 ], [ 2009, 2, 15 ], [ 2009, 4, 1 ] ]
-    ),
-    xnpv( 0.09, \@a, [ 0, 60, 303, 411, 456 ] ),
-    'dates equal day numbers'
-);
+is( xnpv_dates( 0.09, \@a, [ [ 2008, 1, 1 ], [ 2008, 3, 1 ], [ 2008, 10, 30 ], [ 2009, 2, 15 ], [ 2009, 4, 1 ] ] ),
+    xnpv( 0.09, \@a, [ 0, 60, 303, 411, 456 ] ), 'dates equal day numbers' );
 ok( abs( xirr( \@a, [ 0, 60, 303, 411, 456 ], 0.1 ) - 0.3733625335 ) < 1e-8, 'xirr example' );
 my $roots = xirr_all( [ -1000, 2300, -1320 ], [ 0, 365, 730 ], -0.5, 5 );
 is( scalar @{$roots}, 2, 'two roots' );
 ok( abs( $roots->[0] - 0.1 ) < 1e-12 && abs( $roots->[1] - 0.2 ) < 1e-12, 'root values' );
-ok( abs( irr_dated( [ -100, 110 ], [ 0, 1 ] ) - 0.1 ) < 1e-13,            'irr_dated' );
+ok( abs( irr_dated( [ -100, 110 ], [ 0, 1 ] ) - 0.1 ) < 1e-13, 'irr_dated' );
 my $u = xnpv_u( 0.1, 0.01, [ -100, 110 ], [ 0, 0 ], [ 0, 365 ] );
 ok( abs( $u->{std_dev} - 0.01 * 110 / 1.21 ) < 1e-12, 'xnpv_u' );
 $u = xirr_u( [ -100, 110 ], [ 1, 0 ], [ 0, 365 ], 0.1 );

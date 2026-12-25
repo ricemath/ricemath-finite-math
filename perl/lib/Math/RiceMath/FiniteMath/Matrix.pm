@@ -29,8 +29,7 @@ sub add {
     return;
 }
 
-sub matrix_product
-{    ## no critic (Subroutines::ProhibitManyArgs) -- matches the Rust matrix signature
+sub matrix_product {    ## no critic (Subroutines::ProhibitManyArgs) -- matches the Rust matrix signature
     my ( $m, $k, $p, $a, $b, $out ) = @_;
     for my $i ( 0 .. $m - 1 ) {
         for my $j ( 0 .. $p - 1 ) {

@@ -52,8 +52,7 @@ sub mirr {
     return value( expm1( ( _log($positive) - _log($negative) ) / $#{$values} + $rl ) );
 }
 
-sub _refine
-{    ## no critic (Subroutines::ProhibitManyArgs) -- callback plus bracket and endpoint residuals
+sub _refine {    ## no critic (Subroutines::ProhibitManyArgs) -- callback plus bracket and endpoint residuals
     my ( $f, $lo, $hi, $fa, $fb ) = @_;
     my ( $side, $previous_width ) = ( 0, $hi - $lo );
     for my $step ( 1 .. 4000 ) {
