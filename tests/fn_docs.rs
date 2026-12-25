@@ -2,6 +2,10 @@
 use std::fs;
 use std::process::{Command, Output};
 
+#[path = "tool_present/mod.rs"]
+mod tool_present;
+use tool_present::tool_present;
+
 fn check(source: &str) -> Output {
     let root = std::env::temp_dir().join(format!("fn-docs-{}", std::process::id()));
     fs::create_dir_all(root.join("src/nested")).expect("create scratch source tree");
