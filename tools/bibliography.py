@@ -314,6 +314,7 @@ def main(argv: list[str]) -> int:
     root = Path(a.root)
     if a.write:
         for path, text in generated(root).values():
+            (root / path).parent.mkdir(parents=True, exist_ok=True)
             (root / path).write_text(text, encoding="utf-8")
         return 0
     errs = check(root)
