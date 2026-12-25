@@ -58,30 +58,71 @@ public final class LinearProgramming {
         UNBOUNDED
     }
 
-    /** An exact fraction with 64-bit parts. */
+    /**
+     * An exact fraction with 64-bit parts.
+     *
+     * @param num the numerator
+     * @param den the denominator
+     */
     public record Fraction(long num, long den) {
-        /** Makes a whole number. */
+        /**
+         * Makes a whole number.
+         *
+         * @param n the whole number
+         * @return the fraction n over 1
+         */
         public static Fraction of(long n) {
             return new Fraction(n, 1);
         }
 
-        /** Gets the value as a double. */
+        /**
+         * Gets the value as a double.
+         *
+         * @return the numerator divided by the denominator
+         */
         public double toDouble() {
             return (double) num / den;
         }
     }
 
-    /** Result of a double solve. The arrays are empty unless the status is optimal. */
+    /**
+     * Result of a double solve. The arrays are empty unless the status is optimal.
+     *
+     * @param status the outcome
+     * @param x the solution
+     * @param objective the objective value
+     * @param slack the slack of each row
+     * @param dual the shadow price of each row
+     * @param reducedCost the reduced cost of each variable
+     */
     public record Result(Status status, double[] x, double objective, double[] slack, double[] dual,
             double[] reducedCost) {
     }
 
-    /** Result of an exact solve. The arrays are empty unless the status is optimal. */
+    /**
+     * Result of an exact solve. The arrays are empty unless the status is optimal.
+     *
+     * @param status the outcome
+     * @param x the solution
+     * @param objective the objective value
+     * @param slack the slack of each row
+     * @param dual the shadow price of each row
+     * @param reducedCost the reduced cost of each variable
+     */
     public record ExactResult(Status status, Fraction[] x, Fraction objective, Fraction[] slack, Fraction[] dual,
             Fraction[] reducedCost) {
     }
 
-    /** One tableau: (rows+1)*(cols+1) cells, row-major; the last row is the cost row. */
+    /**
+     * One tableau: (rows+1)*(cols+1) cells, row-major; the last row is the cost row.
+     *
+     * @param phase 1 or 2
+     * @param rows the number of constraint rows
+     * @param cols the number of columns
+     * @param cells the cells, row-major
+     * @param entering the entering column, or -1
+     * @param leaving the leaving row, or -1
+     */
     public record Step(int phase, int rows, int cols, Fraction[] cells, long entering, long leaving) {
     }
 
