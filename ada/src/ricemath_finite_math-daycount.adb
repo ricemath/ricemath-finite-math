@@ -1,4 +1,5 @@
 package body Ricemath_Finite_Math.Daycount is
+   use type Numbers.Count;
    subtype I64 is Long_Long_Integer;
 
    Days_Before_Month : constant array (1 .. 12) of I64 :=
@@ -39,7 +40,8 @@ package body Ricemath_Finite_Math.Daycount is
 
    function Days_Between (Start, End_Date : Date) return Days_Result is
       E : constant Error :=
-        Numbers."and" (Check_Date ("start", Start), Check_Date ("end", End_Date));
+        Numbers."and"
+          (Check_Date ("start", Start), Check_Date ("end", End_Date));
    begin
       if E.Kind /= Ok then
          return (0, E);
@@ -136,8 +138,7 @@ package body Ricemath_Finite_Math.Daycount is
                Period := Days_Between (Start, Icma.Next_Coupon);
                if Period.Days <= 0 or else Span.Days > Period.Days then
                   return
-                    Fail
-                      ("next_coupon", "must be after start and not before end");
+                    Fail ("next_coupon", "must follow start, not precede end");
                end if;
                Num := Span.Days;
                Den := I64 (Icma.Frequency) * Period.Days;
@@ -146,6 +147,10 @@ package body Ricemath_Finite_Math.Daycount is
       if Num < 0 or else Den < 0 then
          return Fail ("end", "day count out of range");
       end if;
-      return (Num, Den, Real (Long_Float (Num) / Long_Float (Den)), (Kind => Ok));
+      return
+        (Num,
+         Den,
+         Real (Long_Float (Num) / Long_Float (Den)),
+         (Kind => Ok));
    end Day_Count_Factor;
 end Ricemath_Finite_Math.Daycount;
