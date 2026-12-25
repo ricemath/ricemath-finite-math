@@ -88,3 +88,4 @@ isa_ok( dies { zero_coupon_yield( -1, 100, 1, 2 ) },   [$inv], 'negative price' 
 isa_ok( dies { is_leap_year('x') }, [$inv], 'year' );
 
 done_testing;
+1;

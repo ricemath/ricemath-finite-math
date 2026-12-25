@@ -20,8 +20,8 @@ my %SKIP = map { $_ => 1 } qw(error_kind error_kind_name version);
 open my $fh, '<', $header or croak $!;
 my @names;
 while ( my $line = <$fh> ) {
-    next if $line !~ /^int32_t\ rm_finite_(\w+)\(/msx;
     my ($name) = $line =~ /^int32_t\ rm_finite_(\w+)\(/msx;
+    next if !defined $name;
     next if $name =~ /_f32\z/msx || $name =~ /_u\z/msx || $name =~ /_propagate/msx || $SKIP{$name};
     push @names, $name;
 }
@@ -37,3 +37,4 @@ my @stale = grep { Math::RiceMath::FiniteMath->can($_) } sort keys %MISSING;
 is( \@stale, [], 'no listed exception is in the module' );
 
 done_testing;
+1;

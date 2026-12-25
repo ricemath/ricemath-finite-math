@@ -64,3 +64,4 @@ like( dies { bond_yield( 100, 100, 0, 1, 2, 0, 1 ) },       qr/redemption/, 'no 
 like( dies { bond_duration( 100, 0.05, 1, 2, 100, 1, -1 ) }, qr/yield/,    'yield' );
 
 done_testing;
+1;

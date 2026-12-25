@@ -98,3 +98,4 @@ like( dies { straight_line( m_(100), m_(200), 5 ) },        qr/salvage/, 'straig
 like( dies { ipmt( m_(0.05), 20, m_(12), m_(100), m_(0), $end ) }, qr/per/, 'ipmt per' );
 
 done_testing;
+1;
