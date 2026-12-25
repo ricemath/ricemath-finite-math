@@ -2,8 +2,15 @@
 use std::path::Path;
 use std::process::Command;
 
+#[path = "tool_present/mod.rs"]
+mod tool_present;
+use tool_present::tool_present;
+
 #[test]
 fn python_uncertain_inputs_pass() {
+    if !tool_present("python3", "--version") {
+        return;
+    }
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let library = root.join("target/release/libricemath_finite_math_capi.so");
     if !library.is_file() {

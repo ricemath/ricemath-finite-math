@@ -2,6 +2,10 @@
 use std::fs;
 use std::process::{Command, Output};
 
+#[path = "tool_present/mod.rs"]
+mod tool_present;
+use tool_present::tool_present;
+
 fn check(source: &str) -> Output {
     let root = std::env::temp_dir().join(format!("fn-docs-{}", std::process::id()));
     fs::create_dir_all(root.join("src/nested")).expect("create scratch source tree");
@@ -21,6 +25,9 @@ fn check(source: &str) -> Output {
 
 #[test]
 fn public_function_sections_are_required() {
+    if !tool_present("python3", "--version") {
+        return;
+    }
     // Given an undocumented public function, when checked, then all missing sections are named.
     let output = check("pub fn missing() -> Result<(), Error> { Ok(()) }\n");
     assert_eq!(output.status.code(), Some(1));
@@ -97,6 +104,9 @@ fn public_function_sections_are_required() {
 
 #[test]
 fn crate_public_function_docs_pass() {
+    if !tool_present("python3", "--version") {
+        return;
+    }
     // Given the crate source, when the gate checker runs, then every public function passes.
     let output = Command::new("python3")
         .arg("-I")
@@ -228,6 +238,9 @@ fn six_documentation_tables_name_all_42_functions() {
 
 #[test]
 fn tracked_text_has_no_absolute_machine_paths() {
+    if !tool_present("git", "--version") {
+        return;
+    }
     // Given tracked source and documents, when scanned (build products excluded), then no
     // absolute home path appears.
     let root = env!("CARGO_MANIFEST_DIR");

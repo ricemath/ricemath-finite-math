@@ -3,8 +3,15 @@
 use std::path::Path;
 use std::process::Command;
 
+#[path = "tool_present/mod.rs"]
+mod tool_present;
+use tool_present::tool_present;
+
 #[test]
 fn r_uncertain_inputs_pass() {
+    if !tool_present("Rscript", "--version") {
+        return;
+    }
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let lib = root.join("target/r/lib");
     if !lib.join("ricemathfinitemath").is_dir() {
