@@ -103,6 +103,10 @@ require("pattern: wheels-*" in publish and "merge-multiple: true" in publish, "p
 require("python/pyproject.toml" in publish and "tag" in publish, "publish must check the version against the tag")
 require("pyrmathfinitemath-" in publish, "publish must check the dist file prefix")
 require("pypa/gh-action-pypi-publish@" in publish and "packages-dir: dist" in publish, "publish must use pypa/gh-action-pypi-publish with packages-dir dist")
+for extra in ("sdist", "freethreaded"):
+    require(extra in blocks, "job " + extra + " is missing")
+    require(re.search(r"^          name: extra-", blocks[extra], re.MULTILINE) is not None, "job " + extra + " must name its artifact extra-...")
+    require("name: wheels-" not in blocks[extra], "job " + extra + " must not upload wheels-*")
 for name, block in blocks.items():
     has_id_token = "id-token: write" in block
     require(has_id_token == (name == "publish"), "id-token: write only in the publish job (job " + name + ")")
@@ -512,6 +516,33 @@ else
   echo "FAIL: maturin is not installed; the wheel step cannot run" >&2
   exit 1
 fi
+
+
+step "Python: source package (sdist) contents, install without a built C library, free-threaded check"
+python3 -I tools/gen_keep.py --check
+if command -v maturin >/dev/null 2>&1; then
+  python3 -c 'import shutil; shutil.rmtree("target/sdist", ignore_errors=True)'
+  (cd python && CARGO_TARGET_DIR="$OLDPWD/target/pyo3" maturin sdist --out "$OLDPWD/target/sdist")
+  python3 -I - <<'SDIST_CHECK'
+import pathlib, tarfile
+archives = sorted(pathlib.Path("target/sdist").glob("*.tar.gz"))
+assert len(archives) == 1, f"expected exactly one source package, found {archives}"
+names = tarfile.open(archives[0]).getnames()
+root = names[0].split("/")[0]
+rel = [n[len(root) + 1:] for n in names if n.startswith(root + "/")]
+for need in ("Cargo.toml", "Cargo.lock", "LICENSE-MIT", "LICENSE-APACHE", "src/lib.rs", "capi/src/lib.rs",
+             "python/pyo3/src/lib.rs", "python/pyo3/src/keep.rs", "python/pyo3/Cargo.lock"):
+    assert need in rel, f"source package lacks {need}"
+bad = [n for n in rel if n.lower().endswith((".so", ".dylib", ".dll", ".a", ".lib", ".pyd"))]
+assert not bad, f"source package holds built files: {bad}"
+print("sdist:", archives[0].name, len(rel), "files, no built library")
+SDIST_CHECK
+  bash tools/python/sdist_install_check.sh target/sdist target/python/fixture_results.tsv
+else
+  echo "FAIL: maturin is not installed; the sdist step cannot run" >&2
+  exit 1
+fi
+(cd python/pyo3 && CARGO_TARGET_DIR="$OLDPWD/target/pyo3" cargo check --offline --locked --no-default-features --features free-threaded)
 
 
 perl_files() { find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name 'Makefile.PL' \) | sort; }
