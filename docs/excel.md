@@ -61,12 +61,15 @@ import { load } from "../../wasm/js/finite-math.js";
 import { setEngine } from "../src/engine.ts";
 import {
   annuity_pv,
+  bond_yield,
   compound_amount,
+  days_between,
   determinant,
   fv,
   pmt,
   solve,
   straight_line,
+  zero_coupon_price,
 } from "../src/functions.ts";
 
 const modulePath = process.argv[2];
@@ -105,6 +108,15 @@ show("=FINITEMATH.DETERMINANT(2,{4,1;2,3})", (): number =>
     [2, 3],
   ]),
 );
+show("=FINITEMATH.BOND_YIELD(98,100,0.05,2,10,100,1)", (): number =>
+  bond_yield(98, 100, 0.05, 2, 10, 100, 1),
+);
+show("=FINITEMATH.ZERO_COUPON_PRICE(1000,0.04,2,5)", (): number =>
+  zero_coupon_price(1000, 0.04, 2, 5),
+);
+show("=FINITEMATH.DAYS_BETWEEN(2024,2,28,2024,3,1)", (): number =>
+  days_between(2024, 2, 28, 2024, 3, 1),
+);
 show("=FINITEMATH.FV(-1,2,3,4,0)", (): number => fv(-1, 2, 3, 4, 0));
 show("=FINITEMATH.SOLVE(2,{1,1;1,1},{1;2})", (): number[][] =>
   solve(
@@ -125,6 +137,9 @@ show("=FINITEMATH.SOLVE(2,{1,1;1,1},{1;2})", (): number[][] =>
 =FINITEMATH.ANNUITY_PV(0.05,10,100,0)	772.173492918
 =FINITEMATH.STRAIGHT_LINE(1000,100,3)	300.000000000
 =FINITEMATH.DETERMINANT(2,{4,1;2,3})	10.0000000000
+=FINITEMATH.BOND_YIELD(98,100,0.05,2,10,100,1)	0.0546251338758
+=FINITEMATH.ZERO_COUPON_PRICE(1000,0.04,2,5)	820.348299875
+=FINITEMATH.DAYS_BETWEEN(2024,2,28,2024,3,1)	2.00000000000
 =FINITEMATH.FV(-1,2,3,4,0)	#NUM!: invalid_input (status 1): rate: must be finite and greater than -1
 =FINITEMATH.SOLVE(2,{1,1;1,1},{1;2})	#VALUE!: singular (status 3)
 ```
