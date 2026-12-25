@@ -37,6 +37,17 @@ export interface MeasuredResult {
   /** Outputs without a usable deviation, with reasons (empty for one-output calls). */
   unavailable: Record<string, string>;
 }
+/** The result of lpSolve. For infeasible and unbounded problems only status and pivots are meaningful. */
+export interface LpResult {
+  status: "optimal" | "infeasible" | "unbounded";
+  objective: number;
+  pivots: number;
+  alternativeOptima: boolean;
+  x: number[];
+  slack: number[];
+  dual: number[];
+  reducedCost: number[];
+}
 export interface Functions {
   call(name: string, args: ArrayLike<number>, when?: When): Float64Array;
   fv(rate: number, nper: number, pmt: number, pv: number, when?: When): number;
@@ -107,6 +118,7 @@ export interface Functions {
   absorptionProbabilities(t: number, a: number, q: ArrayLike<number>, r: ArrayLike<number>): Float64Array;
   isRowStochastic(n: number, p: ArrayLike<number>, tol: number): boolean;
   schedule(rate: number, nper: number, principal: number): Period[];
+  lpSolve(sense: "max" | "min", c: ArrayLike<number>, a: ArrayLike<number>, relations: ReadonlyArray<"<=" | ">=" | "=">, b: ArrayLike<number>): LpResult;
 }
 export interface FiniteMath {
   version: string;

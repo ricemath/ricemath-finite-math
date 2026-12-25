@@ -30,6 +30,7 @@ SKIP = {
     "absorptionProbabilities",
     "isRowStochastic",
     "schedule",
+    "lpSolve",
 }
 TYPES = """/** A measured input: a value and its standard deviation. */
 export interface Measured {
