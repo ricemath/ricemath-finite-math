@@ -4,6 +4,7 @@ use core::sync::atomic::AtomicPtr;
 
 /// One pointer to each exported C function, so the linker keeps the exports.
 #[used]
+#[rustfmt::skip]
 pub(crate) static KEEP: [AtomicPtr<()>; 207] = [
     AtomicPtr::new(ricemath_finite_math_capi::rm_finite_absorption_probabilities as *mut ()),
     AtomicPtr::new(ricemath_finite_math_capi::rm_finite_absorption_probabilities_f32 as *mut ()),

@@ -48,6 +48,7 @@ def render() -> str:
         "",
         "/// One pointer to each exported C function, so the linker keeps the exports.",
         "#[used]",
+        "#[rustfmt::skip]",
         f"pub(crate) static KEEP: [AtomicPtr<()>; {len(paths)}] = [",
     ]
     lines += [f"    AtomicPtr::new({p} as *mut ())," for p in paths]
