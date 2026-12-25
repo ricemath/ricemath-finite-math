@@ -1,11 +1,8 @@
 //! Bond and day count functions: the core result as plain tuples, in the order of the C library.
 use pyo3::prelude::*;
-use ricemath_finite_math::bonds::{
-    Bond, bond_duration, bond_price, bond_yield, zero_coupon_price, zero_coupon_yield,
-};
-use ricemath_finite_math::daycount::{
-    Convention, Date, day_count_factor, days_between, is_leap_year,
-};
+use ricemath_finite_math::{bonds as core_bonds, daycount as core_days};
+use ricemath_finite_math::bonds::Bond;
+use ricemath_finite_math::daycount::{Convention, Date};
 use ricemath_finite_math::{Error, Float};
 
 use crate::errors::convert;
@@ -67,34 +64,34 @@ both! {
     bond_price, bond_price_f32, bond_price_impl, (f64, f64, f64),
     fn(face: f64, coupon_rate: f64, frequency: u32, periods: u32, redemption: f64, next_coupon_fraction: f64, yield_rate: f64) {
         let b = make::<T>(face, coupon_rate, frequency, periods, redemption, next_coupon_fraction);
-        let p = bond_price(&b, T::from_f64(yield_rate)).map_err(convert)?;
+        let p = core_bonds::bond_price(&b, T::from_f64(yield_rate)).map_err(convert)?;
         Ok((p.dirty.to_f64(), p.accrued.to_f64(), p.clean.to_f64()))
     }
     bond_duration, bond_duration_f32, bond_duration_impl, (f64, f64, f64, f64),
     fn(face: f64, coupon_rate: f64, frequency: u32, periods: u32, redemption: f64, next_coupon_fraction: f64, yield_rate: f64) {
         let b = make::<T>(face, coupon_rate, frequency, periods, redemption, next_coupon_fraction);
-        let d = bond_duration(&b, T::from_f64(yield_rate)).map_err(convert)?;
+        let d = core_bonds::bond_duration(&b, T::from_f64(yield_rate)).map_err(convert)?;
         Ok((d.macaulay.to_f64(), d.modified.to_f64(), d.convexity.to_f64(), d.price_change_1bp.to_f64()))
     }
     bond_yield, bond_yield_f32, bond_yield_impl, f64,
     fn(dirty_price: f64, face: f64, coupon_rate: f64, frequency: u32, periods: u32, redemption: f64, next_coupon_fraction: f64) {
         let b = make::<T>(face, coupon_rate, frequency, periods, redemption, next_coupon_fraction);
-        Ok(bond_yield(T::from_f64(dirty_price), &b).map_err(convert)?.to_f64())
+        Ok(core_bonds::bond_yield(T::from_f64(dirty_price), &b).map_err(convert)?.to_f64())
     }
     zero_coupon_price, zero_coupon_price_f32, zero_coupon_price_impl, f64,
     fn(face: f64, yield_rate: f64, frequency: u32, years: f64) {
-        let r = zero_coupon_price(T::from_f64(face), T::from_f64(yield_rate), frequency, T::from_f64(years));
+        let r = core_bonds::zero_coupon_price(T::from_f64(face), T::from_f64(yield_rate), frequency, T::from_f64(years));
         Ok(r.map_err(convert)?.to_f64())
     }
     zero_coupon_yield, zero_coupon_yield_f32, zero_coupon_yield_impl, f64,
     fn(price: f64, face: f64, frequency: u32, years: f64) {
-        let r = zero_coupon_yield(T::from_f64(price), T::from_f64(face), frequency, T::from_f64(years));
+        let r = core_bonds::zero_coupon_yield(T::from_f64(price), T::from_f64(face), frequency, T::from_f64(years));
         Ok(r.map_err(convert)?.to_f64())
     }
     day_count_factor, day_count_factor_f32, day_count_factor_impl, (i64, i64, f64),
     fn(start: Date, end: Date, convention_code: i32, next_coupon: Option<Date>, frequency: u32) {
         let c = convention(convention_code, next_coupon, frequency).map_err(convert)?;
-        let f = day_count_factor::<T>(start, end, c).map_err(convert)?;
+        let f = core_days::day_count_factor::<T>(start, end, c).map_err(convert)?;
         Ok((f.numerator, f.denominator, f.factor.to_f64()))
     }
 }
@@ -102,10 +99,10 @@ both! {
 /// Days from `start` to `end`.
 #[pyfunction(name = "days_between")]
 fn days_between_py(start: Date, end: Date) -> PyResult<i64> {
-    days_between(start, end).map_err(convert)
+    core_days::days_between(start, end).map_err(convert)
 }
 /// True for a leap year.
 #[pyfunction(name = "is_leap_year")]
 fn is_leap_year_py(year: i32) -> bool {
-    is_leap_year(year)
+    core_days::is_leap_year(year)
 }
