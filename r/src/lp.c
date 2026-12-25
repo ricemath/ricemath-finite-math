@@ -44,7 +44,7 @@ SEXP w_lp_solve(SEXP s_sense, SEXP s_c, SEXP s_a, SEXP s_rel, SEXP s_b) {
     return out;
 }
 
-static int64_t *to_i64(SEXP v, size_t n) {
+int64_t *lp_to_i64(SEXP v, size_t n) {
     if (TYPEOF(v) != REALSXP || (size_t)XLENGTH(v) != n) Rf_error("wrong array length");
     int64_t *p = zeros(n, sizeof *p);
     for (size_t i = 0; i < n; i++) {
@@ -66,8 +66,8 @@ static SEXP from_i64(const int64_t *p, size_t n) {
 SEXP w_lp_solve_exact(SEXP s_sense, SEXP s_cn, SEXP s_cd, SEXP s_an, SEXP s_ad, SEXP s_rel,
                       SEXP s_bn, SEXP s_bd) {
     size_t n = (size_t)XLENGTH(s_cn), m = (size_t)XLENGTH(s_bn);
-    int64_t *cn = to_i64(s_cn, n), *cd = to_i64(s_cd, n), *an = to_i64(s_an, n * m);
-    int64_t *ad = to_i64(s_ad, n * m), *bn = to_i64(s_bn, m), *bd = to_i64(s_bd, m);
+    int64_t *cn = lp_to_i64(s_cn, n), *cd = lp_to_i64(s_cd, n), *an = lp_to_i64(s_an, n * m);
+    int64_t *ad = lp_to_i64(s_ad, n * m), *bn = lp_to_i64(s_bn, m), *bd = lp_to_i64(s_bd, m);
     int32_t *rel = relation_codes(s_rel, m);
     int64_t *xn = zeros(n, 8), *xd = zeros(n, 8), *sn = zeros(m, 8), *sd = zeros(m, 8);
     int64_t *dn = zeros(m, 8), *dd = zeros(m, 8), *rn = zeros(n, 8), *rd = zeros(n, 8);
