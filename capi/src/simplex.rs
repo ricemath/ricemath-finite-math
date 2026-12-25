@@ -198,10 +198,6 @@ struct Exact {
     b: Vec<Frac>,
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "the arguments mirror the C signature"
-)]
 fn read_exact(
     sense: i32,
     n: usize,
