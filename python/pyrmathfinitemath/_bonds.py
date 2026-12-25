@@ -67,7 +67,7 @@ _U32 += ("next_month", "next_day")
 _I32 = ("year", "start_year", "end_year", "next_year", "convention")
 
 
-def _bind(name: str, scalar: Any) -> ctypes._NamedFuncPointer:
+def _bind(name: str, scalar: Any) -> Any:
     function = getattr(c.LIB, "rm_finite_" + name)
     types = []
     for arg in _NAMES[name.removesuffix("_f32")]:
