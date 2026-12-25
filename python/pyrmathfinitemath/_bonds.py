@@ -21,27 +21,32 @@ Convention = IntEnum(
 )  # the values are the C day count codes
 
 
-BondPrice = NamedTuple("BondPrice", [("dirty", float), ("accrued", float), ("clean", float)])
-BondPrice.__doc__ = "Dirty price, accrued interest and clean price."
-BondDuration = NamedTuple(
-    "BondDuration",
-    [
-        ("macaulay", float),
-        ("modified", float),
-        ("convexity", float),
-        ("price_change_1bp", float),
-    ],
-)
-BondDuration.__doc__ = "Macaulay and modified duration, convexity and the price change for 1 bp."
-DayCountFactor = NamedTuple(
-    "DayCountFactor", [("numerator", int), ("denominator", int), ("factor", float)]
-)
-DayCountFactor.__doc__ = "Exact fraction and its value."
+class BondPrice(NamedTuple):
+    """Dirty price, accrued interest and clean price."""
+
+    dirty: float
+    accrued: float
+    clean: float
 
 
-_Scalar = (
-    type[ctypes.c_double] | type[ctypes.c_float] | type[ctypes.c_int64] | type[ctypes.c_int32]
-)
+class BondDuration(NamedTuple):
+    """Macaulay and modified duration, convexity and the price change for 1 bp."""
+
+    macaulay: float
+    modified: float
+    convexity: float
+    price_change_1bp: float
+
+
+class DayCountFactor(NamedTuple):
+    """Exact fraction and its value."""
+
+    numerator: int
+    denominator: int
+    factor: float
+
+
+_Scalar = type[ctypes.c_double] | type[ctypes.c_float] | type[ctypes.c_int64] | type[ctypes.c_int32]
 _Extra = Date | int | None
 _Native = Callable[..., int]
 
