@@ -125,11 +125,13 @@ def _sfx(scalar: _Scalar) -> str:
 
 
 def _price(scalar: _Scalar, *args: float) -> BondPrice:
-    return BondPrice(*_bond(scalar, "bond_price" + _sfx(scalar), 3, args, 0))
+    d, a, k = _bond(scalar, "bond_price" + _sfx(scalar), 3, args, 0)
+    return BondPrice(dirty=d, accrued=a, clean=k)
 
 
 def _duration(scalar: _Scalar, *args: float) -> BondDuration:
-    return BondDuration(*_bond(scalar, "bond_duration" + _sfx(scalar), 4, args, 0))
+    ma, mo, cx, bp = _bond(scalar, "bond_duration" + _sfx(scalar), 4, args, 0)
+    return BondDuration(macaulay=ma, modified=mo, convexity=cx, price_change_1bp=bp)
 
 
 def _yield(scalar: _Scalar, *args: float) -> float:
@@ -166,7 +168,7 @@ def _factor(
         *start, *end, convention, *nxt, frequency, ctypes.byref(out), fraction, ctypes.byref(detail)
     )
     check(code, _NAMES["day_count_factor"], detail)
-    return DayCountFactor(fraction[0], fraction[1], out.value)
+    return DayCountFactor(numerator=fraction[0], denominator=fraction[1], factor=out.value)
 
 
 _FACTOR_PARAMETERS = [
