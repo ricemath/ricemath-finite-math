@@ -20,7 +20,7 @@ case "${1:-}" in
     if [[ "${RUNNER_OS:-}" == Windows ]]; then separator=';'; fi
     classpath="java/target/ricemath-finite-math-${version}.jar${separator}target/java-ci/test"
     unset RICEMATH_FINITE_MATH_LIB LD_LIBRARY_PATH DYLD_LIBRARY_PATH JAVA_TOOL_OPTIONS JDK_JAVA_OPTIONS _JAVA_OPTIONS
-    for test in ReplayTest ErrorTest ThreadTest CoverageTest JarTest PackagingTest; do
+    for test in ReplayTest LinearProgrammingTest ErrorTest ThreadTest CoverageTest JarTest PackagingTest; do
       args=()
       if [[ "$test" == PackagingTest ]]; then args+=(all-platforms); fi
       java --enable-native-access=ALL-UNNAMED -Djava.library.path= -cp "$classpath" "com.ricemath.finitemath.$test" "${args[@]}"
