@@ -3,3 +3,4 @@ C exports (capi/src/lib.rs, header, capi/tests/bonds.c) done and passing; next p
 python ctypes+pyo3 done (test_bonds.py); next C#, Java, others
 C# done; next Java
 Java done; next generators (R, Fortran, COBOL, MATLAB), Perl, XLL
+docs done for C/Py/C#/Java; next generators R/Fortran/COBOL/MATLAB
