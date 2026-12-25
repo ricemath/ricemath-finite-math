@@ -57,6 +57,20 @@ static double scalar(const mxArray *array, char kind)
     return argument(array, 0, kind);
 }
 static mxArray *error_detail(int32_t code, const rm_finite_error_detail *detail);
+/* Day numbers must be whole numbers that a double holds exactly. */
+static int64_t *day_data(const mxArray *array, size_t count)
+{
+    int64_t *data = mxCalloc(count ? count : 1, sizeof(int64_t));
+    for (size_t i = 0; i < count; ++i) {
+        const double value = element(array, i);
+        if (!isfinite(value) || value != floor(value) || fabs(value) > 9007199254740991.0) {
+            mexErrMsgIdAndTxt("ricemath:finitemath:invalid_input", "Day numbers must be integers");
+            return data;
+        }
+        data[i] = (int64_t)value;
+    }
+    return data;
+}
 static int vector_length(const mxArray *array, size_t expected, const char *name,
                          unsigned position, mxArray **error)
 {

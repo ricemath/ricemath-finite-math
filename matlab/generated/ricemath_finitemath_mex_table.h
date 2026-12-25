@@ -50,6 +50,14 @@ static const struct binding bindings[] = {
     {"total_paid", 3, "fuf"},
     {"zero_coupon_price", 4, "v"},
     {"zero_coupon_yield", 4, "v"},
+    {"npv_dated", 3, "v"},
+    {"irr_dated", 2, "v"},
+    {"xnpv", 3, "v"},
+    {"xnpv_with", 4, "v"},
+    {"xirr", 3, "v"},
+    {"xirr_all", 4, "v"},
+    {"xnpv_u", 5, "v"},
+    {"xirr_u", 4, "v"},
 };
 static int32_t evaluate(size_t function, int single, const double *a,
                         double *out, rm_finite_error_detail *detail)
@@ -1057,6 +1065,166 @@ static mxArray *evaluate_vector(size_t function, int single,
         if (code != 0) { mxDestroyArray(result); result = mxCreateDoubleMatrix(0, 0, mxREAL); }
         return result;
     }
+    case 50: {
+        const double rate = scalar(inputs[0], 'f');
+        const size_t count = mxGetNumberOfElements(inputs[1]);
+        if (!vector_length(inputs[1], count, "amounts", 1, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+        if (!vector_length(inputs[2], count, "times", 2, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+        double *amounts = vector_data(inputs[1], 0);
+        double *times = vector_data(inputs[2], 0);
+        size_t found = 0;
+        double out[32] = {0};
+        rm_finite_error_detail detail = {0};
+        const int32_t code = rm_finite_npv_dated(rate, amounts, times, count, out, &detail);
+        (void)found;
+        mxFree(amounts);
+        mxFree(times);
+        *error = error_detail(code, &detail);
+        mxArray *result = code == 0 ? numeric(1, 0) : mxCreateDoubleMatrix(0, 0, mxREAL);
+        if (code == 0) { memcpy(mxGetData(result), out, (1) * sizeof(double)); }
+        return result;
+    }
+    case 51: {
+        const size_t count = mxGetNumberOfElements(inputs[0]);
+        if (!vector_length(inputs[0], count, "amounts", 0, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+        if (!vector_length(inputs[1], count, "times", 1, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+        double *amounts = vector_data(inputs[0], 0);
+        double *times = vector_data(inputs[1], 0);
+        size_t found = 0;
+        double out[32] = {0};
+        rm_finite_error_detail detail = {0};
+        const int32_t code = rm_finite_irr_dated(amounts, times, count, out, &detail);
+        (void)found;
+        mxFree(amounts);
+        mxFree(times);
+        *error = error_detail(code, &detail);
+        mxArray *result = code == 0 ? numeric(1, 0) : mxCreateDoubleMatrix(0, 0, mxREAL);
+        if (code == 0) { memcpy(mxGetData(result), out, (1) * sizeof(double)); }
+        return result;
+    }
+    case 52: {
+        const double rate = scalar(inputs[0], 'f');
+        const size_t count = mxGetNumberOfElements(inputs[1]);
+        if (!vector_length(inputs[1], count, "amounts", 1, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+        if (!vector_length(inputs[2], count, "day_numbers", 2, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+        double *amounts = vector_data(inputs[1], 0);
+        int64_t *days = day_data(inputs[2], count);
+        size_t found = 0;
+        double out[32] = {0};
+        rm_finite_error_detail detail = {0};
+        const int32_t code = rm_finite_xnpv(rate, amounts, days, count, out, &detail);
+        (void)found;
+        mxFree(amounts);
+        mxFree(days);
+        *error = error_detail(code, &detail);
+        mxArray *result = code == 0 ? numeric(1, 0) : mxCreateDoubleMatrix(0, 0, mxREAL);
+        if (code == 0) { memcpy(mxGetData(result), out, (1) * sizeof(double)); }
+        return result;
+    }
+    case 53: {
+        const double rate = scalar(inputs[0], 'f');
+        const double year_days = scalar(inputs[3], 'f');
+        const size_t count = mxGetNumberOfElements(inputs[1]);
+        if (!vector_length(inputs[1], count, "amounts", 1, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+        if (!vector_length(inputs[2], count, "day_numbers", 2, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+        double *amounts = vector_data(inputs[1], 0);
+        int64_t *days = day_data(inputs[2], count);
+        size_t found = 0;
+        double out[32] = {0};
+        rm_finite_error_detail detail = {0};
+        const int32_t code = rm_finite_xnpv_with(rate, amounts, days, count, year_days, out, &detail);
+        (void)found;
+        mxFree(amounts);
+        mxFree(days);
+        *error = error_detail(code, &detail);
+        mxArray *result = code == 0 ? numeric(1, 0) : mxCreateDoubleMatrix(0, 0, mxREAL);
+        if (code == 0) { memcpy(mxGetData(result), out, (1) * sizeof(double)); }
+        return result;
+    }
+    case 54: {
+        const double guess = scalar(inputs[2], 'f');
+        const size_t count = mxGetNumberOfElements(inputs[0]);
+        if (!vector_length(inputs[0], count, "amounts", 0, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+        if (!vector_length(inputs[1], count, "day_numbers", 1, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+        double *amounts = vector_data(inputs[0], 0);
+        int64_t *days = day_data(inputs[1], count);
+        size_t found = 0;
+        double out[32] = {0};
+        rm_finite_error_detail detail = {0};
+        const int32_t code = rm_finite_xirr(amounts, days, count, guess, out, &detail);
+        (void)found;
+        mxFree(amounts);
+        mxFree(days);
+        *error = error_detail(code, &detail);
+        mxArray *result = code == 0 ? numeric(1, 0) : mxCreateDoubleMatrix(0, 0, mxREAL);
+        if (code == 0) { memcpy(mxGetData(result), out, (1) * sizeof(double)); }
+        return result;
+    }
+    case 55: {
+        const double low = scalar(inputs[2], 'f');
+        const double high = scalar(inputs[3], 'f');
+        const size_t count = mxGetNumberOfElements(inputs[0]);
+        if (!vector_length(inputs[0], count, "amounts", 0, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+        if (!vector_length(inputs[1], count, "day_numbers", 1, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+        double *amounts = vector_data(inputs[0], 0);
+        int64_t *days = day_data(inputs[1], count);
+        size_t found = 0;
+        double out[32] = {0};
+        rm_finite_error_detail detail = {0};
+        const int32_t code = rm_finite_xirr_all(amounts, days, count, low, high, out, 32, &found, &detail);
+        (void)found;
+        mxFree(amounts);
+        mxFree(days);
+        *error = error_detail(code, &detail);
+        mxArray *result = code == 0 ? numeric(found, 0) : mxCreateDoubleMatrix(0, 0, mxREAL);
+        if (code == 0) { memcpy(mxGetData(result), out, (found) * sizeof(double)); }
+        return result;
+    }
+    case 56: {
+        const double rate = scalar(inputs[0], 'f');
+        const double rate_std_dev = scalar(inputs[1], 'f');
+        const size_t count = mxGetNumberOfElements(inputs[2]);
+        if (!vector_length(inputs[2], count, "amounts", 2, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+        if (!vector_length(inputs[3], count, "amount_std_devs", 3, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+        if (!vector_length(inputs[4], count, "day_numbers", 4, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+        double *amounts = vector_data(inputs[2], 0);
+        double *amount_std_devs = vector_data(inputs[3], 0);
+        int64_t *days = day_data(inputs[4], count);
+        size_t found = 0;
+        double out[32] = {0};
+        rm_finite_error_detail detail = {0};
+        const int32_t code = rm_finite_xnpv_u(rate, rate_std_dev, amounts, amount_std_devs, days, count, &out[0], &out[1], &detail);
+        (void)found;
+        mxFree(amounts);
+        mxFree(amount_std_devs);
+        mxFree(days);
+        *error = error_detail(code, &detail);
+        mxArray *result = code == 0 ? numeric(2, 0) : mxCreateDoubleMatrix(0, 0, mxREAL);
+        if (code == 0) { memcpy(mxGetData(result), out, (2) * sizeof(double)); }
+        return result;
+    }
+    case 57: {
+        const double guess = scalar(inputs[3], 'f');
+        const size_t count = mxGetNumberOfElements(inputs[0]);
+        if (!vector_length(inputs[0], count, "amounts", 0, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+        if (!vector_length(inputs[1], count, "amount_std_devs", 1, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+        if (!vector_length(inputs[2], count, "day_numbers", 2, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+        double *amounts = vector_data(inputs[0], 0);
+        double *amount_std_devs = vector_data(inputs[1], 0);
+        int64_t *days = day_data(inputs[2], count);
+        size_t found = 0;
+        double out[32] = {0};
+        rm_finite_error_detail detail = {0};
+        const int32_t code = rm_finite_xirr_u(amounts, amount_std_devs, days, count, guess, &out[0], &out[1], &detail);
+        (void)found;
+        mxFree(amounts);
+        mxFree(amount_std_devs);
+        mxFree(days);
+        *error = error_detail(code, &detail);
+        mxArray *result = code == 0 ? numeric(2, 0) : mxCreateDoubleMatrix(0, 0, mxREAL);
+        if (code == 0) { memcpy(mxGetData(result), out, (2) * sizeof(double)); }
+        return result;
+    }
     default: return NULL;
     }
 }
@@ -1109,6 +1277,14 @@ static const char *const uncertain_names[][8] = {
     {"rate", "multiple", NULL},
     {"rate", "principal", NULL},
     {"rate", "principal", NULL},
+    {NULL},
+    {NULL},
+    {NULL},
+    {NULL},
+    {NULL},
+    {NULL},
+    {NULL},
+    {NULL},
     {NULL},
     {NULL},
 };

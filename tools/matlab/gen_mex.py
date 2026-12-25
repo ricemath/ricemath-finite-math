@@ -239,6 +239,81 @@ def uncertain_case(name: str, params: list[str], index: int) -> list[str]:
     lines += ["        break;", "    }"]
     return lines
 
+# Dated cash flows: (inputs, C call after the inputs are read, output length, doc line).
+# Inputs: f scalar, a amounts, t times, d day numbers (integers), s amount deviations.
+DATED = {
+    "npv_dated": ("f a t", "rm_finite_npv_dated(rate, amounts, times, count, out, &detail)", "1",
+                  "Net present value; times are years."),
+    "irr_dated": ("a t", "rm_finite_irr_dated(amounts, times, count, out, &detail)", "1",
+                  "Internal rate of return; times are years."),
+    "xnpv": ("f a d", "rm_finite_xnpv(rate, amounts, days, count, out, &detail)", "1",
+             "Net present value of dated cash flows; days are day numbers."),
+    "xnpv_with": ("f a d f", "rm_finite_xnpv_with(rate, amounts, days, count, year_days, out, &detail)",
+                  "1", "Like xnpv with the number of days in a year."),
+    "xirr": ("a d f", "rm_finite_xirr(amounts, days, count, guess, out, &detail)", "1",
+             "Internal rate of return of dated cash flows."),
+    "xirr_all": ("a d f f", "rm_finite_xirr_all(amounts, days, count, low, high, out, 32, &found, &detail)",
+                 "found", "Every root between low and high (at most 32), as a column vector."),
+    "xnpv_u": ("f f a s d", "rm_finite_xnpv_u(rate, rate_std_dev, amounts, amount_std_devs, days, count, "
+               "&out[0], &out[1], &detail)", "2",
+               "Value and standard deviation of xnpv, from a standard deviation for each input."),
+    "xirr_u": ("a s d f", "rm_finite_xirr_u(amounts, amount_std_devs, days, count, guess, "
+               "&out[0], &out[1], &detail)", "2",
+               "Value and standard deviation of xirr, from a standard deviation for each input."),
+}
+DATED_NAMES = {
+    "npv_dated": ["rate", "amounts", "times"], "irr_dated": ["amounts", "times"],
+    "xnpv": ["rate", "amounts", "day_numbers"],
+    "xnpv_with": ["rate", "amounts", "day_numbers", "year_days"],
+    "xirr": ["amounts", "day_numbers", "guess"],
+    "xirr_all": ["amounts", "day_numbers", "low", "high"],
+    "xnpv_u": ["rate", "rate_std_dev", "amounts", "amount_std_devs", "day_numbers"],
+    "xirr_u": ["amounts", "amount_std_devs", "day_numbers", "guess"],
+}
+
+
+def dated_binding(name: str, index: int) -> tuple[list, str, str]:
+    """Generate the gateway case of one dated cash flow function (double precision)."""
+    kinds, call, size, doc = DATED[name]
+    names = DATED_NAMES[name]
+    lines = [f"    case {index}: {{"]
+    vectors = []
+    cvar = {"a": "amounts", "t": "times", "d": "days", "s": "amount_std_devs"}
+    for i, (kind, arg) in enumerate(zip(kinds.split(), names)):
+        if kind == "f":
+            lines.append(f"        const double {arg} = scalar(inputs[{i}], 'f');")
+        else:
+            vectors.append((i, kind, arg))
+    first = vectors[0][0]
+    lines.append(f"        const size_t count = mxGetNumberOfElements(inputs[{first}]);")
+    for i, _, arg in vectors:
+        lines.append(f'        if (!vector_length(inputs[{i}], count, "{arg}", {i}, error)) {{ '
+                     "return mxCreateDoubleMatrix(0, 0, mxREAL); }")
+    for i, kind, arg in vectors:
+        if kind == "d":
+            lines.append(f"        int64_t *days = day_data(inputs[{i}], count);")
+        else:
+            lines.append(f"        double *{cvar[kind]} = vector_data(inputs[{i}], 0);")
+    lines += ["        size_t found = 0;", "        double out[32] = {0};",
+              "        rm_finite_error_detail detail = {0};",
+              f"        const int32_t code = {call};",
+              "        (void)found;"]
+    lines += [f"        mxFree({cvar[k]});" for _, k, _ in vectors]
+    lines += ["        *error = error_detail(code, &detail);",
+              "        mxArray *result = code == 0 ? numeric(" + size + ", 0) : "
+              "mxCreateDoubleMatrix(0, 0, mxREAL);",
+              f"        if (code == 0) {{ memcpy(mxGetData(result), out, ({size}) * sizeof(double)); }}",
+              "        return result;", "    }"]
+    wrapper = (f"function [result, err] = {name}({', '.join(names)})\n"
+               f"% {name.upper()} {doc}\n"
+               f"% Usage: result = ricemath.finitemath.{name}({', '.join(names)})\n"
+               "% Amounts and day numbers are real vectors of the same length; day numbers are integers.\n"
+               "% Output: column vector of double.\n"
+               "% Errors: ricemath:finitemath:<kind>, including length_mismatch.\n" + COPYRIGHT +
+               f"    [result, err] = ricemath_finitemath_call(nargout, '{name}', {{{', '.join(names)}}});\n"
+               "end\n")
+    return lines, f'    {{"{name}", {len(names)}, "v"}},', wrapper
+
 
 def generate() -> tuple[dict[str, str], list[str], list[str]]:
     """Return all generated paths and their deterministic contents."""
@@ -275,6 +350,13 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
         else:
             unames.append("    {NULL},")
         cases.extend(lines)
+        table.append(entry)
+        files[f"+ricemath/+finitemath/{name}.m"] = wrapper
+        bound.append(name)
+    for name in DATED:
+        lines, entry, wrapper = dated_binding(name, len(bound))
+        vectors.extend(lines)
+        unames.append("    {NULL},")
         table.append(entry)
         files[f"+ricemath/+finitemath/{name}.m"] = wrapper
         bound.append(name)
