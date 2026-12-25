@@ -1,6 +1,268 @@
 {
   "functions": [
     {
+      "id": "NPV_AT_TIMES",
+      "name": "NPV_AT_TIMES",
+      "description": "Date serial numbers of the worksheet as whole day numbers; a time of day is cut off. */ function days(dates: number[][]): number[] { return dates.flat().map((d): number => Math.trunc(d)); } /** Present value of amounts at times in years. The U form NPV_ON_DATES_U also returns the standard deviation, for dates.",
+      "parameters": [
+        {
+          "name": "rate",
+          "description": "Finite decimal rate per year, greater than -1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "amounts",
+          "description": "Range of at least one finite currency amount, read row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "times",
+          "description": "Range of times in years, one for each amount, each at least 0.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "IRR_AT_TIMES",
+      "name": "IRR_AT_TIMES",
+      "description": "Yearly rate of return of amounts at times in years, the rate nearest to 0 where the present value is 0.",
+      "parameters": [
+        {
+          "name": "amounts",
+          "description": "Range of finite currency amounts, read row by row; both signs required.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "times",
+          "description": "Range of times in years, one for each amount, each at least 0.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "NPV_ON_DATES",
+      "name": "NPV_ON_DATES",
+      "description": "Present value of amounts on dates, a 365-day year, discounted to the first date. The U form NPV_ON_DATES_U also returns the uncertainty (standard deviation).",
+      "parameters": [
+        {
+          "name": "rate",
+          "description": "Finite decimal rate per year, greater than -1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "amounts",
+          "description": "Range of at least one finite currency amount, read row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "dates",
+          "description": "Range of date serial numbers, one for each amount; none before the first.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "NPV_ON_DATES_YEAR",
+      "name": "NPV_ON_DATES_YEAR",
+      "description": "Present value of amounts on dates with a chosen number of days in a year.",
+      "parameters": [
+        {
+          "name": "rate",
+          "description": "Finite decimal rate per year, greater than -1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "amounts",
+          "description": "Range of at least one finite currency amount, read row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "dates",
+          "description": "Range of date serial numbers, one for each amount; none before the first.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "year_days",
+          "description": "Days in a year, greater than 0, for example 365 or 360.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "IRR_ON_DATES",
+      "name": "IRR_ON_DATES",
+      "description": "Yearly rate of return of amounts on dates, the rate nearest to the guess where the present value is 0. The U form IRR_ON_DATES_U also returns the uncertainty (standard deviation).",
+      "parameters": [
+        {
+          "name": "amounts",
+          "description": "Range of finite currency amounts, read row by row; both signs required.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "dates",
+          "description": "Range of date serial numbers, one for each amount; none before the first.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "guess",
+          "description": "Finite decimal rate per year, greater than -1; 0.1 is usual.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "IRR_ON_DATES_ALL",
+      "name": "IRR_ON_DATES_ALL",
+      "description": "All yearly rates of return of amounts on dates between two limits, in one row.",
+      "parameters": [
+        {
+          "name": "amounts",
+          "description": "Range of finite currency amounts, read row by row; both signs required.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "dates",
+          "description": "Range of date serial numbers, one for each amount; none before the first.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "low",
+          "description": "Lowest rate, at least -0.999999.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "high",
+          "description": "Highest rate, greater than low and at most 1000000.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "max_roots",
+          "description": "Largest count of rates to give, 1 through 1000.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "NPV_ON_DATES_U",
+      "name": "NPV_ON_DATES_U",
+      "description": "Uncertainty form of NPV_ON_DATES: present value and its standard deviation, from independent inputs.",
+      "parameters": [
+        {
+          "name": "rate",
+          "description": "Finite decimal rate per year, greater than -1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "rate_std_dev",
+          "description": "Standard deviation of the rate, at least 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "amounts",
+          "description": "Range of at least one finite currency amount, read row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "amount_std_devs",
+          "description": "Range of standard deviations, one for each amount, each at least 0.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "dates",
+          "description": "Range of date serial numbers, one for each amount; none before the first.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "IRR_ON_DATES_U",
+      "name": "IRR_ON_DATES_U",
+      "description": "Uncertainty form of IRR_ON_DATES: rate of return and its standard deviation, from independent amounts.",
+      "parameters": [
+        {
+          "name": "amounts",
+          "description": "Range of finite currency amounts, read row by row; both signs required.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "amount_std_devs",
+          "description": "Range of standard deviations, one for each amount, each at least 0.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "dates",
+          "description": "Range of date serial numbers, one for each amount; none before the first.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "guess",
+          "description": "Finite decimal rate per year, greater than -1; 0.1 is usual.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
       "id": "SCHEDULE",
       "name": "SCHEDULE",
       "description": "Loan payments at period end, without currency rounding.",
