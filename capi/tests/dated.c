@@ -19,8 +19,8 @@ int main(int argc, char **argv) {
     f = fopen(argv[1], "r");
     if (!f) { printf("cannot open fixture\n"); return 2; }
     while (fgets(line, sizeof line, f)) {
-        double v[400];
-        int64_t d[100];
+        double v[400] = {0.0};
+        int64_t d[100] = {0};
         int n = 0, k, i;
         char *tok;
         int is_x, is_i;
@@ -30,9 +30,11 @@ int main(int argc, char **argv) {
         if (!is_x && !is_i) continue;
         tok = strtok(line, "\t\n");
         while ((tok = strtok(NULL, "\t\n")) != NULL && n < 400) v[n++] = strtod(tok, NULL);
+        if (n < 4) continue;
         if (is_x) {
             double out = 0.0, scale;
             k = (int)v[1];
+            if (k < 0 || k > 100) continue;
             for (i = 0; i < k; i++) d[i] = (int64_t)v[2 + k + i];
             CHECK(rm_finite_xnpv(v[0], v + 2, d, (size_t)k, &out, NULL) == 0);
             scale = v[2 + 2 * k + 1];
@@ -42,6 +44,7 @@ int main(int argc, char **argv) {
             double out = 0.0, x, allowed;
             const double *o;
             k = (int)v[0];
+            if (k < 0 || k > 100) continue;
             for (i = 0; i < k; i++) d[i] = (int64_t)v[1 + k + i];
             o = v + 1 + 2 * k;
             CHECK(rm_finite_xirr(v + 1, d, (size_t)k, 0.1, &out, NULL) == 0);
