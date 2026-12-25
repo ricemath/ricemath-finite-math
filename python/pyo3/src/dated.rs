@@ -8,7 +8,7 @@ use ricemath_finite_math::{Float, dated};
 const MAX_ROOTS: usize = 64;
 
 /// A day number: a whole number, or a `datetime.date` (a time of day is cut to its day).
-fn days(values: Vec<Bound<'_, PyAny>>) -> PyResult<Vec<i64>> {
+fn days(values: &[Bound<'_, PyAny>]) -> PyResult<Vec<i64>> {
     values
         .iter()
         .map(|v| {
@@ -38,7 +38,7 @@ fn irr_dated<T: Float>(amounts: Vec<f64>, times: Vec<f64>) -> PyResult<f64> {
     dated::irr_dated(&a, &t).map(T::to_f64).map_err(convert)
 }
 fn xnpv<T: Float>(rate: f64, amounts: Vec<f64>, dates: Vec<Bound<'_, PyAny>>) -> PyResult<f64> {
-    let (a, d) = (conv::<T>(amounts), days(dates)?);
+    let (a, d) = (conv::<T>(amounts), days(&dates)?);
     let mut work = zeros::<T>(a.len());
     dated::xnpv(T::from_f64(rate), &a, &d, &mut work)
         .map(T::to_f64)
@@ -50,20 +50,14 @@ fn xnpv_with<T: Float>(
     dates: Vec<Bound<'_, PyAny>>,
     year_days: f64,
 ) -> PyResult<f64> {
-    let (a, d) = (conv::<T>(amounts), days(dates)?);
+    let (a, d) = (conv::<T>(amounts), days(&dates)?);
     let mut work = zeros::<T>(a.len());
-    dated::xnpv_with(
-        T::from_f64(rate),
-        &a,
-        &d,
-        T::from_f64(year_days),
-        &mut work,
-    )
-    .map(T::to_f64)
-    .map_err(convert)
+    dated::xnpv_with(T::from_f64(rate), &a, &d, T::from_f64(year_days), &mut work)
+        .map(T::to_f64)
+        .map_err(convert)
 }
 fn xirr<T: Float>(amounts: Vec<f64>, dates: Vec<Bound<'_, PyAny>>, guess: f64) -> PyResult<f64> {
-    let (a, d) = (conv::<T>(amounts), days(dates)?);
+    let (a, d) = (conv::<T>(amounts), days(&dates)?);
     let mut work = zeros::<T>(a.len());
     dated::xirr(&a, &d, T::from_f64(guess), &mut work)
         .map(T::to_f64)
@@ -75,7 +69,7 @@ fn xirr_all<T: Float>(
     low: f64,
     high: f64,
 ) -> PyResult<Vec<f64>> {
-    let (a, d) = (conv::<T>(amounts), days(dates)?);
+    let (a, d) = (conv::<T>(amounts), days(&dates)?);
     let (mut out, mut work) = (zeros::<T>(MAX_ROOTS), zeros::<T>(a.len()));
     let found = dated::xirr_all(
         &a,
@@ -86,7 +80,8 @@ fn xirr_all<T: Float>(
         &mut work,
     )
     .map_err(convert)?;
-    Ok(wide(&out[..found]))
+    out.truncate(found);
+    Ok(wide(&out))
 }
 fn xnpv_u<T: Float>(
     rate: f64,
@@ -95,7 +90,11 @@ fn xnpv_u<T: Float>(
     amount_std_devs: Vec<f64>,
     dates: Vec<Bound<'_, PyAny>>,
 ) -> PyResult<(f64, f64)> {
-    let (a, s, d) = (conv::<T>(amounts), conv::<T>(amount_std_devs), days(dates)?);
+    let (a, s, d) = (
+        conv::<T>(amounts),
+        conv::<T>(amount_std_devs),
+        days(&dates)?,
+    );
     let (mut work, mut grad) = (zeros::<T>(a.len()), zeros::<T>(a.len() + 1));
     let r = dated::xnpv_u(
         T::from_f64(rate),
@@ -115,10 +114,13 @@ fn xirr_u<T: Float>(
     dates: Vec<Bound<'_, PyAny>>,
     guess: f64,
 ) -> PyResult<(f64, f64)> {
-    let (a, s, d) = (conv::<T>(amounts), conv::<T>(amount_std_devs), days(dates)?);
+    let (a, s, d) = (
+        conv::<T>(amounts),
+        conv::<T>(amount_std_devs),
+        days(&dates)?,
+    );
     let (mut work, mut grad) = (zeros::<T>(a.len()), zeros::<T>(a.len()));
-    let r = dated::xirr_u(&a, &s, &d, T::from_f64(guess), &mut work, &mut grad)
-        .map_err(convert)?;
+    let r = dated::xirr_u(&a, &s, &d, T::from_f64(guess), &mut work, &mut grad).map_err(convert)?;
     Ok((r.value.to_f64(), r.std_dev.to_f64()))
 }
 
