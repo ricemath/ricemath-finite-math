@@ -156,7 +156,7 @@ def dated_procedure(name: str, args: list[tuple[str, str]], suf: str, kind: str)
     lines += [f"      {x}" for x in decl + body] + [f"   end subroutine {specific}"]
     return "\n".join(map(wrap, lines))
 
-# Header functions that this language does not offer yet; the language page names them with the reason.
+# Header functions that are written by hand in fortran/tools/bonds_*.f90 (the generator handles one result).
 NOT_OFFERED = {
     "bond_price", "bond_yield", "bond_duration", "zero_coupon_price", "zero_coupon_yield",
     "day_count_factor", "days_between", "is_leap_year",
@@ -458,6 +458,8 @@ def module() -> str:
     # The linear programming code is written by hand: types and interfaces, then procedures.
     decl = (ROOT / "fortran/tools/lp_decl.f90").read_text()
     proc = (ROOT / "fortran/tools/lp_proc.f90").read_text()
+    decl += (ROOT / "fortran/tools/bonds_decl.f90").read_text()
+    proc += (ROOT / "fortran/tools/bonds_proc.f90").read_text()
     return text.replace("   end interface corr_pointer\n\n", "   end interface corr_pointer\n\n" + decl, 1).replace("\nend module ricemath_finite_math", f"{proc}\nend module ricemath_finite_math", 1)
 
 

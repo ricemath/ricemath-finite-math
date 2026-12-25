@@ -762,7 +762,19 @@ If you find a fault or have a question, open an issue: [issues page](https://git
 
 ## Bonds and day counts
 
-Fortran does not offer `bond_price`, `bond_yield`, `bond_duration`, `zero_coupon_price`, `zero_coupon_yield`, `day_count_factor`, `days_between` and `is_leap_year` yet. The reason: The Fortran module is made from the C header by a generator that handles only one result for each call; these functions return several values and take dates, and the generator does not cover that shape yet. The functions are in C, Python, C# and Java, and in Rust; see [the function list](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/pages/functions.md#bonds-and-day-counts).
+These routines are in 64-bit numbers. Each routine has the last argument `err` (a `rm_error`). A wrong input sets `err` and gives a zero result. A count that is negative gives the kind `RM_INVALID_INPUT`.
+
+- `bond_price(face, coupon_rate, frequency, periods, redemption, next_coupon_fraction, yield_rate, res, err)`: `res(3)` is the dirty price, the accrued interest and the clean price.
+- `bond_yield(dirty_price, face, coupon_rate, frequency, periods, redemption, next_coupon_fraction, res, err)`: `res` is the yield.
+- `bond_duration(face, coupon_rate, frequency, periods, redemption, next_coupon_fraction, yield_rate, res, err)`: `res(4)` is the Macaulay duration, the modified duration, the convexity and the price change for 1 basis point.
+- `zero_coupon_price(face, yield_rate, frequency, years, res, err)` and `zero_coupon_yield(price, face, frequency, years, res, err)`.
+- `day_count_factor(start, end_date, convention, next_date, frequency, factor, fraction, err)`: each date is an integer array `(year, month, day)`. `convention` is 0 to 6 as on the function page. `fraction(2)` is the numerator and the denominator.
+- `days_between(start, end_date, res, err)`: `res` is an `integer(c_int64_t)`.
+- `is_leap_year(year, res, err)`: `res` is a `logical`.
+
+## Linear programming with steps
+
+`lp_solve_steps(sense, c_num, c_den, a_num, a_den, relations, b_num, b_den, callback, status, err)` solves an exact linear program and calls `callback` for each tableau. The callback has the interface `lp_step_callback(phase, rows, cols, num, den, entering, leaving)`. `num` and `den` are 64-bit arrays with `rows + 1` rows and `cols + 1` columns. The callback returns 0 to go on. Any other value stops the solve and gives an error.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.

@@ -618,6 +618,9 @@ gcc -std=gnu99 -Wall -Wextra -Wshadow -Werror -Wno-cast-function-type -isystem "
 step "R: package build, install, testthat tests, example (r/)"
 bash r/build.sh
 
+step "Fortran and XLL: every C function is in the folder or has a named reason"
+python3 -I tools/check_language_coverage.py
+
 step "Fortran: generated files match the C header"
 python3 -I fortran/tools/gen.py --check
 

@@ -5,8 +5,13 @@ static const struct binding bindings[] = {
     {"annuity_fv", 4, "fffw"},
     {"annuity_pv", 4, "fffw"},
     {"balance_after", 4, "fufu"},
+    {"bond_duration", 7, "v"},
+    {"bond_price", 7, "v"},
+    {"bond_yield", 7, "v"},
     {"compound_amount", 4, "ffuf"},
     {"continuous_amount", 3, "fff"},
+    {"day_count_factor", 11, "v"},
+    {"days_between", 6, "v"},
     {"declining_balance", 4, "ffuu"},
     {"determinant", 2, "v"},
     {"distribution_after", 4, "v"},
@@ -20,6 +25,7 @@ static const struct binding bindings[] = {
     {"inverse", 2, "v"},
     {"ipmt", 6, "fufffw"},
     {"irr", 1, "v"},
+    {"is_leap_year", 1, "v"},
     {"is_row_stochastic", 3, "v"},
     {"mirr", 3, "v"},
     {"multiply", 5, "v"},
@@ -42,6 +48,18 @@ static const struct binding bindings[] = {
     {"time_to_multiple", 2, "ff"},
     {"total_interest", 3, "fuf"},
     {"total_paid", 3, "fuf"},
+    {"zero_coupon_price", 4, "v"},
+    {"zero_coupon_yield", 4, "v"},
+    {"npv_dated", 3, "v"},
+    {"irr_dated", 2, "v"},
+    {"xnpv", 3, "v"},
+    {"xnpv_with", 4, "v"},
+    {"xirr", 3, "v"},
+    {"xirr_all", 4, "v"},
+    {"xnpv_u", 5, "v"},
+    {"xirr_u", 4, "v"},
+    {"lp_solve", 7, "v"},
+    {"lp_solve_exact", 10, "v"},
 };
 static int32_t evaluate(size_t function, int single, const double *a,
                         double *out, rm_finite_error_detail *detail)
@@ -87,7 +105,7 @@ static int32_t evaluate(size_t function, int single, const double *a,
         }
         break;
     }
-    case 5: {
+    case 8: {
         if (single) {
             float value = 0;
             code = rm_finite_compound_amount_f32((float)a[0], (float)a[1], (uint32_t)a[2], (float)a[3], &value, detail);
@@ -100,7 +118,7 @@ static int32_t evaluate(size_t function, int single, const double *a,
         }
         break;
     }
-    case 6: {
+    case 9: {
         if (single) {
             float value = 0;
             code = rm_finite_continuous_amount_f32((float)a[0], (float)a[1], (float)a[2], &value, detail);
@@ -113,7 +131,7 @@ static int32_t evaluate(size_t function, int single, const double *a,
         }
         break;
     }
-    case 7: {
+    case 12: {
         if (single) {
             float value = 0;
             code = rm_finite_declining_balance_f32((float)a[0], (float)a[1], (uint32_t)a[2], (uint32_t)a[3], &value, detail);
@@ -126,7 +144,7 @@ static int32_t evaluate(size_t function, int single, const double *a,
         }
         break;
     }
-    case 10: {
+    case 15: {
         if (single) {
             float value = 0;
             code = rm_finite_double_declining_balance_f32((float)a[0], (float)a[1], (uint32_t)a[2], (uint32_t)a[3], &value, detail);
@@ -139,7 +157,7 @@ static int32_t evaluate(size_t function, int single, const double *a,
         }
         break;
     }
-    case 11: {
+    case 16: {
         if (single) {
             float value = 0;
             code = rm_finite_effective_rate_f32((float)a[0], (uint32_t)a[1], &value, detail);
@@ -152,7 +170,7 @@ static int32_t evaluate(size_t function, int single, const double *a,
         }
         break;
     }
-    case 14: {
+    case 19: {
         if (single) {
             float value = 0;
             code = rm_finite_fv_f32((float)a[0], (float)a[1], (float)a[2], (float)a[3], (int32_t)a[4], &value, detail);
@@ -165,7 +183,7 @@ static int32_t evaluate(size_t function, int single, const double *a,
         }
         break;
     }
-    case 15: {
+    case 20: {
         if (single) {
             float value = 0;
             code = rm_finite_growing_annuity_pv_f32((float)a[0], (float)a[1], (float)a[2], (float)a[3], &value, detail);
@@ -178,7 +196,7 @@ static int32_t evaluate(size_t function, int single, const double *a,
         }
         break;
     }
-    case 16: {
+    case 21: {
         if (single) {
             float value = 0;
             code = rm_finite_growing_perpetuity_f32((float)a[0], (float)a[1], (float)a[2], &value, detail);
@@ -191,7 +209,7 @@ static int32_t evaluate(size_t function, int single, const double *a,
         }
         break;
     }
-    case 18: {
+    case 23: {
         if (single) {
             float value = 0;
             code = rm_finite_ipmt_f32((float)a[0], (uint32_t)a[1], (float)a[2], (float)a[3], (float)a[4], (int32_t)a[5], &value, detail);
@@ -204,7 +222,7 @@ static int32_t evaluate(size_t function, int single, const double *a,
         }
         break;
     }
-    case 23: {
+    case 29: {
         if (single) {
             float value = 0;
             code = rm_finite_nominal_rate_f32((float)a[0], (uint32_t)a[1], &value, detail);
@@ -217,7 +235,7 @@ static int32_t evaluate(size_t function, int single, const double *a,
         }
         break;
     }
-    case 24: {
+    case 30: {
         if (single) {
             float value = 0;
             code = rm_finite_nper_f32((float)a[0], (float)a[1], (float)a[2], (float)a[3], (int32_t)a[4], &value, detail);
@@ -230,7 +248,7 @@ static int32_t evaluate(size_t function, int single, const double *a,
         }
         break;
     }
-    case 26: {
+    case 32: {
         if (single) {
             float value = 0;
             code = rm_finite_perpetuity_f32((float)a[0], (float)a[1], (int32_t)a[2], &value, detail);
@@ -243,7 +261,7 @@ static int32_t evaluate(size_t function, int single, const double *a,
         }
         break;
     }
-    case 27: {
+    case 33: {
         if (single) {
             float value = 0;
             code = rm_finite_pmt_f32((float)a[0], (float)a[1], (float)a[2], (float)a[3], (int32_t)a[4], &value, detail);
@@ -256,7 +274,7 @@ static int32_t evaluate(size_t function, int single, const double *a,
         }
         break;
     }
-    case 29: {
+    case 35: {
         if (single) {
             float value = 0;
             code = rm_finite_ppmt_f32((float)a[0], (uint32_t)a[1], (float)a[2], (float)a[3], (float)a[4], (int32_t)a[5], &value, detail);
@@ -269,7 +287,7 @@ static int32_t evaluate(size_t function, int single, const double *a,
         }
         break;
     }
-    case 30: {
+    case 36: {
         if (single) {
             float value = 0;
             code = rm_finite_pv_f32((float)a[0], (float)a[1], (float)a[2], (float)a[3], (int32_t)a[4], &value, detail);
@@ -282,7 +300,7 @@ static int32_t evaluate(size_t function, int single, const double *a,
         }
         break;
     }
-    case 31: {
+    case 37: {
         if (single) {
             float value = 0;
             code = rm_finite_rate_f32((float)a[0], (float)a[1], (float)a[2], (float)a[3], (int32_t)a[4], &value, detail);
@@ -295,7 +313,7 @@ static int32_t evaluate(size_t function, int single, const double *a,
         }
         break;
     }
-    case 33: {
+    case 39: {
         if (single) {
             float value = 0;
             code = rm_finite_simple_interest_f32((float)a[0], (float)a[1], (float)a[2], &value, detail);
@@ -308,7 +326,7 @@ static int32_t evaluate(size_t function, int single, const double *a,
         }
         break;
     }
-    case 34: {
+    case 40: {
         if (single) {
             float value = 0;
             code = rm_finite_sinking_fund_payment_f32((float)a[0], (float)a[1], (float)a[2], (int32_t)a[3], &value, detail);
@@ -321,7 +339,7 @@ static int32_t evaluate(size_t function, int single, const double *a,
         }
         break;
     }
-    case 37: {
+    case 43: {
         if (single) {
             float value = 0;
             code = rm_finite_straight_line_f32((float)a[0], (float)a[1], (uint32_t)a[2], &value, detail);
@@ -334,7 +352,7 @@ static int32_t evaluate(size_t function, int single, const double *a,
         }
         break;
     }
-    case 38: {
+    case 44: {
         if (single) {
             float value = 0;
             code = rm_finite_sum_of_years_digits_f32((float)a[0], (float)a[1], (uint32_t)a[2], (uint32_t)a[3], &value, detail);
@@ -347,7 +365,7 @@ static int32_t evaluate(size_t function, int single, const double *a,
         }
         break;
     }
-    case 39: {
+    case 45: {
         if (single) {
             float value = 0;
             code = rm_finite_time_to_multiple_f32((float)a[0], (float)a[1], &value, detail);
@@ -360,7 +378,7 @@ static int32_t evaluate(size_t function, int single, const double *a,
         }
         break;
     }
-    case 40: {
+    case 46: {
         if (single) {
             float value = 0;
             code = rm_finite_total_interest_f32((float)a[0], (uint32_t)a[1], (float)a[2], &value, detail);
@@ -373,7 +391,7 @@ static int32_t evaluate(size_t function, int single, const double *a,
         }
         break;
     }
-    case 41: {
+    case 47: {
         if (single) {
             float value = 0;
             code = rm_finite_total_paid_f32((float)a[0], (uint32_t)a[1], (float)a[2], &value, detail);
@@ -458,7 +476,145 @@ static mxArray *evaluate_vector(size_t function, int single,
         if (code != 0) { mxDestroyArray(result); result = mxCreateDoubleMatrix(0, 0, mxREAL); }
         return result;
     }
-    case 8: {
+    case 5: {
+        const double face = scalar(inputs[0], 'f');
+        const double coupon_rate = scalar(inputs[1], 'f');
+        const uint32_t frequency = (uint32_t)scalar(inputs[2], 'u');
+        const uint32_t periods = (uint32_t)scalar(inputs[3], 'u');
+        const double redemption = scalar(inputs[4], 'f');
+        const double next_coupon_fraction = scalar(inputs[5], 'f');
+        const double yield_rate = scalar(inputs[6], 'f');
+        const size_t output = 4;
+        const size_t workspace = 0;
+        mxArray *result = numeric(output, single);
+        void *scratch = mxCalloc(workspace ? workspace : 1, sizeof(double));
+        rm_finite_error_detail detail = {0};
+        int32_t code = 0;
+        if (single) {
+            code = rm_finite_bond_duration_f32((float)face, (float)coupon_rate, frequency, periods, (float)redemption, (float)next_coupon_fraction, (float)yield_rate, (float *)mxGetData(result), &detail);
+        }
+        else {
+            code = rm_finite_bond_duration(face, coupon_rate, frequency, periods, redemption, next_coupon_fraction, yield_rate, (double *)mxGetData(result), &detail);
+        }
+        mxFree(scratch);
+        *error = error_detail(code, &detail);
+        if (code != 0) { mxDestroyArray(result); result = mxCreateDoubleMatrix(0, 0, mxREAL); }
+        return result;
+    }
+    case 6: {
+        const double face = scalar(inputs[0], 'f');
+        const double coupon_rate = scalar(inputs[1], 'f');
+        const uint32_t frequency = (uint32_t)scalar(inputs[2], 'u');
+        const uint32_t periods = (uint32_t)scalar(inputs[3], 'u');
+        const double redemption = scalar(inputs[4], 'f');
+        const double next_coupon_fraction = scalar(inputs[5], 'f');
+        const double yield_rate = scalar(inputs[6], 'f');
+        const size_t output = 3;
+        const size_t workspace = 0;
+        mxArray *result = numeric(output, single);
+        void *scratch = mxCalloc(workspace ? workspace : 1, sizeof(double));
+        rm_finite_error_detail detail = {0};
+        int32_t code = 0;
+        if (single) {
+            code = rm_finite_bond_price_f32((float)face, (float)coupon_rate, frequency, periods, (float)redemption, (float)next_coupon_fraction, (float)yield_rate, (float *)mxGetData(result), &detail);
+        }
+        else {
+            code = rm_finite_bond_price(face, coupon_rate, frequency, periods, redemption, next_coupon_fraction, yield_rate, (double *)mxGetData(result), &detail);
+        }
+        mxFree(scratch);
+        *error = error_detail(code, &detail);
+        if (code != 0) { mxDestroyArray(result); result = mxCreateDoubleMatrix(0, 0, mxREAL); }
+        return result;
+    }
+    case 7: {
+        const double dirty_price = scalar(inputs[0], 'f');
+        const double face = scalar(inputs[1], 'f');
+        const double coupon_rate = scalar(inputs[2], 'f');
+        const uint32_t frequency = (uint32_t)scalar(inputs[3], 'u');
+        const uint32_t periods = (uint32_t)scalar(inputs[4], 'u');
+        const double redemption = scalar(inputs[5], 'f');
+        const double next_coupon_fraction = scalar(inputs[6], 'f');
+        const size_t output = 1;
+        const size_t workspace = 0;
+        mxArray *result = numeric(output, single);
+        void *scratch = mxCalloc(workspace ? workspace : 1, sizeof(double));
+        rm_finite_error_detail detail = {0};
+        int32_t code = 0;
+        if (single) {
+            code = rm_finite_bond_yield_f32((float)dirty_price, (float)face, (float)coupon_rate, frequency, periods, (float)redemption, (float)next_coupon_fraction, (float *)mxGetData(result), &detail);
+        }
+        else {
+            code = rm_finite_bond_yield(dirty_price, face, coupon_rate, frequency, periods, redemption, next_coupon_fraction, (double *)mxGetData(result), &detail);
+        }
+        mxFree(scratch);
+        *error = error_detail(code, &detail);
+        if (code != 0) { mxDestroyArray(result); result = mxCreateDoubleMatrix(0, 0, mxREAL); }
+        return result;
+    }
+    case 10: {
+        const int32_t start_year = (int32_t)scalar(inputs[0], 'w');
+        const uint32_t start_month = (uint32_t)scalar(inputs[1], 'u');
+        const uint32_t start_day = (uint32_t)scalar(inputs[2], 'u');
+        const int32_t end_year = (int32_t)scalar(inputs[3], 'w');
+        const uint32_t end_month = (uint32_t)scalar(inputs[4], 'u');
+        const uint32_t end_day = (uint32_t)scalar(inputs[5], 'u');
+        const int32_t convention = (int32_t)scalar(inputs[6], 'w');
+        const int32_t next_year = (int32_t)scalar(inputs[7], 'w');
+        const uint32_t next_month = (uint32_t)scalar(inputs[8], 'u');
+        const uint32_t next_day = (uint32_t)scalar(inputs[9], 'u');
+        const uint32_t frequency = (uint32_t)scalar(inputs[10], 'u');
+        const size_t output = 3;
+        const size_t workspace = 0;
+        mxArray *result = numeric(output, single);
+        void *scratch = mxCalloc(workspace ? workspace : 1, sizeof(double));
+        rm_finite_error_detail detail = {0};
+        int32_t code = 0;
+        if (single) {
+            int64_t fraction[2] = {0, 0};
+            code = rm_finite_day_count_factor_f32(start_year, start_month, start_day, end_year, end_month, end_day, convention, next_year, next_month, next_day, frequency, (float *)mxGetData(result), fraction, &detail);
+            ((float *)mxGetData(result))[1] = (float)fraction[0];
+            ((float *)mxGetData(result))[2] = (float)fraction[1];
+        }
+        else {
+            int64_t fraction[2] = {0, 0};
+            code = rm_finite_day_count_factor(start_year, start_month, start_day, end_year, end_month, end_day, convention, next_year, next_month, next_day, frequency, (double *)mxGetData(result), fraction, &detail);
+            ((double *)mxGetData(result))[1] = (double)fraction[0];
+            ((double *)mxGetData(result))[2] = (double)fraction[1];
+        }
+        mxFree(scratch);
+        *error = error_detail(code, &detail);
+        if (code != 0) { mxDestroyArray(result); result = mxCreateDoubleMatrix(0, 0, mxREAL); }
+        return result;
+    }
+    case 11: {
+        const int32_t start_year = (int32_t)scalar(inputs[0], 'w');
+        const uint32_t start_month = (uint32_t)scalar(inputs[1], 'u');
+        const uint32_t start_day = (uint32_t)scalar(inputs[2], 'u');
+        const int32_t end_year = (int32_t)scalar(inputs[3], 'w');
+        const uint32_t end_month = (uint32_t)scalar(inputs[4], 'u');
+        const uint32_t end_day = (uint32_t)scalar(inputs[5], 'u');
+        const size_t output = 1;
+        const size_t workspace = 0;
+        mxArray *result = numeric(output, single);
+        void *scratch = mxCalloc(workspace ? workspace : 1, sizeof(double));
+        rm_finite_error_detail detail = {0};
+        int32_t code = 0;
+        if (single) {
+            int64_t days = 0;
+            code = rm_finite_days_between(start_year, start_month, start_day, end_year, end_month, end_day, &days, &detail);
+            ((float *)mxGetData(result))[0] = (float)days;
+        }
+        else {
+            int64_t days = 0;
+            code = rm_finite_days_between(start_year, start_month, start_day, end_year, end_month, end_day, &days, &detail);
+            ((double *)mxGetData(result))[0] = (double)days;
+        }
+        mxFree(scratch);
+        *error = error_detail(code, &detail);
+        if (code != 0) { mxDestroyArray(result); result = mxCreateDoubleMatrix(0, 0, mxREAL); }
+        return result;
+    }
+    case 13: {
         const size_t n = (size_t)scalar(inputs[0], 'z');
         if (n == 0) { return dimension_error("n", 0, error); }
         if (!vector_length(inputs[1], product(n, n), "a", 1, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
@@ -483,7 +639,7 @@ static mxArray *evaluate_vector(size_t function, int single,
         if (code != 0) { mxDestroyArray(result); result = mxCreateDoubleMatrix(0, 0, mxREAL); }
         return result;
     }
-    case 9: {
+    case 14: {
         const size_t n = (size_t)scalar(inputs[0], 'z');
         const uint32_t steps = (uint32_t)scalar(inputs[3], 'u');
         if (n == 0) { return dimension_error("n", 0, error); }
@@ -514,7 +670,7 @@ static mxArray *evaluate_vector(size_t function, int single,
         if (code != 0) { mxDestroyArray(result); result = mxCreateDoubleMatrix(0, 0, mxREAL); }
         return result;
     }
-    case 12: {
+    case 17: {
         const size_t t = (size_t)scalar(inputs[0], 'z');
         if (t == 0) { return dimension_error("t", 0, error); }
         if (!vector_length(inputs[1], product(t, t), "q", 1, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
@@ -539,7 +695,7 @@ static mxArray *evaluate_vector(size_t function, int single,
         if (code != 0) { mxDestroyArray(result); result = mxCreateDoubleMatrix(0, 0, mxREAL); }
         return result;
     }
-    case 13: {
+    case 18: {
         const size_t t = (size_t)scalar(inputs[0], 'z');
         if (t == 0) { return dimension_error("t", 0, error); }
         if (!vector_length(inputs[1], product(t, t), "q", 1, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
@@ -564,7 +720,7 @@ static mxArray *evaluate_vector(size_t function, int single,
         if (code != 0) { mxDestroyArray(result); result = mxCreateDoubleMatrix(0, 0, mxREAL); }
         return result;
     }
-    case 17: {
+    case 22: {
         const size_t n = (size_t)scalar(inputs[0], 'z');
         if (n == 0) { return dimension_error("n", 0, error); }
         if (!vector_length(inputs[1], product(n, n), "a", 1, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
@@ -589,7 +745,7 @@ static mxArray *evaluate_vector(size_t function, int single,
         if (code != 0) { mxDestroyArray(result); result = mxCreateDoubleMatrix(0, 0, mxREAL); }
         return result;
     }
-    case 19: {
+    case 24: {
         const size_t count = mxGetNumberOfElements(inputs[0]);
         if (!vector_length(inputs[0], count, "values", 0, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
         const size_t output = 1;
@@ -613,7 +769,30 @@ static mxArray *evaluate_vector(size_t function, int single,
         if (code != 0) { mxDestroyArray(result); result = mxCreateDoubleMatrix(0, 0, mxREAL); }
         return result;
     }
-    case 20: {
+    case 25: {
+        const int32_t year = (int32_t)scalar(inputs[0], 'w');
+        const size_t output = 1;
+        const size_t workspace = 0;
+        mxArray *result = numeric(output, single);
+        void *scratch = mxCalloc(workspace ? workspace : 1, sizeof(double));
+        rm_finite_error_detail detail = {0};
+        int32_t code = 0;
+        if (single) {
+            int32_t leap = 0;
+            code = rm_finite_is_leap_year(year, &leap, &detail);
+            ((float *)mxGetData(result))[0] = (float)leap;
+        }
+        else {
+            int32_t leap = 0;
+            code = rm_finite_is_leap_year(year, &leap, &detail);
+            ((double *)mxGetData(result))[0] = (double)leap;
+        }
+        mxFree(scratch);
+        *error = error_detail(code, &detail);
+        if (code != 0) { mxDestroyArray(result); result = mxCreateDoubleMatrix(0, 0, mxREAL); }
+        return result;
+    }
+    case 26: {
         const size_t n = (size_t)scalar(inputs[0], 'z');
         const double tol = scalar(inputs[2], 'f');
         if (n == 0) { return dimension_error("n", 0, error); }
@@ -643,7 +822,7 @@ static mxArray *evaluate_vector(size_t function, int single,
         if (code != 0) { mxDestroyArray(result); result = mxCreateDoubleMatrix(0, 0, mxREAL); }
         return result;
     }
-    case 21: {
+    case 27: {
         const double finance_rate = scalar(inputs[1], 'f');
         const double reinvest_rate = scalar(inputs[2], 'f');
         const size_t count = mxGetNumberOfElements(inputs[0]);
@@ -669,7 +848,7 @@ static mxArray *evaluate_vector(size_t function, int single,
         if (code != 0) { mxDestroyArray(result); result = mxCreateDoubleMatrix(0, 0, mxREAL); }
         return result;
     }
-    case 22: {
+    case 28: {
         const size_t m = (size_t)scalar(inputs[0], 'z');
         const size_t k = (size_t)scalar(inputs[1], 'z');
         const size_t p = (size_t)scalar(inputs[2], 'z');
@@ -703,7 +882,7 @@ static mxArray *evaluate_vector(size_t function, int single,
         if (code != 0) { mxDestroyArray(result); result = mxCreateDoubleMatrix(0, 0, mxREAL); }
         return result;
     }
-    case 25: {
+    case 31: {
         const double rate = scalar(inputs[0], 'f');
         const size_t count = mxGetNumberOfElements(inputs[1]);
         if (!vector_length(inputs[1], count, "values", 1, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
@@ -728,7 +907,7 @@ static mxArray *evaluate_vector(size_t function, int single,
         if (code != 0) { mxDestroyArray(result); result = mxCreateDoubleMatrix(0, 0, mxREAL); }
         return result;
     }
-    case 28: {
+    case 34: {
         const size_t n = (size_t)scalar(inputs[0], 'z');
         const uint32_t e = (uint32_t)scalar(inputs[2], 'u');
         if (n == 0) { return dimension_error("n", 0, error); }
@@ -754,7 +933,7 @@ static mxArray *evaluate_vector(size_t function, int single,
         if (code != 0) { mxDestroyArray(result); result = mxCreateDoubleMatrix(0, 0, mxREAL); }
         return result;
     }
-    case 32: {
+    case 38: {
         const double rate = scalar(inputs[0], 'f');
         const uint32_t nper = (uint32_t)scalar(inputs[1], 'u');
         const double principal = scalar(inputs[2], 'f');
@@ -789,7 +968,7 @@ static mxArray *evaluate_vector(size_t function, int single,
         if (code != 0) { mxDestroyArray(result); result = mxCreateDoubleMatrix(0, 0, mxREAL); }
         return result;
     }
-    case 35: {
+    case 41: {
         const size_t n = (size_t)scalar(inputs[0], 'z');
         if (n == 0) { return dimension_error("n", 0, error); }
         if (!vector_length(inputs[1], product(n, n), "a", 1, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
@@ -819,7 +998,7 @@ static mxArray *evaluate_vector(size_t function, int single,
         if (code != 0) { mxDestroyArray(result); result = mxCreateDoubleMatrix(0, 0, mxREAL); }
         return result;
     }
-    case 36: {
+    case 42: {
         const size_t n = (size_t)scalar(inputs[0], 'z');
         if (n == 0) { return dimension_error("n", 0, error); }
         if (!vector_length(inputs[1], product(n, n), "p", 1, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
@@ -844,6 +1023,290 @@ static mxArray *evaluate_vector(size_t function, int single,
         if (code != 0) { mxDestroyArray(result); result = mxCreateDoubleMatrix(0, 0, mxREAL); }
         return result;
     }
+    case 48: {
+        const double face = scalar(inputs[0], 'f');
+        const double yield_rate = scalar(inputs[1], 'f');
+        const uint32_t frequency = (uint32_t)scalar(inputs[2], 'u');
+        const double years = scalar(inputs[3], 'f');
+        const size_t output = 1;
+        const size_t workspace = 0;
+        mxArray *result = numeric(output, single);
+        void *scratch = mxCalloc(workspace ? workspace : 1, sizeof(double));
+        rm_finite_error_detail detail = {0};
+        int32_t code = 0;
+        if (single) {
+            code = rm_finite_zero_coupon_price_f32((float)face, (float)yield_rate, frequency, (float)years, (float *)mxGetData(result), &detail);
+        }
+        else {
+            code = rm_finite_zero_coupon_price(face, yield_rate, frequency, years, (double *)mxGetData(result), &detail);
+        }
+        mxFree(scratch);
+        *error = error_detail(code, &detail);
+        if (code != 0) { mxDestroyArray(result); result = mxCreateDoubleMatrix(0, 0, mxREAL); }
+        return result;
+    }
+    case 49: {
+        const double price = scalar(inputs[0], 'f');
+        const double face = scalar(inputs[1], 'f');
+        const uint32_t frequency = (uint32_t)scalar(inputs[2], 'u');
+        const double years = scalar(inputs[3], 'f');
+        const size_t output = 1;
+        const size_t workspace = 0;
+        mxArray *result = numeric(output, single);
+        void *scratch = mxCalloc(workspace ? workspace : 1, sizeof(double));
+        rm_finite_error_detail detail = {0};
+        int32_t code = 0;
+        if (single) {
+            code = rm_finite_zero_coupon_yield_f32((float)price, (float)face, frequency, (float)years, (float *)mxGetData(result), &detail);
+        }
+        else {
+            code = rm_finite_zero_coupon_yield(price, face, frequency, years, (double *)mxGetData(result), &detail);
+        }
+        mxFree(scratch);
+        *error = error_detail(code, &detail);
+        if (code != 0) { mxDestroyArray(result); result = mxCreateDoubleMatrix(0, 0, mxREAL); }
+        return result;
+    }
+    case 50: {
+        const double rate = scalar(inputs[0], 'f');
+        const size_t count = mxGetNumberOfElements(inputs[1]);
+        if (!vector_length(inputs[1], count, "amounts", 1, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+        if (!vector_length(inputs[2], count, "times", 2, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+        double *amounts = vector_data(inputs[1], 0);
+        double *times = vector_data(inputs[2], 0);
+        size_t found = 0;
+        double out[32] = {0};
+        rm_finite_error_detail detail = {0};
+        const int32_t code = rm_finite_npv_dated(rate, amounts, times, count, out, &detail);
+        (void)found;
+        mxFree(amounts);
+        mxFree(times);
+        *error = error_detail(code, &detail);
+        mxArray *result = code == 0 ? numeric(1, 0) : mxCreateDoubleMatrix(0, 0, mxREAL);
+        if (code == 0) { memcpy(mxGetData(result), out, (1) * sizeof(double)); }
+        return result;
+    }
+    case 51: {
+        const size_t count = mxGetNumberOfElements(inputs[0]);
+        if (!vector_length(inputs[0], count, "amounts", 0, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+        if (!vector_length(inputs[1], count, "times", 1, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+        double *amounts = vector_data(inputs[0], 0);
+        double *times = vector_data(inputs[1], 0);
+        size_t found = 0;
+        double out[32] = {0};
+        rm_finite_error_detail detail = {0};
+        const int32_t code = rm_finite_irr_dated(amounts, times, count, out, &detail);
+        (void)found;
+        mxFree(amounts);
+        mxFree(times);
+        *error = error_detail(code, &detail);
+        mxArray *result = code == 0 ? numeric(1, 0) : mxCreateDoubleMatrix(0, 0, mxREAL);
+        if (code == 0) { memcpy(mxGetData(result), out, (1) * sizeof(double)); }
+        return result;
+    }
+    case 52: {
+        const double rate = scalar(inputs[0], 'f');
+        const size_t count = mxGetNumberOfElements(inputs[1]);
+        if (!vector_length(inputs[1], count, "amounts", 1, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+        if (!vector_length(inputs[2], count, "day_numbers", 2, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+        double *amounts = vector_data(inputs[1], 0);
+        int64_t *days = day_data(inputs[2], count);
+        size_t found = 0;
+        double out[32] = {0};
+        rm_finite_error_detail detail = {0};
+        const int32_t code = rm_finite_xnpv(rate, amounts, days, count, out, &detail);
+        (void)found;
+        mxFree(amounts);
+        mxFree(days);
+        *error = error_detail(code, &detail);
+        mxArray *result = code == 0 ? numeric(1, 0) : mxCreateDoubleMatrix(0, 0, mxREAL);
+        if (code == 0) { memcpy(mxGetData(result), out, (1) * sizeof(double)); }
+        return result;
+    }
+    case 53: {
+        const double rate = scalar(inputs[0], 'f');
+        const double year_days = scalar(inputs[3], 'f');
+        const size_t count = mxGetNumberOfElements(inputs[1]);
+        if (!vector_length(inputs[1], count, "amounts", 1, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+        if (!vector_length(inputs[2], count, "day_numbers", 2, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+        double *amounts = vector_data(inputs[1], 0);
+        int64_t *days = day_data(inputs[2], count);
+        size_t found = 0;
+        double out[32] = {0};
+        rm_finite_error_detail detail = {0};
+        const int32_t code = rm_finite_xnpv_with(rate, amounts, days, count, year_days, out, &detail);
+        (void)found;
+        mxFree(amounts);
+        mxFree(days);
+        *error = error_detail(code, &detail);
+        mxArray *result = code == 0 ? numeric(1, 0) : mxCreateDoubleMatrix(0, 0, mxREAL);
+        if (code == 0) { memcpy(mxGetData(result), out, (1) * sizeof(double)); }
+        return result;
+    }
+    case 54: {
+        const double guess = scalar(inputs[2], 'f');
+        const size_t count = mxGetNumberOfElements(inputs[0]);
+        if (!vector_length(inputs[0], count, "amounts", 0, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+        if (!vector_length(inputs[1], count, "day_numbers", 1, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+        double *amounts = vector_data(inputs[0], 0);
+        int64_t *days = day_data(inputs[1], count);
+        size_t found = 0;
+        double out[32] = {0};
+        rm_finite_error_detail detail = {0};
+        const int32_t code = rm_finite_xirr(amounts, days, count, guess, out, &detail);
+        (void)found;
+        mxFree(amounts);
+        mxFree(days);
+        *error = error_detail(code, &detail);
+        mxArray *result = code == 0 ? numeric(1, 0) : mxCreateDoubleMatrix(0, 0, mxREAL);
+        if (code == 0) { memcpy(mxGetData(result), out, (1) * sizeof(double)); }
+        return result;
+    }
+    case 55: {
+        const double low = scalar(inputs[2], 'f');
+        const double high = scalar(inputs[3], 'f');
+        const size_t count = mxGetNumberOfElements(inputs[0]);
+        if (!vector_length(inputs[0], count, "amounts", 0, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+        if (!vector_length(inputs[1], count, "day_numbers", 1, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+        double *amounts = vector_data(inputs[0], 0);
+        int64_t *days = day_data(inputs[1], count);
+        size_t found = 0;
+        double out[32] = {0};
+        rm_finite_error_detail detail = {0};
+        const int32_t code = rm_finite_xirr_all(amounts, days, count, low, high, out, 32, &found, &detail);
+        (void)found;
+        mxFree(amounts);
+        mxFree(days);
+        *error = error_detail(code, &detail);
+        mxArray *result = code == 0 ? numeric(found, 0) : mxCreateDoubleMatrix(0, 0, mxREAL);
+        if (code == 0) { memcpy(mxGetData(result), out, (found) * sizeof(double)); }
+        return result;
+    }
+    case 56: {
+        const double rate = scalar(inputs[0], 'f');
+        const double rate_std_dev = scalar(inputs[1], 'f');
+        const size_t count = mxGetNumberOfElements(inputs[2]);
+        if (!vector_length(inputs[2], count, "amounts", 2, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+        if (!vector_length(inputs[3], count, "amount_std_devs", 3, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+        if (!vector_length(inputs[4], count, "day_numbers", 4, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+        double *amounts = vector_data(inputs[2], 0);
+        double *amount_std_devs = vector_data(inputs[3], 0);
+        int64_t *days = day_data(inputs[4], count);
+        size_t found = 0;
+        double out[32] = {0};
+        rm_finite_error_detail detail = {0};
+        const int32_t code = rm_finite_xnpv_u(rate, rate_std_dev, amounts, amount_std_devs, days, count, &out[0], &out[1], &detail);
+        (void)found;
+        mxFree(amounts);
+        mxFree(amount_std_devs);
+        mxFree(days);
+        *error = error_detail(code, &detail);
+        mxArray *result = code == 0 ? numeric(2, 0) : mxCreateDoubleMatrix(0, 0, mxREAL);
+        if (code == 0) { memcpy(mxGetData(result), out, (2) * sizeof(double)); }
+        return result;
+    }
+    case 57: {
+        const double guess = scalar(inputs[3], 'f');
+        const size_t count = mxGetNumberOfElements(inputs[0]);
+        if (!vector_length(inputs[0], count, "amounts", 0, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+        if (!vector_length(inputs[1], count, "amount_std_devs", 1, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+        if (!vector_length(inputs[2], count, "day_numbers", 2, error)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+        double *amounts = vector_data(inputs[0], 0);
+        double *amount_std_devs = vector_data(inputs[1], 0);
+        int64_t *days = day_data(inputs[2], count);
+        size_t found = 0;
+        double out[32] = {0};
+        rm_finite_error_detail detail = {0};
+        const int32_t code = rm_finite_xirr_u(amounts, amount_std_devs, days, count, guess, &out[0], &out[1], &detail);
+        (void)found;
+        mxFree(amounts);
+        mxFree(amount_std_devs);
+        mxFree(days);
+        *error = error_detail(code, &detail);
+        mxArray *result = code == 0 ? numeric(2, 0) : mxCreateDoubleMatrix(0, 0, mxREAL);
+        if (code == 0) { memcpy(mxGetData(result), out, (2) * sizeof(double)); }
+        return result;
+    }
+    case 58: {
+        const int32_t sense = (int32_t)scalar(inputs[0], 'w');
+        const size_t n = (size_t)scalar(inputs[1], 'z');
+        const size_t m = (size_t)scalar(inputs[2], 'z');
+        if (n == 0 || n > 64) { return dimension_error("n", 1, error); }
+        if (m == 0 || m > 64) { return dimension_error("m", 2, error); }
+        if (!vector_length(inputs[3], n, "c", 3, error) ||
+            !vector_length(inputs[4], product(m, n), "a", 4, error) ||
+            !vector_length(inputs[5], m, "relations", 5, error) ||
+            !vector_length(inputs[6], m, "b", 6, error)) {
+            return mxCreateDoubleMatrix(0, 0, mxREAL);
+        }
+        double *c = vector_data(inputs[3], 0);
+        double *a = vector_data(inputs[4], 0);
+        int32_t *rel = int32_data(inputs[5], m);
+        double *b = vector_data(inputs[6], 0);
+        double *w = mxCalloc(sum(product(2, n), sum(product(2, m), 2)), sizeof(double));
+        int32_t status = 0;
+        rm_finite_error_detail detail = {0};
+        const int32_t code = rm_finite_lp_solve(sense, n, m, c, a, rel, b, &status, w + 2, &w[1], w + 2 + n, w + 2 + n + m, w + 2 + n + 2 * m, &detail);
+        mxFree(c); mxFree(a); mxFree(rel); mxFree(b);
+        *error = error_detail(code, &detail);
+        mxArray *result = mxCreateDoubleMatrix(0, 0, mxREAL);
+        if (code == 0) {
+            const size_t total = (status == 0) ? 2 + 2 * n + 2 * m : 1;
+            w[0] = (double)status;
+            mxDestroyArray(result);
+            result = numeric(total, 0);
+            memcpy(mxGetData(result), w, total * sizeof(double));
+        }
+        mxFree(w);
+        return result;
+    }
+    case 59: {
+        const int32_t sense = (int32_t)scalar(inputs[0], 'w');
+        const size_t n = (size_t)scalar(inputs[1], 'z');
+        const size_t m = (size_t)scalar(inputs[2], 'z');
+        if (n == 0 || n > 64) { return dimension_error("n", 1, error); }
+        if (m == 0 || m > 64) { return dimension_error("m", 2, error); }
+        if (!vector_length(inputs[3], n, "c_num", 3, error) ||
+            !vector_length(inputs[4], n, "c_den", 4, error) ||
+            !vector_length(inputs[5], product(m, n), "a_num", 5, error) ||
+            !vector_length(inputs[6], product(m, n), "a_den", 6, error) ||
+            !vector_length(inputs[7], m, "relations", 7, error) ||
+            !vector_length(inputs[8], m, "b_num", 8, error) ||
+            !vector_length(inputs[9], m, "b_den", 9, error)) {
+            return mxCreateDoubleMatrix(0, 0, mxREAL);
+        }
+        int64_t *cn = day_data(inputs[3], n);
+        int64_t *cd = day_data(inputs[4], n);
+        int64_t *an = day_data(inputs[5], product(m, n));
+        int64_t *ad = day_data(inputs[6], product(m, n));
+        int32_t *rel = int32_data(inputs[7], m);
+        int64_t *bn = day_data(inputs[8], m);
+        int64_t *bd = day_data(inputs[9], m);
+        const size_t cells = sum(product(2, n), sum(product(2, m), 1));
+        int64_t *nu = mxCalloc(cells, sizeof(int64_t));
+        int64_t *de = mxCalloc(cells, sizeof(int64_t));
+        rm_finite_lp_exact_out out = {nu + 1, de + 1, nu, de, nu + 1 + n, de + 1 + n,
+            nu + 1 + n + m, de + 1 + n + m, nu + 1 + n + 2 * m, de + 1 + n + 2 * m};
+        int32_t status = 0;
+        rm_finite_error_detail detail = {0};
+        const int32_t code = rm_finite_lp_solve_exact(sense, n, m, cn, cd, an, ad, rel, bn, bd, &status, &out, &detail);
+        mxFree(cn); mxFree(cd); mxFree(an); mxFree(ad); mxFree(rel); mxFree(bn); mxFree(bd);
+        *error = error_detail(code, &detail);
+        mxArray *result = mxCreateDoubleMatrix(0, 0, mxREAL);
+        if (code == 0) {
+            const size_t total = (status == 0) ? 1 + 2 * cells : 1;
+            mxDestroyArray(result);
+            result = numeric(total, 0);
+            double *r = (double *)mxGetData(result);
+            r[0] = (double)status;
+            for (size_t i = 0; status == 0 && i < cells; ++i) {
+                r[1 + i] = (double)nu[i];
+                r[1 + cells + i] = (double)de[i];
+            }
+        }
+        mxFree(nu); mxFree(de);
+        return result;
+    }
     default: return NULL;
     }
 }
@@ -853,8 +1316,13 @@ static const char *const uncertain_names[][8] = {
     {"rate", "nper", "payment", NULL},
     {"rate", "nper", "payment", NULL},
     {"rate", "principal", NULL},
+    {NULL},
+    {NULL},
+    {NULL},
     {"principal", "annual_rate", "years", NULL},
     {"principal", "annual_rate", "years", NULL},
+    {NULL},
+    {NULL},
     {"cost", "salvage", NULL},
     {NULL},
     {NULL},
@@ -867,6 +1335,7 @@ static const char *const uncertain_names[][8] = {
     {"rate", "growth", "payment", NULL},
     {NULL},
     {"rate", "nper", "pv", "fv", NULL},
+    {NULL},
     {NULL},
     {NULL},
     {NULL},
@@ -890,6 +1359,18 @@ static const char *const uncertain_names[][8] = {
     {"rate", "multiple", NULL},
     {"rate", "principal", NULL},
     {"rate", "principal", NULL},
+    {NULL},
+    {NULL},
+    {NULL},
+    {NULL},
+    {NULL},
+    {NULL},
+    {NULL},
+    {NULL},
+    {NULL},
+    {NULL},
+    {NULL},
+    {NULL},
 };
 static int32_t evaluate_uncertain(size_t function, int single, const double *v,
                                   const double *s, const double *ints, double *ov,
@@ -937,7 +1418,7 @@ static int32_t evaluate_uncertain(size_t function, int single, const double *v,
         }
         break;
     }
-    case 5: {
+    case 8: {
         if (single) {
             float fv[3], fs[3], fg[3], fo = 0, fe = 0;
             for (size_t i = 0; i < 3; ++i) { fv[i] = (float)v[i]; fs[i] = (float)s[i]; fg[i] = 0; }
@@ -950,7 +1431,7 @@ static int32_t evaluate_uncertain(size_t function, int single, const double *v,
         }
         break;
     }
-    case 6: {
+    case 9: {
         if (single) {
             float fv[3], fs[3], fg[3], fo = 0, fe = 0;
             for (size_t i = 0; i < 3; ++i) { fv[i] = (float)v[i]; fs[i] = (float)s[i]; fg[i] = 0; }
@@ -963,7 +1444,7 @@ static int32_t evaluate_uncertain(size_t function, int single, const double *v,
         }
         break;
     }
-    case 7: {
+    case 12: {
         if (single) {
             float fv[2], fs[2], fg[2], fo = 0, fe = 0;
             for (size_t i = 0; i < 2; ++i) { fv[i] = (float)v[i]; fs[i] = (float)s[i]; fg[i] = 0; }
@@ -976,7 +1457,7 @@ static int32_t evaluate_uncertain(size_t function, int single, const double *v,
         }
         break;
     }
-    case 10: {
+    case 15: {
         if (single) {
             float fv[2], fs[2], fg[2], fo = 0, fe = 0;
             for (size_t i = 0; i < 2; ++i) { fv[i] = (float)v[i]; fs[i] = (float)s[i]; fg[i] = 0; }
@@ -989,7 +1470,7 @@ static int32_t evaluate_uncertain(size_t function, int single, const double *v,
         }
         break;
     }
-    case 11: {
+    case 16: {
         if (single) {
             float fv[1], fs[1], fg[1], fo = 0, fe = 0;
             for (size_t i = 0; i < 1; ++i) { fv[i] = (float)v[i]; fs[i] = (float)s[i]; fg[i] = 0; }
@@ -1002,7 +1483,7 @@ static int32_t evaluate_uncertain(size_t function, int single, const double *v,
         }
         break;
     }
-    case 14: {
+    case 19: {
         if (single) {
             float fv[4], fs[4], fg[4], fo = 0, fe = 0;
             for (size_t i = 0; i < 4; ++i) { fv[i] = (float)v[i]; fs[i] = (float)s[i]; fg[i] = 0; }
@@ -1015,7 +1496,7 @@ static int32_t evaluate_uncertain(size_t function, int single, const double *v,
         }
         break;
     }
-    case 15: {
+    case 20: {
         if (single) {
             float fv[4], fs[4], fg[4], fo = 0, fe = 0;
             for (size_t i = 0; i < 4; ++i) { fv[i] = (float)v[i]; fs[i] = (float)s[i]; fg[i] = 0; }
@@ -1028,7 +1509,7 @@ static int32_t evaluate_uncertain(size_t function, int single, const double *v,
         }
         break;
     }
-    case 16: {
+    case 21: {
         if (single) {
             float fv[3], fs[3], fg[3], fo = 0, fe = 0;
             for (size_t i = 0; i < 3; ++i) { fv[i] = (float)v[i]; fs[i] = (float)s[i]; fg[i] = 0; }
@@ -1041,7 +1522,7 @@ static int32_t evaluate_uncertain(size_t function, int single, const double *v,
         }
         break;
     }
-    case 18: {
+    case 23: {
         if (single) {
             float fv[4], fs[4], fg[4], fo = 0, fe = 0;
             for (size_t i = 0; i < 4; ++i) { fv[i] = (float)v[i]; fs[i] = (float)s[i]; fg[i] = 0; }
@@ -1054,7 +1535,7 @@ static int32_t evaluate_uncertain(size_t function, int single, const double *v,
         }
         break;
     }
-    case 23: {
+    case 29: {
         if (single) {
             float fv[1], fs[1], fg[1], fo = 0, fe = 0;
             for (size_t i = 0; i < 1; ++i) { fv[i] = (float)v[i]; fs[i] = (float)s[i]; fg[i] = 0; }
@@ -1067,7 +1548,7 @@ static int32_t evaluate_uncertain(size_t function, int single, const double *v,
         }
         break;
     }
-    case 24: {
+    case 30: {
         if (single) {
             float fv[4], fs[4], fg[4], fo = 0, fe = 0;
             for (size_t i = 0; i < 4; ++i) { fv[i] = (float)v[i]; fs[i] = (float)s[i]; fg[i] = 0; }
@@ -1080,7 +1561,7 @@ static int32_t evaluate_uncertain(size_t function, int single, const double *v,
         }
         break;
     }
-    case 26: {
+    case 32: {
         if (single) {
             float fv[2], fs[2], fg[2], fo = 0, fe = 0;
             for (size_t i = 0; i < 2; ++i) { fv[i] = (float)v[i]; fs[i] = (float)s[i]; fg[i] = 0; }
@@ -1093,7 +1574,7 @@ static int32_t evaluate_uncertain(size_t function, int single, const double *v,
         }
         break;
     }
-    case 27: {
+    case 33: {
         if (single) {
             float fv[4], fs[4], fg[4], fo = 0, fe = 0;
             for (size_t i = 0; i < 4; ++i) { fv[i] = (float)v[i]; fs[i] = (float)s[i]; fg[i] = 0; }
@@ -1106,7 +1587,7 @@ static int32_t evaluate_uncertain(size_t function, int single, const double *v,
         }
         break;
     }
-    case 29: {
+    case 35: {
         if (single) {
             float fv[4], fs[4], fg[4], fo = 0, fe = 0;
             for (size_t i = 0; i < 4; ++i) { fv[i] = (float)v[i]; fs[i] = (float)s[i]; fg[i] = 0; }
@@ -1119,7 +1600,7 @@ static int32_t evaluate_uncertain(size_t function, int single, const double *v,
         }
         break;
     }
-    case 30: {
+    case 36: {
         if (single) {
             float fv[4], fs[4], fg[4], fo = 0, fe = 0;
             for (size_t i = 0; i < 4; ++i) { fv[i] = (float)v[i]; fs[i] = (float)s[i]; fg[i] = 0; }
@@ -1132,7 +1613,7 @@ static int32_t evaluate_uncertain(size_t function, int single, const double *v,
         }
         break;
     }
-    case 31: {
+    case 37: {
         if (single) {
             float fv[4], fs[4], fg[4], fo = 0, fe = 0;
             for (size_t i = 0; i < 4; ++i) { fv[i] = (float)v[i]; fs[i] = (float)s[i]; fg[i] = 0; }
@@ -1145,7 +1626,7 @@ static int32_t evaluate_uncertain(size_t function, int single, const double *v,
         }
         break;
     }
-    case 33: {
+    case 39: {
         if (single) {
             float fv[3], fs[3], fg[3], fo = 0, fe = 0;
             for (size_t i = 0; i < 3; ++i) { fv[i] = (float)v[i]; fs[i] = (float)s[i]; fg[i] = 0; }
@@ -1158,7 +1639,7 @@ static int32_t evaluate_uncertain(size_t function, int single, const double *v,
         }
         break;
     }
-    case 34: {
+    case 40: {
         if (single) {
             float fv[3], fs[3], fg[3], fo = 0, fe = 0;
             for (size_t i = 0; i < 3; ++i) { fv[i] = (float)v[i]; fs[i] = (float)s[i]; fg[i] = 0; }
@@ -1171,7 +1652,7 @@ static int32_t evaluate_uncertain(size_t function, int single, const double *v,
         }
         break;
     }
-    case 37: {
+    case 43: {
         if (single) {
             float fv[2], fs[2], fg[2], fo = 0, fe = 0;
             for (size_t i = 0; i < 2; ++i) { fv[i] = (float)v[i]; fs[i] = (float)s[i]; fg[i] = 0; }
@@ -1184,7 +1665,7 @@ static int32_t evaluate_uncertain(size_t function, int single, const double *v,
         }
         break;
     }
-    case 38: {
+    case 44: {
         if (single) {
             float fv[2], fs[2], fg[2], fo = 0, fe = 0;
             for (size_t i = 0; i < 2; ++i) { fv[i] = (float)v[i]; fs[i] = (float)s[i]; fg[i] = 0; }
@@ -1197,7 +1678,7 @@ static int32_t evaluate_uncertain(size_t function, int single, const double *v,
         }
         break;
     }
-    case 39: {
+    case 45: {
         if (single) {
             float fv[2], fs[2], fg[2], fo = 0, fe = 0;
             for (size_t i = 0; i < 2; ++i) { fv[i] = (float)v[i]; fs[i] = (float)s[i]; fg[i] = 0; }
@@ -1210,7 +1691,7 @@ static int32_t evaluate_uncertain(size_t function, int single, const double *v,
         }
         break;
     }
-    case 40: {
+    case 46: {
         if (single) {
             float fv[2], fs[2], fg[2], fo = 0, fe = 0;
             for (size_t i = 0; i < 2; ++i) { fv[i] = (float)v[i]; fs[i] = (float)s[i]; fg[i] = 0; }
@@ -1223,7 +1704,7 @@ static int32_t evaluate_uncertain(size_t function, int single, const double *v,
         }
         break;
     }
-    case 41: {
+    case 47: {
         if (single) {
             float fv[2], fs[2], fg[2], fo = 0, fe = 0;
             for (size_t i = 0; i < 2; ++i) { fv[i] = (float)v[i]; fs[i] = (float)s[i]; fg[i] = 0; }

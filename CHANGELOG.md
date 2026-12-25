@@ -5,6 +5,9 @@ The newest release is first.
 
 ## Unreleased
 
+- Excel XLL: `LP_SOLVE` and `LP_SOLVE_EXACT` (ranges in; a column, or a table of numerator and denominator, out). Test: `excel-xll/tests/lp_checks.h`. `lp_solve_steps` takes a callback and is not in the XLL.
+- COBOL: `lp_solve`, `lp_solve_exact` and `lp_solve_steps` (direct calls, test `cobol/test/lp.cob`, section Linear programming in `cobol/README.md`).
+- Fortran: `bond_price`, `bond_yield`, `bond_duration`, `zero_coupon_price`, `zero_coupon_yield`, `day_count_factor`, `days_between`, `is_leap_year` and `lp_solve_steps` (64-bit). MATLAB and Octave: the same bond and day count functions, the dated cash flow functions (`xnpv`, `xirr` and the others) and `lp_solve`, `lp_solve_exact` (`lp_solve_steps` takes a callback and is not there). Excel XLL: the same bond and day count functions (`BOND_PRICE` and others). Open: XLL `lp_solve` and `lp_solve_exact` (several ranges in, several parts out).
 - JavaScript and WebAssembly: `lpSolveExact` and `lpSolveSteps`; Excel add-in: `LP_SOLVE_EXACT`. R: `bond_price`, `bond_yield`, `bond_duration`, `zero_coupon_price`, `zero_coupon_yield`, `day_count_factor`, `days_between`, `is_leap_year` and `lp_solve_steps`. Perl: `is_leap_year`, `days_between`, `day_count_factor`, `zero_coupon_price`, `zero_coupon_yield`, `bond_price`, `bond_yield`, `bond_duration` and the measured forms of eleven loan, annuity, depreciation and payment-part functions. Perl: `lp_solve_exact` and `lp_solve_steps` (module `Simplex`, `Math::BigRat` fractions).
 - Go, Ada, JavaScript and the Excel add-in: exact linear programming (`LpSolve`, `Simplex.Solve`, `lpSolve`, `LP_SOLVE`); MATLAB and Octave, COBOL and the Excel XLL follow.
 - Python: `wheels.yml` builds a source package (no built library; the ctypes layer can load the pyo3 module file) and wheels for free-threaded Python 3.14t; both are uploaded as `extra-*` artifacts and are not published.
