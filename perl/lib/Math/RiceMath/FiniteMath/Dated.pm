@@ -111,8 +111,7 @@ sub _both_signs {
     return ( grep { $_ > 0 } @{$a} ) && ( grep { $_ < 0 } @{$a} );
 }
 
-sub _refine_x
-{    ## no critic (Subroutines::ProhibitManyArgs) -- the six values of one bracket refinement
+sub _refine_x {    ## no critic (Subroutines::ProhibitManyArgs) -- the six values of one bracket refinement
     my ( $amounts, $times, $u_lo, $u_hi, $f_lo, $f_hi ) = @_;
     my ( $lo, $hi, $fa, $fb )                           = ( exp($u_lo), exp($u_hi), $f_lo, $f_hi );
     my ( $side, $width )                                = ( 0, $hi - $lo );
