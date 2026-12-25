@@ -95,7 +95,8 @@ def test_invalid_input_and_leap_year() -> None:
         fm.day_count_factor((2023, 1, 1), (2023, 2, 1), 9)
     with pytest.raises(ValueError, match="frequency"):
         fm.zero_coupon_price(100.0, 0.05, -1, 1.0)
-    assert fm.is_leap_year(2024) and not fm.is_leap_year(1900)
+    assert fm.is_leap_year(2024)
+    assert not fm.is_leap_year(1900)
     assert fm.bond_price_f32(100.0, 0.05, 1, 1, 100.0, 1.0, 0.0).dirty == pytest.approx(
         105.0, rel=1e-6
     )

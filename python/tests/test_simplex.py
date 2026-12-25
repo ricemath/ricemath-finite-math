@@ -33,7 +33,7 @@ def cases() -> list[tuple]:
 
 
 def test_reference_cases_exact_and_double() -> None:
-    """Given each reference case, when solved exactly and in doubles, then status and objective agree."""
+    """Given each reference case, when solved exactly and in doubles, status and objective agree."""
     count = 0
     for kind, sense, c, a, rel, b, want in cases():
         exact = fm.lp_solve_exact(sense, c, a, rel, b)
@@ -63,7 +63,7 @@ def test_reference_cases_exact_and_double() -> None:
 
 
 def test_steps_see_every_tableau_and_callback_error_stays_python() -> None:
-    """Given the textbook problem, when stepped, then tableaus arrive; a callback error is re-raised."""
+    """Given the textbook problem, when stepped, tableaus arrive; a callback error is re-raised."""
     args = (1, [3, 5], [1, 0, 0, 2, 3, 2], [-1, -1, -1], [4, 12, 18])
     seen = []
     status = fm.lp_solve_steps(1 - 1, *args[1:], lambda *t: seen.append(t) or 0)

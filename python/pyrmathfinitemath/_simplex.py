@@ -5,7 +5,7 @@ import ctypes
 from collections.abc import Callable, Sequence
 from fractions import Fraction
 from itertools import starmap
-from typing import Any, NamedTuple
+from typing import NamedTuple
 
 from . import _native as c
 from ._errors import FiniteMathError, InvalidInputError, check
@@ -56,11 +56,17 @@ for _f in ("lp_solve", "lp_solve_exact", "lp_solve_steps"):
 def _shape(sense: int, cost: Sequence, a: Sequence, relations: Sequence[int], b: Sequence) -> tuple:
     n, m = len(cost), len(b)
     if sense not in (MAXIMIZE, MINIMIZE):
-        raise InvalidInputError("sense", "must be 0 (maximize) or 1 (minimize)")
+        message = "must be 0 (maximize) or 1 (minimize)"
+        field = "sense"
+        raise InvalidInputError(field, message)
     if not (1 <= n <= 64 and 1 <= m <= 64):
-        raise InvalidInputError("n", "n and m must be 1 to 64")
+        message = "n and m must be 1 to 64"
+        field = "n"
+        raise InvalidInputError(field, message)
     if len(a) != n * m or len(relations) != m:
-        raise InvalidInputError("a", "a needs m*n values and relations needs m codes")
+        message = "a needs m*n values and relations needs m codes"
+        field = "a"
+        raise InvalidInputError(field, message)
     return n, m, (ctypes.c_int32 * m)(*relations)
 
 
@@ -100,7 +106,9 @@ def lp_solve_exact(sense: int, cost: Sequence, a: Sequence, relations: Sequence[
     (cn, cd), (an, ad), (bn, bd) = _fractions(cost), _fractions(a), _fractions(b)
     status = ctypes.c_int32()
     bufs = {k: ((ctypes.c_int64 * s)(), (ctypes.c_int64 * s)())
-            for k, s in (("x", n), ("objective", 1), ("slack", m), ("dual", m), ("reduced_cost", n))}
+            for k, s in (
+                ("x", n), ("objective", 1), ("slack", m), ("dual", m), ("reduced_cost", n),
+            )}
     out = _Out(*[ctypes.cast(p, _P64) for k in bufs for p in bufs[k]])
     detail = c.ErrorDetail()
     code = c.LIB.rm_finite_lp_solve_exact(sense, n, m, cn, cd, an, ad, rel, bn, bd,
@@ -111,13 +119,15 @@ def lp_solve_exact(sense: int, cost: Sequence, a: Sequence, relations: Sequence[
     if status.value:
         return LpResult(name, [], None, [], [], [])
     def frac(k: str) -> list:
-        return list(starmap(Fraction, zip(*bufs[k])))
+        return list(starmap(Fraction, zip(*bufs[k], strict=True)))
     return LpResult(name, frac("x"), frac("objective")[0], frac("slack"), frac("dual"),
                     frac("reduced_cost"))
 
 
-def lp_solve_steps(sense: int, cost: Sequence, a: Sequence, relations: Sequence[int],
-                   b: Sequence, callback: Callable) -> str:
+def lp_solve_steps(  # noqa: PLR0913, PLR0917 - public signature, one argument a part of the C call
+    sense: int, cost: Sequence, a: Sequence, relations: Sequence[int],
+    b: Sequence, callback: Callable,
+) -> str:
     """Solve and call callback(phase, rows, cols, cells, entering, leaving) for each tableau.
 
     cells is a row-major list of Fraction, (rows+1)*(cols+1) long. entering and leaving are -1
@@ -128,13 +138,16 @@ def lp_solve_steps(sense: int, cost: Sequence, a: Sequence, relations: Sequence[
     (cn, cd), (an, ad), (bn, bd) = _fractions(cost), _fractions(a), _fractions(b)
     failure: list[Exception] = []
 
-    def trampoline(_user: object, phase: int, rows: int, cols: int, num: Any, den: Any,
-                   entering: int, leaving: int) -> int:
+    def trampoline(  # noqa: PLR0913, PLR0917 - the C callback signature is fixed
+        _user: object, phase: int, rows: int, cols: int, num: Sequence[int], den: Sequence[int],
+        entering: int, leaving: int,
+    ) -> int:
         try:
             count = (rows + 1) * (cols + 1)
             cells = [Fraction(num[i], den[i]) for i in range(count)]
             return 1 if callback(phase, rows, cols, cells, entering, leaving) else 0
-        except (ArithmeticError, LookupError, TypeError, ValueError, RuntimeError) as exc:  # the error must not cross the C frame; it is raised again after the call
+        # the error must not cross the C frame; it is raised again after the call
+        except (ArithmeticError, LookupError, TypeError, ValueError, RuntimeError) as exc:
             failure.append(exc)
             return 1
 
