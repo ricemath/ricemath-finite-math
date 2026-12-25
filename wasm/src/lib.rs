@@ -284,6 +284,111 @@ pub fn call<T: Float>(
     Ok(())
 }
 
+/// Names of the dated cash flow functions, in the order of their numbers for `rm_finite_wasm_call_dated`.
+pub const DATED_NAMES: [&CStr; 8] = names! {
+    c"npv_dated", c"irr_dated", c"xnpv", c"xnpv_with", c"xirr", c"xirr_all", c"xnpv_u", c"xirr_u"
+};
+/// A day number from a float: whole, and exact in a float (at most 2^53).
+fn day(value: f64) -> Result<i64, Fault> {
+    if value.fract() != 0.0 || value.abs() > 9_007_199_254_740_992.0 {
+        return Err(Fault::BadCall("day number must be a whole number"));
+    }
+    format!("{value:.0}")
+        .parse()
+        .map_err(|_| Fault::BadCall("day number must be a whole number"))
+}
+/// `count` values of `args` from `*at`; moves `*at` on.
+fn take<'a>(args: &'a [f64], at: &mut usize, count: usize) -> Result<&'a [f64], Fault> {
+    let end = at
+        .checked_add(count)
+        .ok_or(Fault::BadCall("buffer size exceeds limit"))?;
+    let part = args
+        .get(*at..end)
+        .ok_or(Fault::BadCall("not enough arguments"))?;
+    *at = end;
+    Ok(part)
+}
+fn reals<T: Float>(v: &[f64]) -> Vec<T> {
+    v.iter().map(|&x| T::from_f64(x)).collect()
+}
+/// The dated functions: the arguments are the scalars, then `n`, then the lists, as in `finite-math.js`.
+/// Results: one value, two (value and standard deviation) or the roots of `xirr_all`.
+fn dated_call<T: Float>(
+    function: u32,
+    _when: i32,
+    args: &[f64],
+    out: &mut Vec<f64>,
+) -> Result<(), Fault> {
+    use ricemath_finite_math::dated;
+    out.clear();
+    let mut at = 0;
+    let head_len = match function {
+        3 | 6 => 2,
+        5 => 3,
+        1 => 0,
+        _ => 1,
+    };
+    let head = reals::<T>(take(args, &mut at, head_len)?);
+    let n = dimension(integer(argument(args, at)?)?)?;
+    at += 1;
+    bounded(Some(n))?;
+    let first = reals::<T>(take(args, &mut at, n)?);
+    let h = |i: usize| head.get(i).copied().unwrap_or(T::ZERO);
+    let mut work = vec![T::ZERO; n];
+    let mut one = |r: Result<T, Error>| -> Result<(), Fault> {
+        out.push(r.map_err(Fault::Core)?.to_f64());
+        Ok(())
+    };
+    match function {
+        0 => one(dated::npv_dated(
+            h(0),
+            &first,
+            &reals::<T>(take(args, &mut at, n)?),
+        )),
+        1 => one(dated::irr_dated(
+            &first,
+            &reals::<T>(take(args, &mut at, n)?),
+        )),
+        2..=5 => {
+            let days = take(args, &mut at, n)?
+                .iter()
+                .map(|&d| day(d))
+                .collect::<Result<Vec<i64>, Fault>>()?;
+            match function {
+                2 => one(dated::xnpv(h(0), &first, &days, &mut work)),
+                3 => one(dated::xnpv_with(h(0), &first, &days, h(1), &mut work)),
+                4 => one(dated::xirr(&first, &days, h(0), &mut work)),
+                _ => {
+                    let max = dimension(integer(h(2).to_f64())?)?;
+                    bounded(Some(max))?;
+                    let mut roots = vec![T::ZERO; max];
+                    let found = dated::xirr_all(&first, &days, h(0), h(1), &mut roots, &mut work)
+                        .map_err(Fault::Core)?;
+                    out.extend(roots.iter().take(found).map(|r| r.to_f64()));
+                    Ok(())
+                }
+            }
+        }
+        6 | 7 => {
+            let sds = reals::<T>(take(args, &mut at, n)?);
+            let days = take(args, &mut at, n)?
+                .iter()
+                .map(|&d| day(d))
+                .collect::<Result<Vec<i64>, Fault>>()?;
+            let r = if function == 6 {
+                let mut grad = vec![T::ZERO; n + 1];
+                dated::xnpv_u(h(0), h(1), &first, &sds, &days, &mut work, &mut grad)
+            } else {
+                let mut grad = vec![T::ZERO; n];
+                dated::xirr_u(&first, &sds, &days, h(0), &mut work, &mut grad)
+            }
+            .map_err(Fault::Core)?;
+            out.extend([r.value.to_f64(), r.std_dev.to_f64()]);
+            Ok(())
+        }
+        _ => Err(Fault::BadCall("unknown or unavailable function")),
+    }
+}
 /// Stores a measured result: value, `std_dev`, the index of the input named by a near-limit
 /// warning (-1 for none), then the gradient.
 fn store_measured<T: Float, const N: usize>(
@@ -654,6 +759,8 @@ export! { rm_finite_wasm_call_f32(function: u32, when: i32) -> i32, "Run an f32 
 export! { rm_finite_wasm_call_u(function: u32, when: i32) -> i32, "Run an f64 call with measured inputs: arguments, then one standard deviation per real input.", run_with(function, when, measured_call::<f64>) }
 export! { rm_finite_wasm_call_f32_u(function: u32, when: i32) -> i32, "Run an f32 call with measured inputs.", run_with(function, when, measured_call::<f32>) }
 export! { rm_finite_wasm_lp_solve() -> i32, "Run the exact simplex solve over the argument buffer (see `lp_call`).", run_with(0, 0, lp_call_fn) }
+export! { rm_finite_wasm_call_dated(function: u32, when: i32) -> i32, "Run an f64 dated cash flow call (see `DATED_NAMES`).", run_with(function, when, dated_call::<f64>) }
+export! { rm_finite_wasm_call_dated_f32(function: u32, when: i32) -> i32, "Run an f32 dated cash flow call.", run_with(function, when, dated_call::<f32>) }
 export! { rm_finite_wasm_result_ptr() -> u32, "Result address, valid until the next call.", STATE.with(|s| abi_word(s.borrow().out.as_ptr() as usize)) }
 export! { rm_finite_wasm_result_len() -> u32, "Number of f64 results of the last call.", STATE.with(|s| abi_word(s.borrow().out.len())) }
 export! { rm_finite_wasm_error_ptr() -> u32, "Address of the last call's 128-byte error record.", STATE.with(|s| abi_word(&raw const s.borrow().error as usize)) }

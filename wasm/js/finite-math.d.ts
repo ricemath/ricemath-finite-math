@@ -108,6 +108,14 @@ export interface Functions {
   isRowStochastic(n: number, p: ArrayLike<number>, tol: number): boolean;
   schedule(rate: number, nper: number, principal: number): Period[];
   lpSolve(sense: "max" | "min", c: ArrayLike<number>, a: ArrayLike<number>, relations: ReadonlyArray<"<=" | ">=" | "=">, b: ArrayLike<number>): LpResult;
+  npvDated(rate: number, amounts: ArrayLike<number>, times: ArrayLike<number>): number;
+  irrDated(amounts: ArrayLike<number>, times: ArrayLike<number>): number;
+  xnpv(rate: number, amounts: ArrayLike<number>, days: ArrayLike<number | Date>): number;
+  xnpvWith(rate: number, amounts: ArrayLike<number>, days: ArrayLike<number | Date>, yearDays: number): number;
+  xirr(amounts: ArrayLike<number>, days: ArrayLike<number | Date>, guess?: number): number;
+  xirrAll(amounts: ArrayLike<number>, days: ArrayLike<number | Date>, low: number, high: number, maxRoots?: number): Float64Array;
+  xnpvU(rate: number, rateStdDev: number, amounts: ArrayLike<number>, amountStdDevs: ArrayLike<number>, days: ArrayLike<number | Date>): { value: number; stdDev: number };
+  xirrU(amounts: ArrayLike<number>, amountStdDevs: ArrayLike<number>, days: ArrayLike<number | Date>, guess?: number): { value: number; stdDev: number };
 }
 export interface FiniteMath {
   version: string;

@@ -1,5 +1,6 @@
 import { load } from "../../wasm/js/finite-math.js";
 import { setEngine, setErrorFactory } from "./engine.ts";
+import * as dated from "./dated.ts";
 import * as functions from "./functions.ts";
 import * as uncertain from "./uncertain.ts";
 declare const Office: { onReady(callback: () => Promise<void>): Promise<unknown> };
@@ -78,6 +79,14 @@ const registrations = {
   DECLINING_BALANCE_U: uncertain.declining_balance_u,
   DOUBLE_DECLINING_BALANCE_U: uncertain.double_declining_balance_u,
   SUM_OF_YEARS_DIGITS_U: uncertain.sum_of_years_digits_u,
+  NPV_AT_TIMES: dated.npv_at_times,
+  IRR_AT_TIMES: dated.irr_at_times,
+  NPV_ON_DATES: dated.npv_on_dates,
+  NPV_ON_DATES_YEAR: dated.npv_on_dates_year,
+  IRR_ON_DATES: dated.irr_on_dates,
+  IRR_ON_DATES_ALL: dated.irr_on_dates_all,
+  NPV_ON_DATES_U: dated.npv_on_dates_u,
+  IRR_ON_DATES_U: dated.irr_on_dates_u,
 };
 void Office.onReady(async (): Promise<void> => {
   const response = await fetch(new URL("ricemath_finite_math_wasm.wasm", import.meta.url));

@@ -204,6 +204,30 @@ of each period; the default is `"end"`.
 
 `lpSolve(sense, c, a, relations, b)` finds the best value of a linear goal. `sense` is `"max"` or `"min"`, `c` has n coefficients, `a` has m*n entries row by row, `relations` has m texts `"<="`, `">="` or `"="`, `b` has m limits; n and m are 1 to 64. Each number is taken as its exact binary fraction and the solve is exact; the result is in floats: `status`, `objective`, `pivots`, `alternativeOptima`, `x`, `slack`, `dual` and `reducedCost`. A bad size gives a `FiniteMathError`; a number such as 0.1 can overflow the exact fraction (`no_value`). The module has no step form and no exact-fraction (numerator and denominator) form, because its call interface takes `f64` only. Tests: `wasm/tests/lp.mjs`.
 
+## Dated cash flows
+
+Present value and rate of return for cash flows on dates. This is mathematics, not advice. The plain call is `m.f64.xnpv(rate, amounts, days)`: `days` are whole day numbers or `Date` objects (the UTC calendar day), only the days after the first count, in a 365-day year. The result is a number in the unit of the amounts. The module has its own entry points `rm_finite_wasm_call_dated` and `rm_finite_wasm_call_dated_f32`; the function numbers of the 42 other functions do not change.
+
+- `npvDated(rate, amounts, times)`, `xnpv`, `xnpvWith(rate, amounts, days, yearDays)`: present value.
+- `irrDated(amounts, times)`, `xirr(amounts, days, guess = 0.1)`, `xirrAll(amounts, days, low, high, maxRoots = 64)`: the rate where the present value is 0; `xirrAll` gives a `Float64Array`.
+- `xnpvU` and `xirrU`: `{ value, stdDev }` for independent inputs.
+
+Errors: a `FiniteMathError`. A day before the first day has the input `day_numbers`; a day that is not whole has the status `BAD_CALL`. No error crosses the module boundary as a trap. `xnpv_dates` of Rust has no own function: `xnpv` takes `Date` objects.
+
+```js
+const amounts = [-10000, 2750, 4250, 3250, 2750];
+const days = [0, 60, 303, 411, 456];
+console.log("dated xnpv " + m.f64.xnpv(0.09, amounts, days).toFixed(6));
+console.log("dated xirr " + m.f64.xirr(amounts, days, 0.1).toFixed(6));
+```
+
+<!-- expected output of the dated example -->
+
+```text
+dated xnpv 2086.647602
+dated xirr 0.373363
+```
+
 ## Measured inputs
 
 Every scalar function also accepts measured inputs through the same name. Use `{ value, stdDev }` in any real-number position, mixed with plain numbers. The module has two more calls, `rm_finite_wasm_call_u` and `rm_finite_wasm_call_f32_u`: the arguments are the plain arguments, then one standard deviation for each real input (zero for an exact input). The results are the value, the standard deviation, the index of the input named by a near-limit warning (-1 for none) and the gradient. Errors use the same record as the plain call. Plain calls do not change.
