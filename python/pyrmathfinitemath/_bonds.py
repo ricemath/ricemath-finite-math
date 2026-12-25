@@ -113,9 +113,8 @@ def _run(name: str, scalar: _Scalar, count: int, *args: float) -> list[Any]:
     return list(out)
 
 
-def _bond(  # noqa: PLR0913, PLR0917 - internal helper, one argument a part of the C call
-    scalar: _Scalar, name: str, count: int, before: tuple, bond: tuple, after: tuple
-) -> list:
+def _bond(scalar: _Scalar, name: str, count: int, args: tuple, start: int) -> list:
+    before, bond, after = args[:start], args[start : start + 6], args[start + 6 :]
     _unsigned(frequency=bond[2], periods=bond[3])
     return _run(name, scalar, count, *before, *bond, *after)
 
@@ -125,15 +124,15 @@ def _sfx(scalar: _Scalar) -> str:
 
 
 def _price(scalar: _Scalar, *args: float) -> BondPrice:
-    return BondPrice(*_bond(scalar, "bond_price" + _sfx(scalar), 3, (), args[:6], args[6:]))
+    return BondPrice(*_bond(scalar, "bond_price" + _sfx(scalar), 3, args, 0))
 
 
 def _duration(scalar: _Scalar, *args: float) -> BondDuration:
-    return BondDuration(*_bond(scalar, "bond_duration" + _sfx(scalar), 4, (), args[:6], args[6:]))
+    return BondDuration(*_bond(scalar, "bond_duration" + _sfx(scalar), 4, args, 0))
 
 
 def _yield(scalar: _Scalar, *args: float) -> float:
-    return _bond(scalar, "bond_yield" + _sfx(scalar), 1, args[:1], args[1:], ())[0]
+    return _bond(scalar, "bond_yield" + _sfx(scalar), 1, args, 1)[0]
 
 
 def _zero(  # noqa: PLR0913, PLR0917 - internal helper, one argument a part of the C call
@@ -153,7 +152,7 @@ def _zero_yield(scalar: _Scalar, price: float, face: float, frequency: int, year
     return _zero("zero_coupon_yield", scalar, price, face, frequency, years)
 
 
-def _factor(  # noqa: PLR0913, PLR0917 - public signature of the C call
+def _factor(
     scalar: _Scalar,
     start: Date,
     end: Date,
