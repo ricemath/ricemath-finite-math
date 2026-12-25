@@ -1,3 +1,4 @@
+with Ricemath_Finite_Math.Measured;
 with Ricemath_Finite_Math.Numeric;
 
 generic
@@ -7,6 +8,10 @@ package Ricemath_Finite_Math.Periods_Rate with
 is
    package Numbers is new Ricemath_Finite_Math.Numeric (Real);
    subtype Scalar_Result is Numbers.Scalar_Result;
+   package Meas is new Ricemath_Finite_Math.Measured (Real);
+   subtype Measured is Meas.Measured;
+   subtype Measured_Result is Meas.Measured_Result;
+   subtype Correlation is Meas.Correlation;
    --  Periods to reach Fv from Pv with payment Pmt; Rate > -1 per period.
    --  ln_1p(-Rate*(Fv+Pv)/(Pmt*(1+Rate*w)+Pv*Rate))/ln_1p(Rate);
    --  at zero rate: -(Fv+Pv)/Pmt. Units: a period count, may be fractional.
@@ -23,4 +28,15 @@ is
    function Rate
      (Nper, Payment, Present_Value, Future_Value : Real; W : When_Kind)
       return Scalar_Result;
+   --  Measured overloads: same names and argument order, each real input a
+   --  Measured; Corr is optional. Plain calls are unchanged.
+   --  Inputs in the order Rate, Payment, Present_Value, Future_Value (Nper).
+   function Nper
+     (Rate, Payment, Present_Value, Future_Value : Measured;
+      W                                          : When_Kind;
+      Corr : Correlation := Meas.No_Correlation) return Measured_Result;
+   function Rate
+     (Nper, Payment, Present_Value, Future_Value : Measured;
+      W                                          : When_Kind;
+      Corr : Correlation := Meas.No_Correlation) return Measured_Result;
 end Ricemath_Finite_Math.Periods_Rate;

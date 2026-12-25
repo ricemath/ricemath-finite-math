@@ -1,3 +1,4 @@
+with Ricemath_Finite_Math.Measured;
 with Ricemath_Finite_Math.Numeric;
 
 generic
@@ -7,6 +8,10 @@ package Ricemath_Finite_Math.Payment_Parts with
 is
    package Numbers is new Ricemath_Finite_Math.Numeric (Real);
    subtype Scalar_Result is Numbers.Scalar_Result;
+   package Meas is new Ricemath_Finite_Math.Measured (Real);
+   subtype Measured is Meas.Measured;
+   subtype Measured_Result is Meas.Measured_Result;
+   subtype Correlation is Meas.Correlation;
    --  Interest part of payment Per (first is 1). Rate is a decimal rate per
    --  period (> -1), Nper > 0 counts periods, Per in 1..Nper, Pv and Fv are
    --  amounts; money received is positive, paid is negative.
@@ -23,4 +28,20 @@ is
    function Ppmt
      (Rate : Real; Per : Numbers.Count; Nper, Pv, Fv : Real; W : When_Kind)
       return Scalar_Result;
+   --  Measured overloads: same names and argument order, each real input a
+   --  Measured; Corr is optional. Plain calls are unchanged.
+   function Ipmt
+     (Rate           : Measured;
+      Per            : Numbers.Count;
+      Nper, Pv, Fv   : Measured;
+      W              : When_Kind;
+      Corr           : Correlation := Meas.No_Correlation)
+      return Measured_Result;
+   function Ppmt
+     (Rate           : Measured;
+      Per            : Numbers.Count;
+      Nper, Pv, Fv   : Measured;
+      W              : When_Kind;
+      Corr           : Correlation := Meas.No_Correlation)
+      return Measured_Result;
 end Ricemath_Finite_Math.Payment_Parts;

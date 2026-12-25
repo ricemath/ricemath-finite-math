@@ -1,4 +1,5 @@
 with Ada.Numerics.Generic_Elementary_Functions;
+with Ricemath_Finite_Math.Solver;
 
 package body Ricemath_Finite_Math.Measured is
    use Numbers;
@@ -67,6 +68,33 @@ package body Ricemath_Finite_Math.Measured is
       end loop;
       return (Kind => Ok);
    end Corr_Check;
+   package Stable is new Ricemath_Finite_Math.Solver (Real);
+   function Ordinary (R, N : Real) return Series is
+   begin
+      if R = 0.0 then
+         return (N, -N * (N + 1.0) / 2.0, 1.0);
+      end if;
+      declare
+         X : constant Real := Log_One_Plus (R);
+         E : constant Real := Math.Exp (-N * X);
+         A : constant Real := -Stable.Expm1 (-N * X) / R;
+      begin
+         return (A, (N * E / (1.0 + R) - A) / R, X * E / R);
+      end;
+   end Ordinary;
+   function Accumulation (R, N : Real) return Series is
+   begin
+      if R = 0.0 then
+         return (N, N * (N - 1.0) / 2.0, 1.0);
+      end if;
+      declare
+         X : constant Real := Log_One_Plus (R);
+         E : constant Real := Math.Exp (N * X);
+         B : constant Real := Stable.Expm1 (N * X) / R;
+      begin
+         return (B, (N * E / (1.0 + R) - B) / R, X * E / R);
+      end;
+   end Accumulation;
    function Propagate
      (Names     : String;
       X         : Measured_Array;
@@ -75,7 +103,9 @@ package body Ricemath_Finite_Math.Measured is
       Plain     : Real;
       Plain_Err : Error;
       Grad      : Real_Array;
-      Corr      : Correlation := No_Correlation) return Measured_Result
+      Corr      : Correlation := No_Correlation;
+      Strict    : Boolean_Array := No_Strict;
+      Corner    : String := "") return Measured_Result
    is
       N      : constant Positive := X'Length;
       Result : Measured_Result;
@@ -107,6 +137,17 @@ package body Ricemath_Finite_Math.Measured is
          Result.Grad (I) := Grad (Grad'First + I - 1);
       end loop;
       for I in 1 .. N loop
+         if not Finite (Result.Grad (I))
+           and then X (X'First + I - 1).Std_Dev > 0.0
+         then
+            Result.Note :=
+              (Kind   => Unavailable,
+               Input  => To_Text (Name_At (Names, I)),
+               Reason => To_Text (Name_At (Names, I)));
+            return Result;
+         end if;
+      end loop;
+      for I in 1 .. N loop
          for J in 1 .. N loop
             declare
                Si : constant Real := X (X'First + I - 1).Std_Dev;
@@ -134,7 +175,11 @@ package body Ricemath_Finite_Math.Measured is
          begin
             if S > 0.0
               and then (V - 2.0 * S < Lo (Lo'First + I - 1)
-                        or else V + 2.0 * S > Hi (Hi'First + I - 1))
+                        or else V + 2.0 * S > Hi (Hi'First + I - 1)
+                        or else
+                          (I <= Strict'Length
+                           and then Strict (Strict'First + I - 1)
+                           and then V - 2.0 * S <= Lo (Lo'First + I - 1)))
             then
                Result.Note :=
                  (Kind   => Near_Limit,
@@ -144,6 +189,12 @@ package body Ricemath_Finite_Math.Measured is
             end if;
          end;
       end loop;
+      if Result.Note.Kind = No_Note and then Corner /= "" then
+         Result.Note :=
+           (Kind   => Near_Limit,
+            Input  => To_Text (Corner),
+            Reason => To_Text ("input near limit"));
+      end if;
       return Result;
    end Propagate;
 end Ricemath_Finite_Math.Measured;
