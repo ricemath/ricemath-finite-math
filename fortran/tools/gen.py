@@ -93,11 +93,8 @@ def dated_interface(name: str, args: list[tuple[str, str]], suf: str, kind: str)
     return "\n".join(map(wrap, lines))
 
 
-def dated_procedure(name: str, args: list[tuple[str, str]], suf: str, kind: str) -> str:
-    """Return the Fortran subroutine of one dated function and one precision."""
-    formals = dated_formals(name, args)
-    arrays = [RESULT_NAMES.get(a, a) for t, a in args if t.startswith("const ")]
-    first = arrays[0]
+def dated_decls(name: str, args: list[tuple[str, str]], kind: str) -> list[str]:
+    """Return the Fortran declarations of the dummy arguments."""
     decl = []
     for t, a in args:
         f = RESULT_NAMES.get(a, a)
@@ -112,38 +109,47 @@ def dated_procedure(name: str, args: list[tuple[str, str]], suf: str, kind: str)
             decl.append(f"real({kind}), intent(out) :: {f}")
         else:
             decl.append(f"real({kind}), intent(in) :: {f}")
-    if name == "xirr_all":
+    return decl
+
+
+def dated_checks(args: list[tuple[str, str]], arrays: list[str]) -> list[str]:
+    """Return the length checks of the array arguments."""
+    position = [a for _, a in args]
+    body = []
+    for f in arrays[1:]:
+        orig = next(a for a in position if RESULT_NAMES.get(a, a) == f)
+        body += [f"if (size({f}) /= size({arrays[0]})) then",
+                 f"   call local_error(err, RM_LENGTH_MISMATCH, {position.index(orig) - 1}, '{f}', &",
+                 "      'must have as many values as the amounts')", "   return", "end if"]
+    return body
+
+
+def dated_call_args(args: list[tuple[str, str]], first: str) -> list[str]:
+    """Return the actual arguments of the C call."""
+    special = {"count": f"int(size({first}), c_size_t)",
+               "out_len": "int(size(res), c_size_t)", "found": "found_c"}
+    return [special.get(a, RESULT_NAMES.get(a, a)) for _, a in args]
+
+
+def dated_procedure(name: str, args: list[tuple[str, str]], suf: str, kind: str) -> str:
+    """Return the Fortran subroutine of one dated function and one precision."""
+    formals = dated_formals(name, args)
+    arrays = [RESULT_NAMES.get(a, a) for t, a in args if t.startswith("const ")]
+    decl = dated_decls(name, args, kind)
+    all_roots = name == "xirr_all"
+    if all_roots:
         decl.append("integer, intent(out) :: found")
         formals.append("found")
     decl += ["type(rm_error), intent(out) :: err", "type(rm_detail) :: detail",
              "integer(c_int32_t) :: code"]
-    if name == "xirr_all":
-        decl.append("integer(c_size_t) :: found_c")
-    body = []
     outs = [RESULT_NAMES.get(a, a) for t, a in args if a.startswith("out") and a != "out_len"]
-    if name == "xirr_all":
-        body += ["found = 0", "found_c = 0"]
-    else:
-        body += [f"{o} = 0" for o in outs]
-    position = [a for _, a in args]
-    for f in arrays[1:]:
-        orig = next(a for a in position if RESULT_NAMES.get(a, a) == f)
-        body += [f"if (size({f}) /= size({first})) then",
-                 f"   call local_error(err, RM_LENGTH_MISMATCH, {position.index(orig) - 1}, '{f}', &",
-                 "      'must have as many values as the amounts')", "   return", "end if"]
-    call = []
-    for t, a in args:
-        f = RESULT_NAMES.get(a, a)
-        if a == "count":
-            call.append(f"int(size({first}), c_size_t)")
-        elif a == "out_len":
-            call.append("int(size(res), c_size_t)")
-        elif a == "found":
-            call.append("found_c")
-        else:
-            call.append(f)
+    body = ["found = 0", "found_c = 0"] if all_roots else [f"{o} = 0" for o in outs]
+    if all_roots:
+        decl.append("integer(c_size_t) :: found_c")
+    body += dated_checks(args, arrays)
+    call = dated_call_args(args, arrays[0])
     body += [f"code = c_{name}{suf}({', '.join(call)})", "call read_error(code, detail, err)"]
-    if name == "xirr_all":
+    if all_roots:
         body.append("found = int(found_c)")
     specific = f"{name}_f32" if suf else f"{name}_f64"
     lines = [f"   subroutine {specific}({', '.join(formals + ['err'])})"]
