@@ -3,7 +3,7 @@
 Row: FINITEMATH-BONDS-AND-DAY-COUNTS-RS. Later tasks for the other languages read this page.
 This is mathematics, not advice: a contract can have other rules (end-of-month rules, holidays,
 ex-coupon periods, call dates, taxes). The functions are in the Rust crate. Languages that have them now: C (`capi/`), Python (ctypes and pyo3),
-C# and Java. R, Fortran, COBOL, MATLAB, Octave, Perl and the Excel XLL do not have them yet.
+C#, Java, Go, Ada, JavaScript over WebAssembly (`wasm/`) and the Excel Office add-in (`excel/`). R, Fortran, COBOL, MATLAB, Octave, Perl and the Excel XLL do not have them yet.
 
 ## New signatures
 

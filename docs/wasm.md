@@ -200,6 +200,16 @@ A positive loan principal gives a negative payment: paid and received cash flows
 have opposite signs. Supply `"begin"` as the last argument for payments at the start
 of each period; the default is `"end"`.
 
+## Bonds and day counts
+
+The wrapper has all eight functions of [the note](expansion/bonds-and-day-counts.md) on `f64` and `f32`: `bondPrice(bond, yield)`, `bondYield(dirtyPrice, bond)`, `bondDuration(bond, yield)`, `zeroCouponPrice(face, yield, frequency, years)`, `zeroCouponYield(price, face, frequency, years)`, `daysBetween(start, end)`, `dayCountFactor(start, end, convention, icma)` and `isLeapYear(year)`. This is mathematics, not advice.
+
+- A bond is an object with `face`, `couponRate`, `frequency`, `periods`, `redemption` and `nextCouponFraction`. A date is `[year, month, day]`.
+- `bondPrice` returns `{ dirty, accrued, clean }`. `bondDuration` returns `{ macaulay, modified, convexity, priceChange1bp }`. `dayCountFactor` returns `{ numerator, denominator, factor }`. The convention is one of `"30/360"`, `"30E/360"`, `"Actual/360"`, `"Actual/365"`, `"Actual/364"`, `"Actual/Actual ISDA"` and `"Actual/Actual ICMA"`; only the last reads `icma` (`{ nextCoupon, frequency }`).
+- Rates are decimals. Durations are in years.
+- An input out of range throws a `FiniteMathError` with status `invalid_input`. An exception never crosses the module call.
+- `wasm/tests/bonds.mjs` replays the reference files `bonds.tsv` and `daycount.tsv` of `tests/` with the bounds of the Rust test and tests one invalid input.
+
 ## Linear programming
 
 `lpSolve(sense, c, a, relations, b)` finds the best value of a linear goal. `sense` is `"max"` or `"min"`, `c` has n coefficients, `a` has m*n entries row by row, `relations` has m texts `"<="`, `">="` or `"="`, `b` has m limits; n and m are 1 to 64. Each number is taken as its exact binary fraction and the solve is exact; the result is in floats: `status`, `objective`, `pivots`, `alternativeOptima`, `x`, `slack`, `dual` and `reducedCost`. A bad size gives a `FiniteMathError`; a number such as 0.1 can overflow the exact fraction (`no_value`). The module has no step form and no exact-fraction (numerator and denominator) form, because its call interface takes `f64` only. Tests: `wasm/tests/lp.mjs`.

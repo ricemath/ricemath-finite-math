@@ -20,6 +20,40 @@ export interface Period {
   principal: number;
   balance: number;
 }
+/** A date as [year, month, day], year 1 to 9999. */
+export type Date3 = readonly [number, number, number];
+export type DayCountConvention =
+  | "30/360"
+  | "30E/360"
+  | "Actual/360"
+  | "Actual/365"
+  | "Actual/364"
+  | "Actual/Actual ISDA"
+  | "Actual/Actual ICMA";
+export interface Bond {
+  face: number;
+  couponRate: number;
+  frequency: number;
+  periods: number;
+  redemption: number;
+  nextCouponFraction: number;
+}
+export interface BondPrice {
+  dirty: number;
+  accrued: number;
+  clean: number;
+}
+export interface BondDuration {
+  macaulay: number;
+  modified: number;
+  convexity: number;
+  priceChange1bp: number;
+}
+export interface DayCountFactor {
+  numerator: number;
+  denominator: number;
+  factor: number;
+}
 /** A measured input: a value and its standard deviation. */
 export interface Measured {
   value: number;
@@ -107,6 +141,19 @@ export interface Functions {
   absorptionProbabilities(t: number, a: number, q: ArrayLike<number>, r: ArrayLike<number>): Float64Array;
   isRowStochastic(n: number, p: ArrayLike<number>, tol: number): boolean;
   schedule(rate: number, nper: number, principal: number): Period[];
+  /** Price of a bond at a yield: dirty, accrued and clean. */
+  bondPrice(bond: Bond, yieldRate: number): BondPrice;
+  /** Yield of a bond for a dirty price. */
+  bondYield(dirtyPrice: number, bond: Bond): number;
+  /** Macaulay and modified duration, convexity and the price change for 1 basis point. */
+  bondDuration(bond: Bond, yieldRate: number): BondDuration;
+  zeroCouponPrice(face: number, yieldRate: number, frequency: number, years: number): number;
+  zeroCouponYield(price: number, face: number, frequency: number, years: number): number;
+  /** Day count fraction of two dates [year, month, day]; `icma` is needed for "Actual/Actual ICMA". */
+  dayCountFactor(start: Date3, end: Date3, convention: DayCountConvention, icma?: { nextCoupon: Date3; frequency: number }): DayCountFactor;
+  /** Whole days from start to end. */
+  daysBetween(start: Date3, end: Date3): number;
+  isLeapYear(year: number): boolean;
   lpSolve(sense: "max" | "min", c: ArrayLike<number>, a: ArrayLike<number>, relations: ReadonlyArray<"<=" | ">=" | "=">, b: ArrayLike<number>): LpResult;
   npvDated(rate: number, amounts: ArrayLike<number>, times: ArrayLike<number>): number;
   irrDated(amounts: ArrayLike<number>, times: ArrayLike<number>): number;

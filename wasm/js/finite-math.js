@@ -67,6 +67,18 @@ const measuredInputs = {
   double_declining_balance: [[0, 1], ["cost", "salvage"]], sum_of_years_digits: [[0, 1], ["cost", "salvage"]],
 };
 
+/** Convention name -> code of the day count function. @type {Readonly<Record<string, number>>} */
+const conventionCodes = {
+  "30/360": 0, "30E/360": 1, "Actual/360": 2, "Actual/365": 3, "Actual/364": 4, "Actual/Actual ISDA": 5, "Actual/Actual ICMA": 6,
+};
+
+/** The six numbers of a bond in call order.
+ * @param {{face: number, couponRate: number, frequency: number, periods: number, redemption: number, nextCouponFraction: number}} b
+ * @returns {number[]} */
+function bondArgs(b) {
+  return [b.face, b.couponRate, b.frequency, b.periods, b.redemption, b.nextCouponFraction];
+}
+
 /** A measured input: a plain object with a value and a standard deviation.
  * @param {unknown} v @returns {v is {value: number, stdDev: number}} */
 function isRecord(v) {
@@ -300,6 +312,24 @@ export async function load(source) {
       fundamentalMatrix: (t, q) => call("fundamental_matrix", [t, ...Array.from(q)]),
       expectedSteps: (t, q) => call("expected_steps", [t, ...Array.from(q)]),
       absorptionProbabilities: (t, a, q, r) => call("absorption_probabilities", [t, a, ...Array.from(q), ...Array.from(r)]),
+      bondPrice: (bond, yieldRate) => {
+        const r = call("bond_price", [...bondArgs(bond), yieldRate]);
+        return { dirty: r[0], accrued: r[1], clean: r[2] };
+      },
+      bondYield: (dirtyPrice, bond) => call("bond_yield", [dirtyPrice, ...bondArgs(bond)])[0],
+      bondDuration: (bond, yieldRate) => {
+        const r = call("bond_duration", [...bondArgs(bond), yieldRate]);
+        return { macaulay: r[0], modified: r[1], convexity: r[2], priceChange1bp: r[3] };
+      },
+      zeroCouponPrice: (face, yieldRate, frequency, years) => call("zero_coupon_price", [face, yieldRate, frequency, years])[0],
+      zeroCouponYield: (price, face, frequency, years) => call("zero_coupon_yield", [price, face, frequency, years])[0],
+      dayCountFactor: (start, end, convention, icma) => {
+        const next = icma ? icma.nextCoupon : [0, 0, 0];
+        const r = call("day_count_factor", [...start, ...end, conventionCodes[convention] ?? -1, ...next, icma ? icma.frequency : 0]);
+        return { factor: r[0], numerator: r[1], denominator: r[2] };
+      },
+      daysBetween: (start, end) => call("days_between", [...start, ...end])[0],
+      isLeapYear: (year) => call("is_leap_year", [year])[0] !== 0,
       schedule: (rate, nper, principal) => {
         const result = call("schedule", [rate, nper, principal, 0]);
         return Array.from({ length: result.length / 4 }, (_, i) => ({

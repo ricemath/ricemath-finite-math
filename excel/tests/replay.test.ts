@@ -138,7 +138,8 @@ await test("Given fixtures and native R lines, when bound functions run, then bi
   assert.equal(replayed, rows.length);
   assert.deepEqual(
     new Set(rows.map((row): string | undefined => row[2])),
-    new Set(engine().functionNames),
+    // The 8 bond and day count functions have their own replay in bonds.test.ts.
+    new Set(engine().functionNames.slice(0, 42)),
   );
   console.log(`Excel replay: ${String(replayed)} f64 R lines with equal bits or mapped errors`);
 });

@@ -528,6 +528,274 @@ export function period(per: number, nper: number): number {
   return integer("per", per, 1, Math.min(nper, 4294967295));
 }
 
+const CONVENTIONS = [
+  "30/360",
+  "30E/360",
+  "Actual/360",
+  "Actual/365",
+  "Actual/364",
+  "Actual/Actual ISDA",
+];
+
+function bondOf(
+  face: number,
+  coupon_rate: number,
+  frequency: number,
+  periods: number,
+  redemption: number,
+  next_coupon_fraction: number,
+): {
+  face: number;
+  couponRate: number;
+  frequency: number;
+  periods: number;
+  redemption: number;
+  nextCouponFraction: number;
+} {
+  return {
+    face,
+    couponRate: coupon_rate,
+    frequency: integer("frequency", frequency, 1),
+    periods: integer("periods", periods, 1),
+    redemption,
+    nextCouponFraction: next_coupon_fraction,
+  };
+}
+
+/**
+ * Bond price at a yield.
+ * @customfunction BOND_PRICE
+ * @param face Face value, greater than 0.
+ * @param coupon_rate Yearly coupon rate as a decimal fraction, at least 0.
+ * @param frequency Integer coupons a year, at least 1.
+ * @param periods Integer coupons left, at least 1.
+ * @param redemption Amount paid with the last coupon, at least 0.
+ * @param next_coupon_fraction Part of a coupon period to the next coupon, above 0 and at most 1.
+ * @param yield_rate Yearly yield compounded frequency times a year, above -frequency.
+ * @returns One row: dirty price, accrued interest, clean price; in face currency units.
+ */
+export function bond_price(
+  face: number,
+  coupon_rate: number,
+  frequency: number,
+  periods: number,
+  redemption: number,
+  next_coupon_fraction: number,
+  yield_rate: number,
+): number[][] {
+  return call(() => {
+    const p = engine().f64.bondPrice(
+      bondOf(face, coupon_rate, frequency, periods, redemption, next_coupon_fraction),
+      yield_rate,
+    );
+    return [[p.dirty, p.accrued, p.clean]];
+  });
+}
+
+/**
+ * Bond yield for a dirty price.
+ * @customfunction BOND_YIELD
+ * @param dirty_price Price with accrued interest, greater than 0.
+ * @param face Face value, greater than 0.
+ * @param coupon_rate Yearly coupon rate as a decimal fraction, at least 0.
+ * @param frequency Integer coupons a year, at least 1.
+ * @param periods Integer coupons left, at least 1.
+ * @param redemption Amount paid with the last coupon, at least 0.
+ * @param next_coupon_fraction Part of a coupon period to the next coupon, above 0 and at most 1.
+ * @returns Yearly yield compounded frequency times a year, as a decimal fraction.
+ */
+export function bond_yield(
+  dirty_price: number,
+  face: number,
+  coupon_rate: number,
+  frequency: number,
+  periods: number,
+  redemption: number,
+  next_coupon_fraction: number,
+): number {
+  return call(() =>
+    engine().f64.bondYield(
+      dirty_price,
+      bondOf(face, coupon_rate, frequency, periods, redemption, next_coupon_fraction),
+    ),
+  );
+}
+
+/**
+ * Bond duration, convexity and price change for one basis point.
+ * @customfunction BOND_DURATION
+ * @param face Face value, greater than 0.
+ * @param coupon_rate Yearly coupon rate as a decimal fraction, at least 0.
+ * @param frequency Integer coupons a year, at least 1.
+ * @param periods Integer coupons left, at least 1.
+ * @param redemption Amount paid with the last coupon, at least 0.
+ * @param next_coupon_fraction Part of a coupon period to the next coupon, above 0 and at most 1.
+ * @param yield_rate Yearly yield compounded frequency times a year, above -frequency.
+ * @returns One row: Macaulay duration and modified duration in years, convexity, price change for a rise of one basis point.
+ */
+export function bond_duration(
+  face: number,
+  coupon_rate: number,
+  frequency: number,
+  periods: number,
+  redemption: number,
+  next_coupon_fraction: number,
+  yield_rate: number,
+): number[][] {
+  return call(() => {
+    const d = engine().f64.bondDuration(
+      bondOf(face, coupon_rate, frequency, periods, redemption, next_coupon_fraction),
+      yield_rate,
+    );
+    return [[d.macaulay, d.modified, d.convexity, d.priceChange1bp]];
+  });
+}
+
+/**
+ * Price of a zero-coupon bond.
+ * @customfunction ZERO_COUPON_PRICE
+ * @param face Face value, greater than 0.
+ * @param yield_rate Yearly yield compounded frequency times a year, above -frequency.
+ * @param frequency Integer compounding periods a year, at least 1.
+ * @param years Time to maturity in years, at least 0.
+ * @returns Price in face currency units.
+ */
+export function zero_coupon_price(
+  face: number,
+  yield_rate: number,
+  frequency: number,
+  years: number,
+): number {
+  return call(() =>
+    engine().f64.zeroCouponPrice(face, yield_rate, integer("frequency", frequency, 1), years),
+  );
+}
+
+/**
+ * Yield of a zero-coupon bond.
+ * @customfunction ZERO_COUPON_YIELD
+ * @param price Price, greater than 0.
+ * @param face Face value, greater than 0.
+ * @param frequency Integer compounding periods a year, at least 1.
+ * @param years Time to maturity in years, greater than 0.
+ * @returns Yearly yield compounded frequency times a year, as a decimal fraction.
+ */
+export function zero_coupon_yield(
+  price: number,
+  face: number,
+  frequency: number,
+  years: number,
+): number {
+  return call(() =>
+    engine().f64.zeroCouponYield(price, face, integer("frequency", frequency, 1), years),
+  );
+}
+
+/**
+ * Whole days from a start date to an end date.
+ * @customfunction DAYS_BETWEEN
+ * @param year1 Integer start year, 1 through 9999.
+ * @param month1 Integer start month, 1 through 12.
+ * @param day1 Integer start day of the month.
+ * @param year2 Integer end year, 1 through 9999.
+ * @param month2 Integer end month, 1 through 12.
+ * @param day2 Integer end day of the month.
+ * @returns Days; negative when the end is before the start.
+ */
+export function days_between(
+  year1: number,
+  month1: number,
+  day1: number,
+  year2: number,
+  month2: number,
+  day2: number,
+): number {
+  return call(() => engine().f64.daysBetween([year1, month1, day1], [year2, month2, day2]));
+}
+
+/**
+ * Day count fraction of a period, from a convention number 0 through 5.
+ * @customfunction DAY_COUNT_FACTOR
+ * @param year1 Integer start year, 1 through 9999.
+ * @param month1 Integer start month, 1 through 12.
+ * @param day1 Integer start day of the month.
+ * @param year2 Integer end year, 1 through 9999, not before the start.
+ * @param month2 Integer end month, 1 through 12.
+ * @param day2 Integer end day of the month.
+ * @param convention Integer 0 for 30/360, 1 for 30E/360, 2 for Actual/360, 3 for Actual/365, 4 for Actual/364, 5 for Actual/Actual ISDA.
+ * @returns One row: numerator, denominator, factor in years.
+ */
+export function day_count_factor(
+  year1: number,
+  month1: number,
+  day1: number,
+  year2: number,
+  month2: number,
+  day2: number,
+  convention: number,
+): number[][] {
+  return call(() => {
+    const name = CONVENTIONS[integer("convention", convention, 0, CONVENTIONS.length - 1)];
+    const r = engine().f64.dayCountFactor(
+      [year1, month1, day1],
+      [year2, month2, day2],
+      name as "30/360",
+    );
+    return [[r.numerator, r.denominator, r.factor]];
+  });
+}
+
+/**
+ * Day count fraction of a period by Actual/Actual ICMA.
+ * @customfunction DAY_COUNT_FACTOR_ICMA
+ * @param year1 Integer start year, 1 through 9999.
+ * @param month1 Integer start month, 1 through 12.
+ * @param day1 Integer start day of the month.
+ * @param year2 Integer end year, 1 through 9999, not before the start.
+ * @param month2 Integer end month, 1 through 12.
+ * @param day2 Integer end day of the month.
+ * @param next_year Integer year of the next coupon date.
+ * @param next_month Integer month of the next coupon date.
+ * @param next_day Integer day of the next coupon date.
+ * @param frequency Integer coupons a year, at least 1.
+ * @returns One row: numerator, denominator, factor in years.
+ */
+export function day_count_factor_icma(
+  year1: number,
+  month1: number,
+  day1: number,
+  year2: number,
+  month2: number,
+  day2: number,
+  next_year: number,
+  next_month: number,
+  next_day: number,
+  frequency: number,
+): number[][] {
+  return call(() => {
+    const r = engine().f64.dayCountFactor(
+      [year1, month1, day1],
+      [year2, month2, day2],
+      "Actual/Actual ICMA",
+      {
+        nextCoupon: [next_year, next_month, next_day],
+        frequency: integer("frequency", frequency, 1),
+      },
+    );
+    return [[r.numerator, r.denominator, r.factor]];
+  });
+}
+
+/**
+ * Leap year test by the Gregorian rule.
+ * @customfunction IS_LEAP_YEAR
+ * @param year Integer year.
+ * @returns TRUE for a leap year, FALSE otherwise.
+ */
+export function is_leap_year(year: number): boolean {
+  return call(() => engine().f64.isLeapYear(integer("year", year, -2147483648, 2147483647)));
+}
+
 /** The shortest fraction p/q with q up to 1000000 that has the same float value as x. */
 function fractionText(x: number): string {
   if (!Number.isFinite(x) || Number.isInteger(x)) return String(x);

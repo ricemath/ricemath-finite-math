@@ -1595,6 +1595,423 @@
       }
     },
     {
+      "id": "BOND_PRICE",
+      "name": "BOND_PRICE",
+      "description": "Bond price at a yield.",
+      "parameters": [
+        {
+          "name": "face",
+          "description": "Face value, greater than 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "coupon_rate",
+          "description": "Yearly coupon rate as a decimal fraction, at least 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "frequency",
+          "description": "Integer coupons a year, at least 1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "periods",
+          "description": "Integer coupons left, at least 1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "redemption",
+          "description": "Amount paid with the last coupon, at least 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "next_coupon_fraction",
+          "description": "Part of a coupon period to the next coupon, above 0 and at most 1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "yield_rate",
+          "description": "Yearly yield compounded frequency times a year, above -frequency.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "BOND_YIELD",
+      "name": "BOND_YIELD",
+      "description": "Bond yield for a dirty price.",
+      "parameters": [
+        {
+          "name": "dirty_price",
+          "description": "Price with accrued interest, greater than 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "face",
+          "description": "Face value, greater than 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "coupon_rate",
+          "description": "Yearly coupon rate as a decimal fraction, at least 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "frequency",
+          "description": "Integer coupons a year, at least 1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "periods",
+          "description": "Integer coupons left, at least 1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "redemption",
+          "description": "Amount paid with the last coupon, at least 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "next_coupon_fraction",
+          "description": "Part of a coupon period to the next coupon, above 0 and at most 1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "BOND_DURATION",
+      "name": "BOND_DURATION",
+      "description": "Bond duration, convexity and price change for one basis point.",
+      "parameters": [
+        {
+          "name": "face",
+          "description": "Face value, greater than 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "coupon_rate",
+          "description": "Yearly coupon rate as a decimal fraction, at least 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "frequency",
+          "description": "Integer coupons a year, at least 1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "periods",
+          "description": "Integer coupons left, at least 1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "redemption",
+          "description": "Amount paid with the last coupon, at least 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "next_coupon_fraction",
+          "description": "Part of a coupon period to the next coupon, above 0 and at most 1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "yield_rate",
+          "description": "Yearly yield compounded frequency times a year, above -frequency.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "ZERO_COUPON_PRICE",
+      "name": "ZERO_COUPON_PRICE",
+      "description": "Price of a zero-coupon bond.",
+      "parameters": [
+        {
+          "name": "face",
+          "description": "Face value, greater than 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "yield_rate",
+          "description": "Yearly yield compounded frequency times a year, above -frequency.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "frequency",
+          "description": "Integer compounding periods a year, at least 1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "years",
+          "description": "Time to maturity in years, at least 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "ZERO_COUPON_YIELD",
+      "name": "ZERO_COUPON_YIELD",
+      "description": "Yield of a zero-coupon bond.",
+      "parameters": [
+        {
+          "name": "price",
+          "description": "Price, greater than 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "face",
+          "description": "Face value, greater than 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "frequency",
+          "description": "Integer compounding periods a year, at least 1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "years",
+          "description": "Time to maturity in years, greater than 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "DAYS_BETWEEN",
+      "name": "DAYS_BETWEEN",
+      "description": "Whole days from a start date to an end date.",
+      "parameters": [
+        {
+          "name": "year1",
+          "description": "Integer start year, 1 through 9999.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "month1",
+          "description": "Integer start month, 1 through 12.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "day1",
+          "description": "Integer start day of the month.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "year2",
+          "description": "Integer end year, 1 through 9999.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "month2",
+          "description": "Integer end month, 1 through 12.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "day2",
+          "description": "Integer end day of the month.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "DAY_COUNT_FACTOR",
+      "name": "DAY_COUNT_FACTOR",
+      "description": "Day count fraction of a period, from a convention number 0 through 5.",
+      "parameters": [
+        {
+          "name": "year1",
+          "description": "Integer start year, 1 through 9999.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "month1",
+          "description": "Integer start month, 1 through 12.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "day1",
+          "description": "Integer start day of the month.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "year2",
+          "description": "Integer end year, 1 through 9999, not before the start.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "month2",
+          "description": "Integer end month, 1 through 12.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "day2",
+          "description": "Integer end day of the month.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "convention",
+          "description": "Integer 0 for 30/360, 1 for 30E/360, 2 for Actual/360, 3 for Actual/365, 4 for Actual/364, 5 for Actual/Actual ISDA.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "DAY_COUNT_FACTOR_ICMA",
+      "name": "DAY_COUNT_FACTOR_ICMA",
+      "description": "Day count fraction of a period by Actual/Actual ICMA.",
+      "parameters": [
+        {
+          "name": "year1",
+          "description": "Integer start year, 1 through 9999.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "month1",
+          "description": "Integer start month, 1 through 12.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "day1",
+          "description": "Integer start day of the month.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "year2",
+          "description": "Integer end year, 1 through 9999, not before the start.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "month2",
+          "description": "Integer end month, 1 through 12.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "day2",
+          "description": "Integer end day of the month.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "next_year",
+          "description": "Integer year of the next coupon date.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "next_month",
+          "description": "Integer month of the next coupon date.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "next_day",
+          "description": "Integer day of the next coupon date.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "frequency",
+          "description": "Integer coupons a year, at least 1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "IS_LEAP_YEAR",
+      "name": "IS_LEAP_YEAR",
+      "description": "Leap year test by the Gregorian rule.",
+      "parameters": [
+        {
+          "name": "year",
+          "description": "Integer year.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "boolean",
+        "dimensionality": "scalar"
+      }
+    },
+    {
       "id": "LP_SOLVE",
       "name": "LP_SOLVE",
       "description": "The shortest fraction p/q with q up to 1000000 that has the same float value as x. */ function fractionText(x: number): string { if (!Number.isFinite(x) || Number.isInteger(x)) return String(x); let [p0, q0, p1, q1] = [0, 1, 1, 0]; let rest = Math.abs(x); for (let step = 0; step < 40; step++) { const whole = Math.floor(rest); [p0, q0, p1, q1] = [p1, q1, whole * p1 + p0, whole * q1 + q0]; if (q1 > 1000000) return String(x); if (p1 / q1 === Math.abs(x)) return `${x < 0 ? \"-\" : \"\"}${String(p1)}/${String(q1)}`; rest = 1 / (rest - whole); } return String(x); } /** Exact linear programming: maximize or minimize c'x for a*x (<=, =, >=) b with x at least 0.",
