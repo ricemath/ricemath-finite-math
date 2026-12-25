@@ -1,3 +1,4 @@
 Plan: find why gate fails at 'manifest path Cargo.toml does not exist' in pyo3 section; fix.
 fixed fmt: rustfmt::skip in keep.rs via gen_keep; running gate
 - 2026-12-25T05:57:10Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-a1abf1fca0a740ab9660ca0d012068cd.md, python/pyo3/src/keep.rs, python/pyo3/src/lib.rs, tools/gen_keep.py.
+- 2026-12-25T05:58:10Z launcher: no commit for 60 s; 150 s elapsed. Files changed so far: docs/worker-notes/demand-a1abf1fca0a740ab9660ca0d012068cd.md, python/pyo3/src/keep.rs, python/pyo3/src/lib.rs, tools/gen_keep.py.
