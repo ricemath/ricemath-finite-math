@@ -25,7 +25,7 @@ typedef struct {
 
 static size_t read_values(char *line, double *v) {
     size_t n = 0;
-    char *tok;
+    const char *tok;
     (void)strtok(line, "\t\n");
     tok = strtok(NULL, "\t\n");
     while (tok != NULL && n < MAXV) {
@@ -80,13 +80,13 @@ static void do_xirr(const double *v, stats *st) {
 }
 
 static void invalid_and_uncertain(void) {
-    double a[2] = {-100.0, 110.0};
+    const double a[2] = {-100.0, 110.0};
     double out = 7.0;
-    int64_t d[2] = {10, 5};
-    int64_t d2[2] = {0, 365};
+    const int64_t d[2] = {10, 5};
+    const int64_t d2[2] = {0, 365};
     double r[1];
     size_t found = 0;
-    double sd[2] = {1.0, 1.0};
+    const double sd[2] = {1.0, 1.0};
     double val = 0.0;
     double s = 0.0;
     rm_finite_error_detail det;
@@ -104,6 +104,19 @@ static void invalid_and_uncertain(void) {
     CHECK(rm_finite_xnpv_u(0.1, 0.0, a, sd, d2, 2, &val, &s, NULL) == 0);
 }
 
+static void process_line(char *line, stats *sx, stats *si) {
+    double v[MAXV] = {0.0};
+    int is_x = strncmp(line, "xnpv\t", 5) == 0;
+    int is_i = strncmp(line, "xirr\t", 5) == 0;
+    if ((is_x || is_i) && read_values(line, v) >= 4) {
+        if (is_x) {
+            do_xnpv(v, sx);
+        } else {
+            do_xirr(v, si);
+        }
+    }
+}
+
 int main(int argc, char **argv) {
     char line[16384];
     stats sx = {0, 0.0};
@@ -119,18 +132,7 @@ int main(int argc, char **argv) {
         return 2;
     }
     while (fgets(line, sizeof line, f)) {
-        double v[MAXV] = {0.0};
-        int is_x = strncmp(line, "xnpv\t", 5) == 0;
-        int is_i = strncmp(line, "xirr\t", 5) == 0;
-        if (is_x || is_i) {
-            if (read_values(line, v) >= 4) {
-                if (is_x) {
-                    do_xnpv(v, &sx);
-                } else {
-                    do_xirr(v, &si);
-                }
-            }
-        }
+        process_line(line, &sx, &si);
     }
     fclose(f);
     CHECK(sx.rows >= 21);
