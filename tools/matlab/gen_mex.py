@@ -57,52 +57,64 @@ SHAPES = {
 }
 
 
+# Local variable declared before the C call, by function.
+LOCALS = {
+    "is_row_stochastic": "int32_t truth = 0;",
+    "day_count_factor": "int64_t fraction[2] = {0, 0};",
+    "days_between": "int64_t days = 0;",
+    "is_leap_year": "int32_t leap = 0;",
+}
+# C "out" argument expression, by function (default: the result data).
+OUT_ARG = {
+    "is_row_stochastic": "&truth", "days_between": "&days",
+    "is_leap_year": "&leap", "schedule": "periods",
+}
+# Result slots copied from a local after the call: (slot, local, cast).
+COPY_BACK = {
+    "day_count_factor": [(1, "fraction[0]"), (2, "fraction[1]")],
+    "days_between": [(0, "days")],
+    "is_leap_year": [(0, "leap")],
+    "is_row_stochastic": [(0, "truth")],
+}
+
+
+def call_value(name: str, param: str, typ: str) -> str:
+    """Return the C argument expression for one parameter."""
+    ctyp, arg = param.rsplit(" ", 1)
+    arg = arg.lstrip("*")
+    if arg == "fraction":
+        return "fraction"
+    if arg == "out" and name in OUT_ARG:
+        return OUT_ARG[name]
+    if arg in {"out", "x"}:
+        return f"({typ} *)mxGetData(result)"
+    if arg == "work":
+        return f"({typ} *)scratch"
+    return f"({typ}){arg}" if ctyp == "double" and typ == "float" else arg
+
+
 def vector_call(name: str, params: list[str], args: list, typ: str, suffix: str) -> list[str]:
     """Emit one precision's C call and release its converted input vectors."""
     lengths = SHAPES[name][0]
+    data = f"(({typ} *)mxGetData(result))"
     lines = ["        if (single) {" if suffix else "        else {"]
-    for i, (_, arg) in enumerate(args):
-        if arg in lengths:
-            lines.append(f"            {typ} *{arg} = vector_data(inputs[{i}], single);")
-    if name == "is_row_stochastic":
-        lines.append("            int32_t truth = 0;")
-    if name == "day_count_factor":
-        lines.append("            int64_t fraction[2] = {0, 0};")
-    if name == "days_between":
-        lines.append("            int64_t days = 0;")
-    if name == "is_leap_year":
-        lines.append("            int32_t leap = 0;")
+    lines += [f"            {typ} *{arg} = vector_data(inputs[{i}], single);"
+              for i, (_, arg) in enumerate(args) if arg in lengths]
+    if name in LOCALS:
+        lines.append("            " + LOCALS[name])
     if name == "schedule":
         lines.append(f"            rm_finite_period{suffix} *periods = "
                      "mxCalloc(nper ? nper : 1, sizeof(*periods));")
-    values = []
-    for param in params[:-1]:
-        ctyp, arg = param.rsplit(" ", 1)
-        arg = arg.lstrip("*")
-        values.append("fraction" if arg == "fraction" else
-                      "&days" if name == "days_between" and arg == "out" else
-                      "&leap" if name == "is_leap_year" and arg == "out" else
-                      "periods" if name == "schedule" and arg == "out" else
-                      "&truth" if name == "is_row_stochastic" and arg == "out" else
-                      f"({typ} *)mxGetData(result)" if arg in {"out", "x"} else
-                      f"({typ} *)scratch" if arg == "work" else
-                      f"({typ}){arg}" if ctyp == "double" and typ == "float" else arg)
+    values = [call_value(name, param, typ) for param in params[:-1]]
     suffix = "" if name in NO_F32 else suffix
     lines.append(f"            code = rm_finite_{name}{suffix}({', '.join(values)}, &detail);")
-    if name == "day_count_factor":
-        lines.append(f"            (({typ} *)mxGetData(result))[1] = ({typ})fraction[0];")
-        lines.append(f"            (({typ} *)mxGetData(result))[2] = ({typ})fraction[1];")
-    if name == "days_between":
-        lines.append(f"            (({typ} *)mxGetData(result))[0] = ({typ})days;")
-    if name == "is_leap_year":
-        lines.append(f"            (({typ} *)mxGetData(result))[0] = ({typ})leap;")
-    if name == "is_row_stochastic":
-        lines.append(f"            (({typ} *)mxGetData(result))[0] = ({typ})truth;")
+    lines += [f"            {data}[{slot}] = ({typ}){local};"
+              for slot, local in COPY_BACK.get(name, [])]
     if name == "schedule":
         for j, field in enumerate(["number", "payment", "interest", "principal", "balance"]):
             cast = f"({typ})" if field == "number" else ""
             lines.append(f"            for (size_t i = 0; i < nper; ++i) {{ "
-                         f"(({typ} *)mxGetData(result))[5*i+{j}] = {cast}periods[i].{field}; }}")
+                         f"{data}[5*i+{j}] = {cast}periods[i].{field}; }}")
         lines.append("            mxFree(periods);")
     lines.extend(f"            mxFree({arg});" for arg in lengths)
     lines.append("        }")
