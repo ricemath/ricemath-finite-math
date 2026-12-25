@@ -291,6 +291,70 @@ static XLOPER12 *measured_row(int32_t code, const Measured *out, const char *nam
     result.xltype = xltypeMulti; result.val.array.lparray = u_cells;
     result.val.array.rows = 1; result.val.array.columns = 3; return &result;
 }
+/* Bonds and day counts. Each shape checks the integer arguments, then calls the C function. */
+typedef int32_t (*BondArray)(double, double, uint32_t, uint32_t, double, double, double, double *, rm_finite_error_detail *);
+typedef int32_t (*BondYield)(double, double, double, uint32_t, uint32_t, double, double, double *, rm_finite_error_detail *);
+typedef int32_t (*DayCount)(int32_t, uint32_t, uint32_t, int32_t, uint32_t, uint32_t, int32_t, int32_t, uint32_t, uint32_t, uint32_t, double *, int64_t *, rm_finite_error_detail *);
+typedef int32_t (*DaysBetween)(int32_t, uint32_t, uint32_t, int32_t, uint32_t, uint32_t, int64_t *, rm_finite_error_detail *);
+typedef int32_t (*LeapYear)(int32_t, int32_t *, rm_finite_error_detail *);
+static _Thread_local XLOPER12 bond_cells[4];
+static XLOPER12 *bond_row(int32_t code, const double *values, int32_t count) {
+    if (code != RM_FINITE_OK) { return error(code); }
+    for (int32_t i = 0; i < count; ++i) { bond_cells[i].xltype = xltypeNum; bond_cells[i].val.num = values[i]; }
+    result.xltype = xltypeMulti; result.val.array.lparray = bond_cells;
+    result.val.array.rows = 1; result.val.array.columns = count; return &result;
+}
+static int bond_integers(double frequency, double periods) {
+    return integer(frequency, 1, UINT32_MAX) && integer(periods, 1, UINT32_MAX);
+}
+static XLOPER12 *bond_three(BondArray fn, double face, double coupon, double frequency, double periods, double redemption, double fraction, double yield) {
+    double out[4] = {0};
+    if (!bond_integers(frequency, periods)) { return error(RM_FINITE_INVALID_INPUT); }
+    return bond_row(fn(face, coupon, (uint32_t)frequency, (uint32_t)periods, redemption, fraction, yield, out, NULL), out, 3);
+}
+static XLOPER12 *bond_four(BondArray fn, double face, double coupon, double frequency, double periods, double redemption, double fraction, double yield) {
+    double out[4] = {0};
+    if (!bond_integers(frequency, periods)) { return error(RM_FINITE_INVALID_INPUT); }
+    return bond_row(fn(face, coupon, (uint32_t)frequency, (uint32_t)periods, redemption, fraction, yield, out, NULL), out, 4);
+}
+static XLOPER12 *bond_yield_value(BondYield fn, double dirty, double face, double coupon, double frequency, double periods, double redemption, double fraction) {
+    double value = 0;
+    if (!bond_integers(frequency, periods)) { return error(RM_FINITE_INVALID_INPUT); }
+    return number(fn(dirty, face, coupon, (uint32_t)frequency, (uint32_t)periods, redemption, fraction, &value, NULL), value);
+}
+static int date_integers(double year, double month, double day) {
+    return integer(year, INT32_MIN, INT32_MAX) && integer(month, 0, UINT32_MAX) && integer(day, 0, UINT32_MAX);
+}
+static XLOPER12 *day_count(DayCount fn, double sy, double sm, double sd, double ey, double em, double ed, double convention, double ny, double nm, double nd, double frequency) {
+    double value = 0;
+    int64_t fraction[2] = {0, 0};
+    if (!date_integers(sy, sm, sd) || !date_integers(ey, em, ed) || !date_integers(ny, nm, nd) || !integer(convention, INT32_MIN, INT32_MAX) || !integer(frequency, 0, UINT32_MAX)) { return error(RM_FINITE_INVALID_INPUT); }
+    return number(fn((int32_t)sy, (uint32_t)sm, (uint32_t)sd, (int32_t)ey, (uint32_t)em, (uint32_t)ed, (int32_t)convention, (int32_t)ny, (uint32_t)nm, (uint32_t)nd, (uint32_t)frequency, &value, fraction, NULL), value);
+}
+static XLOPER12 *date_diff(DaysBetween fn, double sy, double sm, double sd, double ey, double em, double ed) {
+    int64_t days = 0;
+    if (!date_integers(sy, sm, sd) || !date_integers(ey, em, ed)) { return error(RM_FINITE_INVALID_INPUT); }
+    int32_t code = fn((int32_t)sy, (uint32_t)sm, (uint32_t)sd, (int32_t)ey, (uint32_t)em, (uint32_t)ed, &days, NULL);
+    return number(code, (double)days);
+}
+static XLOPER12 *leap_year(LeapYear fn, double year) {
+    int32_t flag = 0;
+    if (!integer(year, INT32_MIN, INT32_MAX)) { return error(RM_FINITE_INVALID_INPUT); }
+    int32_t code = fn((int32_t)year, &flag, NULL);
+    return number(code, (double)flag);
+}
+#define PARAM_bond_three double a, double b, double c, double d, double e, double f, double g
+#define PARAM_bond_four PARAM_bond_three
+#define PARAM_bond_yield_value PARAM_bond_three
+#define ARGS_bond_three a, b, c, d, e, f, g
+#define ARGS_bond_four ARGS_bond_three
+#define ARGS_bond_yield_value ARGS_bond_three
+#define PARAM_day_count double a, double b, double c, double d, double e, double f, double g, double h, double i, double j, double k
+#define ARGS_day_count a, b, c, d, e, f, g, h, i, j, k
+#define PARAM_date_diff double a, double b, double c, double d, double e, double f
+#define ARGS_date_diff a, b, c, d, e, f
+#define PARAM_leap_year double a
+#define ARGS_leap_year a
 #include "udf_u.h"
 #define PARAM_three double rate, double nper, double principal
 #define PARAM_schedule PARAM_three
@@ -308,6 +372,18 @@ static XLOPER12 *measured_row(int32_t code, const Measured *out, const char *nam
 #define NAMES_three "rate,nper,principal"
 #define NAMES_schedule NAMES_three
 #define NAMES_four "rate,nper,principal,k"
+#define TYPE_bond_three "QBBBBBBB$"
+#define TYPE_bond_four TYPE_bond_three
+#define TYPE_bond_yield_value TYPE_bond_three
+#define NAMES_bond_three "face,coupon_rate,frequency,periods,redemption,next_coupon_fraction,yield_rate"
+#define NAMES_bond_four NAMES_bond_three
+#define NAMES_bond_yield_value "dirty_price,face,coupon_rate,frequency,periods,redemption,next_coupon_fraction"
+#define TYPE_day_count "QBBBBBBBBBBB$"
+#define NAMES_day_count "start_year,start_month,start_day,end_year,end_month,end_day,convention,next_year,next_month,next_day,frequency"
+#define TYPE_date_diff "QBBBBBB$"
+#define NAMES_date_diff "start_year,start_month,start_day,end_year,end_month,end_day"
+#define TYPE_leap_year "QB$"
+#define NAMES_leap_year "year"
 static const struct { const char *procedure; const char *type; const char *name; const char *arguments; const char *help; } udfs[] = {
 #define UDF(fn, id, shape, help) {"xll_" #fn, TYPE_##shape, "FINITEMATH." #id, NAMES_##shape, help},
 #include "udf_list.h"
