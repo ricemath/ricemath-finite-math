@@ -109,8 +109,8 @@ fn day_f64(d: i64) -> Result<f64, Error> {
 /// finite, one for each amount. The first time need not be 0. Amounts are in one currency.
 ///
 /// # Precision
-/// D45 rule: caller-type computation. Every step runs in `T`. The powers have fractional The result is rounded once, by the final operation in `T`.
-/// exponents, so there is no exact form.
+/// D45 rule: caller-type computation. Every step runs in `T`. The powers have fractional
+/// exponents, so there is no exact form. The result is rounded once, by the final operation in `T`.
 ///
 /// # Errors
 /// [`Error::InvalidInput`] for a rate that is not finite or at most -1, a non-finite amount or
