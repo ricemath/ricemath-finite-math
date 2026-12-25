@@ -19,7 +19,11 @@ BASE = {
     "schedule", "simple_interest", "sinking_fund_payment", "solve",
     "stationary_distribution", "straight_line", "sum_of_years_digits", "time_to_multiple",
     "total_interest", "total_paid",
+    "bond_price", "bond_yield", "bond_duration", "zero_coupon_price", "zero_coupon_yield",
+    "day_count_factor", "days_between", "is_leap_year",
 }
+# Functions that have no _f32 export in the C header (the double export serves both classes).
+NO_F32 = {"days_between", "is_leap_year"}
 
 
 # Lengths are in elements and follow docs/c-api.md (row-order matrix storage).
@@ -42,6 +46,14 @@ SHAPES = {
     "absorption_probabilities": ({"q": "product(t, t)", "r": "product(t, a)"},
                                  "product(t, a)", "product(3, product(t, t))"),
     "schedule": ({}, "product(5, nper)", "0"),
+    "bond_price": ({}, "3", "0"),
+    "bond_yield": ({}, "1", "0"),
+    "bond_duration": ({}, "4", "0"),
+    "zero_coupon_price": ({}, "1", "0"),
+    "zero_coupon_yield": ({}, "1", "0"),
+    "day_count_factor": ({}, "3", "0"),
+    "days_between": ({}, "1", "0"),
+    "is_leap_year": ({}, "1", "0"),
 }
 
 
@@ -54,6 +66,12 @@ def vector_call(name: str, params: list[str], args: list, typ: str, suffix: str)
             lines.append(f"            {typ} *{arg} = vector_data(inputs[{i}], single);")
     if name == "is_row_stochastic":
         lines.append("            int32_t truth = 0;")
+    if name == "day_count_factor":
+        lines.append("            int64_t fraction[2] = {0, 0};")
+    if name == "days_between":
+        lines.append("            int64_t days = 0;")
+    if name == "is_leap_year":
+        lines.append("            int32_t leap = 0;")
     if name == "schedule":
         lines.append(f"            rm_finite_period{suffix} *periods = "
                      "mxCalloc(nper ? nper : 1, sizeof(*periods));")
@@ -61,12 +79,23 @@ def vector_call(name: str, params: list[str], args: list, typ: str, suffix: str)
     for param in params[:-1]:
         ctyp, arg = param.rsplit(" ", 1)
         arg = arg.lstrip("*")
-        values.append("periods" if name == "schedule" and arg == "out" else
+        values.append("fraction" if arg == "fraction" else
+                      "&days" if name == "days_between" and arg == "out" else
+                      "&leap" if name == "is_leap_year" and arg == "out" else
+                      "periods" if name == "schedule" and arg == "out" else
                       "&truth" if name == "is_row_stochastic" and arg == "out" else
                       f"({typ} *)mxGetData(result)" if arg in {"out", "x"} else
                       f"({typ} *)scratch" if arg == "work" else
                       f"({typ}){arg}" if ctyp == "double" and typ == "float" else arg)
+    suffix = "" if name in NO_F32 else suffix
     lines.append(f"            code = rm_finite_{name}{suffix}({', '.join(values)}, &detail);")
+    if name == "day_count_factor":
+        lines.append(f"            (({typ} *)mxGetData(result))[1] = ({typ})fraction[0];")
+        lines.append(f"            (({typ} *)mxGetData(result))[2] = ({typ})fraction[1];")
+    if name == "days_between":
+        lines.append(f"            (({typ} *)mxGetData(result))[0] = ({typ})days;")
+    if name == "is_leap_year":
+        lines.append(f"            (({typ} *)mxGetData(result))[0] = ({typ})leap;")
     if name == "is_row_stochastic":
         lines.append(f"            (({typ} *)mxGetData(result))[0] = ({typ})truth;")
     if name == "schedule":
@@ -90,7 +119,8 @@ def vector_binding(name: str, params: list[str], index: int) -> tuple[list, str,
     lines = [f"    case {index}: {{"]
     for i, (typ, arg) in enumerate(args):
         if arg not in lengths:
-            kind = "f" if typ == "double" else "z" if typ == "size_t" else "u"
+            kind = ("f" if typ == "double" else "z" if typ == "size_t" else
+                    "w" if typ == "int32_t" else "u")
             cast = "" if typ == "double" else f"({typ})"
             lines.append(f"        const {typ} {arg} = {cast}scalar(inputs[{i}], '{kind}');")
     if "values" in lengths:
@@ -210,11 +240,11 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
     for name in sorted(BASE):
         signature = signatures[name]
         params = [p.strip() for p in signature.split(",")]
-        if signatures[name + "_f32"] != signature.replace("double", "float").replace(
+        if name not in NO_F32 and signatures[name + "_f32"] != signature.replace("double", "float").replace(
                 "rm_finite_period ", "rm_finite_period_f32 "):
             message = f"incompatible f32 signature: {name}"
             raise ValueError(message)
-        if any("*" in p for p in params[:-2]) or params[-2] != "double *out":
+        if name in SHAPES or any("*" in p for p in params[:-2]) or params[-2] != "double *out":
             lines, entry, wrapper = vector_binding(name, params, len(bound))
             vectors.extend(lines)
             unames.append("    {NULL},")
