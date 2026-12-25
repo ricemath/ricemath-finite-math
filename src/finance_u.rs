@@ -217,7 +217,7 @@ fn nper_probe(v: &[f64; 4], u: &[f64; 4], corr: &[[f64; 4]; 4], w: f64) -> Probe
 ///
 /// # References
 ///
-/// Not complete: next part.
+/// Same method as `simple_interest`.
 pub fn simple_interest_u<T: Float>(
     principal: Measured<T>,
     rate: Measured<T>,
@@ -254,7 +254,7 @@ pub fn simple_interest_u<T: Float>(
 ///
 /// # References
 ///
-/// Not complete: next part.
+/// Same method as `simple_interest`.
 pub fn simple_interest_propagate<T: Float>(
     values: [T; 3],
     std_devs: [T; 3],
@@ -317,7 +317,7 @@ fn simple_interest_core<T: Float>(
 ///
 /// # References
 ///
-/// Not complete: next part.
+/// Same method as `compound_amount`.
 pub fn compound_amount_u<T: Float>(
     principal: Measured<T>,
     annual_rate: Measured<T>,
@@ -355,7 +355,7 @@ pub fn compound_amount_u<T: Float>(
 ///
 /// # References
 ///
-/// Not complete: next part.
+/// Same method as `compound_amount`.
 pub fn compound_amount_propagate<T: Float>(
     values: [T; 3],
     std_devs: [T; 3],
@@ -426,7 +426,7 @@ fn compound_amount_core<T: Float>(
 ///
 /// # References
 ///
-/// Not complete: next part.
+/// Same method as `continuous_amount`.
 pub fn continuous_amount_u<T: Float>(
     principal: Measured<T>,
     annual_rate: Measured<T>,
@@ -463,7 +463,7 @@ pub fn continuous_amount_u<T: Float>(
 ///
 /// # References
 ///
-/// Not complete: next part.
+/// Same method as `continuous_amount`.
 pub fn continuous_amount_propagate<T: Float>(
     values: [T; 3],
     std_devs: [T; 3],
@@ -527,7 +527,7 @@ fn continuous_amount_core<T: Float>(
 ///
 /// # References
 ///
-/// Not complete: next part.
+/// Same method as `effective_rate`.
 pub fn effective_rate_u<T: Float>(
     nominal_rate: Measured<T>,
     periods_per_year: u32,
@@ -563,7 +563,7 @@ pub fn effective_rate_u<T: Float>(
 ///
 /// # References
 ///
-/// Not complete: next part.
+/// Same method as `effective_rate`.
 pub fn effective_rate_propagate<T: Float>(
     values: [T; 1],
     std_devs: [T; 1],
@@ -630,7 +630,7 @@ fn effective_rate_core<T: Float>(
 ///
 /// # References
 ///
-/// Not complete: next part.
+/// Same method as `nominal_rate`.
 pub fn nominal_rate_u<T: Float>(
     effective_rate: Measured<T>,
     periods_per_year: u32,
@@ -666,7 +666,7 @@ pub fn nominal_rate_u<T: Float>(
 ///
 /// # References
 ///
-/// Not complete: next part.
+/// Same method as `nominal_rate`.
 pub fn nominal_rate_propagate<T: Float>(
     values: [T; 1],
     std_devs: [T; 1],
@@ -733,7 +733,7 @@ fn nominal_rate_core<T: Float>(
 ///
 /// # References
 ///
-/// Not complete: next part.
+/// Same method as `time_to_multiple`.
 pub fn time_to_multiple_u<T: Float>(
     rate: Measured<T>,
     multiple: Measured<T>,
@@ -769,7 +769,7 @@ pub fn time_to_multiple_u<T: Float>(
 ///
 /// # References
 ///
-/// Not complete: next part.
+/// Same method as `time_to_multiple`.
 pub fn time_to_multiple_propagate<T: Float>(
     values: [T; 2],
     std_devs: [T; 2],
@@ -837,7 +837,7 @@ fn time_to_multiple_core<T: Float>(
 ///
 /// # References
 ///
-/// Not complete: next part.
+/// Same method as `nper`.
 pub fn nper_u<T: Float>(
     rate: Measured<T>,
     pmt: Measured<T>,
@@ -876,7 +876,7 @@ pub fn nper_u<T: Float>(
 ///
 /// # References
 ///
-/// Not complete: next part.
+/// Same method as `nper`.
 pub fn nper_propagate<T: Float>(
     values: [T; 4],
     std_devs: [T; 4],
@@ -939,7 +939,7 @@ fn nper_core<T: Float>(
 ///
 /// # References
 ///
-/// Not complete: next part.
+/// Same method as `rate`.
 pub fn rate_u<T: Float>(
     nper: Measured<T>,
     pmt: Measured<T>,
@@ -978,7 +978,7 @@ pub fn rate_u<T: Float>(
 ///
 /// # References
 ///
-/// Not complete: next part.
+/// Same method as `rate`.
 pub fn rate_propagate<T: Float>(
     values: [T; 4],
     std_devs: [T; 4],
@@ -1044,7 +1044,7 @@ fn rate_core<T: Float>(
 ///
 /// # References
 ///
-/// Not complete: next part.
+/// Same method as `fv`.
 pub fn fv_u<T: Float>(
     rate: Measured<T>,
     nper: Measured<T>,
@@ -1083,7 +1083,7 @@ pub fn fv_u<T: Float>(
 ///
 /// # References
 ///
-/// Not complete: next part.
+/// Same method as `fv`.
 pub fn fv_propagate<T: Float>(
     values: [T; 4],
     std_devs: [T; 4],
@@ -1149,7 +1149,7 @@ fn fv_core<T: Float>(
 ///
 /// # References
 ///
-/// Not complete: next part.
+/// Same method as `pv`.
 pub fn pv_u<T: Float>(
     rate: Measured<T>,
     nper: Measured<T>,
@@ -1188,7 +1188,7 @@ pub fn pv_u<T: Float>(
 ///
 /// # References
 ///
-/// Not complete: next part.
+/// Same method as `pv`.
 pub fn pv_propagate<T: Float>(
     values: [T; 4],
     std_devs: [T; 4],
@@ -1254,7 +1254,7 @@ fn pv_core<T: Float>(
 ///
 /// # References
 ///
-/// Not complete: next part.
+/// Same method as `pmt`.
 pub fn pmt_u<T: Float>(
     rate: Measured<T>,
     nper: Measured<T>,
@@ -1293,7 +1293,7 @@ pub fn pmt_u<T: Float>(
 ///
 /// # References
 ///
-/// Not complete: next part.
+/// Same method as `pmt`.
 pub fn pmt_propagate<T: Float>(
     values: [T; 4],
     std_devs: [T; 4],
@@ -1359,7 +1359,7 @@ fn pmt_core<T: Float>(
 ///
 /// # References
 ///
-/// Not complete: next part.
+/// Same method as `ipmt`.
 pub fn ipmt_u<T: Float>(
     rate: Measured<T>,
     per: u32,
@@ -1399,7 +1399,7 @@ pub fn ipmt_u<T: Float>(
 ///
 /// # References
 ///
-/// Not complete: next part.
+/// Same method as `ipmt`.
 pub fn ipmt_propagate<T: Float>(
     values: [T; 4],
     std_devs: [T; 4],
@@ -1472,7 +1472,7 @@ fn ipmt_core<T: Float>(
 ///
 /// # References
 ///
-/// Not complete: next part.
+/// Same method as `ppmt`.
 pub fn ppmt_u<T: Float>(
     rate: Measured<T>,
     per: u32,
@@ -1512,7 +1512,7 @@ pub fn ppmt_u<T: Float>(
 ///
 /// # References
 ///
-/// Not complete: next part.
+/// Same method as `ppmt`.
 pub fn ppmt_propagate<T: Float>(
     values: [T; 4],
     std_devs: [T; 4],

@@ -84,7 +84,7 @@ impl Frac {
     ///
     /// # References
     ///
-    /// Not complete: next part.
+    /// Method: `docs/methods/simplex.md#frac-new`.
     pub fn new(num: i128, den: i128) -> Result<Self, Error> {
         if den == 0 {
             return Err(Error::InvalidInput {
@@ -118,7 +118,7 @@ impl Frac {
     ///
     /// # References
     ///
-    /// Not complete: next part.
+    /// Method: `docs/methods/simplex.md#frac-from_int`.
     #[must_use]
     pub fn from_int(n: i64) -> Self {
         Self {
@@ -140,7 +140,7 @@ impl Frac {
     ///
     /// # References
     ///
-    /// Not complete: next part.
+    /// Method: `docs/methods/simplex.md#frac-num`.
     #[must_use]
     pub fn num(&self) -> i128 {
         self.num
@@ -159,7 +159,7 @@ impl Frac {
     ///
     /// # References
     ///
-    /// Not complete: next part.
+    /// Method: `docs/methods/simplex.md#frac-den`.
     #[must_use]
     pub fn den(&self) -> i128 {
         self.den
@@ -179,7 +179,7 @@ impl Frac {
     ///
     /// # References
     ///
-    /// Not complete: next part.
+    /// Method: `docs/methods/simplex.md#frac-to_f64`.
     #[must_use]
     pub fn to_f64(&self) -> f64 {
         u128_to_f64(self.num.unsigned_abs()).copysign(if self.num < 0 { -1.0 } else { 1.0 })
@@ -203,7 +203,7 @@ impl Frac {
     ///
     /// # References
     ///
-    /// Not complete: next part.
+    /// Method: `docs/methods/simplex.md#frac-from_f64`.
     pub fn from_f64(x: f64) -> Result<Self, Error> {
         if !x.is_finite() {
             return Err(Error::InvalidInput {
@@ -397,7 +397,7 @@ impl Tableau<'_> {
     ///
     /// # References
     ///
-    /// Not complete: next part.
+    /// Method: `docs/methods/simplex.md#tableau-rows`.
     #[must_use]
     pub fn rows(&self) -> usize {
         self.m
@@ -420,7 +420,7 @@ impl Tableau<'_> {
     ///
     /// # References
     ///
-    /// Not complete: next part.
+    /// Method: `docs/methods/simplex.md#tableau-cols`.
     #[must_use]
     pub fn cols(&self) -> usize {
         self.cols
@@ -443,7 +443,7 @@ impl Tableau<'_> {
     ///
     /// # References
     ///
-    /// Not complete: next part.
+    /// Method: `docs/methods/simplex.md#tableau-phase`.
     #[must_use]
     pub fn phase(&self) -> u8 {
         self.phase
@@ -467,7 +467,7 @@ impl Tableau<'_> {
     ///
     /// # References
     ///
-    /// Not complete: next part.
+    /// Method: `docs/methods/simplex.md#tableau-get`.
     #[must_use]
     pub fn get(&self, i: usize, j: usize) -> Frac {
         self.cells
@@ -493,7 +493,7 @@ impl Tableau<'_> {
     ///
     /// # References
     ///
-    /// Not complete: next part.
+    /// Method: `docs/methods/simplex.md#tableau-basis`.
     #[must_use]
     pub fn basis(&self, i: usize) -> usize {
         self.basis
@@ -519,7 +519,7 @@ impl Tableau<'_> {
 ///
 /// # References
 ///
-/// Not complete: next part.
+/// Method: `docs/methods/simplex.md#lp_work_len`.
 #[must_use]
 pub fn lp_work_len(m: usize, n: usize) -> usize {
     (m + 1) * (n + 2 * m + 1) + m
@@ -976,7 +976,8 @@ fn solve_core<F: FnMut(&Tableau<'_>, Option<usize>, Option<usize>)>(
 ///
 /// # References
 ///
-/// Not complete: next part.
+/// Method: `docs/methods/simplex.md#lp_solve`.
+/// Not complete: an algorithm of this repository (two-phase simplex with Bland's rule); no source was read and the section has no full derivation yet.
 pub fn lp_solve(
     sense: Sense,
     c: &[Frac],
@@ -1014,7 +1015,8 @@ pub fn lp_solve(
 ///
 /// # References
 ///
-/// Not complete: next part.
+/// Method: `docs/methods/simplex.md#lp_solve_steps`.
+/// Not complete: an algorithm of this repository (two-phase simplex with Bland's rule); no source was read and the section has no full derivation yet.
 pub fn lp_solve_steps<F: FnMut(&Tableau<'_>, Option<usize>, Option<usize>)>(
     sense: Sense,
     c: &[Frac],
@@ -1074,7 +1076,8 @@ pub struct LpResultF64 {
 ///
 /// # References
 ///
-/// Not complete: next part.
+/// Method: `docs/methods/simplex.md#lp_solve_f64`.
+/// Not complete: an algorithm of this repository (two-phase simplex with Bland's rule); no source was read and the section has no full derivation yet.
 #[cfg(feature = "std")]
 pub fn lp_solve_f64(
     sense: Sense,

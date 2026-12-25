@@ -148,7 +148,7 @@ These functions use the sign rule: money that you pay out is negative, and money
 
 **Method:** Closed form of compound growth, with a stable form when the rate is near 0.
 
-**Sources:** not complete: next part.
+**Sources:** derived in this repository. Method: docs/methods/tvm.md#fv.
 
 ### pv
 
@@ -174,7 +174,7 @@ These functions use the sign rule: money that you pay out is negative, and money
 
 **Method:** Closed form of discounting, with a stable form when the rate is near 0.
 
-**Sources:** not complete: next part.
+**Sources:** derived in this repository. Method: docs/methods/tvm.md#pv.
 
 ### pmt
 
@@ -200,7 +200,7 @@ These functions use the sign rule: money that you pay out is negative, and money
 
 **Method:** Solves the time value of money equation for the payment.
 
-**Sources:** not complete: next part.
+**Sources:** derived in this repository. Method: docs/methods/tvm.md#pmt.
 
 ## Number of periods and rate
 
@@ -1772,7 +1772,7 @@ assert_eq!(r.dual[1], Frac::new(3, 2).unwrap());
 
 **Method:** Two-phase simplex written from general knowledge (no source code read), see `spec/simplex.md`.
 
-**Sources:** not complete: next part.
+**Sources:** algorithm. Method: docs/methods/simplex.md#lp_solve. Not complete: an algorithm of this repository (two-phase simplex with Bland's rule); no source was read and the section has no full derivation yet.
 
 ### lp_solve_steps
 
@@ -1803,7 +1803,7 @@ assert_eq!((r.objective, calls), (f(2), 2));
 
 **Method:** As `lp_solve`.
 
-**Sources:** not complete: next part.
+**Sources:** algorithm. Method: docs/methods/simplex.md#lp_solve_steps. Not complete: an algorithm of this repository (two-phase simplex with Bland's rule); no source was read and the section has no full derivation yet.
 
 ### lp_solve_f64
 
@@ -1831,7 +1831,7 @@ assert_eq!(r.objective, 2.5);
 
 **Method:** Exact conversion of each float, then `lp_solve`.
 
-**Sources:** not complete: next part.
+**Sources:** algorithm. Method: docs/methods/simplex.md#lp_solve_f64. Not complete: an algorithm of this repository (two-phase simplex with Bland's rule); no source was read and the section has no full derivation yet.
 
 ## Numbers with an uncertainty (Rust)
 
