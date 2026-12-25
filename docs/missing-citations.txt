@@ -1,83 +1,12 @@
-Frac::den	next part
-Frac::from_f64	next part
-Frac::from_int	next part
-Frac::new	next part
-Frac::num	next part
-Frac::to_f64	next part
-Measured::exact	next part
-Measured::new	next part
-Measured::std_dev	next part
-Measured::value	next part
-Tableau::basis	next part
-Tableau::cols	next part
-Tableau::get	next part
-Tableau::phase	next part
-Tableau::rows	next part
-annuity_fv_propagate	next part
-annuity_fv_u	next part
-annuity_pv_propagate	next part
-annuity_pv_u	next part
-balance_after_propagate	next part
-balance_after_u	next part
 bond_duration	an algorithm of this repository (a search or a series); no source was read and the section has no full derivation yet
 bond_yield	an algorithm of this repository (a search or a series); no source was read and the section has no full derivation yet
-compound_amount_propagate	next part
-compound_amount_u	next part
-continuous_amount_propagate	next part
-continuous_amount_u	next part
-declining_balance_propagate	next part
-declining_balance_u	next part
 determinant	textbook method (elimination with partial pivoting); no textbook was read and the section has no full derivation yet
-double_declining_balance_propagate	next part
-double_declining_balance_u	next part
-effective_rate_propagate	next part
-effective_rate_u	next part
-fv	next part
-fv_propagate	next part
-fv_u	next part
-growing_annuity_pv_propagate	next part
-growing_annuity_pv_u	next part
-growing_perpetuity_propagate	next part
-growing_perpetuity_u	next part
 inverse	textbook method (elimination with partial pivoting); no textbook was read and the section has no full derivation yet
-ipmt_propagate	next part
-ipmt_u	next part
 irr_dated	an algorithm of this repository (a search or a series); no source was read and the section has no full derivation yet
-lp_solve	next part
-lp_solve_f64	next part
-lp_solve_steps	next part
-lp_work_len	next part
-nominal_rate_propagate	next part
-nominal_rate_u	next part
-nper_propagate	next part
-nper_u	next part
-perpetuity_propagate	next part
-perpetuity_u	next part
-pmt	next part
-pmt_propagate	next part
-pmt_u	next part
-ppmt_propagate	next part
-ppmt_u	next part
-pv	next part
-pv_propagate	next part
-pv_u	next part
-rate_propagate	next part
-rate_u	next part
-simple_interest_propagate	next part
-simple_interest_u	next part
-sinking_fund_payment_propagate	next part
-sinking_fund_payment_u	next part
+lp_solve	an algorithm of this repository (two-phase simplex with Bland's rule); no source was read and the section has no full derivation yet
+lp_solve_f64	an algorithm of this repository (two-phase simplex with Bland's rule); no source was read and the section has no full derivation yet
+lp_solve_steps	an algorithm of this repository (two-phase simplex with Bland's rule); no source was read and the section has no full derivation yet
 solve	textbook method (elimination with partial pivoting); no textbook was read and the section has no full derivation yet
-straight_line_propagate	next part
-straight_line_u	next part
-sum_of_years_digits_propagate	next part
-sum_of_years_digits_u	next part
-time_to_multiple_propagate	next part
-time_to_multiple_u	next part
-total_interest_propagate	next part
-total_interest_u	next part
-total_paid_propagate	next part
-total_paid_u	next part
 xirr	an algorithm of this repository (a search or a series); no source was read and the section has no full derivation yet
 xirr_all	an algorithm of this repository (a search or a series); no source was read and the section has no full derivation yet
 xirr_u	same as xirr, which is not complete

@@ -289,3 +289,299 @@ method = "docs/methods/linsys.md#solve"
 ["inverse"]
 kind = "textbook"
 method = "docs/methods/linsys.md#inverse"
+
+["annuity_fv_propagate"]
+kind = "same-as"
+of = "annuity_fv"
+
+["annuity_fv_u"]
+kind = "same-as"
+of = "annuity_fv"
+
+["annuity_pv_propagate"]
+kind = "same-as"
+of = "annuity_pv"
+
+["annuity_pv_u"]
+kind = "same-as"
+of = "annuity_pv"
+
+["balance_after_propagate"]
+kind = "same-as"
+of = "balance_after"
+
+["balance_after_u"]
+kind = "same-as"
+of = "balance_after"
+
+["compound_amount_propagate"]
+kind = "same-as"
+of = "compound_amount"
+
+["compound_amount_u"]
+kind = "same-as"
+of = "compound_amount"
+
+["continuous_amount_propagate"]
+kind = "same-as"
+of = "continuous_amount"
+
+["continuous_amount_u"]
+kind = "same-as"
+of = "continuous_amount"
+
+["declining_balance_propagate"]
+kind = "same-as"
+of = "declining_balance"
+
+["declining_balance_u"]
+kind = "same-as"
+of = "declining_balance"
+
+["double_declining_balance_propagate"]
+kind = "same-as"
+of = "double_declining_balance"
+
+["double_declining_balance_u"]
+kind = "same-as"
+of = "double_declining_balance"
+
+["effective_rate_propagate"]
+kind = "same-as"
+of = "effective_rate"
+
+["effective_rate_u"]
+kind = "same-as"
+of = "effective_rate"
+
+["fv_propagate"]
+kind = "same-as"
+of = "fv"
+
+["fv_u"]
+kind = "same-as"
+of = "fv"
+
+["growing_annuity_pv_propagate"]
+kind = "same-as"
+of = "growing_annuity_pv"
+
+["growing_annuity_pv_u"]
+kind = "same-as"
+of = "growing_annuity_pv"
+
+["growing_perpetuity_propagate"]
+kind = "same-as"
+of = "growing_perpetuity"
+
+["growing_perpetuity_u"]
+kind = "same-as"
+of = "growing_perpetuity"
+
+["ipmt_propagate"]
+kind = "same-as"
+of = "ipmt"
+
+["ipmt_u"]
+kind = "same-as"
+of = "ipmt"
+
+["nominal_rate_propagate"]
+kind = "same-as"
+of = "nominal_rate"
+
+["nominal_rate_u"]
+kind = "same-as"
+of = "nominal_rate"
+
+["nper_propagate"]
+kind = "same-as"
+of = "nper"
+
+["nper_u"]
+kind = "same-as"
+of = "nper"
+
+["perpetuity_propagate"]
+kind = "same-as"
+of = "perpetuity"
+
+["perpetuity_u"]
+kind = "same-as"
+of = "perpetuity"
+
+["pmt_propagate"]
+kind = "same-as"
+of = "pmt"
+
+["pmt_u"]
+kind = "same-as"
+of = "pmt"
+
+["ppmt_propagate"]
+kind = "same-as"
+of = "ppmt"
+
+["ppmt_u"]
+kind = "same-as"
+of = "ppmt"
+
+["pv_propagate"]
+kind = "same-as"
+of = "pv"
+
+["pv_u"]
+kind = "same-as"
+of = "pv"
+
+["rate_propagate"]
+kind = "same-as"
+of = "rate"
+
+["rate_u"]
+kind = "same-as"
+of = "rate"
+
+["simple_interest_propagate"]
+kind = "same-as"
+of = "simple_interest"
+
+["simple_interest_u"]
+kind = "same-as"
+of = "simple_interest"
+
+["sinking_fund_payment_propagate"]
+kind = "same-as"
+of = "sinking_fund_payment"
+
+["sinking_fund_payment_u"]
+kind = "same-as"
+of = "sinking_fund_payment"
+
+["straight_line_propagate"]
+kind = "same-as"
+of = "straight_line"
+
+["straight_line_u"]
+kind = "same-as"
+of = "straight_line"
+
+["sum_of_years_digits_propagate"]
+kind = "same-as"
+of = "sum_of_years_digits"
+
+["sum_of_years_digits_u"]
+kind = "same-as"
+of = "sum_of_years_digits"
+
+["time_to_multiple_propagate"]
+kind = "same-as"
+of = "time_to_multiple"
+
+["time_to_multiple_u"]
+kind = "same-as"
+of = "time_to_multiple"
+
+["total_interest_propagate"]
+kind = "same-as"
+of = "total_interest"
+
+["total_interest_u"]
+kind = "same-as"
+of = "total_interest"
+
+["total_paid_propagate"]
+kind = "same-as"
+of = "total_paid"
+
+["total_paid_u"]
+kind = "same-as"
+of = "total_paid"
+
+["fv"]
+kind = "derived"
+method = "docs/methods/tvm.md#fv"
+
+["pv"]
+kind = "derived"
+method = "docs/methods/tvm.md#pv"
+
+["pmt"]
+kind = "derived"
+method = "docs/methods/tvm.md#pmt"
+
+["Frac::new"]
+kind = "definition"
+method = "docs/methods/simplex.md#frac-new"
+
+["Frac::from_int"]
+kind = "definition"
+method = "docs/methods/simplex.md#frac-from_int"
+
+["Frac::num"]
+kind = "definition"
+method = "docs/methods/simplex.md#frac-num"
+
+["Frac::den"]
+kind = "definition"
+method = "docs/methods/simplex.md#frac-den"
+
+["Frac::to_f64"]
+kind = "definition"
+method = "docs/methods/simplex.md#frac-to_f64"
+
+["Frac::from_f64"]
+kind = "definition"
+method = "docs/methods/simplex.md#frac-from_f64"
+
+["Tableau::rows"]
+kind = "definition"
+method = "docs/methods/simplex.md#tableau-rows"
+
+["Tableau::cols"]
+kind = "definition"
+method = "docs/methods/simplex.md#tableau-cols"
+
+["Tableau::phase"]
+kind = "definition"
+method = "docs/methods/simplex.md#tableau-phase"
+
+["Tableau::get"]
+kind = "definition"
+method = "docs/methods/simplex.md#tableau-get"
+
+["Tableau::basis"]
+kind = "definition"
+method = "docs/methods/simplex.md#tableau-basis"
+
+["lp_work_len"]
+kind = "definition"
+method = "docs/methods/simplex.md#lp_work_len"
+
+["Measured::new"]
+kind = "definition"
+method = "docs/methods/uncertain.md#measured-new"
+
+["Measured::exact"]
+kind = "definition"
+method = "docs/methods/uncertain.md#measured-exact"
+
+["Measured::value"]
+kind = "definition"
+method = "docs/methods/uncertain.md#measured-value"
+
+["Measured::std_dev"]
+kind = "definition"
+method = "docs/methods/uncertain.md#measured-std_dev"
+
+["lp_solve"]
+kind = "algorithm"
+method = "docs/methods/simplex.md#lp_solve"
+
+["lp_solve_steps"]
+kind = "algorithm"
+method = "docs/methods/simplex.md#lp_solve_steps"
+
+["lp_solve_f64"]
+kind = "algorithm"
+method = "docs/methods/simplex.md#lp_solve_f64"
