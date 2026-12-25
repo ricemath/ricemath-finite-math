@@ -467,7 +467,28 @@ fi
 
 step "Ada: gnatcheck"
 if command -v gnatcheck >/dev/null 2>&1 && command -v gprbuild >/dev/null 2>&1; then
-  gnatcheck -q -P ada/ricemath_finite_math.gpr -rules -from=ada/gnatcheck.rules
+  # gnatcheck -q prints nothing on a finding; its findings are in gnatcheck.out in the object folder.
+  # The object folder is relative to the project file (ada/) unless RICEMATH_ADA_OBJ is absolute.
+  gnat_obj="${RICEMATH_ADA_OBJ:-../target/ada}"
+  case "$gnat_obj" in /*) ;; *) gnat_obj="ada/$gnat_obj" ;; esac
+  gnat_out="$gnat_obj/lib/gnatcheck.out"
+  rm -f "$gnat_out"
+  gnat_rc=0
+  gnat_text=$(gnatcheck -q -P ada/ricemath_finite_math.gpr -rules -from=ada/gnatcheck.rules 2>&1) || gnat_rc=$?
+  if [ "$gnat_rc" -ne 0 ]; then
+    gnat_found=0
+    if [ -f "$gnat_out" ]; then
+      while IFS= read -r gnat_line; do
+        printf '%s\n' "$gnat_line"
+        gnat_found=1
+      done < <(grep -E '^[^[:space:]].*:[0-9]+:[0-9]+:' "$gnat_out" || true)
+    fi
+    if [ "$gnat_found" -eq 0 ]; then
+      echo "gnatcheck: no finding with file, line and column in $gnat_out"
+      [ -n "$gnat_text" ] && printf '%s\n' "$gnat_text"
+    fi
+    fail "gnatcheck reported findings (exit $gnat_rc); see the lines above"
+  fi
 else
   echo "SKIPPED: gnatcheck"
 fi
