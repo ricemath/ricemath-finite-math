@@ -68,13 +68,15 @@ await test("Given the yield and zero reference rows, when solved, then the yield
   }
 });
 
-await test("Given the day count reference rows, when replayed, then days and ICMA fractions agree", (): void => {
-  const lines = readFileSync(
-    new URL("../../tests/fixtures/daycount.tsv", import.meta.url),
-    "utf8",
-  ).split("\n");
+function dayLines(kind: string): string[] {
+  return readFileSync(new URL("../../tests/fixtures/daycount.tsv", import.meta.url), "utf8")
+    .split("\n")
+    .filter((l): boolean => l.startsWith(`${kind}\t`));
+}
+
+await test("Given the day count pair rows, when replayed, then days and ISDA fractions agree", (): void => {
   let pairs = 0;
-  for (const line of lines.filter((l): boolean => l.startsWith("pair\t"))) {
+  for (const line of dayLines("pair")) {
     const c = line.split("\t");
     const d = c.slice(1, 7).map(Number) as [number, number, number, number, number, number];
     assert.equal(days_between(...d), Number(c[7]));
@@ -85,7 +87,12 @@ await test("Given the day count reference rows, when replayed, then days and ICM
     pairs += 1;
   }
   assert.ok(pairs >= 2000);
-  for (const line of lines.filter((l): boolean => l.startsWith("icma\t"))) {
+  assert.equal(is_leap_year(2000), true);
+  assert.equal(is_leap_year(1900), false);
+});
+
+await test("Given the ICMA rows, when replayed, then the fractions agree", (): void => {
+  for (const line of dayLines("icma")) {
     const c = line
       .split("\t")
       .slice(1)
@@ -106,8 +113,6 @@ await test("Given the day count reference rows, when replayed, then days and ICM
     assert.ok(row !== undefined && n !== undefined);
     assert.equal((row[0] ?? NaN) * (m ?? 1), n * (row[1] ?? NaN));
   }
-  assert.equal(is_leap_year(2000), true);
-  assert.equal(is_leap_year(1900), false);
 });
 
 await test("Given an invalid input, when a bond or date function runs, then the cell error is NUM", (): void => {
