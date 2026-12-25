@@ -3,7 +3,6 @@ package finitemath
 import (
 	"errors"
 	"math"
-	"os"
 	"strconv"
 	"strings"
 	"testing"
@@ -12,10 +11,7 @@ import (
 // fixtureLines reads the rows of one kind from a reference file of tests/fixtures, in place.
 func fixtureLines(t *testing.T, file, kind string) [][]string {
 	t.Helper()
-	raw, err := os.ReadFile("../tests/fixtures/" + file) //nolint:gosec // reason: fixed reference path
-	if err != nil {
-		t.Fatal(err)
-	}
+	raw := repoFile(t, "tests/fixtures/"+file)
 	var out [][]string
 	for _, l := range strings.Split(string(raw), "\n") {
 		if strings.HasPrefix(l, kind+"\t") {
