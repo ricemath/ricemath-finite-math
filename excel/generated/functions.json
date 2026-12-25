@@ -2053,6 +2053,47 @@
       }
     },
     {
+      "id": "LP_SOLVE_EXACT",
+      "name": "LP_SOLVE_EXACT",
+      "description": "Exact linear programming with fractions: maximize or minimize c'x for a*x (<=, =, >=) b with x at least 0. The optimum is a fraction in lowest terms.",
+      "parameters": [
+        {
+          "name": "sense",
+          "description": "Text max or min.",
+          "type": "string",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "c",
+          "description": "Range of n objective coefficients, one row or one column; each a whole number or a fraction text such as 3/4.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "a",
+          "description": "Range of exactly m*n constraint entries, read row by row; each a whole number or a fraction text such as 3/4.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "relations",
+          "description": "Range of m texts, each <=, = or >=, one row or one column.",
+          "type": "string",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "b",
+          "description": "Range of m right-hand sides, one row or one column; each a whole number or a fraction text such as 3/4.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
       "id": "FV_U",
       "name": "FV_U",
       "description": "Pair a value with its standard deviation; an empty cell counts as 0. */ function measured(name: string, value: number, stdDev: unknown): Measured { const deviation = stdDev === undefined || stdDev === null || stdDev === \"\" ? 0 : Number(stdDev); if (!Number.isFinite(deviation) || deviation < 0) { throw new FiniteMathError( STATUS.INVALID_INPUT, \"invalid_std_dev\", name, \"std_dev must be finite and not negative\", ); } return { value, stdDev: deviation }; } /** One result row: value, std_dev, note (empty, or the near_limit warning). */ function row(result: MeasuredResult): (number | string)[][] { return [[result.value, result.stdDev, result.warnings.join(\"; \")]]; } /** Future value with receipts positive and payments negative. With standard deviations: one result row of value, std_dev and note.",
