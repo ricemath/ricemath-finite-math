@@ -758,3 +758,7 @@ If you find a fault or have a question, open an issue: [issues page](https://git
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+## Cash flows on dates
+
+The dated cash flow functions (`xnpv`, `xnpv_with`, `xirr`, `xirr_all`, `npv_dated`, `irr_dated`, `xnpv_u`, `xirr_u`) are not in the COBOL package yet. The call table has no 64-bit day array and no call with two results. Use the C library. `xnpv_dates` is only in Rust.
