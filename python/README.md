@@ -1639,6 +1639,306 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 The compiled module also has functions that write into a buffer that you own: `simple_interest_batch`, `straight_line_batch`, `multiply_into`, `power_into`, `distribution_after_into`, their `_f32` forms, and `batch_kernel`. See the [Python guide](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/python.md) for them.
 
+### Bonds and day counts
+
+These functions are mathematics, not advice. Related: [bond_price](#bond_price), [bond_yield](#bond_yield), [bond_duration](#bond_duration), [zero_coupon_price](#zero_coupon_price), [zero_coupon_yield](#zero_coupon_yield), [day_count_factor](#day_count_factor), [days_between](#days_between), [is_leap_year](#is_leap_year).
+
+### `bond_price`
+
+- **In plain words:** Tells you the price of a bond from its yield: the dirty price, the accrued interest and the clean price.
+- **Call:** `fm.bond_price(face: float, coupon_rate: float, frequency: int, periods: int, redemption: float, next_coupon_fraction: float, yield_rate: float) -> BondPrice`. `bond_price_f32` takes the same arguments; it rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `face` | `float` | your currency | face value | finite |
+| `coupon_rate` | `float` | decimal a year | coupon rate a year | 0 or more |
+| `frequency` | `int` | coupons a year | coupons a year | 1 or more |
+| `periods` | `int` | coupons | coupons left | 1 or more |
+| `redemption` | `float` | your currency | redemption value | 0 or more |
+| `next_coupon_fraction` | `float` | part of a period | part of a period to the next coupon | above 0, at most 1 |
+| `yield_rate` | `float` | decimal a year | yield a year, compounded `frequency` times a year | greater than -frequency |
+
+- **Result:** A `BondPrice` named tuple: `dirty`, `accrued`, `clean`.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | An input is outside the limits of the table above, or a date does not exist. | Give inputs in the limits. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+p = fm.bond_price(100.0, 0.05, 2, 10, 100.0, 1.0, 0.04)
+print(round(p.dirty, 6), round(p.accrued, 6), round(p.clean, 6))
+```
+
+Output:
+
+```text
+104.491293 0.0 104.491293
+```
+
+- **Method:** Present value of each coupon and of the redemption, summed in closed form.
+
+### `bond_yield`
+
+- **In plain words:** Finds the yearly yield that gives a dirty price.
+- **Call:** `fm.bond_yield(dirty_price: float, face: float, coupon_rate: float, frequency: int, periods: int, redemption: float, next_coupon_fraction: float) -> float`. `bond_yield_f32` takes the same arguments; it rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `dirty_price` | `float` | your currency | dirty price | above 0 |
+| `face` | `float` | your currency | face value | finite |
+| `coupon_rate` | `float` | decimal a year | coupon rate a year | 0 or more |
+| `frequency` | `int` | coupons a year | coupons a year | 1 or more |
+| `periods` | `int` | coupons | coupons left | 1 or more |
+| `redemption` | `float` | your currency | redemption value | 0 or more |
+| `next_coupon_fraction` | `float` | part of a period | part of a period to the next coupon | above 0, at most 1 |
+
+- **Result:** The yield a year, compounded `frequency` times a year, as a `float`.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | An input is outside the limits of the table above, or a date does not exist. | Give inputs in the limits. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print(round(fm.bond_yield(104.491293, 100.0, 0.05, 2, 10, 100.0, 1.0), 4))
+```
+
+Output:
+
+```text
+0.04
+```
+
+- **Method:** A bracketed search with Newton steps on the price.
+
+### `bond_duration`
+
+- **In plain words:** Gives the duration, the convexity and the price change for one basis point of a bond.
+- **Call:** `fm.bond_duration(face: float, coupon_rate: float, frequency: int, periods: int, redemption: float, next_coupon_fraction: float, yield_rate: float) -> BondDuration`. `bond_duration_f32` takes the same arguments; it rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `face` | `float` | your currency | face value | finite |
+| `coupon_rate` | `float` | decimal a year | coupon rate a year | 0 or more |
+| `frequency` | `int` | coupons a year | coupons a year | 1 or more |
+| `periods` | `int` | coupons | coupons left | 1 or more |
+| `redemption` | `float` | your currency | redemption value | 0 or more |
+| `next_coupon_fraction` | `float` | part of a period | part of a period to the next coupon | above 0, at most 1 |
+| `yield_rate` | `float` | decimal a year | yield a year | greater than -frequency |
+
+- **Result:** A `BondDuration` named tuple: `macaulay` (years), `modified`, `convexity` and `price_change_1bp` (first order, for a rise of the yield by one basis point).
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | An input is outside the limits of the table above, or a date does not exist. | Give inputs in the limits. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+d = fm.bond_duration(100.0, 0.05, 2, 10, 100.0, 1.0, 0.04)
+print(round(d.macaulay, 6), round(d.modified, 6))
+```
+
+Output:
+
+```text
+4.498904 4.41069
+```
+
+- **Method:** Closed forms for the first and second moments of the discount times.
+
+### `zero_coupon_price`
+
+- **In plain words:** Tells you the price of a bond that pays only its face value at the end.
+- **Call:** `fm.zero_coupon_price(face: float, yield_rate: float, frequency: int, years: float) -> float`. `zero_coupon_price_f32` takes the same arguments; it rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `face` | `float` | your currency | face value | finite, above 0 |
+| `yield_rate` | `float` | decimal a year | yield a year, compounded `frequency` times a year | greater than -frequency |
+| `frequency` | `int` | periods a year | compounding periods a year | 1 or more |
+| `years` | `float` | years | years to maturity | 0 or more |
+
+- **Result:** The price, as a `float`.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | An input is outside the limits of the table above, or a date does not exist. | Give inputs in the limits. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print(round(fm.zero_coupon_price(1000.0, 0.04, 2, 5.0), 4))
+```
+
+Output:
+
+```text
+820.3483
+```
+
+- **Method:** Discounts the face value by `(1 + y / frequency)` to the power `frequency * years`.
+
+### `zero_coupon_yield`
+
+- **In plain words:** Finds the yearly yield of a bond that pays only its face value at the end.
+- **Call:** `fm.zero_coupon_yield(price: float, face: float, frequency: int, years: float) -> float`. `zero_coupon_yield_f32` takes the same arguments; it rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `price` | `float` | your currency | price | above 0 |
+| `face` | `float` | your currency | face value | above 0 |
+| `frequency` | `int` | periods a year | compounding periods a year | 1 or more |
+| `years` | `float` | years | years to maturity | above 0 |
+
+- **Result:** The yield a year, as a `float`.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | An input is outside the limits of the table above, or a date does not exist. | Give inputs in the limits. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print(round(fm.zero_coupon_yield(820.348301, 1000.0, 2, 5.0), 4))
+```
+
+Output:
+
+```text
+0.04
+```
+
+- **Method:** The inverse of the price formula, in closed form.
+
+### `day_count_factor`
+
+- **In plain words:** Gives the part of a year between two dates by a day count convention.
+- **Call:** `fm.day_count_factor(start: tuple[int, int, int], end: tuple[int, int, int], convention: int, next_coupon: tuple[int, int, int] | None = None, frequency: int = 0) -> DayCountFactor`. `day_count_factor_f32` takes the same arguments; it rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `start` | `tuple` | (year, month, day) | start date | a real date, year 1 to 9999 |
+| `end` | `tuple` | (year, month, day) | end date | a real date, year 1 to 9999 |
+| `convention` | `int` | none | `Convention` code: 0 30/360 bond basis, 1 30E/360, 2 Actual/360, 3 Actual/365 fixed, 4 Actual/364, 5 Actual/Actual ISDA, 6 Actual/Actual ICMA | 0 to 6 |
+| `next_coupon` | `tuple` | (year, month, day) | next coupon date; read only by convention 6 | a real date |
+| `frequency` | `int` | coupons a year | coupons a year; read only by convention 6 | 1 or more for convention 6 |
+
+- **Result:** A `DayCountFactor` named tuple: `numerator`, `denominator` (the exact fraction) and `factor`.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | An input is outside the limits of the table above, or a date does not exist. | Give inputs in the limits. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+f = fm.day_count_factor((2024, 1, 31), (2024, 3, 31), fm.Convention.THIRTY_360_BOND_BASIS)
+print(f.numerator, f.denominator, round(f.factor, 6))
+```
+
+Output:
+
+```text
+60 360 0.166667
+```
+
+- **Method:** Whole-number day counts and one exact fraction, then one division.
+
+### `days_between`
+
+- **In plain words:** Tells you how many days there are from one date to another.
+- **Call:** `fm.days_between(start: tuple[int, int, int], end: tuple[int, int, int]) -> int`. There is no `f32` form.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `start` | `tuple` | (year, month, day) | start date | a real date, year 1 to 9999 |
+| `end` | `tuple` | (year, month, day) | end date | a real date, year 1 to 9999 |
+
+- **Result:** The number of days, an `int`; negative when `end` is earlier.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | An input is outside the limits of the table above, or a date does not exist. | Give inputs in the limits. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print(fm.days_between((2024, 2, 28), (2024, 3, 1)))
+```
+
+Output:
+
+```text
+2
+```
+
+- **Method:** Counts days from the calendar with integer arithmetic.
+
+### `is_leap_year`
+
+- **In plain words:** Tells you whether a year has 366 days.
+- **Call:** `fm.is_leap_year(year: int) -> bool`. There is no `f32` form.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `year` | `int` | year | calendar year | any whole number |
+
+- **Result:** `True` or `False`.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | An input is outside the limits of the table above, or a date does not exist. | Give inputs in the limits. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print(fm.is_leap_year(2000), fm.is_leap_year(1900))
+```
+
+Output:
+
+```text
+True False
+```
+
+- **Method:** The rule of the Gregorian calendar.
+
 ### `lp_solve`
 
 - **In plain words:** Solves a linear program with `float` numbers.
