@@ -148,13 +148,13 @@
    end function bad_count
 
    !> The function that C calls for each tableau; it calls the Fortran callback.
-   function step_trampoline(user, phase, rows, cols, num, den, entering, leaving) bind(c) result(stop)
+   function step_trampoline(user, phase, rows, cols, num, den, entering, leaving) bind(c) result(halt)
       type(c_ptr), value :: user
       integer(c_int32_t), value :: phase
       integer(c_size_t), value :: rows, cols
       type(c_ptr), value :: num, den
       integer(c_int64_t), value :: entering, leaving
-      integer(c_int32_t) :: stop
+      integer(c_int32_t) :: halt
       type(step_holder), pointer :: holder
       integer(c_int64_t), pointer :: pn(:), pd(:)
       integer :: r, c
@@ -163,7 +163,7 @@
       c = int(cols) + 1
       call c_f_pointer(num, pn, [r * c])
       call c_f_pointer(den, pd, [r * c])
-      stop = int(holder%call_back(int(phase), int(rows), int(cols), &
+      halt = int(holder%call_back(int(phase), int(rows), int(cols), &
          transpose(reshape(pn, [c, r])), transpose(reshape(pd, [c, r])), &
          int(entering), int(leaving)), c_int32_t)
    end function step_trampoline

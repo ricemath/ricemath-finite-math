@@ -6,12 +6,12 @@
    abstract interface
       !> Called for each tableau. num and den are (rows+1) by (cols+1); the last row is the cost row.
       !> entering and leaving are -1 when none. Return 0 to go on, any other value to stop.
-      function lp_step_callback(phase, rows, cols, num, den, entering, leaving) result(stop)
+      function lp_step_callback(phase, rows, cols, num, den, entering, leaving) result(halt)
          import :: c_int64_t
          integer, intent(in) :: phase, rows, cols
          integer(c_int64_t), intent(in) :: num(:,:), den(:,:)
          integer, intent(in) :: entering, leaving
-         integer :: stop
+         integer :: halt
       end function lp_step_callback
    end interface
 
