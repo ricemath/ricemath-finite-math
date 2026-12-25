@@ -1,2 +1,3 @@
 Start: resolve 8 merge conflicts (CHANGELOG, docs/wasm.md, addin.test.ts, go/docs_test.go, gen_dts.py, finite-math.d.ts/.js, wasm/src/lib.rs) keeping both sides.
 Resolved all markers; go test ok; counts Go 114, Excel 77. Running gate.
+- 2026-12-25T09:43:52Z launcher: no commit for 60 s; 121 s elapsed. Files changed so far: CHANGELOG.md, ada/src/ricemath_finite_math-amortization.adb, ada/src/ricemath_finite_math-amortization.ads, ada/src/ricemath_finite_math-dated.adb, ada/src/ricemath_finite_math-dated.ads, ada/src/ricemath_finite_math-depreciation.adb, ada/src/ricemath_finite_math-depreciation.ads, ada/tests/dated_checks.adb, ada/tests/measured_checks.adb, ada/tests/ricemath_tests.gpr, docs/ada.md, docs/excel.md.
