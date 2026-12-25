@@ -1,4 +1,10 @@
 //! C ABI replay of the exact linear programming reference file: objective and status of every case.
+#![expect(
+    clippy::unwrap_used,
+    clippy::std_instead_of_core,
+    clippy::borrow_as_ptr,
+    reason = "test code reads a fixed reference file and passes buffers to the C functions"
+)]
 use ricemath_finite_math_capi::simplex::*;
 use std::ptr::{null, null_mut};
 
