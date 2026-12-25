@@ -5,8 +5,8 @@ use core::{
     cell::RefCell,
     ffi::{CStr, c_char},
 };
-use ricemath_finite_math::uncertain::{Propagated, UncertainError};
 use ricemath_finite_math::simplex::{LpStatus, Relation, Sense, lp_solve_f64};
+use ricemath_finite_math::uncertain::{Propagated, UncertainError};
 use ricemath_finite_math::{Error, Float};
 use ricemath_finite_math_capi::{
     error_status, rm_finite_status_name, rm_finite_version, when_from_code,
@@ -603,7 +603,9 @@ pub fn lp_call(args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
     if args.len() != need {
         return Err(Fault::BadCall("argument count does not fit n and m"));
     }
-    let rest = args.get(3..).ok_or(Fault::BadCall("not enough arguments"))?;
+    let rest = args
+        .get(3..)
+        .ok_or(Fault::BadCall("not enough arguments"))?;
     let (c, rest) = rest.split_at(n);
     let (a, rest) = rest.split_at(n * m);
     let (codes, b) = rest.split_at(m);
@@ -623,7 +625,7 @@ pub fn lp_call(args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
         LpStatus::Unbounded => 2.0,
     });
     out.push(r.objective);
-    out.push(r.pivots as f64);
+    out.push(f64::from(u32::try_from(r.pivots).unwrap_or(u32::MAX)));
     out.push(f64::from(u8::from(r.alternative_optima)));
     for v in [&r.x, &r.slack, &r.dual, &r.reduced_cost] {
         out.extend_from_slice(v);
