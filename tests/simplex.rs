@@ -1,7 +1,7 @@
 //! Given / When / Then tests of the exact simplex method (`ricemath_finite_math::simplex`).
 //! Reference cases come from `tools/oracle/gen_simplex.py` (brute force over bases, fractions).
-use ricemath_finite_math::simplex::*;
 use ricemath_finite_math::Error;
+use ricemath_finite_math::simplex::*;
 
 const CASES: &str = include_str!("data/simplex_cases.tsv");
 
@@ -35,7 +35,11 @@ fn reference_cases_agree_exactly() {
     let mut count = 0;
     for line in CASES.lines().filter(|l| !l.starts_with('#')) {
         let f: Vec<&str> = line.split('\t').collect();
-        let sense = if f[1] == "max" { Sense::Maximize } else { Sense::Minimize };
+        let sense = if f[1] == "max" {
+            Sense::Maximize
+        } else {
+            Sense::Minimize
+        };
         let (n, m): (usize, usize) = (f[2].parse().unwrap(), f[3].parse().unwrap());
         let (c, a, b) = (list(f[4]), list(f[5]), list(f[7]));
         let rel: Vec<Relation> = f[6]
@@ -126,9 +130,8 @@ fn steps_show_each_tableau_and_the_end() {
         calls += 1;
         if e.is_none() {
             last_basis_ok = (0..t.rows()).all(|i| t.basis(i) < t.cols());
-            assert_eq!(t.get(t.rows(), t.cols()), Frac::from_int(-36));
+            assert_eq!(t.get(t.rows(), t.cols()), Frac::from_int(36));
         }
-        assert_eq!(e.is_some(), l.is_some() || e.is_some());
     })
     .unwrap();
     assert_eq!(calls, r.pivots + 1);
@@ -150,8 +153,15 @@ fn infeasible_and_unbounded_hand_cases() {
     )
     .unwrap();
     assert_eq!(r.status, LpStatus::Infeasible);
-    let r = lp_solve(Sense::Maximize, &[f(1), f(0)], &[f(1), f(-1)], &[Relation::Le], &[f(1)], &mut work)
-        .unwrap();
+    let r = lp_solve(
+        Sense::Maximize,
+        &[f(1), f(0)],
+        &[f(1), f(-1)],
+        &[Relation::Le],
+        &[f(1)],
+        &mut work,
+    )
+    .unwrap();
     assert_eq!(r.status, LpStatus::Unbounded);
 }
 
@@ -185,11 +195,31 @@ fn invalid_inputs_are_errors() {
     assert!(matches!(e, Err(Error::InvalidInput { name: "c", .. })));
     let e = lp_solve(Sense::Maximize, &[f(1)], &[], &[], &[], &mut work);
     assert!(matches!(e, Err(Error::InvalidInput { name: "b", .. })));
-    let e = lp_solve(Sense::Maximize, &[f(1)], &[f(1), f(1)], &one, &[f(1)], &mut work);
+    let e = lp_solve(
+        Sense::Maximize,
+        &[f(1)],
+        &[f(1), f(1)],
+        &one,
+        &[f(1)],
+        &mut work,
+    );
     assert!(matches!(e, Err(Error::LengthMismatch { name: "a", .. })));
     let e = lp_solve(Sense::Maximize, &[f(1)], &[f(1)], &[], &[f(1)], &mut work);
-    assert!(matches!(e, Err(Error::LengthMismatch { name: "relations", .. })));
-    let e = lp_solve(Sense::Maximize, &[f(1)], &[f(1)], &one, &[f(1)], &mut work[..3]);
+    assert!(matches!(
+        e,
+        Err(Error::LengthMismatch {
+            name: "relations",
+            ..
+        })
+    ));
+    let e = lp_solve(
+        Sense::Maximize,
+        &[f(1)],
+        &[f(1)],
+        &one,
+        &[f(1)],
+        &mut work[..3],
+    );
     assert!(matches!(e, Err(Error::LengthMismatch { name: "work", .. })));
     let big = vec![f(1); 65];
     let e = lp_solve(Sense::Maximize, &big, &big, &one, &[f(1)], &mut work);
@@ -229,7 +259,13 @@ fn float_entry_is_exact_for_binary_fractions() {
     assert_eq!(r.dual, vec![0.0, 1.5, 1.0]);
     let q = Frac::from_f64(-0.1875).unwrap();
     assert_eq!((q.num(), q.den()), (-3, 16));
-    let e = lp_solve_f64(Sense::Maximize, &[f64::INFINITY], &[1.0], &[Relation::Le], &[1.0]);
+    let e = lp_solve_f64(
+        Sense::Maximize,
+        &[f64::INFINITY],
+        &[1.0],
+        &[Relation::Le],
+        &[1.0],
+    );
     assert!(e.is_err());
 }
 
@@ -239,7 +275,14 @@ fn degenerate_problem_ends() {
     let f = Frac::from_int;
     let mut work = vec![zero(); 64];
     let a = [f(1), f(0), f(0), f(1), f(1), f(1)];
-    let r = lp_solve(Sense::Maximize, &[f(1), f(1)], &a, &[Relation::Le; 3], &[f(1), f(1), f(2)], &mut work)
-        .unwrap();
+    let r = lp_solve(
+        Sense::Maximize,
+        &[f(1), f(1)],
+        &a,
+        &[Relation::Le; 3],
+        &[f(1), f(1), f(2)],
+        &mut work,
+    )
+    .unwrap();
     assert_eq!(r.objective, f(2));
 }

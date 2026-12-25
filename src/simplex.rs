@@ -331,7 +331,7 @@ impl Tableau<'_> {
         self.phase
     }
     /// Entry of row `i` (row `rows()` is the cost row `c_j - z_j` of the minimization form) and
-    /// column `j`; `j == cols()` is the right-hand side (in the cost row: minus the objective).
+    /// column `j`; `j == cols()` is the right-hand side (in the cost row: minus the objective of the minimization form, so +36 for a maximum of 36).
     pub fn get(&self, i: usize, j: usize) -> Frac {
         self.cells[i * self.stride + j]
     }
@@ -823,7 +823,11 @@ pub fn lp_solve_f64(
     relations: &[Relation],
     b: &[f64],
 ) -> Result<LpResultF64, Error> {
-    let conv = |v: &[f64]| v.iter().map(|&x| Frac::from_f64(x)).collect::<Result<Vec<_>, _>>();
+    let conv = |v: &[f64]| {
+        v.iter()
+            .map(|&x| Frac::from_f64(x))
+            .collect::<Result<Vec<_>, _>>()
+    };
     let (cf, af, bf) = (conv(c)?, conv(a)?, conv(b)?);
     let mut work = vec![Frac::ZERO; lp_work_len(b.len().min(MAX_DIM), c.len().min(MAX_DIM))];
     let r = lp_solve(sense, &cf, &af, relations, &bf, &mut work)?;
