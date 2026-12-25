@@ -109,15 +109,15 @@ internal static unsafe partial class Native
 }
 
 /// <summary>Exact linear programming by the simplex method (A is one flat row-major array of m rows and n columns).</summary>
-public static unsafe class LinearProgramming
+public static unsafe partial class Calc
 {
-    private sealed class Sink
+    private sealed class LpSink
     {
         public Func<LpStep, bool> Callback = _ => false;
         public Exception? Failure;
     }
 
-    private static void Shape(string fn, int n, int m, int a, int rel)
+    private static void LpShape(string fn, int n, int m, int a, int rel)
     {
         if (n < 1 || n > 64 || m < 1 || m > 64)
         {
@@ -135,7 +135,7 @@ public static unsafe class LinearProgramming
         }
     }
 
-    private static int[] Codes(LpRelation[] r)
+    private static int[] LpCodes(LpRelation[] r)
     {
         var codes = new int[r.Length];
         for (int i = 0; i < r.Length; i++)
@@ -153,12 +153,12 @@ public static unsafe class LinearProgramming
     /// <param name="relations">One relation per row.</param>
     /// <param name="b">Right sides, m values.</param>
     /// <returns>The result.</returns>
-    public static LpResult Solve(LpSense sense, double[] c, double[] a, LpRelation[] relations, double[] b)
+    public static LpResult LpSolve(LpSense sense, double[] c, double[] a, LpRelation[] relations, double[] b)
     {
         int n = c.Length;
         int m = b.Length;
-        Shape("LpSolve", n, m, a.Length, relations.Length);
-        int[] rel = Codes(relations);
+        LpShape("LpSolve", n, m, a.Length, relations.Length);
+        int[] rel = LpCodes(relations);
         var x = new double[n];
         var rc = new double[n];
         var slack = new double[m];
@@ -183,7 +183,7 @@ public static unsafe class LinearProgramming
             : new LpResult((LpStatus)status, [], 0, [], [], []);
     }
 
-    private static void Split(Fraction[] f, out long[] num, out long[] den)
+    private static void LpSplit(Fraction[] f, out long[] num, out long[] den)
     {
         num = new long[f.Length];
         den = new long[f.Length];
@@ -194,7 +194,7 @@ public static unsafe class LinearProgramming
         }
     }
 
-    private static Fraction[] Join(long[] num, long[] den)
+    private static Fraction[] LpJoin(long[] num, long[] den)
     {
         var r = new Fraction[num.Length];
         for (int i = 0; i < r.Length; i++)
@@ -212,15 +212,15 @@ public static unsafe class LinearProgramming
     /// <param name="relations">One relation per row.</param>
     /// <param name="b">Right sides, m values.</param>
     /// <returns>The result in fractions.</returns>
-    public static LpExactResult SolveExact(LpSense sense, Fraction[] c, Fraction[] a, LpRelation[] relations, Fraction[] b)
+    public static LpExactResult LpSolveExact(LpSense sense, Fraction[] c, Fraction[] a, LpRelation[] relations, Fraction[] b)
     {
         int n = c.Length;
         int m = b.Length;
-        Shape("LpSolveExact", n, m, a.Length, relations.Length);
-        int[] rel = Codes(relations);
-        Split(c, out long[] cn, out long[] cd);
-        Split(a, out long[] an, out long[] ad);
-        Split(b, out long[] bn, out long[] bd);
+        LpShape("LpSolveExact", n, m, a.Length, relations.Length);
+        int[] rel = LpCodes(relations);
+        LpSplit(c, out long[] cn, out long[] cd);
+        LpSplit(a, out long[] an, out long[] ad);
+        LpSplit(b, out long[] bn, out long[] bd);
         var xn = new long[n];
         var xd = new long[n];
         var rn = new long[n];
@@ -248,14 +248,14 @@ public static unsafe class LinearProgramming
         }
 
         return status == 0
-            ? new LpExactResult(LpStatus.Optimal, Join(xn, xd), new Fraction(on, od), Join(sn, sd), Join(dn, dd), Join(rn, rd))
+            ? new LpExactResult(LpStatus.Optimal, LpJoin(xn, xd), new Fraction(on, od), LpJoin(sn, sd), LpJoin(dn, dd), LpJoin(rn, rd))
             : new LpExactResult((LpStatus)status, [], default, [], [], []);
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static int Trampoline(void* user, int phase, nuint rows, nuint cols, long* num, long* den, long entering, long leaving)
+    private static int LpTrampoline(void* user, int phase, nuint rows, nuint cols, long* num, long* den, long entering, long leaving)
     {
-        var sink = (Sink)GCHandle.FromIntPtr((IntPtr)user).Target!;
+        var sink = (LpSink)GCHandle.FromIntPtr((IntPtr)user).Target!;
         try
         {
             int count = (int)((rows + 1) * (cols + 1));
@@ -282,16 +282,16 @@ public static unsafe class LinearProgramming
     /// <param name="b">Right sides, m values.</param>
     /// <param name="callback">Gets each tableau; return true to stop (the call then throws). An exception stops the solve and is thrown again here, never across the C call.</param>
     /// <returns>The end state.</returns>
-    public static LpStatus SolveSteps(LpSense sense, Fraction[] c, Fraction[] a, LpRelation[] relations, Fraction[] b, Func<LpStep, bool> callback)
+    public static LpStatus LpSolveSteps(LpSense sense, Fraction[] c, Fraction[] a, LpRelation[] relations, Fraction[] b, Func<LpStep, bool> callback)
     {
         int n = c.Length;
         int m = b.Length;
-        Shape("LpSolveSteps", n, m, a.Length, relations.Length);
-        int[] rel = Codes(relations);
-        Split(c, out long[] cn, out long[] cd);
-        Split(a, out long[] an, out long[] ad);
-        Split(b, out long[] bn, out long[] bd);
-        var sink = new Sink { Callback = callback };
+        LpShape("LpSolveSteps", n, m, a.Length, relations.Length);
+        int[] rel = LpCodes(relations);
+        LpSplit(c, out long[] cn, out long[] cd);
+        LpSplit(a, out long[] an, out long[] ad);
+        LpSplit(b, out long[] bn, out long[] bd);
+        var sink = new LpSink { Callback = callback };
         GCHandle h = GCHandle.Alloc(sink);
         int status = 0;
         Detail d = default;
@@ -301,7 +301,7 @@ public static unsafe class LinearProgramming
             fixed (long* pcn = cn, pcd = cd, pan = an, pad = ad, pbn = bn, pbd = bd)
             fixed (int* pr = rel)
             {
-                code = Native.LpSolveSteps((int)sense, (nuint)n, (nuint)m, pcn, pcd, pan, pad, pr, pbn, pbd, &Trampoline, (void*)GCHandle.ToIntPtr(h), &status, &d);
+                code = Native.LpSolveSteps((int)sense, (nuint)n, (nuint)m, pcn, pcd, pan, pad, pr, pbn, pbd, &LpTrampoline, (void*)GCHandle.ToIntPtr(h), &status, &d);
             }
         }
         finally

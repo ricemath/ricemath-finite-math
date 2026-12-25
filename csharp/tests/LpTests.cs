@@ -60,7 +60,7 @@ internal static class LpTests
                 rel.Add(r == "<=" ? LpRelation.Le : r == ">=" ? LpRelation.Ge : LpRelation.Eq);
             }
 
-            LpExactResult e = LinearProgramming.SolveExact(sense, c, a, [.. rel], b);
+            LpExactResult e = Calc.LpSolveExact(sense, c, a, [.. rel], b);
             LpStatus want = f[0] == "opt" ? LpStatus.Optimal : f[0] == "infeasible" ? LpStatus.Infeasible : LpStatus.Unbounded;
             if (e.Status != want)
             {
@@ -79,7 +79,7 @@ internal static class LpTests
                 continue;
             }
 
-            LpResult d = LinearProgramming.Solve(sense, Array.ConvertAll(c, x => x.ToDouble()), Array.ConvertAll(a, x => x.ToDouble()), [.. rel], Array.ConvertAll(b, x => x.ToDouble()));
+            LpResult d = Calc.LpSolve(sense, Array.ConvertAll(c, x => x.ToDouble()), Array.ConvertAll(a, x => x.ToDouble()), [.. rel], Array.ConvertAll(b, x => x.ToDouble()));
             if (d.Status != want || (want == LpStatus.Optimal && Math.Abs(d.Objective - Fr(f[8]).ToDouble()) > 1e-9 * Math.Max(1, Math.Abs(d.Objective))))
             {
                 fail("lp double " + line);
@@ -96,7 +96,7 @@ internal static class LpTests
         LpRelation[] tr = [LpRelation.Le, LpRelation.Le, LpRelation.Le];
         Fraction[] tb = [Fraction.Of(4), Fraction.Of(12), Fraction.Of(18)];
         int seen = 0;
-        LpStatus st = LinearProgramming.SolveSteps(LpSense.Maximize, tc, ta, tr, tb, s => { seen++; return false; });
+        LpStatus st = Calc.LpSolveSteps(LpSense.Maximize, tc, ta, tr, tb, s => { seen++; return false; });
         if (st != LpStatus.Optimal || seen < 2)
         {
             fail("lp steps");
@@ -104,7 +104,7 @@ internal static class LpTests
 
         try
         {
-            LinearProgramming.SolveSteps(LpSense.Maximize, tc, ta, tr, tb, s => throw new InvalidOperationException("boom"));
+            Calc.LpSolveSteps(LpSense.Maximize, tc, ta, tr, tb, s => throw new InvalidOperationException("boom"));
             fail("lp callback exception was lost");
         }
         catch (InvalidOperationException ex) when (ex.Message == "boom")
@@ -113,7 +113,7 @@ internal static class LpTests
 
         try
         {
-            LinearProgramming.SolveExact(LpSense.Maximize, tc, [Fraction.Of(1)], tr, tb);
+            Calc.LpSolveExact(LpSense.Maximize, tc, [Fraction.Of(1)], tr, tb);
             fail("lp invalid input accepted");
         }
         catch (FiniteMathException)
