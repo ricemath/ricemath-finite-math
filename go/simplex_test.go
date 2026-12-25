@@ -29,8 +29,9 @@ func parseFrac(t *testing.T, s string) Frac {
 }
 
 func parseList(t *testing.T, s string) []Frac {
-	var out []Frac
-	for _, tok := range strings.Fields(s) {
+	fields := strings.Fields(s)
+	out := make([]Frac, 0, len(fields))
+	for _, tok := range fields {
 		out = append(out, parseFrac(t, tok))
 	}
 	return out

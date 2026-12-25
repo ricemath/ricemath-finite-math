@@ -384,7 +384,7 @@ func lpMakePlan(n int, relations []Relation, b []Frac) lpPlan {
 			p.initCol[i] = ai
 			si++
 			ai++
-		default:
+		case RelEq:
 			p.initCol[i] = ai
 			ai++
 		}
