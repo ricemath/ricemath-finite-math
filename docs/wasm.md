@@ -212,7 +212,11 @@ The wrapper has all eight functions of [the note](expansion/bonds-and-day-counts
 
 ## Linear programming
 
-`lpSolve(sense, c, a, relations, b)` finds the best value of a linear goal. `sense` is `"max"` or `"min"`, `c` has n coefficients, `a` has m*n entries row by row, `relations` has m texts `"<="`, `">="` or `"="`, `b` has m limits; n and m are 1 to 64. Each number is taken as its exact binary fraction and the solve is exact; the result is in floats: `status`, `objective`, `pivots`, `alternativeOptima`, `x`, `slack`, `dual` and `reducedCost`. A bad size gives a `FiniteMathError`; a number such as 0.1 can overflow the exact fraction (`no_value`). The module has no step form and no exact-fraction (numerator and denominator) form, because its call interface takes `f64` only. Tests: `wasm/tests/lp.mjs`.
+`lpSolve(sense, c, a, relations, b)` finds the best value of a linear goal. `sense` is `"max"` or `"min"`, `c` has n coefficients, `a` has m*n entries row by row, `relations` has m texts `"<="`, `">="` or `"="`, `b` has m limits; n and m are 1 to 64. Each number is taken as its exact binary fraction and the solve is exact; the result is in floats: `status`, `objective`, `pivots`, `alternativeOptima`, `x`, `slack`, `dual` and `reducedCost`. A bad size gives a `FiniteMathError`; a number such as 0.1 can overflow the exact fraction (`no_value`). Tests: `wasm/tests/lp.mjs`.
+
+`lpSolveExact(sense, c, a, relations, b)` solves the same problem with exact fractions. Each value is a whole number, a text such as `"3/4"` or a pair `[3, 4]`; each part has at most 2^53 in size, because the call interface takes `f64` only. The result has `status`, `pivots`, `alternativeOptima` and, when the status is `"optimal"`, `objective`, `x`, `slack`, `dual` and `reducedCost`; each value is an object `{ num, den }` in lowest terms. A bad input gives a `FiniteMathError`.
+
+`lpSolveSteps(sense, c, a, relations, b, onTableau)` solves the same problem and calls `onTableau` for each table of the work, before each pivot and once at the end. The module records the tables, then the wrapper calls your function. The argument has `phase`, `entering` and `leaving` (`null` when none), `rows`, `cols` and `cells`: `rows + 1` rows of `cols + 1` fractions `{ num, den }`; the last row is the cost row and the last column is the right side. The result has `status`, `pivots` and `alternativeOptima`. Tests: `wasm/tests/lp_exact.mjs`.
 
 ## Dated cash flows
 

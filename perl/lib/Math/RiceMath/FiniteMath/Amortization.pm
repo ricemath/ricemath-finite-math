@@ -2,8 +2,9 @@ package Math::RiceMath::FiniteMath::Amortization;
 
 use strict;
 use warnings;
-use POSIX                             qw(log1p expm1);
-use Math::RiceMath::FiniteMath::Input qw(check_rate check_finite check_count value);
+use POSIX                                 qw(log1p expm1);
+use Math::RiceMath::FiniteMath::Input     qw(check_rate check_finite check_count value);
+use Math::RiceMath::FiniteMath::Uncertain ();
 use Exporter 'import';
 
 our $VERSION   = 'v0.1.2';
@@ -52,20 +53,29 @@ sub schedule {
     );
 }
 
-sub balance_after {
+sub balance_after {    ## no critic (Subroutines::RequireArgUnpacking, Subroutines::ProhibitManyArgs) -- the gateway test reads @_ before the plain path unpacks it
+    return Math::RiceMath::FiniteMath::Uncertain::run( \&balance_after,
+        Math::RiceMath::FiniteMath::Uncertain::spec(q{balance_after}), @_ )
+        if Math::RiceMath::FiniteMath::Uncertain::is_gateway(@_);
     my ( $rate, $nper, $principal, $k ) = @_;
     _check_loan( $rate, $nper, $principal );
     check_count( 'k', $k, 0, $nper );
     return value( _balance( $rate, $nper, $principal, $k ) );
 }
 
-sub total_interest {
+sub total_interest {    ## no critic (Subroutines::RequireArgUnpacking, Subroutines::ProhibitManyArgs) -- the gateway test reads @_ before the plain path unpacks it
+    return Math::RiceMath::FiniteMath::Uncertain::run( \&total_interest,
+        Math::RiceMath::FiniteMath::Uncertain::spec(q{total_interest}), @_ )
+        if Math::RiceMath::FiniteMath::Uncertain::is_gateway(@_);
     my ( $rate, $nper, $principal ) = @_;
     _check_loan( $rate, $nper, $principal );
     return value( $nper * _payment( $rate, $nper, $principal ) - $principal );
 }
 
-sub total_paid {
+sub total_paid {    ## no critic (Subroutines::RequireArgUnpacking, Subroutines::ProhibitManyArgs) -- the gateway test reads @_ before the plain path unpacks it
+    return Math::RiceMath::FiniteMath::Uncertain::run( \&total_paid,
+        Math::RiceMath::FiniteMath::Uncertain::spec(q{total_paid}), @_ )
+        if Math::RiceMath::FiniteMath::Uncertain::is_gateway(@_);
     my ( $rate, $nper, $principal ) = @_;
     _check_loan( $rate, $nper, $principal );
     return value( $nper * _payment( $rate, $nper, $principal ) );

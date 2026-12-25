@@ -11,9 +11,13 @@ use Math::RiceMath::FiniteMath::Amortization ();
 use Math::RiceMath::FiniteMath::Annuity      ();
 use Math::RiceMath::FiniteMath::CashFlows    ();
 use Math::RiceMath::FiniteMath::Dated        ();
+use Math::RiceMath::FiniteMath::DayCount     ();
+use Math::RiceMath::FiniteMath::ZeroCoupon   ();
+use Math::RiceMath::FiniteMath::Bonds        ();
 use Math::RiceMath::FiniteMath::Depreciation ();
 use Math::RiceMath::FiniteMath::Interest     ();
 use Math::RiceMath::FiniteMath::Linsys       ();
+use Math::RiceMath::FiniteMath::Simplex      ();
 
 use Math::RiceMath::FiniteMath::Matrix       ();
 use Math::RiceMath::FiniteMath::Markov       ();
@@ -44,7 +48,7 @@ Math::RiceMath::FiniteMath::CashFlows->import(@Math::RiceMath::FiniteMath::CashF
 push @EXPORT_OK, @Math::RiceMath::FiniteMath::CashFlows::EXPORT_OK;
 for my $module (
     qw(Depreciation Interest Linsys Matrix Markov Absorbing
-    Tvm PeriodsRate PaymentParts Dated)
+    Tvm PeriodsRate PaymentParts Dated DayCount ZeroCoupon Bonds Simplex)
     )
 {
     my $pkg = "Math::RiceMath::FiniteMath::$module";
@@ -348,6 +352,46 @@ Returns a hash reference with C<value>, C<std_dev> and C<gradient> (the rate fir
 =head2 xirr_u
 
 Returns a hash reference with C<value>, C<std_dev> and C<gradient> for independent amounts. Call: C<xirr_u( $amounts, $amount_sds, $dates, $guess )>. Errors: C<InvalidInput>, C<NoSolution>, C<NoValue>.
+
+=head2 is_leap_year
+
+Returns 1 for a leap year of the Gregorian calendar, else 0. Call: C<is_leap_year( $year )>. Errors: C<InvalidInput>.
+
+=head2 days_between
+
+Returns the number of days from one date to another; a date is an array ref C<[year, month, day]> with the year 1 to 9999. Call: C<days_between( $start, $end )>. Errors: C<InvalidInput>.
+
+=head2 day_count_factor
+
+Returns a hash reference with C<numerator>, C<denominator> and C<factor> for a day count convention (C<30/360>, C<30E/360>, C<Actual/360>, C<Actual/365>, C<Actual/364>, C<Actual/Actual ISDA> or C<Actual/Actual ICMA>). Call: C<day_count_factor( $start, $end, $convention, $next_coupon, $frequency )>; the last two are for ICMA only. Errors: C<InvalidInput>.
+
+=head2 bond_price
+
+Returns a hash reference C<{ dirty, accrued, clean }>. Call: C<bond_price( \$face, \$coupon_rate, \$frequency, \$periods, \$redemption, \$next_coupon_fraction, \$yield_rate )>. Errors: C<InvalidInput>, C<NoValue>.
+
+=head2 bond_yield
+
+Returns the yearly yield for a dirty price. Call: C<bond_yield( \$dirty_price, \$face, \$coupon_rate, \$frequency, \$periods, \$redemption, \$next_coupon_fraction )>. Errors: C<InvalidInput>, C<NoSolution>, C<NoValue>.
+
+=head2 bond_duration
+
+Returns a hash reference C<{ macaulay, modified, convexity, price_change_1bp }>. Call: same as C<bond_price>. Errors: C<InvalidInput>, C<NoValue>.
+
+=head2 lp_solve_exact
+
+Solves a linear program in exact fractions. Call: C<lp_solve_exact( $sense, \@c, \@a, \@relations, \@b )>. Returns a hash reference with C<Math::BigRat> values. Errors: C<InvalidInput>, C<LengthMismatch>, C<NoValue>.
+
+=head2 lp_solve_steps
+
+Like C<lp_solve_exact>, and calls a code reference with each tableau. Call: C<lp_solve_steps( $sense, \@c, \@a, \@relations, \@b, $callback )>. Errors: as C<lp_solve_exact>.
+
+=head2 zero_coupon_price
+
+Returns the price of a zero-coupon bond. Call: C<zero_coupon_price( $face, $yield_rate, $frequency, $years )>. Errors: C<InvalidInput>, C<NoValue>.
+
+=head2 zero_coupon_yield
+
+Returns the yield of a zero-coupon bond. Call: C<zero_coupon_yield( $price, $face, $frequency, $years )>. Errors: C<InvalidInput>, C<NoValue>.
 
 =head1 ERRORS
 
