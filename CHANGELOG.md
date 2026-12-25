@@ -5,6 +5,7 @@ The newest release is first.
 
 ## Unreleased
 
+- Gate: when the Ada gnatcheck step fails, it prints each finding (file, line, column and rule) from `gnatcheck.out`, or the gnatcheck output and the path it looked for; a stale `gnatcheck.out` is removed first.
 - Excel XLL: `LP_SOLVE` and `LP_SOLVE_EXACT` (ranges in; a column, or a table of numerator and denominator, out). Test: `excel-xll/tests/lp_checks.h`. `lp_solve_steps` takes a callback and is not in the XLL.
 - COBOL: `lp_solve`, `lp_solve_exact` and `lp_solve_steps` (direct calls, test `cobol/test/lp.cob`, section Linear programming in `cobol/README.md`).
 - Fortran: `bond_price`, `bond_yield`, `bond_duration`, `zero_coupon_price`, `zero_coupon_yield`, `day_count_factor`, `days_between`, `is_leap_year` and `lp_solve_steps` (64-bit). MATLAB and Octave: the same bond and day count functions, the dated cash flow functions (`xnpv`, `xirr` and the others) and `lp_solve`, `lp_solve_exact` (`lp_solve_steps` takes a callback and is not there). Excel XLL: the same bond and day count functions (`BOND_PRICE` and others). Open: XLL `lp_solve` and `lp_solve_exact` (several ranges in, several parts out).
