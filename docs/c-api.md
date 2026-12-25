@@ -53,6 +53,26 @@ Choose the target for your system:
 | macOS, Intel | `x86_64-apple-darwin` |
 | macOS, Apple silicon | `aarch64-apple-darwin` |
 | Windows, x86-64, MSVC | `x86_64-pc-windows-msvc` |
+| Windows, Arm64, MSVC | `aarch64-pc-windows-msvc` |
+
+Linux x86-64 and Windows x86-64 also have archives for a fixed processor level.
+Use the normal archive unless you know that every processor that runs your program has the level.
+
+| Archive | Name ends with | Processor | Use |
+|---|---|---|---|
+| Normal (recommended) | `<target>` | any processor of the target | the default choice |
+| x86-64-v3 | `<target>-x86-64-v3` | AVX2 class (Haswell, 2013, or newer) | only if all your processors have the level |
+| x86-64-v4 | `<target>-x86-64-v4` | AVX-512 class | only if all your processors have the level |
+
+The level archives are for `x86_64-unknown-linux-gnu` and `x86_64-pc-windows-msvc`.
+Their name is `ricemath-finite-math-capi-<version>-<target>-<level>`.
+They are built with fused multiply-add off, so every result has the same bits as the normal archive.
+The release text lists a level archive that was built and not run because the build runner lacks the level.
+
+To see the level of a Linux processor, run `/lib64/ld-linux-x86-64.so.2 --help`.
+The end of its output lists the levels that the processor supports, for example `x86-64-v3 (supported, searched)`.
+A program stops (illegal instruction) on a processor below the level of its archive.
+
 
 The archive contains one folder with the same name as the archive, without its extension.
 The folder has the C99 header in `include/ricemath_finite_math.h`.
@@ -61,7 +81,7 @@ Windows has the DLL and its `.dll.lib` import library.
 It also has the static `.lib` library when the build produces it.
 Each folder contains `LICENSE-MIT`, `LICENSE-APACHE`, and `NOTICE`.
 
-Download `SHA256SUMS.txt` and all five archives from the same release.
+Download `SHA256SUMS.txt` and all ten archives from the same release.
 Put these files in one folder.
 Run this command in that folder:
 
