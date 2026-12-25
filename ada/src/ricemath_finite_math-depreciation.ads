@@ -43,4 +43,17 @@ is
       Life, Period  : Count;
       Corr          : Correlation := Meas.No_Correlation)
       return Measured_Result;
+   --  Double_Declining_Balance: the slope is the one of the regime (uncapped,
+   --  capped, exhausted); near a seam the regime with the largest variance
+   --  is used and the near_limit note names salvage.
+   function Double_Declining_Balance
+     (Cost, Salvage : Measured;
+      Life, Period  : Count;
+      Corr          : Correlation := Meas.No_Correlation)
+      return Measured_Result;
+   function Sum_Of_Years_Digits
+     (Cost, Salvage : Measured;
+      Life, Period  : Count;
+      Corr          : Correlation := Meas.No_Correlation)
+      return Measured_Result;
 end Ricemath_Finite_Math.Depreciation;

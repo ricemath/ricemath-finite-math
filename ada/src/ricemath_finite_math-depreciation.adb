@@ -172,4 +172,103 @@ package body Ricemath_Finite_Math.Depreciation is
       end if;
       return Dep_Propagate (Cost, Salvage, Plain, G, Corr);
    end Declining_Balance;
+   function Double_Declining_Balance
+     (Cost, Salvage : Measured;
+      Life, Period  : Count;
+      Corr          : Correlation := Meas.No_Correlation)
+      return Measured_Result
+   is
+      Plain  : constant Scalar_Result :=
+        Double_Declining_Balance (Cost.Value, Salvage.Value, Life, Period);
+      G      : Meas.Real_Array (1 .. 2) := [others => 0.0];
+      Corner : Boolean := False;
+   begin
+      if Plain.Err.Kind = Ok then
+         declare
+            C      : constant Real := Cost.Value;
+            S      : constant Real := Salvage.Value;
+            U      : constant Meas.Real_Array (1 .. 2) :=
+              [Cost.Std_Dev, Salvage.Std_Dev];
+            Rate   : constant Real := 2.0 / Real (Life);
+            Om     : constant Real :=
+              (if Rate >= 1.0 then 0.0 else 1.0 - Rate);
+            Pw     : constant Real := Math."**" (Om, Real (Period - 1));
+            B      : constant Meas.Real_Array (1 .. 2) := [Pw, -1.0];
+            A      : constant Meas.Real_Array (1 .. 2) :=
+              (if Rate >= 1.0 then B else [Rate * Pw, 0.0]);
+            None   : constant Meas.Real_Array (1 .. 2) := [0.0, 0.0];
+            Gp     : constant Real := C * Pw * Om - S;
+            Gq     : constant Real := C * Pw - S;
+            Sd_P   : constant Real := Meas.Lin_Sd ([Pw * Om, -1.0], U, Corr);
+            Sd_Q   : constant Real := Meas.Lin_Sd (B, U, Corr);
+            Here   : constant Positive :=
+              (if Gq <= 0.0 then 3 elsif Gp < 0.0 then 2 else 1);
+            Sides  : constant array (1 .. 3) of Meas.Real_Array (1 .. 2) :=
+              [A, B, None];
+            Near   : array (1 .. 3) of Boolean := [others => False];
+            Best_V : Real;
+         begin
+            Near (Here) := True;
+            if Sd_P > 0.0 and then abs Gp <= 2.0 * Sd_P then
+               Near (1) := True;
+               Near (2) := True;
+               Corner := True;
+            end if;
+            if Sd_Q > 0.0 and then abs Gq <= 2.0 * Sd_Q then
+               Near (2) := True;
+               Near (3) := True;
+               Corner := True;
+            end if;
+            G := Sides (Here);
+            Best_V := Meas.Lin_Sd (G, U, Corr);
+            for I in Sides'Range loop
+               if Near (I) then
+                  declare
+                     V : constant Real := Meas.Lin_Sd (Sides (I), U, Corr);
+                  begin
+                     if V > Best_V then
+                        G := Sides (I);
+                        Best_V := V;
+                     end if;
+                  end;
+               end if;
+            end loop;
+         end;
+      end if;
+      return
+        Meas.Propagate
+          ("cost,salvage",
+           [Cost, Salvage],
+           [0.0, 0.0],
+           [Inf, Inf],
+           Plain.Value,
+           Plain.Err,
+           G,
+           Corr,
+           [True, False],
+           (if Corner or else Corner_Of (Cost, Salvage, Corr) /= ""
+            then "salvage"
+            else ""));
+   end Double_Declining_Balance;
+   function Sum_Of_Years_Digits
+     (Cost, Salvage : Measured;
+      Life, Period  : Count;
+      Corr          : Correlation := Meas.No_Correlation)
+      return Measured_Result
+   is
+      Plain : constant Scalar_Result :=
+        Sum_Of_Years_Digits (Cost.Value, Salvage.Value, Life, Period);
+      G     : Meas.Real_Array (1 .. 2) := [others => 0.0];
+   begin
+      if Plain.Err.Kind = Ok then
+         declare
+            L : constant Real := Real (Life);
+            W : constant Real :=
+              2.0 * Real (Life - Period + 1) / (L * (L + 1.0));
+         begin
+            G := [W, -W];
+         end;
+      end if;
+      return Dep_Propagate (Cost, Salvage, Plain, G, Corr);
+   end Sum_Of_Years_Digits;
 end Ricemath_Finite_Math.Depreciation;
