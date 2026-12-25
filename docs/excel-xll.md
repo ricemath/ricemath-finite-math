@@ -68,6 +68,8 @@ dimensionless probabilities. Counts and dimensions are dimensionless. C names id
 | `FINITEMATH.DAY_COUNT_FACTOR` | start year, month, day; end year, month, day; convention (0 to 6); next year, month, day; frequency (count) | `rm_finite_day_count_factor` |
 | `FINITEMATH.DAYS_BETWEEN` | start year, month, day; end year, month, day | `rm_finite_days_between` |
 | `FINITEMATH.IS_LEAP_YEAR` | year | `rm_finite_is_leap_year` |
+| `FINITEMATH.LP_SOLVE` | sense (0 maximize, 1 minimize), n (count), m (count), c (n cells), a (n*m cells, row by row), relations (m cells: -1, 0, 1), b (m cells) | `rm_finite_lp_solve` |
+| `FINITEMATH.LP_SOLVE_EXACT` | sense, n, m, c_num, c_den, a_num, a_den, relations, b_num, b_den (whole numbers) | `rm_finite_lp_solve_exact` |
 | `FINITEMATH.STRAIGHT_LINE` | cost (M), salvage (M), life (period count) | `rm_finite_straight_line` |
 | `FINITEMATH.DECLINING_BALANCE` | cost (M), salvage (M), life (period count), period (index) | `rm_finite_declining_balance` |
 | `FINITEMATH.DOUBLE_DECLINING_BALANCE` | cost (M), salvage (M), life (period count), period (index) | `rm_finite_double_declining_balance` |
@@ -106,7 +108,7 @@ cells, failed range coercion and other failures. UDFs return Excel error values,
 
 ## Functions that are not in the XLL
 
-- `lp_solve` and `lp_solve_exact` are not in the XLL yet: their input is a set of ranges and their result has several parts of different sizes, and no worksheet shape for them is written.
+- `LP_SOLVE` gives one column: status (0 optimal, 1 infeasible, 2 unbounded), objective, x (n cells), slack (m), dual (m), reduced cost (n). When the status is not 0, it gives the status only. `LP_SOLVE_EXACT` gives the same parts as rows of two columns, numerator and denominator (the first row is the status and 0). Its numerators and denominators must be whole numbers with an absolute value of at most 2^53; n and m are 1 to 64. Invalid input gives `#NUM!`, a range of the wrong size gives `#VALUE!`.
 - `lp_solve_steps` takes a callback. A worksheet function cannot give a callback, so it is not in the XLL.
 - `BOND_PRICE` gives one row of 3 values (dirty price, accrued interest, clean price). `BOND_DURATION` gives one row of 4 values (Macaulay duration, modified duration, convexity, price change for 1 basis point). `DAY_COUNT_FACTOR` gives the factor only; the exact fraction is in the C function.
 

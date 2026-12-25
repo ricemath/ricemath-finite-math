@@ -13,14 +13,12 @@ UNCERTAIN_ENDINGS = ("_f32", "_propagate", "_propagate_f32", "_u")
 
 # name: reason. Fortran offers the dated functions and the linear programming functions by hand or by generator.
 FORTRAN_EXCEPTIONS = {"error_kind": "an error helper, not a computing function"}
-# The XLL cannot offer a function that takes a callback, and the linear programming input is a set of ranges.
+# The XLL cannot offer a function that takes a callback,.
 XLL_EXCEPTIONS = {
     "error_kind": "an error helper, not a computing function",
     **{n: "Excel has XNPV and XIRR itself (named on docs/excel-xll.md)"
        for n in ("npv_dated", "irr_dated", "xnpv", "xnpv_with", "xirr", "xirr_all")},
     "lp_solve_steps": "takes a callback; a worksheet function cannot give one",
-    "lp_solve": "the input is a set of ranges with a result of several sizes; no worksheet shape is written yet (named on docs/excel-xll.md)",
-    "lp_solve_exact": "same as lp_solve (named on docs/excel-xll.md)",
 }
 
 

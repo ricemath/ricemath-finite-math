@@ -356,6 +356,7 @@ static void check_array_edges(HMODULE dll) {
 }
 #include "uncertain_checks.h"
 #include "bonds_checks.h"
+#include "lp_checks.h"
 int main(int argc, char **argv) {
     WCHAR path[1024] = {0};
     if (argc < 2 || MultiByteToWideChar(CP_UTF8, 0, argv[1], -1, path, 1024) == 0) { return 1; }
@@ -399,7 +400,7 @@ int main(int argc, char **argv) {
     action.val.w = 2;
     const XLOPER12 *info = manager.info(&action);
     check(info->xltype == xltypeErr && info->val.err == xlerrValue);
-    check_uncertain(dll, argc, argv);
+    check_uncertain(dll, argc, argv); check_lp(dll);
     check_array_edges(dll); failures += argc < 3 ? 1 : replay(dll, argv[2]);
     failures += argc < 4 ? 1 : replay_bonds(dll, argv[3]);
     call.raw = GetProcAddress(dll, "xlAutoClose");
