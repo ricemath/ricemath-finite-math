@@ -1,6 +1,7 @@
 package finitemath
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"os"
@@ -53,10 +54,25 @@ func mustAdd(t *testing.T, a, b Frac) Frac {
 	return r
 }
 
+// The standalone module cannot reach ../tests, so it replays a copy of the canonical table.
+func TestLpReferenceCopyEqual(t *testing.T) {
+	canon, err := os.ReadFile("../tests/data/simplex_cases.tsv")
+	if err != nil {
+		t.Skip("canonical table not present (standalone module)")
+	}
+	cp, err := os.ReadFile("testdata/simplex_cases.tsv")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(canon, cp) {
+		t.Fatal("go/testdata/simplex_cases.tsv differs from tests/data/simplex_cases.tsv")
+	}
+}
+
 // Given the reference cases of tests/data, when each is solved, then the status, the objective,
 // feasibility, strong duality and complementary slackness hold exactly (the Rust tolerance: exact).
 func TestLpReferenceCasesAgreeExactly(t *testing.T) {
-	data, err := os.ReadFile("../tests/data/simplex_cases.tsv")
+	data, err := os.ReadFile("testdata/simplex_cases.tsv")
 	if err != nil {
 		t.Fatal(err)
 	}
