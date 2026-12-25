@@ -56,20 +56,17 @@ is
       Nper      : Count;
       Principal : Measured;
       K         : Count;
-      Corr      : Correlation := Meas.No_Correlation)
-      return Measured_Result;
+      Corr      : Correlation := Meas.No_Correlation) return Measured_Result;
    function Total_Interest
      (Rate      : Measured;
       Nper      : Count;
       Principal : Measured;
-      Corr      : Correlation := Meas.No_Correlation)
-      return Measured_Result;
+      Corr      : Correlation := Meas.No_Correlation) return Measured_Result;
    function Total_Paid
      (Rate      : Measured;
       Nper      : Count;
       Principal : Measured;
-      Corr      : Correlation := Meas.No_Correlation)
-      return Measured_Result;
+      Corr      : Correlation := Meas.No_Correlation) return Measured_Result;
 private
    type Schedule_State is record
       Rate, Principal, Payment : Real := 0.0;

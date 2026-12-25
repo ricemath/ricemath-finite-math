@@ -173,8 +173,7 @@ package body Ricemath_Finite_Math.Amortization is
       Nper      : Count;
       Principal : Measured;
       K         : Count;
-      Corr      : Correlation := Meas.No_Correlation)
-      return Measured_Result
+      Corr      : Correlation := Meas.No_Correlation) return Measured_Result
    is
       Plain : constant Scalar_Result :=
         Balance_After (Rate.Value, Nper, Principal.Value, K);
@@ -222,8 +221,7 @@ package body Ricemath_Finite_Math.Amortization is
      (Rate      : Measured;
       Nper      : Count;
       Principal : Measured;
-      Corr      : Correlation := Meas.No_Correlation)
-      return Measured_Result
+      Corr      : Correlation := Meas.No_Correlation) return Measured_Result
    is (Total_Propagate
          (Rate,
           Nper,
@@ -235,8 +233,7 @@ package body Ricemath_Finite_Math.Amortization is
      (Rate      : Measured;
       Nper      : Count;
       Principal : Measured;
-      Corr      : Correlation := Meas.No_Correlation)
-      return Measured_Result
+      Corr      : Correlation := Meas.No_Correlation) return Measured_Result
    is (Total_Propagate
          (Rate,
           Nper,
