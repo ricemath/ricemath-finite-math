@@ -21,29 +21,22 @@ Convention = IntEnum(
 )  # the values are the C day count codes
 
 
-class BondPrice(NamedTuple):
-    """Dirty price, accrued interest and clean price."""
-
-    dirty: float
-    accrued: float
-    clean: float
-
-
-class BondDuration(NamedTuple):
-    """Macaulay and modified duration, convexity and the price change for 1 basis point."""
-
-    macaulay: float
-    modified: float
-    convexity: float
-    price_change_1bp: float
-
-
-class DayCountFactor(NamedTuple):
-    """Exact fraction and its value."""
-
-    numerator: int
-    denominator: int
-    factor: float
+BondPrice = NamedTuple("BondPrice", [("dirty", float), ("accrued", float), ("clean", float)])
+BondPrice.__doc__ = "Dirty price, accrued interest and clean price."
+BondDuration = NamedTuple(
+    "BondDuration",
+    [
+        ("macaulay", float),
+        ("modified", float),
+        ("convexity", float),
+        ("price_change_1bp", float),
+    ],
+)
+BondDuration.__doc__ = "Macaulay and modified duration, convexity and the price change for 1 bp."
+DayCountFactor = NamedTuple(
+    "DayCountFactor", [("numerator", int), ("denominator", int), ("factor", float)]
+)
+DayCountFactor.__doc__ = "Exact fraction and its value."
 
 
 _Scalar = (
@@ -157,7 +150,7 @@ def _factor(
     scalar: _Scalar, start: Date, end: Date, convention: int, *tail: _Extra, **named: _Extra
 ) -> DayCountFactor:
     names = ("next_coupon", "frequency")
-    given = {**dict(zip(names, tail, strict=False)), **named}
+    given = dict(zip(names, tail, strict=False)) | named
     next_coupon = cast("Date | None", given.get("next_coupon"))
     frequency = cast("int", given.get("frequency", 0))
     _unsigned(frequency=frequency)
@@ -182,7 +175,7 @@ _FACTOR_PARAMETERS = [
         ("frequency", 0),
     )
 ]
-_factor.__signature__ = inspect.Signature(_FACTOR_PARAMETERS)  # type: ignore[attr-defined]
+_factor.__dict__["__signature__"] = inspect.Signature(_FACTOR_PARAMETERS)
 
 
 def _variant(impl: Callable[..., Any], scalar: _Scalar, name: str, doc: str) -> Callable[..., Any]:
