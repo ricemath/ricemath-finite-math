@@ -873,11 +873,21 @@ fn whole_part(value: f64) -> Result<i64, Fault> {
             "a fraction part must be a whole number of at most 2^53",
         ));
     }
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "checked whole and within 2^53"
-    )]
-    Ok(value as i64)
+    // Read the integer from the bits: no cast is needed.
+    let bits = value.to_bits();
+    let exp = i32::try_from((bits >> 52) & 0x7ff).unwrap_or(0);
+    if exp == 0 {
+        return Ok(0);
+    }
+    let mant = (bits & ((1_u64 << 52) - 1)) | (1_u64 << 52);
+    let shift = exp - 1075;
+    let abs = if shift >= 0 {
+        mant << shift.unsigned_abs()
+    } else {
+        mant >> shift.unsigned_abs()
+    };
+    let abs = i64::try_from(abs).unwrap_or(i64::MAX);
+    Ok(if value < 0.0 { -abs } else { abs })
 }
 type ExactProblem = (Sense, Vec<Frac>, Vec<Frac>, Vec<Relation>, Vec<Frac>);
 fn fractions(num: &[f64], den: &[f64]) -> Result<Vec<Frac>, Fault> {
@@ -949,8 +959,12 @@ fn push_frac(out: &mut Vec<f64>, f: &Frac) -> Result<(), Fault> {
                 reason: "fraction part above 2^53",
             }));
         }
-        #[expect(clippy::cast_precision_loss, reason = "checked within 2^53")]
-        Ok(w as f64)
+        // Exact: the size is at most 2^53, so two 32-bit halves hold it.
+        let abs = w.unsigned_abs();
+        let hi = f64::from(u32::try_from(abs >> 32).unwrap_or(u32::MAX));
+        let lo = f64::from(u32::try_from(abs & 0xFFFF_FFFF).unwrap_or(u32::MAX));
+        let mag = hi * 4_294_967_296.0 + lo;
+        Ok(if w < 0 { -mag } else { mag })
     };
     out.push(narrow(f.num())?);
     out.push(narrow(f.den())?);
