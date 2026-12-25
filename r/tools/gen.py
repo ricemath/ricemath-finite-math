@@ -28,7 +28,19 @@ LENGTHS = {
     "expected_steps": {"q": "t*t", "out": "t", "work": "2*t*t+t"},
     "absorption_probabilities": {"q": "t*t", "r": "t*a", "out": "t*a", "work": "3*t*t"},
     "schedule": {"out": "nper"},
+    "npv_dated": {"amounts": "count", "times": "(size_t)XLENGTH(s_amounts)"},
+    "irr_dated": {"amounts": "count", "times": "(size_t)XLENGTH(s_amounts)"},
+    "xnpv": {"amounts": "count", "day_numbers": "(size_t)XLENGTH(s_amounts)"},
+    "xnpv_with": {"amounts": "count", "day_numbers": "(size_t)XLENGTH(s_amounts)"},
+    "xirr": {"amounts": "count", "day_numbers": "(size_t)XLENGTH(s_amounts)"},
+    "xirr_all": {"amounts": "count", "day_numbers": "(size_t)XLENGTH(s_amounts)", "out": "out_len"},
+    "xnpv_u": {"amounts": "count", "amount_std_devs": "(size_t)XLENGTH(s_amounts)",
+               "day_numbers": "(size_t)XLENGTH(s_amounts)"},
+    "xirr_u": {"amounts": "count", "amount_std_devs": "(size_t)XLENGTH(s_amounts)",
+               "day_numbers": "(size_t)XLENGTH(s_amounts)"},
 }
+# Names of the outputs of a dated function that R returns as a pair.
+PAIR_OUTPUTS = ("out_value", "out_std_dev")
 # R arguments, R checks that make the C sizes, and the result, for the array functions.
 SHAPES = {
     "npv": ("rate, values", "count <- NULL", "r"),
@@ -59,6 +71,21 @@ SHAPES = {
         "by_row(res, t, a)",
     ),
     "schedule": ("rate, nper, principal", "", "as.data.frame(r)"),
+    "npv_dated": ("rate, amounts, times", "same_length(amounts, times = times)", "r"),
+    "irr_dated": ("amounts, times", "same_length(amounts, times = times)", "r"),
+    "xnpv": ("rate, amounts, day_numbers", "same_length(amounts, day_numbers = day_numbers)", "r"),
+    "xnpv_with": ("rate, amounts, day_numbers, year_days",
+                  "same_length(amounts, day_numbers = day_numbers)", "r"),
+    "xirr": ("amounts, day_numbers, guess",
+             "same_length(amounts, day_numbers = day_numbers)", "r"),
+    "xirr_all": ("amounts, day_numbers, low, high, max_roots",
+                 "same_length(amounts, day_numbers = day_numbers)", "r"),
+    "xnpv_u": ("rate, rate_std_dev, amounts, amount_std_devs, day_numbers",
+               "same_length(amounts, amount_std_devs = amount_std_devs, day_numbers = day_numbers)",
+               "c(value = r[1], std_dev = r[2])"),
+    "xirr_u": ("amounts, amount_std_devs, day_numbers, guess",
+               "same_length(amounts, amount_std_devs = amount_std_devs, day_numbers = day_numbers)",
+               "c(value = r[1], std_dev = r[2])"),
 }
 # Plain text for R where the words of functions.md do not fit an R matrix or data frame.
 R_INPUTS = {
@@ -161,15 +188,29 @@ def c_wrapper(name: str, args: list[tuple[str, str]], *, single: bool) -> tuple[
     flt = "float" if single else "double"
     suffix = "_f32" if single else ""
     sexps, body, call, result = [], [], [], None
+    first = next((a for t, a in args if t.startswith("const ")), "values")
     for ctype, arg in args:
         kind = ctype.replace("double", flt)
         if arg == "detail":
             call.append("&detail")
         elif arg == "count":
-            body.append("size_t count = (size_t)XLENGTH(s_values);")
+            body.append(f"size_t count = (size_t)XLENGTH(s_{first});")
             call.append("count")
+        elif arg in PAIR_OUTPUTS:
+            body.append(f"{flt} {arg} = 0;")
+            call.append(f"&{arg}")
+            result = f"pair{suffix}(out_value, out_std_dev)"
+        elif arg == "out_len":
+            sexps.append(arg)
+            body.insert(0, "size_t out_len = (size_t)Rf_asReal(s_out_len);")
+            call.append("out_len")
+        elif arg == "found":
+            body.append("size_t found = 0;")
+            call.append("&found")
         elif arg in ("out", "x") and "*" in ctype:
             declaration, result = out_argument(arg, ctype, lengths.get(arg, "1"), flt, suffix)
+            if name == "xirr_all":
+                result = f"numbers{suffix}(out, (R_xlen_t)found)"
             body.append(declaration)
             call.append(arg)
         elif arg == "work":
@@ -182,7 +223,10 @@ def c_wrapper(name: str, args: list[tuple[str, str]], *, single: bool) -> tuple[
                 n = lengths[arg]
                 if n != "count":
                     body.append(f"need(s_{arg}, {n});")
-                body.append(f"const {flt} *{arg} = input{suffix}(s_{arg});")
+                if "int64" in ctype:
+                    body.append(f"const int64_t *{arg} = day_input(s_{arg});")
+                else:
+                    body.append(f"const {flt} *{arg} = input{suffix}(s_{arg});")
             elif ctype == "int32_t":
                 body.append(f"int32_t {arg} = Rf_asInteger(s_{arg});")
             else:
@@ -227,25 +271,39 @@ def c_file() -> str:
     return "\n".join(parts)
 
 
+DEFAULTS = {"guess": "0.1", "max_roots": "20"}
+
+
+def formal(a: str) -> str:
+    """Return one R formal argument with its default."""
+    if a == "when":
+        return a + ' = "end"'
+    return f"{a} = {DEFAULTS[a]}" if a in DEFAULTS else a
+
+
 def signature(name: str, args: list[tuple[str, str]]) -> list[str]:
     """Return the R argument names of one function."""
     if name in SHAPES:
         return SHAPES[name][0].split(", ")
-    return [a for _, a in args if a not in ("out", "detail")]
+    return [a for _, a in args if a not in ("out", "detail", "found", *PAIR_OUTPUTS)]
 
 
 def r_function(name: str, args: list[tuple[str, str]]) -> str:
     """Return the R code of one function."""
     names = signature(name, args)
-    formals = ", ".join(a + (' = "end"' if a == "when" else "") for a in names)
+    formals = ", ".join(formal(a) for a in names)
     lines = []
     if name in SHAPES and SHAPES[name][1] not in ("", "count <- NULL"):
         lines.append(SHAPES[name][1])
     passed = []
     for ctype, arg in args:
-        if arg in ("out", "x", "work", "detail", "count"):
+        if arg in ("out", "x", "work", "detail", "count", "found", *PAIR_OUTPUTS):
             continue
-        if "*" in ctype:
+        if arg == "out_len":
+            passed.append("whole(max_roots, 'max_roots')")
+        elif "int64" in ctype:
+            passed.append(f"days({arg}, '{arg}')")
+        elif "*" in ctype:
             flat = (
                 f"rows_of({arg}, '{arg}')"
                 if arg in ("a", "b", "p", "q", "r")
@@ -308,7 +366,7 @@ def readme_section(name: str, args: list[tuple[str, str]], text: str) -> str:
     result = re.sub(r" (is|are) written to `(out|x)`", r" \1 returned", result)
     keep = R_INPUTS.get(name, keep)
     result = R_RESULTS.get(name, result)
-    call = ", ".join(a + (' = "end"' if a == "when" else "") for a in names)
+    call = ", ".join(formal(a) for a in names)
     return (
         f"### {name}\n\n`{name}({call}, single = FALSE)`\n\n{plain}\n\n**Inputs:**\n\n"
         + "\n".join(keep)
@@ -347,7 +405,7 @@ def outputs() -> dict[Path, str]:
     )
     for name, args in funcs:
         names = signature(name, args)
-        usage = ", ".join(a + (' = "end"' if a == "when" else "") for a in names)
+        usage = ", ".join(formal(a) for a in names)
         plain = re.search(r"\*\*In plain words:\*\* (.*)", docs[name]).group(1).replace("%", "\\%")
         out[r_dir / f"man/{name}.Rd"] = rd(
             name, f"{name}({usage}, single = FALSE)", [*names, "single"], plain

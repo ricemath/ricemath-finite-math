@@ -45,6 +45,28 @@ static SEXP numbers_f32(const float *x, R_xlen_t n) {
     return v;
 }
 
+/* Day numbers: whole values of a double vector, as 64-bit integers. */
+static const int64_t *day_input(SEXP v) {
+    const double *d = input(v);
+    int64_t *out = zeros((size_t)XLENGTH(v), sizeof *out);
+    for (R_xlen_t i = 0; i < XLENGTH(v); i++) {
+        if (!R_FINITE(d[i]) || d[i] != (double)(int64_t)d[i] || d[i] > 9e15 || d[i] < -9e15)
+            Rf_error("day numbers must be whole numbers");
+        out[i] = (int64_t)d[i];
+    }
+    return out;
+}
+
+static SEXP pair(double a, double b) {
+    SEXP v = PROTECT(Rf_allocVector(REALSXP, 2));
+    REAL(v)[0] = a;
+    REAL(v)[1] = b;
+    UNPROTECT(1);
+    return v;
+}
+
+static SEXP pair_f32(float a, float b) { return pair((double)a, (double)b); }
+
 #define PERIODS(NAME, TYPE)                                                        \
     static SEXP NAME(const TYPE *p, R_xlen_t n) {                                  \
         const char *names[] = {"number", "payment", "interest", "principal",       \

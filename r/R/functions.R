@@ -243,6 +243,54 @@ absorption_probabilities <- function(q, r, single = FALSE) {
   by_row(res, t, a)
 }
 
+npv_dated <- function(rate, amounts, times, single = FALSE) {
+  same_length(amounts, times = times)
+  r <- run(single, C_w_npv_dated, C_w_npv_dated_f32, num(rate, 'rate'), vec(amounts, 'amounts'), vec(times, 'times'))
+  r
+}
+
+irr_dated <- function(amounts, times, single = FALSE) {
+  same_length(amounts, times = times)
+  r <- run(single, C_w_irr_dated, C_w_irr_dated_f32, vec(amounts, 'amounts'), vec(times, 'times'))
+  r
+}
+
+xnpv <- function(rate, amounts, day_numbers, single = FALSE) {
+  same_length(amounts, day_numbers = day_numbers)
+  r <- run(single, C_w_xnpv, C_w_xnpv_f32, num(rate, 'rate'), vec(amounts, 'amounts'), days(day_numbers, 'day_numbers'))
+  r
+}
+
+xnpv_with <- function(rate, amounts, day_numbers, year_days, single = FALSE) {
+  same_length(amounts, day_numbers = day_numbers)
+  r <- run(single, C_w_xnpv_with, C_w_xnpv_with_f32, num(rate, 'rate'), vec(amounts, 'amounts'), days(day_numbers, 'day_numbers'), num(year_days, 'year_days'))
+  r
+}
+
+xirr <- function(amounts, day_numbers, guess = 0.1, single = FALSE) {
+  same_length(amounts, day_numbers = day_numbers)
+  r <- run(single, C_w_xirr, C_w_xirr_f32, vec(amounts, 'amounts'), days(day_numbers, 'day_numbers'), num(guess, 'guess'))
+  r
+}
+
+xirr_all <- function(amounts, day_numbers, low, high, max_roots = 20, single = FALSE) {
+  same_length(amounts, day_numbers = day_numbers)
+  r <- run(single, C_w_xirr_all, C_w_xirr_all_f32, vec(amounts, 'amounts'), days(day_numbers, 'day_numbers'), num(low, 'low'), num(high, 'high'), whole(max_roots, 'max_roots'))
+  r
+}
+
+xnpv_u <- function(rate, rate_std_dev, amounts, amount_std_devs, day_numbers, single = FALSE) {
+  same_length(amounts, amount_std_devs = amount_std_devs, day_numbers = day_numbers)
+  r <- run(single, C_w_xnpv_u, C_w_xnpv_u_f32, num(rate, 'rate'), num(rate_std_dev, 'rate_std_dev'), vec(amounts, 'amounts'), vec(amount_std_devs, 'amount_std_devs'), days(day_numbers, 'day_numbers'))
+  c(value = r[1], std_dev = r[2])
+}
+
+xirr_u <- function(amounts, amount_std_devs, day_numbers, guess = 0.1, single = FALSE) {
+  same_length(amounts, amount_std_devs = amount_std_devs, day_numbers = day_numbers)
+  r <- run(single, C_w_xirr_u, C_w_xirr_u_f32, vec(amounts, 'amounts'), vec(amount_std_devs, 'amount_std_devs'), days(day_numbers, 'day_numbers'), num(guess, 'guess'))
+  c(value = r[1], std_dev = r[2])
+}
+
 schedule <- function(rate, nper, principal, single = FALSE) {
   if (measured(rate, nper, principal)) return(uncertain('schedule', list(rate = rate, nper = nper, principal = principal), c(), single))
   r <- run(single, C_w_schedule, C_w_schedule_f32, num(rate, 'rate'), whole(nper, 'nper'), num(principal, 'principal'))
