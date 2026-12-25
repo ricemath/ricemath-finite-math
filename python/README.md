@@ -91,6 +91,7 @@ Each function also has an `_f32` form, for example `fv_f32`.
 | Depreciation | [`straight_line`](#straight_line), [`declining_balance`](#declining_balance), [`double_declining_balance`](#double_declining_balance), [`sum_of_years_digits`](#sum_of_years_digits) |
 | Loan tables and cash flows | [`balance_after`](#balance_after), [`total_interest`](#total_interest), [`total_paid`](#total_paid), [`schedule`](#schedule), [`npv`](#npv), [`irr`](#irr), [`mirr`](#mirr) |
 | Matrices and Markov chains | [`add`](#add), [`multiply`](#multiply), [`power`](#power), [`determinant`](#determinant), [`solve`](#solve), [`inverse`](#inverse), [`is_row_stochastic`](#is_row_stochastic), [`distribution_after`](#distribution_after), [`stationary_distribution`](#stationary_distribution), [`fundamental_matrix`](#fundamental_matrix), [`expected_steps`](#expected_steps), [`absorption_probabilities`](#absorption_probabilities) |
+| Linear programming | [`lp_solve`](#lp_solve), [`lp_solve_exact`](#lp_solve_exact), [`lp_solve_steps`](#lp_solve_steps) |
 
 - Set the time of each payment with `When.END` (the default) or `When.BEGIN`.
 - Give a matrix as a flat sequence in row order.
@@ -1937,6 +1938,130 @@ True False
 ```
 
 - **Method:** The rule of the Gregorian calendar.
+
+### `lp_solve`
+
+- **In plain words:** Solves a linear program with `float` numbers.
+- **Call:** `fm.lp_solve(sense: int, cost: Sequence[float], a: Sequence[float], relations: Sequence[int], b: Sequence[float]) -> LpResult`.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `sense` | `int` | none | `MAXIMIZE` (0) or `MINIMIZE` (1) | 0 or 1 |
+| `cost` | `Sequence` | none | the cost of each variable | `n` numbers |
+| `a` | `Sequence` | none | the constraint matrix, flat, row order | `m * n` numbers |
+| `relations` | `Sequence[int]` | none | `LE` (-1), `EQ` (0) or `GE` (1) for each row | `m` codes |
+| `b` | `Sequence` | none | the right side of each row | `m` numbers |
+
+- **Result:** `LpResult` with `status` (`optimal`, `infeasible` or `unbounded`), `x`, `objective`, `slack`, `dual` and `reduced_cost`. The lists are empty when the status is not `optimal`.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | A size is 0, a code is wrong, or a number is not valid. | Give inputs in the limits of the table above. |
+| `LengthMismatchError` | A list has the wrong length. | Give a list with the length that the table says. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+a = [1, 1, 1, 3]
+rel = [fm.LE, fm.LE]
+r = fm.lp_solve(fm.MAXIMIZE, [3, 2], a, rel, [4, 6])
+print(r.status, r.x, r.objective)
+```
+
+Output:
+
+```text
+optimal [4.0, 0.0] 12.0
+```
+
+- **Method:** The simplex method.
+
+### `lp_solve_exact`
+
+- **In plain words:** Solves a linear program in exact fractions.
+- **Call:** `fm.lp_solve_exact(sense: int, cost: Sequence, a: Sequence, relations: Sequence[int], b: Sequence) -> LpResult`. Inputs are `Fraction`, `int` or `str`. Results are `Fraction`.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `sense` | `int` | none | `MAXIMIZE` (0) or `MINIMIZE` (1) | 0 or 1 |
+| `cost` | `Sequence` | none | the cost of each variable | `n` numbers |
+| `a` | `Sequence` | none | the constraint matrix, flat, row order | `m * n` numbers |
+| `relations` | `Sequence[int]` | none | `LE` (-1), `EQ` (0) or `GE` (1) for each row | `m` codes |
+| `b` | `Sequence` | none | the right side of each row | `m` numbers |
+
+- **Result:** `LpResult` with `Fraction` values.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | A size is 0, a code is wrong, or a number is not valid. | Give inputs in the limits of the table above. |
+| `LengthMismatchError` | A list has the wrong length. | Give a list with the length that the table says. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+a = [1, 1, 1, 3]
+rel = [fm.LE, fm.LE]
+r = fm.lp_solve_exact(fm.MAXIMIZE, [3, 2], a, rel, [4, 6])
+print(r.status, r.x, r.objective)
+```
+
+Output:
+
+```text
+optimal [Fraction(4, 1), Fraction(0, 1)] 12
+```
+
+- **Method:** The simplex method in exact fractions.
+
+### `lp_solve_steps`
+
+- **In plain words:** Solves a linear program and shows each tableau to a callback.
+- **Call:** `fm.lp_solve_steps(sense: int, cost: Sequence, a: Sequence, relations: Sequence[int], b: Sequence, callback: Callable) -> str`. The callback gets `phase, rows, cols, cells, entering, leaving`.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `sense` | `int` | none | `MAXIMIZE` (0) or `MINIMIZE` (1) | 0 or 1 |
+| `cost` | `Sequence` | none | the cost of each variable | `n` numbers |
+| `a` | `Sequence` | none | the constraint matrix, flat, row order | `m * n` numbers |
+| `relations` | `Sequence[int]` | none | `LE` (-1), `EQ` (0) or `GE` (1) for each row | `m` codes |
+| `b` | `Sequence` | none | the right side of each row | `m` numbers |
+
+- **Result:** The status as a `str`. An exception in the callback is raised again after the C call.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | A size is 0, a code is wrong, or a number is not valid. | Give inputs in the limits of the table above. |
+| `LengthMismatchError` | A list has the wrong length. | Give a list with the length that the table says. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+a = [1, 1, 1, 3]
+rel = [fm.LE, fm.LE]
+seen = []
+status = fm.lp_solve_steps(fm.MAXIMIZE, [3, 2], a, rel, [4, 6], lambda *step: seen.append(step[0]))
+print(status, len(seen))
+```
+
+Output:
+
+```text
+optimal 2
+```
+
+- **Method:** The simplex method in exact fractions, with one callback for each tableau.
 
 ## Uncertain inputs
 

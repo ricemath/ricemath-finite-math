@@ -86,6 +86,7 @@ mod arrays;
 mod batch;
 mod bonds;
 mod scalar;
+mod simplex;
 mod tvm;
 use pyo3::prelude::*;
 
@@ -98,5 +99,6 @@ fn native_pyo3(module: &Bound<'_, PyModule>) -> PyResult<()> {
     bonds::add_types(module)?;
     bonds::register(module)?;
     arrays::register(module)?;
-    batch::register(module)
+    batch::register(module)?;
+    simplex::register(module)
 }
