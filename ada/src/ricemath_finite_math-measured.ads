@@ -41,6 +41,22 @@ is
    --  Both raise Unavailable_Value when the output is unavailable.
    function Value (R : Measured_Result) return Real;
    function Std_Dev (R : Measured_Result) return Real;
+   --  Value and slopes of the stable sums used by the gradients:
+   --  Ordinary: A = (1-(1+R)**(-N))/R; Accumulation: B = ((1+R)**N-1)/R.
+   --  The limit at R = 0 is used there. D_Rate and D_Nper are dA/dR, dA/dN.
+   type Series is record
+      Sum    : Real;
+      D_Rate : Real;
+      D_Nper : Real;
+   end record;
+   function Ordinary (R, N : Real) return Series;
+   function Accumulation (R, N : Real) return Series;
+   --  Standard deviation of the linear form G.X for the standard deviations
+   --  U and the correlations Corr (identity when empty).
+   function Lin_Sd
+     (G, U : Real_Array; Corr : Correlation := No_Correlation) return Real;
+   type Boolean_Array is array (Positive range <>) of Boolean;
+   No_Strict         : constant Boolean_Array (1 .. 0) := [];
    --  Names: input names separated by commas, in plain argument order.
    --  Lo, Hi: input limits (use -Real'Last and Real'Last for none).
    --  Plain: the plain result; Grad: its partial derivatives (when Ok).
@@ -52,5 +68,12 @@ is
       Plain     : Real;
       Plain_Err : Error;
       Grad      : Real_Array;
-      Corr      : Correlation := No_Correlation) return Measured_Result;
+      Corr      : Correlation := No_Correlation;
+      Strict    : Boolean_Array := No_Strict;
+      Corner    : String := "") return Measured_Result;
+   --  Strict (I) true: a limit that the input may not reach (2 sigma range
+   --  on the limit warns). Corner: an input name that gets the near_limit
+   --  note when no limit does (an edge inside the range). A non-finite
+   --  gradient of an input with a standard deviation above 0 gives the
+   --  Unavailable note.
 end Ricemath_Finite_Math.Measured;
