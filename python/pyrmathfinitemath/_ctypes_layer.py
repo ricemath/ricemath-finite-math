@@ -4,6 +4,7 @@
 from . import (
     _bonds,
     _cash_flows,
+    _dated,
     _errors,
     _matrix,
     _native,
@@ -34,6 +35,9 @@ NAMES += [
     for suffix in ("", "_f32")
 ]  # fmt: skip
 NAMES += ["Period"] + [name + suffix for name in _functions for suffix in ("", "_f32")]
+NAMES += [name + suffix for name in _dated.ARGUMENTS for suffix in ("", "_f32")]
 NAMES += ["LpResult", "MAXIMIZE", "MINIMIZE", "LE", "EQ", "GE", "lp_solve", "lp_solve_exact", "lp_solve_steps"]
-for _module in (_errors, _native, _tvm, _scalar, _cash_flows, _bonds, _matrix, _uncertain, _simplex):
+for _module in (
+    _errors, _native, _tvm, _scalar, _cash_flows, _dated, _bonds, _matrix, _uncertain, _simplex,
+):
     globals().update({name: getattr(_module, name) for name in NAMES if hasattr(_module, name)})

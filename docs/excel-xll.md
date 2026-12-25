@@ -148,6 +148,10 @@ The prefix is `target/xll/wine`; overrides disable `mscoree` and `mshtml`. The h
 guidance and one example marker. It compares all four example lines through exported UDFs and prints the first differing line. Missing docs or changed examples fail. Replace the last two arguments with `--docs-only` for registration and
 document checks alone.
 
+## Cash flows on dates
+
+The dated cash flow functions (`xnpv`, `xnpv_with`, `xirr`, `xirr_all`, `npv_dated`, `irr_dated`, `xnpv_u`, `xirr_u`) are not in the add-in. Excel has `XNPV` and `XIRR` itself, and the add-in does not copy them. `xnpv_dates` is only in Rust.
+
 ## Example
 
 Interest, annuity and depreciation results, followed by an invalid annuity rate. Numbers use 12 significant digits (`%.12g`), omitting trailing zeroes. In Excel, start formulas with `=` and use your locale's argument separator.

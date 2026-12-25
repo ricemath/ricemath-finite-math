@@ -950,6 +950,37 @@ An absorbing chain has states that it never leaves. The matrix `q` holds the cha
 **Method:** Multiplies the fundamental matrix by `r`.
 
 
+## Dated cash flows
+
+Present value and rate of return for cash flows on dates. Each method has a `double` and a `float` form.
+A date can be a `DateOnly` or a `DateTime` (a time of day is cut to its day), or a 64-bit day number
+(the C library takes day numbers; only the days after the first day count). A year has 365 days.
+A day before the first day is an error (`InvalidInput`, field `day_numbers`).
+This is mathematics, not advice.
+
+- `Calc.Xnpv(rate, amounts, dates)`: present value of `amounts` at the `dates`, discounted to the first date. Result: a number in the unit of the amounts.
+- `Calc.XnpvWith(rate, amounts, dayNumbers, yearDays)`: the same with `yearDays` days in a year.
+- `Calc.Xirr(amounts, dates, guess)`: the rate where the present value is 0, nearest to `guess` (0.1 is usual). It fails with `NoSolution` when the amounts do not have both signs or no rate is found.
+- `Calc.XirrAll(amounts, dayNumbers, low, high, maxRoots)`: all rates between `low` and `high`, at most `maxRoots`.
+- `Calc.NpvDated(rate, amounts, times)` and `Calc.IrrDated(amounts, times)`: the same with times in years.
+- `Calc.XnpvU(rate, rateStdDev, amounts, amountStdDevs, dayNumbers)` and `Calc.XirrU(amounts, amountStdDevs, dayNumbers, guess)`: the result and its standard deviation as a tuple `(Value, StdDev)`; the inputs are independent.
+
+`xnpv_dates` of the Rust crate has no own method: `Xnpv` with `DateOnly` dates does the same.
+
+```csharp
+double[] amounts = [-10000, 2750, 4250, 3250, 2750];
+long[] days = [0, 60, 303, 411, 456];
+Console.WriteLine("dated xnpv " + Calc.Xnpv(0.09, amounts, days).ToString("F6", CultureInfo.InvariantCulture));
+Console.WriteLine("dated xirr " + Calc.Xirr(amounts, days, 0.1).ToString("F6", CultureInfo.InvariantCulture));
+```
+
+Output:
+
+```text
+dated xnpv 2086.647602
+dated xirr 0.373363
+```
+
 ## Bonds and day counts
 
 These methods are mathematics, not advice. The plain call comes first: `Calc.BondPrice(new Bond(face, couponRate, frequency, periods, redemption, nextCouponFraction), yieldRate)` gives a `BondPriceResult` (`Dirty`, `Accrued`, `Clean`). `Calc.BondYield(dirtyPrice, bond)` gives the yield a year. `Calc.BondDuration(bond, yieldRate)` gives a `BondDurationResult` (`Macaulay`, `Modified`, `Convexity`, `PriceChange1Bp`). `Calc.ZeroCouponPrice(face, yieldRate, frequency, years)` and `Calc.ZeroCouponYield(price, face, frequency, years)` price a bond that pays only its face value. `Calc.DayCountFactor(start, end, convention, nextCoupon, frequency)` gives a `DayCountFactorResult` (`Numerator`, `Denominator`, `Factor`); a date is `new Date(year, month, day)`, and `nextCoupon` and `frequency` are read only by `Convention.ActualActualIcma`. `Calc.DaysBetween(start, end)` gives the days, and `Calc.IsLeapYear(year)` tells a leap year. The `float` forms take `BondF32` and `float` numbers. A bad input throws `FiniteMathException` with `ErrorKind.InvalidInput`. Example:

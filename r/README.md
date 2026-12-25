@@ -647,6 +647,112 @@ Money that you pay out is negative, and money that you receive is positive. Each
 
 **Result:** The chances are returned.
 
+### npv_dated
+
+`npv_dated(rate, amounts, times, single = FALSE)`
+
+**In plain words:** Tells you what money paid at given times is worth now, when the times are in years.
+
+**Inputs:**
+
+- `rate`: yearly rate as a decimal; finite and more than -1.
+- `amounts`: at least 1 finite amount.
+- `times`: years from today, one for each amount; finite and at least 0.
+
+**Result:** The present value, in the currency of the amounts.
+
+### irr_dated
+
+`irr_dated(amounts, times, single = FALSE)`
+
+**In plain words:** Tells you the yearly rate of return of money paid at given times in years.
+
+**Inputs:**
+
+- `amounts`: one flow above 0 and one below 0.
+- `times`: years, one for each amount, at least 0.
+
+**Result:** The rate as a decimal.
+
+### xnpv
+
+`xnpv(rate, amounts, day_numbers, single = FALSE)`
+
+**In plain words:** Tells you what money paid on given days is worth on the first day (the spreadsheet function XNPV).
+
+**Inputs:**
+
+- `rate`: yearly rate as a decimal; finite and more than -1.
+- `amounts`: at least 1 finite amount.
+- `day_numbers`: whole day numbers in any one scale, none before the first.
+
+**Result:** The present value on the first day.
+
+### xnpv_with
+
+`xnpv_with(rate, amounts, day_numbers, year_days, single = FALSE)`
+
+**In plain words:** Tells you the same as `xnpv`, with a year of another length.
+
+**Inputs:**
+
+- As `xnpv`, and `year_days`: more than 0, finite.
+
+**Result:** The present value on the first day.
+
+### xirr
+
+`xirr(amounts, day_numbers, guess = 0.1, single = FALSE)`
+
+**In plain words:** Tells you the yearly rate of return of money paid on given days (the spreadsheet function XIRR).
+
+**Inputs:**
+
+- `amounts`: one flow above 0 and one below 0.
+- `day_numbers`, `work`: as `xnpv`.
+- `guess`: start of the search, more than -1 (0.1 is usual).
+
+**Result:** The rate as a decimal.
+
+### xirr_all
+
+`xirr_all(amounts, day_numbers, low, high, max_roots = 20, single = FALSE)`
+
+**In plain words:** Tells you every yearly rate of return in a range, when there may be more than one.
+
+**Inputs:**
+
+- `amounts`, `day_numbers`, `work`: as `xirr`.
+- `low`, `high`: rates with `-0.999999 <= low < high <= 1e6`.
+
+**Result:** The number of roots; `out` holds them in rising order.
+
+### xnpv_u
+
+`xnpv_u(rate, rate_std_dev, amounts, amount_std_devs, day_numbers, single = FALSE)`
+
+**In plain words:** Tells you `xnpv` with the uncertainty that comes from an uncertain rate and uncertain amounts.
+
+**Inputs:**
+
+- As `xnpv`, and `rate_std_dev`, `amount_std_devs`: finite, at least 0.
+- `grad`: a slice of length `amounts.len() + 1`.
+
+**Result:** A `DatedUncertain` with `value` and `std_dev`.
+
+### xirr_u
+
+`xirr_u(amounts, amount_std_devs, day_numbers, guess = 0.1, single = FALSE)`
+
+**In plain words:** Tells you `xirr` with the uncertainty that comes from uncertain amounts.
+
+**Inputs:**
+
+- As `xirr`, and `amount_std_devs`: finite, at least 0.
+- `grad`: a slice as long as `amounts`.
+
+**Result:** A `DatedUncertain` with `value` and `std_dev`.
+
 ### schedule
 
 `schedule(rate, nper, principal, single = FALSE)`
@@ -662,6 +768,16 @@ Money that you pay out is negative, and money that you receive is positive. Each
 **Result:** A data frame with one row for each payment and the columns `number`, `payment`, `interest`, `principal` and `balance`.
 
 <!-- end functions -->
+
+## Cash flows on dates
+
+`day_numbers` takes a vector of `Date` values or of whole day numbers. A `POSIXct` value is cut to
+its day (in UTC); the time of day is dropped. Over the C call the dates are 64-bit day numbers, and
+only the difference to the first day counts. `amounts`, `times`, `amount_std_devs` and the dates
+must have the same length, or the call stops with a `LengthMismatch` error that names the argument.
+`xirr_all` returns the rates found, at most `max_roots` of them. `xnpv_u` and `xirr_u` return a
+named vector `c(value, std_dev)`. A year has 365 days (see `docs/pages/functions.md`). The test
+`tests/testthat/test-dated.R` replays the common reference file of the tests folder (`dated.tsv`) and tests invalid input.
 
 ## Measured numbers
 

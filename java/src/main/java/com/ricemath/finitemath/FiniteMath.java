@@ -3,6 +3,7 @@ package com.ricemath.finitemath;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
+import java.time.LocalDate;
 import java.util.Objects;
 
 /**
@@ -3093,4 +3094,507 @@ public final class FiniteMath {
             return out.get(ValueLayout.JAVA_INT, 0) != 0;
         }
     }
+
+    // BEGIN DATED CASH FLOWS
+    private static long[] days(LocalDate[] dates) {
+        Objects.requireNonNull(dates, "dates");
+        long[] days = new long[dates.length];
+        for (int i = 0; i < dates.length; i++) {
+            days[i] = Objects.requireNonNull(dates[i], "dates").toEpochDay();
+        }
+        return days;
+    }
+
+    /**
+     * Tells you what cash flows on dates are worth today. Times are in years from the first flow.
+     * 
+     *
+     * @param rate decimal rate per year; finite, greater than -1
+     * @param amounts the amounts; at least one, all finite
+     * @param times the time of each amount in years; same length as {@code amounts}
+     * @return The net present value, in your currency.
+     * @throws FiniteMathException when the C library rejects an input; the exception names the error kind
+     */
+    public static double npvDated(double rate, double[] amounts, double[] times) {
+        Objects.requireNonNull(amounts, "amounts");
+        Objects.requireNonNull(times, "times");
+        Native.length("times", times.length, amounts.length);
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment a = Native.input(arena, amounts);
+            MemorySegment t = Native.input(arena, times);
+            MemorySegment out = Native.output(arena, 1, 8);
+            MemorySegment detail = Native.detail(arena);
+            int status = Native.call("rm_finite_npv_dated", "dpplpp", rate, a, t, (long) amounts.length, out, detail);
+            Native.check("npvDated", status, detail);
+            return out.get(ValueLayout.JAVA_DOUBLE, 0);
+        }
+    }
+
+    /**
+     * Tells you the yearly return of cash flows whose times are given in years, the rate that makes their value 0.
+     * 
+     *
+     * @param amounts the amounts; one positive and one negative at least
+     * @param times the time of each amount in years; same length as {@code amounts}
+     * @return The rate per year, as a decimal.
+     * @throws FiniteMathException when the C library rejects an input; the exception names the error kind
+     */
+    public static double irrDated(double[] amounts, double[] times) {
+        Objects.requireNonNull(amounts, "amounts");
+        Objects.requireNonNull(times, "times");
+        Native.length("times", times.length, amounts.length);
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment a = Native.input(arena, amounts);
+            MemorySegment t = Native.input(arena, times);
+            MemorySegment out = Native.output(arena, 1, 8);
+            MemorySegment detail = Native.detail(arena);
+            int status = Native.call("rm_finite_irr_dated", "pplpp", a, t, (long) amounts.length, out, detail);
+            Native.check("irrDated", status, detail);
+            return out.get(ValueLayout.JAVA_DOUBLE, 0);
+        }
+    }
+
+    /**
+     * Tells you what cash flows on dates are worth today (XNPV, a 365-day year).
+     * The days are day numbers; only the differences to the first day count.
+     * 
+     *
+     * @param rate decimal rate per year; finite, greater than -1
+     * @param amounts the amounts; at least one, all finite
+     * @param dayNumbers the day of each amount as a whole day number; none before the first
+     * @return The present value at the first day.
+     * @throws FiniteMathException when the C library rejects an input; the exception names the error kind
+     */
+    public static double xnpv(double rate, double[] amounts, long[] dayNumbers) {
+        Objects.requireNonNull(amounts, "amounts");
+        Objects.requireNonNull(dayNumbers, "dayNumbers");
+        Native.length("day_numbers", dayNumbers.length, amounts.length);
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment a = Native.input(arena, amounts);
+            MemorySegment d = Native.input(arena, dayNumbers);
+            MemorySegment out = Native.output(arena, 1, 8);
+            MemorySegment detail = Native.detail(arena);
+            int status = Native.call("rm_finite_xnpv", "dpplpp", rate, a, d, (long) amounts.length, out, detail);
+            Native.check("xnpv", status, detail);
+            return out.get(ValueLayout.JAVA_DOUBLE, 0);
+        }
+    }
+
+    /**
+     * Same as {@link #xnpv(double, double[], long[])} with dates. A date has no time of day.
+     * 
+     *
+     * @param rate decimal rate per year; finite, greater than -1
+     * @param amounts the amounts
+     * @param dates the date of each amount
+     * @return The present value at the first date.
+     * @throws FiniteMathException when the C library rejects an input; the exception names the error kind
+     */
+    public static double xnpv(double rate, double[] amounts, LocalDate[] dates) {
+        return xnpv(rate, amounts, days(dates));
+    }
+
+    /**
+     * Tells you what cash flows on dates are worth today with a year of your own length in days.
+     * 
+     *
+     * @param rate decimal rate per year; finite, greater than -1
+     * @param amounts the amounts
+     * @param dayNumbers the day of each amount as a whole day number
+     * @param yearDays the number of days in a year; finite, above 0
+     * @return The present value at the first day.
+     * @throws FiniteMathException when the C library rejects an input; the exception names the error kind
+     */
+    public static double xnpvWith(double rate, double[] amounts, long[] dayNumbers, double yearDays) {
+        Objects.requireNonNull(amounts, "amounts");
+        Objects.requireNonNull(dayNumbers, "dayNumbers");
+        Native.length("day_numbers", dayNumbers.length, amounts.length);
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment a = Native.input(arena, amounts);
+            MemorySegment d = Native.input(arena, dayNumbers);
+            MemorySegment out = Native.output(arena, 1, 8);
+            MemorySegment detail = Native.detail(arena);
+            int status = Native.call("rm_finite_xnpv_with", "dppldpp", rate, a, d, (long) amounts.length, yearDays, out, detail);
+            Native.check("xnpvWith", status, detail);
+            return out.get(ValueLayout.JAVA_DOUBLE, 0);
+        }
+    }
+
+    /**
+     * Tells you the yearly return of cash flows on dates (XIRR), the root nearest to the guess.
+     * 
+     *
+     * @param amounts the amounts; one positive and one negative at least
+     * @param dayNumbers the day of each amount as a whole day number
+     * @param guess the starting rate; 0.1 is usual
+     * @return The rate per year, as a decimal.
+     * @throws FiniteMathException when the C library rejects an input; the exception names the error kind
+     */
+    public static double xirr(double[] amounts, long[] dayNumbers, double guess) {
+        Objects.requireNonNull(amounts, "amounts");
+        Objects.requireNonNull(dayNumbers, "dayNumbers");
+        Native.length("day_numbers", dayNumbers.length, amounts.length);
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment a = Native.input(arena, amounts);
+            MemorySegment d = Native.input(arena, dayNumbers);
+            MemorySegment out = Native.output(arena, 1, 8);
+            MemorySegment detail = Native.detail(arena);
+            int status = Native.call("rm_finite_xirr", "ppldpp", a, d, (long) amounts.length, guess, out, detail);
+            Native.check("xirr", status, detail);
+            return out.get(ValueLayout.JAVA_DOUBLE, 0);
+        }
+    }
+
+    /**
+     * Same as {@link #xirr(double[], long[], double)} with dates. A date has no time of day.
+     * 
+     *
+     * @param amounts the amounts
+     * @param dates the date of each amount
+     * @param guess the starting rate
+     * @return The rate per year, as a decimal.
+     * @throws FiniteMathException when the C library rejects an input; the exception names the error kind
+     */
+    public static double xirr(double[] amounts, LocalDate[] dates, double guess) {
+        return xirr(amounts, days(dates), guess);
+    }
+
+    /**
+     * Finds every rate between two limits at which cash flows on dates are worth 0. A double root can be missed.
+     * 
+     *
+     * @param amounts the amounts
+     * @param dayNumbers the day of each amount as a whole day number
+     * @param low the lowest rate; finite
+     * @param high the highest rate; above {@code low}
+     * @return The rates found, from low to high; an empty array when there is none.
+     * @throws FiniteMathException when the C library rejects an input; the exception names the error kind
+     */
+    public static double[] xirrAll(double[] amounts, long[] dayNumbers, double low, double high) {
+        Objects.requireNonNull(amounts, "amounts");
+        Objects.requireNonNull(dayNumbers, "dayNumbers");
+        Native.length("day_numbers", dayNumbers.length, amounts.length);
+        int room = 64;
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment a = Native.input(arena, amounts);
+            MemorySegment d = Native.input(arena, dayNumbers);
+            MemorySegment out = Native.output(arena, room, 8);
+            MemorySegment found = Native.output(arena, 1, 8);
+            MemorySegment detail = Native.detail(arena);
+            int status = Native.call("rm_finite_xirr_all", "pplddplpp", a, d, (long) amounts.length, low, high, out, (long) room, found, detail);
+            Native.check("xirrAll", status, detail);
+            int n = (int) found.get(ValueLayout.JAVA_LONG, 0);
+            double[] roots = new double[n];
+            MemorySegment.copy(out, ValueLayout.JAVA_DOUBLE, 0, roots, 0, n);
+            return roots;
+        }
+    }
+
+    /**
+     * Tells you the present value of cash flows on dates with its standard deviation (first order, independent inputs).
+     * 
+     *
+     * @param rate decimal rate per year
+     * @param rateStdDev standard deviation of the rate; 0 or more
+     * @param amounts the amounts
+     * @param amountStdDevs standard deviation of each amount; same length as {@code amounts}
+     * @param dayNumbers the day of each amount as a whole day number
+     * @return The value and its standard deviation.
+     * @throws FiniteMathException when the C library rejects an input; the exception names the error kind
+     */
+    public static Measured xnpvU(double rate, double rateStdDev, double[] amounts, double[] amountStdDevs, long[] dayNumbers) {
+        Objects.requireNonNull(amounts, "amounts");
+        Objects.requireNonNull(amountStdDevs, "amountStdDevs");
+        Objects.requireNonNull(dayNumbers, "dayNumbers");
+        Native.length("amount_std_devs", amountStdDevs.length, amounts.length);
+        Native.length("day_numbers", dayNumbers.length, amounts.length);
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment a = Native.input(arena, amounts);
+            MemorySegment s = Native.input(arena, amountStdDevs);
+            MemorySegment d = Native.input(arena, dayNumbers);
+            MemorySegment v = Native.output(arena, 1, 8);
+            MemorySegment sd = Native.output(arena, 1, 8);
+            MemorySegment detail = Native.detail(arena);
+            int status = Native.call("rm_finite_xnpv_u", "ddpppl" + "ppp", rate, rateStdDev, a, s, d, (long) amounts.length, v, sd, detail);
+            Native.check("xnpvU", status, detail);
+            return new Measured(v.get(ValueLayout.JAVA_DOUBLE, 0), sd.get(ValueLayout.JAVA_DOUBLE, 0));
+        }
+    }
+
+    /**
+     * Tells you the yearly return of cash flows on dates with its standard deviation (first order, independent inputs).
+     * 
+     *
+     * @param amounts the amounts
+     * @param amountStdDevs standard deviation of each amount; same length as {@code amounts}
+     * @param dayNumbers the day of each amount as a whole day number
+     * @param guess the starting rate
+     * @return The rate and its standard deviation.
+     * @throws FiniteMathException when the C library rejects an input; the exception names the error kind
+     */
+    public static Measured xirrU(double[] amounts, double[] amountStdDevs, long[] dayNumbers, double guess) {
+        Objects.requireNonNull(amounts, "amounts");
+        Objects.requireNonNull(amountStdDevs, "amountStdDevs");
+        Objects.requireNonNull(dayNumbers, "dayNumbers");
+        Native.length("amount_std_devs", amountStdDevs.length, amounts.length);
+        Native.length("day_numbers", dayNumbers.length, amounts.length);
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment a = Native.input(arena, amounts);
+            MemorySegment s = Native.input(arena, amountStdDevs);
+            MemorySegment d = Native.input(arena, dayNumbers);
+            MemorySegment v = Native.output(arena, 1, 8);
+            MemorySegment sd = Native.output(arena, 1, 8);
+            MemorySegment detail = Native.detail(arena);
+            int status = Native.call("rm_finite_xirr_u", "pppldppp", a, s, d, (long) amounts.length, guess, v, sd, detail);
+            Native.check("xirrU", status, detail);
+            return new Measured(v.get(ValueLayout.JAVA_DOUBLE, 0), sd.get(ValueLayout.JAVA_DOUBLE, 0));
+        }
+    }
+
+    /**
+     * Tells you what cash flows on dates are worth today. Times are in years from the first flow.
+     * <p>This form uses {@code float}; the C library calculates in single precision.</p>
+     *
+     * @param rate decimal rate per year; finite, greater than -1
+     * @param amounts the amounts; at least one, all finite
+     * @param times the time of each amount in years; same length as {@code amounts}
+     * @return The net present value, in your currency.
+     * @throws FiniteMathException when the C library rejects an input; the exception names the error kind
+     */
+    public static float npvDated(float rate, float[] amounts, float[] times) {
+        Objects.requireNonNull(amounts, "amounts");
+        Objects.requireNonNull(times, "times");
+        Native.length("times", times.length, amounts.length);
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment a = Native.input(arena, amounts);
+            MemorySegment t = Native.input(arena, times);
+            MemorySegment out = Native.output(arena, 1, 4);
+            MemorySegment detail = Native.detail(arena);
+            int status = Native.call("rm_finite_npv_dated_f32", "fpplpp", rate, a, t, (long) amounts.length, out, detail);
+            Native.check("npvDated", status, detail);
+            return out.get(ValueLayout.JAVA_FLOAT, 0);
+        }
+    }
+
+    /**
+     * Tells you the yearly return of cash flows whose times are given in years, the rate that makes their value 0.
+     * <p>This form uses {@code float}; the C library calculates in single precision.</p>
+     *
+     * @param amounts the amounts; one positive and one negative at least
+     * @param times the time of each amount in years; same length as {@code amounts}
+     * @return The rate per year, as a decimal.
+     * @throws FiniteMathException when the C library rejects an input; the exception names the error kind
+     */
+    public static float irrDated(float[] amounts, float[] times) {
+        Objects.requireNonNull(amounts, "amounts");
+        Objects.requireNonNull(times, "times");
+        Native.length("times", times.length, amounts.length);
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment a = Native.input(arena, amounts);
+            MemorySegment t = Native.input(arena, times);
+            MemorySegment out = Native.output(arena, 1, 4);
+            MemorySegment detail = Native.detail(arena);
+            int status = Native.call("rm_finite_irr_dated_f32", "pplpp", a, t, (long) amounts.length, out, detail);
+            Native.check("irrDated", status, detail);
+            return out.get(ValueLayout.JAVA_FLOAT, 0);
+        }
+    }
+
+    /**
+     * Tells you what cash flows on dates are worth today (XNPV, a 365-day year).
+     * The days are day numbers; only the differences to the first day count.
+     * <p>This form uses {@code float}; the C library calculates in single precision.</p>
+     *
+     * @param rate decimal rate per year; finite, greater than -1
+     * @param amounts the amounts; at least one, all finite
+     * @param dayNumbers the day of each amount as a whole day number; none before the first
+     * @return The present value at the first day.
+     * @throws FiniteMathException when the C library rejects an input; the exception names the error kind
+     */
+    public static float xnpv(float rate, float[] amounts, long[] dayNumbers) {
+        Objects.requireNonNull(amounts, "amounts");
+        Objects.requireNonNull(dayNumbers, "dayNumbers");
+        Native.length("day_numbers", dayNumbers.length, amounts.length);
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment a = Native.input(arena, amounts);
+            MemorySegment d = Native.input(arena, dayNumbers);
+            MemorySegment out = Native.output(arena, 1, 4);
+            MemorySegment detail = Native.detail(arena);
+            int status = Native.call("rm_finite_xnpv_f32", "fpplpp", rate, a, d, (long) amounts.length, out, detail);
+            Native.check("xnpv", status, detail);
+            return out.get(ValueLayout.JAVA_FLOAT, 0);
+        }
+    }
+
+    /**
+     * Same as {@link #xnpv(float, float[], long[])} with dates. A date has no time of day.
+     * <p>This form uses {@code float}; the C library calculates in single precision.</p>
+     *
+     * @param rate decimal rate per year; finite, greater than -1
+     * @param amounts the amounts
+     * @param dates the date of each amount
+     * @return The present value at the first date.
+     * @throws FiniteMathException when the C library rejects an input; the exception names the error kind
+     */
+    public static float xnpv(float rate, float[] amounts, LocalDate[] dates) {
+        return xnpv(rate, amounts, days(dates));
+    }
+
+    /**
+     * Tells you what cash flows on dates are worth today with a year of your own length in days.
+     * <p>This form uses {@code float}; the C library calculates in single precision.</p>
+     *
+     * @param rate decimal rate per year; finite, greater than -1
+     * @param amounts the amounts
+     * @param dayNumbers the day of each amount as a whole day number
+     * @param yearDays the number of days in a year; finite, above 0
+     * @return The present value at the first day.
+     * @throws FiniteMathException when the C library rejects an input; the exception names the error kind
+     */
+    public static float xnpvWith(float rate, float[] amounts, long[] dayNumbers, float yearDays) {
+        Objects.requireNonNull(amounts, "amounts");
+        Objects.requireNonNull(dayNumbers, "dayNumbers");
+        Native.length("day_numbers", dayNumbers.length, amounts.length);
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment a = Native.input(arena, amounts);
+            MemorySegment d = Native.input(arena, dayNumbers);
+            MemorySegment out = Native.output(arena, 1, 4);
+            MemorySegment detail = Native.detail(arena);
+            int status = Native.call("rm_finite_xnpv_with_f32", "fpplfpp", rate, a, d, (long) amounts.length, yearDays, out, detail);
+            Native.check("xnpvWith", status, detail);
+            return out.get(ValueLayout.JAVA_FLOAT, 0);
+        }
+    }
+
+    /**
+     * Tells you the yearly return of cash flows on dates (XIRR), the root nearest to the guess.
+     * <p>This form uses {@code float}; the C library calculates in single precision.</p>
+     *
+     * @param amounts the amounts; one positive and one negative at least
+     * @param dayNumbers the day of each amount as a whole day number
+     * @param guess the starting rate; 0.1 is usual
+     * @return The rate per year, as a decimal.
+     * @throws FiniteMathException when the C library rejects an input; the exception names the error kind
+     */
+    public static float xirr(float[] amounts, long[] dayNumbers, float guess) {
+        Objects.requireNonNull(amounts, "amounts");
+        Objects.requireNonNull(dayNumbers, "dayNumbers");
+        Native.length("day_numbers", dayNumbers.length, amounts.length);
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment a = Native.input(arena, amounts);
+            MemorySegment d = Native.input(arena, dayNumbers);
+            MemorySegment out = Native.output(arena, 1, 4);
+            MemorySegment detail = Native.detail(arena);
+            int status = Native.call("rm_finite_xirr_f32", "pplfpp", a, d, (long) amounts.length, guess, out, detail);
+            Native.check("xirr", status, detail);
+            return out.get(ValueLayout.JAVA_FLOAT, 0);
+        }
+    }
+
+    /**
+     * Same as {@link #xirr(float[], long[], float)} with dates. A date has no time of day.
+     * <p>This form uses {@code float}; the C library calculates in single precision.</p>
+     *
+     * @param amounts the amounts
+     * @param dates the date of each amount
+     * @param guess the starting rate
+     * @return The rate per year, as a decimal.
+     * @throws FiniteMathException when the C library rejects an input; the exception names the error kind
+     */
+    public static float xirr(float[] amounts, LocalDate[] dates, float guess) {
+        return xirr(amounts, days(dates), guess);
+    }
+
+    /**
+     * Finds every rate between two limits at which cash flows on dates are worth 0. A double root can be missed.
+     * <p>This form uses {@code float}; the C library calculates in single precision.</p>
+     *
+     * @param amounts the amounts
+     * @param dayNumbers the day of each amount as a whole day number
+     * @param low the lowest rate; finite
+     * @param high the highest rate; above {@code low}
+     * @return The rates found, from low to high; an empty array when there is none.
+     * @throws FiniteMathException when the C library rejects an input; the exception names the error kind
+     */
+    public static float[] xirrAll(float[] amounts, long[] dayNumbers, float low, float high) {
+        Objects.requireNonNull(amounts, "amounts");
+        Objects.requireNonNull(dayNumbers, "dayNumbers");
+        Native.length("day_numbers", dayNumbers.length, amounts.length);
+        int room = 64;
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment a = Native.input(arena, amounts);
+            MemorySegment d = Native.input(arena, dayNumbers);
+            MemorySegment out = Native.output(arena, room, 4);
+            MemorySegment found = Native.output(arena, 1, 8);
+            MemorySegment detail = Native.detail(arena);
+            int status = Native.call("rm_finite_xirr_all_f32", "pplffplpp", a, d, (long) amounts.length, low, high, out, (long) room, found, detail);
+            Native.check("xirrAll", status, detail);
+            int n = (int) found.get(ValueLayout.JAVA_LONG, 0);
+            float[] roots = new float[n];
+            MemorySegment.copy(out, ValueLayout.JAVA_FLOAT, 0, roots, 0, n);
+            return roots;
+        }
+    }
+
+    /**
+     * Tells you the present value of cash flows on dates with its standard deviation (first order, independent inputs).
+     * <p>This form uses {@code float}; the C library calculates in single precision.</p>
+     *
+     * @param rate decimal rate per year
+     * @param rateStdDev standard deviation of the rate; 0 or more
+     * @param amounts the amounts
+     * @param amountStdDevs standard deviation of each amount; same length as {@code amounts}
+     * @param dayNumbers the day of each amount as a whole day number
+     * @return The value and its standard deviation.
+     * @throws FiniteMathException when the C library rejects an input; the exception names the error kind
+     */
+    public static Measured xnpvU(float rate, float rateStdDev, float[] amounts, float[] amountStdDevs, long[] dayNumbers) {
+        Objects.requireNonNull(amounts, "amounts");
+        Objects.requireNonNull(amountStdDevs, "amountStdDevs");
+        Objects.requireNonNull(dayNumbers, "dayNumbers");
+        Native.length("amount_std_devs", amountStdDevs.length, amounts.length);
+        Native.length("day_numbers", dayNumbers.length, amounts.length);
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment a = Native.input(arena, amounts);
+            MemorySegment s = Native.input(arena, amountStdDevs);
+            MemorySegment d = Native.input(arena, dayNumbers);
+            MemorySegment v = Native.output(arena, 1, 4);
+            MemorySegment sd = Native.output(arena, 1, 4);
+            MemorySegment detail = Native.detail(arena);
+            int status = Native.call("rm_finite_xnpv_u_f32", "ffpppl" + "ppp", rate, rateStdDev, a, s, d, (long) amounts.length, v, sd, detail);
+            Native.check("xnpvU", status, detail);
+            return new Measured(v.get(ValueLayout.JAVA_FLOAT, 0), sd.get(ValueLayout.JAVA_FLOAT, 0));
+        }
+    }
+
+    /**
+     * Tells you the yearly return of cash flows on dates with its standard deviation (first order, independent inputs).
+     * <p>This form uses {@code float}; the C library calculates in single precision.</p>
+     *
+     * @param amounts the amounts
+     * @param amountStdDevs standard deviation of each amount; same length as {@code amounts}
+     * @param dayNumbers the day of each amount as a whole day number
+     * @param guess the starting rate
+     * @return The rate and its standard deviation.
+     * @throws FiniteMathException when the C library rejects an input; the exception names the error kind
+     */
+    public static Measured xirrU(float[] amounts, float[] amountStdDevs, long[] dayNumbers, float guess) {
+        Objects.requireNonNull(amounts, "amounts");
+        Objects.requireNonNull(amountStdDevs, "amountStdDevs");
+        Objects.requireNonNull(dayNumbers, "dayNumbers");
+        Native.length("amount_std_devs", amountStdDevs.length, amounts.length);
+        Native.length("day_numbers", dayNumbers.length, amounts.length);
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment a = Native.input(arena, amounts);
+            MemorySegment s = Native.input(arena, amountStdDevs);
+            MemorySegment d = Native.input(arena, dayNumbers);
+            MemorySegment v = Native.output(arena, 1, 4);
+            MemorySegment sd = Native.output(arena, 1, 4);
+            MemorySegment detail = Native.detail(arena);
+            int status = Native.call("rm_finite_xirr_u_f32", "ppplfppp", a, s, d, (long) amounts.length, guess, v, sd, detail);
+            Native.check("xirrU", status, detail);
+            return new Measured(v.get(ValueLayout.JAVA_FLOAT, 0), sd.get(ValueLayout.JAVA_FLOAT, 0));
+        }
+    }
+    // END DATED CASH FLOWS
 }

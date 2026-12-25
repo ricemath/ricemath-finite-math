@@ -69,3 +69,16 @@ digits, direct sums and bisection; 21 present values and 18 rates, two roots, on
   return many roots.
 - `_f32` copies: every function is generic over `f32` and `f64`.
 - The `guess` of `xirr` only chooses which root is nearest; the spreadsheet default of 0.1 is the usual value.
+
+## Languages that have the functions
+
+Task FINITEMATH-DATED-CASH-FLOWS-C-BINDINGS. All the functions above, except `xnpv_dates`, are in
+the C library (`double` and `float`, with a status code, an error detail and caller buffers).
+`xnpv_dates` takes a Rust date record, so it has no C export; the other languages take their
+own date type and give `xnpv` the day number.
+
+- Have them now: C (`capi/tests/dated.c`), C#, Java, Python (ctypes and pyo3), Perl, R
+  (`r/tests/testthat/test-dated.R`) and Fortran (`fortran/test/dated.f90`).
+- Do not have them yet: MATLAB and Octave (the MEX layer has no 64-bit day vector), COBOL (the call
+  table has no 64-bit day array or two-result call), Excel XLL (Excel has `XNPV` and `XIRR`
+  itself; the add-in does not copy them). Their pages say so.
