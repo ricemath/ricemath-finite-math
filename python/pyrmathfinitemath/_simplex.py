@@ -134,7 +134,7 @@ def lp_solve_steps(sense: int, cost: Sequence, a: Sequence, relations: Sequence[
             count = (rows + 1) * (cols + 1)
             cells = [Fraction(num[i], den[i]) for i in range(count)]
             return 1 if callback(phase, rows, cols, cells, entering, leaving) else 0
-        except Exception as exc:  # noqa: BLE001 - the error must not cross the C frame; it is raised again after the call
+        except Exception as exc:  # the error must not cross the C frame; it is raised again after the call
             failure.append(exc)
             return 1
 
