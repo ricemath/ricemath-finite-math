@@ -1131,7 +1131,7 @@ An absorbing chain has states that it never leaves. The matrix `q` holds the cha
 
 ## Bonds and day counts
 
-These functions are in the Rust crate only for now. They are mathematics, not advice: a contract can have other rules (end-of-month rules, holidays, ex-coupon periods, call dates, taxes). A date is `(year, month, day)` of the Gregorian calendar, with the year from 1 to 9999. Bond terms go in a `Bond` value: `face`, `coupon_rate` (a year), `frequency` (coupons a year), `periods` (coupons left), `redemption` and `next_coupon_fraction` (the part of a period from the settlement day to the next coupon, more than 0 and at most 1).
+These functions are in Rust, in C, in Python (the ctypes layer and the compiled module), in C# and in Java. R, Fortran, COBOL, MATLAB, Octave, Perl and Excel do not have them yet. In C the bond terms are six plain arguments, a result with several values goes to an array that you give, and a day count factor also gives its exact fraction; see [the C page](../c-api.md#bonds-and-day-counts). In Python, C# and Java the function names are the same as here. A date is a tuple or an array `(year, month, day)` in Python and Java, and a `Date` value in C#. They are mathematics, not advice: a contract can have other rules (end-of-month rules, holidays, ex-coupon periods, call dates, taxes). A date is `(year, month, day)` of the Gregorian calendar, with the year from 1 to 9999. Bond terms go in a `Bond` value: `face`, `coupon_rate` (a year), `frequency` (coupons a year), `periods` (coupons left), `redemption` and `next_coupon_fraction` (the part of a period from the settlement day to the next coupon, more than 0 and at most 1).
 
 ### is_leap_year
 

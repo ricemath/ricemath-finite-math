@@ -43,12 +43,18 @@ ARRAYS = {
 }
 
 
+# Header functions that this language does not offer yet; the language page names them with the reason.
+NOT_OFFERED = {
+    "bond_price", "bond_yield", "bond_duration", "zero_coupon_price", "zero_coupon_yield",
+    "day_count_factor", "days_between", "is_leap_year",
+}  # fmt: skip
+
 def functions() -> list[tuple[str, list[tuple[str, str]]]]:
     """Return (name, [(ctype, argument)]) for each f64 computing function."""
     out = []
     pat = r"^int32_t rm_finite_(\w+)\((.*)\);$"
     for m in re.finditer(pat, HEADER.read_text(), re.MULTILINE):
-        if m.group(1).endswith("_f32") or m.group(1) == "error_kind":
+        if m.group(1).endswith("_f32") or m.group(1) == "error_kind" or m.group(1) in NOT_OFFERED:
             continue
         args = [a.strip().rsplit(" ", 1) for a in m.group(2).split(",")]
         out.append((m.group(1), [(t + " *" if a[0] == "*" else t, a.lstrip("*")) for t, a in args]))

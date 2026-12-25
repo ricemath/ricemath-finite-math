@@ -52,10 +52,11 @@ public final class CompatibilityTest {
             if (hasFloat) {
                 floats.add(key);
                 check(r == float.class || r == float[].class || r == PeriodF32.class || r == PeriodF32[].class
-                        || r == boolean.class || r == long.class, "float return type of " + m);
+                        || r.getSimpleName().endsWith("F32") || r == boolean.class || r == long.class, "float return type of " + m);
             } else {
                 doubles.add(key);
-                check(r != float.class && r != float[].class && r != PeriodF32.class && r != PeriodF32[].class,
+                check(r != float.class && r != float[].class && r != PeriodF32.class && r != PeriodF32[].class
+                        && !r.getSimpleName().endsWith("F32"),
                         "double return type of " + m);
             }
         }

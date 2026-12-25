@@ -328,6 +328,8 @@ target/capi/uncertain
 cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/propagate.c target/release/libricemath_finite_math_capi.a -ldl -lpthread -lm -o target/capi/propagate
 target/capi/propagate
 cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/measured.c target/release/libricemath_finite_math_capi.a -ldl -lpthread -lm -o target/capi/measured
+cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/bonds.c target/release/libricemath_finite_math_capi.a -ldl -lpthread -lm -o target/capi/bonds
+target/capi/bonds
 target/capi/measured
 printf '#include "ricemath_finite_math_uncertain.h"\n' | c++ -std=c++11 -Wall -Wextra -Werror -fsyntax-only -I capi/include -x c++ -
 
@@ -346,6 +348,13 @@ target/capi/example > target/capi/example.actual
 diff -u target/capi/example.expected target/capi/example.actual
 LD_LIBRARY_PATH=target/release target/capi/example-shared > target/capi/example-shared.actual
 diff -u target/capi/example.expected target/capi/example-shared.actual
+cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/examples/bonds.c target/release/libricemath_finite_math_capi.a -ldl -lpthread -lm -o target/capi/bonds-example
+awk '/^<!-- expected output of capi\/examples\/bonds.c -->$/ { marked = 1; next }
+     marked && /^```text$/ { block = 1; next }
+     block && /^```$/ { exit }
+     block { print }' docs/c-api.md > target/capi/bonds-example.expected
+test -s target/capi/bonds-example.expected
+target/capi/bonds-example | diff -u target/capi/bonds-example.expected -
 
 step "WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build (f64 and f32)"
 cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-finite-math-wasm

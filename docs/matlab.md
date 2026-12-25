@@ -1512,6 +1512,10 @@ tests run in under one minute.
 
 Exceptions use `%| pragma Justify(mh_metric, "<metric>", "<reason>");` or `% mh:ignore_style -- <reason>`.
 
+## Bonds and day counts
+
+MATLAB and Octave does not offer `bond_price`, `bond_yield`, `bond_duration`, `zero_coupon_price`, `zero_coupon_yield`, `day_count_factor`, `days_between` and `is_leap_year` yet. The reason: The MEX gateway is made from a fixed list of functions with one result each; these functions return several values and take dates, and the list does not include them yet. The functions are in C, Python, C# and Java, and in Rust; see [the function list](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/pages/functions.md#bonds-and-day-counts).
+
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 

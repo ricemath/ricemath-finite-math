@@ -1013,3 +1013,19 @@ Ask a question or report a fault on the [issues page](https://github.com/ricemat
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+## Bonds and day counts
+
+These methods are mathematics, not advice. The plain call comes first: `FiniteMath.bondPrice(face, couponRate, frequency, periods, redemption, nextCouponFraction, yieldRate)` gives a `Bonds.Price` (dirty, accrued, clean). `bondYield(dirtyPrice, face, couponRate, frequency, periods, redemption, nextCouponFraction)` gives the yield a year. `bondDuration(...)` takes the arguments of `bondPrice` and gives a `Bonds.Duration` (Macaulay, modified, convexity, price change for one basis point). `zeroCouponPrice(face, yieldRate, frequency, years)` and `zeroCouponYield(price, face, frequency, years)` price a bond that pays only its face value. `dayCountFactor(start, end, convention, nextCoupon, frequency)` gives a `Bonds.DayCount` (numerator, denominator, factor); a date is an `int[] {year, month, day}`, and `nextCoupon` and `frequency` are read only by `Bonds.Convention.ACTUAL_ACTUAL_ICMA` (pass `null` and 0 otherwise). `daysBetween(start, end)` gives the days, and `isLeapYear(year)` tells a leap year. Each method that takes numbers has a `float` form, except `dayCountFactorF32`, which is a separate name because its arguments have no float. Inputs are in your currency, decimal rates a year and years. A bad input throws `FiniteMathException` with the kind `INVALID_INPUT`. Example:
+
+```java
+Bonds.Price p = FiniteMath.bondPrice(100.0, 0.05, 2, 10, 100.0, 1.0, 0.04);
+System.out.printf("%.6f %.6f%n", p.dirty(), p.clean());
+```
+
+Output:
+
+```text
+104.491293 104.491293
+```
+
+- `rm_finite_day_count_factor_f32`: offered as `FiniteMath.dayCountFactorF32`; its arguments have no float, so Java cannot tell it from `dayCountFactor` by the types.

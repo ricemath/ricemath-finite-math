@@ -34,6 +34,7 @@ public static class Program
 
         Run("coverage", Coverage);
         Run("replay", ReplayAll);
+        Run("bonds", () => BondTests.Run(root!, Failures));
         Run("errors", Errors);
         Run("threads", Threads);
         Run("loader", Loader);
