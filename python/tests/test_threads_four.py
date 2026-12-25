@@ -9,7 +9,7 @@ from unittest import TestCase
 from test_replay import rows
 from test_threads import outcome
 
-eq, ok = TestCase().assertEqual, TestCase().assertTrue
+eq = TestCase().assertEqual
 THREADS = 4
 
 
