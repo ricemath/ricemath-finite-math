@@ -59,7 +59,7 @@ func TestDatedXnpvReplay(t *testing.T) {
 			t.Fatal(err)
 		}
 		worst = math.Max(worst, math.Abs(y2-o[0])/(o[1]*epsilon[float64]()))
-		if y3, _ := XnpvWith(c[0], p, d, 365.0); y3 != y {
+		if y3, werr := XnpvWith(c[0], p, d, 365.0); werr != nil || y3 != y {
 			t.Fatalf("XnpvWith %v %v", y3, y)
 		}
 		u, err := XnpvU(c[0], 0, p, make([]float64, k), d)
@@ -132,8 +132,14 @@ func TestDatedXirrReplay(t *testing.T) {
 func TestDatedMicrosoftPage(t *testing.T) {
 	p := []float64{-10000, 2750, 4250, 3250, 2750}
 	d := []int64{0, 60, 303, 411, 456}
-	v, _ := Xnpv(0.09, p, d)
-	r, _ := Xirr(p, d, 0.1)
+	v, err := Xnpv(0.09, p, d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, err := Xirr(p, d, 0.1)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if math.Abs(v-2086.65) > 0.005 || math.Abs(r-0.373362535) > 5e-9 {
 		t.Fatalf("%v %v", v, r)
 	}
@@ -174,7 +180,10 @@ func TestDatedTwoRootsAndErrors(t *testing.T) {
 func TestDatedXnpvDates(t *testing.T) {
 	p := []float64{-10000, 2750, 4250, 3250, 2750}
 	d := []int64{0, 60, 303, 411, 456}
-	want, _ := Xnpv(0.09, p, d)
+	want, werr := Xnpv(0.09, p, d)
+	if werr != nil {
+		t.Fatal(werr)
+	}
 	day := func(y int, m time.Month, dd int) time.Time { return time.Date(y, m, dd, 15, 30, 0, 0, time.UTC) }
 	got, err := XnpvDates(0.09, p, []time.Time{day(2008, 1, 1), day(2008, 3, 1), day(2008, 10, 30), day(2009, 2, 15), day(2009, 4, 1)})
 	if err != nil || got != want {
@@ -197,8 +206,14 @@ func TestDatedPageExample(t *testing.T) {
 	block := rest[:end]
 	p := []float64{-10000, 2750, 4250, 3250, 2750}
 	d := []int64{0, 60, 303, 411, 456}
-	v, _ := Xnpv(0.09, p, d)
-	r, _ := Xirr(p, d, 0.1)
+	v, err := Xnpv(0.09, p, d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, err := Xirr(p, d, 0.1)
+	if err != nil {
+		t.Fatal(err)
+	}
 	want := fmt.Sprintf("dated xnpv %.6f\ndated xirr %.6f\n", v, r)
 	if block != want {
 		t.Fatalf("page %q, example %q", block, want)
