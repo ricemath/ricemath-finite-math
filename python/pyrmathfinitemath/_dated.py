@@ -6,7 +6,7 @@ import datetime
 from collections.abc import Sequence
 
 from . import _native as c
-from ._errors import check
+from ._errors import LengthMismatchError, check
 
 ARGUMENTS = {
     "npv_dated": ("rate", "amounts", "times", "count"),
@@ -78,36 +78,30 @@ def _call(name: str, f32: bool, **given: object) -> tuple[float, ...]:
             args.append(given[arg])
         elif arg == "day_numbers":
             days = [day_number(v) for v in given[arg]]  # type: ignore[attr-defined]
-            args.append((ctypes.c_int64 * max(1, len(days)))(*days))
-            if len(days) != length:
-                args[-1] = (ctypes.c_int64 * max(1, length))(*days[:length])
+            _same_length(arg, length, len(days))
+            args.append((ctypes.c_int64 * max(1, length))(*days))
         else:
-            values = given[arg]
-            args.append((scalar * max(1, len(values)))(*values))  # type: ignore[arg-type]
+            values = list(given[arg])  # type: ignore[call-overload]
+            if arg != "amounts":
+                _same_length(arg, length, len(values))
+            args.append((scalar * max(1, len(values)))(*values))
     detail = c.ErrorDetail()
-    outs: tuple[ctypes._CData, ...]
+    function = getattr(c.LIB, "rm_finite_" + name + ("_f32" if f32 else ""))
     if name == "xirr_all":
         roots = (scalar * MAX_ROOTS)()
         found = ctypes.c_size_t()
-        outs = (roots, ctypes.c_size_t(MAX_ROOTS), found)
-        code = getattr(c.LIB, "rm_finite_" + name + ("_f32" if f32 else ""))(
-            *args, roots, MAX_ROOTS, ctypes.byref(found), ctypes.byref(detail)
-        )
+        code = function(*args, roots, MAX_ROOTS, ctypes.byref(found), ctypes.byref(detail))
         check(code, names, detail)
         return tuple(roots[: found.value])
-    count = 2 if name.endswith("_u") else 1
-    out = [scalar() for _ in range(count)]
-    code = getattr(c.LIB, "rm_finite_" + name + ("_f32" if f32 else ""))(
-        *args, *(ctypes.byref(o) for o in out), ctypes.byref(detail)
-    )
-    del outs
+    out = [scalar() for _ in range(2 if name.endswith("_u") else 1)]
+    code = function(*args, *(ctypes.byref(o) for o in out), ctypes.byref(detail))
     check(code, names, detail)
     return tuple(o.value for o in out)
 
 
-def _lengths(name: str, f32: bool, **given: object) -> tuple[float, ...]:
-    """Raise a length error from the C library when the lists differ in length."""
-    return _call(name, f32, **given)
+def _same_length(name: str, expected: int, found: int) -> None:
+    if expected != found:
+        raise LengthMismatchError(name, expected, found, "wrong array length")
 
 
 def npv_dated(rate: float, amounts: Sequence[float], times: Sequence[float]) -> float:
