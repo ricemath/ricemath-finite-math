@@ -7,6 +7,7 @@ fixture <- function(name, kind) {
   lapply(strsplit(lines, "\t", fixed = TRUE), `[`, -1L)
 }
 eps <- 2^-52
+day_count_conventions <- c("30/360", "30E/360", "Actual/360", "Actual/365", "Actual/364", "Actual/Actual ISDA")
 rel <- function(y, o) abs(y - o) / max(abs(o), 1e-300) / eps
 
 test_that("price, duration, yield and zero coupon agree with the reference", {
