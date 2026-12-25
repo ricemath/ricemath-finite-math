@@ -1,0 +1,32 @@
+# Spec of one public function; checked by tools/check_specs.py.
+name: xirr_u
+module: dated
+status: implemented
+row: FINITEMATH-DATED-CASH-FLOWS-RS
+signature: "pub fn xirr_u<T: Float>(amounts: &[T], amount_std_devs: &[T], day_numbers: &[i64], guess: T, work: &mut [T], grad: &mut [T]) -> Result<DatedUncertain<T>, Error>"
+summary: "XIRR with uncertain amounts (independent, first order)."
+args: "amounts, amount_std_devs, day_numbers, guess"
+numpy_function: "none"
+fixture: xirr
+formula: "implicit function rule at the root: drate/dP_i = -(1 + rate)^(-t_i) / (dXNPV/drate)"
+rules: "as xirr; a zero slope at the root gives NoValue"
+k_min: 64
+citations:
+  - source: "Microsoft support pages of the functions XNPV and XIRR (support.microsoft.com), read 2026-12-24 by the author of the task text"
+    locator: "missing"
+    read: via
+    via: "task FINITEMATH-DATED-CASH-FLOWS-RS (the formulas and the check example are written in the task text); no source code of another library was read. Derived for this task; no source text was read."
+  - source: "OpenFormula (Wheeler, Rathke, Weir 2009), topic of dated net present value and rate of return (draft specs of an earlier task)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 40 digits, direct sum of powers and bisection in x = 1 + rate; tolerances in docs/expansion/dated-cash-flows-rs.md"
+    test: tests/dated.rs
+  - route: S
+    what: "second check in tools/oracle/gen_dated.py: the quadratic of the two-root case, and slopes of the rate by a central difference of two bisections"
+    test: tests/dated.rs
+  - route: P
+    what: "properties: xnpv at the xirr root is 0 within rounding; invalid inputs give errors; zero standard deviations give zero"
+    test: tests/dated.rs
+types: [f32, f64]
