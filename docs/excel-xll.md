@@ -60,6 +60,14 @@ dimensionless probabilities. Counts and dimensions are dimensionless. C names id
 | `FINITEMATH.BALANCE_AFTER` | rate (r), nper (count), principal (M), k (count) | `rm_finite_balance_after` |
 | `FINITEMATH.TOTAL_INTEREST` | rate (r), nper (count), principal (M) | `rm_finite_total_interest` |
 | `FINITEMATH.TOTAL_PAID` | rate (r), nper (count), principal (M) | `rm_finite_total_paid` |
+| `FINITEMATH.BOND_PRICE` | face (M), coupon_rate (r), frequency (count), periods (count), redemption (M), next_coupon_fraction (fraction), yield_rate (r) | `rm_finite_bond_price` |
+| `FINITEMATH.BOND_YIELD` | dirty_price (M), face (M), coupon_rate (r), frequency (count), periods (count), redemption (M), next_coupon_fraction (fraction) | `rm_finite_bond_yield` |
+| `FINITEMATH.BOND_DURATION` | face (M), coupon_rate (r), frequency (count), periods (count), redemption (M), next_coupon_fraction (fraction), yield_rate (r) | `rm_finite_bond_duration` |
+| `FINITEMATH.ZERO_COUPON_PRICE` | face (M), yield_rate (r), frequency (count), years (years) | `rm_finite_zero_coupon_price` |
+| `FINITEMATH.ZERO_COUPON_YIELD` | price (M), face (M), frequency (count), years (years) | `rm_finite_zero_coupon_yield` |
+| `FINITEMATH.DAY_COUNT_FACTOR` | start year, month, day; end year, month, day; convention (0 to 6); next year, month, day; frequency (count) | `rm_finite_day_count_factor` |
+| `FINITEMATH.DAYS_BETWEEN` | start year, month, day; end year, month, day | `rm_finite_days_between` |
+| `FINITEMATH.IS_LEAP_YEAR` | year | `rm_finite_is_leap_year` |
 | `FINITEMATH.STRAIGHT_LINE` | cost (M), salvage (M), life (period count) | `rm_finite_straight_line` |
 | `FINITEMATH.DECLINING_BALANCE` | cost (M), salvage (M), life (period count), period (index) | `rm_finite_declining_balance` |
 | `FINITEMATH.DOUBLE_DECLINING_BALANCE` | cost (M), salvage (M), life (period count), period (index) | `rm_finite_double_declining_balance` |
@@ -95,6 +103,12 @@ A refused call (a negative, infinite or not-a-number standard deviation, or a no
 
 `#NUM!`: invalid numeric input or no finite value (C `InvalidInput`, `NoValue`), including bad timing, fractional loan counts, non-finite inputs and overflow. `#VALUE!`: length mismatch, singular systems, no solution, non-numeric range
 cells, failed range coercion and other failures. UDFs return Excel error values, not text. Excel converts scalar worksheet arguments.
+
+## Functions that are not in the XLL
+
+- `lp_solve` and `lp_solve_exact` are not in the XLL yet: their input is a set of ranges and their result has several parts of different sizes, and no worksheet shape for them is written.
+- `lp_solve_steps` takes a callback. A worksheet function cannot give a callback, so it is not in the XLL.
+- `BOND_PRICE` gives one row of 3 values (dirty price, accrued interest, clean price). `BOND_DURATION` gives one row of 4 values (Macaulay duration, modified duration, convexity, price change for 1 basis point). `DAY_COUNT_FACTOR` gives the factor only; the exact fraction is in the C function.
 
 ## Build
 

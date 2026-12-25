@@ -1,3 +1,4 @@
+#include <float.h>
 /* Included by harness.c; the gate compiles that translation unit. Replays the bond and day count
  * rows of tests/fixtures (read in place) through the XLL functions, with the tolerance of tests/bonds.rs. */
 typedef XLOPER12 *(WINAPI *Bond7)(double, double, double, double, double, double, double);

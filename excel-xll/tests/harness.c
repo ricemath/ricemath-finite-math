@@ -16,15 +16,15 @@
 #include <libloaderapi.h>
 #include <stdint.h>
 
-static unsigned seen[42];
+static unsigned seen[50];
 static const char *const u_names[] = {"FV", "PV", "PMT", "NPER", "RATE", "IPMT", "PPMT", "SIMPLE_INTEREST", "COMPOUND_AMOUNT", "CONTINUOUS_AMOUNT", "EFFECTIVE_RATE", "NOMINAL_RATE", "TIME_TO_MULTIPLE", "ANNUITY_PV", "ANNUITY_FV", "GROWING_ANNUITY_PV", "PERPETUITY", "GROWING_PERPETUITY", "SINKING_FUND_PAYMENT", "BALANCE_AFTER", "TOTAL_INTEREST", "TOTAL_PAID", "STRAIGHT_LINE", "DECLINING_BALANCE", "DOUBLE_DECLINING_BALANCE", "SUM_OF_YEARS_DIGITS"};
 #define U_COUNT (sizeof u_names / sizeof u_names[0])
 static unsigned seen_u[U_COUNT];
 static unsigned failures;
 static int reject_registration;
 static unsigned released;
-static const char *const names[] = {"SCHEDULE", "BALANCE_AFTER", "TOTAL_INTEREST", "TOTAL_PAID", "ANNUITY_PV", "ANNUITY_FV", "GROWING_ANNUITY_PV", "PERPETUITY", "GROWING_PERPETUITY", "SINKING_FUND_PAYMENT", "NPV", "IRR", "MIRR", "STRAIGHT_LINE", "DECLINING_BALANCE", "DOUBLE_DECLINING_BALANCE", "SUM_OF_YEARS_DIGITS", "SIMPLE_INTEREST", "COMPOUND_AMOUNT", "CONTINUOUS_AMOUNT", "EFFECTIVE_RATE", "NOMINAL_RATE", "TIME_TO_MULTIPLE", "DETERMINANT", "SOLVE", "INVERSE", "FUNDAMENTAL_MATRIX", "EXPECTED_STEPS", "ABSORPTION_PROBABILITIES", "IS_ROW_STOCHASTIC", "DISTRIBUTION_AFTER", "STATIONARY_DISTRIBUTION", "ADD", "MULTIPLY", "POWER", "NPER", "RATE", "FV", "PV", "PMT", "IPMT", "PPMT"};
-static const char *const types[] = {"QBBB$", "QBBBB$", "QBBB$", "QBBB$", "QBBBB$", "QBBBB$", "QBBBB$", "QBBB$", "QBBB$", "QBBBB$", "QBQ$", "QQ$", "QQBB$", "QBBB$", "QBBBB$", "QBBBB$", "QBBBB$", "QBBB$", "QBBBB$", "QBBB$", "QBB$", "QBB$", "QBB$", "QBQ$", "QBQQ$", "QBQ$", "QBQ$", "QBQ$", "QBBQQ$", "QBQB$", "QBQQB$", "QBQ$", "QBBQQ$", "QBBBQQ$", "QBQB$", "QBBBBB$", "QBBBBB$", "QBBBBB$", "QBBBBB$", "QBBBBB$", "QBBBBBB$", "QBBBBBB$"};
+static const char *const names[] = {"SCHEDULE", "BALANCE_AFTER", "TOTAL_INTEREST", "TOTAL_PAID", "ANNUITY_PV", "ANNUITY_FV", "GROWING_ANNUITY_PV", "PERPETUITY", "GROWING_PERPETUITY", "SINKING_FUND_PAYMENT", "NPV", "IRR", "MIRR", "STRAIGHT_LINE", "DECLINING_BALANCE", "DOUBLE_DECLINING_BALANCE", "SUM_OF_YEARS_DIGITS", "SIMPLE_INTEREST", "COMPOUND_AMOUNT", "CONTINUOUS_AMOUNT", "EFFECTIVE_RATE", "NOMINAL_RATE", "TIME_TO_MULTIPLE", "DETERMINANT", "SOLVE", "INVERSE", "FUNDAMENTAL_MATRIX", "EXPECTED_STEPS", "ABSORPTION_PROBABILITIES", "IS_ROW_STOCHASTIC", "DISTRIBUTION_AFTER", "STATIONARY_DISTRIBUTION", "ADD", "MULTIPLY", "POWER", "NPER", "RATE", "FV", "PV", "PMT", "IPMT", "PPMT", "BOND_PRICE", "BOND_YIELD", "BOND_DURATION", "ZERO_COUPON_PRICE", "ZERO_COUPON_YIELD", "DAY_COUNT_FACTOR", "DAYS_BETWEEN", "IS_LEAP_YEAR"};
+static const char *const types[] = {"QBBB$", "QBBBB$", "QBBB$", "QBBB$", "QBBBB$", "QBBBB$", "QBBBB$", "QBBB$", "QBBB$", "QBBBB$", "QBQ$", "QQ$", "QQBB$", "QBBB$", "QBBBB$", "QBBBB$", "QBBBB$", "QBBB$", "QBBBB$", "QBBB$", "QBB$", "QBB$", "QBB$", "QBQ$", "QBQQ$", "QBQ$", "QBQ$", "QBQ$", "QBBQQ$", "QBQB$", "QBQQB$", "QBQ$", "QBBQQ$", "QBBBQQ$", "QBQB$", "QBBBBB$", "QBBBBB$", "QBBBBB$", "QBBBBB$", "QBBBBB$", "QBBBBBB$", "QBBBBBB$", "QBBBBBBB$", "QBBBBBBB$", "QBBBBBBB$", "QBBBB$", "QBBBB$", "QBBBBBBBBBBB$", "QBBBBBB$", "QB$"};
 static void check(int ok) { if (!ok) { ++failures; } }
 static int equals(const XLOPER12 *value, const char *text) {
     size_t len = strlen(text);
@@ -55,7 +55,7 @@ __declspec(dllexport) int WINAPI MdCallBack12(int fn, int count, XLOPER12 **args
     if (fn == xlCoerce && count == 2 && args != NULL && result != NULL) { *result = *args[0]; result->xltype |= xlbitXLFree; return xlretSuccess; }
     if (fn == xlfRegister && reject_registration != 0) { return 1; }
     if (fn != xlfRegister || count != 10 || args == NULL || result == NULL) { ++failures; return 1; }
-    for (size_t i = 0; i < 42; ++i) {
+    for (size_t i = 0; i < 50; ++i) {
         char name[64] = "FINITEMATH.";
         char proc[64] = "xll_";
         (void)snprintf(name, sizeof name, "FINITEMATH.%s", names[i]);
@@ -302,7 +302,7 @@ static unsigned check_docs(HMODULE dll) {
         (void)fprintf(stderr, "XLL docs: cannot read docs/excel-xll.md\n");
         return 1;
     }
-    unsigned documented[42] = {0};
+    unsigned documented[50] = {0};
     unsigned errors = 0;
     unsigned markers = 0;
     size_t line_number = 0;
@@ -349,6 +349,7 @@ static void check_array_edges(HMODULE dll) {
     const XLOPER12 *value = call.npv(args[0], &input); check(value != NULL && value->xltype == xltypeErr && value->val.err == xlerrValue);
 }
 #include "uncertain_checks.h"
+#include "bonds_checks.h"
 int main(int argc, char **argv) {
     WCHAR path[1024] = {0};
     if (argc < 2 || MultiByteToWideChar(CP_UTF8, 0, argv[1], -1, path, 1024) == 0) { return 1; }
@@ -359,7 +360,7 @@ int main(int argc, char **argv) {
     if (call.raw == NULL) { return 1; }
     reject_registration = 1; check(call.open() == 0);
     reject_registration = 0; check(call.open() == 1);
-    for (size_t i = 0; i < 42; ++i) { check(seen[i] == 1); }
+    for (size_t i = 0; i < 50; ++i) { check(seen[i] == 1); }
     check(u_registered(released));
     failures += check_docs(dll);
     if (argc == 3 && strcmp(argv[2], "--docs-only") == 0) {
@@ -394,9 +395,10 @@ int main(int argc, char **argv) {
     check(info->xltype == xltypeErr && info->val.err == xlerrValue);
     check_uncertain(dll, argc, argv);
     check_array_edges(dll); failures += argc < 3 ? 1 : replay(dll, argv[2]);
+    failures += argc < 4 ? 1 : replay_bonds(dll, argv[3]);
     call.raw = GetProcAddress(dll, "xlAutoClose");
     check(call.raw != NULL && call.open() == 1);
     check(FreeLibrary(dll) != 0);
-    (void)printf("XLL: %u registrations, 42 UDFs, %u _U UDFs, %u failures\n", (unsigned)(42 + U_COUNT), (unsigned)U_COUNT, failures);
+    (void)printf("XLL: %u registrations, %u UDFs, %u _U UDFs, %u failures\n", (unsigned)(50 + U_COUNT), 50u, (unsigned)U_COUNT, failures);
     return failures != 0;
 }
