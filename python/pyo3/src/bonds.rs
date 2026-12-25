@@ -33,20 +33,17 @@ fn convention(code: i32, next: Option<Date>, frequency: u32) -> Result<Conventio
 
 macro_rules! both {
     ($(
-        $wide:ident, $single:ident, $out:ty,
+        $wide:ident, $single:ident, $imp:ident, $out:ty,
         fn($($arg:ident: $ty:ty),*) $body:block
     )+) => {
         $(
-            mod $wide {
-                use super::*;
-                pub(super) fn run<T: Float>($($arg: $ty),*) -> PyResult<$out> $body
-            }
-            #[pyfunction(name = stringify!($wide))]
-            #[allow(clippy::too_many_arguments, reason = "one argument for each bond term")]
-            fn $wide($($arg: $ty),*) -> PyResult<$out> { $wide::run::<f64>($($arg),*) }
+            fn $imp<T: Float>($($arg: $ty),*) -> PyResult<$out> $body
             #[pyfunction]
             #[allow(clippy::too_many_arguments, reason = "one argument for each bond term")]
-            fn $single($($arg: $ty),*) -> PyResult<$out> { $wide::run::<f32>($($arg),*) }
+            fn $wide($($arg: $ty),*) -> PyResult<$out> { $imp::<f64>($($arg),*) }
+            #[pyfunction]
+            #[allow(clippy::too_many_arguments, reason = "one argument for each bond term")]
+            fn $single($($arg: $ty),*) -> PyResult<$out> { $imp::<f32>($($arg),*) }
         )+
         pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
             $(module.add_function(wrap_pyfunction!($wide, module)?)?;
@@ -67,34 +64,34 @@ fn make<T: Float>(face: f64, c: f64, frequency: u32, periods: u32, red: f64, w: 
     }
 }
 both! {
-    bond_price, bond_price_f32, (f64, f64, f64),
+    bond_price, bond_price_f32, bond_price_impl, (f64, f64, f64),
     fn(face: f64, coupon_rate: f64, frequency: u32, periods: u32, redemption: f64, next_coupon_fraction: f64, yield_rate: f64) {
         let b = make::<T>(face, coupon_rate, frequency, periods, redemption, next_coupon_fraction);
         let p = bond_price(&b, T::from_f64(yield_rate)).map_err(convert)?;
         Ok((p.dirty.to_f64(), p.accrued.to_f64(), p.clean.to_f64()))
     }
-    bond_duration, bond_duration_f32, (f64, f64, f64, f64),
+    bond_duration, bond_duration_f32, bond_duration_impl, (f64, f64, f64, f64),
     fn(face: f64, coupon_rate: f64, frequency: u32, periods: u32, redemption: f64, next_coupon_fraction: f64, yield_rate: f64) {
         let b = make::<T>(face, coupon_rate, frequency, periods, redemption, next_coupon_fraction);
         let d = bond_duration(&b, T::from_f64(yield_rate)).map_err(convert)?;
         Ok((d.macaulay.to_f64(), d.modified.to_f64(), d.convexity.to_f64(), d.price_change_1bp.to_f64()))
     }
-    bond_yield, bond_yield_f32, f64,
+    bond_yield, bond_yield_f32, bond_yield_impl, f64,
     fn(dirty_price: f64, face: f64, coupon_rate: f64, frequency: u32, periods: u32, redemption: f64, next_coupon_fraction: f64) {
         let b = make::<T>(face, coupon_rate, frequency, periods, redemption, next_coupon_fraction);
         Ok(bond_yield(T::from_f64(dirty_price), &b).map_err(convert)?.to_f64())
     }
-    zero_coupon_price, zero_coupon_price_f32, f64,
+    zero_coupon_price, zero_coupon_price_f32, zero_coupon_price_impl, f64,
     fn(face: f64, yield_rate: f64, frequency: u32, years: f64) {
         let r = zero_coupon_price(T::from_f64(face), T::from_f64(yield_rate), frequency, T::from_f64(years));
         Ok(r.map_err(convert)?.to_f64())
     }
-    zero_coupon_yield, zero_coupon_yield_f32, f64,
+    zero_coupon_yield, zero_coupon_yield_f32, zero_coupon_yield_impl, f64,
     fn(price: f64, face: f64, frequency: u32, years: f64) {
         let r = zero_coupon_yield(T::from_f64(price), T::from_f64(face), frequency, T::from_f64(years));
         Ok(r.map_err(convert)?.to_f64())
     }
-    day_count_factor, day_count_factor_f32, (i64, i64, f64),
+    day_count_factor, day_count_factor_f32, day_count_factor_impl, (i64, i64, f64),
     fn(start: Date, end: Date, convention_code: i32, next_coupon: Option<Date>, frequency: u32) {
         let c = convention(convention_code, next_coupon, frequency).map_err(convert)?;
         let f = day_count_factor::<T>(start, end, c).map_err(convert)?;
