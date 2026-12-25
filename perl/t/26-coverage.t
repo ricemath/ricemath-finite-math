@@ -13,9 +13,7 @@ skip_all(q{repository checkout required}) if !-e $header;
 
 # Functions of the C header that the Perl module does not have, each with the reason; docs/perl.md names them.
 my %MISSING = (
-    lp_solve       => 'the exact simplex needs big-integer fractions; the Perl port of src/simplex.rs is open',
-    lp_solve_exact => 'the exact simplex needs big-integer fractions; the Perl port of src/simplex.rs is open',
-    lp_solve_steps => 'the exact simplex needs big-integer fractions; the Perl port of src/simplex.rs is open',
+    lp_solve => 'the float form is not offered; lp_solve_exact takes decimal text and gives exact Math::BigRat fractions, which has no rounding',
 );
 my %SKIP = map { $_ => 1 } qw(error_kind error_kind_name version);
 
