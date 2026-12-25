@@ -21,16 +21,29 @@ Convention = IntEnum(
 )  # the values are the C day count codes
 
 
-BondPrice = NamedTuple(  # noqa: UP014 (class fields would be unused-flagged)
-    "BondPrice", [("dirty", float), ("accrued", float), ("clean", float)]
-)  # dirty price, accrued interest, clean price
-BondDuration = NamedTuple(  # noqa: UP014 (class fields would be unused-flagged)
-    "BondDuration",
-    [("macaulay", float), ("modified", float), ("convexity", float), ("price_change_1bp", float)],
-)  # Macaulay and modified duration, convexity, price change for 1 basis point
-DayCountFactor = NamedTuple(  # noqa: UP014 (class fields would be unused-flagged)
-    "DayCountFactor", [("numerator", int), ("denominator", int), ("factor", float)]
-)  # exact fraction and its value
+class BondPrice(NamedTuple):
+    """Dirty price, accrued interest and clean price."""
+
+    dirty: float
+    accrued: float
+    clean: float
+
+
+class BondDuration(NamedTuple):
+    """Macaulay and modified duration, convexity and the price change for 1 basis point."""
+
+    macaulay: float
+    modified: float
+    convexity: float
+    price_change_1bp: float
+
+
+class DayCountFactor(NamedTuple):
+    """Exact fraction and its value."""
+
+    numerator: int
+    denominator: int
+    factor: float
 
 
 _Scalar = (
