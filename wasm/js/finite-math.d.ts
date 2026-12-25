@@ -141,7 +141,6 @@ export interface Functions {
   absorptionProbabilities(t: number, a: number, q: ArrayLike<number>, r: ArrayLike<number>): Float64Array;
   isRowStochastic(n: number, p: ArrayLike<number>, tol: number): boolean;
   schedule(rate: number, nper: number, principal: number): Period[];
-<<<<<<< HEAD
   /** Price of a bond at a yield: dirty, accrued and clean. */
   bondPrice(bond: Bond, yieldRate: number): BondPrice;
   /** Yield of a bond for a dirty price. */
@@ -155,7 +154,6 @@ export interface Functions {
   /** Whole days from start to end. */
   daysBetween(start: Date3, end: Date3): number;
   isLeapYear(year: number): boolean;
-=======
   npvDated(rate: number, amounts: ArrayLike<number>, times: ArrayLike<number>): number;
   irrDated(amounts: ArrayLike<number>, times: ArrayLike<number>): number;
   xnpv(rate: number, amounts: ArrayLike<number>, days: ArrayLike<number | Date>): number;
@@ -164,7 +162,6 @@ export interface Functions {
   xirrAll(amounts: ArrayLike<number>, days: ArrayLike<number | Date>, low: number, high: number, maxRoots?: number): Float64Array;
   xnpvU(rate: number, rateStdDev: number, amounts: ArrayLike<number>, amountStdDevs: ArrayLike<number>, days: ArrayLike<number | Date>): { value: number; stdDev: number };
   xirrU(amounts: ArrayLike<number>, amountStdDevs: ArrayLike<number>, days: ArrayLike<number | Date>, guess?: number): { value: number; stdDev: number };
->>>>>>> 6b0dbbaebc9ec09a0f53015b908ad4fa245b0e3d
 }
 export interface FiniteMath {
   version: string;

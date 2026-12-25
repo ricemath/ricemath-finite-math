@@ -200,7 +200,6 @@ A positive loan principal gives a negative payment: paid and received cash flows
 have opposite signs. Supply `"begin"` as the last argument for payments at the start
 of each period; the default is `"end"`.
 
-<<<<<<< HEAD
 ## Bonds and day counts
 
 The wrapper has all eight functions of [the note](expansion/bonds-and-day-counts.md) on `f64` and `f32`: `bondPrice(bond, yield)`, `bondYield(dirtyPrice, bond)`, `bondDuration(bond, yield)`, `zeroCouponPrice(face, yield, frequency, years)`, `zeroCouponYield(price, face, frequency, years)`, `daysBetween(start, end)`, `dayCountFactor(start, end, convention, icma)` and `isLeapYear(year)`. This is mathematics, not advice.
@@ -210,7 +209,7 @@ The wrapper has all eight functions of [the note](expansion/bonds-and-day-counts
 - Rates are decimals. Durations are in years.
 - An input out of range throws a `FiniteMathError` with status `invalid_input`. An exception never crosses the module call.
 - `wasm/tests/bonds.mjs` replays the reference files `bonds.tsv` and `daycount.tsv` of `tests/` with the bounds of the Rust test and tests one invalid input.
-=======
+
 ## Dated cash flows
 
 Present value and rate of return for cash flows on dates. This is mathematics, not advice. The plain call is `m.f64.xnpv(rate, amounts, days)`: `days` are whole day numbers or `Date` objects (the UTC calendar day), only the days after the first count, in a 365-day year. The result is a number in the unit of the amounts. The module has its own entry points `rm_finite_wasm_call_dated` and `rm_finite_wasm_call_dated_f32`; the function numbers of the 42 other functions do not change.
@@ -234,7 +233,6 @@ console.log("dated xirr " + m.f64.xirr(amounts, days, 0.1).toFixed(6));
 dated xnpv 2086.647602
 dated xirr 0.373363
 ```
->>>>>>> 6b0dbbaebc9ec09a0f53015b908ad4fa245b0e3d
 
 ## Measured inputs
 

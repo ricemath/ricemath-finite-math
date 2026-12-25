@@ -140,7 +140,6 @@ true
 invalid input rate: must be finite and greater than -1
 ```
 
-<<<<<<< HEAD
 ## Bonds and day counts
 
 The Go package has all eight functions of [the note](expansion/bonds-and-day-counts.md). It is a native port of the Rust code. This is mathematics, not advice: a contract can have other rules.
@@ -165,7 +164,6 @@ fmt.Printf("%.6f %.6f %v\n", p.Dirty, p.Accrued, err)
 
 The Go tests replay the reference files `bonds.tsv` and `daycount.tsv` of `tests/` in place, with the tolerances of the Rust tests.
 
-=======
 ## Dated cash flows
 
 Present value and rate of return for cash flows on dates. This is mathematics, not advice. The plain call is `Xnpv(rate, amounts, dayNumbers)`. A day number is a whole day (`int64`) in any one scale. Only the days after the first day count, in a year of 365 days. The result is a number in the unit of the amounts.
@@ -191,7 +189,6 @@ dated xnpv 2086.647602
 dated xirr 0.373363
 ```
 
->>>>>>> 6b0dbbaebc9ec09a0f53015b908ad4fa245b0e3d
 ## Uncertainty
 
 A second set of functions takes inputs with a standard deviation and returns the value with its propagated
