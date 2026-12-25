@@ -85,8 +85,8 @@ mod errors {
 mod arrays;
 mod batch;
 mod bonds;
-mod keep;
 mod dated;
+mod keep;
 mod scalar;
 mod simplex;
 mod tvm;
