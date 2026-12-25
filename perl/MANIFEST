@@ -1,6 +1,7 @@
 Changes
 examples/example.pl
 lib/Math/RiceMath/FiniteMath/Absorbing.pm
+lib/Math/RiceMath/FiniteMath/Bonds.pm
 lib/Math/RiceMath/FiniteMath/Amortization.pm
 lib/Math/RiceMath/FiniteMath/Annuity.pm
 lib/Math/RiceMath/FiniteMath/CashFlows.pm
@@ -39,6 +40,8 @@ t/23-uncertain.t
 t/24-dated.t
 t/25-daycount.t
 t/26-coverage.t
+t/27-uncertain-loans.t
+t/28-bonds.t
 t/22-pod.t
 t/fixtures/finite_f32.tsv
 t/fixtures/finite.tsv
