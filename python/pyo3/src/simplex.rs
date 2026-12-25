@@ -13,6 +13,15 @@ use ricemath_finite_math::{
     },
 };
 
+/// The five arguments of a solve, moved in from Python.
+struct Raw<T> {
+    sense: i32,
+    cost: Vec<T>,
+    a: Vec<T>,
+    relations: Vec<i32>,
+    b: Vec<T>,
+}
+
 const STATUS_NAMES: [&str; 3] = ["optimal", "infeasible", "unbounded"];
 
 fn invalid(name: &'static str, reason: &'static str) -> PyErr {
@@ -120,8 +129,21 @@ fn solve_float(
     relations: Vec<i32>,
     b: Vec<f64>,
 ) -> PyResult<Bound<'_, PyAny>> {
-    let (sense, relations) = shape(sense, cost.len(), a.len(), &relations, b.len())?;
-    let result = lp_solve_f64(sense, &cost, &a, &relations, &b).map_err(convert)?;
+    let raw = Raw {
+        sense,
+        cost,
+        a,
+        relations,
+        b,
+    };
+    let (sense, relations) = shape(
+        raw.sense,
+        raw.cost.len(),
+        raw.a.len(),
+        &raw.relations,
+        raw.b.len(),
+    )?;
+    let result = lp_solve_f64(sense, &raw.cost, &raw.a, &relations, &raw.b).map_err(convert)?;
     if result.status != LpStatus::Optimal {
         return empty_result(py, result.status);
     }
@@ -146,22 +168,21 @@ struct Exact {
     b: Vec<Frac>,
     work: Vec<Frac>,
 }
-fn exact(
-    py: Python<'_>,
-    sense: i32,
-    cost: &[Bound<'_, PyAny>],
-    a: &[Bound<'_, PyAny>],
-    relations: &[i32],
-    b: &[Bound<'_, PyAny>],
-) -> PyResult<Exact> {
-    let (sense, relations) = shape(sense, cost.len(), a.len(), relations, b.len())?;
+fn exact<'py>(py: Python<'py>, raw: &Raw<Bound<'py, PyAny>>) -> PyResult<Exact> {
+    let (sense, relations) = shape(
+        raw.sense,
+        raw.cost.len(),
+        raw.a.len(),
+        &raw.relations,
+        raw.b.len(),
+    )?;
     Ok(Exact {
         sense,
-        cost: fractions(py, cost)?,
-        a: fractions(py, a)?,
+        cost: fractions(py, &raw.cost)?,
+        a: fractions(py, &raw.a)?,
         relations,
-        b: fractions(py, b)?,
-        work: vec![Frac::ZERO; lp_work_len(b.len(), cost.len())],
+        b: fractions(py, &raw.b)?,
+        work: vec![Frac::ZERO; lp_work_len(raw.b.len(), raw.cost.len())],
     })
 }
 
@@ -176,7 +197,14 @@ fn solve_exact<'py>(
     relations: Vec<i32>,
     b: Vec<Bound<'py, PyAny>>,
 ) -> PyResult<Bound<'py, PyAny>> {
-    let mut e = exact(py, sense, &cost, &a, &relations, &b)?;
+    let raw = Raw {
+        sense,
+        cost,
+        a,
+        relations,
+        b,
+    };
+    let mut e = exact(py, &raw)?;
     let r: LpResult =
         lp_solve(e.sense, &e.cost, &e.a, &e.relations, &e.b, &mut e.work).map_err(convert)?;
     if r.status != LpStatus::Optimal {
@@ -205,9 +233,16 @@ fn solve_steps<'py>(
     a: Vec<Bound<'py, PyAny>>,
     relations: Vec<i32>,
     b: Vec<Bound<'py, PyAny>>,
-    callback: Bound<'py, PyAny>,
+    callback: &Bound<'py, PyAny>,
 ) -> PyResult<&'static str> {
-    let mut e = exact(py, sense, &cost, &a, &relations, &b)?;
+    let raw = Raw {
+        sense,
+        cost,
+        a,
+        relations,
+        b,
+    };
+    let mut e = exact(py, &raw)?;
     let mut failure: Option<PyErr> = None;
     let mut stopped = false;
     let index = |v: Option<usize>| v.and_then(|k| i64::try_from(k).ok()).unwrap_or(-1);
