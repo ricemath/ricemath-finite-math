@@ -1,6 +1,8 @@
 /* Bond, zero-coupon and day count wrappers. Written by hand; r/tools/gen.py only lists them in the table. */
 #include "glue.h"
 
+int64_t *lp_to_i64(SEXP v, size_t n);
+
 #define U32(S) ((uint32_t)Rf_asReal(S))
 
 static SEXP finish_values(int32_t code, const rm_finite_error_detail *detail, const double *out, R_xlen_t n) {
