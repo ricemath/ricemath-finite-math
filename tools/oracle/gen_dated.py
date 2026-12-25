@@ -10,26 +10,28 @@ import hashlib
 import pathlib
 import random
 import sys
+from typing import Any
 
 import mpmath as mp
 
-mp.mp.dps = 40
+mp.mp.dps = 40  # noqa
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 FIX = ROOT / "tests" / "fixtures"
 VERSION = "1.0"
 YEAR = 365
+Mpf = Any  # mpmath.mpf is a variable, not a type
 
 
 class _SeededRandom(random.Random):
     """A seeded generator for reproducible fixture inputs, not for security."""
 
 
-def flt(v: float | mp.mpf) -> str:
+def flt(v: float | Mpf) -> str:
     """Return the shortest text that reads back as the same binary64 value."""
     return repr(float(v))
 
 
-def pv(rate: mp.mpf, amounts: list[float], days: list[int]) -> mp.mpf:
+def pv(rate: Mpf, amounts: list[float], days: list[int]) -> Mpf:
     """Present value: direct sum of powers."""
     x = 1 + mp.mpf(rate)
     return sum(
@@ -37,14 +39,14 @@ def pv(rate: mp.mpf, amounts: list[float], days: list[int]) -> mp.mpf:
     )
 
 
-def pv_x(x: mp.mpf, amounts: list[float], days: list[int]) -> mp.mpf:
+def pv_x(x: Mpf, amounts: list[float], days: list[int]) -> Mpf:
     """Present value as a function of x = 1 + rate."""
     return sum(
         mp.mpf(p) * x ** (-mp.mpf(d - days[0]) / YEAR) for p, d in zip(amounts, days, strict=True)
     )
 
 
-def bisect_root(amounts: list[float], days: list[int], lo: float, hi: float) -> mp.mpf:
+def bisect_root(amounts: list[float], days: list[int], lo: float, hi: float) -> Mpf:
     """Return the root in x between lo and hi (a sign change is required), as a rate."""
     a, b = mp.mpf(lo), mp.mpf(hi)
     fa = pv_x(a, amounts, days)
@@ -62,8 +64,8 @@ def bisect_root(amounts: list[float], days: list[int], lo: float, hi: float) -> 
 
 
 def scale_slope(
-    rate: mp.mpf, amounts: list[float], days: list[int]
-) -> tuple[mp.mpf, mp.mpf, mp.mpf]:
+    rate: Mpf, amounts: list[float], days: list[int]
+) -> tuple[Mpf, Mpf, Mpf]:
     """Return sum|P x^-t|, dXNPV/drate and sum|P t x^(-t-1)|."""
     x = 1 + mp.mpf(rate)
     sc = sl = sa = mp.mpf(0)
@@ -143,7 +145,7 @@ def xirr_rows(rng: _SeededRandom) -> list[str]:
         grads = []
         for idx in (0, len(amounts) - 1):
             h = abs(mp.mpf(amounts[idx])) * mp.mpf("1e-12")
-            hi, lo = list(amounts), list(amounts)
+            hi, lo = amounts.copy(), amounts.copy()
             hi[idx] = mp.mpf(amounts[idx]) + h  # type: ignore[call-overload]
             lo[idx] = mp.mpf(amounts[idx]) - h  # type: ignore[call-overload]
             grads.append(
@@ -169,7 +171,7 @@ def xirr_rows(rng: _SeededRandom) -> list[str]:
     roots = sorted(1 / ((-b + s * disc) / (2 * a)) - 1 for s in (1, -1))
     for r in roots:
         assert abs(pv(r, amounts, days)) < mp.mpf("1e-30")
-    rows.append(
+    roots_row = (
         "\t".join(
             [
                 "roots",
@@ -183,7 +185,7 @@ def xirr_rows(rng: _SeededRandom) -> list[str]:
             ]
         )
     )
-    rows.append("err\t3\t-5.0\t10.0\t-1.0\t7\t7\t7")
+    rows.extend((roots_row, "err\t3\t-5.0\t10.0\t-1.0\t7\t7\t7"))
     return rows
 
 
