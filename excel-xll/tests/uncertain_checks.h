@@ -128,7 +128,7 @@ static void check_uncertain(HMODULE dll, int argc, char **argv) {
     check_u_edges(dll);
 }
 static int u_registered(unsigned released_count) {
-    int all = released_count == 52 + U_COUNT;
+    int all = released_count == 54 + U_COUNT;
     for (size_t i = 0; i < U_COUNT; ++i) { all &= seen_u[i] == 1; }
     return all;
 }
