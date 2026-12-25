@@ -55,7 +55,7 @@ is
    --  X and Reduced_Cost have N valid entries; Slack, Dual and Basis have M.
    --  For Infeasible and Unbounded only Status and Pivots are meaningful.
 
-   type Tableau is limited private;
+   type Tableau (M, Last : Natural) is limited private;
    function Rows (T : Tableau) return Natural;
    function Cols (T : Tableau) return Natural;
    function Phase (T : Tableau) return Positive;
@@ -94,7 +94,8 @@ private
    type Matrix is array (Natural range <>, Natural range <>) of Frac;
    type Int_Vector is array (Natural range <>) of Natural;
 
-   type Tableau (M, Last : Natural; Ph : Positive) is limited record
+   type Tableau (M, Last : Natural) is limited record
+      Ph    : Positive := 1;
       Cells : Matrix (0 .. M, 0 .. Last);
       Bas   : Int_Vector (0 .. M);
    end record;
