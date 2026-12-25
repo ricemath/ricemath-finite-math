@@ -11,10 +11,11 @@ our @EXPORT_OK = qw(bond_price bond_yield bond_duration);
 my $E       = 'Math::RiceMath::FiniteMath::Error';
 my $EPSILON = 2.220446049250313e-16;
 my @K       = (
-    0.083_333_333_333_333_33,  -0.001_388_888_888_888_889, 3.306_878_306_878_307e-5,
-    -8.267_195_767_195_768e-7, 2.087_675_698_786_81e-8,    -5.284_190_138_687_493e-10,
-    1.338_253_653_068_467_9e-11, -3.389_680_296_322_582_7e-13, 8.586_062_056_277_845e-15,
-    -2.174_868_698_558_062e-16,
+    0.083_333_333_333_333_33,    -0.001_388_888_888_888_889,
+    3.306_878_306_878_307e-5,    -8.267_195_767_195_768e-7,
+    2.087_675_698_786_81e-8,     -5.284_190_138_687_493e-10,
+    1.338_253_653_068_467_9e-11, -3.389_680_296_322_582_7e-13,
+    8.586_062_056_277_845e-15,   -2.174_868_698_558_062e-16,
 );
 
 sub _invalid {
@@ -25,7 +26,7 @@ sub _invalid {
 # The bond is a list: face, coupon_rate, frequency, periods, redemption, next_coupon_fraction.
 sub _check_bond {    ## no critic (Subroutines::ProhibitManyArgs) -- the bond is six values, as in the C signature
     my ( $face, $coupon, $freq, $periods, $redemption, $w ) = @_;
-    check_positive( 'face',            $face );
+    check_positive( 'face', $face );
     check_non_negative( 'coupon_rate', $coupon );
     check_non_negative( 'redemption',  $redemption );
     _invalid( 'frequency', 'must be at least 1' )
@@ -93,8 +94,8 @@ sub bond_price {    ## no critic (Subroutines::ProhibitManyArgs) -- matches the 
     my ( $face, $coupon, $freq, $periods, $red, $w, $yield ) = @_;
     my @bond = ( $face, $coupon, $freq, $periods, $red, $w );
     _check_bond(@bond);
-    my $i = _check_yield( $freq, $yield );
-    my ($p) = _moments( \@bond, log1p($i) );
+    my $i       = _check_yield( $freq, $yield );
+    my ($p)     = _moments( \@bond, log1p($i) );
     my $dirty   = value($p);
     my $accrued = $face * $coupon / $freq * ( 1 - $w );
     return { dirty => $dirty, accrued => $accrued, clean => $dirty - $accrued };
@@ -127,7 +128,7 @@ sub bond_yield {    ## no critic (Subroutines::ProhibitManyArgs) -- matches the 
         my ( $p, $q1 ) = _moments( \@bond, $x );
         if    ( $p > $dirty ) { $lo = $x }
         elsif ( $p < $dirty ) { $hi = $x }
-        else                  { last }
+        else                  {last}
         my $next = $x + ( $p - $dirty ) / $q1;
         $next = 0.5 * ( $lo + $hi ) if !( $next > $lo && $next < $hi );
         my $step = abs( $next - $x );

@@ -7,8 +7,8 @@ use Exporter 'import';
 our $VERSION   = 'v0.1.2';
 our @EXPORT_OK = qw(is_leap_year days_between day_count_factor);
 
-my $E = 'Math::RiceMath::FiniteMath::Error';
-my @BEFORE = ( 0, 0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334 );
+my $E          = 'Math::RiceMath::FiniteMath::Error';
+my @BEFORE     = ( 0, 0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334 );
 my %CONVENTION = (
     '30/360'             => 0,
     '30E/360'            => 1,
@@ -46,8 +46,8 @@ sub _check_date {
     for my $v ( $y, $m, $day ) {
         _invalid( $name, 'must be whole numbers' ) if !looks_like_number($v) || $v != int $v;
     }
-    _invalid( $name, 'year must be in 1..=9999' ) if $y < 1 || $y > 9999;
-    _invalid( $name, 'month must be in 1..=12' )  if $m < 1 || $m > 12;
+    _invalid( $name, 'year must be in 1..=9999' ) if $y < 1   || $y > 9999;
+    _invalid( $name, 'month must be in 1..=12' )  if $m < 1   || $m > 12;
     _invalid( $name, 'day is not in the month' )  if $day < 1 || $day > _month_length( $y, $m );
     return 1;
 }
@@ -68,19 +68,19 @@ sub days_between {
 }
 
 sub _thirty {
-    my ( $s, $e, $european ) = @_;
-    my ( $y1, $m1, $d1 ) = @{$s};
-    my ( $y2, $m2, $d2 ) = @{$e};
+    my ( $s,  $e,  $european ) = @_;
+    my ( $y1, $m1, $d1 )       = @{$s};
+    my ( $y2, $m2, $d2 )       = @{$e};
     $d1 = 30 if $d1 > 30;
     $d2 = 30 if ( $european || $d1 > 29 ) && $d2 > 30;
     return ( 360 * ( $y2 - $y1 ) + 30 * ( $m2 - $m1 ) + ( $d2 - $d1 ), 360 );
 }
 
 sub _isda {
-    my ( $s, $e ) = @_;
+    my ( $s,      $e )    = @_;
     my ( $common, $leap ) = ( 0, 0 );
     for my $y ( $s->[0] .. $e->[0] ) {
-        my $from = $y == $s->[0] ? _ordinal( @{$s} ) : _ordinal( $y, 1, 1 );
+        my $from = $y == $s->[0] ? _ordinal( @{$s} ) : _ordinal( $y,     1, 1 );
         my $to   = $y == $e->[0] ? _ordinal( @{$e} ) : _ordinal( $y + 1, 1, 1 );
         if   ( is_leap_year($y) ) { $leap   += $to - $from }
         else                      { $common += $to - $from }
@@ -97,7 +97,7 @@ sub day_count_factor {
     my $k = defined $convention ? $CONVENTION{$convention} : undef;
     _invalid( 'convention', 'unknown convention' ) if !defined $k;
     my ( $num, $den );
-    if ( $k == 0 ) { ( $num, $den ) = _thirty( $start, $end, 0 ) }    ## no critic (ControlStructures::ProhibitCascadingIfElse) -- one branch per convention, as in the Rust match
+    if    ( $k == 0 ) { ( $num, $den ) = _thirty( $start, $end, 0 ) }    ## no critic (ControlStructures::ProhibitCascadingIfElse) -- one branch per convention, as in the Rust match
     elsif ( $k == 1 ) { ( $num, $den ) = _thirty( $start, $end, 1 ) }
     elsif ( $k == 2 ) { ( $num, $den ) = ( $days, 360 ) }
     elsif ( $k == 3 ) { ( $num, $den ) = ( $days, 365 ) }

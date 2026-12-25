@@ -5,8 +5,9 @@ use warnings;
 use Test2::V0;
 use FindBin qw($Bin);
 use File::Spec;
-use Carp                       qw(croak);
-use Math::RiceMath::FiniteMath qw(is_leap_year days_between day_count_factor zero_coupon_price zero_coupon_yield);
+use Carp qw(croak);
+use Math::RiceMath::FiniteMath
+    qw(is_leap_year days_between day_count_factor zero_coupon_price zero_coupon_yield);
 
 my $EPS = 2**-52;
 my $dir = File::Spec->catdir( $Bin, File::Spec->updir, File::Spec->updir, qw(tests fixtures) );
@@ -18,7 +19,7 @@ sub rows {
     my @lines = <$fh>;
     chomp @lines;
     my @out;
-    for my $line ( grep { /^\Q$kind\E\t/msx } @lines ) {
+    for my $line ( grep {/^\Q$kind\E\t/msx} @lines ) {
         push @out, [ split /\t/msx, $line ];
     }
     close $fh or croak $!;
@@ -58,7 +59,8 @@ for my $r (@icma) {
         [ @{$r}[ 0 .. 2 ] ],
         [ @{$r}[ 3 .. 5 ] ],
         'Actual/Actual ICMA',
-        [ @{$r}[ 6 .. 8 ] ], $r->[9]
+        [ @{$r}[ 6 .. 8 ] ],
+        $r->[9]
     );
     $bad++ if !same_fraction( $got, $r->[10] );
 }
@@ -81,11 +83,13 @@ is( $bad, 0, 'zero coupon' );
 # Given invalid input, when called, then the error is InvalidInput.
 my $inv = 'Math::RiceMath::FiniteMath::Error::InvalidInput';
 isa_ok( dies { days_between( [ 2023, 2, 30 ], [ 2023, 3, 1 ] ) }, [$inv], 'bad day' );
-isa_ok( dies { day_count_factor( [ 2023, 1, 1 ], [ 2023, 2, 1 ], 'nope' ) }, [$inv], 'bad convention' );
-isa_ok( dies { day_count_factor( [ 2023, 2, 1 ], [ 2023, 1, 1 ], '30/360' ) }, [$inv], 'end before start' );
+isa_ok( dies { day_count_factor( [ 2023, 1, 1 ], [ 2023, 2, 1 ], 'nope' ) },
+    [$inv], 'bad convention' );
+isa_ok( dies { day_count_factor( [ 2023, 2, 1 ], [ 2023, 1, 1 ], '30/360' ) },
+    [$inv], 'end before start' );
 isa_ok( dies { zero_coupon_price( 100, 0.05, 0, 2 ) }, [$inv], 'frequency 0' );
 isa_ok( dies { zero_coupon_yield( -1, 100, 1, 2 ) },   [$inv], 'negative price' );
-isa_ok( dies { is_leap_year('x') }, [$inv], 'year' );
+isa_ok( dies { is_leap_year('x') },                    [$inv], 'year' );
 
 done_testing;
 1;

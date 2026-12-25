@@ -7,11 +7,16 @@ use File::Spec;
 use Carp                       qw(croak);
 use Math::RiceMath::FiniteMath qw(bond_price bond_yield bond_duration);
 
-my $path = File::Spec->catfile( $Bin, File::Spec->updir, File::Spec->updir, qw(tests fixtures bonds.tsv) );
+my $path = File::Spec->catfile( $Bin, File::Spec->updir, File::Spec->updir,
+    qw(tests fixtures bonds.tsv) );
 skip_all(q{repository checkout required}) if !-e $path;
 
 my $eps = 2**-52;
-sub rel { my ( $y, $o ) = @_; return abs( $y - $o ) / ( abs($o) > 1e-300 ? abs($o) : 1e-300 ) / $eps }
+
+sub rel {
+    my ( $y, $o ) = @_;
+    return abs( $y - $o ) / ( abs($o) > 1e-300 ? abs($o) : 1e-300 ) / $eps;
+}
 
 open my $fh, '<', $path or croak "cannot open $path: $!";    ## no critic (InputOutput::RequireBriefOpen) -- the loop reads the whole file
 my ( @price, @yield );
@@ -35,8 +40,10 @@ for my $v (@price) {
         $worst_p = $r if $r > $worst_p;
     }
     for my $e (
-        [ $d->{macaulay}, $v->[10] ], [ $d->{modified}, $v->[11] ],
-        [ $d->{convexity}, $v->[12] ], [ $d->{price_change_1bp}, $v->[13] ]
+        [ $d->{macaulay},         $v->[10] ],
+        [ $d->{modified},         $v->[11] ],
+        [ $d->{convexity},        $v->[12] ],
+        [ $d->{price_change_1bp}, $v->[13] ]
         )
     {
         my $r = rel( @{$e} );
@@ -57,11 +64,11 @@ for my $v (@yield) {
 cmp_ok( $worst_y, '<=', 16, 'yield error in eps' );
 
 # Given an invalid input, when a bond function is called, then the error names the input.
-like( dies { bond_price( -1, 0.05, 1, 2, 100, 1, 0.05 ) },  qr/face/,      'face' );
-like( dies { bond_price( 100, 0.05, 0, 2, 100, 1, 0.05 ) }, qr/frequency/, 'frequency' );
+like( dies { bond_price( -1, 0.05, 1, 2, 100, 1, 0.05 ) },  qr/face/,                 'face' );
+like( dies { bond_price( 100, 0.05, 0, 2, 100, 1, 0.05 ) }, qr/frequency/,            'frequency' );
 like( dies { bond_price( 100, 0.05, 1, 2, 100, 0, 0.05 ) }, qr/next_coupon_fraction/, 'fraction' );
-like( dies { bond_yield( 100, 100, 0, 1, 2, 0, 1 ) },       qr/redemption/, 'no cash flow' );
-like( dies { bond_duration( 100, 0.05, 1, 2, 100, 1, -1 ) }, qr/yield/,    'yield' );
+like( dies { bond_yield( 100, 100, 0, 1, 2, 0, 1 ) },        qr/redemption/, 'no cash flow' );
+like( dies { bond_duration( 100, 0.05, 1, 2, 100, 1, -1 ) }, qr/yield/,      'yield' );
 
 done_testing;
 1;

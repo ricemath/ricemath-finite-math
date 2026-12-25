@@ -46,6 +46,7 @@ sub ipmt {    ## no critic (Subroutines::RequireArgUnpacking, Subroutines::Prohi
     my $x  = $nper * $lg;
     my $s  = ( $per - 1 ) * $lg;
     my ( $present, $future );
+
     if ( $rate > 0 ) {
         my $den = -expm1( -$x );
         my $e   = ( $per - 1 - $nper ) * $lg;

@@ -2,8 +2,8 @@ package Math::RiceMath::FiniteMath::Amortization;
 
 use strict;
 use warnings;
-use POSIX                             qw(log1p expm1);
-use Math::RiceMath::FiniteMath::Input qw(check_rate check_finite check_count value);
+use POSIX                                 qw(log1p expm1);
+use Math::RiceMath::FiniteMath::Input     qw(check_rate check_finite check_count value);
 use Math::RiceMath::FiniteMath::Uncertain ();
 use Exporter 'import';
 

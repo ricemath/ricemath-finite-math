@@ -1,9 +1,9 @@
 package Math::RiceMath::FiniteMath::Depreciation;
 use strict;
 use warnings;
-use POSIX                             qw(log1p expm1);
-use Math::RiceMath::FiniteMath::Error ();
-use Math::RiceMath::FiniteMath::Input qw(check_count check_non_negative check_positive value);
+use POSIX                                 qw(log1p expm1);
+use Math::RiceMath::FiniteMath::Error     ();
+use Math::RiceMath::FiniteMath::Input     qw(check_count check_non_negative check_positive value);
 use Math::RiceMath::FiniteMath::Uncertain ();
 use Exporter "import";
 our $VERSION   = 'v0.1.2';

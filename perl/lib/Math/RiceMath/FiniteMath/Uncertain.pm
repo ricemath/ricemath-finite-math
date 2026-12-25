@@ -186,6 +186,7 @@ sub run {    ## no critic (Subroutines::ProhibitExcessComplexity) -- one linear 
 # ---- the in-scope functions of Interest and Tvm ------------------------------------------------
 # At rate 0 the formulas of Tvm change branch; the gradient there is the one-sided limit.
 my %SPEC;
+
 # Dual helpers of the loan forms.
 sub _loan_spec {
     my ($minus) = @_;
@@ -399,6 +400,7 @@ sub _ppmt_dual {
         limits  => sub { return { rate => [ -1, 1 ], growth => [ -1, 1 ] } },
         formula => sub { my ($d) = @_; return $d->[2] / ( $d->[0] - $d->[1] ) },
     },
+
     # ---- loans, annuities, depreciation and payment parts (added) ----------------------------
     balance_after => {
         names   => [qw(rate principal)],
@@ -419,8 +421,8 @@ sub _ppmt_dual {
             return $p * ( 1 - dexpm1( $k * $l ) / dexpm1( $n * $l ) );
         },
     },
-    total_paid     => +{ _loan_spec(0) },
-    total_interest => +{ _loan_spec(1) },
+    total_paid         => +{ _loan_spec(0) },
+    total_interest     => +{ _loan_spec(1) },
     growing_annuity_pv => {
         names   => [qw(rate growth nper payment)],
         pos     => [ 0, 1, 2, 3 ],
@@ -502,7 +504,7 @@ sub _ppmt_dual {
         pos     => [ 0, 1 ],
         limits  => sub { return {} },
         formula => sub {
-            my ( $d, $a ) = @_;
+            my ( $d,    $a )      = @_;
             my ( $life, $period ) = @{$a}[ 2, 3 ];
             my $weight = ( ( $life - $period + 1 ) / $life ) * ( 2 / ( $life + 1 ) );
             return ( $d->[0] - $d->[1] ) * $weight;

@@ -17,7 +17,8 @@ sub _bad {
 
 sub _frac {
     my ( $name, $v ) = @_;
-    return _bad( $name, 'must be a number or a text p/q' ) if !defined $v || ref $v && !eval { $v->isa('Math::BigRat') };
+    return _bad( $name, 'must be a number or a text p/q' )
+        if !defined $v || ref $v && !eval { $v->isa('Math::BigRat') };
     my $f = ref $v ? $v->copy : Math::BigRat->new("$v");
     return _bad( $name, 'must be a finite number' ) if $f->is_nan || $f->is_inf;
     return $f;
@@ -25,20 +26,33 @@ sub _frac {
 
 sub _check {
     my ( $sense, $c, $a, $rel, $b ) = @_;
-    return _bad( 'sense', 'use "max" or "min"' ) if !defined $sense || $sense ne 'max' && $sense ne 'min';
-    return _bad( 'c', 'needs a list' )         if ref $c ne 'ARRAY';
-    return _bad( 'b', 'needs a list' )         if ref $b ne 'ARRAY';
-    return _bad( 'a', 'needs a list' )         if ref $a ne 'ARRAY';
+    return _bad( 'sense', 'use "max" or "min"' )
+        if !defined $sense || $sense ne 'max' && $sense ne 'min';
+    return _bad( 'c',         'needs a list' ) if ref $c ne 'ARRAY';
+    return _bad( 'b',         'needs a list' ) if ref $b ne 'ARRAY';
+    return _bad( 'a',         'needs a list' ) if ref $a ne 'ARRAY';
     return _bad( 'relations', 'needs a list' ) if ref $rel ne 'ARRAY';
     my ( $n, $m ) = ( scalar @{$c}, scalar @{$b} );
     return _bad( 'c', 'needs 1 to 64 variables' ) if $n < 1 || $n > $MAX_DIM;
     return _bad( 'b', 'needs 1 to 64 rows' )      if $m < 1 || $m > $MAX_DIM;
-    return "${E}::LengthMismatch"->throw( name => 'a', expected => $m * $n, found => scalar @{$a} ) if @{$a} != $m * $n;
-    return "${E}::LengthMismatch"->throw( name => 'relations', expected => $m, found => scalar @{$rel} ) if @{$rel} != $m;
+    return "${E}::LengthMismatch"->throw( name => 'a', expected => $m * $n, found => scalar @{$a} )
+        if @{$a} != $m * $n;
+    return "${E}::LengthMismatch"->throw(
+        name     => 'relations',
+        expected => $m,
+        found    => scalar @{$rel}
+    ) if @{$rel} != $m;
+
     for my $r ( @{$rel} ) {
-        return _bad( 'relations', 'use "<=", "=" or ">="' ) if !defined $r || $r ne '<=' && $r ne '=' && $r ne '>=';
+        return _bad( 'relations', 'use "<=", "=" or ">="' )
+            if !defined $r || $r ne '<=' && $r ne '=' && $r ne '>=';
     }
-    return ( $n, $m, [ map { _frac( 'c', $_ ) } @{$c} ], [ map { _frac( 'a', $_ ) } @{$a} ], [ map { _frac( 'b', $_ ) } @{$b} ] );
+    return (
+        $n, $m,
+        [ map { _frac( 'c', $_ ) } @{$c} ],
+        [ map { _frac( 'a', $_ ) } @{$a} ],
+        [ map { _frac( 'b', $_ ) } @{$b} ]
+    );
 }
 
 sub _pivot {
@@ -74,8 +88,8 @@ sub _set_costs {
 }
 
 sub _iterate {
-    my ( $st, $allowed, $phase, $on ) = @_;
-    my ( $t, $bas, $m, $cols ) = @{$st}{qw(t bas m cols)};
+    my ( $st, $allowed, $phase, $on )   = @_;
+    my ( $t,  $bas,     $m,     $cols ) = @{$st}{qw(t bas m cols)};
     while (1) {
         my ($enter) = grep { $t->[$m][$_]->is_neg } 0 .. $allowed - 1;
         if ( !defined $enter ) { $on->( $st, $phase, undef, undef ); return 1 }
@@ -83,13 +97,17 @@ sub _iterate {
         for my $i ( 0 .. $m - 1 ) {
             next if !$t->[$i][$enter]->is_pos;
             my $ratio = $t->[$i][$cols]->copy->bdiv( $t->[$i][$enter] );
-            if ( !defined $leave || $ratio < $best || $ratio == $best && $bas->[$i] < $bas->[$leave] ) {
+            if (   !defined $leave
+                || $ratio < $best
+                || $ratio == $best && $bas->[$i] < $bas->[$leave] )
+            {
                 ( $leave, $best ) = ( $i, $ratio );
             }
         }
         if ( !defined $leave ) { $on->( $st, $phase, $enter, undef ); return 0 }
         $on->( $st, $phase, $enter, $leave );
-        return "${E}::NoValue"->throw( reason => 'pivot limit reached' ) if $st->{pivots} >= $PIVOT_LIMIT;
+        return "${E}::NoValue"->throw( reason => 'pivot limit reached' )
+            if $st->{pivots} >= $PIVOT_LIMIT;
         $st->{pivots}++;
         _pivot( $t, $bas, $cols, $leave, $enter );
     }
@@ -102,10 +120,10 @@ sub _zeros {
 }
 
 sub _solve {    ## no critic (Subroutines::ProhibitExcessComplexity, Subroutines::ProhibitManyArgs) -- one simplex loop, as in the Rust solver
-    my ( $sense, $c, $a, $rel, $b, $on ) = @_;
-    my ( $n, $m, $cf, $af, $bf ) = _check( $sense, $c, $a, $rel, $b );
-    my ( @flip, @nrel, @init );
-    my ( $ns, $na ) = ( 0, 0 );
+    my ( $sense, $c,    $a,  $rel, $b, $on ) = @_;
+    my ( $n,     $m,    $cf, $af,  $bf ) = _check( $sense, $c, $a, $rel, $b );
+    my ( @flip,  @nrel, @init );
+    my ( $ns,    $na ) = ( 0, 0 );
     for my $i ( 0 .. $m - 1 ) {
         $flip[$i] = $bf->[$i]->is_neg ? 1 : 0;
         my $r = $rel->[$i];
@@ -138,13 +156,14 @@ sub _solve {    ## no critic (Subroutines::ProhibitExcessComplexity, Subroutines
         }
         $bas[$i] = $col;
     }
-    my $st = { t => \@t, bas => \@bas, m => $m, cols => $cols, pivots => 0 };
+    my $st     = { t => \@t, bas => \@bas, m => $m, cols => $cols, pivots => 0 };
     my $status = sub {
         my ($s) = @_;
         return { status => $s, pivots => $st->{pivots}, alternative_optima => 0 };
     };
     if ( $cols > $art0 ) {
-        _set_costs( \@t, \@bas, $m, $cols, sub { $_[0] >= $art0 ? Math::BigRat->bone : Math::BigRat->bzero } );
+        _set_costs( \@t, \@bas, $m, $cols,
+            sub { $_[0] >= $art0 ? Math::BigRat->bone : Math::BigRat->bzero } );
         _iterate( $st, $cols, 1, $on );
         return $status->('infeasible') if !$t[$m][$cols]->is_zero;
         for my $i ( 0 .. $m - 1 ) {
@@ -159,7 +178,14 @@ sub _solve {    ## no critic (Subroutines::ProhibitExcessComplexity, Subroutines
         }
     }
     my $maxi = $sense eq 'max';
-    _set_costs( \@t, \@bas, $m, $cols, sub { $_[0] >= $n ? Math::BigRat->bzero : $maxi ? $cf->[ $_[0] ]->copy->bneg : $cf->[ $_[0] ] } );
+    _set_costs(
+        \@t,
+        \@bas,
+        $m, $cols,
+        sub {
+            $_[0] >= $n ? Math::BigRat->bzero : $maxi ? $cf->[ $_[0] ]->copy->bneg : $cf->[ $_[0] ];
+        }
+    );
     return $status->('unbounded') if !_iterate( $st, $art0, 2, $on );
     return _finish( $st, $sense, $n, $cf, $af, $bf, \@init, \@flip, $art0 );
 }
@@ -173,6 +199,7 @@ sub _finish {    ## no critic (Subroutines::ProhibitManyArgs) -- the solver stat
     my $obj = Math::BigRat->bzero;
     $obj->badd( $c->[$_]->copy->bmul( $x->[$_] ) ) for 0 .. $n - 1;
     my ( @slack, @dual, @red );
+
     for my $i ( 0 .. $m - 1 ) {
         my $ax = Math::BigRat->bzero;
         $ax->badd( $a->[ $i * $n + $_ ]->copy->bmul( $x->[$_] ) ) for 0 .. $n - 1;
@@ -185,18 +212,24 @@ sub _finish {    ## no critic (Subroutines::ProhibitManyArgs) -- the solver stat
         $s->badd( $dual[$_]->copy->bmul( $a->[ $_ * $n + $j ] ) ) for 0 .. $m - 1;
         push @red, $c->[$j]->copy->bsub($s);
     }
-    my %basic = map { $_ => 1 } @{$bas}[ 0 .. $m - 1 ];
+    my %basic = map         { $_ => 1 } @{$bas}[ 0 .. $m - 1 ];
     my $alt   = scalar grep { !$basic{$_} && $t->[$m][$_]->is_zero } 0 .. $art0 - 1;
     return {
-        status => 'optimal', pivots => $st->{pivots}, alternative_optima => $alt ? 1 : 0,
-        objective => $obj, x => $x, slack => \@slack, dual => \@dual, reduced_cost => \@red,
-        basis => [ @{$bas}[ 0 .. $m - 1 ] ],
+        status             => 'optimal',
+        pivots             => $st->{pivots},
+        alternative_optima => $alt ? 1 : 0,
+        objective          => $obj,
+        x                  => $x,
+        slack              => \@slack,
+        dual               => \@dual,
+        reduced_cost       => \@red,
+        basis              => [ @{$bas}[ 0 .. $m - 1 ] ],
     };
 }
 
 sub lp_solve_exact {
     my ( $sense, $c, $a, $rel, $b ) = @_;
-    return _solve( $sense, $c, $a, $rel, $b, sub { return } );
+    return _solve( $sense, $c, $a, $rel, $b, sub {return} );
 }
 
 sub lp_solve_steps {    ## no critic (Subroutines::ProhibitManyArgs) -- matches the C signature
@@ -204,8 +237,18 @@ sub lp_solve_steps {    ## no critic (Subroutines::ProhibitManyArgs) -- matches 
     return _bad( 'on_tableau', 'must be a code reference' ) if ref $callback ne 'CODE';
     my $on = sub {
         my ( $st, $phase, $enter, $leave ) = @_;
-        my @cells = map { [ map { $_->copy } @{$_} ] } @{ $st->{t} };
-        $callback->( { phase => $phase, entering => $enter, leaving => $leave, rows => $st->{m}, cols => $st->{cols}, cells => \@cells } );
+        my @cells = map {
+            [ map { $_->copy } @{$_} ]
+        } @{ $st->{t} };
+        $callback->(
+            {   phase    => $phase,
+                entering => $enter,
+                leaving  => $leave,
+                rows     => $st->{m},
+                cols     => $st->{cols},
+                cells    => \@cells
+            }
+        );
         return;
     };
     return _solve( $sense, $c, $a, $rel, $b, $on );
