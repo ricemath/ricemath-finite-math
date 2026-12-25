@@ -1,0 +1,55 @@
+"""Fail when a function of the C header is not in the Fortran or Excel XLL folder.
+
+Usage: check_language_coverage.py [--root DIR]. Each exception has a reason; the user page of the
+language names the same reasons. Standard library only.
+"""
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(sys.argv[sys.argv.index("--root") + 1]) if "--root" in sys.argv else Path(__file__).resolve().parents[1]
+HEADER = ROOT / "capi/include/ricemath_finite_math.h"
+UNCERTAIN_ENDINGS = ("_f32", "_propagate", "_propagate_f32", "_u")
+
+# name: reason. Fortran offers the dated functions and the linear programming functions by hand or by generator.
+FORTRAN_EXCEPTIONS = {"error_kind": "an error helper, not a computing function"}
+# The XLL cannot offer a function that takes a callback, and the linear programming input is a set of ranges.
+XLL_EXCEPTIONS = {
+    "error_kind": "an error helper, not a computing function",
+    "lp_solve_steps": "takes a callback; a worksheet function cannot give one",
+    "lp_solve": "the input is a set of ranges with a result of several sizes; no worksheet shape is written yet (named on docs/excel-xll.md)",
+    "lp_solve_exact": "same as lp_solve (named on docs/excel-xll.md)",
+}
+
+
+def header_names() -> list[str]:
+    """Return the base C function names of the header."""
+    names = re.findall(r"int32_t rm_finite_(\w+)\(", HEADER.read_text())
+    return [n for n in names if not n.endswith(UNCERTAIN_ENDINGS) and not n.endswith("_u")]
+
+
+def missing(language: str) -> list[str]:
+    """Return the names that the folder of a language does not have."""
+    if language == "fortran":
+        text = (ROOT / "fortran/src/ricemath_finite_math.f90").read_text()
+        have = set(re.findall(r"^\s*public :: ([\w, ]+)$", text, re.MULTILINE))
+        have = {n.strip() for group in have for n in group.split(",")}
+        skip = FORTRAN_EXCEPTIONS
+    else:
+        text = (ROOT / "excel-xll/src/udf_list.h").read_text()
+        have = set(re.findall(r"^UDF\((\w+),", text, re.MULTILINE))
+        skip = XLL_EXCEPTIONS
+    return [n for n in header_names() if n not in have and n not in skip]
+
+
+def main() -> None:
+    """Print each missing function and exit 1 when one is missing."""
+    bad = {lang: missing(lang) for lang in ("fortran", "xll")}
+    for lang, names in bad.items():
+        for name in names:
+            print(f"{lang}: the C function is not in the folder: {name}")
+    sys.exit(1 if any(bad.values()) else 0)
+
+
+if __name__ == "__main__":
+    main()
