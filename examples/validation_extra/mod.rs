@@ -298,7 +298,9 @@ fn daycount() -> io::Result<Vec<String>> {
                 let back = days_between(b, a).map_err(|_| bad("days_between"))?;
                 db.rows += 1;
                 // The error is in days; the days are whole numbers and must be equal.
-                db.note(((got - want).abs() + (back + want).abs()) as f64);
+                db.note(f64::from(
+                    u32::try_from((got - want).abs() + (back + want).abs()).unwrap_or(u32::MAX),
+                ));
                 dc.rows += 1;
                 for (k, c) in conventions.into_iter().enumerate() {
                     let r =

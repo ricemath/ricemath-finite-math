@@ -52,7 +52,10 @@ fn every_documented_function_is_in_the_report_or_listed() {
         .into_iter()
         .filter(|n| !report.contains(n) && !listed.iter().any(|(l, _)| l == n))
         .collect();
-    assert!(missing.is_empty(), "not in the report and not listed: {missing:?}");
+    assert!(
+        missing.is_empty(),
+        "not in the report and not listed: {missing:?}"
+    );
 }
 
 #[test]
@@ -62,7 +65,10 @@ fn a_listed_function_has_a_reason_and_is_not_in_the_report() {
     for (name, reason) in NOT_IN_REPORT {
         assert!(!reason.trim().is_empty(), "{name}: no reason");
         assert!(docs.contains(*name), "{name}: not a documented function");
-        assert!(!report.contains(*name), "{name}: in the report and in NOT_IN_REPORT");
+        assert!(
+            !report.contains(*name),
+            "{name}: in the report and in NOT_IN_REPORT"
+        );
     }
 }
 
@@ -71,6 +77,9 @@ fn each_report_function_is_documented_with_both_types_or_f64() {
     // Given the report, when each entry is read, then its function is documented.
     let docs = documented();
     for name in reported() {
-        assert!(docs.contains(&name), "{name}: in the report, no section in functions.md");
+        assert!(
+            docs.contains(&name),
+            "{name}: in the report, no section in functions.md"
+        );
     }
 }
