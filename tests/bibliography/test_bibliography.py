@@ -9,7 +9,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location("bib", ROOT / "tools" / "bibliography.py")
-assert spec is not None and spec.loader is not None
+assert spec is not None
+assert spec.loader is not None
 bib = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(bib)
 
