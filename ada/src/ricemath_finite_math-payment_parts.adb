@@ -1,11 +1,13 @@
 with Ada.Numerics.Generic_Elementary_Functions;
 with Ricemath_Finite_Math.Solver;
+with Ricemath_Finite_Math.Tvm;
 
 package body Ricemath_Finite_Math.Payment_Parts is
    use Numbers;
    package Math is new Ada.Numerics.Generic_Elementary_Functions (Real);
    package Roots is new Ricemath_Finite_Math.Solver (Real);
    package Timing is new Ricemath_Finite_Math.Types (Real);
+   package Plain_Tvm is new Ricemath_Finite_Math.Tvm (Real);
    use Roots;
    use Timing;
    function Input_Error
@@ -138,4 +140,97 @@ package body Ricemath_Finite_Math.Payment_Parts is
            then Principal / (1.0 + Rate)
            else Principal);
    end Ppmt;
+   Inf : constant Real := Real'Last;
+   function Zero_Corner (X : Measured) return String
+   is (if X.Std_Dev > 0.0 and then abs X.Value <= 2.0 * X.Std_Dev
+       then "rate"
+       else "");
+   --  Gradient of the interest part (Interest true) or the principal part.
+   function Parts_Grad
+     (Rate, Nper, Pv, Fv : Measured;
+      Per                : Numbers.Count;
+      W                  : When_Kind;
+      Interest           : Boolean) return Meas.Real_Array
+   is
+      Pay       : constant Plain_Tvm.Meas.Gradient_Array :=
+        Plain_Tvm.Pmt
+          ((Rate.Value, 0.0),
+           (Nper.Value, 0.0),
+           (Pv.Value, 0.0),
+           (Fv.Value, 0.0),
+           W)
+          .Grad;
+      R         : constant Real := Rate.Value;
+      N         : constant Real := Nper.Value;
+      Wf        : constant Real := Timing.Factor (W);
+      K         : constant Real := Real (Per - 1);
+      B         : constant Meas.Series := Meas.Accumulation (R, N);
+      C         : constant Real := 1.0 + R * Wf;
+      F         : constant Real := Math.Exp (K * Log_One_Plus (R)) / B.Sum;
+      F_R       : constant Real := F * (K / (1.0 + R) - B.D_Rate / B.Sum);
+      S         : constant Real := Pv.Value + Fv.Value;
+      Principal : constant Meas.Real_Array (1 .. 4) :=
+        [-S * (F_R * C - F * Wf) / (C * C),
+         S * F * B.D_Nper / (C * B.Sum),
+         -F / C,
+         -F / C];
+      Out_G     : Meas.Real_Array (1 .. 4);
+   begin
+      if W = Begin_Of_Period and then Per = 1 then
+         --  The plain call: no interest yet, the whole payment is principal.
+         return
+           (if Interest
+            then [0.0, 0.0, 0.0, 0.0]
+            else [Pay (1), Pay (2), Pay (3), Pay (4)]);
+      elsif not Interest then
+         return Principal;
+      end if;
+      for I in 1 .. 4 loop
+         Out_G (I) := Pay (I) - Principal (I);
+      end loop;
+      return Out_G;
+   end Parts_Grad;
+   function Parts
+     (Rate, Nper, Pv, Fv : Measured;
+      Per                : Numbers.Count;
+      W                  : When_Kind;
+      Corr               : Correlation;
+      Interest           : Boolean) return Measured_Result
+   is
+      Plain : constant Scalar_Result :=
+        (if Interest
+         then Ipmt (Rate.Value, Per, Nper.Value, Pv.Value, Fv.Value, W)
+         else Ppmt (Rate.Value, Per, Nper.Value, Pv.Value, Fv.Value, W));
+      G     : Meas.Real_Array (1 .. 4) := [others => 0.0];
+   begin
+      if Plain.Err.Kind = Ok then
+         G := Parts_Grad (Rate, Nper, Pv, Fv, Per, W, Interest);
+      end if;
+      return
+        Meas.Propagate
+          ("rate,nper,pv,fv",
+           [Rate, Nper, Pv, Fv],
+           [-1.0, Real (Per), -Inf, -Inf],
+           [Inf, Inf, Inf, Inf],
+           Plain.Value,
+           Plain.Err,
+           G,
+           Corr,
+           [True, False, False, False],
+           Zero_Corner (Rate));
+   end Parts;
+   function Ipmt
+     (Rate         : Measured;
+      Per          : Numbers.Count;
+      Nper, Pv, Fv : Measured;
+      W            : When_Kind;
+      Corr         : Correlation := Meas.No_Correlation) return Measured_Result
+   is (Parts (Rate, Nper, Pv, Fv, Per, W, Corr, True));
+   function Ppmt
+     (Rate         : Measured;
+      Per          : Numbers.Count;
+      Nper, Pv, Fv : Measured;
+      W            : When_Kind;
+      Corr         : Correlation := Meas.No_Correlation) return Measured_Result
+   is (Parts (Rate, Nper, Pv, Fv, Per, W, Corr, False));
 end Ricemath_Finite_Math.Payment_Parts;

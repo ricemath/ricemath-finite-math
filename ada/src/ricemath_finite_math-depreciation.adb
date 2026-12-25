@@ -91,4 +91,85 @@ package body Ricemath_Finite_Math.Depreciation is
       Weight := (Real (Life - Period + 1) / N) * (2.0 / (N + 1.0));
       return Checked ((Cost - Salvage) * Weight);
    end Sum_Of_Years_Digits;
+   Inf : constant Real := Real'Last;
+   --  A real beyond Real'Last (an infinite slope); Big is never static.
+   function Neg_Inf (Big : Real) return Real
+   is (-Big * 2.0);
+   function Corner_Of
+     (Cost, Salvage : Measured; Corr : Correlation) return String
+   is
+      Gap : constant Real :=
+        Meas.Lin_Sd ([1.0, -1.0], [Cost.Std_Dev, Salvage.Std_Dev], Corr);
+   begin
+      return
+        (if Gap > 0.0 and then Cost.Value - Salvage.Value <= 2.0 * Gap
+         then "salvage"
+         else "");
+   end Corner_Of;
+   function Dep_Propagate
+     (Cost, Salvage : Measured;
+      Plain         : Scalar_Result;
+      G             : Meas.Real_Array;
+      Corr          : Correlation) return Measured_Result
+   is (Meas.Propagate
+         ("cost,salvage",
+          [Cost, Salvage],
+          [0.0, 0.0],
+          [Inf, Inf],
+          Plain.Value,
+          Plain.Err,
+          G,
+          Corr,
+          [True, False],
+          Corner_Of (Cost, Salvage, Corr)));
+   function Straight_Line
+     (Cost, Salvage : Measured;
+      Life          : Count;
+      Corr          : Correlation := Meas.No_Correlation)
+      return Measured_Result
+   is
+      Plain : constant Scalar_Result :=
+        Straight_Line (Cost.Value, Salvage.Value, Life);
+      G     : Meas.Real_Array (1 .. 2) := [others => 0.0];
+   begin
+      if Plain.Err.Kind = Ok then
+         G := [1.0 / Real (Life), -1.0 / Real (Life)];
+      end if;
+      return Dep_Propagate (Cost, Salvage, Plain, G, Corr);
+   end Straight_Line;
+   function Declining_Balance
+     (Cost, Salvage : Measured;
+      Life, Period  : Count;
+      Corr          : Correlation := Meas.No_Correlation)
+      return Measured_Result
+   is
+      Plain : constant Scalar_Result :=
+        Declining_Balance (Cost.Value, Salvage.Value, Life, Period);
+      G     : Meas.Real_Array (1 .. 2) := [others => 0.0];
+   begin
+      if Plain.Err.Kind = Ok then
+         declare
+            C  : constant Real := Cost.Value;
+            S  : constant Real := Salvage.Value;
+            L  : constant Real := Real (Life);
+            Pm : constant Real := Real (Period - 1);
+         begin
+            if S <= 0.0 then
+               G :=
+                 [(if Period = 1 then 1.0 else 0.0),
+                  (if Life = 1 then -1.0 else Neg_Inf (Real'Last))];
+            else
+               declare
+                  Q  : constant Real := Math.Exp (Math.Log (S / C) / L);
+                  Qp : constant Real := Math."**" (Q, Pm);
+               begin
+                  G :=
+                    [Qp * (1.0 - Q) - (Pm * Qp * (1.0 - Q) - Qp * Q) / L,
+                     C * Qp / (L * S) * (Pm - (Pm + 1.0) * Q)];
+               end;
+            end if;
+         end;
+      end if;
+      return Dep_Propagate (Cost, Salvage, Plain, G, Corr);
+   end Declining_Balance;
 end Ricemath_Finite_Math.Depreciation;
