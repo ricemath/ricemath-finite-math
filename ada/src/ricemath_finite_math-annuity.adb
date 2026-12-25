@@ -107,4 +107,148 @@ package body Ricemath_Finite_Math.Annuity is
               ("rate must exceed growth for a growing perpetuity"))
          else Checked (Payment / (Rate - Growth)));
    end Growing_Perpetuity;
+   Inf : constant Real := Real'Last;
+   function Zero_Corner (X : Measured) return String
+   is (if X.Std_Dev > 0.0 and then abs X.Value <= 2.0 * X.Std_Dev
+       then "rate"
+       else "");
+   function Annuity_Pv
+     (Rate, Nper, Payment : Measured;
+      W                   : When_Kind;
+      Corr                : Correlation := Meas.No_Correlation)
+      return Measured_Result
+   is
+      Plain : constant Scalar_Result :=
+        Annuity_Pv (Rate.Value, Nper.Value, Payment.Value, W);
+      G     : Meas.Real_Array (1 .. 3) := [others => 0.0];
+   begin
+      if Plain.Err.Kind = Ok then
+         declare
+            A  : constant Meas.Series :=
+              Meas.Ordinary (Rate.Value, Nper.Value);
+            Wf : constant Real := Timing.Factor (W);
+            C  : constant Real := 1.0 + Rate.Value * Wf;
+         begin
+            G :=
+              [Payment.Value * (Wf * A.Sum + C * A.D_Rate),
+               Payment.Value * C * A.D_Nper,
+               C * A.Sum];
+         end;
+      end if;
+      return
+        Meas.Propagate
+          ("rate,nper,payment",
+           [Rate, Nper, Payment],
+           [-1.0, 0.0, -Inf],
+           [Inf, Inf, Inf],
+           Plain.Value,
+           Plain.Err,
+           G,
+           Corr,
+           [True, False, False],
+           Zero_Corner (Rate));
+   end Annuity_Pv;
+   function Annuity_Fv
+     (Rate, Nper, Payment : Measured;
+      W                   : When_Kind;
+      Corr                : Correlation := Meas.No_Correlation)
+      return Measured_Result
+   is
+      Plain : constant Scalar_Result :=
+        Annuity_Fv (Rate.Value, Nper.Value, Payment.Value, W);
+      G     : Meas.Real_Array (1 .. 3) := [others => 0.0];
+   begin
+      if Plain.Err.Kind = Ok then
+         declare
+            B  : constant Meas.Series :=
+              Meas.Accumulation (Rate.Value, Nper.Value);
+            Wf : constant Real := Timing.Factor (W);
+            C  : constant Real := 1.0 + Rate.Value * Wf;
+         begin
+            G :=
+              [Payment.Value * (Wf * B.Sum + C * B.D_Rate),
+               Payment.Value * C * B.D_Nper,
+               C * B.Sum];
+         end;
+      end if;
+      return
+        Meas.Propagate
+          ("rate,nper,payment",
+           [Rate, Nper, Payment],
+           [-1.0, 0.0, -Inf],
+           [Inf, Inf, Inf],
+           Plain.Value,
+           Plain.Err,
+           G,
+           Corr,
+           [True, False, False],
+           Zero_Corner (Rate));
+   end Annuity_Fv;
+   function Growing_Annuity_Pv
+     (Rate, Growth, Nper, Payment : Measured;
+      Corr : Correlation := Meas.No_Correlation) return Measured_Result
+   is
+      Plain : constant Scalar_Result :=
+        Growing_Annuity_Pv
+          (Rate.Value, Growth.Value, Nper.Value, Payment.Value);
+      G     : Meas.Real_Array (1 .. 4) := [others => 0.0];
+      Sdd   : Real := 0.0;
+      Dd    : constant Real := Rate.Value - Growth.Value;
+   begin
+      if Plain.Err.Kind = Ok then
+         declare
+            Rt : constant Real := Rate.Value;
+            Gr : constant Real := Growth.Value;
+            N  : constant Real := Nper.Value;
+            P  : constant Real := Payment.Value;
+         begin
+            if Dd = 0.0 then
+               declare
+                  K : constant Real := 1.0 + Rt;
+               begin
+                  G :=
+                    [-P * N / (K * K) - P * N * (N - 1.0) / (2.0 * K * K),
+                     P * N * (N - 1.0) / (2.0 * K * K),
+                     P / K,
+                     N / K];
+               end;
+            else
+               declare
+                  Q  : constant Real := (1.0 + Gr) / (1.0 + Rt);
+                  Qn : constant Real := Math."**" (Q, N);
+                  F  : constant Real := 1.0 - Qn;
+                  FR : constant Real := N * Qn / (1.0 + Rt);
+                  FG : constant Real := -N * Qn / (1.0 + Gr);
+                  FN : constant Real := -Qn * Math.Log (Q);
+               begin
+                  G :=
+                    [P * (FR * Dd - F) / (Dd * Dd),
+                     P * (FG * Dd + F) / (Dd * Dd),
+                     P * FN / Dd,
+                     F / Dd];
+               end;
+            end if;
+         end;
+      end if;
+      Sdd :=
+        Meas.Lin_Sd
+          ([1.0, -1.0],
+           [Rate.Std_Dev, Growth.Std_Dev],
+           (if Corr'Length (1) = 0
+            then Meas.No_Correlation
+            else [[1.0, Corr (Corr'First (1), Corr'First (2) + 1)],
+                  [Corr (Corr'First (1), Corr'First (2) + 1), 1.0]]));
+      return
+        Meas.Propagate
+          ("rate,growth,nper,payment",
+           [Rate, Growth, Nper, Payment],
+           [-1.0, -1.0, 0.0, -Inf],
+           [Inf, Inf, Inf, Inf],
+           Plain.Value,
+           Plain.Err,
+           G,
+           Corr,
+           [True, True, False, False],
+           (if Sdd > 0.0 and then abs Dd <= 2.0 * Sdd then "rate" else ""));
+   end Growing_Annuity_Pv;
 end Ricemath_Finite_Math.Annuity;
