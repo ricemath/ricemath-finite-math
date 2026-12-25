@@ -65,6 +65,7 @@ Output:
 ```text
 monthly payment: -193.33
 total interest: 1599.68
+xnpv: 2086.65
 invalid_input (rate): must be finite and greater than -1
 ```
 
@@ -686,6 +687,25 @@ Money that you pay out is negative, and money that you receive is positive. Each
 **Result:** `res` has one `rm_period` for each payment, with `number`, `payment`, `interest`, `principal` and `balance`.
 
 <!-- end functions -->
+
+## Cash flows on dates
+
+These subroutines take the day of each amount as a 64-bit whole day number (`integer(c_int64_t)`).
+Only the difference to the first day counts. Fortran has no date type, so there is no date form: the
+caller converts a date to a day number. A time of day does not exist here. All the arrays have the
+same length; if not, `err` has the kind `RM_LENGTH_MISMATCH` and names the array. Each subroutine
+exists for `real64` and for `real32`. A year has 365 days (see `docs/pages/functions.md`).
+
+- `call npv_dated(rate, amounts, times, res, err)`: present value, `times` in years.
+- `call irr_dated(amounts, times, res, err)`: rate of return, `times` in years.
+- `call xnpv(rate, amounts, day_numbers, res, err)`: present value on the first day.
+- `call xnpv_with(rate, amounts, day_numbers, year_days, res, err)`: the same with a year of `year_days` days.
+- `call xirr(amounts, day_numbers, guess, res, err)`: the rate where the present value is 0.
+- `call xirr_all(amounts, day_numbers, low, high, out, found, err)`: the rates between `low` and `high`; `out` is the buffer of the caller, `found` the number written.
+- `call xnpv_u(rate, rate_std_dev, amounts, amount_std_devs, day_numbers, value, std_dev, err)`: present value and its standard deviation.
+- `call xirr_u(amounts, amount_std_devs, day_numbers, guess, value, std_dev, err)`: rate and its standard deviation.
+
+The test `fortran/test/dated.f90` replays `tests/fixtures/dated.tsv` and tests invalid input.
 
 ## Measured inputs and uncertainty
 
