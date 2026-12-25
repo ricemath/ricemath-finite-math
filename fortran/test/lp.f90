@@ -3,9 +3,8 @@ program lp
    use, intrinsic :: iso_fortran_env, only: int64, real64, error_unit
    use ricemath_finite_math
    implicit none
-   integer :: failures, unit, ios, count, k
+   integer :: failures, unit, ios, count
    character(len=4096) :: line
-   character(len=:), allocatable :: f(:)
    integer :: starts(12), stops(12), nf, i
    failures = 0
    count = 0
@@ -36,7 +35,6 @@ program lp
       error stop 1
    end if
    print '(a,i0,a)', 'fortran linear programming: ', count, ' cases ok'
-   k = 0
 
 contains
 
@@ -97,7 +95,7 @@ contains
    subroutine one_case(row, st, sp)
       character(len=*), intent(in) :: row
       integer, intent(in) :: st(:), sp(:)
-      integer(int64), allocatable :: cn(:), cd(:), an(:), ad(:), bn(:), bd(:), rn(:), rd(:), wn(:), wd(:)
+      integer(int64), allocatable :: cn(:), cd(:), an(:), ad(:), bn(:), bd(:), wn(:), wd(:)
       integer(int64), allocatable :: amn(:, :), amd(:, :)
       real(real64), allocatable :: cf(:), bf(:), af(:, :)
       integer, allocatable :: rel(:)
@@ -112,7 +110,12 @@ contains
       call tokens(row(st(5):sp(5)), cn, cd)
       call tokens(row(st(6):sp(6)), an, ad)
       call tokens(row(st(8):sp(8)), bn, bd)
-      call tokens(row(st(9):sp(9)), wn, wd)
+      if (opt) then
+         call tokens(row(st(9):sp(9)), wn, wd)
+      else
+         wn = [0_int64]
+         wd = [1_int64]
+      end if
       n = size(cn)
       m = size(bn)
       allocate (rel(m))
