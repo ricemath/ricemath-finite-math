@@ -470,6 +470,8 @@ impl Tableau<'_> {
 /// ```
 /// # See also
 /// [`lp_solve`].
+/// # Precision
+/// Integer arithmetic only; there is no caller-type computation and nothing is rounded once or at all.
 #[must_use]
 pub fn lp_work_len(m: usize, n: usize) -> usize {
     (m + 1) * (n + 2 * m + 1) + m
@@ -921,6 +923,8 @@ fn solve_core<F: FnMut(&Tableau<'_>, Option<usize>, Option<usize>)>(
 /// # Errors
 /// [`Error::InvalidInput`] when `n` or `m` is outside 1 to 64; [`Error::LengthMismatch`] for `a`,
 /// `relations` or `work`; [`Error::NoValue`] when an `i128` operation overflows.
+/// # Precision
+/// The result is exact: there is no caller-type computation in floats, and nothing is rounded once or at all (an `i128` overflow is an error).
 pub fn lp_solve(
     sense: Sense,
     c: &[Frac],
@@ -953,6 +957,8 @@ pub fn lp_solve(
 /// [`lp_solve`].
 /// # Errors
 /// As [`lp_solve`].
+/// # Precision
+/// As [`lp_solve`]: exact, no caller-type computation in floats, and nothing is rounded once or at all.
 pub fn lp_solve_steps<F: FnMut(&Tableau<'_>, Option<usize>, Option<usize>)>(
     sense: Sense,
     c: &[Frac],
@@ -1007,6 +1013,8 @@ pub struct LpResultF64 {
 /// [`lp_solve`].
 /// # Errors
 /// [`Error::InvalidInput`] for a non-finite input; the errors of [`lp_solve`].
+/// # Precision
+/// The input conversion is exact and the solve is exact; the caller-type computation is `f64` only in the output, and each result is rounded once (two rounded integers divided, so within 2 ulp).
 #[cfg(feature = "std")]
 pub fn lp_solve_f64(
     sense: Sense,

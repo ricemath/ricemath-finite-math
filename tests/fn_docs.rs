@@ -144,8 +144,8 @@ fn every_public_function_states_its_precision_rule() {
             count += 1;
         }
     }
-    // 104 public functions (the 8 of bonds and daycount included) (plain and _u / _propagate forms); each one states its precision rule.
-    assert_eq!(count, 104);
+    // 108 public functions (the 8 of bonds and daycount and the 4 of simplex included) (plain and _u / _propagate forms); each one states its precision rule.
+    assert_eq!(count, 108);
 }
 
 #[test]
