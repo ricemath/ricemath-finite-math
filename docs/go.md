@@ -162,7 +162,7 @@ fmt.Printf("%.6f %.6f %v\n", p.Dirty, p.Accrued, err)
 100.000000 0.000000 <nil>
 ```
 
-The Go tests replay `tests/fixtures/bonds.tsv` and `tests/fixtures/daycount.tsv` in place, with the tolerances of the Rust tests.
+The Go tests replay the reference files `bonds.tsv` and `daycount.tsv` of `tests/` in place, with the tolerances of the Rust tests.
 
 ## Uncertainty
 

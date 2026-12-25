@@ -1427,7 +1427,7 @@ The Ada packages `Ricemath_Finite_Math.Bonds` and `Ricemath_Finite_Math.Daycount
 - A `Date` has `Year` (1 to 9999), `Month` and `Day`. `Days_Between (Start, End_Date)` gives whole days. `Day_Count_Factor (Start, End_Date, Method, Icma)` gives the exact `Numerator` and `Denominator` and the `Factor`. `Is_Leap_Year (Year)` tests a year. Only `Actual_Actual_Icma` reads `Icma` (`Present => True`, `Next_Coupon`, `Frequency`).
 - Rates are decimals. Prices are in the currency of `Face`. Durations are in years.
 - Every result record has an `Err` field. A bad input gives `Invalid_Input`. A price that no yield gives is `No_Solution`. A result that is not finite is `No_Value`. No exception crosses the call.
-- `ada/tests/bonds_checks.adb` replays `tests/fixtures/bonds.tsv` and `tests/fixtures/daycount.tsv` with the bounds of the Rust test and tests one invalid input for each function.
+- `ada/tests/bonds_checks.adb` replays the reference files `bonds.tsv` and `daycount.tsv` of `tests/` with the bounds of the Rust test and tests one invalid input for each function.
 
 ## Licence
 

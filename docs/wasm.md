@@ -208,7 +208,7 @@ The wrapper has all eight functions of [the note](expansion/bonds-and-day-counts
 - `bondPrice` returns `{ dirty, accrued, clean }`. `bondDuration` returns `{ macaulay, modified, convexity, priceChange1bp }`. `dayCountFactor` returns `{ numerator, denominator, factor }`. The convention is one of `"30/360"`, `"30E/360"`, `"Actual/360"`, `"Actual/365"`, `"Actual/364"`, `"Actual/Actual ISDA"` and `"Actual/Actual ICMA"`; only the last reads `icma` (`{ nextCoupon, frequency }`).
 - Rates are decimals. Durations are in years.
 - An input out of range throws a `FiniteMathError` with status `invalid_input`. An exception never crosses the module call.
-- `wasm/tests/bonds.mjs` replays `tests/fixtures/bonds.tsv` and `tests/fixtures/daycount.tsv` with the bounds of the Rust test and tests one invalid input.
+- `wasm/tests/bonds.mjs` replays the reference files `bonds.tsv` and `daycount.tsv` of `tests/` with the bounds of the Rust test and tests one invalid input.
 
 ## Measured inputs
 

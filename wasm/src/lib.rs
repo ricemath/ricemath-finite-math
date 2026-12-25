@@ -3,7 +3,7 @@
 //! Lists use the standard allocator; the core allocates nothing.
 use core::{
     cell::RefCell,
-    ffi::{CStr, c_char},
+    ffi::{c_char, CStr},
 };
 use ricemath_finite_math::uncertain::{Propagated, UncertainError};
 use ricemath_finite_math::{Error, Float};
@@ -167,7 +167,10 @@ fn array_call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Resu
     out.extend(result.into_iter().map(Float::to_f64));
     Ok(())
 }
-fn bond_from<T: Float>(args: &[f64], at: usize) -> Result<ricemath_finite_math::bonds::Bond<T>, Fault> {
+fn bond_from<T: Float>(
+    args: &[f64],
+    at: usize,
+) -> Result<ricemath_finite_math::bonds::Bond<T>, Fault> {
     Ok(ricemath_finite_math::bonds::Bond {
         face: T::from_f64(argument(args, at)?),
         coupon_rate: T::from_f64(argument(args, at + 1)?),
@@ -183,14 +186,22 @@ fn date_from(args: &[f64], at: usize) -> Result<ricemath_finite_math::daycount::
         return Err(Fault::BadCall("integer out of range"));
     }
     #[allow(clippy::cast_possible_truncation)]
-    Ok((year as i32, integer(argument(args, at + 1)?)?, integer(argument(args, at + 2)?)?))
+    Ok((
+        year as i32,
+        integer(argument(args, at + 1)?)?,
+        integer(argument(args, at + 2)?)?,
+    ))
 }
 /// Bonds and day counts (ids 42 to 49). Results: price 3 values, duration 4, day count factor
 /// 3 (factor, numerator, denominator), the others 1.
 fn bond_call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
     use ricemath_finite_math::{bonds, daycount};
     let count = |n: usize| {
-        if args.len() == n { Ok(()) } else { Err(Fault::BadCall("wrong argument count")) }
+        if args.len() == n {
+            Ok(())
+        } else {
+            Err(Fault::BadCall("wrong argument count"))
+        }
     };
     let t = |i: usize| argument(args, i).map(T::from_f64);
     match function {
@@ -207,16 +218,20 @@ fn bond_call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Resul
         44 => {
             count(7)?;
             let d = bonds::bond_duration(&bond_from::<T>(args, 0)?, t(6)?).map_err(Fault::Core)?;
-            out.extend([d.macaulay, d.modified, d.convexity, d.price_change_1bp].map(Float::to_f64));
+            out.extend(
+                [d.macaulay, d.modified, d.convexity, d.price_change_1bp].map(Float::to_f64),
+            );
         }
         45 => {
             count(4)?;
-            let v = bonds::zero_coupon_price(t(0)?, t(1)?, integer(argument(args, 2)?)?, t(3)?).map_err(Fault::Core)?;
+            let v = bonds::zero_coupon_price(t(0)?, t(1)?, integer(argument(args, 2)?)?, t(3)?)
+                .map_err(Fault::Core)?;
             out.push(v.to_f64());
         }
         46 => {
             count(4)?;
-            let v = bonds::zero_coupon_yield(t(0)?, t(1)?, integer(argument(args, 2)?)?, t(3)?).map_err(Fault::Core)?;
+            let v = bonds::zero_coupon_yield(t(0)?, t(1)?, integer(argument(args, 2)?)?, t(3)?)
+                .map_err(Fault::Core)?;
             out.push(v.to_f64());
         }
         47 => {
@@ -232,22 +247,37 @@ fn bond_call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Resul
                     next_coupon: date_from(args, 7)?,
                     frequency: integer(argument(args, 10)?)?,
                 },
-                _ => return Err(Fault::Core(Error::InvalidInput { name: "convention", reason: "must be 0 to 6" })),
+                _ => {
+                    return Err(Fault::Core(Error::InvalidInput {
+                        name: "convention",
+                        reason: "must be 0 to 6",
+                    }))
+                }
             };
-            let f = daycount::day_count_factor::<T>(date_from(args, 0)?, date_from(args, 3)?, convention).map_err(Fault::Core)?;
+            let f = daycount::day_count_factor::<T>(
+                date_from(args, 0)?,
+                date_from(args, 3)?,
+                convention,
+            )
+            .map_err(Fault::Core)?;
             #[allow(clippy::cast_precision_loss)]
             out.extend([f.factor.to_f64(), f.numerator as f64, f.denominator as f64]);
         }
         48 => {
             count(6)?;
-            let d = daycount::days_between(date_from(args, 0)?, date_from(args, 3)?).map_err(Fault::Core)?;
+            let d = daycount::days_between(date_from(args, 0)?, date_from(args, 3)?)
+                .map_err(Fault::Core)?;
             #[allow(clippy::cast_precision_loss)]
             out.push(d as f64);
         }
         _ => {
             count(1)?;
             let year = date_from(&[args[0], 1.0, 1.0], 0)?.0;
-            out.push(if daycount::is_leap_year(year) { 1.0 } else { 0.0 });
+            out.push(if daycount::is_leap_year(year) {
+                1.0
+            } else {
+                0.0
+            });
         }
     }
     Ok(())
@@ -900,9 +930,7 @@ mod tests {
         );
         check!(
             31,
-            [
-                2., 3., 2., 1., 2., 3., 4., 5., 6., 7., 8., 9., 10., 11., 12.
-            ],
+            [2., 3., 2., 1., 2., 3., 4., 5., 6., 7., 8., 9., 10., 11., 12.],
             4,
             0,
             |a, o, _w| matrix::multiply(2, 3, 2, &a[3..9], &a[9..], &mut o)
@@ -960,9 +988,7 @@ mod tests {
         );
         check!(
             41,
-            [
-                3., 2., 0., 0.5, 0., 0.5, 0., 0.5, 0., 0.5, 0., 0.5, 0., 0., 0., 0., 0.5
-            ],
+            [3., 2., 0., 0.5, 0., 0.5, 0., 0.5, 0., 0.5, 0., 0.5, 0., 0., 0., 0., 0.5],
             6,
             27,
             |a, o, w| absorbing::absorption_probabilities(
