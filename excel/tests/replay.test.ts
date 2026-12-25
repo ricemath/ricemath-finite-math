@@ -13,9 +13,14 @@ const rows = results();
 const path = process.env.RICEMATH_FINITE_MATH_WASM;
 assert.ok(path, "RICEMATH_FINITE_MATH_WASM must name the wasm module");
 setEngine(await load(readFileSync(path)));
+// Dated functions live in src/dated.ts under worksheet names; tests/dated.test.ts covers them.
+const dated = new Set(["npvDated", "irrDated", "xnpv", "xnpvWith", "xirr", "xirrAll", "xnpvU", "xirrU"]);
+function members(): string[] {
+  return Object.keys(engine().f64).filter((name): boolean => name !== "call" && !dated.has(name));
+}
 function coverage(api: object): void {
   const source = readFileSync(new URL("../src/functions.ts", import.meta.url), "utf8");
-  for (const member of Object.keys(engine().f64).filter((name): boolean => name !== "call")) {
+  for (const member of members()) {
     const name = member.replace(/[A-Z]/g, (c): string => `_${c.toLowerCase()}`);
     assert.equal(typeof (api as Record<string, unknown>)[name], "function", member);
     const tags = source.match(new RegExp(`@customfunction ${name.toUpperCase()}\\b`, "g"));
@@ -24,7 +29,7 @@ function coverage(api: object): void {
 }
 await test("Given the f64 API, when inspected, then every member has one custom function", (): void => {
   coverage(bound);
-  for (const member of Object.keys(engine().f64).filter((name): boolean => name !== "call")) {
+  for (const member of members()) {
     const name = member.replace(/[A-Z]/g, (c): string => `_${c.toLowerCase()}`);
     const missing = Object.fromEntries(
       Object.entries(bound).filter(([key]): boolean => key !== name),
