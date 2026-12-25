@@ -2,6 +2,7 @@
 """Bond price, yield and duration, zero-coupon bonds and day count factors over the C ABI."""
 
 import ctypes
+import inspect
 from collections.abc import Callable
 from enum import IntEnum
 from typing import Any, NamedTuple
@@ -157,6 +158,11 @@ def _variant(impl: Callable, scalar: Any, name: str, doc: str) -> Callable:
 
     function.__name__ = function.__qualname__ = name
     function.__doc__ = doc
+    parameters = list(inspect.signature(impl).parameters.values())[1:]
+    if any(p.kind is p.VAR_POSITIONAL for p in parameters):
+        names = [n for n in _NAMES[name.removesuffix("_f32")] if n != "out"]
+        parameters = [inspect.Parameter(n, inspect.Parameter.POSITIONAL_OR_KEYWORD, annotation=float) for n in names]
+    function.__signature__ = inspect.Signature(parameters)  # type: ignore[attr-defined]
     return function
 
 
