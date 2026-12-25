@@ -1360,20 +1360,73 @@ macro_rules! export_bonds {
         }
     };
 }
-export_bonds!(f64, rm_finite_bond_price, rm_finite_bond_yield, rm_finite_bond_duration, rm_finite_zero_coupon_price, rm_finite_zero_coupon_yield, rm_finite_day_count_factor);
-export_bonds!(f32, rm_finite_bond_price_f32, rm_finite_bond_yield_f32, rm_finite_bond_duration_f32, rm_finite_zero_coupon_price_f32, rm_finite_zero_coupon_yield_f32, rm_finite_day_count_factor_f32);
+export_bonds!(
+    f64,
+    rm_finite_bond_price,
+    rm_finite_bond_yield,
+    rm_finite_bond_duration,
+    rm_finite_zero_coupon_price,
+    rm_finite_zero_coupon_yield,
+    rm_finite_day_count_factor
+);
+export_bonds!(
+    f32,
+    rm_finite_bond_price_f32,
+    rm_finite_bond_yield_f32,
+    rm_finite_bond_duration_f32,
+    rm_finite_zero_coupon_price_f32,
+    rm_finite_zero_coupon_yield_f32,
+    rm_finite_day_count_factor_f32
+);
 /// C wrapper for `daycount::days_between`.
 /// # Safety
 /// A non-null `out` must be aligned and valid for one write; `detail` is null or valid for one struct write.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_finite_days_between(start_year: i32, start_month: u32, start_day: u32, end_year: i32, end_month: u32, end_day: u32, out: *mut i64, detail: *mut RmFiniteErrorDetail) -> i32 {
-    let args = ["start_year", "start_month", "start_day", "end_year", "end_month", "end_day", "out"];
-    finish(scalar_boundary(out, 0, &args, |_| ricemath_finite_math::daycount::days_between((start_year, start_month, start_day), (end_year, end_month, end_day)).map_err(CallError::Core)), detail)
+pub unsafe extern "C" fn rm_finite_days_between(
+    start_year: i32,
+    start_month: u32,
+    start_day: u32,
+    end_year: i32,
+    end_month: u32,
+    end_day: u32,
+    out: *mut i64,
+    detail: *mut RmFiniteErrorDetail,
+) -> i32 {
+    let args = [
+        "start_year",
+        "start_month",
+        "start_day",
+        "end_year",
+        "end_month",
+        "end_day",
+        "out",
+    ];
+    finish(
+        scalar_boundary(out, 0, &args, |_| {
+            ricemath_finite_math::daycount::days_between(
+                (start_year, start_month, start_day),
+                (end_year, end_month, end_day),
+            )
+            .map_err(CallError::Core)
+        }),
+        detail,
+    )
 }
 /// C wrapper for `daycount::is_leap_year`: `out` is 1 for a leap year, else 0.
 /// # Safety
 /// A non-null `out` must be aligned and valid for one write; `detail` is null or valid for one struct write.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_finite_is_leap_year(year: i32, out: *mut i32, detail: *mut RmFiniteErrorDetail) -> i32 {
-    finish(scalar_boundary(out, 0, &["year", "out"], |_| Ok(i32::from(ricemath_finite_math::daycount::is_leap_year(year)))), detail)
+pub unsafe extern "C" fn rm_finite_is_leap_year(
+    year: i32,
+    out: *mut i32,
+    detail: *mut RmFiniteErrorDetail,
+) -> i32 {
+    finish(
+        scalar_boundary(out, 0, &["year", "out"], |_| {
+            Ok(i32::from(ricemath_finite_math::daycount::is_leap_year(
+                year,
+            )))
+        }),
+        detail,
+    )
 }
