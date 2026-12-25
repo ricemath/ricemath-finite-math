@@ -50,4 +50,18 @@ is
      (Rate, Growth, Nper, Payment : Measured;
       Corr                        : Correlation := Meas.No_Correlation)
       return Measured_Result;
+   function Perpetuity
+     (Rate, Payment : Measured;
+      W             : When_Kind;
+      Corr          : Correlation := Meas.No_Correlation)
+      return Measured_Result;
+   function Growing_Perpetuity
+     (Rate, Growth, Payment : Measured;
+      Corr                  : Correlation := Meas.No_Correlation)
+      return Measured_Result;
+   function Sinking_Fund_Payment
+     (Rate, Nper, Future_Value : Measured;
+      W                        : When_Kind;
+      Corr                     : Correlation := Meas.No_Correlation)
+      return Measured_Result;
 end Ricemath_Finite_Math.Annuity;

@@ -253,4 +253,105 @@ package body Ricemath_Finite_Math.Annuity is
            [True, True, False, False],
            (if Sdd > 0.0 and then abs Dd <= 2.0 * Sdd then "rate" else ""));
    end Growing_Annuity_Pv;
+   function Perpetuity
+     (Rate, Payment : Measured;
+      W             : When_Kind;
+      Corr          : Correlation := Meas.No_Correlation)
+      return Measured_Result
+   is
+      Plain : constant Scalar_Result :=
+        Perpetuity (Rate.Value, Payment.Value, W);
+      G     : Meas.Real_Array (1 .. 2) := [others => 0.0];
+   begin
+      if Plain.Err.Kind = Ok then
+         G :=
+           [-Payment.Value / (Rate.Value * Rate.Value),
+            (1.0 + Rate.Value * Timing.Factor (W)) / Rate.Value];
+      end if;
+      return
+        Meas.Propagate
+          ("rate,payment",
+           [Rate, Payment],
+           [0.0, -Inf],
+           [Inf, Inf],
+           Plain.Value,
+           Plain.Err,
+           G,
+           Corr,
+           [True, False]);
+   end Perpetuity;
+   function Growing_Perpetuity
+     (Rate, Growth, Payment : Measured;
+      Corr                  : Correlation := Meas.No_Correlation)
+      return Measured_Result
+   is
+      Plain : constant Scalar_Result :=
+        Growing_Perpetuity (Rate.Value, Growth.Value, Payment.Value);
+      G     : Meas.Real_Array (1 .. 3) := [others => 0.0];
+      Dd    : constant Real := Rate.Value - Growth.Value;
+      Sdd   : constant Real :=
+        Meas.Lin_Sd
+          ([1.0, -1.0],
+           [Rate.Std_Dev, Growth.Std_Dev],
+           (if Corr'Length (1) = 0
+            then Meas.No_Correlation
+            else
+              [[1.0, Corr (Corr'First (1), Corr'First (2) + 1)],
+               [Corr (Corr'First (1), Corr'First (2) + 1), 1.0]]));
+   begin
+      if Plain.Err.Kind = Ok then
+         G :=
+           [-Payment.Value / (Dd * Dd), Payment.Value / (Dd * Dd), 1.0 / Dd];
+      end if;
+      return
+        Meas.Propagate
+          ("rate,growth,payment",
+           [Rate, Growth, Payment],
+           [-1.0, -1.0, -Inf],
+           [Inf, Inf, Inf],
+           Plain.Value,
+           Plain.Err,
+           G,
+           Corr,
+           [True, True, False],
+           (if Sdd > 0.0 and then Dd - 2.0 * Sdd <= 0.0 then "rate" else ""));
+   end Growing_Perpetuity;
+   function Sinking_Fund_Payment
+     (Rate, Nper, Future_Value : Measured;
+      W                        : When_Kind;
+      Corr                     : Correlation := Meas.No_Correlation)
+      return Measured_Result
+   is
+      Plain : constant Scalar_Result :=
+        Sinking_Fund_Payment
+          (Rate.Value, Nper.Value, Future_Value.Value, W);
+      G     : Meas.Real_Array (1 .. 3) := [others => 0.0];
+   begin
+      if Plain.Err.Kind = Ok then
+         declare
+            B  : constant Meas.Series :=
+              Meas.Accumulation (Rate.Value, Nper.Value);
+            Wf : constant Real := Timing.Factor (W);
+            C  : constant Real := 1.0 + Rate.Value * Wf;
+            S2 : constant Real := (C * B.Sum) * (C * B.Sum);
+         begin
+            G :=
+              [-Future_Value.Value * (Wf * B.Sum + C * B.D_Rate) / S2,
+               -Future_Value.Value * C * B.D_Nper / S2,
+               1.0 / (C * B.Sum)];
+         end;
+      end if;
+      return
+        Meas.Propagate
+          ("rate,nper,future_value",
+           [Rate, Nper, Future_Value],
+           [-1.0, 0.0, -Inf],
+           [Inf, Inf, Inf],
+           Plain.Value,
+           Plain.Err,
+           G,
+           Corr,
+           [True, True, False],
+           Zero_Corner (Rate));
+   end Sinking_Fund_Payment;
 end Ricemath_Finite_Math.Annuity;
