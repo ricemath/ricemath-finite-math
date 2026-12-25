@@ -27,6 +27,7 @@ MODULES = [
     "absorbing",
     "daycount",
     "bonds",
+    "dated",
 ]
 KEYS = [
     "name",
@@ -105,7 +106,7 @@ def main() -> None:
     errors = []
     lib = (ROOT / "src" / "lib.rs").read_text(encoding="utf-8")
     fixture = (ROOT / "tests" / "fixtures" / "finite.tsv").read_text(encoding="utf-8")
-    for extra in ("bonds.tsv", "daycount.tsv"):
+    for extra in ("bonds.tsv", "daycount.tsv", "dated.tsv"):
         fixture += "\n" + (ROOT / "tests" / "fixtures" / extra).read_text(encoding="utf-8")
     fixture_names = {
         line.split("\t", 1)[0] for line in fixture.splitlines() if not line.startswith("#")

@@ -51,6 +51,7 @@ mod annuity_u;
 pub mod batch;
 pub mod bonds;
 pub mod cash_flows;
+pub mod dated;
 pub mod daycount;
 pub mod depreciation;
 mod depreciation_u;

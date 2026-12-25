@@ -144,8 +144,8 @@ fn every_public_function_states_its_precision_rule() {
             count += 1;
         }
     }
-    // 108 public functions (the 8 of bonds and daycount and the 4 of simplex included) (plain and _u / _propagate forms); each one states its precision rule.
-    assert_eq!(count, 108);
+    // 117 public functions (the 8 of bonds and daycount, the 9 of dated and the 4 of simplex included) (plain and _u / _propagate forms); each one states its precision rule.
+    assert_eq!(count, 117);
 }
 
 #[test]
@@ -179,7 +179,9 @@ fn spec_names() -> Vec<String> {
         // The bond and day count functions have no binding yet: later tasks add them to the tables.
         .filter(|p| {
             let text = fs::read_to_string(p).expect("read spec");
-            !text.contains("\nmodule: bonds\n") && !text.contains("\nmodule: daycount\n")
+            !text.contains("\nmodule: bonds\n")
+                && !text.contains("\nmodule: daycount\n")
+                && !text.contains("\nmodule: dated\n")
         })
         .map(|p| p.file_stem().expect("stem").to_string_lossy().into_owned())
         .collect();
