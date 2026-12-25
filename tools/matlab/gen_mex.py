@@ -254,11 +254,11 @@ DATED = {
              "Internal rate of return of dated cash flows."),
     "xirr_all": ("a d f f", "rm_finite_xirr_all(amounts, days, count, low, high, out, 32, &found, &detail)",
                  "found", "Every root between low and high (at most 32), as a column vector."),
-    "xnpv_u": ("f f a s d", "rm_finite_xnpv_u(rate, rate_std_dev, amounts, amount_std_devs, days, count, "
-               "&out[0], &out[1], &detail)", "2",
+    "xnpv_u": ("f f a s d", ("rm_finite_xnpv_u(rate, rate_std_dev, amounts, amount_std_devs, days, count, "
+                "&out[0], &out[1], &detail)"), "2",
                "Value and standard deviation of xnpv, from a standard deviation for each input."),
-    "xirr_u": ("a s d f", "rm_finite_xirr_u(amounts, amount_std_devs, days, count, guess, "
-               "&out[0], &out[1], &detail)", "2",
+    "xirr_u": ("a s d f", ("rm_finite_xirr_u(amounts, amount_std_devs, days, count, guess, "
+                "&out[0], &out[1], &detail)"), "2",
                "Value and standard deviation of xirr, from a standard deviation for each input."),
 }
 DATED_NAMES = {
@@ -348,8 +348,8 @@ LP_BODY = {
         "        double *w = mxCalloc(sum(product(2, n), sum(product(2, m), 2)), sizeof(double));",
         "        int32_t status = 0;",
         "        rm_finite_error_detail detail = {0};",
-        "        const int32_t code = rm_finite_lp_solve(sense, n, m, c, a, rel, b, &status, w + 2,"
-        " &w[1], w + 2 + n, w + 2 + n + m, w + 2 + n + 2 * m, &detail);",
+        ("        const int32_t code = rm_finite_lp_solve(sense, n, m, c, a, rel, b, &status, w + 2,"
+         " &w[1], w + 2 + n, w + 2 + n + m, w + 2 + n + 2 * m, &detail);"),
         "        mxFree(c); mxFree(a); mxFree(rel); mxFree(b);",
         "        *error = error_detail(code, &detail);",
         "        mxArray *result = mxCreateDoubleMatrix(0, 0, mxREAL);",
@@ -387,8 +387,8 @@ LP_BODY = {
         "            nu + 1 + n + m, de + 1 + n + m, nu + 1 + n + 2 * m, de + 1 + n + 2 * m};",
         "        int32_t status = 0;",
         "        rm_finite_error_detail detail = {0};",
-        "        const int32_t code = rm_finite_lp_solve_exact(sense, n, m, cn, cd, an, ad, rel,"
-        " bn, bd, &status, &out, &detail);",
+        ("        const int32_t code = rm_finite_lp_solve_exact(sense, n, m, cn, cd, an, ad, rel,"
+         " bn, bd, &status, &out, &detail);"),
         "        mxFree(cn); mxFree(cd); mxFree(an); mxFree(ad); mxFree(rel); mxFree(bn); mxFree(bd);",
         "        *error = error_detail(code, &detail);",
         "        mxArray *result = mxCreateDoubleMatrix(0, 0, mxREAL);",
@@ -467,7 +467,7 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
         table.append(entry)
         files[f"+ricemath/+finitemath/{name}.m"] = wrapper
         bound.append(name)
-    for name in [*DATED, *LP_NAMES]:
+    for name in (*DATED, *LP_NAMES):
         lines, entry, wrapper = (dated_binding if name in DATED else lp_binding)(name, len(bound))
         vectors.extend(lines)
         unames.append("    {NULL},")
