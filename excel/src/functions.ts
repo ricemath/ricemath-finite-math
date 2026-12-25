@@ -527,7 +527,14 @@ export function period(per: number, nper: number): number {
   return integer("per", per, 1, Math.min(nper, 4294967295));
 }
 
-const CONVENTIONS = ["30/360", "30E/360", "Actual/360", "Actual/365", "Actual/364", "Actual/Actual ISDA"];
+const CONVENTIONS = [
+  "30/360",
+  "30E/360",
+  "Actual/360",
+  "Actual/365",
+  "Actual/364",
+  "Actual/Actual ISDA",
+];
 
 function bondOf(
   face: number,

@@ -46,16 +46,17 @@ await test("Given the bond reference rows, when priced, then every part is insid
     const price = bond_price(...args, r[6] ?? NaN)[0];
     const dur = bond_duration(...args, r[6] ?? NaN)[0];
     assert.ok(price !== undefined && dur !== undefined);
-    for (const [i, w] of [r[7], r[8], r[9]].entries()) assert.ok(close(price[i], w, 16), `${String(r)}`);
+    for (const [i, w] of [r[7], r[8], r[9]].entries()) assert.ok(close(price[i], w, 16), String(r));
     for (const [i, w] of [r[10], r[11], r[12], r[13]].entries())
-      assert.ok(close(dur[i], w, 256), `${String(r)}`);
+      assert.ok(close(dur[i], w, 256), String(r));
   }
 });
 
 await test("Given the yield and zero reference rows, when solved, then the yield is inside the bound", (): void => {
   for (const r of table("bonds.tsv", "yield")) {
     const y = bond_yield(r[6] ?? NaN, ...bound(r));
-    const slack = Math.abs(r[7] ?? NaN) + 1 / (bond_duration(...bound(r), r[7] ?? NaN)[0]?.[1] ?? NaN);
+    const slack =
+      Math.abs(r[7] ?? NaN) + 1 / (bond_duration(...bound(r), r[7] ?? NaN)[0]?.[1] ?? NaN);
     assert.ok(Math.abs(y - (r[7] ?? NaN)) <= 16 * EPS * slack, String(r));
   }
   for (const r of table("bonds.tsv", "zero")) {
@@ -68,7 +69,10 @@ await test("Given the yield and zero reference rows, when solved, then the yield
 });
 
 await test("Given the day count reference rows, when replayed, then days and ICMA fractions agree", (): void => {
-  const lines = readFileSync(new URL("../../tests/fixtures/daycount.tsv", import.meta.url), "utf8").split("\n");
+  const lines = readFileSync(
+    new URL("../../tests/fixtures/daycount.tsv", import.meta.url),
+    "utf8",
+  ).split("\n");
   let pairs = 0;
   for (const line of lines.filter((l): boolean => l.startsWith("pair\t"))) {
     const c = line.split("\t");
@@ -77,19 +81,30 @@ await test("Given the day count reference rows, when replayed, then days and ICM
     const row = day_count_factor(...d, 5)[0];
     const [n, m] = (c[13] ?? "").split("/").map(Number);
     assert.ok(row !== undefined && n !== undefined);
-    assert.equal(row[0] * (m ?? 1), n * row[1]);
+    assert.equal((row[0] ?? NaN) * (m ?? 1), n * (row[1] ?? NaN));
     pairs += 1;
   }
   assert.ok(pairs >= 2000);
   for (const line of lines.filter((l): boolean => l.startsWith("icma\t"))) {
-    const c = line.split("\t").slice(1).map((x): number => Number(x.split("/")[0]));
+    const c = line
+      .split("\t")
+      .slice(1)
+      .map((x): number => Number(x.split("/")[0]));
     const row = day_count_factor_icma(
-      c[0] ?? 0, c[1] ?? 0, c[2] ?? 0, c[3] ?? 0, c[4] ?? 0, c[5] ?? 0,
-      c[6] ?? 0, c[7] ?? 0, c[8] ?? 0, c[9] ?? 0,
+      c[0] ?? 0,
+      c[1] ?? 0,
+      c[2] ?? 0,
+      c[3] ?? 0,
+      c[4] ?? 0,
+      c[5] ?? 0,
+      c[6] ?? 0,
+      c[7] ?? 0,
+      c[8] ?? 0,
+      c[9] ?? 0,
     )[0];
     const [n, m] = (line.split("\t")[11] ?? "").split("/").map(Number);
     assert.ok(row !== undefined && n !== undefined);
-    assert.equal(row[0] * (m ?? 1), n * row[1]);
+    assert.equal((row[0] ?? NaN) * (m ?? 1), n * (row[1] ?? NaN));
   }
   assert.equal(is_leap_year(2000), true);
   assert.equal(is_leap_year(1900), false);
