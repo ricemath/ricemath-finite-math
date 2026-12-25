@@ -2,8 +2,9 @@
 
 Usage: python3 -I tools/bibliography.py --check | --write [--root DIR]
 
-Files (see docs/bibliography/README.md): works.toml, functions.toml, first-gaps.txt, ../missing-citations.txt,
-docs/methods/<module>.md. --write makes works.bib, docs/pages/bibliography.md, the "# References" part of the
+Files (see docs/bibliography/README.md): works.toml, functions.toml, first-gaps.txt,
+../missing-citations.txt, docs/methods/<module>.md. --write makes works.bib,
+docs/pages/bibliography.md, the "# References" part of the
 rustdoc of each public function, a Sources line in docs/pages/functions.md and one README line.
 """
 
@@ -22,7 +23,7 @@ README_MARK = "Sources of the public functions:"
 
 
 def scan_src(root: Path) -> dict[str, tuple[str, int]]:
-    """Return name -> (file, line index) of each public function; Type::method inside an inherent impl."""
+    """Return name -> (file, line index) of each public function (Type::method in an impl)."""
     found: dict[str, tuple[str, int]] = {}
     for path in sorted((root / "src").glob("*.rs")):
         cur = None
@@ -202,7 +203,7 @@ def check(root: Path) -> list[str]:
         p = root / path
         if not p.exists() or p.read_text(encoding="utf-8") != text:
             errs.append(
-                f"{path}: differs from what --write gives; run python3 -I tools/bibliography.py --write"
+                f"{path}: differs from what --write gives; run tools/bibliography.py --write"
             )
     return errs + check_specs(root, works, funcs)
 
@@ -224,7 +225,8 @@ def check_specs(root: Path, works: dict, funcs: dict) -> list[str]:
                 errs.append(f"{spec.name}: work {m.group(1)} is not in works.toml")
             elif order.get(m.group(2), 0) > best.get(m.group(1), 0):
                 errs.append(
-                    f"{spec.name}: read {m.group(2)} is more than the register says for {m.group(1)}"
+                    f"{spec.name}: read {m.group(2)} is more than the register says"
+                    f" for {m.group(1)}"
                 )
     return errs
 
@@ -336,7 +338,10 @@ def generated(root: Path) -> dict[str, tuple[str, str]]:
     if rd.exists():
         total = len(src)
         done = len([n for n in src if complete(root, funcs, n)])
-        line = f"{README_MARK} {done} of {total} are complete; {total - done} are in the gap list. See [the bibliography](docs/pages/bibliography.md)."
+        line = (
+            f"{README_MARK} {done} of {total} are complete; {total - done} are in the gap list."
+            " See [the bibliography](docs/pages/bibliography.md)."
+        )
         t = re.sub(
             rf"^{re.escape(README_MARK)}.*\n?",
             "",
@@ -358,8 +363,9 @@ def page_text(text: str, ctx: tuple[dict, dict, dict, Path], src: dict) -> str:
         if m and m.group(1) in src:
             body = re.sub(r"(?m)^\*\*Sources:\*\*.*\n+", "", part).rstrip("\n")
             line = source_text(funcs, works, gaps, root, m.group(1))
-            part = f"{body}\n\n**Sources:** {line}\n\n"
-        res.append(part)
+            res.append(f"{body}\n\n**Sources:** {line}\n\n")
+        else:
+            res.append(part)
     return "".join(res).rstrip("\n") + "\n"
 
 
