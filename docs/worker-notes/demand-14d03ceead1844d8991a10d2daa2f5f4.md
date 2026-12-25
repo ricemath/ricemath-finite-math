@@ -1,1 +1,0 @@
-- fixed pyright _Scalar union and FURB184 chain; vulture field warnings left (NamedTuple fields)
