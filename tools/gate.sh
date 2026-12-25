@@ -200,7 +200,7 @@ if run.returncode != 0:
     raise SystemExit("crates.io package: cargo package --list failed (exit %d): %s" % (run.returncode, run.stderr.strip()))
 paths = [line.strip() for line in run.stdout.splitlines() if line.strip()]
 for path in paths:
-    if not (path in TOP or path in EXTRA or path.startswith(("src/", "tests/", "examples/"))):
+    if not (path in TOP or path in EXTRA or path.startswith(("src/", "tests/", "examples/", "benches/"))):
         raise SystemExit("crates.io package: path not allowed in the package: " + path)
 for path in REQUIRED:
     if path not in paths:

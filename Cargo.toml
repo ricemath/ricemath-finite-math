@@ -10,7 +10,7 @@ keywords = ["finance", "amortization", "annuity", "irr", "markov-chain"]
 categories = ["mathematics", "finance", "no-std"]
 repository = "https://github.com/ricemath/ricemath-finite-math"
 include = [
-    "/src/**", "/tests/**", "/examples/**", "/README.md", "/LICENSE-MIT",
+    "/src/**", "/tests/**", "/examples/**", "/benches/**", "/README.md", "/LICENSE-MIT",
     "/LICENSE-APACHE", "/NOTICE", "/PROVENANCE.md", "/CHANGELOG.md",
     "/CITATION.cff", "/Cargo.toml",
     # Owner answer 2026-12-07: these tests read repository files, so the package leaves them out.
