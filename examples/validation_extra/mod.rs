@@ -11,11 +11,11 @@ use ricemath_finite_math::bonds::{
 };
 use ricemath_finite_math::dated::{irr_dated, npv_dated, xirr, xirr_all, xnpv, xnpv_with};
 use ricemath_finite_math::daycount::{Convention, Date, day_count_factor, days_between};
+#[cfg(feature = "std")]
+use ricemath_finite_math::simplex::lp_solve_f64;
 use ricemath_finite_math::simplex::{
     Frac, LpStatus, Relation, Sense, lp_solve, lp_solve_steps, lp_work_len,
 };
-#[cfg(feature = "std")]
-use ricemath_finite_math::simplex::lp_solve_f64;
 use std::io;
 
 const EPS: f64 = f64::EPSILON;
