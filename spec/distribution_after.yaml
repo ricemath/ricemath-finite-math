@@ -13,6 +13,7 @@ rules: "I4 (n >= 1), I6 (p: n*n; start, out, work: n), I5. The function does not
 k_min: 16
 citations:
   - source: "Kemeny, J. G., and J. L. Snell. Finite Markov Chains. Van Nostrand, 1960."
+    work: kemeny1960
     locator: "missing"
     read: none
 validation:

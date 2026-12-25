@@ -156,6 +156,10 @@ impl<T: Float> Iterator for Schedule<T> {
 ///
 /// # See also
 /// [`balance_after`] computes one balance; [`total_interest`] and [`total_paid`] compute totals.
+///
+/// # References
+///
+/// Method: `docs/methods/amortization.md#schedule`.
 pub fn schedule<T: Float>(rate: T, nper: u32, principal: T) -> Result<Schedule<T>, Error> {
     check_loan(rate, nper, principal)?;
     let payment = value(payment(rate, nper, principal))?;
@@ -205,6 +209,10 @@ pub fn schedule<T: Float>(rate: T, nper: u32, principal: T) -> Result<Schedule<T
 ///
 /// # See also
 /// [`schedule`] gives payment details; [`total_paid`] gives the lifetime payment sum.
+///
+/// # References
+///
+/// Method: `docs/methods/amortization.md#balance_after`.
 pub fn balance_after<T: Float>(rate: T, nper: u32, principal: T, k: u32) -> Result<T, Error> {
     check_loan(rate, nper, principal)?;
     check_count("k", k, 0, nper)?;
@@ -244,6 +252,10 @@ pub fn balance_after<T: Float>(rate: T, nper: u32, principal: T, k: u32) -> Resu
 ///
 /// # See also
 /// [`total_paid`] includes principal; [`schedule`] gives the interest for each payment.
+///
+/// # References
+///
+/// Method: `docs/methods/amortization.md#total_interest`.
 pub fn total_interest<T: Float>(rate: T, nper: u32, principal: T) -> Result<T, Error> {
     check_loan(rate, nper, principal)?;
     value(T::from_u32(nper) * payment(rate, nper, principal) - principal)
@@ -281,6 +293,10 @@ pub fn total_interest<T: Float>(rate: T, nper: u32, principal: T) -> Result<T, E
 ///
 /// # See also
 /// [`total_interest`] excludes principal; [`schedule`] gives individual payments.
+///
+/// # References
+///
+/// Method: `docs/methods/amortization.md#total_paid`.
 pub fn total_paid<T: Float>(rate: T, nper: u32, principal: T) -> Result<T, Error> {
     check_loan(rate, nper, principal)?;
     value(T::from_u32(nper) * payment(rate, nper, principal))

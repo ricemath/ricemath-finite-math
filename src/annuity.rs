@@ -54,6 +54,10 @@ use crate::input::{
 ///
 /// # See also
 /// [`annuity_fv`] values payments at the end; [`growing_annuity_pv`] allows payment growth.
+///
+/// # References
+///
+/// Method: `docs/methods/annuity.md#annuity_pv`.
 pub fn annuity_pv<T: Float>(rate: T, nper: T, payment: T, when: When) -> Result<T, Error> {
     check_rate("rate", rate)?;
     check_non_negative("nper", nper)?;
@@ -100,6 +104,10 @@ pub fn annuity_pv<T: Float>(rate: T, nper: T, payment: T, when: When) -> Result<
 ///
 /// # See also
 /// [`annuity_pv`] discounts to today; [`sinking_fund_payment`] solves for the payment.
+///
+/// # References
+///
+/// Method: `docs/methods/annuity.md#annuity_fv`.
 pub fn annuity_fv<T: Float>(rate: T, nper: T, payment: T, when: When) -> Result<T, Error> {
     check_rate("rate", rate)?;
     check_non_negative("nper", nper)?;
@@ -148,6 +156,10 @@ pub fn annuity_fv<T: Float>(rate: T, nper: T, payment: T, when: When) -> Result<
 ///
 /// # See also
 /// [`annuity_pv`] uses level payments; [`growing_perpetuity`] has no finite term.
+///
+/// # References
+///
+/// Method: `docs/methods/annuity.md#growing_annuity_pv`.
 pub fn growing_annuity_pv<T: Float>(rate: T, growth: T, nper: T, payment: T) -> Result<T, Error> {
     check_rate("rate", rate)?;
     check_rate("growth", growth)?;
@@ -196,6 +208,10 @@ pub fn growing_annuity_pv<T: Float>(rate: T, growth: T, nper: T, payment: T) -> 
 ///
 /// # See also
 /// [`annuity_pv`] has a finite term; [`growing_perpetuity`] allows payment growth.
+///
+/// # References
+///
+/// Method: `docs/methods/annuity.md#perpetuity`.
 pub fn perpetuity<T: Float>(rate: T, payment: T, when: When) -> Result<T, Error> {
     check_rate("rate", rate)?;
     check_finite("payment", payment)?;
@@ -242,6 +258,10 @@ pub fn perpetuity<T: Float>(rate: T, payment: T, when: When) -> Result<T, Error>
 ///
 /// # See also
 /// [`perpetuity`] uses level payments; [`growing_annuity_pv`] has a finite term.
+///
+/// # References
+///
+/// Method: `docs/methods/annuity.md#growing_perpetuity`.
 pub fn growing_perpetuity<T: Float>(rate: T, growth: T, payment: T) -> Result<T, Error> {
     check_rate("rate", rate)?;
     check_rate("growth", growth)?;
@@ -291,6 +311,10 @@ pub fn growing_perpetuity<T: Float>(rate: T, growth: T, payment: T) -> Result<T,
 ///
 /// # See also
 /// [`annuity_fv`] computes the target from a payment; [`crate::pmt`] uses cash-flow signs.
+///
+/// # References
+///
+/// Method: `docs/methods/annuity.md#sinking_fund_payment`.
 pub fn sinking_fund_payment<T: Float>(
     rate: T,
     nper: T,

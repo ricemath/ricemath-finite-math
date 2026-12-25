@@ -13,9 +13,11 @@ rules: "as ipmt"
 k_min: 32
 citations:
   - source: "numpy-financial (BSD-3-Clause), function ppmt"
+    work: numpyfinancial2026
     locator: "function ppmt in numpy_financial/_financial.py (docstring and code)"
     read: direct
   - source: "Wheeler, D. A., E. Rathke, and R. Weir (Eds.) (2009). Open Document Format for Office Applications (OpenDocument) v1.2, Part 2: Recalculated Formula (OpenFormula) Format, Pre-Draft 12. OASIS."
+    work: wheeler2009
     locator: "missing"
     read: via
     via: "numpy-financial (BSD-3-Clause), numpy_financial/_financial.py, sha256 e385f7ccbd78cbba2f69755a5c20412333393a5c930c48b01e59c4e0d8596e4f (main branch, read 2026-11-30), the references of ppmt; the source was not read"

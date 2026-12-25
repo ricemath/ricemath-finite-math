@@ -73,6 +73,12 @@ fn check_inputs<T: Float>(rate: T, per: u32, nper: T, pv: T, fv: T) -> Result<()
 ///
 /// [`ppmt`] gives the principal portion; [`crate::pmt`] gives the whole payment;
 /// [`crate::schedule`] iterates loan payments with positive repayment amounts.
+///
+/// # References
+///
+/// `numpyfinancial2026`, `function ipmt in numpy_financial/_financial.py (docstring and code)`: formula; read directly.
+/// `wheeler2009`, `as cited in the references of ipmt in numpy_financial/_financial.py`: see-also; not read; known through `numpyfinancial2026`.
+/// Method: `docs/methods/payment_parts.md#ipmt`.
 pub fn ipmt<T: Float>(rate: T, per: u32, nper: T, pv: T, fv: T, when: When) -> Result<T, Error> {
     check_inputs(rate, per, nper, pv, fv)?;
     if rate == T::ZERO || (when == When::Begin && per == 1) {
@@ -155,6 +161,12 @@ pub fn ipmt<T: Float>(rate: T, per: u32, nper: T, pv: T, fv: T, when: When) -> R
 ///
 /// [`ipmt`] gives the interest portion; [`crate::pmt`] gives the whole payment;
 /// [`crate::balance_after`] gives a loan balance after payments.
+///
+/// # References
+///
+/// `numpyfinancial2026`, `function ppmt in numpy_financial/_financial.py (docstring and code)`: formula; read directly.
+/// `wheeler2009`, `as cited in the references of ppmt in numpy_financial/_financial.py`: see-also; not read; known through `numpyfinancial2026`.
+/// Method: `docs/methods/payment_parts.md#ppmt`.
 pub fn ppmt<T: Float>(rate: T, per: u32, nper: T, pv: T, fv: T, when: When) -> Result<T, Error> {
     check_inputs(rate, per, nper, pv, fv)?;
     if rate == T::ZERO || (when == When::Begin && per == 1) {

@@ -47,6 +47,12 @@ use crate::input::{Error, check_rate, check_values, value};
 /// # See also
 ///
 /// [`irr`] finds a rate giving zero present value; [`mirr`] uses separate financing and reinvestment rates.
+///
+/// # References
+///
+/// `numpyfinancial2026`, `function npv in numpy_financial/_financial.py (docstring and code)`: formula; read directly.
+/// `gitman2003`, `as cited in the references of npv in numpy_financial/_financial.py`: see-also; not read; known through `numpyfinancial2026`.
+/// Method: `docs/methods/cash_flows.md#npv`.
 pub fn npv<T: Float>(rate: T, values: &[T]) -> Result<T, Error> {
     check_rate("rate", rate)?;
     check_values("values", values, 1)?;
@@ -115,6 +121,12 @@ pub fn npv<T: Float>(rate: T, values: &[T]) -> Result<T, Error> {
 /// # See also
 ///
 /// [`npv`] values flows at a supplied rate; [`mirr`] uses separate financing and reinvestment assumptions.
+///
+/// # References
+///
+/// `numpyfinancial2026`, `function irr in numpy_financial/_financial.py (docstring and code)`: formula; read directly.
+/// `gitman2003`, `as cited in the references of irr in numpy_financial/_financial.py`: see-also; not read; known through `numpyfinancial2026`.
+/// Method: `docs/methods/cash_flows.md#irr`.
 pub fn irr<T: Float>(values: &[T]) -> Result<T, Error> {
     check_values("values", values, 2)?;
     check_signs(values)?;
@@ -171,6 +183,12 @@ pub fn irr<T: Float>(values: &[T]) -> Result<T, Error> {
 /// # See also
 ///
 /// [`irr`] searches for a zero of present value; [`npv`] discounts at one supplied rate.
+///
+/// # References
+///
+/// `numpyfinancial2026`, `function mirr in numpy_financial/_financial.py (docstring and code)`: formula; read directly.
+/// `wheeler2009`, `as cited in the references of mirr in numpy_financial/_financial.py`: see-also; not read; known through `numpyfinancial2026`.
+/// Method: `docs/methods/cash_flows.md#mirr`.
 pub fn mirr<T: Float>(values: &[T], finance_rate: T, reinvest_rate: T) -> Result<T, Error> {
     check_values("values", values, 2)?;
     check_rate("finance_rate", finance_rate)?;

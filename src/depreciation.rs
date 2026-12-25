@@ -68,6 +68,10 @@ fn check_asset<T: Float>(cost: T, salvage: T, life: u32) -> Result<(), Error> {
 ///
 /// [`declining_balance`] uses a fixed declining rate; [`double_declining_balance`] uses `2 / life`;
 /// [`sum_of_years_digits`] weights expenses by remaining life.
+///
+/// # References
+///
+/// Method: `docs/methods/depreciation.md#straight_line`.
 pub fn straight_line<T: Float>(cost: T, salvage: T, life: u32) -> Result<T, Error> {
     check_asset(cost, salvage, life)?;
     value((cost - salvage) / T::from_u32(life))
@@ -119,6 +123,10 @@ pub fn straight_line<T: Float>(cost: T, salvage: T, life: u32) -> Result<T, Erro
 ///
 /// [`straight_line`] gives equal expenses; [`double_declining_balance`] uses `2 / life`;
 /// [`sum_of_years_digits`] weights expenses by remaining life.
+///
+/// # References
+///
+/// Method: `docs/methods/depreciation.md#declining_balance`.
 pub fn declining_balance<T: Float>(
     cost: T,
     salvage: T,
@@ -191,6 +199,10 @@ pub fn declining_balance<T: Float>(
 ///
 /// [`declining_balance`] derives its rate from salvage; [`straight_line`] gives equal expenses;
 /// [`sum_of_years_digits`] weights expenses by remaining life.
+///
+/// # References
+///
+/// Method: `docs/methods/depreciation.md#double_declining_balance`.
 pub fn double_declining_balance<T: Float>(
     cost: T,
     salvage: T,
@@ -265,6 +277,10 @@ pub fn double_declining_balance<T: Float>(
 ///
 /// [`straight_line`] gives equal expenses; [`declining_balance`] uses a fixed declining rate;
 /// [`double_declining_balance`] uses `2 / life` with a salvage cap.
+///
+/// # References
+///
+/// Method: `docs/methods/depreciation.md#sum_of_years_digits`.
 pub fn sum_of_years_digits<T: Float>(
     cost: T,
     salvage: T,

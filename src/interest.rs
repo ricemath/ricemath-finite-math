@@ -57,6 +57,10 @@ use crate::input::{
 ///
 /// [`compound_amount`] returns a periodically compounded balance;
 /// [`continuous_amount`] returns a continuously compounded balance.
+///
+/// # References
+///
+/// Method: `docs/methods/interest.md#simple_interest`.
 pub fn simple_interest<T: Float>(principal: T, rate: T, time: T) -> Result<T, Error> {
     check_finite("principal", principal)?;
     check_finite("rate", rate)?;
@@ -109,6 +113,10 @@ pub fn simple_interest<T: Float>(principal: T, rate: T, time: T) -> Result<T, Er
 ///
 /// [`continuous_amount`] compounds continuously; [`simple_interest`] returns interest alone;
 /// [`effective_rate`] converts the nominal annual rate to an effective annual rate.
+///
+/// # References
+///
+/// Method: `docs/methods/interest.md#compound_amount`.
 pub fn compound_amount<T: Float>(
     principal: T,
     annual_rate: T,
@@ -164,6 +172,10 @@ pub fn compound_amount<T: Float>(
 /// # See also
 ///
 /// [`compound_amount`] compounds periodically; [`simple_interest`] returns interest alone.
+///
+/// # References
+///
+/// Method: `docs/methods/interest.md#continuous_amount`.
 pub fn continuous_amount<T: Float>(principal: T, annual_rate: T, years: T) -> Result<T, Error> {
     check_finite("principal", principal)?;
     check_finite("annual_rate", annual_rate)?;
@@ -213,6 +225,10 @@ pub fn continuous_amount<T: Float>(principal: T, annual_rate: T, years: T) -> Re
 /// # See also
 ///
 /// [`nominal_rate`] reverses this conversion; [`compound_amount`] uses a nominal annual rate.
+///
+/// # References
+///
+/// Method: `docs/methods/interest.md#effective_rate`.
 pub fn effective_rate<T: Float>(nominal_rate: T, periods_per_year: u32) -> Result<T, Error> {
     check_finite("nominal_rate", nominal_rate)?;
     check_count("periods_per_year", periods_per_year, 1, u32::MAX)?;
@@ -263,6 +279,10 @@ pub fn effective_rate<T: Float>(nominal_rate: T, periods_per_year: u32) -> Resul
 /// # See also
 ///
 /// [`effective_rate`] reverses this conversion; [`compound_amount`] uses the resulting nominal rate.
+///
+/// # References
+///
+/// Method: `docs/methods/interest.md#nominal_rate`.
 pub fn nominal_rate<T: Float>(effective_rate: T, periods_per_year: u32) -> Result<T, Error> {
     check_rate("effective_rate", effective_rate)?;
     check_count("periods_per_year", periods_per_year, 1, u32::MAX)?;
@@ -314,6 +334,10 @@ pub fn nominal_rate<T: Float>(effective_rate: T, periods_per_year: u32) -> Resul
 ///
 /// [`compound_amount`] returns a balance for a known time;
 /// [`effective_rate`] converts a nominal annual rate to an annual growth rate.
+///
+/// # References
+///
+/// Method: `docs/methods/interest.md#time_to_multiple`.
 pub fn time_to_multiple<T: Float>(rate: T, multiple: T) -> Result<T, Error> {
     check_rate("rate", rate)?;
     check_positive("multiple", multiple)?;

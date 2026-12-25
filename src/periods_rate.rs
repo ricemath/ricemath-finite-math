@@ -57,6 +57,12 @@ use crate::input::{Error, When, check_finite, check_positive, check_rate, value}
 ///
 /// [`rate`] solves for the rate; [`crate::pmt`] solves for the payment;
 /// [`crate::fv`] computes the terminal amount.
+///
+/// # References
+///
+/// `numpyfinancial2026`, `function nper in numpy_financial/_financial.py (docstring and code)`: formula; read directly.
+/// `wheeler2009`, `as cited in the references of nper in numpy_financial/_financial.py`: see-also; not read; known through `numpyfinancial2026`.
+/// Method: `docs/methods/periods_rate.md#nper`.
 pub fn nper<T: Float>(rate: T, pmt: T, pv: T, fv: T, when: When) -> Result<T, Error> {
     check_rate("rate", rate)?;
     check_finite("pmt", pmt)?;
@@ -133,6 +139,12 @@ pub fn nper<T: Float>(rate: T, pmt: T, pv: T, fv: T, when: When) -> Result<T, Er
 ///
 /// [`nper`] solves for the period count; [`crate::pmt`] computes the payment;
 /// [`crate::irr`] accepts a slice of unequal cash flows.
+///
+/// # References
+///
+/// `numpyfinancial2026`, `function rate in numpy_financial/_financial.py (docstring and code)`: formula; read directly.
+/// `wheeler2009`, `as cited in the references of rate in numpy_financial/_financial.py`: see-also; not read; known through `numpyfinancial2026`.
+/// Method: `docs/methods/periods_rate.md#rate`.
 pub fn rate<T: Float>(nper: T, pmt: T, pv: T, fv: T, when: When) -> Result<T, Error> {
     check_positive("nper", nper)?;
     check_finite("pmt", pmt)?;

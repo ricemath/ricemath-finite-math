@@ -89,6 +89,10 @@ fn days_before_month(month: u32) -> i64 {
 ///
 /// # See also
 /// [`days_between`] and [`day_count_factor`] use this rule.
+///
+/// # References
+///
+/// Method: `docs/methods/daycount.md#is_leap_year`.
 #[must_use]
 pub fn is_leap_year(year: i32) -> bool {
     (year % 4 == 0 && year % 100 != 0) || year % 400 == 0
@@ -148,6 +152,10 @@ fn ordinal(d: Date) -> i64 {
 ///
 /// # See also
 /// [`day_count_factor`] turns a day count into a year fraction.
+///
+/// # References
+///
+/// Method: `docs/methods/daycount.md#days_between`.
 pub fn days_between(start: Date, end: Date) -> Result<i64, Error> {
     check_date("start", start)?;
     check_date("end", end)?;
@@ -218,6 +226,11 @@ fn isda(start: Date, end: Date) -> DayCountFactor<f64> {
 ///
 /// # See also
 /// [`days_between`] gives the day count; [`crate::bonds`] uses year fractions of periods.
+///
+/// # References
+///
+/// `daycountwiki2026`, `article 'Day count convention'; conventions of the Convention enum`: formula; read directly.
+/// Method: `docs/methods/daycount.md#day_count_factor`.
 pub fn day_count_factor<T: Float>(
     start: Date,
     end: Date,

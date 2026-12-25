@@ -83,6 +83,11 @@ fn identity_minus<T: Float>(t: usize, q: &[T], matrix: &mut [T]) -> Result<(), E
 ///
 /// # See also
 /// [`expected_steps`] gives absorption times; [`absorption_probabilities`] gives destinations.
+///
+/// # References
+///
+/// `kemeny1960`, `missing`: see-also; not read.
+/// Method: `docs/methods/absorbing.md#fundamental_matrix`.
 pub fn fundamental_matrix<T: Float>(
     t: usize,
     q: &[T],
@@ -141,6 +146,11 @@ pub fn fundamental_matrix<T: Float>(
 ///
 /// # See also
 /// [`fundamental_matrix`] gives expected visits; [`absorption_probabilities`] gives destinations.
+///
+/// # References
+///
+/// `kemeny1960`, `missing`: see-also; not read.
+/// Method: `docs/methods/absorbing.md#expected_steps`.
 pub fn expected_steps<T: Float>(
     t: usize,
     q: &[T],
@@ -201,6 +211,11 @@ pub fn expected_steps<T: Float>(
 ///
 /// # See also
 /// [`fundamental_matrix`] gives expected visits; [`expected_steps`] gives absorption times.
+///
+/// # References
+///
+/// `kemeny1960`, `missing`: see-also; not read.
+/// Method: `docs/methods/absorbing.md#absorption_probabilities`.
 pub fn absorption_probabilities<T: Float>(
     t: usize,
     a: usize,

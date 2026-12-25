@@ -148,6 +148,8 @@ These functions use the sign rule: money that you pay out is negative, and money
 
 **Method:** Closed form of compound growth, with a stable form when the rate is near 0.
 
+**Sources:** not complete: next part.
+
 ### pv
 
 **In plain words:** Tells you what a series of future payments is worth today. Use it to ask how much you can borrow for a given payment.
@@ -172,6 +174,8 @@ These functions use the sign rule: money that you pay out is negative, and money
 
 **Method:** Closed form of discounting, with a stable form when the rate is near 0.
 
+**Sources:** not complete: next part.
+
 ### pmt
 
 **In plain words:** Tells you the payment to make in each period to pay off a loan, or to reach a savings goal.
@@ -195,6 +199,8 @@ These functions use the sign rule: money that you pay out is negative, and money
 **With uncertainty:** Call `pmt_u` in Rust, or the same name in the other languages, with one measured number (value, std_dev) for each real input, in the order of the plain call. Warning `near_limit`: the nominal value plus or minus 2 std_dev leaves the range (rate > -1; nper > 0; amounts finite). Corners and jumps: Z, X, U, W. At a corner you get the result with a `near_limit` warning and the larger +/-. At a jump the output is unavailable, with the reason.
 
 **Method:** Solves the time value of money equation for the payment.
+
+**Sources:** not complete: next part.
 
 ## Number of periods and rate
 
@@ -224,6 +230,8 @@ These functions find an unknown number of periods or an unknown rate. The sign r
 
 **Method:** Solves the time value of money equation for the number of periods with a logarithm.
 
+**Sources:** NumPy Developers (2026), numpy-financial, numpy_financial/_financial.py (BSD-3-Clause), function nper in numpy_financial/_financial.py (docstring and code) (formula; read directly); Wheeler, D. A., Rathke, E., Weir, R. (Eds.) (2009), Open Document Format for Office Applications (OpenDocument) v1.2, Part 2: Recalculated Formula (OpenFormula) Format, Pre-Draft 12, as cited in the references of nper in numpy_financial/_financial.py (see-also; not read; known through numpy-financial, numpy_financial/_financial.py (BSD-3-Clause)). Method: docs/methods/periods_rate.md#nper.
+
 ### rate
 
 **In plain words:** Tells you the interest rate that a loan or a savings plan has, when you know the payments and the amounts.
@@ -247,6 +255,8 @@ These functions find an unknown number of periods or an unknown rate. The sign r
 **With uncertainty:** Call `rate_u` in Rust, or the same name in the other languages, with one measured number (value, std_dev) for each real input, in the order of the plain call. Warning `near_limit`: the nominal value plus or minus 2 std_dev leaves the range (nper > 0; amounts finite; a root must be found on the search grid). Corners and jumps: R, W; zero residual at r = 0; root collision and loss of bracket. At a corner you get the result with a `near_limit` warning and the larger +/-. At a jump the output is unavailable, with the reason.
 
 **Method:** Searches for the root of the time value of money equation on a grid, then refines it.
+
+**Sources:** NumPy Developers (2026), numpy-financial, numpy_financial/_financial.py (BSD-3-Clause), function rate in numpy_financial/_financial.py (docstring and code) (formula; read directly); Wheeler, D. A., Rathke, E., Weir, R. (Eds.) (2009), Open Document Format for Office Applications (OpenDocument) v1.2, Part 2: Recalculated Formula (OpenFormula) Format, Pre-Draft 12, as cited in the references of rate in numpy_financial/_financial.py (see-also; not read; known through numpy-financial, numpy_financial/_financial.py (BSD-3-Clause)). Method: docs/methods/periods_rate.md#rate.
 
 ## Interest and principal in a payment
 
@@ -279,6 +289,8 @@ These functions split one payment of a loan into interest and principal. The sig
 
 **Method:** Takes the balance before the payment and multiplies it by the rate.
 
+**Sources:** NumPy Developers (2026), numpy-financial, numpy_financial/_financial.py (BSD-3-Clause), function ipmt in numpy_financial/_financial.py (docstring and code) (formula; read directly); Wheeler, D. A., Rathke, E., Weir, R. (Eds.) (2009), Open Document Format for Office Applications (OpenDocument) v1.2, Part 2: Recalculated Formula (OpenFormula) Format, Pre-Draft 12, as cited in the references of ipmt in numpy_financial/_financial.py (see-also; not read; known through numpy-financial, numpy_financial/_financial.py (BSD-3-Clause)). Method: docs/methods/payment_parts.md#ipmt.
+
 ### ppmt
 
 **In plain words:** Tells you how much of one payment reduces the loan. Use it to see how fast you pay off the loan.
@@ -303,6 +315,8 @@ These functions split one payment of a loan into interest and principal. The sig
 **With uncertainty:** Call `ppmt_u` in Rust, or the same name in the other languages, with one measured number (value, std_dev) for each real input, in the order of the plain call. Warning `near_limit`: the nominal value plus or minus 2 std_dev leaves the range (rate > -1; nper > 0; 1 <= per <= nper; amounts finite). Corners and jumps: Z, X, E, W; Begin and per = 1 returns pmt. At a corner you get the result with a `near_limit` warning and the larger +/-. At a jump the output is unavailable, with the reason.
 
 **Method:** Takes the whole payment and subtracts the interest part.
+
+**Sources:** NumPy Developers (2026), numpy-financial, numpy_financial/_financial.py (BSD-3-Clause), function ppmt in numpy_financial/_financial.py (docstring and code) (formula; read directly); Wheeler, D. A., Rathke, E., Weir, R. (Eds.) (2009), Open Document Format for Office Applications (OpenDocument) v1.2, Part 2: Recalculated Formula (OpenFormula) Format, Pre-Draft 12, as cited in the references of ppmt in numpy_financial/_financial.py (see-also; not read; known through numpy-financial, numpy_financial/_financial.py (BSD-3-Clause)). Method: docs/methods/payment_parts.md#ppmt.
 
 ## Cash flows
 
@@ -329,6 +343,8 @@ A cash flow list holds amounts at equal time steps. The first amount is today. A
 
 **Method:** Divides each amount by the growth factor of its time step and adds them.
 
+**Sources:** NumPy Developers (2026), numpy-financial, numpy_financial/_financial.py (BSD-3-Clause), function npv in numpy_financial/_financial.py (docstring and code) (formula; read directly); Gitman, L. J. (2003), Principles of Managerial Finance, Brief, as cited in the references of npv in numpy_financial/_financial.py (see-also; not read; known through numpy-financial, numpy_financial/_financial.py (BSD-3-Clause)). Method: docs/methods/cash_flows.md#npv.
+
 ### irr
 
 **In plain words:** Tells you the return of a project: the rate at which its payments and receipts cancel out.
@@ -348,6 +364,8 @@ A cash flow list holds amounts at equal time steps. The first amount is today. A
 **With uncertainty:** This function takes plain numbers only (takes arrays).
 
 **Method:** Searches for the rate where the net present value is 0.
+
+**Sources:** NumPy Developers (2026), numpy-financial, numpy_financial/_financial.py (BSD-3-Clause), function irr in numpy_financial/_financial.py (docstring and code) (formula; read directly); Gitman, L. J. (2003), Principles of Managerial Finance, Brief, as cited in the references of irr in numpy_financial/_financial.py (see-also; not read; known through numpy-financial, numpy_financial/_financial.py (BSD-3-Clause)). Method: docs/methods/cash_flows.md#irr.
 
 ### mirr
 
@@ -370,6 +388,8 @@ A cash flow list holds amounts at equal time steps. The first amount is today. A
 **With uncertainty:** This function takes plain numbers only (takes arrays).
 
 **Method:** Compares the grown receipts with the discounted payments and takes a root.
+
+**Sources:** NumPy Developers (2026), numpy-financial, numpy_financial/_financial.py (BSD-3-Clause), function mirr in numpy_financial/_financial.py (docstring and code) (formula; read directly); Wheeler, D. A., Rathke, E., Weir, R. (Eds.) (2009), Open Document Format for Office Applications (OpenDocument) v1.2, Part 2: Recalculated Formula (OpenFormula) Format, Pre-Draft 12, as cited in the references of mirr in numpy_financial/_financial.py (see-also; not read; known through numpy-financial, numpy_financial/_financial.py (BSD-3-Clause)). Method: docs/methods/cash_flows.md#mirr.
 
 ## Interest and rates
 
@@ -397,6 +417,8 @@ Rates are decimals (0.05 means 5 %). Match the time unit of the rate and the tim
 
 **Method:** Multiplies principal, rate and time.
 
+**Sources:** a definition. Method: docs/methods/interest.md#simple_interest.
+
 ### compound_amount
 
 **In plain words:** Tells you how much money you have after interest is added to the amount again and again.
@@ -420,6 +442,8 @@ Rates are decimals (0.05 means 5 %). Match the time unit of the rate and the tim
 
 **Method:** Raises the growth factor of one period to the number of periods.
 
+**Sources:** derived in this repository. Method: docs/methods/interest.md#compound_amount.
+
 ### continuous_amount
 
 **In plain words:** Tells you how much money you have when interest is added at every moment.
@@ -442,6 +466,8 @@ Rates are decimals (0.05 means 5 %). Match the time unit of the rate and the tim
 
 **Method:** Multiplies the principal by the exponential of rate times years.
 
+**Sources:** derived in this repository. Method: docs/methods/interest.md#continuous_amount.
+
 ### effective_rate
 
 **In plain words:** Tells you the real yearly rate that you get when interest is added several times a year.
@@ -462,6 +488,8 @@ Rates are decimals (0.05 means 5 %). Match the time unit of the rate and the tim
 **With uncertainty:** Call `effective_rate_u` in Rust, or the same name in the other languages, with one measured number (value, std_dev) for each real input, in the order of the plain call. Warning `near_limit`: the nominal value plus or minus 2 std_dev leaves the range (m >= 1; nominal_rate / T(m) > -1). Corners and jumps: M; no interior real-input seam. At a corner you get the result with a `near_limit` warning and the larger +/-. At a jump the output is unavailable, with the reason.
 
 **Method:** Raises the growth factor of one period to the number of periods and subtracts 1.
+
+**Sources:** derived in this repository. Method: docs/methods/interest.md#effective_rate.
 
 ### nominal_rate
 
@@ -484,6 +512,8 @@ Rates are decimals (0.05 means 5 %). Match the time unit of the rate and the tim
 
 **Method:** Takes the root of the growth factor and scales the result.
 
+**Sources:** derived in this repository. Method: docs/methods/interest.md#nominal_rate.
+
 ### time_to_multiple
 
 **In plain words:** Tells you how long it takes for money to double, triple or grow by any other factor.
@@ -504,6 +534,8 @@ Rates are decimals (0.05 means 5 %). Match the time unit of the rate and the tim
 **With uncertainty:** Call `time_to_multiple_u` in Rust, or the same name in the other languages, with one measured number (value, std_dev) for each real input, in the order of the plain call. Warning `near_limit`: the nominal value plus or minus 2 std_dev leaves the range (rate > -1 and rate != 0; multiple > 0). Corners and jumps: rate = 0 is a pole; multiple = 1 gives zero except at the excluded pole. At a corner you get the result with a `near_limit` warning and the larger +/-. At a jump the output is unavailable, with the reason.
 
 **Method:** Divides the logarithm of the multiple by the logarithm of the growth factor.
+
+**Sources:** derived in this repository. Method: docs/methods/interest.md#time_to_multiple.
 
 ## Annuities
 
@@ -532,6 +564,8 @@ An annuity is a series of equal payments. `rate` is a decimal rate per period.
 
 **Method:** Sums the discounted payments with a closed form.
 
+**Sources:** derived in this repository. Method: docs/methods/annuity.md#annuity_pv.
+
 ### annuity_fv
 
 **In plain words:** Tells you how much a series of equal payments grows to by the end.
@@ -554,6 +588,8 @@ An annuity is a series of equal payments. `rate` is a decimal rate per period.
 **With uncertainty:** Call `annuity_fv_u` in Rust, or the same name in the other languages, with one measured number (value, std_dev) for each real input, in the order of the plain call. Warning `near_limit`: the nominal value plus or minus 2 std_dev leaves the range (rate > -1; nper >= 0; payment finite). Corners and jumps: Z, W; nper = 0 domain edge. At a corner you get the result with a `near_limit` warning and the larger +/-. At a jump the output is unavailable, with the reason.
 
 **Method:** Sums the grown payments with a closed form.
+
+**Sources:** derived in this repository. Method: docs/methods/annuity.md#annuity_fv.
 
 ### growing_annuity_pv
 
@@ -578,6 +614,8 @@ An annuity is a series of equal payments. `rate` is a decimal rate per period.
 
 **Method:** Sums the discounted growing payments with a closed form.
 
+**Sources:** derived in this repository. Method: docs/methods/annuity.md#growing_annuity_pv.
+
 ### perpetuity
 
 **In plain words:** Tells you what a payment that never ends is worth today. Use it for a fixed income that lasts for ever.
@@ -599,6 +637,8 @@ An annuity is a series of equal payments. `rate` is a decimal rate per period.
 **With uncertainty:** Call `perpetuity_u` in Rust, or the same name in the other languages, with one measured number (value, std_dev) for each real input, in the order of the plain call. Warning `near_limit`: the nominal value plus or minus 2 std_dev leaves the range (rate > 0 for a value; payment finite; -1 < rate <= 0 returns NoValue). Corners and jumps: W; rate = 0 is a pole. At a corner you get the result with a `near_limit` warning and the larger +/-. At a jump the output is unavailable, with the reason.
 
 **Method:** Divides the payment by the rate.
+
+**Sources:** derived in this repository. Method: docs/methods/annuity.md#perpetuity.
 
 ### growing_perpetuity
 
@@ -622,6 +662,8 @@ An annuity is a series of equal payments. `rate` is a decimal rate per period.
 
 **Method:** Divides the first payment by the rate minus the growth.
 
+**Sources:** derived in this repository. Method: docs/methods/annuity.md#growing_perpetuity.
+
 ### sinking_fund_payment
 
 **In plain words:** Tells you how much to save in each period to reach a target amount.
@@ -644,6 +686,8 @@ An annuity is a series of equal payments. `rate` is a decimal rate per period.
 **With uncertainty:** Call `sinking_fund_payment_u` in Rust, or the same name in the other languages, with one measured number (value, std_dev) for each real input, in the order of the plain call. Warning `near_limit`: the nominal value plus or minus 2 std_dev leaves the range (rate > -1; nper > 0; future_value finite). Corners and jumps: Z, X, U, W. At a corner you get the result with a `near_limit` warning and the larger +/-. At a jump the output is unavailable, with the reason.
 
 **Method:** Divides the target by the growth factor of an annuity.
+
+**Sources:** derived in this repository. Method: docs/methods/annuity.md#sinking_fund_payment.
 
 ## Loan tables
 
@@ -671,6 +715,8 @@ These functions work on a loan that you pay back with equal payments. `nper` is 
 
 **Method:** Computes the level payment, then steps through the periods one by one.
 
+**Sources:** derived in this repository. Method: docs/methods/amortization.md#schedule.
+
 ### balance_after
 
 **In plain words:** Tells you how much you still owe on a loan after some payments.
@@ -694,6 +740,8 @@ These functions work on a loan that you pay back with equal payments. `nper` is 
 
 **Method:** Uses a closed form for the balance of a level-payment loan.
 
+**Sources:** derived in this repository. Method: docs/methods/amortization.md#balance_after.
+
 ### total_interest
 
 **In plain words:** Tells you how much interest you pay over the whole life of a loan.
@@ -716,6 +764,8 @@ These functions work on a loan that you pay back with equal payments. `nper` is 
 
 **Method:** Multiplies the level payment by `nper` and subtracts the principal.
 
+**Sources:** derived in this repository. Method: docs/methods/amortization.md#total_interest.
+
 ### total_paid
 
 **In plain words:** Tells you the total of all payments of a loan.
@@ -737,6 +787,8 @@ These functions work on a loan that you pay back with equal payments. `nper` is 
 **With uncertainty:** Call `total_paid_u` in Rust, or the same name in the other languages, with one measured number (value, std_dev) for each real input, in the order of the plain call. Warning `near_limit`: the nominal value plus or minus 2 std_dev leaves the range (rate > -1; nper >= 1; principal finite). Corners and jumps: Z, X; integer nper is fixed. At a corner you get the result with a `near_limit` warning and the larger +/-. At a jump the output is unavailable, with the reason.
 
 **Method:** Multiplies the level payment by `nper`.
+
+**Sources:** derived in this repository. Method: docs/methods/amortization.md#total_paid.
 
 ## Depreciation
 
@@ -764,6 +816,8 @@ Depreciation spreads the cost of an asset over its life. `salvage` is the value 
 
 **Method:** Subtracts the salvage from the cost and divides by the life.
 
+**Sources:** a definition. Method: docs/methods/depreciation.md#straight_line.
+
 ### declining_balance
 
 **In plain words:** Tells you the loss of value of an asset in one period when it loses a fixed share of its value each period.
@@ -786,6 +840,8 @@ Depreciation spreads the cost of an asset over its life. `salvage` is the value 
 **With uncertainty:** Call `declining_balance_u` in Rust, or the same name in the other languages, with one measured number (value, std_dev) for each real input, in the order of the plain call. Warning `near_limit`: the nominal value plus or minus 2 std_dev leaves the range (cost > 0; 0 <= salvage <= cost; life >= 1; 1 <= period <= life). Corners and jumps: D0, DH, DU; integer life and period are fixed; `_u`: salvage = 0 has an infinite slope in salvage (life above 1), so an uncertain salvage there is unavailable. At a corner you get the result with a `near_limit` warning and the larger +/-. At a jump the output is unavailable, with the reason.
 
 **Method:** Uses the fixed rate that takes the cost down to the salvage.
+
+**Sources:** derived in this repository. Method: docs/methods/depreciation.md#declining_balance.
 
 ### double_declining_balance
 
@@ -810,6 +866,8 @@ Depreciation spreads the cost of an asset over its life. `salvage` is the value 
 
 **Method:** Takes twice the straight-line rate of the remaining value, and stops at the salvage.
 
+**Sources:** a definition. Method: docs/methods/depreciation.md#double_declining_balance.
+
 ### sum_of_years_digits
 
 **In plain words:** Tells you the loss of value of an asset in one period when it loses more in the early years.
@@ -832,6 +890,8 @@ Depreciation spreads the cost of an asset over its life. `salvage` is the value 
 **With uncertainty:** Call `sum_of_years_digits_u` in Rust, or the same name in the other languages, with one measured number (value, std_dev) for each real input, in the order of the plain call. Warning `near_limit`: the nominal value plus or minus 2 std_dev leaves the range (cost > 0; 0 <= salvage <= cost; life >= 1; 1 <= period <= life). Corners and jumps: no interior seam; integer life and period are fixed. At a corner you get the result with a `near_limit` warning and the larger +/-. At a jump the output is unavailable, with the reason.
 
 **Method:** Multiplies the depreciable amount by the years left over the sum of all year numbers.
+
+**Sources:** a definition. Method: docs/methods/depreciation.md#sum_of_years_digits.
 
 ## Matrices
 
@@ -859,6 +919,8 @@ A matrix is a table of numbers. You pass it as one flat list, row by row. All si
 
 **Method:** Adds each pair of cells.
 
+**Sources:** a definition. Method: docs/methods/matrix.md#add.
+
 ### multiply
 
 **In plain words:** Combines two tables of numbers into one, for example to apply a set of prices to a set of quantities.
@@ -880,6 +942,8 @@ A matrix is a table of numbers. You pass it as one flat list, row by row. All si
 **With uncertainty:** This function takes plain numbers only (takes arrays).
 
 **Method:** Takes the sum of products of each row of `a` with each column of `b`.
+
+**Sources:** a definition. Method: docs/methods/matrix.md#multiply.
 
 ### power
 
@@ -904,6 +968,8 @@ A matrix is a table of numbers. You pass it as one flat list, row by row. All si
 **With uncertainty:** This function takes plain numbers only (takes arrays).
 
 **Method:** Multiplies by repeated squaring.
+
+**Sources:** derived in this repository. Method: docs/methods/matrix.md#power.
 
 ## Linear systems
 
@@ -931,6 +997,8 @@ These functions work on a square matrix with `n` rows and `n` columns, in one fl
 
 **Method:** Eliminates row by row with pivots and multiplies the pivots.
 
+**Sources:** textbook. Method: docs/methods/linsys.md#determinant. Not complete: textbook method (elimination with partial pivoting); no textbook was read and the section has no full derivation yet.
+
 ### solve
 
 **In plain words:** Finds the unknown amounts that satisfy several linked equations at once. For example, it finds the prices when you know the totals of several baskets.
@@ -955,6 +1023,8 @@ These functions work on a square matrix with `n` rows and `n` columns, in one fl
 
 **Method:** Eliminates with pivots, then solves backwards.
 
+**Sources:** textbook. Method: docs/methods/linsys.md#solve. Not complete: textbook method (elimination with partial pivoting); no textbook was read and the section has no full derivation yet.
+
 ### inverse
 
 **In plain words:** Finds the table that undoes another table.
@@ -977,6 +1047,8 @@ These functions work on a square matrix with `n` rows and `n` columns, in one fl
 **With uncertainty:** This function takes plain numbers only (takes arrays).
 
 **Method:** Eliminates with pivots on the matrix next to the identity matrix.
+
+**Sources:** textbook. Method: docs/methods/linsys.md#inverse. Not complete: textbook method (elimination with partial pivoting); no textbook was read and the section has no full derivation yet.
 
 ## Markov chains
 
@@ -1004,6 +1076,8 @@ A Markov chain is a set of states with a chance to move from each state to each 
 
 **Method:** Checks each entry and compares each row sum with 1.
 
+**Sources:** a definition. Method: docs/methods/markov.md#is_row_stochastic.
+
 ### distribution_after
 
 **In plain words:** Tells you how likely each state is after a number of steps. For example, it tells you the share of customers that use each shop next year.
@@ -1029,6 +1103,8 @@ A Markov chain is a set of states with a chance to move from each state to each 
 
 **Method:** Multiplies the start vector by the matrix power.
 
+**Sources:** Kemeny, J. G., Snell, J. L. (1960), Finite Markov Chains, missing (see-also; not read by the authors). Method: docs/methods/markov.md#distribution_after.
+
 ### stationary_distribution
 
 **In plain words:** Tells you the long-term share of time in each state, when the chain runs for a very long time.
@@ -1051,6 +1127,8 @@ A Markov chain is a set of states with a chance to move from each state to each 
 **With uncertainty:** This function takes plain numbers only (takes arrays).
 
 **Method:** Solves the balance equations together with the rule that the chances sum to 1.
+
+**Sources:** Kemeny, J. G., Snell, J. L. (1960), Finite Markov Chains, missing (see-also; not read by the authors). Method: docs/methods/markov.md#stationary_distribution.
 
 ## Absorbing chains
 
@@ -1081,6 +1159,8 @@ An absorbing chain has states that it never leaves. The matrix `q` holds the cha
 
 **Method:** Inverts the identity matrix minus `q`.
 
+**Sources:** Kemeny, J. G., Snell, J. L. (1960), Finite Markov Chains, missing (see-also; not read by the authors). Method: docs/methods/absorbing.md#fundamental_matrix.
+
 ### expected_steps
 
 **In plain words:** Tells you how many steps the chain takes, on average, before it stops, from each transient state.
@@ -1103,6 +1183,8 @@ An absorbing chain has states that it never leaves. The matrix `q` holds the cha
 **With uncertainty:** This function takes plain numbers only (takes arrays).
 
 **Method:** Sums each row of the fundamental matrix.
+
+**Sources:** Kemeny, J. G., Snell, J. L. (1960), Finite Markov Chains, missing (see-also; not read by the authors). Method: docs/methods/absorbing.md#expected_steps.
 
 ### absorption_probabilities
 
@@ -1128,6 +1210,8 @@ An absorbing chain has states that it never leaves. The matrix `q` holds the cha
 **With uncertainty:** This function takes plain numbers only (takes arrays).
 
 **Method:** Multiplies the fundamental matrix by `r`.
+
+**Sources:** Kemeny, J. G., Snell, J. L. (1960), Finite Markov Chains, missing (see-also; not read by the authors). Method: docs/methods/absorbing.md#absorption_probabilities.
 
 ## Bonds and day counts
 
@@ -1158,6 +1242,8 @@ assert!(is_leap_year(2000) && !is_leap_year(1900));
 
 **Method:** The rule of the Gregorian calendar with integer remainders.
 
+**Sources:** a definition. Method: docs/methods/daycount.md#is_leap_year.
+
 ### days_between
 
 **In plain words:** Tells you how many days there are from one date to another.
@@ -1183,6 +1269,8 @@ assert_eq!(days_between((2024, 2, 28), (2024, 3, 1)).unwrap(), 2);
 ```
 
 **Method:** The difference of two day numbers, counted from 1 January of year 1.
+
+**Sources:** a definition. Method: docs/methods/daycount.md#days_between.
 
 ### day_count_factor
 
@@ -1212,6 +1300,8 @@ assert_eq!((f.numerator, f.denominator), (60, 360));
 
 **Method:** The rules of the article "Day count convention" of Wikipedia, as written in the task that added them.
 
+**Sources:** Wikipedia contributors (2026), Day count convention, article 'Day count convention'; conventions of the Convention enum (formula; read directly). Method: docs/methods/daycount.md#day_count_factor.
+
 ### bond_price
 
 **In plain words:** Tells you what a bond is worth at a yield: the dirty price, the accrued interest and the clean price.
@@ -1239,6 +1329,8 @@ assert!((bond_price(&b, 0.05).unwrap().dirty - 100.0).abs() < 1e-12);
 ```
 
 **Method:** `P = sum of (F c / f) v^(w+i) for i = 0 to n-1, plus R v^(w+n-1)`, with `v = 1 / (1 + y / f)`.
+
+**Sources:** derived in this repository. Method: docs/methods/bonds.md#bond_price.
 
 ### bond_yield
 
@@ -1269,6 +1361,8 @@ assert!((bond_yield(p, &b).unwrap() - 0.06).abs() < 1e-12);
 
 **Method:** Newton steps in `ln(1 + y / f)` inside a bracket, with bisection when a step leaves it.
 
+**Sources:** algorithm. Method: docs/methods/bonds.md#bond_yield. Not complete: an algorithm of this repository (a search or a series); no source was read and the section has no full derivation yet.
+
 ### bond_duration
 
 **In plain words:** Tells you how much the price of a bond moves when the yield moves.
@@ -1296,6 +1390,8 @@ assert!((bond_duration(&b, 0.05).unwrap().macaulay - 5.0).abs() < 1e-12);
 ```
 
 **Method:** Closed forms of the sums of `t v^t` and `t^2 v^t`, with series near a yield of 0.
+
+**Sources:** algorithm. Method: docs/methods/bonds.md#bond_duration. Not complete: an algorithm of this repository (a search or a series); no source was read and the section has no full derivation yet.
 
 ### zero_coupon_price
 
@@ -1326,6 +1422,8 @@ assert!((p - 100.0 / 1.1025).abs() < 1e-12);
 
 **Method:** `P = F (1 + y / f)^(-f t)`, computed with `ln_1p` and `exp`.
 
+**Sources:** derived in this repository. Method: docs/methods/bonds.md#zero_coupon_price.
+
 ### zero_coupon_yield
 
 **In plain words:** Tells you the yield of a bond without coupons, from its price.
@@ -1354,6 +1452,8 @@ assert!((y - 0.05).abs() < 1e-12);
 ```
 
 **Method:** `y = f ((F / P)^(1 / (f t)) - 1)`, computed with `ln` and `exp_m1`.
+
+**Sources:** derived in this repository. Method: docs/methods/bonds.md#zero_coupon_yield.
 
 ## Dated cash flows
 
@@ -1389,6 +1489,8 @@ assert!(v.abs() < 1e-12);
 
 **Method:** `sum of P_i (1 + rate)^(-t_i)`; the draft of `npv_dated` of an earlier task and the `present_value_at_times` of the task text are this one function.
 
+**Sources:** a definition. Method: docs/methods/dated.md#npv_dated.
+
 ### irr_dated
 
 **In plain words:** Tells you the yearly rate of return of money paid at given times in years.
@@ -1415,6 +1517,8 @@ assert!((r - 0.1).abs() < 1e-12);
 ```
 
 **Method:** The root of `sum of P_i x^(-t_i)` in `x = 1 + rate`, scanned in `u = ln(1 + rate)` and refined to 1e-14 relative in `1 + rate`.
+
+**Sources:** algorithm. Method: docs/methods/dated.md#irr_dated. Not complete: an algorithm of this repository (a search or a series); no source was read and the section has no full derivation yet.
 
 ### xnpv
 
@@ -1446,6 +1550,8 @@ assert!((v - 2086.65).abs() < 0.01);
 
 **Method:** `sum of P_i / (1 + rate)^((d_i - d_1) / 365)` (Microsoft support page of XNPV, via the task text).
 
+**Sources:** same method as `xnpv_with`.
+
 ### xnpv_with
 
 **In plain words:** Tells you the same as `xnpv`, with a year of another length.
@@ -1473,6 +1579,8 @@ assert!(v.abs() < 1e-12);
 
 **Method:** `sum of P_i / (1 + rate)^((d_i - d_1) / year_days)`.
 
+**Sources:** a definition. Method: docs/methods/dated.md#xnpv_with.
+
 ### xnpv_dates
 
 **In plain words:** Tells you the same as `xnpv`, with calendar dates.
@@ -1499,6 +1607,8 @@ assert!(v.abs() < 1e-12);
 ```
 
 **Method:** As `xnpv`.
+
+**Sources:** same method as `xnpv_with`.
 
 ### xirr
 
@@ -1528,6 +1638,8 @@ assert!((r - 0.373362535).abs() < 1e-8);
 ```
 
 **Method:** The root of `xnpv`, with a solver of the crate; the page of Microsoft prints 0.373362535 for this example.
+
+**Sources:** algorithm. Method: docs/methods/dated.md#xirr. Not complete: an algorithm of this repository (a search or a series); no source was read and the section has no full derivation yet.
 
 ### xirr_all
 
@@ -1559,6 +1671,8 @@ assert!((out[0] - 0.1).abs() < 1e-12);
 
 **Method:** Scan and refine as `xirr`.
 
+**Sources:** algorithm. Method: docs/methods/dated.md#xirr_all. Not complete: an algorithm of this repository (a search or a series); no source was read and the section has no full derivation yet.
+
 ### xnpv_u
 
 **In plain words:** Tells you `xnpv` with the uncertainty that comes from an uncertain rate and uncertain amounts.
@@ -1587,6 +1701,8 @@ assert!((u.std_dev - 0.01 * 110.0 / 1.21).abs() < 1e-12);
 
 **Method:** `dXNPV/drate = sum of -P_i t_i (1 + rate)^(-t_i - 1)`. This is the first-order form of `xnpv` and has no further uncertain form.
 
+**Sources:** same method as `xnpv`.
+
 ### xirr_u
 
 **In plain words:** Tells you `xirr` with the uncertainty that comes from uncertain amounts.
@@ -1614,6 +1730,8 @@ assert!((u.value - 0.1).abs() < 1e-12);
 ```
 
 **Method:** The first-order form of `xirr`.
+
+**Sources:** same method as `xirr`.
 
 ## Linear programming (exact)
 
@@ -1654,6 +1772,8 @@ assert_eq!(r.dual[1], Frac::new(3, 2).unwrap());
 
 **Method:** Two-phase simplex written from general knowledge (no source code read), see `spec/simplex.md`.
 
+**Sources:** not complete: next part.
+
 ### lp_solve_steps
 
 **In plain words:** Solves the same problem as `lp_solve` and shows you every table of the work, so you can print each step as in a textbook.
@@ -1683,6 +1803,8 @@ assert_eq!((r.objective, calls), (f(2), 2));
 
 **Method:** As `lp_solve`.
 
+**Sources:** not complete: next part.
+
 ### lp_solve_f64
 
 **In plain words:** Solves a linear program given as ordinary decimal numbers and gives the answer as decimal numbers, but the work is exact.
@@ -1708,6 +1830,8 @@ assert_eq!(r.objective, 2.5);
 ```
 
 **Method:** Exact conversion of each float, then `lp_solve`.
+
+**Sources:** not complete: next part.
 
 ## Numbers with an uncertainty (Rust)
 

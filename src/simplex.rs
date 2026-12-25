@@ -81,6 +81,10 @@ impl Frac {
     /// [`Frac::from_int`].
     /// # Errors
     /// [`Error::InvalidInput`] when `den` is 0; [`Error::NoValue`] for `i128::MIN`.
+    ///
+    /// # References
+    ///
+    /// Not complete: next part.
     pub fn new(num: i128, den: i128) -> Result<Self, Error> {
         if den == 0 {
             return Err(Error::InvalidInput {
@@ -111,6 +115,10 @@ impl Frac {
     /// ```
     /// # See also
     /// [`Frac::new`].
+    ///
+    /// # References
+    ///
+    /// Not complete: next part.
     #[must_use]
     pub fn from_int(n: i64) -> Self {
         Self {
@@ -129,6 +137,10 @@ impl Frac {
     /// ```
     /// # See also
     /// [`Frac::den`].
+    ///
+    /// # References
+    ///
+    /// Not complete: next part.
     #[must_use]
     pub fn num(&self) -> i128 {
         self.num
@@ -144,6 +156,10 @@ impl Frac {
     /// ```
     /// # See also
     /// [`Frac::num`].
+    ///
+    /// # References
+    ///
+    /// Not complete: next part.
     #[must_use]
     pub fn den(&self) -> i128 {
         self.den
@@ -160,6 +176,10 @@ impl Frac {
     /// ```
     /// # See also
     /// [`Frac::from_f64`].
+    ///
+    /// # References
+    ///
+    /// Not complete: next part.
     #[must_use]
     pub fn to_f64(&self) -> f64 {
         u128_to_f64(self.num.unsigned_abs()).copysign(if self.num < 0 { -1.0 } else { 1.0 })
@@ -180,6 +200,10 @@ impl Frac {
     /// [`Frac::to_f64`].
     /// # Errors
     /// [`Error::InvalidInput`] for NaN or infinity; [`Error::NoValue`] when the value does not fit.
+    ///
+    /// # References
+    ///
+    /// Not complete: next part.
     pub fn from_f64(x: f64) -> Result<Self, Error> {
         if !x.is_finite() {
             return Err(Error::InvalidInput {
@@ -370,6 +394,10 @@ impl Tableau<'_> {
     /// ```
     /// # See also
     /// [`Tableau::cols`].
+    ///
+    /// # References
+    ///
+    /// Not complete: next part.
     #[must_use]
     pub fn rows(&self) -> usize {
         self.m
@@ -389,6 +417,10 @@ impl Tableau<'_> {
     /// ```
     /// # See also
     /// [`Tableau::rows`].
+    ///
+    /// # References
+    ///
+    /// Not complete: next part.
     #[must_use]
     pub fn cols(&self) -> usize {
         self.cols
@@ -408,6 +440,10 @@ impl Tableau<'_> {
     /// ```
     /// # See also
     /// [`Tableau::rows`].
+    ///
+    /// # References
+    ///
+    /// Not complete: next part.
     #[must_use]
     pub fn phase(&self) -> u8 {
         self.phase
@@ -428,6 +464,10 @@ impl Tableau<'_> {
     /// ```
     /// # See also
     /// [`Tableau::basis`].
+    ///
+    /// # References
+    ///
+    /// Not complete: next part.
     #[must_use]
     pub fn get(&self, i: usize, j: usize) -> Frac {
         self.cells
@@ -450,6 +490,10 @@ impl Tableau<'_> {
     /// ```
     /// # See also
     /// [`Tableau::get`].
+    ///
+    /// # References
+    ///
+    /// Not complete: next part.
     #[must_use]
     pub fn basis(&self, i: usize) -> usize {
         self.basis
@@ -472,6 +516,10 @@ impl Tableau<'_> {
 /// [`lp_solve`].
 /// # Precision
 /// Integer arithmetic only; there is no caller-type computation and nothing is rounded once or at all.
+///
+/// # References
+///
+/// Not complete: next part.
 #[must_use]
 pub fn lp_work_len(m: usize, n: usize) -> usize {
     (m + 1) * (n + 2 * m + 1) + m
@@ -925,6 +973,10 @@ fn solve_core<F: FnMut(&Tableau<'_>, Option<usize>, Option<usize>)>(
 /// `relations` or `work`; [`Error::NoValue`] when an `i128` operation overflows.
 /// # Precision
 /// The result is exact: there is no caller-type computation in floats, and nothing is rounded once or at all (an `i128` overflow is an error).
+///
+/// # References
+///
+/// Not complete: next part.
 pub fn lp_solve(
     sense: Sense,
     c: &[Frac],
@@ -959,6 +1011,10 @@ pub fn lp_solve(
 /// As [`lp_solve`].
 /// # Precision
 /// As [`lp_solve`]: exact, no caller-type computation in floats, and nothing is rounded once or at all.
+///
+/// # References
+///
+/// Not complete: next part.
 pub fn lp_solve_steps<F: FnMut(&Tableau<'_>, Option<usize>, Option<usize>)>(
     sense: Sense,
     c: &[Frac],
@@ -1015,6 +1071,10 @@ pub struct LpResultF64 {
 /// [`Error::InvalidInput`] for a non-finite input; the errors of [`lp_solve`].
 /// # Precision
 /// The input conversion is exact and the solve is exact; the caller-type computation is `f64` only in the output, and each result is rounded once (two rounded integers divided, so within 2 ulp).
+///
+/// # References
+///
+/// Not complete: next part.
 #[cfg(feature = "std")]
 pub fn lp_solve_f64(
     sense: Sense,

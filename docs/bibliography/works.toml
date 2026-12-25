@@ -1,0 +1,42 @@
+# One table for each work that a function names. See docs/bibliography/README.md.
+
+[numpyfinancial2026]
+kind = "code"
+authors = ["NumPy Developers"]
+title = "numpy-financial, numpy_financial/_financial.py (BSD-3-Clause)"
+year = 2026
+url = "https://github.com/numpy/numpy-financial"
+checked = "file read from the copy in docs/sources/numpy-financial, commit fe376f68a027b4c4660a8ce99606a5fd996081d9, 2026-12-08 (PROVENANCE.md)"
+
+[wheeler2009]
+kind = "standard"
+authors = ["Wheeler, D. A.", "Rathke, E.", "Weir, R. (Eds.)"]
+title = "Open Document Format for Office Applications (OpenDocument) v1.2, Part 2: Recalculated Formula (OpenFormula) Format, Pre-Draft 12"
+year = 2009
+publisher = "OASIS"
+checked = "no"
+
+[gitman2003]
+kind = "book"
+authors = ["Gitman, L. J."]
+title = "Principles of Managerial Finance, Brief"
+year = 2003
+edition = "3rd"
+publisher = "Addison-Wesley"
+checked = "no"
+
+[kemeny1960]
+kind = "book"
+authors = ["Kemeny, J. G.", "Snell, J. L."]
+title = "Finite Markov Chains"
+year = 1960
+publisher = "Van Nostrand"
+checked = "no"
+
+[daycountwiki2026]
+kind = "web"
+authors = ["Wikipedia contributors"]
+title = "Day count convention"
+year = 2026
+url = "https://en.wikipedia.org/wiki/Day_count_convention"
+checked = "the module comment of src/daycount.rs says the article was read on 2026-12-24; the facts of the conventions are used, no text is copied"

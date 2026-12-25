@@ -13,6 +13,7 @@ rules: "as fundamental_matrix, work: 2*t*t + t"
 k_min: 32
 citations:
   - source: "Kemeny, J. G., and J. L. Snell. Finite Markov Chains. Van Nostrand, 1960."
+    work: kemeny1960
     locator: "missing"
     read: none
 validation:

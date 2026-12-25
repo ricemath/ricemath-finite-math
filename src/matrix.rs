@@ -59,6 +59,10 @@ fn length(name: &'static str, rows: usize, cols: usize) -> Result<usize, Error> 
 ///
 /// [`multiply`] computes a matrix product; [`power`] raises a square matrix
 /// to an integer power.
+///
+/// # References
+///
+/// Method: `docs/methods/matrix.md#add`.
 pub fn add<T: Float>(
     rows: usize,
     cols: usize,
@@ -131,6 +135,10 @@ pub fn add<T: Float>(
 ///
 /// [`add`] adds entries; [`power`] repeats a square matrix product;
 /// [`crate::distribution_after`] multiplies a starting row vector by transitions.
+///
+/// # References
+///
+/// Method: `docs/methods/matrix.md#multiply`.
 pub fn multiply<T: Float>(
     m: usize,
     k: usize,
@@ -230,6 +238,10 @@ fn product<T: Float>(
 ///
 /// [`multiply`] computes a general matrix product; [`crate::inverse`] computes
 /// an inverse; [`crate::distribution_after`] evolves a row vector.
+///
+/// # References
+///
+/// Method: `docs/methods/matrix.md#power`.
 pub fn power<T: Float>(
     n: usize,
     a: &[T],

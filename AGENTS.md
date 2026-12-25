@@ -8,7 +8,13 @@
    `numpy_financial/_financial.py`, for the sign rule, the `when` rule and the equations; mpmath and numpy for
    the oracle). To add a source: check its licence, then add a row to `PROVENANCE.md` first.
 2. **Source denylist. Do not read, run or copy:** Numerical Recipes (any edition, book code or text), GSL and
-   any other GPL or LGPL code, the source of Boost. Textbooks may be read.
+   any other GPL or LGPL code, the source of Boost, and a paid standard (see the owner decision below).
+   **Owner decision of 2026-12-25.** Use only public academic papers, government publications, and open source
+   works whose licence fits MIT OR Apache-2.0. Do not read or use a paid standard (ISO, IEC, ASTM and others), a
+   draft or a copy of one, or code with a licence that conflicts with MIT or Apache-2.0. Trace each formula and
+   number to a source that was read; a number from memory is not a source. A free paper gives us the formula, not
+   the right to copy its text, tables or figures. Write "the formula is published in ...", never that a paper makes
+   a work public domain.
 3. Write the Rust code new from the formula in the spec. numpy-financial is a reference for the formula, the
    sign rule and the behaviour, not a text to translate line by line.
 4. Dependencies of the library: `libm` only (owner decision 2026-11-28). No other dependency, no
@@ -63,6 +69,9 @@
 2. The crate is `no_std` without the default feature `std`. It allocates nothing. All transcendental math goes
    through `libm` (through the `Float` trait), so results are bit-identical on every platform.
 3. This is a floating-point library: no decimal money type, no rounding to a currency unit.
+3a. A new public function comes with its entry in `docs/bibliography/functions.toml` and its method section in
+   `docs/methods/<module>.md` (form in `docs/bibliography/README.md`). Run `python3 -I tools/bibliography.py
+   --write`, then `--check`; a function that is not complete goes in `docs/missing-citations.txt` with a reason.
 4. Every public function has a spec in `spec/` with the routes O, S and P (X for the matrix functions), all
    tested through `tests/common/mod.rs`.
 5. `tools/gate.sh` must end with the line `GATE GREEN` before you hand work in. It runs cargo `--offline

@@ -35,6 +35,10 @@ impl When {
     ///
     /// # See also
     /// [`crate::fv`], [`crate::pv`] and [`crate::pmt`] accept payment timing.
+    ///
+    /// # References
+    ///
+    /// Method: `docs/methods/input.md#when-factor`.
     #[inline]
     #[must_use]
     pub fn factor<T: Float>(self) -> T {

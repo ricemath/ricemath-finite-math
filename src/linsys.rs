@@ -143,6 +143,11 @@ fn back_substitute<T: Float>(n: usize, a: &[T], rhs: &mut [T], cols: usize) -> R
 /// # See also
 ///
 /// [`solve`] solves a linear system; [`inverse`] computes the inverse matrix.
+///
+/// # References
+///
+/// Method: `docs/methods/linsys.md#determinant`.
+/// Not complete: textbook method (elimination with partial pivoting); no textbook was read and the section has no full derivation yet.
 pub fn determinant<T: Float>(n: usize, a: &[T], work: &mut [T]) -> Result<T, Error> {
     let size = dimension(n)?;
     check_len("a", a, size)?;
@@ -199,6 +204,11 @@ pub fn determinant<T: Float>(n: usize, a: &[T], work: &mut [T]) -> Result<T, Err
 /// # See also
 ///
 /// [`inverse`] computes the full inverse; [`determinant`] returns the signed determinant.
+///
+/// # References
+///
+/// Method: `docs/methods/linsys.md#solve`.
+/// Not complete: textbook method (elimination with partial pivoting); no textbook was read and the section has no full derivation yet.
 pub fn solve<T: Float>(
     n: usize,
     a: &[T],
@@ -263,6 +273,11 @@ pub fn solve<T: Float>(
 /// # See also
 ///
 /// [`solve`] solves a system without forming an inverse; [`determinant`] returns a scalar determinant.
+///
+/// # References
+///
+/// Method: `docs/methods/linsys.md#inverse`.
+/// Not complete: textbook method (elimination with partial pivoting); no textbook was read and the section has no full derivation yet.
 pub fn inverse<T: Float>(n: usize, a: &[T], out: &mut [T], work: &mut [T]) -> Result<(), Error> {
     let size = dimension(n)?;
     check_len("a", a, size)?;

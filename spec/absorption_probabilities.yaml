@@ -13,6 +13,7 @@ rules: "I4 (t, a >= 1), I6 (q: t*t; r, out: t*a; work: 3*t*t), I5, I7"
 k_min: 32
 citations:
   - source: "Kemeny, J. G., and J. L. Snell. Finite Markov Chains. Van Nostrand, 1960."
+    work: kemeny1960
     locator: "missing"
     read: none
 validation:
