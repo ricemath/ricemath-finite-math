@@ -561,7 +561,7 @@ export function lp_solve(
   return call(() => {
     const kind = sense.trim().toLowerCase();
     if (kind !== "max" && kind !== "min") throw badInput("sense", "must be max or min");
-    const rel = relations.flat().map((r) => String(r).trim());
+    const rel = relations.flat().map((r) => r.trim());
     const result = engine().f64.lpSolve(
       kind,
       c.flat(),
