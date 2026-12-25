@@ -95,6 +95,7 @@ fn native_pyo3(module: &Bound<'_, PyModule>) -> PyResult<()> {
     errors::register(module)?;
     tvm::register(module)?;
     scalar::register(module)?;
+    bonds::add_types(module)?;
     bonds::register(module)?;
     arrays::register(module)?;
     batch::register(module)
