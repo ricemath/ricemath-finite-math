@@ -72,7 +72,7 @@ R_RESULTS = {
     "schedule": "**Result:** A data frame with one row for each payment and the columns `number`, "
     "`payment`, `interest`, `principal` and `balance`.",
 }
-EXTRA = ["error_kind", "error_kind_name", "status_name", "library_version"]
+EXTRA = ["error_kind", "error_kind_name", "status_name", "library_version", "lp_solve", "lp_solve_exact"]
 
 
 def functions() -> list[tuple[str, list[tuple[str, str]]]]:
@@ -214,7 +214,11 @@ def c_file() -> str:
             full = name + "_propagate" + ("_f32" if single else "")
             table.append(f'    {{"w_{full}", (DL_FUNC)&w_{full}, {count}}},')
     parts.append(
+        "SEXP w_lp_solve(SEXP, SEXP, SEXP, SEXP, SEXP);\n"
+        "SEXP w_lp_solve_exact(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);\n"
         "static const R_CallMethodDef calls[] = {\n" + "\n".join(table) + "\n"
+        '    {"w_lp_solve", (DL_FUNC)&w_lp_solve, 5},\n'
+        '    {"w_lp_solve_exact", (DL_FUNC)&w_lp_solve_exact, 8},\n'
         '    {"w_error_kind", (DL_FUNC)&w_error_kind, 1},\n'
         '    {"w_error_kind_name", (DL_FUNC)&w_error_kind_name, 1},\n'
         '    {"w_status_name", (DL_FUNC)&w_status_name, 1},\n'
