@@ -1397,8 +1397,11 @@ signature, same errors, same result bits. This section is about the second form 
 
 A `Measured` is a value with a standard deviation (`Std_Dev`; zero means exact). A call with
 `Measured` arguments has the same name and the same argument order. In this release the
-measured calls exist for the `Interest` package (`Simple_Interest`, `Compound_Amount`,
-`Continuous_Amount`, `Effective_Rate`, `Nominal_Rate`, `Time_To_Multiple`).
+measured calls exist for every function that has an uncertainty form in the C library: the
+packages `Tvm`, `Periods_Rate`, `Payment_Parts`, `Annuity`, `Interest`, `Depreciation` and
+`Amortization` (for example `Pmt`, `Fv`, `Rate`, `Ipmt`, `Annuity_Pv`, `Compound_Amount`,
+`Declining_Balance`, `Total_Paid`). The test `tests/ada_uncertain_coverage.rs`, run by
+`tools/gate.sh`, fails when a function with an uncertainty form has no Ada overload.
 
 ```ada
 Plain : constant I.Scalar_Result := I.Simple_Interest (1000.0, 0.05, 2.0);
@@ -1407,6 +1410,15 @@ R     : constant I.Measured_Result :=
 --  Plain.Value = I.Meas.Value (R); I.Meas.Std_Dev (R) is the standard deviation.
 --  R.Grad (1 .. R.Count) are the partial derivatives, in argument order.
 --  I.Meas.Image (R.Note) is empty, or names the input that is near a limit.
+```
+
+A second example, with a plain call and a call with an uncertainty for `Total_Paid`
+(`A` is an instance of `Amortization`; `Nper` stays plain):
+
+```ada
+Plain : constant A.Scalar_Result := A.Total_Paid (0.01, 12, 1000.0);
+R     : constant A.Measured_Result :=
+  A.Total_Paid ([0.01, 0.001], 12, [1000.0, 5.0]);
 ```
 
 An optional last argument `Corr` is a symmetric correlation matrix with unit diagonal
