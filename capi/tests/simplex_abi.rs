@@ -1,18 +1,12 @@
 //! C ABI replay of the exact linear programming reference file: objective and status of every case.
-#![expect(
-    clippy::unwrap_used,
-    clippy::std_instead_of_core,
-    clippy::borrow_as_ptr,
-    reason = "test code reads a fixed reference file and passes buffers to the C functions"
-)]
+use core::ptr::{null, null_mut};
 use ricemath_finite_math_capi::simplex::*;
-use std::ptr::{null, null_mut};
 
 fn frac(t: &str) -> (i64, i64) {
     let mut p = t.split('/');
     (
-        p.next().unwrap().parse().unwrap(),
-        p.next().map_or(1, |d| d.parse().unwrap()),
+        p.next().unwrap_or_default().parse().unwrap_or_default(),
+        p.next().map_or(1, |d| d.parse().unwrap_or_default()),
     )
 }
 
@@ -26,7 +20,7 @@ fn reference_cases_replay_through_the_c_abi() {
         env!("CARGO_MANIFEST_DIR"),
         "/../tests/data/simplex_cases.tsv"
     ))
-    .unwrap();
+    .unwrap_or_default();
     let mut count = 0;
     for line in text
         .lines()
@@ -34,7 +28,10 @@ fn reference_cases_replay_through_the_c_abi() {
     {
         let f: Vec<&str> = line.split('\t').collect();
         let (kind, sense) = (f[0], i32::from(f[1] == "min"));
-        let (n, m): (usize, usize) = (f[2].parse().unwrap(), f[3].parse().unwrap());
+        let (n, m): (usize, usize) = (
+            f[2].parse().unwrap_or_default(),
+            f[3].parse().unwrap_or_default(),
+        );
         let ((c, cd), (a, ad), (b, bd)) = (nums(f[4]), nums(f[5]), nums(f[7]));
         let rel: Vec<i32> = f[6]
             .split_whitespace()
@@ -56,8 +53,8 @@ fn reference_cases_replay_through_the_c_abi() {
         let out = RmFiniteLpExactOut {
             x_num: x.as_mut_ptr(),
             x_den: xd.as_mut_ptr(),
-            objective_num: &mut on,
-            objective_den: &mut od,
+            objective_num: &raw mut on,
+            objective_den: &raw mut od,
             slack_num: s.as_mut_ptr(),
             slack_den: sd.as_mut_ptr(),
             dual_num: du.as_mut_ptr(),
@@ -79,8 +76,8 @@ fn reference_cases_replay_through_the_c_abi() {
                 rel.as_ptr(),
                 b.as_ptr(),
                 bd.as_ptr(),
-                &mut st,
-                &out,
+                &raw mut st,
+                &raw const out,
                 null_mut(),
             )
         };
@@ -115,7 +112,7 @@ fn invalid_input_is_an_error_and_null_is_checked() {
             [-1_i32].as_ptr(),
             one.as_ptr(),
             one.as_ptr(),
-            &mut st,
+            &raw mut st,
             null(),
             null_mut(),
         )

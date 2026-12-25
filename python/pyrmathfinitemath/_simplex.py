@@ -125,14 +125,15 @@ def lp_solve_steps(sense: int, cost: Sequence, a: Sequence, relations: Sequence[
     """
     n, m, rel = _shape(sense, cost, a, relations, b)
     (cn, cd), (an, ad), (bn, bd) = _fractions(cost), _fractions(a), _fractions(b)
-    failure: list[BaseException] = []
+    failure: list[Exception] = []
 
-    def trampoline(_user, phase, rows, cols, num, den, entering, leaving) -> int:  # noqa: ANN001
+    def trampoline(_user: object, phase: int, rows: int, cols: int, num: object, den: object,
+                   entering: int, leaving: int) -> int:
         try:
             count = (rows + 1) * (cols + 1)
             cells = [Fraction(num[i], den[i]) for i in range(count)]
             return 1 if callback(phase, rows, cols, cells, entering, leaving) else 0
-        except BaseException as exc:  # noqa: BLE001 - must not cross the C frame
+        except Exception as exc:  # the error must not cross the C frame; it is raised again after the call
             failure.append(exc)
             return 1
 
