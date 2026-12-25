@@ -73,6 +73,10 @@ use crate::input::{
 ///
 /// [`pv`] solves for present value; [`pmt`] solves for payment;
 /// [`crate::annuity_fv`] uses the positive-amount annuity convention.
+///
+/// # References
+///
+/// not complete: next part.
 pub fn fv<T: Float>(rate: T, nper: T, pmt: T, pv: T, when: When) -> Result<T, Error> {
     check_rate("rate", rate)?;
     check_non_negative("nper", nper)?;
@@ -131,6 +135,10 @@ pub fn fv<T: Float>(rate: T, nper: T, pmt: T, pv: T, when: When) -> Result<T, Er
 ///
 /// [`fv`] solves for future value; [`pmt`] solves for payment;
 /// [`crate::annuity_pv`] uses the positive-amount annuity convention.
+///
+/// # References
+///
+/// not complete: next part.
 pub fn pv<T: Float>(rate: T, nper: T, pmt: T, fv: T, when: When) -> Result<T, Error> {
     check_rate("rate", rate)?;
     check_non_negative("nper", nper)?;
@@ -194,6 +202,10 @@ pub fn pv<T: Float>(rate: T, nper: T, pmt: T, fv: T, when: When) -> Result<T, Er
 ///
 /// [`pv`] solves for present value; [`fv`] solves for future value;
 /// [`crate::ipmt`] and [`crate::ppmt`] split a payment into its components.
+///
+/// # References
+///
+/// not complete: next part.
 pub fn pmt<T: Float>(rate: T, nper: T, pv: T, fv: T, when: When) -> Result<T, Error> {
     check_rate("rate", rate)?;
     check_positive("nper", nper)?;

@@ -126,6 +126,10 @@ fn day_f64(d: i64) -> Result<f64, Error> {
 ///
 /// # See also
 /// [`xnpv`] takes day numbers; [`irr_dated`] finds the rate where this is 0.
+///
+/// # References
+///
+/// a definition. Method: docs/methods/dated.md#npv_dated.
 pub fn npv_dated<T: Float>(rate: T, amounts: &[T], times: &[T]) -> Result<T, Error> {
     check_rate("rate", rate)?;
     check_times(amounts, times)?;
@@ -155,6 +159,10 @@ pub fn npv_dated<T: Float>(rate: T, amounts: &[T], times: &[T]) -> Result<T, Err
 ///
 /// # See also
 /// [`xnpv`] uses 365.
+///
+/// # References
+///
+/// a definition. Method: docs/methods/dated.md#xnpv_with.
 pub fn xnpv_with<T: Float>(
     rate: T,
     amounts: &[T],
@@ -194,6 +202,10 @@ pub fn xnpv_with<T: Float>(
 ///
 /// # See also
 /// [`xnpv_with`] for another year length; [`xirr`] for the rate.
+///
+/// # References
+///
+/// same method as `xnpv_with`.
 pub fn xnpv<T: Float>(
     rate: T,
     amounts: &[T],
@@ -226,6 +238,10 @@ pub fn xnpv<T: Float>(
 ///
 /// # See also
 /// [`xnpv`] takes day numbers.
+///
+/// # References
+///
+/// same method as `xnpv_with`.
 pub fn xnpv_dates<T: Float>(
     rate: T,
     amounts: &[T],
@@ -347,6 +363,10 @@ fn rate_search<T: Float>(amounts: &[T], times: &[T], guess: T) -> Result<T, Erro
 ///
 /// # See also
 /// [`xirr`] takes day numbers and a guess.
+///
+/// # References
+///
+/// algorithm. Method: docs/methods/dated.md#irr_dated. Not complete: an algorithm of this repository (a search or a series); no source was read and the section has no full derivation yet.
 pub fn irr_dated<T: Float>(amounts: &[T], times: &[T]) -> Result<T, Error> {
     check_times(amounts, times)?;
     rate_search(amounts, times, T::ZERO)
@@ -378,6 +398,10 @@ pub fn irr_dated<T: Float>(amounts: &[T], times: &[T]) -> Result<T, Error> {
 ///
 /// # See also
 /// [`xirr_all`] finds every root; [`xirr_u`] gives the uncertainty.
+///
+/// # References
+///
+/// algorithm. Method: docs/methods/dated.md#xirr. Not complete: an algorithm of this repository (a search or a series); no source was read and the section has no full derivation yet.
 pub fn xirr<T: Float>(
     amounts: &[T],
     day_numbers: &[i64],
@@ -414,6 +438,10 @@ pub fn xirr<T: Float>(
 ///
 /// # See also
 /// [`xirr`] gives the root nearest to a guess.
+///
+/// # References
+///
+/// algorithm. Method: docs/methods/dated.md#xirr_all. Not complete: an algorithm of this repository (a search or a series); no source was read and the section has no full derivation yet.
 pub fn xirr_all<T: Float>(
     amounts: &[T],
     day_numbers: &[i64],
@@ -519,6 +547,10 @@ fn root_sd<T: Float>(terms: impl Iterator<Item = (T, T)>) -> T {
 ///
 /// # See also
 /// [`xirr_u`] for the rate of return.
+///
+/// # References
+///
+/// same method as `xnpv`.
 pub fn xnpv_u<T: Float>(
     rate: T,
     rate_std_dev: T,
@@ -580,6 +612,10 @@ pub fn xnpv_u<T: Float>(
 ///
 /// # See also
 /// [`xnpv_u`] for the present value.
+///
+/// # References
+///
+/// same method as `xirr`.
 pub fn xirr_u<T: Float>(
     amounts: &[T],
     amount_std_devs: &[T],

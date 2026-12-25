@@ -39,6 +39,10 @@ impl<T: Float> Measured<T> {
     ///
     /// # See also
     /// The plain call of the same name, and the [`crate::uncertain`] types.
+    ///
+    /// # References
+    ///
+    /// not complete: next part.
     pub fn new(value: T, std_dev: T) -> Result<Self, UncertainError> {
         if std_dev.is_nan() || !std_dev.is_finite() || std_dev < T::ZERO {
             return Err(UncertainError::BadStdDev { input: "" });
@@ -59,6 +63,10 @@ impl<T: Float> Measured<T> {
     ///
     /// # See also
     /// The plain call of the same name, and the [`crate::uncertain`] types.
+    ///
+    /// # References
+    ///
+    /// not complete: next part.
     pub fn exact(value: T) -> Self {
         Self {
             value,
@@ -81,6 +89,10 @@ impl<T: Copy> Measured<T> {
     ///
     /// # See also
     /// The plain call of the same name, and the [`crate::uncertain`] types.
+    ///
+    /// # References
+    ///
+    /// not complete: next part.
     pub fn value(&self) -> T {
         self.value
     }
@@ -97,6 +109,10 @@ impl<T: Copy> Measured<T> {
     ///
     /// # See also
     /// The plain call of the same name, and the [`crate::uncertain`] types.
+    ///
+    /// # References
+    ///
+    /// not complete: next part.
     pub fn std_dev(&self) -> T {
         self.std_dev
     }

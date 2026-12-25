@@ -47,6 +47,10 @@ use crate::input::{Error, check_rate, check_values, value};
 /// # See also
 ///
 /// [`irr`] finds a rate giving zero present value; [`mirr`] uses separate financing and reinvestment rates.
+///
+/// # References
+///
+/// NumPy Developers (2026), numpy-financial, numpy_financial/_financial.py (BSD-3-Clause), function npv in numpy_financial/_financial.py (docstring and code) (formula; read directly); Gitman, L. J. (2003), Principles of Managerial Finance, Brief, as cited in the references of npv in numpy_financial/_financial.py (see-also; not read; known through numpy-financial, numpy_financial/_financial.py (BSD-3-Clause)). Method: docs/methods/cash_flows.md#npv.
 pub fn npv<T: Float>(rate: T, values: &[T]) -> Result<T, Error> {
     check_rate("rate", rate)?;
     check_values("values", values, 1)?;
@@ -115,6 +119,10 @@ pub fn npv<T: Float>(rate: T, values: &[T]) -> Result<T, Error> {
 /// # See also
 ///
 /// [`npv`] values flows at a supplied rate; [`mirr`] uses separate financing and reinvestment assumptions.
+///
+/// # References
+///
+/// NumPy Developers (2026), numpy-financial, numpy_financial/_financial.py (BSD-3-Clause), function irr in numpy_financial/_financial.py (docstring and code) (formula; read directly); Gitman, L. J. (2003), Principles of Managerial Finance, Brief, as cited in the references of irr in numpy_financial/_financial.py (see-also; not read; known through numpy-financial, numpy_financial/_financial.py (BSD-3-Clause)). Method: docs/methods/cash_flows.md#irr.
 pub fn irr<T: Float>(values: &[T]) -> Result<T, Error> {
     check_values("values", values, 2)?;
     check_signs(values)?;
@@ -171,6 +179,10 @@ pub fn irr<T: Float>(values: &[T]) -> Result<T, Error> {
 /// # See also
 ///
 /// [`irr`] searches for a zero of present value; [`npv`] discounts at one supplied rate.
+///
+/// # References
+///
+/// NumPy Developers (2026), numpy-financial, numpy_financial/_financial.py (BSD-3-Clause), function mirr in numpy_financial/_financial.py (docstring and code) (formula; read directly); Wheeler, D. A., Rathke, E., Weir, R. (Eds.) (2009), Open Document Format for Office Applications (OpenDocument) v1.2, Part 2: Recalculated Formula (OpenFormula) Format, Pre-Draft 12, as cited in the references of mirr in numpy_financial/_financial.py (see-also; not read; known through numpy-financial, numpy_financial/_financial.py (BSD-3-Clause)). Method: docs/methods/cash_flows.md#mirr.
 pub fn mirr<T: Float>(values: &[T], finance_rate: T, reinvest_rate: T) -> Result<T, Error> {
     check_values("values", values, 2)?;
     check_rate("finance_rate", finance_rate)?;

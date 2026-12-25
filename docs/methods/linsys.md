@@ -14,11 +14,11 @@ swap it up (each swap flips the sign), clear the entries below the pivot; multip
 ## solve
 
 Calculates x with a x = b.
-Steps: copy a and b to `work`; eliminate with partial pivoting; a pivot with |p| <= n eps max|a_ij| gives
+Steps: copy a to `work` and b to `x`; eliminate with partial pivoting, applying the same row operations to `x`; a pivot with |p| <= n eps max|a_ij| gives
 `Error::Singular`; back substitution gives x.
 
 ## inverse
 
 Calculates a^-1.
-Steps: set the right side to the identity matrix and solve a out = I as in solve (one column at a time through
-the same elimination); a small pivot gives `Error::Singular`.
+Steps: copy a to `work`, set `out` to the identity matrix, eliminate with partial pivoting on `work` with the n
+columns of `out` as right side, then back substitution; a small pivot gives `Error::Singular`.

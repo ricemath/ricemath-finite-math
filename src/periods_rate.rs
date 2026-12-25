@@ -57,6 +57,10 @@ use crate::input::{Error, When, check_finite, check_positive, check_rate, value}
 ///
 /// [`rate`] solves for the rate; [`crate::pmt`] solves for the payment;
 /// [`crate::fv`] computes the terminal amount.
+///
+/// # References
+///
+/// NumPy Developers (2026), numpy-financial, numpy_financial/_financial.py (BSD-3-Clause), function nper in numpy_financial/_financial.py (docstring and code) (formula; read directly); Wheeler, D. A., Rathke, E., Weir, R. (Eds.) (2009), Open Document Format for Office Applications (OpenDocument) v1.2, Part 2: Recalculated Formula (OpenFormula) Format, Pre-Draft 12, as cited in the references of nper in numpy_financial/_financial.py (see-also; not read; known through numpy-financial, numpy_financial/_financial.py (BSD-3-Clause)). Method: docs/methods/periods_rate.md#nper.
 pub fn nper<T: Float>(rate: T, pmt: T, pv: T, fv: T, when: When) -> Result<T, Error> {
     check_rate("rate", rate)?;
     check_finite("pmt", pmt)?;
@@ -133,6 +137,10 @@ pub fn nper<T: Float>(rate: T, pmt: T, pv: T, fv: T, when: When) -> Result<T, Er
 ///
 /// [`nper`] solves for the period count; [`crate::pmt`] computes the payment;
 /// [`crate::irr`] accepts a slice of unequal cash flows.
+///
+/// # References
+///
+/// NumPy Developers (2026), numpy-financial, numpy_financial/_financial.py (BSD-3-Clause), function rate in numpy_financial/_financial.py (docstring and code) (formula; read directly); Wheeler, D. A., Rathke, E., Weir, R. (Eds.) (2009), Open Document Format for Office Applications (OpenDocument) v1.2, Part 2: Recalculated Formula (OpenFormula) Format, Pre-Draft 12, as cited in the references of rate in numpy_financial/_financial.py (see-also; not read; known through numpy-financial, numpy_financial/_financial.py (BSD-3-Clause)). Method: docs/methods/periods_rate.md#rate.
 pub fn rate<T: Float>(nper: T, pmt: T, pv: T, fv: T, when: When) -> Result<T, Error> {
     check_positive("nper", nper)?;
     check_finite("pmt", pmt)?;

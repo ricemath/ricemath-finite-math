@@ -49,6 +49,10 @@ fn dimension(n: usize) -> Result<usize, Error> {
 ///
 /// [`distribution_after`] evolves a starting vector; [`stationary_distribution`]
 /// solves for a stationary vector.
+///
+/// # References
+///
+/// a definition. Method: docs/methods/markov.md#is_row_stochastic.
 pub fn is_row_stochastic<T: Float>(n: usize, p: &[T], tol: T) -> Result<bool, Error> {
     let size = dimension(n)?;
     check_len("p", p, size)?;
@@ -115,6 +119,10 @@ pub fn is_row_stochastic<T: Float>(n: usize, p: &[T], tol: T) -> Result<bool, Er
 ///
 /// [`is_row_stochastic`] checks transition probabilities; [`stationary_distribution`]
 /// finds a stationary vector; [`crate::power`] forms the full matrix power.
+///
+/// # References
+///
+/// Kemeny, J. G., Snell, J. L. (1960), Finite Markov Chains, missing (see-also; not read by the authors). Method: docs/methods/markov.md#distribution_after.
 pub fn distribution_after<T: Float>(
     n: usize,
     p: &[T],
@@ -195,6 +203,10 @@ pub fn distribution_after<T: Float>(
 ///
 /// [`distribution_after`] evolves a starting vector; [`is_row_stochastic`] checks
 /// transition probabilities; [`crate::solve`] solves a general linear system.
+///
+/// # References
+///
+/// Kemeny, J. G., Snell, J. L. (1960), Finite Markov Chains, missing (see-also; not read by the authors). Method: docs/methods/markov.md#stationary_distribution.
 pub fn stationary_distribution<T: Float>(
     n: usize,
     p: &[T],

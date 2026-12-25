@@ -181,6 +181,10 @@ fn moments<T: Float>(b: &Bond<T>, x: T) -> (T, T, T) {
 ///
 /// # See also
 /// [`bond_yield`] inverts it; [`bond_duration`] gives the risk; [`crate::npv`] values flows.
+///
+/// # References
+///
+/// derived in this repository. Method: docs/methods/bonds.md#bond_price.
 pub fn bond_price<T: Float>(bond: &Bond<T>, yield_rate: T) -> Result<BondPrice<T>, Error> {
     check_bond(bond)?;
     let i = check_yield(bond, yield_rate)?;
@@ -224,6 +228,10 @@ pub fn bond_price<T: Float>(bond: &Bond<T>, yield_rate: T) -> Result<BondPrice<T
 ///
 /// # See also
 /// [`bond_price`] is the inverse; [`crate::irr`] solves a general cash flow list.
+///
+/// # References
+///
+/// algorithm. Method: docs/methods/bonds.md#bond_yield. Not complete: an algorithm of this repository (a search or a series); no source was read and the section has no full derivation yet.
 pub fn bond_yield<T: Float>(dirty_price: T, bond: &Bond<T>) -> Result<T, Error> {
     check_bond(bond)?;
     check_positive("dirty_price", dirty_price)?;
@@ -311,6 +319,10 @@ pub fn bond_yield<T: Float>(dirty_price: T, bond: &Bond<T>) -> Result<T, Error> 
 ///
 /// # See also
 /// [`bond_price`] gives the price; [`zero_coupon_price`] prices a bond without coupons.
+///
+/// # References
+///
+/// algorithm. Method: docs/methods/bonds.md#bond_duration. Not complete: an algorithm of this repository (a search or a series); no source was read and the section has no full derivation yet.
 pub fn bond_duration<T: Float>(bond: &Bond<T>, yield_rate: T) -> Result<BondDuration<T>, Error> {
     check_bond(bond)?;
     let i = check_yield(bond, yield_rate)?;
@@ -358,6 +370,10 @@ pub fn bond_duration<T: Float>(bond: &Bond<T>, yield_rate: T) -> Result<BondDura
 ///
 /// # See also
 /// [`zero_coupon_yield`] is the inverse; [`bond_price`] handles coupons.
+///
+/// # References
+///
+/// derived in this repository. Method: docs/methods/bonds.md#zero_coupon_price.
 pub fn zero_coupon_price<T: Float>(
     face: T,
     yield_rate: T,
@@ -401,6 +417,10 @@ pub fn zero_coupon_price<T: Float>(
 ///
 /// # See also
 /// [`zero_coupon_price`] is the inverse; [`bond_yield`] handles coupons.
+///
+/// # References
+///
+/// derived in this repository. Method: docs/methods/bonds.md#zero_coupon_yield.
 pub fn zero_coupon_yield<T: Float>(
     price: T,
     face: T,

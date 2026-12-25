@@ -2214,3 +2214,5 @@ Ask a question or report a fault on [the issues page](https://github.com/ricemat
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+Sources of the public functions: 51 of 134 are complete; 83 are in the gap list. See [the bibliography](docs/pages/bibliography.md).

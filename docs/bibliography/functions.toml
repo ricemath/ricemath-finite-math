@@ -137,7 +137,7 @@ kind = "published"
 method = "docs/methods/cash_flows.md#npv"
 refs = [
   { work = "numpyfinancial2026", locator = "function npv in numpy_financial/_financial.py (docstring and code)", read = "direct", role = "formula" },
-  { work = "gitman2003", locator = "missing", read = "via", via = "numpyfinancial2026", role = "see-also" },
+  { work = "gitman2003", locator = "as cited in the references of npv in numpy_financial/_financial.py", read = "via", via = "numpyfinancial2026", role = "see-also" },
 ]
 
 ["irr"]
@@ -146,7 +146,7 @@ method = "docs/methods/cash_flows.md#irr"
 note = "Formula and sign rule are from numpy-financial; the code does not copy its root method. It uses a bracketing search on a grid in ln(1 + r) (src/solver.rs, nearest_root), so it returns the root nearest to 0 that has a sign change."
 refs = [
   { work = "numpyfinancial2026", locator = "function irr in numpy_financial/_financial.py (docstring and code)", read = "direct", role = "formula" },
-  { work = "gitman2003", locator = "missing", read = "via", via = "numpyfinancial2026", role = "see-also" },
+  { work = "gitman2003", locator = "as cited in the references of irr in numpy_financial/_financial.py", read = "via", via = "numpyfinancial2026", role = "see-also" },
 ]
 
 ["mirr"]
@@ -154,7 +154,7 @@ kind = "published"
 method = "docs/methods/cash_flows.md#mirr"
 refs = [
   { work = "numpyfinancial2026", locator = "function mirr in numpy_financial/_financial.py (docstring and code)", read = "direct", role = "formula" },
-  { work = "wheeler2009", locator = "missing", read = "via", via = "numpyfinancial2026", role = "see-also" },
+  { work = "wheeler2009", locator = "as cited in the references of mirr in numpy_financial/_financial.py", read = "via", via = "numpyfinancial2026", role = "see-also" },
 ]
 
 ["ipmt"]
@@ -162,7 +162,7 @@ kind = "published"
 method = "docs/methods/payment_parts.md#ipmt"
 refs = [
   { work = "numpyfinancial2026", locator = "function ipmt in numpy_financial/_financial.py (docstring and code)", read = "direct", role = "formula" },
-  { work = "wheeler2009", locator = "missing", read = "via", via = "numpyfinancial2026", role = "see-also" },
+  { work = "wheeler2009", locator = "as cited in the references of ipmt in numpy_financial/_financial.py", read = "via", via = "numpyfinancial2026", role = "see-also" },
 ]
 
 ["ppmt"]
@@ -170,7 +170,7 @@ kind = "published"
 method = "docs/methods/payment_parts.md#ppmt"
 refs = [
   { work = "numpyfinancial2026", locator = "function ppmt in numpy_financial/_financial.py (docstring and code)", read = "direct", role = "formula" },
-  { work = "wheeler2009", locator = "missing", read = "via", via = "numpyfinancial2026", role = "see-also" },
+  { work = "wheeler2009", locator = "as cited in the references of ppmt in numpy_financial/_financial.py", read = "via", via = "numpyfinancial2026", role = "see-also" },
 ]
 
 ["nper"]
@@ -178,7 +178,7 @@ kind = "published"
 method = "docs/methods/periods_rate.md#nper"
 refs = [
   { work = "numpyfinancial2026", locator = "function nper in numpy_financial/_financial.py (docstring and code)", read = "direct", role = "formula" },
-  { work = "wheeler2009", locator = "missing", read = "via", via = "numpyfinancial2026", role = "see-also" },
+  { work = "wheeler2009", locator = "as cited in the references of nper in numpy_financial/_financial.py", read = "via", via = "numpyfinancial2026", role = "see-also" },
 ]
 
 ["rate"]
@@ -187,7 +187,7 @@ method = "docs/methods/periods_rate.md#rate"
 note = "Equation and sign rule are from numpy-financial; the code solves with a bracketing search (src/solver.rs, nearest_root), not the iteration of numpy-financial."
 refs = [
   { work = "numpyfinancial2026", locator = "function rate in numpy_financial/_financial.py (docstring and code)", read = "direct", role = "formula" },
-  { work = "wheeler2009", locator = "missing", read = "via", via = "numpyfinancial2026", role = "see-also" },
+  { work = "wheeler2009", locator = "as cited in the references of rate in numpy_financial/_financial.py", read = "via", via = "numpyfinancial2026", role = "see-also" },
 ]
 
 ["npv_dated"]

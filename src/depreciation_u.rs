@@ -176,6 +176,10 @@ fn core<T: Float>(
 ///
 /// # See also
 /// The plain call of the same name, and the [`crate::uncertain`] types.
+///
+/// # References
+///
+/// not complete: next part.
 pub fn straight_line_u<T: Float>(
     cost: Measured<T>,
     salvage: Measured<T>,
@@ -208,6 +212,10 @@ pub fn straight_line_u<T: Float>(
 ///
 /// # See also
 /// The plain call of the same name, and the [`crate::uncertain`] types.
+///
+/// # References
+///
+/// not complete: next part.
 pub fn straight_line_propagate<T: Float>(
     values: [T; 2],
     std_devs: [T; 2],
@@ -245,6 +253,10 @@ pub fn straight_line_propagate<T: Float>(
 ///
 /// # See also
 /// The plain call of the same name, and the [`crate::uncertain`] types.
+///
+/// # References
+///
+/// not complete: next part.
 pub fn declining_balance_u<T: Float>(
     cost: Measured<T>,
     salvage: Measured<T>,
@@ -278,6 +290,10 @@ pub fn declining_balance_u<T: Float>(
 ///
 /// # See also
 /// The plain call of the same name, and the [`crate::uncertain`] types.
+///
+/// # References
+///
+/// not complete: next part.
 pub fn declining_balance_propagate<T: Float>(
     values: [T; 2],
     std_devs: [T; 2],
@@ -322,6 +338,10 @@ pub fn declining_balance_propagate<T: Float>(
 ///
 /// # See also
 /// The plain call of the same name, and the [`crate::uncertain`] types.
+///
+/// # References
+///
+/// not complete: next part.
 pub fn double_declining_balance_u<T: Float>(
     cost: Measured<T>,
     salvage: Measured<T>,
@@ -355,6 +375,10 @@ pub fn double_declining_balance_u<T: Float>(
 ///
 /// # See also
 /// The plain call of the same name, and the [`crate::uncertain`] types.
+///
+/// # References
+///
+/// not complete: next part.
 pub fn double_declining_balance_propagate<T: Float>(
     values: [T; 2],
     std_devs: [T; 2],
@@ -398,6 +422,10 @@ pub fn double_declining_balance_propagate<T: Float>(
 ///
 /// # See also
 /// The plain call of the same name, and the [`crate::uncertain`] types.
+///
+/// # References
+///
+/// not complete: next part.
 pub fn sum_of_years_digits_u<T: Float>(
     cost: Measured<T>,
     salvage: Measured<T>,
@@ -431,6 +459,10 @@ pub fn sum_of_years_digits_u<T: Float>(
 ///
 /// # See also
 /// The plain call of the same name, and the [`crate::uncertain`] types.
+///
+/// # References
+///
+/// not complete: next part.
 pub fn sum_of_years_digits_propagate<T: Float>(
     values: [T; 2],
     std_devs: [T; 2],
