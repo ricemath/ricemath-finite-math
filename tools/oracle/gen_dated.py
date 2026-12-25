@@ -14,7 +14,6 @@ from typing import Any
 
 import mpmath as mp
 
-mp.mp.dps = 40  # noqa
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 FIX = ROOT / "tests" / "fixtures"
 VERSION = "1.0"
@@ -189,6 +188,7 @@ def xirr_rows(rng: _SeededRandom) -> list[str]:
     return rows
 
 
+@mp.workdps(40)
 def main() -> None:
     """Write the fixture and its MANIFEST line."""
     rng = _SeededRandom(20261224)
