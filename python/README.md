@@ -37,7 +37,7 @@ See also [Install](https://github.com/ricemath/ricemath-finite-math/blob/main/do
 [Python notes](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/python-notes.md).
 For a build from source, see the [Python guide](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/python.md).
 
-## Platforms and packages
+### Platforms and packages
 
 | Platform | Package | State |
 | --- | --- | --- |
