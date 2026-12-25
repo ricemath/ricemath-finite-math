@@ -571,7 +571,7 @@ while IFS= read -r f; do
 done < <(find perl -type f -name '*.pm' | sort)
 
 step "Perl: perlcritic severity 3 with perl/.perlcriticrc"
-if perl_files | xargs grep -nE '##[[:space:]]*no critic' | grep -vE '## *no critic \([A-Za-z:]+::[A-Za-z]+\) -- .+'; then
+if perl_files | xargs grep -nE '##[[:space:]]*no critic' | grep -vE '## *no critic \([A-Za-z:]+::[A-Za-z]+(, *[A-Za-z:]+::[A-Za-z]+)*\) -- .+'; then
   echo "a '## no critic' line needs a named policy and ' -- ' reason"; exit 1
 fi
 perl_files | xargs perlcritic --profile perl/.perlcriticrc --severity 3
