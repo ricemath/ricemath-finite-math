@@ -231,6 +231,10 @@ The table describes both precisions: `T` means `double` for the listed name,
 | `absorbing` | [`rm_finite_expected_steps`](#expectedsteps) | `size_t t, const T *q, T *out, T *work` |
 | `absorbing` | [`rm_finite_absorption_probabilities`](#absorptionprobabilities) | `size_t t, size_t a, const T *q, const T *r, T *out, T *work` |
 
+The sections after `absorptionProbabilities` hold the functions for bonds, day counts, dated cash flows and linear programming (`lp_solve`, `lp_solve_steps`). Their sections give the C call; the header has the same prototypes.
+
+Not in this language: `xnpv_dates`, `lp_solve_f64`.
+
 `size_t` is used for array dimensions and counts. `uint32_t` is used for integer
 periods, lifetimes, exponents and step counts. Time-value `nper` is a `T`, while
 loan `nper` is a `uint32_t`. `is_row_stochastic` writes an `int32_t`: 1 for true,
@@ -1669,8 +1673,562 @@ printf("\n");
 
 - **Method:** Multiplies the fundamental matrix by `r`.
 
-### rm_finite_lp_solve
+### `is_leap_year`
 
+- **In plain words:** Tells you whether a year has 366 days.
+- **Call:** `int32_t rm_finite_is_leap_year(int32_t year, int32_t *out, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `year` | `int32_t` | year | the year to test | a whole number |
+  | `out` | `int32_t *` | see Result | where the function writes the result | not null; room for 1 value; the caller owns it |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `int32_t`, written to `*out`: 1 for a leap year, else 0.
+- **Errors:** It never fails. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+int32_t a = 0, b = 0;
+if (rm_finite_is_leap_year(2000, &a, NULL) != RM_FINITE_OK) return 1;
+if (rm_finite_is_leap_year(1900, &b, NULL) != RM_FINITE_OK) return 1;
+printf("%d %d\n", (int)a, (int)b);
+```
+
+```text
+1 0
+```
+
+- **Method:** The rule of the Gregorian calendar with integer remainders.
+
+### `days_between`
+
+- **In plain words:** Tells you how many days there are from one date to another.
+- **Call:** `int32_t rm_finite_days_between(int32_t start_year, uint32_t start_month, uint32_t start_day, int32_t end_year, uint32_t end_month, uint32_t end_day, int64_t *out, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `start_year` | `int32_t` | year | year of the start date | 1 to 9999 |
+  | `start_month` | `uint32_t` | month | month of the start date | 1 to 12 |
+  | `start_day` | `uint32_t` | day | day of the start date | a day that exists |
+  | `end_year` | `int32_t` | year | year of the end date | 1 to 9999 |
+  | `end_month` | `uint32_t` | month | month of the end date | 1 to 12 |
+  | `end_day` | `uint32_t` | day | day of the end date | a day that exists |
+  | `out` | `int64_t *` | see Result | where the function writes the result | not null; room for 1 value; the caller owns it |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `int64_t`, written to `*out`. The whole number of days from the start date to the end date. It is negative when the end date comes first.
+- **Errors:** A date does not exist (month 13, 30 February, year 0 or over 9999). The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+int64_t out = 0;
+if (rm_finite_days_between(2024, 2, 28, 2024, 3, 1, &out, NULL) != RM_FINITE_OK) return 1;
+printf("%lld\n", (long long)out);
+```
+
+```text
+2
+```
+
+- **Method:** The difference of two day numbers, counted from 1 January of year 1.
+
+### `day_count_factor`
+
+- **In plain words:** Tells you what part of a year lies between two dates, by the rule that a bond or loan contract names.
+- **Call:** `int32_t rm_finite_day_count_factor(int32_t start_year, uint32_t start_month, uint32_t start_day, int32_t end_year, uint32_t end_month, uint32_t end_day, int32_t convention, int32_t next_year, uint32_t next_month, uint32_t next_day, uint32_t frequency, double *out, int64_t *fraction, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `start_year` | `int32_t` | year | year of the start date | 1 to 9999 |
+  | `start_month` | `uint32_t` | month | month of the start date | 1 to 12 |
+  | `start_day` | `uint32_t` | day | day of the start date | a day that exists |
+  | `end_year` | `int32_t` | year | year of the end date | 1 to 9999 |
+  | `end_month` | `uint32_t` | month | month of the end date | 1 to 12 |
+  | `end_day` | `uint32_t` | day | day of the end date | a day that exists |
+  | `convention` | `int32_t` | none | 0 for 30/360 bond basis, 1 for 30E/360, 2 for Actual/360, 3 for Actual/365 fixed, 4 for Actual/364, 5 for Actual/Actual ISDA, 6 for Actual/Actual ICMA | 0 to 6 |
+  | `next_year, next_month, next_day` | `int32_t`, `uint32_t`, `uint32_t` | date | next coupon date; read only for convention 6 | after the start date and not before the end date |
+  | `frequency` | `uint32_t` | none (count a year) | coupons a year; read only for convention 6 | at least 1 for convention 6 |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for 1 value; the caller owns it |
+  | `fraction` | `int64_t *` | none | where the function writes the exact numerator and denominator | not null; room for 2 values; the caller owns it |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double`, written to `*out`: the factor, in years. `fraction[0]` and `fraction[1]` hold the numerator and the denominator.
+- **Errors:** A date does not exist, `end` is before `start`, or the ICMA data do not fit. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `rm_finite_day_count_factor_f32` takes `float` where this form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+double out = 0;
+int64_t fraction[2] = {0};
+if (rm_finite_day_count_factor(2024, 1, 1, 2024, 7, 1, 2, 0, 0, 0, 0, &out, fraction, NULL) != RM_FINITE_OK) return 1;
+printf("%lld/%lld = %.15g\n", (long long)fraction[0], (long long)fraction[1], out);
+```
+
+```text
+182/360 = 0.505555555555556
+```
+
+- **Method:** The rules of the article "Day count convention" of Wikipedia, as written in the task that added them.
+
+### `bond_price`
+
+- **In plain words:** Tells you what a bond is worth at a yield: the dirty price, the accrued interest and the clean price.
+- **Call:** `int32_t rm_finite_bond_price(double face, double coupon_rate, uint32_t frequency, uint32_t periods, double redemption, double next_coupon_fraction, double yield_rate, double *out, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `face` | `double` | currency | face value (redemption base) | more than 0 |
+  | `coupon_rate` | `double` | decimal | yearly coupon rate | at least 0 |
+  | `frequency` | `uint32_t` | none (count a year) | coupons a year | at least 1 |
+  | `periods` | `uint32_t` | none (count) | coupons left | at least 1 |
+  | `redemption` | `double` | currency | redemption payment | at least 0 |
+  | `next_coupon_fraction` | `double` | none | part of the first period that is left | more than 0, at most 1 |
+  | `yield_rate` | `double` | decimal (0.06 = 6 %) | yearly yield, compounded `frequency` times a year | finite, more than `-frequency` |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for 3 values; the caller owns it |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double` array `out` with 3 values: the dirty price, the accrued interest and the clean price, in the currency of `face`.
+- **Errors:** An input is outside its range, or the result is not finite. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `rm_finite_bond_price_f32` takes `float` where this form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+double out[3] = {0};
+if (rm_finite_bond_price(100, 0.05, 2, 10, 100, 1, 0.06, out, NULL) != RM_FINITE_OK) return 1;
+printf("%.15g %.15g %.15g\n", out[0], out[1], out[2]);
+```
+
+```text
+95.7348985816121 0 95.7348985816121
+```
+
+- **Method:** `P = sum of (F c / f) v^(w+i) for i = 0 to n-1, plus R v^(w+n-1)`, with `v = 1 / (1 + y / f)`.
+
+### `bond_yield`
+
+- **In plain words:** Tells you the yield that a given dirty price means.
+- **Call:** `int32_t rm_finite_bond_yield(double dirty_price, double face, double coupon_rate, uint32_t frequency, uint32_t periods, double redemption, double next_coupon_fraction, double *out, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `dirty_price` | `double` | currency | the dirty price of the bond | more than 0 |
+  | `face` | `double` | currency | face value (redemption base) | more than 0 |
+  | `coupon_rate` | `double` | decimal | yearly coupon rate | at least 0 |
+  | `frequency` | `uint32_t` | none (count a year) | coupons a year | at least 1 |
+  | `periods` | `uint32_t` | none (count) | coupons left | at least 1 |
+  | `redemption` | `double` | currency | redemption payment | at least 0 |
+  | `next_coupon_fraction` | `double` | none | part of the first period that is left | more than 0, at most 1 |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for 1 value; the caller owns it |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double`, written to `*out`. The yearly yield as a decimal, compounded `frequency` times a year.
+- **Errors:** An input is outside its range, or no yield gives the price. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `rm_finite_bond_yield_f32` takes `float` where this form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+double out = 0;
+if (rm_finite_bond_yield(95.73489858161209, 100, 0.05, 2, 10, 100, 1, &out, NULL) != RM_FINITE_OK) return 1;
+printf("%.15g\n", out);
+```
+
+```text
+0.06
+```
+
+- **Method:** Newton steps in `ln(1 + y / f)` inside a bracket, with bisection when a step leaves it.
+
+### `bond_duration`
+
+- **In plain words:** Tells you how much the price of a bond moves when the yield moves.
+- **Call:** `int32_t rm_finite_bond_duration(double face, double coupon_rate, uint32_t frequency, uint32_t periods, double redemption, double next_coupon_fraction, double yield_rate, double *out, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `face` | `double` | currency | face value (redemption base) | more than 0 |
+  | `coupon_rate` | `double` | decimal | yearly coupon rate | at least 0 |
+  | `frequency` | `uint32_t` | none (count a year) | coupons a year | at least 1 |
+  | `periods` | `uint32_t` | none (count) | coupons left | at least 1 |
+  | `redemption` | `double` | currency | redemption payment | at least 0 |
+  | `next_coupon_fraction` | `double` | none | part of the first period that is left | more than 0, at most 1 |
+  | `yield_rate` | `double` | decimal (0.05 = 5 %) | yearly yield | finite, more than `-frequency` |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for 4 values; the caller owns it |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double` array `out` with 4 values: Macaulay duration and modified duration (years), convexity (years squared) and the price change for 1 basis point (currency).
+- **Errors:** An input is outside its range, or the price or a result is not finite. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `rm_finite_bond_duration_f32` takes `float` where this form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+double out[4] = {0};
+if (rm_finite_bond_duration(100, 0.05, 2, 10, 100, 1, 0.05, out, NULL) != RM_FINITE_OK) return 1;
+printf("%.15g %.15g %.15g %.15g\n", out[0], out[1], out[2], out[3]);
+```
+
+```text
+4.4854327646226 4.37603196548547 22.6123221851306 -0.0437603196548547
+```
+
+- **Method:** Closed forms of the sums of `t v^t` and `t^2 v^t`, with series near a yield of 0.
+
+### `zero_coupon_price`
+
+- **In plain words:** Tells you what a bond without coupons is worth now.
+- **Call:** `int32_t rm_finite_zero_coupon_price(double face, double yield_rate, uint32_t frequency, double years, double *out, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `face` | `double` | currency | the payment at the end | more than 0 |
+  | `yield_rate` | `double` | decimal | yearly yield, compounded `frequency` times a year | more than `-frequency` |
+  | `frequency` | `uint32_t` | none (count a year) | compounding periods a year | at least 1 |
+  | `years` | `double` | years | time to payment | at least 0 |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for 1 value; the caller owns it |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double`, written to `*out`. The price, in the currency of `face`.
+- **Errors:** An input is outside its range, or the result is not finite. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `rm_finite_zero_coupon_price_f32` takes `float` where this form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+double out = 0;
+if (rm_finite_zero_coupon_price(100, 0.04, 2, 5, &out, NULL) != RM_FINITE_OK) return 1;
+printf("%.15g\n", out);
+```
+
+```text
+82.0348299875155
+```
+
+- **Method:** `P = F (1 + y / f)^(-f t)`, computed with `ln_1p` and `exp`.
+
+### `zero_coupon_yield`
+
+- **In plain words:** Tells you the yield of a bond without coupons, from its price.
+- **Call:** `int32_t rm_finite_zero_coupon_yield(double price, double face, uint32_t frequency, double years, double *out, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `price` | `double` | currency | the price now | more than 0 |
+  | `face` | `double` | currency | the payment at the end | more than 0 |
+  | `frequency` | `uint32_t` | none (count a year) | compounding periods a year | at least 1 |
+  | `years` | `double` | years | time to payment | more than 0 |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for 1 value; the caller owns it |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double`, written to `*out`. The yearly yield as a decimal, compounded `frequency` times a year.
+- **Errors:** An input is outside its range, or the result is not finite. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `rm_finite_zero_coupon_yield_f32` takes `float` where this form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+double out = 0;
+if (rm_finite_zero_coupon_yield(82.03482998751552, 100, 2, 5, &out, NULL) != RM_FINITE_OK) return 1;
+printf("%.15g\n", out);
+```
+
+```text
+0.04
+```
+
+- **Method:** `y = f ((F / P)^(1 / (f t)) - 1)`, computed with `ln` and `exp_m1`.
+
+### `npv_dated`
+
+- **In plain words:** Tells you what money paid at given times is worth now, when the times are in years.
+- **Call:** `int32_t rm_finite_npv_dated(double rate, const double *amounts, const double *times, size_t count, double *out, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `rate` | `double` | decimal (0.05 = 5 %) | yearly rate | finite, more than -1 |
+  | `amounts` | `const double *` | currency | the amounts | at least 1, all finite; not null; the caller owns it |
+  | `times` | `const double *` | years | years from today, one for each amount | finite, at least 0; not null; the caller owns it |
+  | `count` | `size_t` | none (count) | number of values in `amounts` and in `times` | at least 1 |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for 1 value; the caller owns it |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double`, written to `*out`. The present value, in the currency of the amounts.
+- **Errors:** A rate, an amount or a time is outside its range, `times` has another length than `amounts`, or the sum is not finite. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `rm_finite_npv_dated_f32` takes `float` where this form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+const double amounts[] = {-100, 110};
+const double times[] = {0, 1};
+double out = 0;
+if (rm_finite_npv_dated(0.1, amounts, times, 2, &out, NULL) != RM_FINITE_OK) return 1;
+printf("%.15g\n", out);
+```
+
+```text
+0
+```
+
+- **Method:** `sum of P_i (1 + rate)^(-t_i)`; the draft of `npv_dated` of an earlier task and the `present_value_at_times` of the task text are this one function.
+
+### `irr_dated`
+
+- **In plain words:** Tells you the yearly rate of return of money paid at given times in years.
+- **Call:** `int32_t rm_finite_irr_dated(const double *amounts, const double *times, size_t count, double *out, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `amounts` | `const double *` | currency | the amounts | one amount above 0 and one below 0; not null; the caller owns it |
+  | `times` | `const double *` | years | years from today, one for each amount | finite, at least 0; not null; the caller owns it |
+  | `count` | `size_t` | none (count) | number of values in `amounts` and in `times` | at least 2 |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for 1 value; the caller owns it |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double`, written to `*out`. The yearly rate as a decimal.
+- **Errors:** The amounts have one sign, a slice is wrong, or the sum has no change of sign (`no rate found`; also when all the times are equal). The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `rm_finite_irr_dated_f32` takes `float` where this form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+const double amounts[] = {-100, 110};
+const double times[] = {0, 1};
+double out = 0;
+if (rm_finite_irr_dated(amounts, times, 2, &out, NULL) != RM_FINITE_OK) return 1;
+printf("%.15g\n", out);
+```
+
+```text
+0.1
+```
+
+- **Method:** The root of `sum of P_i x^(-t_i)` in `x = 1 + rate`, scanned in `u = ln(1 + rate)` and refined to 1e-14 relative in `1 + rate`.
+
+### `xnpv`
+
+- **In plain words:** Tells you what money paid on given days is worth on the first day (the spreadsheet function XNPV).
+- **Call:** `int32_t rm_finite_xnpv(double rate, const double *amounts, const int64_t *day_numbers, size_t count, double *out, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `rate` | `double` | decimal (0.05 = 5 %) | yearly rate | finite, more than -1 |
+  | `amounts` | `const double *` | currency | the amounts | not null; the caller owns it |
+  | `day_numbers` | `const int64_t *` | day number | the day of each amount; only the differences to the first day count | none before the first; not null; the caller owns it |
+  | `count` | `size_t` | none (count) | number of values in each array | at least 1 |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for 1 value; the caller owns it |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double`, written to `*out`. The present value on the first day.
+- **Errors:** An input is outside its range, a slice has the wrong length, a day is before the first day, or the sum is not finite. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `rm_finite_xnpv_f32` takes `float` where this form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+const double amounts[] = {-100, 110};
+const int64_t days[] = {0, 365};
+double out = 0;
+if (rm_finite_xnpv(0.1, amounts, days, 2, &out, NULL) != RM_FINITE_OK) return 1;
+printf("%.15g\n", out);
+```
+
+```text
+0
+```
+
+- **Method:** `sum of P_i / (1 + rate)^((d_i - d_1) / 365)` (Microsoft support page of XNPV, via the task text).
+
+### `xnpv_with`
+
+- **In plain words:** Tells you the same as `xnpv`, with a year of another length.
+- **Call:** `int32_t rm_finite_xnpv_with(double rate, const double *amounts, const int64_t *day_numbers, size_t count, double year_days, double *out, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `rate` | `double` | decimal | yearly rate | finite, more than -1 |
+  | `amounts` | `const double *` | currency | the amounts | not null; the caller owns it |
+  | `day_numbers` | `const int64_t *` | day number | the day of each amount; only the differences to the first day count | none before the first; not null; the caller owns it |
+  | `count` | `size_t` | none (count) | number of values in each array | at least 1 |
+  | `year_days` | `double` | days | the length of a year | finite, more than 0 |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for 1 value; the caller owns it |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double`, written to `*out`. The present value on the first day.
+- **Errors:** As `xnpv`; also a `year_days` that is not more than 0. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `rm_finite_xnpv_with_f32` takes `float` where this form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+const double amounts[] = {-100, 110};
+const int64_t days[] = {0, 360};
+double out = 0;
+if (rm_finite_xnpv_with(0.1, amounts, days, 2, 360, &out, NULL) != RM_FINITE_OK) return 1;
+printf("%.15g\n", out);
+```
+
+```text
+0
+```
+
+- **Method:** `sum of P_i / (1 + rate)^((d_i - d_1) / year_days)`.
+
+### `xirr`
+
+- **In plain words:** Tells you the yearly rate of return of money paid on given days (the spreadsheet function XIRR).
+- **Call:** `int32_t rm_finite_xirr(const double *amounts, const int64_t *day_numbers, size_t count, double guess, double *out, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `amounts` | `const double *` | currency | the amounts | not null; the caller owns it |
+  | `day_numbers` | `const int64_t *` | day number | the day of each amount; only the differences to the first day count | none before the first; not null; the caller owns it |
+  | `count` | `size_t` | none (count) | number of values in each array | at least 2 |
+  | `guess` | `double` | decimal | start of the search (0.1 is usual) | more than -1 |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for 1 value; the caller owns it |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double`, written to `*out`. The yearly rate as a decimal.
+- **Errors:** The amounts have one sign, an input is wrong, or the sum has no change of sign (`no rate found`). The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `rm_finite_xirr_f32` takes `float` where this form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+const double amounts[] = {-100, 110};
+const int64_t days[] = {0, 365};
+double out = 0;
+if (rm_finite_xirr(amounts, days, 2, 0.1, &out, NULL) != RM_FINITE_OK) return 1;
+printf("%.15g\n", out);
+```
+
+```text
+0.1
+```
+
+- **Method:** The root of `xnpv`, with a solver of the crate; the page of Microsoft prints 0.373362535 for this example.
+
+### `xirr_all`
+
+- **In plain words:** Tells you every yearly rate of return in a range, when there may be more than one.
+- **Call:** `int32_t rm_finite_xirr_all(const double *amounts, const int64_t *day_numbers, size_t count, double low, double high, double *out, size_t out_len, size_t *found, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `amounts` | `const double *` | currency | the amounts | not null; the caller owns it |
+  | `day_numbers` | `const int64_t *` | day number | the day of each amount; only the differences to the first day count | none before the first; not null; the caller owns it |
+  | `count` | `size_t` | none (count) | number of values in each array | at least 2 |
+  | `low` | `double` | decimal | lowest rate to look at | at least -0.999999 and below `high` |
+  | `high` | `double` | decimal | highest rate to look at | at most 1e6 |
+  | `out` | `double *` | see Result | where the function writes the result | not null; room for `out_len` values; the caller owns it |
+  | `out_len` | `size_t` | none (count) | room in `out` | at least the number of roots |
+  | `found` | `size_t *` | none (count) | where the function writes the number of roots | not null; room for 1 value |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double` array `out` with the rates in rising order. `*found` is the number of roots.
+- **Errors:** An input is wrong, or `out` is too short (`LengthMismatch`). The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `rm_finite_xirr_all_f32` takes `float` where this form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+const double amounts[] = {-100, 110};
+const int64_t days[] = {0, 365};
+double out[8] = {0};
+size_t found = 0;
+if (rm_finite_xirr_all(amounts, days, 2, -0.5, 1, out, 8, &found, NULL) != RM_FINITE_OK) return 1;
+printf("%zu %.15g\n", found, out[0]);
+```
+
+```text
+1 0.1
+```
+
+- **Method:** Scan and refine as `xirr`.
+
+### `xnpv_u`
+
+- **In plain words:** Tells you `xnpv` with the uncertainty that comes from an uncertain rate and uncertain amounts.
+- **Call:** `int32_t rm_finite_xnpv_u(double rate, double rate_std_dev, const double *amounts, const double *amount_std_devs, const int64_t *day_numbers, size_t count, double *out_value, double *out_std_dev, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `rate` | `double` | decimal | yearly rate | finite, more than -1 |
+  | `rate_std_dev` | `double` | decimal | standard deviation of the rate | finite, at least 0 |
+  | `amounts` | `const double *` | currency | the amounts | not null; the caller owns it |
+  | `amount_std_devs` | `const double *` | currency | standard deviation of each amount | finite, at least 0; not null; the caller owns it |
+  | `day_numbers` | `const int64_t *` | day number | the day of each amount; only the differences to the first day count | none before the first; not null; the caller owns it |
+  | `count` | `size_t` | none (count) | number of values in each array | at least 1 |
+  | `out_value` | `double *` | see Result | where the function writes the value | not null |
+  | `out_std_dev` | `double *` | see Result | where the function writes the standard deviation | not null |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double`, written to `*out_value` (the present value) and `*out_std_dev` (its standard deviation).
+- **Errors:** As `xnpv`; also a bad standard deviation or a wrong `grad` length. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `rm_finite_xnpv_u_f32` takes `float` where this form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+const double amounts[] = {-100, 110};
+const double sd[] = {1, 1};
+const int64_t days[] = {0, 365};
+double v = 0, s = 0;
+if (rm_finite_xnpv_u(0.1, 0.01, amounts, sd, days, 2, &v, &s, NULL) != RM_FINITE_OK) return 1;
+printf("%.15g %.15g\n", v, s);
+```
+
+```text
+0 1.62877026065172
+```
+
+- **Method:** `dXNPV/drate = sum of -P_i t_i (1 + rate)^(-t_i - 1)`. This is the first-order form of `xnpv` and has no further uncertain form.
+
+### `xirr_u`
+
+- **In plain words:** Tells you `xirr` with the uncertainty that comes from uncertain amounts.
+- **Call:** `int32_t rm_finite_xirr_u(const double *amounts, const double *amount_std_devs, const int64_t *day_numbers, size_t count, double guess, double *out_value, double *out_std_dev, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `amounts` | `const double *` | currency | the amounts | not null; the caller owns it |
+  | `amount_std_devs` | `const double *` | currency | standard deviation of each amount | finite, at least 0; not null; the caller owns it |
+  | `day_numbers` | `const int64_t *` | day number | the day of each amount; only the differences to the first day count | none before the first; not null; the caller owns it |
+  | `count` | `size_t` | none (count) | number of values in each array | at least 2 |
+  | `guess` | `double` | decimal | start of the search (0.1 is usual) | more than -1 |
+  | `out_value` | `double *` | see Result | where the function writes the rate | not null |
+  | `out_std_dev` | `double *` | see Result | where the function writes the standard deviation | not null |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `double`, written to `*out_value` (the rate) and `*out_std_dev` (its standard deviation).
+- **Errors:** As `xirr`; also a zero slope at the root, a bad standard deviation or a wrong `grad` length. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Single precision:** `rm_finite_xirr_u_f32` takes `float` where this form takes `double`, and it writes `float` results.
+- **Example:** The block is the body of `main`, after `#include "ricemath_finite_math.h"` and `#include <stdio.h>`.
+
+```c
+const double amounts[] = {-100, 110};
+const double sd[] = {1, 1};
+const int64_t days[] = {0, 365};
+double v = 0, s = 0;
+if (rm_finite_xirr_u(amounts, sd, days, 2, 0.1, &v, &s, NULL) != RM_FINITE_OK) return 1;
+printf("%.15g %.15g\n", v, s);
+```
+
+```text
+0.1 0.0148660687473185
+```
+
+- **Method:** The first-order form of `xirr`.
+
+### `lp_solve`
+
+- **In plain words:** Finds the best value of a linear goal, such as a profit, when the rows limit what you can do. It gives the answer in exact fractions, with the shadow price of each row.
 - **What it does:** Finds the best value of a linear goal (for example a profit) when rows limit the choice. All variables are 0 or more. It also gives the shadow price of each row.
 - **Signature:** `int32_t rm_finite_lp_solve(int32_t sense, size_t n, size_t m, const double *c, const double *a, const int32_t *relations, const double *b, int32_t *status, double *x, double *objective, double *slack, double *dual, double *reduced_cost, rm_finite_error_detail *detail)`
 - **Inputs:** `sense` is 0 for maximize and 1 for minimize. `n` and `m` are 1 to 64. `c` has `n` values. `a` has `m * n` values, one flat row-major array. `relations` has `m` codes: -1 for <=, 0 for =, 1 for >=. `b` has `m` values. No pointer is null.
@@ -1698,6 +2256,64 @@ printf("%.15g %.15g %.15g %.15g\n", obj, x[0], x[1], du[1]);
 ```
 
 - **Method:** Two-phase simplex method with Bland's rule in exact fractions.
+
+### `lp_solve_steps`
+
+- **In plain words:** Solves the same problem as `lp_solve` and shows you every table of the work, so you can print each step as in a textbook.
+- **Call:** `int32_t rm_finite_lp_solve_steps(int32_t sense, size_t n, size_t m, const int64_t *c_num, const int64_t *c_den, const int64_t *a_num, const int64_t *a_den, const int32_t *relations, const int64_t *b_num, const int64_t *b_den, rm_finite_lp_step_fn callback, void *user, int32_t *status, rm_finite_error_detail *detail)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `sense` | `int32_t` | none | 0 for maximize, 1 for minimize | 0 or 1 |
+  | `n, m` | `size_t` | none (count) | number of variables and of rows | 1 to 64 |
+  | `c_num, c_den` | `const int64_t *` | none | the goal as fractions, `n` values each | denominators not 0 |
+  | `a_num, a_den` | `const int64_t *` | none | the rows as fractions, `m * n` values each, row by row | denominators not 0 |
+  | `relations` | `const int32_t *` | none | -1 for <=, 0 for =, 1 for >= for each row | `m` codes |
+  | `b_num, b_den` | `const int64_t *` | none | the right-hand sides as fractions, `m` values each | denominators not 0 |
+  | `callback` | `rm_finite_lp_step_fn` | none | called for each tableau; return 0 to go on, another value to stop | not null |
+  | `user` | `void *` | none | passed to the callback | may be null |
+  | `status` | `int32_t *` | none | 0 optimal, 1 infeasible, 2 unbounded | not null |
+  | `detail` | `rm_finite_error_detail *` | none | where the function writes the error detail | may be null; then no detail is written |
+
+- **Result:** `status` tells how the solve ended. Your callback gets each tableau before each pivot and once at the end (`entering` and `leaving` are -1 at the end).
+- **Errors:** The same cases as `lp_solve`. The function returns a status code that is not 0. It does not write a valid result. Read `detail->field` and `detail->reason` to see the cause, and correct the input that `field` names. A null pointer for a required argument gives `RM_FINITE_NULL_POINTER`.
+- **Example:** The block is a whole program.
+
+```c
+#include "ricemath_finite_math.h"
+#include <stdio.h>
+
+static int32_t show(void *user, int32_t phase, size_t rows, size_t cols, const int64_t *num, const int64_t *den, int64_t entering, int64_t leaving)
+{
+    (void)phase; (void)num; (void)den; (void)entering; (void)leaving;
+    *(int *)user += 1;
+    printf("tableau %zu x %zu\n", rows, cols);
+    return 0;
+}
+
+int main(void)
+{
+    const int64_t c[] = {3, 2}, one[] = {1, 1};
+    const int64_t a[] = {1, 1, 1, 3}, ad[] = {1, 1, 1, 1};
+    const int32_t rel[] = {-1, -1};
+    const int64_t b[] = {4, 6}, bd[] = {1, 1};
+    int count = 0;
+    int32_t st = -1;
+    int32_t status = rm_finite_lp_solve_steps(0, 2, 2, c, one, a, ad, rel, b, bd, show, &count, &st, NULL);
+    if (status != RM_FINITE_OK) return 1;
+    printf("status %d, tableaux %d\n", (int)st, count);
+    return 0;
+}
+```
+
+```text
+tableau 2 x 4
+tableau 2 x 4
+status 0, tableaux 2
+```
+
+- **Method:** As `lp_solve`.
 
 ## Errors
 

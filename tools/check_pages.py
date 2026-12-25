@@ -47,6 +47,13 @@ SOURCE_PAGES = (
     "numbers-with-an-uncertainty.md",
 )
 PLAIN = "**In plain words:**"
+# Pages that must name every function of functions.md, not only the crate-root ones.
+STRICT_PAGES = ("wasm/js/README.md", "docs/c-api.md")
+
+
+def doc_functions(ftext: str) -> list[str]:
+    """Return the names of the ### headers of functions.md."""
+    return re.findall(r"^###\s+`?([a-z][a-z0-9_]*)`?\s*$", ftext, re.MULTILINE)
 
 
 def norm(name: str) -> str:
@@ -142,8 +149,10 @@ def run(root: Path) -> list[str]:
     errs = check_functions(ftext, funcs)
     paras = plain_paragraphs(ftext)
     files = sorted({p for pat in PAGES for p in root.glob(pat)})
+    every = doc_functions(ftext)
     for p in files:
-        errs += check_page(str(p.relative_to(root)), p.read_text(), funcs, paras)
+        rel = str(p.relative_to(root))
+        errs += check_page(rel, p.read_text(), every if rel in STRICT_PAGES else funcs, paras)
     return errs
 
 
@@ -185,6 +194,18 @@ def self_test() -> None:
         ok = not errs if want is None else any(want in e for e in errs)
         if not ok or not all(e.startswith("page.md:") for e in errs):
             sys.exit(f"self-test: case {label}: {errs}")
+    if doc_functions(fn) != ["alpha_one", "beta"]:
+        sys.exit("self-test: doc_functions")
+    # A strict page must name a function that the crate root does not re-export.
+    extra = fn + "### gamma\n\n**In plain words:** Says three.\n\n"
+    every = doc_functions(extra)
+    paras3 = plain_paragraphs(extra)
+    strict = check_page("page.md", good, every, paras3)
+    if not any("no section for function gamma" in e for e in strict):
+        sys.exit(f"self-test: strict page {strict}")
+    omitted = check_page("page.md", good + "Not in this language: `gamma`.\n", every, paras3)
+    if omitted:
+        sys.exit(f"self-test: strict omitted {omitted}")
     if check_page("none.md", "no mark", funcs, paras):
         sys.exit("self-test: no mark")
     print("check_pages self-test ok")
