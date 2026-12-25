@@ -22,8 +22,8 @@ static int split(char *line, char **f, int max) {
     return n;
 }
 static long long whole(const char *s) { return strtoll(s, NULL, 10); }
-static double num(char *s) { return strtod(s, NULL); }
-static uint32_t cnt(char *s) { return (uint32_t)strtoul(s, NULL, 10); }
+static double num(const char *s) { return strtod(s, NULL); }
+static uint32_t cnt(const char *s) { return (uint32_t)strtoul(s, NULL, 10); }
 
 static void bonds(void) {
     FILE *fp = fopen("tests/fixtures/bonds.tsv", "r");
@@ -46,8 +46,8 @@ static void bonds(void) {
         if (n < 2) {
             continue;
         }
-        double out[4];
         if (strcmp(f[0], "price") == 0 && n == 15) {
+            double out[4];
             double face = num(f[1]);
             double c = num(f[2]);
             double y = num(f[7]);
@@ -106,8 +106,8 @@ static void ymd(char **f, int32_t *y, uint32_t *m, uint32_t *d) {
     *m = cnt(f[1]);
     *d = cnt(f[2]);
 }
-static int same_fraction(const int64_t *fr, char *text) {
-    char *slash = strchr(text, '/');
+static int same_fraction(const int64_t *fr, const char *text) {
+    const char *slash = strchr(text, '/');
     long long p = whole(text);
     long long q = slash ? whole(slash + 1) : 1;
     return fr[0] * q == p * fr[1];
