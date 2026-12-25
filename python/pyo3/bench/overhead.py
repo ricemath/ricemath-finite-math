@@ -52,12 +52,8 @@ def main() -> None:
     repeats = 1 if options.quick else 100
     old = nanoseconds(loop, repeats, lanes)
     new = nanoseconds(batch, repeats, lanes)
-    print(
-        f"| simple_interest_batch (per lane) | {old:.3f} | {new:.3f} | {old / new:.3f} |"
-    )
-    print(
-        f"Machine: {platform.machine()}, Python {sys.version.split()[0]}, {fm.batch_kernel()}"
-    )
+    print(f"| simple_interest_batch (per lane) | {old:.3f} | {new:.3f} | {old / new:.3f} |")
+    print(f"Machine: {platform.machine()}, Python {sys.version.split()[0]}, {fm.batch_kernel()}")
 
 
 if __name__ == "__main__":

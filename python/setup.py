@@ -48,23 +48,10 @@ class BuildPyWithLibrary(build_py):
             raise RuntimeError(message)
         manifest = str(ROOT / "Cargo.toml")
         self.spawn(
-            [
-                cargo,
-                "build",
-                "--release",
-                "--locked",
-                "--manifest-path",
-                manifest,
-                "-p",
-                CRATE,
-            ]
+            [cargo, "build", "--release", "--locked", "--manifest-path", manifest, "-p", CRATE]
         )
         triple = os.environ.get("CARGO_BUILD_TARGET")
-        release = (
-            ROOT / "target" / triple / "release"
-            if triple
-            else ROOT / "target" / "release"
-        )
+        release = ROOT / "target" / triple / "release" if triple else ROOT / "target" / "release"
         source = release / library_name()
         if not source.is_file():
             message = f"cargo did not produce {source}"

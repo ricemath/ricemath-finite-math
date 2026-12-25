@@ -30,9 +30,7 @@ def _function(name: str, arguments: tuple[str, ...], *, f32: bool) -> Callable:
         for arg, typ in zip(arguments[:-1], native.argtypes, strict=False)
     }
     kind = Parameter.POSITIONAL_OR_KEYWORD
-    parameters = [
-        Parameter(arg, kind, annotation=typ) for arg, typ in annotations.items()
-    ]
+    parameters = [Parameter(arg, kind, annotation=typ) for arg, typ in annotations.items()]
     if "when" in annotations:
         parameters[-1] = parameters[-1].replace(default=When.END)
     is_schedule = name.removesuffix("_f32") == "schedule"
@@ -44,9 +42,7 @@ def _function(name: str, arguments: tuple[str, ...], *, f32: bool) -> Callable:
         bound = signature.bind(*args, **kwargs)
         bound.apply_defaults()
         for arg, value in bound.arguments.items():
-            if annotations[arg] is int and (
-                not isinstance(value, int) or not 0 <= value < 2**32
-            ):
+            if annotations[arg] is int and (not isinstance(value, int) or not 0 <= value < 2**32):
                 message = f"{arg} must be an integer in 0..2**32"
                 raise ValueError(message)
             if arg == "when":
@@ -70,10 +66,7 @@ def _function(name: str, arguments: tuple[str, ...], *, f32: bool) -> Callable:
             return _uncertain.propagate(name, arguments, bound.arguments, f32=f32)
         check(code, arguments, detail)
         if is_schedule:
-            return [
-                Period(p.number, p.payment, p.interest, p.principal, p.balance)
-                for p in out
-            ]
+            return [Period(p.number, p.payment, p.interest, p.principal, p.balance) for p in out]
         return out.value
 
     call.__name__ = call.__qualname__ = name
@@ -84,6 +77,4 @@ def _function(name: str, arguments: tuple[str, ...], *, f32: bool) -> Callable:
 
 for _name, _arguments in c.SCALAR_ARGUMENTS.items():
     for _suffix in ("", "_f32"):
-        globals()[_name + _suffix] = _function(
-            _name + _suffix, _arguments, f32=bool(_suffix)
-        )
+        globals()[_name + _suffix] = _function(_name + _suffix, _arguments, f32=bool(_suffix))

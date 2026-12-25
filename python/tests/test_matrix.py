@@ -18,16 +18,8 @@ def test_matrix_bits(precision: str) -> None:
     seen = set()
     for record in rows():
         name = record[2]
-        if (
-            record[1] == precision
-            and name in MATRICES
-            and record[6] == "0"
-            and name not in seen
-        ):
-            eq(
-                ",".join(struct.pack(">d", value).hex() for value in invoke(record)),
-                record[7],
-            )
+        if record[1] == precision and name in MATRICES and record[6] == "0" and name not in seen:
+            eq(",".join(struct.pack(">d", value).hex() for value in invoke(record)), record[7])
             seen.add(name)
     eq(seen, set(MATRICES))
 
@@ -58,10 +50,7 @@ def test_shape_checks(suffix: str, monkeypatch: pytest.MonkeyPatch) -> None:
         with pytest.raises(fm.LengthMismatchError) as caught:
             getattr(fm, "multiply" + suffix)(2, 2, 2, [1] * length, [1] * 4)
         error = caught.value
-        eq(
-            (error.name, error.expected, error.found, error.reason),
-            ("a", 4, length, ""),
-        )
+        eq((error.name, error.expected, error.found, error.reason), ("a", 4, length, ""))
         eq((error.status, error.status_name), (2, "length_mismatch"))
 
 

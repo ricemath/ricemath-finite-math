@@ -38,9 +38,7 @@ def test_same_signatures() -> None:
         if inspect.isclass(value):
             continue
         if shape(value) != shape(getattr(compiled, name)):
-            differences.append(
-                f"{name}: {shape(value)} != {shape(getattr(compiled, name))}"
-            )
+            differences.append(f"{name}: {shape(value)} != {shape(getattr(compiled, name))}")
     assert differences == []
 
 

@@ -19,9 +19,7 @@ def test_public_contract() -> None:
     """Given exports, when inspected, then stubs match names and parameters."""
     root = Path(__file__).resolve().parents[2]
     stub = ast.parse((root / "python/pyrmathfinitemath/__init__.pyi").read_text())
-    names = {
-        getattr(node, "name", getattr(node, "id", "")): node for node in ast.walk(stub)
-    }
+    names = {getattr(node, "name", getattr(node, "id", "")): node for node in ast.walk(stub)}
     for name in fm.__all__:
         ok(name in names)
         if inspect.isfunction(getattr(fm, name)):

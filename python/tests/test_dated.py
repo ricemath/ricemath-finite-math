@@ -16,9 +16,7 @@ def rows(kind: str) -> list[list[float]]:
     """Read the rows of one kind of the reference file in place."""
     lines = (ROOT / "tests/fixtures/dated.tsv").read_text().splitlines()
     return [
-        [float(v) for v in line.split("\t")[1:]]
-        for line in lines
-        if line.startswith(kind + "\t")
+        [float(v) for v in line.split("\t")[1:]] for line in lines if line.startswith(kind + "\t")
     ]
 
 
@@ -34,11 +32,7 @@ def test_xnpv_rows() -> None:
         assert abs(got - want) <= 64 * EPS * scale
         years = [d / 365.0 for d in days]
         assert abs(fm.npv_dated(v[0], amounts, years) - want) <= 64 * EPS * scale
-        dates = (
-            [datetime.date.fromordinal(d) for d in days if d > 0]
-            if min(days) > 0
-            else None
-        )
+        dates = [datetime.date.fromordinal(d) for d in days if d > 0] if min(days) > 0 else None
         if dates:
             assert fm.xnpv(v[0], amounts, dates) == got
 

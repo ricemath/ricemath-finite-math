@@ -29,25 +29,10 @@ CASES = [
     ("sinking_fund_payment", (0.05, 12.0, 10000.0, 0), "6d9fb06508a28340", "43101d44"),
     ("straight_line", (10000.0, 1000.0, 5), "0000000000209c40", "0000e144"),
     ("declining_balance", (10000.0, 1000.0, 5, 2), "6c1df8e30031a240", "07881145"),
-    (
-        "double_declining_balance",
-        (10000.0, 1000.0, 5, 2),
-        "0000000000c0a240",
-        "00001645",
-    ),
+    ("double_declining_balance", (10000.0, 1000.0, 5, 2), "0000000000c0a240", "00001645"),
     ("sum_of_years_digits", (10000.0, 1000.0, 5, 2), "0000000000c0a240", "01001645"),
-    (
-        "balance_after",
-        (0.006866666666666667, 12, 2500.0, 1),
-        "0539190ed6f6a140",
-        "b1b60f45",
-    ),
-    (
-        "total_interest",
-        (0.006866666666666667, 12, 2500.0),
-        "00772adaea3e5c40",
-        "60f7e142",
-    ),
+    ("balance_after", (0.006866666666666667, 12, 2500.0, 1), "0539190ed6f6a140", "b1b60f45"),
+    ("total_interest", (0.006866666666666667, 12, 2500.0), "00772adaea3e5c40", "60f7e142"),
     ("total_paid", (0.006866666666666667, 12, 2500.0), "b853d156f769a440", "bb4f2345"),
 ]
 
@@ -70,20 +55,8 @@ def test_errors(suffix: str) -> None:
     outside = "is outside its range"
     overflow = "the formula gives no finite value for these inputs"
     for name, args, cls, argument, reason in [
-        (
-            "straight_line",
-            (1, 2, 3),
-            fm.InvalidInputError,
-            "salvage",
-            "must not exceed cost",
-        ),
-        (
-            "compound_amount",
-            (100, 0.1, 0, 1),
-            fm.InvalidInputError,
-            "periods_per_year",
-            outside,
-        ),
+        ("straight_line", (1, 2, 3), fm.InvalidInputError, "salvage", "must not exceed cost"),
+        ("compound_amount", (100, 0.1, 0, 1), fm.InvalidInputError, "periods_per_year", outside),
         ("schedule", (0.01, 0, 1000), fm.InvalidInputError, "nper", outside),
         ("continuous_amount", (100, 1000, 1000), fm.NoValueError, "", overflow),
     ]:
@@ -109,9 +82,7 @@ def test_integer_validation(suffix: str, monkeypatch: pytest.MonkeyPatch) -> Non
                 for invalid in (-1, 2**32, 1.5):
                     inputs = list(args)
                     inputs[index] = invalid
-                    with pytest.raises(
-                        ValueError, match=c.SCALAR_ARGUMENTS[name][index]
-                    ):
+                    with pytest.raises(ValueError, match=c.SCALAR_ARGUMENTS[name][index]):
                         getattr(fm, name + suffix)(*inputs)
                 monkeypatch.setattr(c.LIB, "rm_finite_" + name + suffix, native)
 
@@ -132,10 +103,7 @@ def test_schedule() -> None:
     with pytest.raises(FrozenInstanceError):
         periods[0].balance = 0
     eq(
-        [
-            struct.pack("<Iffff", *astuple(p)).hex()
-            for p in fm.schedule_f32(0.01, 3, 1000)
-        ],
+        [struct.pack("<Iffff", *astuple(p)).hex() for p in fm.schedule_f32(0.01, 3, 1000)],
         [
             "01000000d502aa4300002041d502a543967e2744",
             "02000000d502aa439764d64043a9a643e953a843",
