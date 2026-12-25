@@ -1,7 +1,7 @@
 with Ada.Numerics.Big_Numbers.Big_Integers;
 
-package Ricemath_Finite_Math.Simplex with
-    SPARK_Mode => Off  --  Big integers are outside SPARK.
+package Ricemath_Finite_Math.Simplex
+  with SPARK_Mode => Off  --  Big integers are outside SPARK.
 is
    --  Exact linear programming: max or min c'x with a*x (<=, >=, =) b,
    --  x >= 0.
@@ -46,15 +46,15 @@ is
    type Basis_Array is array (0 .. Max_Dim - 1) of Natural;
 
    type Lp_Result is record
-      Status            : Lp_Status := Infeasible;
-      N, M              : Natural := 0;
-      X                 : Result_Array;
-      Objective         : Frac;
-      Slack             : Result_Array;
-      Dual              : Result_Array;
-      Reduced_Cost      : Result_Array;
-      Basis             : Basis_Array := [others => 0];
-      Pivots            : Natural := 0;
+      Status             : Lp_Status := Infeasible;
+      N, M               : Natural := 0;
+      X                  : Result_Array;
+      Objective          : Frac;
+      Slack              : Result_Array;
+      Dual               : Result_Array;
+      Reduced_Cost       : Result_Array;
+      Basis              : Basis_Array := [others => 0];
+      Pivots             : Natural := 0;
       Alternative_Optima : Boolean := False;
    end record;
    --  X and Reduced_Cost have N valid entries; Slack, Dual and Basis have M.
@@ -69,8 +69,8 @@ is
    function Basic (T : Tableau; I : Natural) return Natural;
 
    No_Index : constant := -1;
-   type Step_Callback is access procedure
-     (T : Tableau; Entering, Leaving : Integer);
+   type Step_Callback is
+     access procedure (T : Tableau; Entering, Leaving : Integer);
    --  Entering and Leaving are indexes, or No_Index. The last call has both
    --  No_Index. The callback must not raise an exception.
 

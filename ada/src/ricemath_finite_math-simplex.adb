@@ -3,9 +3,9 @@ with Ada.Strings.Fixed;
 package body Ricemath_Finite_Math.Simplex is
    use type Big.Big_Integer;
 
-   Overflow : exception;
+   Overflow    : exception;
    Pivot_Limit : constant := 200_000;
-   Limit : constant Big.Big_Integer := Big.To_Big_Integer (2) ** 127;
+   Limit       : constant Big.Big_Integer := Big.To_Big_Integer (2)**127;
 
    package Conv is new Big.Signed_Conversions (Long_Long_Integer);
 
@@ -13,8 +13,11 @@ package body Ricemath_Finite_Math.Simplex is
    is (Conv.To_Big_Integer (N));
 
    function Signum (X : Big.Big_Integer) return Integer
-   is (if X < Big.To_Big_Integer (0) then -1
-       elsif X > Big.To_Big_Integer (0) then 1 else 0);
+   is (if X < Big.To_Big_Integer (0)
+       then -1
+       elsif X > Big.To_Big_Integer (0)
+       then 1
+       else 0);
 
    function Fit (N, D : Big.Big_Integer) return Frac is
       G : constant Big.Big_Integer := Big.Greatest_Common_Divisor (N, D);
@@ -29,17 +32,21 @@ package body Ricemath_Finite_Math.Simplex is
       return R;
    end Fit;
 
-   function Is_Zero (F : Frac) return Boolean is (Signum (F.Num) = 0);
-   function Neg (F : Frac) return Frac is (Num => -F.Num, Den => F.Den);
+   function Is_Zero (F : Frac) return Boolean
+   is (Signum (F.Num) = 0);
+   function Neg (F : Frac) return Frac
+   is (Num => -F.Num, Den => F.Den);
    function Add (A, B : Frac) return Frac
    is (Fit (A.Num * B.Den + B.Num * A.Den, A.Den * B.Den));
-   function Sub (A, B : Frac) return Frac is (Add (A, Neg (B)));
+   function Sub (A, B : Frac) return Frac
+   is (Add (A, Neg (B)));
    function Mul (A, B : Frac) return Frac
    is (Fit (A.Num * B.Num, A.Den * B.Den));
    function Div (A, B : Frac) return Frac
    is (Fit (A.Num * B.Den, A.Den * B.Num));
 
-   function Sign (F : Frac) return Integer is (Signum (F.Num));
+   function Sign (F : Frac) return Integer
+   is (Signum (F.Num));
 
    function Add_Exact (A, B : Frac) return Frac is
    begin
@@ -67,8 +74,8 @@ package body Ricemath_Finite_Math.Simplex is
    function From_Int (N : Long_Long_Integer) return Frac
    is (Num => Big_Of (N), Den => Big.To_Big_Integer (1));
 
-   procedure Make
-     (Num, Den : Long_Long_Integer; F : out Frac; Err : out Error) is
+   procedure Make (Num, Den : Long_Long_Integer; F : out Frac; Err : out Error)
+   is
    begin
       F := Zero;
       Err := (Kind => Ok);
@@ -99,9 +106,9 @@ package body Ricemath_Finite_Math.Simplex is
                E := E + 1;
             end loop;
             if E >= 0 then
-               F := Fit (Big_Of (M) * Two ** E, Big_Of (1));
+               F := Fit (Big_Of (M) * Two**E, Big_Of (1));
             else
-               F := Fit (Big_Of (M), Two ** (-E));
+               F := Fit (Big_Of (M), Two**(-E));
             end if;
          end;
       end if;
@@ -125,11 +132,16 @@ package body Ricemath_Finite_Math.Simplex is
    is (Long_Float'Value (Big.To_String (F.Num))
        / Long_Float'Value (Big.To_String (F.Den)));
 
-   function Rows (T : Tableau) return Natural is (T.M);
-   function Cols (T : Tableau) return Natural is (T.Last);
-   function Phase (T : Tableau) return Positive is (T.Ph);
-   function Cell (T : Tableau; I, J : Natural) return Frac is (T.Cells (I, J));
-   function Basic (T : Tableau; I : Natural) return Natural is (T.Bas (I));
+   function Rows (T : Tableau) return Natural
+   is (T.M);
+   function Cols (T : Tableau) return Natural
+   is (T.Last);
+   function Phase (T : Tableau) return Positive
+   is (T.Ph);
+   function Cell (T : Tableau; I, J : Natural) return Frac
+   is (T.Cells (I, J));
+   function Basic (T : Tableau; I : Natural) return Natural
+   is (T.Bas (I));
 
    procedure Pivot (T : in out Tableau; R, C : Natural) is
       P : constant Frac := T.Cells (R, C);
@@ -158,13 +170,19 @@ package body Ricemath_Finite_Math.Simplex is
 
    --  Phase 1 costs 1 on the artificial columns; phase 2 is the objective.
    procedure Set_Costs
-     (T : in out Tableau; Art0, N : Natural; Maxi : Boolean;
-      C : Frac_Vector; Phase_One : Boolean)
+     (T         : in out Tableau;
+      Art0, N   : Natural;
+      Maxi      : Boolean;
+      C         : Frac_Vector;
+      Phase_One : Boolean)
    is
       function Cost (J : Natural) return Frac
-      is (if Phase_One then (if J >= Art0 then One else Zero)
-          elsif J >= N then Zero
-          elsif Maxi then Neg (C (C'First + J))
+      is (if Phase_One
+          then (if J >= Art0 then One else Zero)
+          elsif J >= N
+          then Zero
+          elsif Maxi
+          then Neg (C (C'First + J))
           else C (C'First + J));
    begin
       for J in 0 .. T.Last - 1 loop
@@ -196,8 +214,8 @@ package body Ricemath_Finite_Math.Simplex is
    end Entering;
 
    function Leaving (T : Tableau; C : Natural) return Integer is
-      Row   : Integer := No_Index;
-      Best  : Frac;
+      Row  : Integer := No_Index;
+      Best : Frac;
    begin
       for I in 0 .. T.M - 1 loop
          if Sign (T.Cells (I, C)) > 0 then
@@ -207,8 +225,7 @@ package body Ricemath_Finite_Math.Simplex is
                Cmp   : constant Integer :=
                  (if Row = No_Index then -1 else Compare (Ratio, Best));
             begin
-               if Cmp < 0
-                 or else (Cmp = 0 and then T.Bas (I) < T.Bas (Row))
+               if Cmp < 0 or else (Cmp = 0 and then T.Bas (I) < T.Bas (Row))
                then
                   Row := I;
                   Best := Ratio;
@@ -219,8 +236,8 @@ package body Ricemath_Finite_Math.Simplex is
       return Row;
    end Leaving;
 
-   procedure Notify (T : in out Tableau; Ph : Positive; On : Step_Callback;
-                     E, L : Integer) is
+   procedure Notify
+     (T : in out Tableau; Ph : Positive; On : Step_Callback; E, L : Integer) is
    begin
       T.Ph := Ph;
       if On /= null then
@@ -230,8 +247,11 @@ package body Ricemath_Finite_Math.Simplex is
 
    --  True at an optimum, False when the objective is unbounded.
    function Iterate
-     (T : in out Tableau; Allowed : Natural; Ph : Positive;
-      Pivots : in out Natural; On : Step_Callback) return Boolean is
+     (T       : in out Tableau;
+      Allowed : Natural;
+      Ph      : Positive;
+      Pivots  : in out Natural;
+      On      : Step_Callback) return Boolean is
    begin
       loop
          declare
@@ -267,10 +287,10 @@ package body Ricemath_Finite_Math.Simplex is
       Cols     : Natural := 0;
    end record;
 
-   function Make_Plan (N : Natural; Rels : Relation_Vector; B : Frac_Vector)
-     return Plan
+   function Make_Plan
+     (N : Natural; Rels : Relation_Vector; B : Frac_Vector) return Plan
    is
-      P : Plan;
+      P      : Plan;
       Ns, Na : Natural := 0;
       Si, Ai : Natural;
    begin
@@ -296,14 +316,16 @@ package body Ricemath_Finite_Math.Simplex is
       Ai := P.Art0;
       for I in 0 .. B'Length - 1 loop
          case P.Rel (I) is
-            when Less_Equal =>
+            when Less_Equal    =>
                P.Init_Col (I) := Si;
                Si := Si + 1;
+
             when Greater_Equal =>
                P.Init_Col (I) := Ai;
                Si := Si + 1;
                Ai := Ai + 1;
-            when Equal =>
+
+            when Equal         =>
                P.Init_Col (I) := Ai;
                Ai := Ai + 1;
          end case;
@@ -312,7 +334,8 @@ package body Ricemath_Finite_Math.Simplex is
    end Make_Plan;
 
    procedure Fill
-     (T : in out Tableau; A, B : Frac_Vector; P : Plan; N : Natural) is
+     (T : in out Tableau; A, B : Frac_Vector; P : Plan; N : Natural)
+   is
       Si : Natural := N;
    begin
       for I in 0 .. T.M - 1 loop
@@ -354,12 +377,16 @@ package body Ricemath_Finite_Math.Simplex is
    end Dot;
 
    procedure Finish
-     (T : Tableau; Kind : Sense; C, A, B : Frac_Vector; P : Plan;
-      Pivots : Natural; Res : in out Lp_Result)
+     (T       : Tableau;
+      Kind    : Sense;
+      C, A, B : Frac_Vector;
+      P       : Plan;
+      Pivots  : Natural;
+      Res     : in out Lp_Result)
    is
-      N : constant Natural := C'Length;
-      M : constant Natural := B'Length;
-      Maxi : constant Boolean := Kind = Maximize;
+      N         : constant Natural := C'Length;
+      M         : constant Natural := B'Length;
+      Maxi      : constant Boolean := Kind = Maximize;
       Basic_Col : array (0 .. 3 * Max_Dim) of Boolean := [others => False];
    begin
       Res.Status := Optimal;
@@ -375,7 +402,7 @@ package body Ricemath_Finite_Math.Simplex is
          declare
             Row : constant Frac_Vector :=
               A (A'First + I * N .. A'First + I * N + N - 1);
-            Y : constant Frac := Neg (T.Cells (M, P.Init_Col (I)));
+            Y   : constant Frac := Neg (T.Cells (M, P.Init_Col (I)));
          begin
             Res.Slack (I) := Sub (B (B'First + I), Dot (Row, Res.X));
             Res.Dual (I) := (if P.Flip (I) = Maxi then Y else Neg (Y));
@@ -427,15 +454,19 @@ package body Ricemath_Finite_Math.Simplex is
    end Check_Args;
 
    procedure Run
-     (Kind : Sense; C, A : Frac_Vector; Relations : Relation_Vector;
-      B : Frac_Vector; Result : in out Lp_Result; On : Step_Callback)
+     (Kind      : Sense;
+      C, A      : Frac_Vector;
+      Relations : Relation_Vector;
+      B         : Frac_Vector;
+      Result    : in out Lp_Result;
+      On        : Step_Callback)
    is
-      N : constant Natural := C'Length;
-      M : constant Natural := B'Length;
-      P : constant Plan := Make_Plan (N, Relations, B);
-      T : Tableau (M, P.Cols);
+      N      : constant Natural := C'Length;
+      M      : constant Natural := B'Length;
+      P      : constant Plan := Make_Plan (N, Relations, B);
+      T      : Tableau (M, P.Cols);
       Pivots : Natural := 0;
-      Maxi : constant Boolean := Kind = Maximize;
+      Maxi   : constant Boolean := Kind = Maximize;
    begin
       Result.N := N;
       Result.M := M;
