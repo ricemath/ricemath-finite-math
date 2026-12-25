@@ -950,6 +950,37 @@ An absorbing chain has states that it never leaves. The matrix `q` holds the cha
 **Method:** Multiplies the fundamental matrix by `r`.
 
 
+## Dated cash flows
+
+Present value and rate of return for cash flows on dates. Each method has a `double` and a `float` form.
+A date can be a `DateOnly` or a `DateTime` (a time of day is cut to its day), or a 64-bit day number
+(the C library takes day numbers; only the days after the first day count). A year has 365 days.
+A day before the first day is an error (`InvalidInput`, field `day_numbers`).
+This is mathematics, not advice.
+
+- `Calc.Xnpv(rate, amounts, dates)`: present value of `amounts` at the `dates`, discounted to the first date. Result: a number in the unit of the amounts.
+- `Calc.XnpvWith(rate, amounts, dayNumbers, yearDays)`: the same with `yearDays` days in a year.
+- `Calc.Xirr(amounts, dates, guess)`: the rate where the present value is 0, nearest to `guess` (0.1 is usual). It fails with `NoSolution` when the amounts do not have both signs or no rate is found.
+- `Calc.XirrAll(amounts, dayNumbers, low, high, maxRoots)`: all rates between `low` and `high`, at most `maxRoots`.
+- `Calc.NpvDated(rate, amounts, times)` and `Calc.IrrDated(amounts, times)`: the same with times in years.
+- `Calc.XnpvU(rate, rateStdDev, amounts, amountStdDevs, dayNumbers)` and `Calc.XirrU(amounts, amountStdDevs, dayNumbers, guess)`: the result and its standard deviation as a tuple `(Value, StdDev)`; the inputs are independent.
+
+`xnpv_dates` of the Rust crate has no own method: `Xnpv` with `DateOnly` dates does the same.
+
+```csharp
+double[] amounts = [-10000, 2750, 4250, 3250, 2750];
+long[] days = [0, 60, 303, 411, 456];
+Console.WriteLine("dated xnpv " + Calc.Xnpv(0.09, amounts, days).ToString("F6", CultureInfo.InvariantCulture));
+Console.WriteLine("dated xirr " + Calc.Xirr(amounts, days, 0.1).ToString("F6", CultureInfo.InvariantCulture));
+```
+
+Output:
+
+```text
+dated xnpv 2086.647602
+dated xirr 0.373363
+```
+
 ## Functions without a C# method
 
 These functions of the C header have no C# method. Each has a reason.
