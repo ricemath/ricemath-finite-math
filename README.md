@@ -6,7 +6,7 @@
 
 - `no_std`: the default feature `std` is optional.
 - No allocation: matrix functions write into slices that you supply.
-- No unsafe code in the default build.
+- No unsafe code in the default build. The optional feature `simd` uses unsafe code for the processor instructions, in `src/simd/` only.
 - Each function accepts `f32` or `f64`.
 - Same bits on every platform: transcendental math goes through `libm`.
 - Results are binary floating-point numbers. The crate has no decimal money type and does not round to a cent.
@@ -15,7 +15,7 @@
 
 ## Install
 
-Ada programs use the [Ada port](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/ada.md): `alr with ricemath_finite_math`.
+Ada programs use the [Ada port](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/ada.md). The package is not on the Alire index yet, so `alr with ricemath_finite_math` does not work today. The Ada page gives the steps from the source.
 
 Run this command in your project:
 
@@ -2122,8 +2122,8 @@ The root of the crate also exports the types `Period`, `Schedule`, `When` and `E
 **f32 and f64.** Each function is generic over the sealed trait `Float`. The type of the inputs selects `f32`
 or `f64`. You cannot implement `Float` for your own type.
 
-**no_std.** Without the default feature `std`, the crate is `no_std`. It allocates nothing and has no unsafe
-code. Matrix functions write into slices that the caller supplies. Transcendental math goes through `libm`.
+**no_std.** Without the default feature `std`, the crate is `no_std`. It allocates nothing. The default build has no unsafe
+code; the optional feature `simd` uses unsafe code in `src/simd/` only. Matrix functions write into slices that the caller supplies. Transcendental math goes through `libm`.
 Thus the results are the same bits on every platform. To remove the feature, set `default-features = false`.
 
 **Money.** Results are binary floating-point numbers. The crate has no decimal money type and does not round to a cent.
@@ -2177,7 +2177,7 @@ Newest first. [CHANGELOG.md](https://github.com/ricemath/ricemath-finite-math/bl
 
 ### Unreleased
 
-- The fast SIMD code is optional. You switch it on with the `simd` feature. The default build has no unsafe code.
+- The fast SIMD code is optional. You switch it on with the `simd` feature. The default build has no unsafe code. The feature `simd` uses unsafe code in `src/simd/` only.
 
 ### 0.1.2 (2026-12-14)
 
