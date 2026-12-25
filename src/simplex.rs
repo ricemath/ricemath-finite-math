@@ -18,6 +18,7 @@
 use core::cmp::Ordering;
 
 use crate::Error;
+use crate::input::{at, at_mut};
 
 /// The largest number of rows or variables.
 pub const MAX_DIM: usize = 64;
@@ -38,6 +39,19 @@ fn gcd(mut a: i128, mut b: i128) -> i128 {
         b = t;
     }
     a
+}
+
+fn u128_to_f64(u: u128) -> f64 {
+    let b = u.to_le_bytes();
+    let mut r = 0.0_f64;
+    for k in (0..4).rev() {
+        let w = b
+            .get(4 * k..4 * k + 4)
+            .and_then(|s| <[u8; 4]>::try_from(s).ok())
+            .map_or(0, u32::from_le_bytes);
+        r = r * 4_294_967_296.0 + f64::from(w);
+    }
+    r
 }
 
 /// An exact fraction `num / den` in lowest terms with `den > 0`.
@@ -97,6 +111,7 @@ impl Frac {
     /// ```
     /// # See also
     /// [`Frac::new`].
+    #[must_use]
     pub fn from_int(n: i64) -> Self {
         Self {
             num: i128::from(n),
@@ -105,11 +120,13 @@ impl Frac {
     }
 
     /// The numerator (sign of the fraction).
+    #[must_use]
     pub fn num(&self) -> i128 {
         self.num
     }
 
     /// The denominator (more than 0).
+    #[must_use]
     pub fn den(&self) -> i128 {
         self.den
     }
@@ -125,8 +142,10 @@ impl Frac {
     /// ```
     /// # See also
     /// [`Frac::from_f64`].
+    #[must_use]
     pub fn to_f64(&self) -> f64 {
-        self.num as f64 / self.den as f64
+        u128_to_f64(self.num.unsigned_abs()).copysign(if self.num < 0 { -1.0 } else { 1.0 })
+            / u128_to_f64(self.den.unsigned_abs())
     }
 
     /// The exact fraction of a finite `f64` (denominator a power of 2).
@@ -162,7 +181,7 @@ impl Frac {
         } else {
             (i128::from(frac_bits | (1u64 << 52)), exp_bits - 1075)
         };
-        let tz = m.trailing_zeros() as i32;
+        let tz = i32::try_from(m.trailing_zeros()).map_err(|_| overflow())?;
         m >>= tz;
         e += tz;
         if e >= 0 {
@@ -319,25 +338,36 @@ pub struct Tableau<'a> {
 
 impl Tableau<'_> {
     /// Number of constraint rows (the cost row is row `m`).
+    #[must_use]
     pub fn rows(&self) -> usize {
         self.m
     }
     /// Number of columns without the right-hand side.
+    #[must_use]
     pub fn cols(&self) -> usize {
         self.cols
     }
     /// The phase, 1 or 2.
+    #[must_use]
     pub fn phase(&self) -> u8 {
         self.phase
     }
     /// Entry of row `i` (row `rows()` is the cost row `c_j - z_j` of the minimization form) and
     /// column `j`; `j == cols()` is the right-hand side (in the cost row: minus the objective of the minimization form, so +36 for a maximum of 36).
+    #[must_use]
     pub fn get(&self, i: usize, j: usize) -> Frac {
-        self.cells[i * self.stride + j]
+        self.cells
+            .get(i * self.stride + j)
+            .copied()
+            .unwrap_or(Frac::ZERO)
     }
     /// The basic column of row `i`.
+    #[must_use]
     pub fn basis(&self, i: usize) -> usize {
-        self.basis[i].num as usize
+        self.basis
+            .get(i)
+            .and_then(|f| usize::try_from(f.num).ok())
+            .unwrap_or(0)
     }
 }
 
@@ -352,357 +382,12 @@ impl Tableau<'_> {
 /// ```
 /// # See also
 /// [`lp_solve`].
+#[must_use]
 pub fn lp_work_len(m: usize, n: usize) -> usize {
     (m + 1) * (n + 2 * m + 1) + m
 }
 
-struct Core<'a> {
-    cells: &'a mut [Frac],
-    basis: &'a mut [Frac],
-    stride: usize,
-    m: usize,
-    cols: usize,
-}
-
-impl Core<'_> {
-    fn at(&self, i: usize, j: usize) -> Frac {
-        self.cells[i * self.stride + j]
-    }
-
-    fn set(&mut self, i: usize, j: usize, v: Frac) {
-        self.cells[i * self.stride + j] = v;
-    }
-
-    fn bas(&self, i: usize) -> usize {
-        self.basis[i].num as usize
-    }
-
-    fn view(&self, phase: u8) -> Tableau<'_> {
-        Tableau {
-            cells: self.cells,
-            basis: self.basis,
-            stride: self.stride,
-            m: self.m,
-            cols: self.cols,
-            phase,
-        }
-    }
-
-    fn pivot(&mut self, r: usize, c: usize) -> Result<(), Error> {
-        let p = self.at(r, c);
-        for j in 0..=self.cols {
-            let v = self.at(r, j);
-            if !v.is_zero() {
-                self.set(r, j, v.div(p)?);
-            }
-        }
-        for i in 0..=self.m {
-            if i == r {
-                continue;
-            }
-            let f = self.at(i, c);
-            if f.is_zero() {
-                continue;
-            }
-            for j in 0..=self.cols {
-                let pv = self.at(r, j);
-                if !pv.is_zero() {
-                    let v = self.at(i, j).sub(f.mul(pv)?)?;
-                    self.set(i, j, v);
-                }
-            }
-        }
-        self.basis[r] = Frac {
-            num: c as i128,
-            den: 1,
-        };
-        Ok(())
-    }
-
-    /// Set the cost row to `cost` (length `cols`) and make the basic columns 0.
-    fn set_costs(&mut self, cost: impl Fn(usize) -> Frac) -> Result<(), Error> {
-        for j in 0..self.cols {
-            self.set(self.m, j, cost(j));
-        }
-        self.set(self.m, self.cols, Frac::ZERO);
-        for i in 0..self.m {
-            let cb = cost(self.bas(i));
-            if cb.is_zero() {
-                continue;
-            }
-            for j in 0..=self.cols {
-                let v = self.at(self.m, j).sub(cb.mul(self.at(i, j))?)?;
-                self.set(self.m, j, v);
-            }
-        }
-        Ok(())
-    }
-
-    /// Bland iterations over columns `0..allowed`. Returns false when unbounded.
-    fn iterate<F: FnMut(&Tableau<'_>, Option<usize>, Option<usize>)>(
-        &mut self,
-        allowed: usize,
-        phase: u8,
-        pivots: &mut usize,
-        on: &mut F,
-    ) -> Result<bool, Error> {
-        loop {
-            let mut enter = None;
-            for j in 0..allowed {
-                if self.at(self.m, j).num < 0 {
-                    enter = Some(j);
-                    break;
-                }
-            }
-            let Some(c) = enter else {
-                on(&self.view(phase), None, None);
-                return Ok(true);
-            };
-            let mut leave: Option<(usize, Frac)> = None;
-            for i in 0..self.m {
-                let a = self.at(i, c);
-                if a.num <= 0 {
-                    continue;
-                }
-                let ratio = self.at(i, self.cols).div(a)?;
-                let better = match leave {
-                    None => true,
-                    Some((li, lr)) => match ratio.cmp(&lr)? {
-                        Ordering::Less => true,
-                        Ordering::Equal => self.bas(i) < self.bas(li),
-                        Ordering::Greater => false,
-                    },
-                };
-                if better {
-                    leave = Some((i, ratio));
-                }
-            }
-            let Some((r, _)) = leave else {
-                on(&self.view(phase), Some(c), None);
-                return Ok(false);
-            };
-            on(&self.view(phase), Some(c), Some(r));
-            if *pivots >= PIVOT_LIMIT {
-                return Err(Error::NoValue {
-                    reason: "pivot limit reached",
-                });
-            }
-            *pivots += 1;
-            self.pivot(r, c)?;
-        }
-    }
-}
-
-fn dot(row: &[Frac], x: &[Frac]) -> Result<Frac, Error> {
-    let mut s = Frac::ZERO;
-    for (a, b) in row.iter().zip(x) {
-        if !a.is_zero() && !b.is_zero() {
-            s = s.add(a.mul(*b)?)?;
-        }
-    }
-    Ok(s)
-}
-
-fn status_only(status: LpStatus, n: usize, m: usize, pivots: usize) -> LpResult {
-    LpResult {
-        status,
-        n,
-        m,
-        x: [Frac::ZERO; MAX_DIM],
-        objective: Frac::ZERO,
-        slack: [Frac::ZERO; MAX_DIM],
-        dual: [Frac::ZERO; MAX_DIM],
-        reduced_cost: [Frac::ZERO; MAX_DIM],
-        basis: [0; MAX_DIM],
-        pivots,
-        alternative_optima: false,
-    }
-}
-
-fn solve_core<F: FnMut(&Tableau<'_>, Option<usize>, Option<usize>)>(
-    sense: Sense,
-    c: &[Frac],
-    a: &[Frac],
-    relations: &[Relation],
-    b: &[Frac],
-    work: &mut [Frac],
-    on: &mut F,
-) -> Result<LpResult, Error> {
-    let n = c.len();
-    let m = b.len();
-    if !(1..=MAX_DIM).contains(&n) {
-        return Err(Error::InvalidInput {
-            name: "c",
-            reason: "needs 1 to 64 variables",
-        });
-    }
-    if !(1..=MAX_DIM).contains(&m) {
-        return Err(Error::InvalidInput {
-            name: "b",
-            reason: "needs 1 to 64 rows",
-        });
-    }
-    if a.len() != m * n {
-        return Err(Error::LengthMismatch {
-            name: "a",
-            expected: m * n,
-            found: a.len(),
-        });
-    }
-    if relations.len() != m {
-        return Err(Error::LengthMismatch {
-            name: "relations",
-            expected: m,
-            found: relations.len(),
-        });
-    }
-    let need = lp_work_len(m, n);
-    if work.len() < need {
-        return Err(Error::LengthMismatch {
-            name: "work",
-            expected: need,
-            found: work.len(),
-        });
-    }
-    let stride = n + 2 * m + 1;
-    let (cells, rest) = work[..need].split_at_mut((m + 1) * stride);
-    cells.fill(Frac::ZERO);
-    // Column plan: variables, slack/surplus, artificial.
-    let mut flip = [false; MAX_DIM];
-    let mut rel = [Relation::Eq; MAX_DIM];
-    let mut ns = 0;
-    let mut na = 0;
-    for i in 0..m {
-        flip[i] = b[i].num < 0;
-        rel[i] = match (relations[i], flip[i]) {
-            (Relation::Le, true) => Relation::Ge,
-            (Relation::Ge, true) => Relation::Le,
-            (r, _) => r,
-        };
-        if rel[i] != Relation::Eq {
-            ns += 1;
-        }
-        if rel[i] != Relation::Le {
-            na += 1;
-        }
-    }
-    let art0 = n + ns;
-    let cols = art0 + na;
-    let mut core = Core {
-        cells,
-        basis: &mut rest[..m],
-        stride,
-        m,
-        cols,
-    };
-    let mut si = n;
-    let mut ai = art0;
-    let mut init_col = [0usize; MAX_DIM];
-    for i in 0..m {
-        for j in 0..n {
-            let v = a[i * n + j];
-            core.set(i, j, if flip[i] { v.neg() } else { v });
-        }
-        let rhs = if flip[i] { b[i].neg() } else { b[i] };
-        core.set(i, cols, rhs);
-        match rel[i] {
-            Relation::Le => {
-                core.set(i, si, Frac::ONE);
-                init_col[i] = si;
-                si += 1;
-            }
-            Relation::Ge => {
-                core.set(i, si, Frac::ONE.neg());
-                si += 1;
-                core.set(i, ai, Frac::ONE);
-                init_col[i] = ai;
-                ai += 1;
-            }
-            Relation::Eq => {
-                core.set(i, ai, Frac::ONE);
-                init_col[i] = ai;
-                ai += 1;
-            }
-        }
-        core.basis[i] = Frac {
-            num: init_col[i] as i128,
-            den: 1,
-        };
-    }
-    let mut pivots = 0usize;
-    // Phase 1.
-    if na > 0 {
-        core.set_costs(|j| if j >= art0 { Frac::ONE } else { Frac::ZERO })?;
-        core.iterate(cols, 1, &mut pivots, on)?;
-        if core.at(m, cols).num != 0 {
-            return Ok(status_only(LpStatus::Infeasible, n, m, pivots));
-        }
-        // Drive artificial variables out of the basis.
-        for i in 0..m {
-            if core.bas(i) >= art0 {
-                for j in 0..art0 {
-                    if !core.at(i, j).is_zero() {
-                        on(&core.view(1), Some(j), Some(i));
-                        pivots += 1;
-                        core.pivot(i, j)?;
-                        break;
-                    }
-                }
-            }
-        }
-    }
-    // Phase 2, in the minimization form.
-    let maxi = sense == Sense::Maximize;
-    core.set_costs(|j| {
-        if j < n {
-            if maxi { c[j].neg() } else { c[j] }
-        } else {
-            Frac::ZERO
-        }
-    })?;
-    if !core.iterate(art0, 2, &mut pivots, on)? {
-        return Ok(status_only(LpStatus::Unbounded, n, m, pivots));
-    }
-    let mut res = status_only(LpStatus::Optimal, n, m, pivots);
-    for i in 0..m {
-        let bc = core.bas(i);
-        res.basis[i] = bc;
-        if bc < n {
-            res.x[bc] = core.at(i, cols);
-        }
-    }
-    res.objective = dot(c, &res.x[..n])?;
-    for i in 0..m {
-        let ax = dot(&a[i * n..(i + 1) * n], &res.x[..n])?;
-        res.slack[i] = b[i].sub(ax)?;
-        let mut y = core.at(m, init_col[i]).neg();
-        if flip[i] != maxi {
-            y = y.neg();
-        }
-        res.dual[i] = y;
-    }
-    for j in 0..n {
-        let mut s = Frac::ZERO;
-        for i in 0..m {
-            let aij = a[i * n + j];
-            if !aij.is_zero() && !res.dual[i].is_zero() {
-                s = s.add(res.dual[i].mul(aij)?)?;
-            }
-        }
-        res.reduced_cost[j] = c[j].sub(s)?;
-    }
-    let mut basic = [false; 2 * MAX_DIM + MAX_DIM + 1];
-    for i in 0..m {
-        basic[res.basis[i]] = true;
-    }
-    for j in 0..art0 {
-        if !basic[j] && core.at(m, j).is_zero() {
-            res.alternative_optima = true;
-        }
-    }
-    Ok(res)
-}
-
+@@CORE@@
 /// Solve a linear program exactly.
 ///
 /// `c` has `n` entries, `a` is row-major `m * n`, `relations` and `b` have `m` entries, and `work`
