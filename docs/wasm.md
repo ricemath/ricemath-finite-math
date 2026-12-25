@@ -200,6 +200,16 @@ A positive loan principal gives a negative payment: paid and received cash flows
 have opposite signs. Supply `"begin"` as the last argument for payments at the start
 of each period; the default is `"end"`.
 
+## Bonds and day counts
+
+The wrapper has all eight functions of [the note](expansion/bonds-and-day-counts.md) on `f64` and `f32`: `bondPrice(bond, yield)`, `bondYield(dirtyPrice, bond)`, `bondDuration(bond, yield)`, `zeroCouponPrice(face, yield, frequency, years)`, `zeroCouponYield(price, face, frequency, years)`, `daysBetween(start, end)`, `dayCountFactor(start, end, convention, icma)` and `isLeapYear(year)`. This is mathematics, not advice.
+
+- A bond is an object with `face`, `couponRate`, `frequency`, `periods`, `redemption` and `nextCouponFraction`. A date is `[year, month, day]`.
+- `bondPrice` returns `{ dirty, accrued, clean }`. `bondDuration` returns `{ macaulay, modified, convexity, priceChange1bp }`. `dayCountFactor` returns `{ numerator, denominator, factor }`. The convention is one of `"30/360"`, `"30E/360"`, `"Actual/360"`, `"Actual/365"`, `"Actual/364"`, `"Actual/Actual ISDA"` and `"Actual/Actual ICMA"`; only the last reads `icma` (`{ nextCoupon, frequency }`).
+- Rates are decimals. Durations are in years.
+- An input out of range throws a `FiniteMathError` with status `invalid_input`. An exception never crosses the module call.
+- `wasm/tests/bonds.mjs` replays `tests/fixtures/bonds.tsv` and `tests/fixtures/daycount.tsv` with the bounds of the Rust test and tests one invalid input.
+
 ## Measured inputs
 
 Every scalar function also accepts measured inputs through the same name. Use `{ value, stdDev }` in any real-number position, mixed with plain numbers. The module has two more calls, `rm_finite_wasm_call_u` and `rm_finite_wasm_call_f32_u`: the arguments are the plain arguments, then one standard deviation for each real input (zero for an exact input). The results are the value, the standard deviation, the index of the input named by a near-limit warning (-1 for none) and the gradient. Errors use the same record as the plain call. Plain calls do not change.
