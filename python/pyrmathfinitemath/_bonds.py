@@ -3,7 +3,8 @@
 
 import ctypes
 from enum import IntEnum
-from typing import NamedTuple
+from collections.abc import Callable
+from typing import Any, NamedTuple
 
 from . import _native as c
 from ._errors import check
@@ -48,6 +49,7 @@ class DayCountFactor(NamedTuple):
     factor: float
 
 
+_DATES = ("start_year", "start_month", "start_day", "end_year", "end_month", "end_day")
 _BOND = ("face", "coupon_rate", "frequency", "periods", "redemption", "next_coupon_fraction")
 _NAMES = {
     "bond_price": (*_BOND, "yield_rate", "out"),
@@ -55,13 +57,8 @@ _NAMES = {
     "bond_duration": (*_BOND, "yield_rate", "out"),
     "zero_coupon_price": ("face", "yield_rate", "frequency", "years", "out"),
     "zero_coupon_yield": ("price", "face", "frequency", "years", "out"),
-    "day_count_factor": (
-        "start_year", "start_month", "start_day", "end_year", "end_month", "end_day",
-        "convention", "next_year", "next_month", "next_day", "frequency", "out", "fraction",
-    ),  # fmt: skip
-    "days_between": (
-        "start_year", "start_month", "start_day", "end_year", "end_month", "end_day", "out",
-    ),  # fmt: skip
+    "day_count_factor": (*_DATES, "convention", "next_year", "next_month", "next_day", "frequency", "out", "fraction"),
+    "days_between": (*_DATES, "out"),
     "is_leap_year": ("year", "out"),
 }
 _U32 = ("frequency", "periods", "start_month", "start_day", "end_month", "end_day")
@@ -69,7 +66,7 @@ _U32 += ("next_month", "next_day")
 _I32 = ("year", "start_year", "end_year", "next_year", "convention")
 
 
-def _bind(name: str, scalar: type) -> ctypes._NamedFuncPointer:
+def _bind(name: str, scalar: Any) -> ctypes._NamedFuncPointer:
     function = getattr(c.LIB, "rm_finite_" + name)
     types = []
     for arg in _NAMES[name.removesuffix("_f32")]:
@@ -98,7 +95,7 @@ def _unsigned(**values: int) -> None:
             raise ValueError(message)
 
 
-def _run(name: str, scalar: type, count: int, *args: float) -> list[float]:
+def _run(name: str, scalar: Any, count: int, *args: float) -> list[Any]:
     out = (scalar * count)()
     detail = c.ErrorDetail()
     code = _bind(name, scalar)(*args, out, ctypes.byref(detail))
@@ -111,107 +108,78 @@ def _bond(scalar: type, name: str, count: int, before: tuple, bond: tuple, after
     return _run(name, scalar, count, *before, *bond, *after)
 
 
-def _price(scalar: type, sfx: str, face, coupon_rate, frequency, periods, redemption, w, y):
-    bond = (face, coupon_rate, frequency, periods, redemption, w)
-    return BondPrice(*_bond(scalar, "bond_price" + sfx, 3, (), bond, (y,)))
+def _bond(scalar: Any, name: str, count: int, before: tuple, bond: tuple, after: tuple) -> list:
+    _unsigned(frequency=bond[2], periods=bond[3])
+    return _run(name, scalar, count, *before, *bond, *after)
 
 
-def _duration(scalar: type, sfx: str, face, coupon_rate, frequency, periods, redemption, w, y):
-    bond = (face, coupon_rate, frequency, periods, redemption, w)
-    return BondDuration(*_bond(scalar, "bond_duration" + sfx, 4, (), bond, (y,)))
+def _sfx(scalar: Any) -> str:
+    return "_f32" if scalar is ctypes.c_float else ""
 
 
-def _yield(scalar: type, sfx: str, dirty_price, face, coupon_rate, frequency, periods, redemption, w):
-    bond = (face, coupon_rate, frequency, periods, redemption, w)
-    return _bond(scalar, "bond_yield" + sfx, 1, (dirty_price,), bond, ())[0]
+def _price(scalar: Any, *args: float) -> BondPrice:
+    return BondPrice(*_bond(scalar, "bond_price" + _sfx(scalar), 3, (), args[:6], args[6:]))
 
 
-def _zero(scalar: type, name: str, first: float, second: float, frequency: int, years: float):
+def _duration(scalar: Any, *args: float) -> BondDuration:
+    return BondDuration(*_bond(scalar, "bond_duration" + _sfx(scalar), 4, (), args[:6], args[6:]))
+
+
+def _yield(scalar: Any, *args: float) -> float:
+    return _bond(scalar, "bond_yield" + _sfx(scalar), 1, args[:1], args[1:], ())[0]
+
+
+def _zero_price(scalar: Any, face: float, yield_rate: float, frequency: int, years: float) -> float:
     _unsigned(frequency=frequency)
-    return _run(name, scalar, 1, first, second, frequency, years)[0]
+    return _run("zero_coupon_price" + _sfx(scalar), scalar, 1, face, yield_rate, frequency, years)[0]
 
 
-def _factor(scalar: type, sfx: str, start: Date, end: Date, convention: int, next_coupon, frequency):
+def _zero_yield(scalar: Any, price: float, face: float, frequency: int, years: float) -> float:
+    _unsigned(frequency=frequency)
+    return _run("zero_coupon_yield" + _sfx(scalar), scalar, 1, price, face, frequency, years)[0]
+
+
+def _factor(
+    scalar: Any, start: Date, end: Date, convention: int, next_coupon: Date | None = None, frequency: int = 0
+) -> DayCountFactor:
     _unsigned(frequency=frequency)
     nxt = next_coupon if next_coupon is not None else (0, 0, 0)
     out, fraction, detail = scalar(), (ctypes.c_int64 * 2)(), c.ErrorDetail()
-    function = _bind("day_count_factor" + sfx, scalar)
-    code = function(
-        *start, *end, int(convention), *nxt, frequency, ctypes.byref(out), fraction, ctypes.byref(detail)
-    )
+    function = _bind("day_count_factor" + _sfx(scalar), scalar)
+    code = function(*start, *end, convention, *nxt, frequency, ctypes.byref(out), fraction, ctypes.byref(detail))
     check(code, _NAMES["day_count_factor"], detail)
     return DayCountFactor(fraction[0], fraction[1], out.value)
 
 
-def bond_price(face, coupon_rate, frequency, periods, redemption, next_coupon_fraction, yield_rate):
-    """Return the dirty price, accrued interest and clean price of a bond."""
-    args = (face, coupon_rate, frequency, periods, redemption, next_coupon_fraction, yield_rate)
-    return _price(ctypes.c_double, "", *args)
+def _variant(impl: Callable, scalar: Any, name: str, doc: str) -> Callable:
+    """Return `impl` fixed to one scalar type, under a public name."""
+
+    def function(*args: Any, **kwargs: Any) -> Any:
+        return impl(scalar, *args, **kwargs)
+
+    function.__name__ = function.__qualname__ = name
+    function.__doc__ = doc
+    return function
 
 
-def bond_price_f32(face, coupon_rate, frequency, periods, redemption, next_coupon_fraction, yield_rate):
-    """Return the bond price in binary32."""
-    args = (face, coupon_rate, frequency, periods, redemption, next_coupon_fraction, yield_rate)
-    return _price(ctypes.c_float, "_f32", *args)
-
-
-def bond_yield(dirty_price, face, coupon_rate, frequency, periods, redemption, next_coupon_fraction):
-    """Return the yield a year (compounded `frequency` times a year) for a dirty price."""
-    args = (dirty_price, face, coupon_rate, frequency, periods, redemption, next_coupon_fraction)
-    return _yield(ctypes.c_double, "", *args)
-
-
-def bond_yield_f32(dirty_price, face, coupon_rate, frequency, periods, redemption, next_coupon_fraction):
-    """Return the bond yield in binary32."""
-    args = (dirty_price, face, coupon_rate, frequency, periods, redemption, next_coupon_fraction)
-    return _yield(ctypes.c_float, "_f32", *args)
-
-
-def bond_duration(face, coupon_rate, frequency, periods, redemption, next_coupon_fraction, yield_rate):
-    """Return Macaulay and modified duration, convexity and the price change for 1 basis point."""
-    args = (face, coupon_rate, frequency, periods, redemption, next_coupon_fraction, yield_rate)
-    return _duration(ctypes.c_double, "", *args)
-
-
-def bond_duration_f32(face, coupon_rate, frequency, periods, redemption, next_coupon_fraction, yield_rate):
-    """Return the bond duration measures in binary32."""
-    args = (face, coupon_rate, frequency, periods, redemption, next_coupon_fraction, yield_rate)
-    return _duration(ctypes.c_float, "_f32", *args)
-
-
-def zero_coupon_price(face: float, yield_rate: float, frequency: int, years: float) -> float:
-    """Return the price of a zero-coupon bond."""
-    return _zero(ctypes.c_double, "zero_coupon_price", face, yield_rate, frequency, years)
-
-
-def zero_coupon_price_f32(face: float, yield_rate: float, frequency: int, years: float) -> float:
-    """Return the price of a zero-coupon bond in binary32."""
-    return _zero(ctypes.c_float, "zero_coupon_price_f32", face, yield_rate, frequency, years)
-
-
-def zero_coupon_yield(price: float, face: float, frequency: int, years: float) -> float:
-    """Return the yield of a zero-coupon bond."""
-    return _zero(ctypes.c_double, "zero_coupon_yield", price, face, frequency, years)
-
-
-def zero_coupon_yield_f32(price: float, face: float, frequency: int, years: float) -> float:
-    """Return the yield of a zero-coupon bond in binary32."""
-    return _zero(ctypes.c_float, "zero_coupon_yield_f32", price, face, frequency, years)
-
-
-def day_count_factor(start: Date, end: Date, convention: int, next_coupon: Date | None = None, frequency: int = 0) -> DayCountFactor:
-    """Return the fraction of a year between two dates; ICMA needs `next_coupon` and `frequency`."""
-    return _factor(ctypes.c_double, "", start, end, convention, next_coupon, frequency)
-
-
-def day_count_factor_f32(start: Date, end: Date, convention: int, next_coupon: Date | None = None, frequency: int = 0) -> DayCountFactor:
-    """Return the day count factor in binary32."""
-    return _factor(ctypes.c_float, "_f32", start, end, convention, next_coupon, frequency)
+_DOUBLE, _SINGLE = ctypes.c_double, ctypes.c_float
+bond_price = _variant(_price, _DOUBLE, "bond_price", "Return the dirty price, accrued interest and clean price of a bond.")
+bond_price_f32 = _variant(_price, _SINGLE, "bond_price_f32", "Return the bond price in binary32.")
+bond_yield = _variant(_yield, _DOUBLE, "bond_yield", "Return the yield a year for a dirty price.")
+bond_yield_f32 = _variant(_yield, _SINGLE, "bond_yield_f32", "Return the bond yield in binary32.")
+bond_duration = _variant(_duration, _DOUBLE, "bond_duration", "Return Macaulay and modified duration, convexity and the price change for 1 basis point.")
+bond_duration_f32 = _variant(_duration, _SINGLE, "bond_duration_f32", "Return the bond duration measures in binary32.")
+zero_coupon_price = _variant(_zero_price, _DOUBLE, "zero_coupon_price", "Return the price of a zero-coupon bond.")
+zero_coupon_price_f32 = _variant(_zero_price, _SINGLE, "zero_coupon_price_f32", "Return the zero-coupon price in binary32.")
+zero_coupon_yield = _variant(_zero_yield, _DOUBLE, "zero_coupon_yield", "Return the yield of a zero-coupon bond.")
+zero_coupon_yield_f32 = _variant(_zero_yield, _SINGLE, "zero_coupon_yield_f32", "Return the zero-coupon yield in binary32.")
+day_count_factor = _variant(_factor, _DOUBLE, "day_count_factor", "Return the fraction of a year between two dates; ICMA needs `next_coupon` and `frequency`.")
+day_count_factor_f32 = _variant(_factor, _SINGLE, "day_count_factor_f32", "Return the day count factor in binary32.")
 
 
 def days_between(start: Date, end: Date) -> int:
     """Return the number of days from `start` to `end` (negative when `end` is earlier)."""
-    return _run("days_between", ctypes.c_int64, 1, *start, *end)[0]
+    return int(_run("days_between", ctypes.c_int64, 1, *start, *end)[0])
 
 
 def is_leap_year(year: int) -> bool:

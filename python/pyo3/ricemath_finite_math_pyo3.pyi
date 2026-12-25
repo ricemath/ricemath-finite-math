@@ -2,7 +2,7 @@
 
 from collections.abc import Buffer, Sequence
 from enum import IntEnum
-from typing import ClassVar, NamedTuple
+from typing import ClassVar, NamedTuple, TypeAlias
 
 __version__: str
 
@@ -224,7 +224,7 @@ def distribution_after_into_f32(
 ) -> None: ...
 
 # Bonds and day counts.
-Date = tuple[int, int, int]
+Date: TypeAlias = tuple[int, int, int]
 
 class Convention(IntEnum):
     THIRTY_360_BOND_BASIS = 0

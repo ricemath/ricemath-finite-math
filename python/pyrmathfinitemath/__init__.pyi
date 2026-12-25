@@ -2,7 +2,7 @@
 # pyright: reportOverlappingOverload=false
 from collections.abc import Sequence
 from enum import IntEnum
-from typing import Protocol, overload
+from typing import NamedTuple, Protocol, TypeAlias, overload
 
 from ._errors import FiniteMathError as FiniteMathError
 from ._errors import InvalidInputError as InvalidInputError
@@ -467,7 +467,7 @@ def absorption_probabilities_f32(
 ) -> list[float]: ...
 
 # Bonds and day counts.
-Date = tuple[int, int, int]
+Date: TypeAlias = tuple[int, int, int]
 
 class Convention(IntEnum):
     THIRTY_360_BOND_BASIS = 0

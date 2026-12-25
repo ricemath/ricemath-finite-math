@@ -18,6 +18,11 @@ def rows(file: str, kind: str) -> list[list[str]]:
     return [line.split("\t")[1:] for line in lines if line.startswith(kind + "\t")]
 
 
+def date(fields: list[int]) -> fm.Date:
+    """Return three integers as a date."""
+    return (fields[0], fields[1], fields[2])
+
+
 def rel(y: float, o: float) -> float:
     """Return the relative error."""
     return abs(y - o) / max(abs(o), 1e-300)
@@ -59,7 +64,7 @@ def test_day_count_replay() -> None:
     assert len(pairs) == 2000
     for r in pairs:
         d = [int(x) for x in r[:7]]
-        a, b = tuple(d[0:3]), tuple(d[3:6])
+        a, b = date(d[0:3]), date(d[3:6])
         assert fm.days_between(a, b) == d[6]
         for code, text in enumerate(r[7:13]):
             f = fm.day_count_factor(a, b, code)
@@ -70,7 +75,7 @@ def test_day_count_replay() -> None:
     assert len(icma) == 300
     for r in icma:
         d = [int(x) for x in r[:10]]
-        f = fm.day_count_factor(tuple(d[0:3]), tuple(d[3:6]), fm.Convention.ACTUAL_ACTUAL_ICMA, tuple(d[6:9]), d[9])
+        f = fm.day_count_factor(date(d[0:3]), date(d[3:6]), fm.Convention.ACTUAL_ACTUAL_ICMA, date(d[6:9]), d[9])
         assert Fraction(f.numerator, f.denominator) == Fraction(r[10])
 
 
