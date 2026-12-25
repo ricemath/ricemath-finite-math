@@ -769,6 +769,16 @@ Money that you pay out is negative, and money that you receive is positive. Each
 
 <!-- end functions -->
 
+## Cash flows on dates
+
+`day_numbers` takes a vector of `Date` values or of whole day numbers. A `POSIXct` value is cut to
+its day (in UTC); the time of day is dropped. Over the C call the dates are 64-bit day numbers, and
+only the difference to the first day counts. `amounts`, `times`, `amount_std_devs` and the dates
+must have the same length, or the call stops with a `LengthMismatch` error that names the argument.
+`xirr_all` returns the rates found, at most `max_roots` of them. `xnpv_u` and `xirr_u` return a
+named vector `c(value, std_dev)`. A year has 365 days (see `docs/pages/functions.md`). The test
+`tests/testthat/test-dated.R` replays `tests/fixtures/dated.tsv` and tests invalid input.
+
 ## Measured numbers
 
 You can give a function a measured number in place of a plain number. A measured number is an R object of S3 class `"uncertain"`. Its class gives the functions `nominal(x)` and `std_dev(x)`. It can also give `covariance(x, y)`. Find them in the global search path, or give a list with the fields `nominal` and `std_dev`. The package adds no import and does not need a measured-number package.
