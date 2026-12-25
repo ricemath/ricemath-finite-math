@@ -717,7 +717,7 @@ fn finish(core: &Core<'_>, pr: &Problem<'_>, p: &Plan, pivots: usize) -> Result<
         let ax = dot(row.iter(), res.x.iter())?;
         *at_mut(&mut res.slack, i)? = at(pr.b, i)?.sub(ax)?;
         let y = core.at(m, at(&p.init_col, i)?)?.neg();
-        *at_mut(&mut res.dual, i)? = if at(&p.flip, i)? != maxi { y.neg() } else { y };
+        *at_mut(&mut res.dual, i)? = if at(&p.flip, i)? == maxi { y } else { y.neg() };
     }
     for j in 0..n {
         let mut s = Frac::ZERO;
