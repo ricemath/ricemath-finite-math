@@ -1,8 +1,7 @@
 # Copyright (c) 2026 Kevin J. Rice
 # pyright: reportOverlappingOverload=false
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from enum import IntEnum
-from collections.abc import Callable
 from typing import Any, NamedTuple, Protocol, overload
 
 from ._errors import FiniteMathError as FiniteMathError

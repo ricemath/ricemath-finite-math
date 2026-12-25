@@ -333,7 +333,7 @@ def module() -> str:
     decl = (ROOT / "fortran/tools/lp_decl.f90").read_text()
     proc = (ROOT / "fortran/tools/lp_proc.f90").read_text()
     text = text.replace("   end interface corr_pointer\n\n", "   end interface corr_pointer\n\n" + decl, 1)
-    return text.replace("\nend module ricemath_finite_math", proc + "\nend module ricemath_finite_math", 1)
+    return text.replace("\nend module ricemath_finite_math", f"{proc}\nend module ricemath_finite_math", 1)
 
 
 def replay_case(name: str, args: list[tuple[str, str]], *, single: bool) -> str:
