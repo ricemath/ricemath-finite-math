@@ -232,7 +232,7 @@ fn errors() {
     more_errors(&mut w);
 }
 
-fn more_errors(w: &mut [f64; 2]) {
+fn more_errors(w: &mut [f64]) {
     let p = [-100.0_f64, 110.0];
     let d = [0_i64, 365];
     let bad = |e: Result<f64, Error>, name: &str| match e {
@@ -241,48 +241,47 @@ fn more_errors(w: &mut [f64; 2]) {
         }
         other => panic!("{name}: {other:?}"),
     };
-    let w = &mut w[..];
-    bad(xirr(&[100.0, 110.0], &d, 0.1, &mut w), "amounts");
+    bad(xirr(&[100.0, 110.0], &d, 0.1, w), "amounts");
     bad(irr_dated(&[-1.0, -2.0], &[0.0, 1.0]), "amounts");
     let (mut out, mut g) = ([0.0; 2], [0.0; 3]);
     let all = |lo: f64, hi: f64, out: &mut [f64], w: &mut [f64]| xirr_all(&p, &d, lo, hi, out, w);
     assert!(matches!(
-        all(-1.0, 1.0, &mut out, &mut w),
+        all(-1.0, 1.0, &mut out, w),
         Err(Error::InvalidInput { name: "low", .. })
     ));
     assert!(matches!(
-        all(0.5, 0.5, &mut out, &mut w),
+        all(0.5, 0.5, &mut out, w),
         Err(Error::InvalidInput { .. })
     ));
     assert!(matches!(
-        all(0.0, 2.0e6, &mut out, &mut w),
+        all(0.0, 2.0e6, &mut out, w),
         Err(Error::InvalidInput { .. })
     ));
     assert!(matches!(
-        all(0.0, f64::NAN, &mut out, &mut w),
+        all(0.0, f64::NAN, &mut out, w),
         Err(Error::InvalidInput { .. })
     ));
     let sd = [0.0, 0.0];
     assert!(matches!(
-        xnpv_u(0.1, -1.0, &p, &sd, &d, &mut w, &mut g),
+        xnpv_u(0.1, -1.0, &p, &sd, &d, w, &mut g),
         Err(Error::InvalidInput {
             name: "rate_std_dev",
             ..
         })
     ));
     assert!(matches!(
-        xnpv_u(0.1, 0.0, &p, &[0.0, -1.0], &d, &mut w, &mut g),
+        xnpv_u(0.1, 0.0, &p, &[0.0, -1.0], &d, w, &mut g),
         Err(Error::InvalidInput {
             name: "amount_std_devs",
             ..
         })
     ));
     assert!(matches!(
-        xnpv_u(0.1, 0.0, &p, &sd, &d, &mut w, &mut g[..2]),
+        xnpv_u(0.1, 0.0, &p, &sd, &d, w, &mut g[..2]),
         Err(Error::LengthMismatch { name: "grad", .. })
     ));
     assert!(matches!(
-        xirr_u(&p, &sd, &d, 0.1, &mut w, &mut g[..1]),
+        xirr_u(&p, &sd, &d, 0.1, w, &mut g[..1]),
         Err(Error::LengthMismatch { name: "grad", .. })
     ));
 }
