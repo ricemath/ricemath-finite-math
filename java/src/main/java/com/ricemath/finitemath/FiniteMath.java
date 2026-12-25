@@ -1,9 +1,9 @@
 package com.ricemath.finitemath;
 
+import java.time.LocalDate;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
-import java.time.LocalDate;
 import java.util.Objects;
 
 /**
