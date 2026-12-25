@@ -40,7 +40,7 @@ pub fn xirr_u<T: Float>(amounts: &[T], amount_std_devs: &[T], day_numbers: &[i64
   `dXNPV/drate = sum -P_i t_i (1 + rate)^(-t_i - 1)`, `drate/dP_i = -(1 + rate)^(-t_i) / (dXNPV/drate)`.
   The inputs are independent; the standard deviation is the root of the sum of squares.
 - Exact arithmetic: the powers have fractional exponents, so there is no exact form.
-- Names: the draft `npv_dated` (`docs/sverif/proposed/`, moved to `spec/`) and the
+- Names: the draft `npv_dated` (`docs/sverif/proposed/`, moved to `spec/expansion/`) and the
   `present_value_at_times` of the task text are one function, built as `npv_dated(rate, amounts,
   times)` (times in years). The draft `irr_dated(flows, times)` is built as `irr_dated(amounts, times)`:
   the same solver as `xirr`, started at rate 0, so it gives the root nearest to 0.
