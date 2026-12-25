@@ -5,6 +5,7 @@ The newest release is first.
 
 ## Unreleased
 
+- Python: `wheels.yml` builds a source package (no built library; the ctypes layer can load the pyo3 module file) and wheels for free-threaded Python 3.14t; both are uploaded as `extra-*` artifacts and are not published.
 - Dated cash flows (`npv_dated`, `irr_dated`, `xnpv`, `xnpv_with`, `xirr`, `xirr_all`, `xnpv_u`, `xirr_u`) in Go, Ada, WebAssembly and JavaScript, and the Excel add-in (`NPV_ON_DATES` and others).
 - Ada: every function with an uncertainty form in the C header has a `Measured` overload. The test `tests/ada_uncertain_coverage.rs` is in the gate and fails when one is missing.
 - C: new exports `rm_finite_lp_solve`, `rm_finite_lp_solve_exact` and `rm_finite_lp_solve_steps` for exact linear programming. C#, Java, Python, Fortran and R now have them; Perl, MATLAB and Octave, COBOL and the Excel XLL follow.

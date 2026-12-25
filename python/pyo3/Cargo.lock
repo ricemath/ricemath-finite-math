@@ -115,11 +115,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "ricemath-finite-math-capi"
+version = "0.1.2"
+dependencies = [
+ "ricemath-finite-math",
+]
+
+[[package]]
 name = "ricemath-finite-math-pyo3"
 version = "0.1.2"
 dependencies = [
  "pyo3",
  "ricemath-finite-math",
+ "ricemath-finite-math-capi",
 ]
 
 [[package]]

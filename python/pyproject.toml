@@ -8,7 +8,6 @@ version = "0.1.2"
 description = "Python functions for loans, savings, interest, depreciation, cash flows, matrices and Markov chains."
 readme = "README.md"
 license = "MIT OR Apache-2.0"
-license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
 requires-python = ">=3.11"
 keywords = ["finance", "loan", "mortgage", "annuity", "npv", "irr", "interest", "depreciation", "matrix", "markov-chain"]
 dependencies = []
