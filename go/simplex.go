@@ -160,9 +160,6 @@ func (t LpTableau) At(i, j int) Frac { return t.core.cells[i][j] }
 // Basis returns the column of the basic variable of row i.
 func (t LpTableau) Basis(i int) int { return t.core.basis[i] }
 
-// LpWorkLen is the number of cells the Rust work slice needs; kept for parity. Go allocates itself.
-func LpWorkLen(m, n int) int { return (m+1)*(n+2*m+1) + m }
-
 type lpCore struct {
 	cells [][]Frac
 	basis []int
