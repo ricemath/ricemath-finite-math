@@ -98,7 +98,7 @@ invalid_input (rate): must be finite and greater than -1
 - `when` is `RM-FINITE-WHEN-END` (0, the default of the finance rules) or `RM-FINITE-WHEN-BEGIN` (1).
 - The functions with the name end `_f32` use 32-bit numbers (`COMP-1`). GnuCOBOL cannot pass a `COMP-1` `BY VALUE`. Put the number in a `COMP-1` item that is followed by 4 bytes of `LOW-VALUES`, and pass the 8 bytes as a `COMP-2` `BY VALUE`. The file `cobol/test/replay.cob` shows it (`BOX-TAB`). A list or a matrix of `COMP-1` goes `BY REFERENCE` as it is.
 - A negative zero in a `COMP-2` item breaks the decimal arithmetic of GnuCOBOL. Test for it before you use `COMPUTE`.
-- Every C function can be called from COBOL. No function takes a C callback, so a `PROCEDURE-POINTER` is not needed. The functions `rm_finite_error_kind_name`, `rm_finite_status_name` and `rm_finite_version` give a C string. Take it with `RETURNING` a `POINTER` and `SET ADDRESS OF` an item that is `BASED`.
+- Every C function can be called from COBOL. Only `lp_solve_steps` takes a C callback; see the section Linear programming. The functions `rm_finite_error_kind_name`, `rm_finite_status_name` and `rm_finite_version` give a C string. Take it with `RETURNING` a `POINTER` and `SET ADDRESS OF` an item that is `BASED`.
 - `rm_finite_schedule` writes one record for each payment. The copybooks `rmperiod.cpy` (64-bit) and `rmperiod32.cpy` (32-bit) give the record. Put them after `01 RM-PERIODS.` or `01 RM-PERIODS-F32.`
 
 ## Read an error
@@ -751,6 +751,20 @@ The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-finite-m
 ## Help
 
 If you find a fault or have a question, open an issue: [issues page](https://github.com/ricemath/ricemath-finite-math/issues).
+
+## Linear programming
+
+The functions `lp_solve`, `lp_solve_exact` and `lp_solve_steps` are in the COBOL package. You call the C function directly with `CALL "rm_finite_lp_solve"`, and so on. The call table of the generator has no part in it, so there are no wrapper paragraphs and no new copybook fields.
+
+- `sense` is 0 to maximize and 1 to minimize. `n` and `m` are `PIC 9(18) COMP-5`, `BY VALUE`. They must be 1 to 64.
+- `relations` is a table of `PIC S9(9) COMP-5`: -1 for `<=`, 0 for `=`, 1 for `>=`.
+- `lp_solve` takes `COMP-2` tables. `a` has `m` rows of `n` columns, row by row.
+- `lp_solve_exact` and `lp_solve_steps` take tables of `PIC S9(18) COMP-5` for each numerator and each denominator.
+- The result record of `lp_solve_exact` is ten pointers: `x_num`, `x_den`, `objective_num`, `objective_den`, `slack_num`, `slack_den`, `dual_num`, `dual_den`, `reduced_cost_num`, `reduced_cost_den`. Fill each with `SET pointer TO ADDRESS OF item`, and pass the record `BY REFERENCE`.
+- `lp_solve_steps` takes a callback. Get its address with `SET step-pointer TO ENTRY "name"` and pass the `PROCEDURE-POINTER` `BY VALUE`. The entry gets `user`, `phase`, `rows`, `cols`, `num`, `den`, `entering` and `leaving`, all `BY VALUE`. It gives the result in `RETURN-CODE`: 0 to go on. This replaces the statement above that no function takes a callback.
+- An invalid input (for example `n` = 0) gives the status code of kind 1 and the program goes on.
+
+The test `cobol/test/lp.cob` shows all three calls and one invalid input.
 
 ## Bonds and day counts
 

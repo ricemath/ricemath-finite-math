@@ -12,11 +12,13 @@ build() {
 build replay cobol/test/replay.cob
 build errors cobol/test/errors.cob
 build uncertain cobol/test/uncertain.cob
+build lp cobol/test/lp.cob
 build uexample cobol/example/uncertain.cob
 build example cobol/example/example.cob
 "$out/replay"
 "$out/errors"
 "$out/uncertain"
+"$out/lp"
 "$out/example" > "$out/example.actual"
 awk '/^<!-- example output -->$/ { m = 1; next } m && /^```/ { if (b) exit; b = 1; next } b' cobol/README.md > "$out/example.expected"
 test -s "$out/example.expected"
