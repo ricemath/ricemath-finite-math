@@ -53,9 +53,9 @@ program dated
    ! A day before the first day.
    call xnpv(0.05_real64, [1.0_real64, 2.0_real64], [10_c_int64_t, 5_c_int64_t], res, err)
    if (.not. err%failed() .or. err%kind /= RM_INVALID_INPUT) failures = failures + 1
-   ! All flows positive: no rate.
+   ! All flows positive: no rate can exist.
    call xirr([1.0_real64, 2.0_real64], [0_c_int64_t, 30_c_int64_t], 0.1_real64, res, err)
-   if (.not. err%failed() .or. err%kind /= RM_NO_SOLUTION) failures = failures + 1
+   if (.not. err%failed() .or. err%kind /= RM_INVALID_INPUT) failures = failures + 1
    ! Roots of a flow with one root; a short out buffer.
    call xirr_all([-100.0_real64, 110.0_real64], [0_c_int64_t, 365_c_int64_t], -0.5_real64, &
                  2.0_real64, out, found, err)
