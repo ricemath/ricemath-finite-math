@@ -172,15 +172,19 @@ func TestBondPar(t *testing.T) {
 
 func dateOf(t *testing.T, s []string) Date {
 	t.Helper()
-	var v [3]int
-	for i := range v {
-		n, err := strconv.Atoi(s[i])
-		if err != nil {
-			t.Fatal(err)
-		}
-		v[i] = n
+	year, err := strconv.ParseInt(s[0], 10, 32)
+	if err != nil {
+		t.Fatal(err)
 	}
-	return Date{Year: int32(v[0]) /* #nosec G115 -- a fixture year */, Month: uint32(v[1]), Day: uint32(v[2])}
+	month, err := strconv.ParseUint(s[1], 10, 32)
+	if err != nil {
+		t.Fatal(err)
+	}
+	day, err := strconv.ParseUint(s[2], 10, 32)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return Date{Year: int32(year), Month: uint32(month), Day: uint32(day)}
 }
 
 func sameFraction(t *testing.T, f DayCountFactor[float64], expected string) {

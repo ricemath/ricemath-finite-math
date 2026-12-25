@@ -1,5 +1,7 @@
 package finitemath
 
+import "math"
+
 // Bond holds the terms of a bond. The functions check them.
 type Bond[T Float] struct {
 	Face               T      // face value, greater than 0
