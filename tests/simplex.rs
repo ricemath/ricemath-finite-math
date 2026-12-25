@@ -28,7 +28,15 @@ fn zero() -> Frac {
     Frac::ZERO
 }
 
-fn check_optimal(line: &str, r: &LpResult, dims: &(usize, usize), rel: &[Relation], a: &[Frac], b: &[Frac], want: Frac) {
+fn check_optimal(
+    line: &str,
+    r: &LpResult,
+    dims: &(usize, usize),
+    rel: &[Relation],
+    a: &[Frac],
+    b: &[Frac],
+    want: Frac,
+) {
     let (n, m) = *dims;
     assert_eq!(r.status, LpStatus::Optimal, "{line}");
     assert_eq!(r.objective, want, "{line}");
