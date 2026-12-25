@@ -1,8 +1,4 @@
 //! Linear programming over Python numbers: floats, exact fractions and tableau steps.
-#![expect(
-    clippy::needless_pass_by_value,
-    reason = "pyo3 arguments are owned values"
-)]
 use crate::errors::convert;
 use pyo3::{prelude::*, types::PyList};
 use ricemath_finite_math::{
