@@ -2803,7 +2803,7 @@ public final class FiniteMath {
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment out = Native.output(arena, 3, 8);
             MemorySegment detail = Native.detail(arena);
-            int status = Native.call("rm_finite_bond_price", "ddiiddddpp", face, couponRate, Native.u32("frequency", frequency), Native.u32("periods", periods), redemption, nextCouponFraction, yieldRate, out, detail);
+            int status = Native.call("rm_finite_bond_price", "ddiidddpp", face, couponRate, Native.u32("frequency", frequency), Native.u32("periods", periods), redemption, nextCouponFraction, yieldRate, out, detail);
             Native.check("bondPrice", status, detail);
             return new Bonds.Price(out.getAtIndex(ValueLayout.JAVA_DOUBLE, 0), out.getAtIndex(ValueLayout.JAVA_DOUBLE, 1), out.getAtIndex(ValueLayout.JAVA_DOUBLE, 2));
         }
@@ -2849,7 +2849,7 @@ public final class FiniteMath {
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment out = Native.output(arena, 4, 8);
             MemorySegment detail = Native.detail(arena);
-            int status = Native.call("rm_finite_bond_duration", "ddiiddddpp", face, couponRate, Native.u32("frequency", frequency), Native.u32("periods", periods), redemption, nextCouponFraction, yieldRate, out, detail);
+            int status = Native.call("rm_finite_bond_duration", "ddiidddpp", face, couponRate, Native.u32("frequency", frequency), Native.u32("periods", periods), redemption, nextCouponFraction, yieldRate, out, detail);
             Native.check("bondDuration", status, detail);
             return new Bonds.Duration(out.getAtIndex(ValueLayout.JAVA_DOUBLE, 0), out.getAtIndex(ValueLayout.JAVA_DOUBLE, 1), out.getAtIndex(ValueLayout.JAVA_DOUBLE, 2), out.getAtIndex(ValueLayout.JAVA_DOUBLE, 3));
         }
@@ -2912,7 +2912,7 @@ public final class FiniteMath {
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment out = Native.output(arena, 3, 4);
             MemorySegment detail = Native.detail(arena);
-            int status = Native.call("rm_finite_bond_price_f32", "ffiiffffpp", face, couponRate, Native.u32("frequency", frequency), Native.u32("periods", periods), redemption, nextCouponFraction, yieldRate, out, detail);
+            int status = Native.call("rm_finite_bond_price_f32", "ffiifffpp", face, couponRate, Native.u32("frequency", frequency), Native.u32("periods", periods), redemption, nextCouponFraction, yieldRate, out, detail);
             Native.check("bondPrice", status, detail);
             return new Bonds.PriceF32(out.getAtIndex(ValueLayout.JAVA_FLOAT, 0), out.getAtIndex(ValueLayout.JAVA_FLOAT, 1), out.getAtIndex(ValueLayout.JAVA_FLOAT, 2));
         }
@@ -2958,7 +2958,7 @@ public final class FiniteMath {
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment out = Native.output(arena, 4, 4);
             MemorySegment detail = Native.detail(arena);
-            int status = Native.call("rm_finite_bond_duration_f32", "ffiiffffpp", face, couponRate, Native.u32("frequency", frequency), Native.u32("periods", periods), redemption, nextCouponFraction, yieldRate, out, detail);
+            int status = Native.call("rm_finite_bond_duration_f32", "ffiifffpp", face, couponRate, Native.u32("frequency", frequency), Native.u32("periods", periods), redemption, nextCouponFraction, yieldRate, out, detail);
             Native.check("bondDuration", status, detail);
             return new Bonds.DurationF32(out.getAtIndex(ValueLayout.JAVA_FLOAT, 0), out.getAtIndex(ValueLayout.JAVA_FLOAT, 1), out.getAtIndex(ValueLayout.JAVA_FLOAT, 2), out.getAtIndex(ValueLayout.JAVA_FLOAT, 3));
         }
