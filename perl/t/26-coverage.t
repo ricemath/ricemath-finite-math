@@ -13,9 +13,6 @@ skip_all(q{repository checkout required}) if !-e $header;
 
 # Functions of the C header that the Perl module does not have, each with the reason; docs/perl.md names them.
 my %MISSING = (
-    bond_price     => 'needs a port of the pricing sum of src/bonds.rs',
-    bond_yield     => 'needs a port of the yield solver of src/bonds.rs',
-    bond_duration  => 'needs a port of the moments of src/bonds.rs',
     lp_solve       => 'exact simplex needs 128-bit fractions; no Perl form yet',
     lp_solve_exact => 'exact simplex needs 128-bit fractions; no Perl form yet',
     lp_solve_steps => 'exact simplex needs 128-bit fractions; no Perl form yet',
