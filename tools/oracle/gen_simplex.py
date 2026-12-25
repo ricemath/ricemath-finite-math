@@ -13,8 +13,9 @@ Lists are separated by spaces; a number is `p` or `p/q`.
 import itertools
 import pathlib
 import random
-from fractions import Fraction as Q  # noqa: N817
+from fractions import Fraction
 
+Q = Fraction
 OUT = pathlib.Path(__file__).resolve().parent.parent.parent / "tests" / "data" / "simplex_cases.tsv"
 Matrix = list[list[Q]]
 Case = tuple[str, str, list[Q], Matrix, list[str], list[Q], Q | None]
