@@ -6,13 +6,14 @@ Every rm_ function in the headers gets one pointer in a #[used] static, so the l
 exports of the C API crate in the pyo3 module file. Standard library only.
 """
 
+import importlib
 import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
-import check_c_exports  # noqa: E402
+check_c_exports = importlib.import_module("check_c_exports")
 
 HEADERS = ["capi/include/ricemath_finite_math.h", "capi/include/ricemath_finite_math_uncertain.h"]
 SOURCES = [("", "capi/src/lib.rs"), ("measured::", "capi/src/measured.rs"), ("propagate::", "capi/src/propagate.rs")]
