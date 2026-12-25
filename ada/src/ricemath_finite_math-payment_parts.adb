@@ -152,7 +152,7 @@ package body Ricemath_Finite_Math.Payment_Parts is
       W                  : When_Kind;
       Interest           : Boolean) return Meas.Real_Array
    is
-      Pay       : constant Meas.Gradient_Array :=
+      Pay       : constant Plain_Tvm.Meas.Gradient_Array :=
         Plain_Tvm.Pmt
           ((Rate.Value, 0.0),
            (Nper.Value, 0.0),
