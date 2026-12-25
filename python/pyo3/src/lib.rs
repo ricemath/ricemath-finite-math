@@ -86,12 +86,17 @@ mod arrays;
 mod batch;
 mod bonds;
 mod dated;
+mod keep;
 mod scalar;
 mod simplex;
 mod tvm;
 use pyo3::prelude::*;
 
-#[pymodule(name = "_native_pyo3")]
+#[cfg_attr(not(feature = "free-threaded"), pymodule(name = "_native_pyo3"))]
+#[cfg_attr(
+    feature = "free-threaded",
+    pymodule(name = "_native_pyo3", gil_used = false)
+)]
 fn native_pyo3(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add("__version__", ricemath_finite_math::VERSION)?;
     errors::register(module)?;
