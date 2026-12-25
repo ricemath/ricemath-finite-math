@@ -1451,3 +1451,28 @@ Licensed under the MIT licence or the Apache Licence 2.0, at your option.
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+## Dated cash flows
+
+Present value and rate of return for cash flows on dates. This is mathematics, not advice. The generic package `Ricemath_Finite_Math.Dated (Real)` holds them. The plain call is `Xnpv (Rate, Amounts, Days)`: `Days` is a `Day_Vector` of whole day numbers, only the days after the first count, in a 365-day year. The result is a `Scalar_Result` in the unit of the amounts.
+
+- `Npv_Dated`, `Xnpv`, `Xnpv_With`: present value.
+- `Irr_Dated`, `Xirr`, and the procedure `Xirr_All (Amounts, Days, Low, High, Roots, Count, Err)`: the rate where the present value is 0.
+- `Xnpv_U` and `Xirr_U`: an `Uncertain_Result` (`Value`, `Std_Dev`, `Err`) for independent inputs.
+
+Errors are values: a day before the first day is `Invalid_Input` for `day_numbers`; no rate found is `No_Solution`; a short `Roots` is `Length_Mismatch` for `out`. `xnpv_dates` of Rust has no Ada function: it takes a Rust date record, so give `Xnpv` the day number.
+
+```ada
+package D is new Ricemath_Finite_Math.Dated (Long_Float);
+Amounts : constant D.Vector := [-10000.0, 2750.0, 4250.0, 3250.0, 2750.0];
+Days    : constant D.Day_Vector := [0, 60, 303, 411, 456];
+V : constant D.Scalar_Result := D.Xnpv (0.09, Amounts, Days);
+R : constant D.Scalar_Result := D.Xirr (Amounts, Days, 0.1);
+```
+
+<!-- expected output of the dated example -->
+
+```text
+dated xnpv 2086.647602
+dated xirr 0.373363
+```

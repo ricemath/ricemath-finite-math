@@ -140,6 +140,7 @@ true
 invalid input rate: must be finite and greater than -1
 ```
 
+<<<<<<< HEAD
 ## Bonds and day counts
 
 The Go package has all eight functions of [the note](expansion/bonds-and-day-counts.md). It is a native port of the Rust code. This is mathematics, not advice: a contract can have other rules.
@@ -164,6 +165,33 @@ fmt.Printf("%.6f %.6f %v\n", p.Dirty, p.Accrued, err)
 
 The Go tests replay the reference files `bonds.tsv` and `daycount.tsv` of `tests/` in place, with the tolerances of the Rust tests.
 
+=======
+## Dated cash flows
+
+Present value and rate of return for cash flows on dates. This is mathematics, not advice. The plain call is `Xnpv(rate, amounts, dayNumbers)`. A day number is a whole day (`int64`) in any one scale. Only the days after the first day count, in a year of 365 days. The result is a number in the unit of the amounts.
+
+- `Xnpv`, `XnpvWith` (your own days in a year), `XnpvDates` (`time.Time` values; a time of day is cut to its day) and `NpvDated` (times in years): present value at the first date.
+- `Xirr` (`Xirr(amounts, dayNumbers, guess)`), `IrrDated` and `XirrAll(amounts, dayNumbers, low, high, maxRoots)`: the rate where the present value is 0. `XirrAll` gives a slice; a short `maxRoots` gives a `LengthMismatchError` for `out`.
+- `XnpvU` and `XirrU`: the value and its standard deviation as a `DatedUncertain` (`Value`, `StdDev`) for independent inputs.
+
+Errors: a day before the first day is an `InvalidInputError` for `day_numbers`; amounts of one sign, or no rate found, is an `InvalidInputError` for `amounts` or a `NoSolutionError`. Go uses `Xnpv` for `xnpv_dates` of Rust with `XnpvDates`. Every function of the note `docs/expansion/dated-cash-flows-rs.md` is in Go.
+
+```go
+amounts := []float64{-10000, 2750, 4250, 3250, 2750}
+days := []int64{0, 60, 303, 411, 456}
+v, _ := finitemath.Xnpv(0.09, amounts, days)
+r, _ := finitemath.Xirr(amounts, days, 0.1)
+fmt.Printf("dated xnpv %.6f\ndated xirr %.6f\n", v, r)
+```
+
+<!-- expected output of the dated example -->
+
+```text
+dated xnpv 2086.647602
+dated xirr 0.373363
+```
+
+>>>>>>> 6b0dbbaebc9ec09a0f53015b908ad4fa245b0e3d
 ## Uncertainty
 
 A second set of functions takes inputs with a standard deviation and returns the value with its propagated

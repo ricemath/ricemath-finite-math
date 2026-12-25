@@ -82,3 +82,15 @@ own date type and give `xnpv` the day number.
 - Do not have them yet: MATLAB and Octave (the MEX layer has no 64-bit day vector), COBOL (the call
   table has no 64-bit day array or two-result call), Excel XLL (Excel has `XNPV` and `XIRR`
   itself; the add-in does not copy them). Their pages say so.
+
+Task FINITEMATH-DATED-CASH-FLOWS-NATIVE-PORTS. Native ports and the module of the Excel add-in:
+
+- Have them now, in addition: Go (`go/dated.go`, `go/dated_test.go`), Ada (`ada/src/ricemath_finite_math-dated.ads`,
+  `ada/tests/dated_checks.adb`), WebAssembly and JavaScript (`wasm/tests/dated.mjs`) and the Excel add-in
+  (`excel/src/dated.ts`, `excel/tests/dated.test.ts`). Go and Ada translate the Rust code; the WebAssembly module
+  has two entry points of its own (`rm_finite_wasm_call_dated`), so the 42 function numbers do not change.
+- `xnpv_dates` is `XnpvDates` in Go (a `time.Time` is cut to its UTC day) and `xnpv` with `Date` objects in
+  JavaScript and Excel (a date serial number). Ada has no function for it: it takes a Rust date record.
+- The Excel names are `NPV_AT_TIMES`, `IRR_AT_TIMES`, `NPV_ON_DATES`, `NPV_ON_DATES_YEAR`, `IRR_ON_DATES`,
+  `IRR_ON_DATES_ALL`, `NPV_ON_DATES_U` and `IRR_ON_DATES_U`.
+

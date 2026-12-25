@@ -34,6 +34,14 @@ SKIP = {
     "zeroCouponPrice",
     "zeroCouponYield",
     "daysBetween",
+    "npvDated",
+    "irrDated",
+    "xnpv",
+    "xnpvWith",
+    "xirr",
+    "xirrAll",
+    "xnpvU",
+    "xirrU",
 }
 TYPES = """/** A measured input: a value and its standard deviation. */
 export interface Measured {

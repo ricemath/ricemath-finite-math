@@ -95,6 +95,9 @@ function isUncertainObject(v) {
     || ("std_dev" in o && !("stdDev" in o));
 }
 
+/** Names of the dated cash flow functions, in the order of the module's dated numbers. */
+const datedNames = ["npv_dated", "irr_dated", "xnpv", "xnpv_with", "xirr", "xirr_all", "xnpv_u", "xirr_u"];
+
 /** File name of the module that the npm package holds next to this file. */
 const packagedModule = "finite-math.wasm";
 
@@ -140,7 +143,9 @@ export async function load(source) {
    * rm_finite_wasm_call: (id: number, when: number) => number,
    * rm_finite_wasm_call_f32: (id: number, when: number) => number,
    * rm_finite_wasm_call_u: (id: number, when: number) => number,
-   * rm_finite_wasm_call_f32_u: (id: number, when: number) => number
+   * rm_finite_wasm_call_f32_u: (id: number, when: number) => number,
+   * rm_finite_wasm_call_dated: (id: number, when: number) => number,
+   * rm_finite_wasm_call_dated_f32: (id: number, when: number) => number
    * }} */ (instance.exports);
   const decoder = new TextDecoder();
   /** @param {number} address @param {number} [limit] @returns {string} */
@@ -174,7 +179,7 @@ export async function load(source) {
     return new FiniteMathError(errorStatus, code, input, reason, expected, found);
   }
   /** @param {Function} run @param {Function} runMeasured @returns {Record<string, Function>} */
-  function functions(run, runMeasured) {
+  function functions(run, runMeasured, runDated) {
     /** @param {string} name @param {ArrayLike<number>} args @param {string | number} [when]
      * @returns {Float64Array} */
     function call(name, args, when = "end") {
@@ -236,8 +241,38 @@ export async function load(source) {
         return call(name, args.slice(0, count), hasWhen ? args[count] : "end")[0];
       };
     }
+    /** The dated functions: scalars, the count, then the lists, in one argument array.
+     * @param {string} name @param {number[]} args @returns {Float64Array} */
+    function callDated(name, args) {
+      const id = datedNames.indexOf(name);
+      const address = exports.rm_finite_wasm_args(args.length);
+      new Float64Array(exports.memory.buffer, address, args.length).set(args);
+      if (runDated(id, 0) !== STATUS.OK) throw readError();
+      const length = exports.rm_finite_wasm_result_len();
+      const pointer = exports.rm_finite_wasm_result_ptr();
+      return new Float64Array(new Float64Array(exports.memory.buffer, pointer, length));
+    }
+    /** Day numbers from numbers (whole days) or Date objects (the UTC calendar day).
+     * @param {ArrayLike<number | Date>} days @returns {number[]} */
+    const dayNumbers = (days) => Array.from(days, (d) => (d instanceof Date ? Math.floor(d.getTime() / 86400000) : d));
+    /** @param {ArrayLike<number>} a @returns {number[]} */
+    const list = (a) => Array.from(a);
     /** @type {Record<string, (...args: any[]) => any>} */
     const methods = {
+      npvDated: (rate, amounts, times) => callDated("npv_dated", [rate, amounts.length, ...list(amounts), ...list(times)])[0],
+      irrDated: (amounts, times) => callDated("irr_dated", [amounts.length, ...list(amounts), ...list(times)])[0],
+      xnpv: (rate, amounts, days) => callDated("xnpv", [rate, amounts.length, ...list(amounts), ...dayNumbers(days)])[0],
+      xnpvWith: (rate, amounts, days, yearDays) => callDated("xnpv_with", [rate, yearDays, amounts.length, ...list(amounts), ...dayNumbers(days)])[0],
+      xirr: (amounts, days, guess = 0.1) => callDated("xirr", [guess, amounts.length, ...list(amounts), ...dayNumbers(days)])[0],
+      xirrAll: (amounts, days, low, high, maxRoots = 64) => callDated("xirr_all", [low, high, maxRoots, amounts.length, ...list(amounts), ...dayNumbers(days)]),
+      xnpvU: (rate, rateStdDev, amounts, amountStdDevs, days) => {
+        const r = callDated("xnpv_u", [rate, rateStdDev, amounts.length, ...list(amounts), ...list(amountStdDevs), ...dayNumbers(days)]);
+        return { value: r[0], stdDev: r[1] };
+      },
+      xirrU: (amounts, amountStdDevs, days, guess = 0.1) => {
+        const r = callDated("xirr_u", [guess, amounts.length, ...list(amounts), ...list(amountStdDevs), ...dayNumbers(days)]);
+        return { value: r[0], stdDev: r[1] };
+      },
       npv: (rate, values) => call("npv", [rate, ...Array.from(values)])[0],
       irr: (values) => call("irr", values)[0],
       mirr: (values, financeRate, reinvestRate) => call("mirr", [financeRate, reinvestRate, ...Array.from(values)])[0],
@@ -283,6 +318,6 @@ export async function load(source) {
     return api;
   }
   return { version, exports, functionNames,
-    f64: functions(exports.rm_finite_wasm_call, exports.rm_finite_wasm_call_u),
-    f32: functions(exports.rm_finite_wasm_call_f32, exports.rm_finite_wasm_call_f32_u) };
+    f64: functions(exports.rm_finite_wasm_call, exports.rm_finite_wasm_call_u, exports.rm_finite_wasm_call_dated),
+    f32: functions(exports.rm_finite_wasm_call_f32, exports.rm_finite_wasm_call_f32_u, exports.rm_finite_wasm_call_dated_f32) };
 }

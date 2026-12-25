@@ -5,6 +5,7 @@ The newest release is first.
 
 ## Unreleased
 
+- Dated cash flows (`npv_dated`, `irr_dated`, `xnpv`, `xnpv_with`, `xirr`, `xirr_all`, `xnpv_u`, `xirr_u`) in Go, Ada, WebAssembly and JavaScript, and the Excel add-in (`NPV_ON_DATES` and others).
 - Ada: every function with an uncertainty form in the C header has a `Measured` overload. The test `tests/ada_uncertain_coverage.rs` is in the gate and fails when one is missing.
 - C: new exports `rm_finite_lp_solve`, `rm_finite_lp_solve_exact` and `rm_finite_lp_solve_steps` for exact linear programming. C#, Java, Python, Fortran and R now have them; Perl, MATLAB and Octave, COBOL and the Excel XLL follow.
 - Rust: new module `dated` (`xnpv`, `xnpv_with`, `xnpv_dates`, `xirr`, `xirr_all`, `npv_dated`, `irr_dated`, `xnpv_u`, `xirr_u`): present value and rate of return for cash flows on dates. Present functions do not change; other languages follow.
