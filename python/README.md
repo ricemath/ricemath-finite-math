@@ -90,11 +90,14 @@ Each function also has an `_f32` form, for example `fv_f32`.
 | Annuities and perpetuities | [`annuity_pv`](#annuity_pv), [`annuity_fv`](#annuity_fv), [`growing_annuity_pv`](#growing_annuity_pv), [`perpetuity`](#perpetuity), [`growing_perpetuity`](#growing_perpetuity), [`sinking_fund_payment`](#sinking_fund_payment) |
 | Depreciation | [`straight_line`](#straight_line), [`declining_balance`](#declining_balance), [`double_declining_balance`](#double_declining_balance), [`sum_of_years_digits`](#sum_of_years_digits) |
 | Loan tables and cash flows | [`balance_after`](#balance_after), [`total_interest`](#total_interest), [`total_paid`](#total_paid), [`schedule`](#schedule), [`npv`](#npv), [`irr`](#irr), [`mirr`](#mirr) |
+| Cash flows on dates | [`npv_dated`](#npv_dated), [`irr_dated`](#irr_dated), [`xnpv`](#xnpv), [`xnpv_with`](#xnpv_with), [`xirr`](#xirr), [`xirr_all`](#xirr_all), [`xnpv_u`](#xnpv_u), [`xirr_u`](#xirr_u) |
 | Matrices and Markov chains | [`add`](#add), [`multiply`](#multiply), [`power`](#power), [`determinant`](#determinant), [`solve`](#solve), [`inverse`](#inverse), [`is_row_stochastic`](#is_row_stochastic), [`distribution_after`](#distribution_after), [`stationary_distribution`](#stationary_distribution), [`fundamental_matrix`](#fundamental_matrix), [`expected_steps`](#expected_steps), [`absorption_probabilities`](#absorption_probabilities) |
+| Linear programming | [`lp_solve`](#lp_solve), [`lp_solve_exact`](#lp_solve_exact), [`lp_solve_steps`](#lp_solve_steps) |
 
 - Set the time of each payment with `When.END` (the default) or `When.BEGIN`.
 - Give a matrix as a flat sequence in row order.
 - Each example below starts with `import pyrmathfinitemath as fm`. It rounds the printed numbers to 4 places (2 places in the loan table).
+- A date can be a `datetime.date`, a `datetime.datetime` (the time of day is cut to its day) or a whole day number. The C library takes day numbers; only the days after the first day count.
 - Money that you receive is positive. Money that you pay is negative.
 
 ### `fv`
@@ -1185,6 +1188,292 @@ Output:
 
 - **Method:** Compares the grown receipts with the discounted payments and takes a root.
 
+### `npv_dated`
+
+- **In plain words:** Tells you what cash flows are worth today when each time is given in years.
+- **Call:** `fm.npv_dated(rate: float, amounts: Sequence[float], times: Sequence[float]) -> float`. `npv_dated_f32` takes the same arguments and gives the same result type. It rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `rate` | `float` | decimal per year | rate per year | finite, greater than -1 |
+| `amounts` | `Sequence[float]` | none | the amounts | at least one, all finite |
+| `times` | `Sequence[float]` | years | the time of each amount | same length as `amounts` |
+
+- **Result:** `float`. The present value, in your currency.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError`, `LengthMismatchError` | `rate` is not finite or is -1 or less, an input is not finite. | Give inputs in the limits of the table above. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print(round(fm.npv_dated(0.09, [-100, 110], [0.0, 1.0]), 4))
+```
+
+Output:
+
+```text
+0.9174
+```
+
+- **Method:** Divides each amount by the growth factor for its time in years and adds them.
+
+### `irr_dated`
+
+- **In plain words:** Tells you the yearly rate at which cash flows with times in years have the value 0.
+- **Call:** `fm.irr_dated(amounts: Sequence[float], times: Sequence[float]) -> float`. `irr_dated_f32` takes the same arguments and gives the same result type. It rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `amounts` | `Sequence[float]` | none | the amounts | one positive and one negative at least |
+| `times` | `Sequence[float]` | years | the time of each amount | same length as `amounts` |
+
+- **Result:** `float`. The rate per year, as a decimal (the root nearest to 0).
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError`, `NoSolutionError` | An amount or time is not finite, or the amounts do not have both signs (`NoSolutionError`). | Give inputs in the limits of the table above. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print(round(fm.irr_dated([-100, 110], [0.0, 1.0]), 4))
+```
+
+Output:
+
+```text
+0.1
+```
+
+- **Method:** Searches for the rate at which the present value is 0.
+
+### `xnpv`
+
+- **In plain words:** Tells you what cash flows on dates are worth on the first date (the XNPV of a spreadsheet; a year has 365 days).
+- **Call:** `fm.xnpv(rate: float, amounts: Sequence[float], dates: Sequence[int | date]) -> float`. `xnpv_f32` takes the same arguments and gives the same result type. It rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `rate` | `float` | decimal per year | rate per year | finite, greater than -1 |
+| `amounts` | `Sequence[float]` | none | the amounts | at least one, all finite |
+| `dates` | `Sequence[int | date]` | day | the day of each amount | none before the first; a `date`, a `datetime` (the time of day is cut) or a whole day number |
+
+- **Result:** `float`. The present value at the first date, in your currency.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError`, `LengthMismatchError` | `rate` is not valid, a day is before the first day (name `day_numbers`), or the lists differ in length. | Give inputs in the limits of the table above. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print(round(fm.xnpv(0.09, [-10000, 2750, 4250, 3250, 2750], [0, 60, 303, 411, 456]), 6))
+```
+
+Output:
+
+```text
+2086.647602
+```
+
+- **Method:** Divides each amount by (1 + rate) to the power of its days after the first day over 365, and adds them.
+
+### `xnpv_with`
+
+- **In plain words:** Tells you what cash flows on dates are worth on the first date, with a year of your own length in days.
+- **Call:** `fm.xnpv_with(rate: float, amounts: Sequence[float], dates: Sequence[int | date], year_days: float) -> float`. `xnpv_with_f32` takes the same arguments and gives the same result type. It rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `rate` | `float` | decimal per year | rate per year | finite, greater than -1 |
+| `amounts` | `Sequence[float]` | none | the amounts | at least one, all finite |
+| `dates` | `Sequence[int | date]` | day | the day of each amount | none before the first |
+| `year_days` | `float` | days | the days in a year | finite, above 0 |
+
+- **Result:** `float`. The present value at the first date.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError`, `LengthMismatchError` | `rate` or `year_days` is not valid, or a day is before the first day. | Give inputs in the limits of the table above. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print(round(fm.xnpv_with(0.1, [-100, 110], [0, 360], 360.0), 6))
+```
+
+Output:
+
+```text
+0.0
+```
+
+- **Method:** Same as `xnpv` with `year_days` in place of 365.
+
+### `xirr`
+
+- **In plain words:** Tells you the yearly return of cash flows on dates (the XIRR of a spreadsheet), the rate nearest to `guess`.
+- **Call:** `fm.xirr(amounts: Sequence[float], dates: Sequence[int | date], guess: float = 0.1) -> float`. `xirr_f32` takes the same arguments and gives the same result type. It rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `amounts` | `Sequence[float]` | none | the amounts | one positive and one negative at least |
+| `dates` | `Sequence[int | date]` | day | the day of each amount | none before the first; a `date`, a `datetime` (the time of day is cut) or a whole day number |
+| `guess` | `float` | decimal per year | the start of the search; 0.1 is usual | finite |
+
+- **Result:** `float`. The rate per year, as a decimal.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError`, `NoSolutionError` | A day is before the first day, or the amounts do not have both signs, or no rate is found (`NoSolutionError`). | Give inputs in the limits of the table above. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print(round(fm.xirr([-10000, 2750, 4250, 3250, 2750], [0, 60, 303, 411, 456]), 6))
+```
+
+Output:
+
+```text
+0.373363
+```
+
+- **Method:** Scans out from the guess for a change of sign and refines it with a bracketing solver.
+
+### `xirr_all`
+
+- **In plain words:** Tells you every yearly rate between two limits at which cash flows on dates have the value 0. A double root can be missed.
+- **Call:** `fm.xirr_all(amounts: Sequence[float], dates: Sequence[int | date], low: float, high: float) -> list[float]`. `xirr_all_f32` takes the same arguments and gives the same result type. It rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `amounts` | `Sequence[float]` | none | the amounts | one positive and one negative at least |
+| `dates` | `Sequence[int | date]` | day | the day of each amount | none before the first |
+| `low` | `float` | decimal per year | the lowest rate | at least -0.999999 |
+| `high` | `float` | decimal per year | the highest rate | above `low`, at most 1e6 |
+
+- **Result:** `list[float]`. The rates found, from low to high, at most 64; the list is empty when there is none.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError`, `LengthMismatchError` | The limits are not valid or a day is before the first day. | Give inputs in the limits of the table above. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+print([round(r, 6) for r in fm.xirr_all([-1000, 2300, -1320], [0, 365, 730], -0.5, 5.0)])
+```
+
+Output:
+
+```text
+[0.1, 0.2]
+```
+
+- **Method:** Cuts the span in 2000 equal steps and refines each step with a change of sign.
+
+### `xnpv_u`
+
+- **In plain words:** Tells you the present value of cash flows on dates and its standard deviation. The inputs are independent.
+- **Call:** `fm.xnpv_u(rate: float, rate_std_dev: float, amounts: Sequence[float], amount_std_devs: Sequence[float], dates: Sequence[int | date]) -> tuple[float, float]`. `xnpv_u_f32` takes the same arguments and gives the same result type. It rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `rate` | `float` | decimal per year | rate per year | finite, greater than -1 |
+| `rate_std_dev` | `float` | decimal per year | standard deviation of the rate | finite, 0 or more |
+| `amounts` | `Sequence[float]` | none | the amounts | at least one, all finite |
+| `amount_std_devs` | `Sequence[float]` | none | standard deviation of each amount | same length as `amounts`, 0 or more |
+| `dates` | `Sequence[int | date]` | day | the day of each amount | none before the first |
+
+- **Result:** `tuple[float, float]`. The present value and its standard deviation.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError`, `LengthMismatchError` | An input is not valid or the lists differ in length. | Give inputs in the limits of the table above. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+value, std_dev = fm.xnpv_u(0.1, 0.01, [-100, 110], [0, 0], [0, 365])
+print(round(value, 6), round(std_dev, 6))
+```
+
+Output:
+
+```text
+0.0 0.909091
+```
+
+- **Method:** First-order propagation: the root of the sum of squares of each input's standard deviation times the slope of the value to that input.
+
+### `xirr_u`
+
+- **In plain words:** Tells you the yearly return of cash flows on dates and its standard deviation. The inputs are independent.
+- **Call:** `fm.xirr_u(amounts: Sequence[float], amount_std_devs: Sequence[float], dates: Sequence[int | date], guess: float = 0.1) -> tuple[float, float]`. `xirr_u_f32` takes the same arguments and gives the same result type. It rounds the inputs to `f32` first.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `amounts` | `Sequence[float]` | none | the amounts | one positive and one negative at least |
+| `amount_std_devs` | `Sequence[float]` | none | standard deviation of each amount | same length as `amounts`, 0 or more |
+| `dates` | `Sequence[int | date]` | day | the day of each amount | none before the first |
+| `guess` | `float` | decimal per year | the start of the search | finite |
+
+- **Result:** `tuple[float, float]`. The rate and its standard deviation.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError`, `LengthMismatchError`, `NoSolutionError` | An input is not valid, or no rate is found (`NoSolutionError`). | Give inputs in the limits of the table above. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+value, std_dev = fm.xirr_u([-100, 110], [1, 1], [0, 365])
+print(round(value, 6), round(std_dev, 6))
+```
+
+Output:
+
+```text
+0.1 0.014866
+```
+
+- **Method:** First-order propagation through the root: the slope of the rate to each amount is minus the slope of the value to that amount over the slope of the value to the rate.
+
 ### `add`
 
 - **In plain words:** Adds two tables of numbers, cell by cell.
@@ -1937,6 +2226,130 @@ True False
 ```
 
 - **Method:** The rule of the Gregorian calendar.
+
+### `lp_solve`
+
+- **In plain words:** Solves a linear program with `float` numbers.
+- **Call:** `fm.lp_solve(sense: int, cost: Sequence[float], a: Sequence[float], relations: Sequence[int], b: Sequence[float]) -> LpResult`.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `sense` | `int` | none | `MAXIMIZE` (0) or `MINIMIZE` (1) | 0 or 1 |
+| `cost` | `Sequence` | none | the cost of each variable | `n` numbers |
+| `a` | `Sequence` | none | the constraint matrix, flat, row order | `m * n` numbers |
+| `relations` | `Sequence[int]` | none | `LE` (-1), `EQ` (0) or `GE` (1) for each row | `m` codes |
+| `b` | `Sequence` | none | the right side of each row | `m` numbers |
+
+- **Result:** `LpResult` with `status` (`optimal`, `infeasible` or `unbounded`), `x`, `objective`, `slack`, `dual` and `reduced_cost`. The lists are empty when the status is not `optimal`.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | A size is 0, a code is wrong, or a number is not valid. | Give inputs in the limits of the table above. |
+| `LengthMismatchError` | A list has the wrong length. | Give a list with the length that the table says. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+a = [1, 1, 1, 3]
+rel = [fm.LE, fm.LE]
+r = fm.lp_solve(fm.MAXIMIZE, [3, 2], a, rel, [4, 6])
+print(r.status, r.x, r.objective)
+```
+
+Output:
+
+```text
+optimal [4.0, 0.0] 12.0
+```
+
+- **Method:** The simplex method.
+
+### `lp_solve_exact`
+
+- **In plain words:** Solves a linear program in exact fractions.
+- **Call:** `fm.lp_solve_exact(sense: int, cost: Sequence, a: Sequence, relations: Sequence[int], b: Sequence) -> LpResult`. Inputs are `Fraction`, `int` or `str`. Results are `Fraction`.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `sense` | `int` | none | `MAXIMIZE` (0) or `MINIMIZE` (1) | 0 or 1 |
+| `cost` | `Sequence` | none | the cost of each variable | `n` numbers |
+| `a` | `Sequence` | none | the constraint matrix, flat, row order | `m * n` numbers |
+| `relations` | `Sequence[int]` | none | `LE` (-1), `EQ` (0) or `GE` (1) for each row | `m` codes |
+| `b` | `Sequence` | none | the right side of each row | `m` numbers |
+
+- **Result:** `LpResult` with `Fraction` values.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | A size is 0, a code is wrong, or a number is not valid. | Give inputs in the limits of the table above. |
+| `LengthMismatchError` | A list has the wrong length. | Give a list with the length that the table says. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+a = [1, 1, 1, 3]
+rel = [fm.LE, fm.LE]
+r = fm.lp_solve_exact(fm.MAXIMIZE, [3, 2], a, rel, [4, 6])
+print(r.status, r.x, r.objective)
+```
+
+Output:
+
+```text
+optimal [Fraction(4, 1), Fraction(0, 1)] 12
+```
+
+- **Method:** The simplex method in exact fractions.
+
+### `lp_solve_steps`
+
+- **In plain words:** Solves a linear program and shows each tableau to a callback.
+- **Call:** `fm.lp_solve_steps(sense: int, cost: Sequence, a: Sequence, relations: Sequence[int], b: Sequence, callback: Callable) -> str`. The callback gets `phase, rows, cols, cells, entering, leaving`.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `sense` | `int` | none | `MAXIMIZE` (0) or `MINIMIZE` (1) | 0 or 1 |
+| `cost` | `Sequence` | none | the cost of each variable | `n` numbers |
+| `a` | `Sequence` | none | the constraint matrix, flat, row order | `m * n` numbers |
+| `relations` | `Sequence[int]` | none | `LE` (-1), `EQ` (0) or `GE` (1) for each row | `m` codes |
+| `b` | `Sequence` | none | the right side of each row | `m` numbers |
+
+- **Result:** The status as a `str`. An exception in the callback is raised again after the C call.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | A size is 0, a code is wrong, or a number is not valid. | Give inputs in the limits of the table above. |
+| `LengthMismatchError` | A list has the wrong length. | Give a list with the length that the table says. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+a = [1, 1, 1, 3]
+rel = [fm.LE, fm.LE]
+seen = []
+status = fm.lp_solve_steps(fm.MAXIMIZE, [3, 2], a, rel, [4, 6], lambda *step: seen.append(step[0]))
+print(status, len(seen))
+```
+
+Output:
+
+```text
+optimal 2
+```
+
+- **Method:** The simplex method in exact fractions, with one callback for each tableau.
 
 ## Uncertain inputs
 

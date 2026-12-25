@@ -917,6 +917,218 @@ static SEXP w_absorption_probabilities_f32(SEXP s_t, SEXP s_a, SEXP s_q, SEXP s_
     return code != 0 ? failure(code, &detail) : numbers_f32(out, (R_xlen_t)(t*a));
 }
 
+static SEXP w_npv_dated(SEXP s_rate, SEXP s_amounts, SEXP s_times) {
+    double rate = (double)Rf_asReal(s_rate);
+    const double *amounts = input(s_amounts);
+    need(s_times, (size_t)XLENGTH(s_amounts));
+    const double *times = input(s_times);
+    size_t count = (size_t)XLENGTH(s_amounts);
+    double *out = zeros(1, sizeof *out);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_npv_dated(rate, amounts, times, count, out, &detail);
+    return code != 0 ? failure(code, &detail) : numbers(out, (R_xlen_t)(1));
+}
+
+static SEXP w_npv_dated_f32(SEXP s_rate, SEXP s_amounts, SEXP s_times) {
+    float rate = (float)Rf_asReal(s_rate);
+    const float *amounts = input_f32(s_amounts);
+    need(s_times, (size_t)XLENGTH(s_amounts));
+    const float *times = input_f32(s_times);
+    size_t count = (size_t)XLENGTH(s_amounts);
+    float *out = zeros(1, sizeof *out);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_npv_dated_f32(rate, amounts, times, count, out, &detail);
+    return code != 0 ? failure(code, &detail) : numbers_f32(out, (R_xlen_t)(1));
+}
+
+static SEXP w_irr_dated(SEXP s_amounts, SEXP s_times) {
+    const double *amounts = input(s_amounts);
+    need(s_times, (size_t)XLENGTH(s_amounts));
+    const double *times = input(s_times);
+    size_t count = (size_t)XLENGTH(s_amounts);
+    double *out = zeros(1, sizeof *out);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_irr_dated(amounts, times, count, out, &detail);
+    return code != 0 ? failure(code, &detail) : numbers(out, (R_xlen_t)(1));
+}
+
+static SEXP w_irr_dated_f32(SEXP s_amounts, SEXP s_times) {
+    const float *amounts = input_f32(s_amounts);
+    need(s_times, (size_t)XLENGTH(s_amounts));
+    const float *times = input_f32(s_times);
+    size_t count = (size_t)XLENGTH(s_amounts);
+    float *out = zeros(1, sizeof *out);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_irr_dated_f32(amounts, times, count, out, &detail);
+    return code != 0 ? failure(code, &detail) : numbers_f32(out, (R_xlen_t)(1));
+}
+
+static SEXP w_xnpv(SEXP s_rate, SEXP s_amounts, SEXP s_day_numbers) {
+    double rate = (double)Rf_asReal(s_rate);
+    const double *amounts = input(s_amounts);
+    need(s_day_numbers, (size_t)XLENGTH(s_amounts));
+    const int64_t *day_numbers = day_input(s_day_numbers);
+    size_t count = (size_t)XLENGTH(s_amounts);
+    double *out = zeros(1, sizeof *out);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_xnpv(rate, amounts, day_numbers, count, out, &detail);
+    return code != 0 ? failure(code, &detail) : numbers(out, (R_xlen_t)(1));
+}
+
+static SEXP w_xnpv_f32(SEXP s_rate, SEXP s_amounts, SEXP s_day_numbers) {
+    float rate = (float)Rf_asReal(s_rate);
+    const float *amounts = input_f32(s_amounts);
+    need(s_day_numbers, (size_t)XLENGTH(s_amounts));
+    const int64_t *day_numbers = day_input(s_day_numbers);
+    size_t count = (size_t)XLENGTH(s_amounts);
+    float *out = zeros(1, sizeof *out);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_xnpv_f32(rate, amounts, day_numbers, count, out, &detail);
+    return code != 0 ? failure(code, &detail) : numbers_f32(out, (R_xlen_t)(1));
+}
+
+static SEXP w_xnpv_with(SEXP s_rate, SEXP s_amounts, SEXP s_day_numbers, SEXP s_year_days) {
+    double rate = (double)Rf_asReal(s_rate);
+    const double *amounts = input(s_amounts);
+    need(s_day_numbers, (size_t)XLENGTH(s_amounts));
+    const int64_t *day_numbers = day_input(s_day_numbers);
+    size_t count = (size_t)XLENGTH(s_amounts);
+    double year_days = (double)Rf_asReal(s_year_days);
+    double *out = zeros(1, sizeof *out);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_xnpv_with(rate, amounts, day_numbers, count, year_days, out, &detail);
+    return code != 0 ? failure(code, &detail) : numbers(out, (R_xlen_t)(1));
+}
+
+static SEXP w_xnpv_with_f32(SEXP s_rate, SEXP s_amounts, SEXP s_day_numbers, SEXP s_year_days) {
+    float rate = (float)Rf_asReal(s_rate);
+    const float *amounts = input_f32(s_amounts);
+    need(s_day_numbers, (size_t)XLENGTH(s_amounts));
+    const int64_t *day_numbers = day_input(s_day_numbers);
+    size_t count = (size_t)XLENGTH(s_amounts);
+    float year_days = (float)Rf_asReal(s_year_days);
+    float *out = zeros(1, sizeof *out);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_xnpv_with_f32(rate, amounts, day_numbers, count, year_days, out, &detail);
+    return code != 0 ? failure(code, &detail) : numbers_f32(out, (R_xlen_t)(1));
+}
+
+static SEXP w_xirr(SEXP s_amounts, SEXP s_day_numbers, SEXP s_guess) {
+    const double *amounts = input(s_amounts);
+    need(s_day_numbers, (size_t)XLENGTH(s_amounts));
+    const int64_t *day_numbers = day_input(s_day_numbers);
+    size_t count = (size_t)XLENGTH(s_amounts);
+    double guess = (double)Rf_asReal(s_guess);
+    double *out = zeros(1, sizeof *out);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_xirr(amounts, day_numbers, count, guess, out, &detail);
+    return code != 0 ? failure(code, &detail) : numbers(out, (R_xlen_t)(1));
+}
+
+static SEXP w_xirr_f32(SEXP s_amounts, SEXP s_day_numbers, SEXP s_guess) {
+    const float *amounts = input_f32(s_amounts);
+    need(s_day_numbers, (size_t)XLENGTH(s_amounts));
+    const int64_t *day_numbers = day_input(s_day_numbers);
+    size_t count = (size_t)XLENGTH(s_amounts);
+    float guess = (float)Rf_asReal(s_guess);
+    float *out = zeros(1, sizeof *out);
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_xirr_f32(amounts, day_numbers, count, guess, out, &detail);
+    return code != 0 ? failure(code, &detail) : numbers_f32(out, (R_xlen_t)(1));
+}
+
+static SEXP w_xirr_all(SEXP s_amounts, SEXP s_day_numbers, SEXP s_low, SEXP s_high, SEXP s_out_len) {
+    size_t out_len = (size_t)Rf_asReal(s_out_len);
+    const double *amounts = input(s_amounts);
+    need(s_day_numbers, (size_t)XLENGTH(s_amounts));
+    const int64_t *day_numbers = day_input(s_day_numbers);
+    size_t count = (size_t)XLENGTH(s_amounts);
+    double low = (double)Rf_asReal(s_low);
+    double high = (double)Rf_asReal(s_high);
+    double *out = zeros(out_len, sizeof *out);
+    size_t found = 0;
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_xirr_all(amounts, day_numbers, count, low, high, out, out_len, &found, &detail);
+    return code != 0 ? failure(code, &detail) : numbers(out, (R_xlen_t)found);
+}
+
+static SEXP w_xirr_all_f32(SEXP s_amounts, SEXP s_day_numbers, SEXP s_low, SEXP s_high, SEXP s_out_len) {
+    size_t out_len = (size_t)Rf_asReal(s_out_len);
+    const float *amounts = input_f32(s_amounts);
+    need(s_day_numbers, (size_t)XLENGTH(s_amounts));
+    const int64_t *day_numbers = day_input(s_day_numbers);
+    size_t count = (size_t)XLENGTH(s_amounts);
+    float low = (float)Rf_asReal(s_low);
+    float high = (float)Rf_asReal(s_high);
+    float *out = zeros(out_len, sizeof *out);
+    size_t found = 0;
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_xirr_all_f32(amounts, day_numbers, count, low, high, out, out_len, &found, &detail);
+    return code != 0 ? failure(code, &detail) : numbers_f32(out, (R_xlen_t)found);
+}
+
+static SEXP w_xnpv_u(SEXP s_rate, SEXP s_rate_std_dev, SEXP s_amounts, SEXP s_amount_std_devs, SEXP s_day_numbers) {
+    double rate = (double)Rf_asReal(s_rate);
+    double rate_std_dev = (double)Rf_asReal(s_rate_std_dev);
+    const double *amounts = input(s_amounts);
+    need(s_amount_std_devs, (size_t)XLENGTH(s_amounts));
+    const double *amount_std_devs = input(s_amount_std_devs);
+    need(s_day_numbers, (size_t)XLENGTH(s_amounts));
+    const int64_t *day_numbers = day_input(s_day_numbers);
+    size_t count = (size_t)XLENGTH(s_amounts);
+    double out_value = 0;
+    double out_std_dev = 0;
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_xnpv_u(rate, rate_std_dev, amounts, amount_std_devs, day_numbers, count, &out_value, &out_std_dev, &detail);
+    return code != 0 ? failure(code, &detail) : pair(out_value, out_std_dev);
+}
+
+static SEXP w_xnpv_u_f32(SEXP s_rate, SEXP s_rate_std_dev, SEXP s_amounts, SEXP s_amount_std_devs, SEXP s_day_numbers) {
+    float rate = (float)Rf_asReal(s_rate);
+    float rate_std_dev = (float)Rf_asReal(s_rate_std_dev);
+    const float *amounts = input_f32(s_amounts);
+    need(s_amount_std_devs, (size_t)XLENGTH(s_amounts));
+    const float *amount_std_devs = input_f32(s_amount_std_devs);
+    need(s_day_numbers, (size_t)XLENGTH(s_amounts));
+    const int64_t *day_numbers = day_input(s_day_numbers);
+    size_t count = (size_t)XLENGTH(s_amounts);
+    float out_value = 0;
+    float out_std_dev = 0;
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_xnpv_u_f32(rate, rate_std_dev, amounts, amount_std_devs, day_numbers, count, &out_value, &out_std_dev, &detail);
+    return code != 0 ? failure(code, &detail) : pair_f32(out_value, out_std_dev);
+}
+
+static SEXP w_xirr_u(SEXP s_amounts, SEXP s_amount_std_devs, SEXP s_day_numbers, SEXP s_guess) {
+    const double *amounts = input(s_amounts);
+    need(s_amount_std_devs, (size_t)XLENGTH(s_amounts));
+    const double *amount_std_devs = input(s_amount_std_devs);
+    need(s_day_numbers, (size_t)XLENGTH(s_amounts));
+    const int64_t *day_numbers = day_input(s_day_numbers);
+    size_t count = (size_t)XLENGTH(s_amounts);
+    double guess = (double)Rf_asReal(s_guess);
+    double out_value = 0;
+    double out_std_dev = 0;
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_xirr_u(amounts, amount_std_devs, day_numbers, count, guess, &out_value, &out_std_dev, &detail);
+    return code != 0 ? failure(code, &detail) : pair(out_value, out_std_dev);
+}
+
+static SEXP w_xirr_u_f32(SEXP s_amounts, SEXP s_amount_std_devs, SEXP s_day_numbers, SEXP s_guess) {
+    const float *amounts = input_f32(s_amounts);
+    need(s_amount_std_devs, (size_t)XLENGTH(s_amounts));
+    const float *amount_std_devs = input_f32(s_amount_std_devs);
+    need(s_day_numbers, (size_t)XLENGTH(s_amounts));
+    const int64_t *day_numbers = day_input(s_day_numbers);
+    size_t count = (size_t)XLENGTH(s_amounts);
+    float guess = (float)Rf_asReal(s_guess);
+    float out_value = 0;
+    float out_std_dev = 0;
+    rm_finite_error_detail detail;
+    int32_t code = rm_finite_xirr_u_f32(amounts, amount_std_devs, day_numbers, count, guess, &out_value, &out_std_dev, &detail);
+    return code != 0 ? failure(code, &detail) : pair_f32(out_value, out_std_dev);
+}
+
 static SEXP w_schedule(SEXP s_rate, SEXP s_nper, SEXP s_principal) {
     double rate = (double)Rf_asReal(s_rate);
     uint32_t nper = (uint32_t)Rf_asReal(s_nper);
@@ -1823,6 +2035,8 @@ static SEXP w_total_paid_propagate_f32(SEXP s_value, SEXP s_std_dev, SEXP s_corr
         : propagated_f32(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
 }
 
+SEXP w_lp_solve(SEXP, SEXP, SEXP, SEXP, SEXP);
+SEXP w_lp_solve_exact(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 static const R_CallMethodDef calls[] = {
     {"w_fv", (DL_FUNC)&w_fv, 5},
     {"w_fv_f32", (DL_FUNC)&w_fv_f32, 5},
@@ -1906,6 +2120,22 @@ static const R_CallMethodDef calls[] = {
     {"w_expected_steps_f32", (DL_FUNC)&w_expected_steps_f32, 2},
     {"w_absorption_probabilities", (DL_FUNC)&w_absorption_probabilities, 4},
     {"w_absorption_probabilities_f32", (DL_FUNC)&w_absorption_probabilities_f32, 4},
+    {"w_npv_dated", (DL_FUNC)&w_npv_dated, 3},
+    {"w_npv_dated_f32", (DL_FUNC)&w_npv_dated_f32, 3},
+    {"w_irr_dated", (DL_FUNC)&w_irr_dated, 2},
+    {"w_irr_dated_f32", (DL_FUNC)&w_irr_dated_f32, 2},
+    {"w_xnpv", (DL_FUNC)&w_xnpv, 3},
+    {"w_xnpv_f32", (DL_FUNC)&w_xnpv_f32, 3},
+    {"w_xnpv_with", (DL_FUNC)&w_xnpv_with, 4},
+    {"w_xnpv_with_f32", (DL_FUNC)&w_xnpv_with_f32, 4},
+    {"w_xirr", (DL_FUNC)&w_xirr, 3},
+    {"w_xirr_f32", (DL_FUNC)&w_xirr_f32, 3},
+    {"w_xirr_all", (DL_FUNC)&w_xirr_all, 5},
+    {"w_xirr_all_f32", (DL_FUNC)&w_xirr_all_f32, 5},
+    {"w_xnpv_u", (DL_FUNC)&w_xnpv_u, 5},
+    {"w_xnpv_u_f32", (DL_FUNC)&w_xnpv_u_f32, 5},
+    {"w_xirr_u", (DL_FUNC)&w_xirr_u, 4},
+    {"w_xirr_u_f32", (DL_FUNC)&w_xirr_u_f32, 4},
     {"w_schedule", (DL_FUNC)&w_schedule, 3},
     {"w_schedule_f32", (DL_FUNC)&w_schedule_f32, 3},
     {"w_simple_interest_propagate", (DL_FUNC)&w_simple_interest_propagate, 3},
@@ -1960,6 +2190,8 @@ static const R_CallMethodDef calls[] = {
     {"w_total_interest_propagate_f32", (DL_FUNC)&w_total_interest_propagate_f32, 4},
     {"w_total_paid_propagate", (DL_FUNC)&w_total_paid_propagate, 4},
     {"w_total_paid_propagate_f32", (DL_FUNC)&w_total_paid_propagate_f32, 4},
+    {"w_lp_solve", (DL_FUNC)&w_lp_solve, 5},
+    {"w_lp_solve_exact", (DL_FUNC)&w_lp_solve_exact, 8},
     {"w_error_kind", (DL_FUNC)&w_error_kind, 1},
     {"w_error_kind_name", (DL_FUNC)&w_error_kind_name, 1},
     {"w_status_name", (DL_FUNC)&w_status_name, 1},

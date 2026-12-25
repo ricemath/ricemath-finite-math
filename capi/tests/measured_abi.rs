@@ -245,7 +245,7 @@ mod abi {
         assert_eq!(count, NAMES.len());
         let plain_header = read("include/ricemath_finite_math.h");
         assert!(
-            !plain_header.contains("_u("),
+            !plain_header.contains("rm_finite_math_") && !plain_header.contains("rm_measured"),
             "the plain header stays unchanged"
         );
     }

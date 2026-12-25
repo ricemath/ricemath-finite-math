@@ -92,3 +92,22 @@ error_kind <- function(code) .Call(C_w_error_kind, as.integer(code))
 error_kind_name <- function(code) .Call(C_w_error_kind_name, as.integer(code))
 status_name <- function(status) .Call(C_w_status_name, as.integer(status))
 library_version <- function() .Call(C_w_library_version)
+
+# Dates cross the C call as day numbers. A Date is a day number already; a date with a time of
+# day (POSIXct) is cut to its day in UTC.
+days <- function(x, name) {
+  batch_check(x, name)
+  if (inherits(x, "POSIXct")) x <- as.Date(x, tz = "UTC")
+  if (inherits(x, "Date")) x <- floor(unclass(x))
+  if (!is.numeric(x)) refuse(1L, name, "dates or whole day numbers are needed")
+  as.double(x)
+}
+
+# The arrays of one dated call have the length of the first one.
+same_length <- function(first, ...) {
+  others <- list(...)
+  for (name in names(others)) {
+    if (length(others[[name]]) != length(first))
+      refuse(2L, name, "must have as many values as amounts")
+  }
+}

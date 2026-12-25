@@ -322,12 +322,18 @@ step "C library: C99 smoke test"
 cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/smoke.c target/release/libricemath_finite_math_capi.a -ldl -lpthread -lm -o target/capi/smoke
 target/capi/smoke
 
+step "C library: linear programming C99 test"
+cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/simplex.c target/release/libricemath_finite_math_capi.a -ldl -lpthread -lm -o target/capi/simplex
+target/capi/simplex
+
 step "C library: optional uncertainty header, C99 test and C++11 syntax"
 cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/uncertain.c target/release/libricemath_finite_math_capi.a -ldl -lpthread -lm -o target/capi/uncertain
 target/capi/uncertain
 cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/propagate.c target/release/libricemath_finite_math_capi.a -ldl -lpthread -lm -o target/capi/propagate
 target/capi/propagate
 cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/measured.c target/release/libricemath_finite_math_capi.a -ldl -lpthread -lm -o target/capi/measured
+cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/dated.c target/release/libricemath_finite_math_capi.a -ldl -lpthread -lm -o target/capi/dated
+target/capi/dated tests/fixtures/dated.tsv
 cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/bonds.c target/release/libricemath_finite_math_capi.a -ldl -lpthread -lm -o target/capi/bonds
 target/capi/bonds
 target/capi/measured

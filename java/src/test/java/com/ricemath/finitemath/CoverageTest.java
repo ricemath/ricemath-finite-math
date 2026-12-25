@@ -64,6 +64,17 @@ public final class CoverageTest {
             if (excepted.contains(full)) {
                 continue;
             }
+            if (full.startsWith("rm_finite_lp_")) {
+                String lp = camel(full.substring("rm_finite_lp_".length()));
+                boolean has = false;
+                for (Method m : LinearProgramming.class.getDeclaredMethods()) {
+                    has |= m.getName().equals(lp) && Modifier.isPublic(m.getModifiers());
+                }
+                if (!has) {
+                    missing.add(full);
+                }
+                continue;
+            }
             boolean f32 = full.endsWith("_f32");
             String base = full.substring("rm_finite_".length(), full.length() - (f32 ? 4 : 0));
             String java = camel(base);

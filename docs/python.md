@@ -100,6 +100,14 @@ for Python signatures.
 | `npv` | `npv_f32` | `rm_finite_npv` / `rm_finite_npv_f32` | `rate, values` |
 | `irr` | `irr_f32` | `rm_finite_irr` / `rm_finite_irr_f32` | `values` |
 | `mirr` | `mirr_f32` | `rm_finite_mirr` / `rm_finite_mirr_f32` | `values, finance_rate, reinvest_rate` |
+| `npv_dated` | `npv_dated_f32` | `rm_finite_npv_dated` / `rm_finite_npv_dated_f32` | `rate, amounts, times` (a date is a `datetime.date` or a whole day number) |
+| `irr_dated` | `irr_dated_f32` | `rm_finite_irr_dated` / `rm_finite_irr_dated_f32` | `amounts, times` (a date is a `datetime.date` or a whole day number) |
+| `xnpv` | `xnpv_f32` | `rm_finite_xnpv` / `rm_finite_xnpv_f32` | `rate, amounts, dates` (a date is a `datetime.date` or a whole day number) |
+| `xnpv_with` | `xnpv_with_f32` | `rm_finite_xnpv_with` / `rm_finite_xnpv_with_f32` | `rate, amounts, dates, year_days` (a date is a `datetime.date` or a whole day number) |
+| `xirr` | `xirr_f32` | `rm_finite_xirr` / `rm_finite_xirr_f32` | `amounts, dates, guess=0.1` (a date is a `datetime.date` or a whole day number) |
+| `xirr_all` | `xirr_all_f32` | `rm_finite_xirr_all` / `rm_finite_xirr_all_f32` | `amounts, dates, low, high` (a date is a `datetime.date` or a whole day number) |
+| `xnpv_u` | `xnpv_u_f32` | `rm_finite_xnpv_u` / `rm_finite_xnpv_u_f32` | `rate, rate_std_dev, amounts, amount_std_devs, dates` (a date is a `datetime.date` or a whole day number) |
+| `xirr_u` | `xirr_u_f32` | `rm_finite_xirr_u` / `rm_finite_xirr_u_f32` | `amounts, amount_std_devs, dates, guess=0.1` (a date is a `datetime.date` or a whole day number) |
 | `add` | `add_f32` | `rm_finite_add` / `rm_finite_add_f32` | `rows, cols, a, b` |
 | `multiply` | `multiply_f32` | `rm_finite_multiply` / `rm_finite_multiply_f32` | `m, k, p, a, b` |
 | `power` | `power_f32` | `rm_finite_power` / `rm_finite_power_f32` | `n, a, e` |
@@ -112,6 +120,9 @@ for Python signatures.
 | `fundamental_matrix` | `fundamental_matrix_f32` | `rm_finite_fundamental_matrix` / `rm_finite_fundamental_matrix_f32` | `t, q` |
 | `expected_steps` | `expected_steps_f32` | `rm_finite_expected_steps` / `rm_finite_expected_steps_f32` | `t, q` |
 | `absorption_probabilities` | `absorption_probabilities_f32` | `rm_finite_absorption_probabilities` / `rm_finite_absorption_probabilities_f32` | `t, a, q, r` |
+| `lp_solve` | `lp_solve_exact`, `lp_solve_steps` | `rm_finite_lp_solve` / `rm_finite_lp_solve_exact` / `rm_finite_lp_solve_steps` | `sense, cost, a, relations, b` |
+
+Linear programming names: `LpResult` is a named tuple with `status`, `x`, `objective`, `slack`, `dual` and `reduced_cost`. `MAXIMIZE`, `MINIMIZE`, `LE`, `EQ` and `GE` are the integer codes for sense and relation.
 
 Other public names:
 

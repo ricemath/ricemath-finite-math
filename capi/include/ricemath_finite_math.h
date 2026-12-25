@@ -219,9 +219,46 @@ int32_t rm_finite_absorption_probabilities(size_t t, size_t a, const double *q, 
 int32_t rm_finite_absorption_probabilities_f32(size_t t, size_t a, const float *q, const float *r, float *out, float *work, rm_finite_error_detail *detail);
 /* Amortization schedule. */
 /* out: nper payment records. */
+/* Dated cash flows: arrays have count elements; times are years; day_numbers are 64-bit day numbers (only differences to the first count). */
+int32_t rm_finite_npv_dated(double rate, const double *amounts, const double *times, size_t count, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_irr_dated(const double *amounts, const double *times, size_t count, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_xnpv(double rate, const double *amounts, const int64_t *day_numbers, size_t count, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_xnpv_with(double rate, const double *amounts, const int64_t *day_numbers, size_t count, double year_days, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_xirr(const double *amounts, const int64_t *day_numbers, size_t count, double guess, double *out, rm_finite_error_detail *detail);
+/* out: out_len values; *found: the number of roots written. */
+int32_t rm_finite_xirr_all(const double *amounts, const int64_t *day_numbers, size_t count, double low, double high, double *out, size_t out_len, size_t *found, rm_finite_error_detail *detail);
+int32_t rm_finite_xnpv_u(double rate, double rate_std_dev, const double *amounts, const double *amount_std_devs, const int64_t *day_numbers, size_t count, double *out_value, double *out_std_dev, rm_finite_error_detail *detail);
+int32_t rm_finite_xirr_u(const double *amounts, const double *amount_std_devs, const int64_t *day_numbers, size_t count, double guess, double *out_value, double *out_std_dev, rm_finite_error_detail *detail);
+int32_t rm_finite_npv_dated_f32(float rate, const float *amounts, const float *times, size_t count, float *out, rm_finite_error_detail *detail);
+int32_t rm_finite_irr_dated_f32(const float *amounts, const float *times, size_t count, float *out, rm_finite_error_detail *detail);
+int32_t rm_finite_xnpv_f32(float rate, const float *amounts, const int64_t *day_numbers, size_t count, float *out, rm_finite_error_detail *detail);
+int32_t rm_finite_xnpv_with_f32(float rate, const float *amounts, const int64_t *day_numbers, size_t count, float year_days, float *out, rm_finite_error_detail *detail);
+int32_t rm_finite_xirr_f32(const float *amounts, const int64_t *day_numbers, size_t count, float guess, float *out, rm_finite_error_detail *detail);
+/* out: out_len values; *found: the number of roots written. */
+int32_t rm_finite_xirr_all_f32(const float *amounts, const int64_t *day_numbers, size_t count, float low, float high, float *out, size_t out_len, size_t *found, rm_finite_error_detail *detail);
+int32_t rm_finite_xnpv_u_f32(float rate, float rate_std_dev, const float *amounts, const float *amount_std_devs, const int64_t *day_numbers, size_t count, float *out_value, float *out_std_dev, rm_finite_error_detail *detail);
+int32_t rm_finite_xirr_u_f32(const float *amounts, const float *amount_std_devs, const int64_t *day_numbers, size_t count, float guess, float *out_value, float *out_std_dev, rm_finite_error_detail *detail);
 int32_t rm_finite_schedule(double rate, uint32_t nper, double principal, rm_finite_period *out, rm_finite_error_detail *detail);
 /* out: nper payment records. */
 int32_t rm_finite_schedule_f32(float rate, uint32_t nper, float principal, rm_finite_period_f32 *out, rm_finite_error_detail *detail);
+
+/* Linear programming (exact simplex). sense: 0 maximize, 1 minimize. relations: -1 <=, 0 =, 1 >=.
+   a is m*n row-major. n and m are 1 to 64. status: 0 optimal, 1 infeasible, 2 unbounded.
+   Result arrays are written only when status is 0. x, reduced_cost: n; slack, dual: m; objective: 1. */
+int32_t rm_finite_lp_solve(int32_t sense, size_t n, size_t m, const double *c, const double *a, const int32_t *relations, const double *b, int32_t *status, double *x, double *objective, double *slack, double *dual, double *reduced_cost, rm_finite_error_detail *detail);
+/* Fractions are int64 numerator and denominator arrays; a result that does not fit int64 is an error. */
+typedef struct rm_finite_lp_exact_out {
+    int64_t *x_num; int64_t *x_den;
+    int64_t *objective_num; int64_t *objective_den;
+    int64_t *slack_num; int64_t *slack_den;
+    int64_t *dual_num; int64_t *dual_den;
+    int64_t *reduced_cost_num; int64_t *reduced_cost_den;
+} rm_finite_lp_exact_out;
+int32_t rm_finite_lp_solve_exact(int32_t sense, size_t n, size_t m, const int64_t *c_num, const int64_t *c_den, const int64_t *a_num, const int64_t *a_den, const int32_t *relations, const int64_t *b_num, const int64_t *b_den, int32_t *status, const rm_finite_lp_exact_out *out, rm_finite_error_detail *detail);
+/* Called for each tableau: (rows+1)*(cols+1) cells row-major, last row = cost row, last column = right side.
+   entering and leaving are -1 when none. Return 0 to go on, other to stop (the solve then returns an error). */
+typedef int32_t (*rm_finite_lp_step_fn)(void *user, int32_t phase, size_t rows, size_t cols, const int64_t *num, const int64_t *den, int64_t entering, int64_t leaving);
+int32_t rm_finite_lp_solve_steps(int32_t sense, size_t n, size_t m, const int64_t *c_num, const int64_t *c_den, const int64_t *a_num, const int64_t *a_den, const int32_t *relations, const int64_t *b_num, const int64_t *b_den, rm_finite_lp_step_fn callback, void *user, int32_t *status, rm_finite_error_detail *detail);
 
 #ifdef __cplusplus
 }

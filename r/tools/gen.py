@@ -28,7 +28,19 @@ LENGTHS = {
     "expected_steps": {"q": "t*t", "out": "t", "work": "2*t*t+t"},
     "absorption_probabilities": {"q": "t*t", "r": "t*a", "out": "t*a", "work": "3*t*t"},
     "schedule": {"out": "nper"},
+    "npv_dated": {"amounts": "count", "times": "(size_t)XLENGTH(s_amounts)"},
+    "irr_dated": {"amounts": "count", "times": "(size_t)XLENGTH(s_amounts)"},
+    "xnpv": {"amounts": "count", "day_numbers": "(size_t)XLENGTH(s_amounts)"},
+    "xnpv_with": {"amounts": "count", "day_numbers": "(size_t)XLENGTH(s_amounts)"},
+    "xirr": {"amounts": "count", "day_numbers": "(size_t)XLENGTH(s_amounts)"},
+    "xirr_all": {"amounts": "count", "day_numbers": "(size_t)XLENGTH(s_amounts)", "out": "out_len"},
+    "xnpv_u": {"amounts": "count", "amount_std_devs": "(size_t)XLENGTH(s_amounts)",
+               "day_numbers": "(size_t)XLENGTH(s_amounts)"},
+    "xirr_u": {"amounts": "count", "amount_std_devs": "(size_t)XLENGTH(s_amounts)",
+               "day_numbers": "(size_t)XLENGTH(s_amounts)"},
 }
+# Names of the outputs of a dated function that R returns as a pair.
+PAIR_OUTPUTS = ("out_value", "out_std_dev")
 # R arguments, R checks that make the C sizes, and the result, for the array functions.
 SHAPES = {
     "npv": ("rate, values", "count <- NULL", "r"),
@@ -59,6 +71,21 @@ SHAPES = {
         "by_row(res, t, a)",
     ),
     "schedule": ("rate, nper, principal", "", "as.data.frame(r)"),
+    "npv_dated": ("rate, amounts, times", "same_length(amounts, times = times)", "r"),
+    "irr_dated": ("amounts, times", "same_length(amounts, times = times)", "r"),
+    "xnpv": ("rate, amounts, day_numbers", "same_length(amounts, day_numbers = day_numbers)", "r"),
+    "xnpv_with": ("rate, amounts, day_numbers, year_days",
+                  "same_length(amounts, day_numbers = day_numbers)", "r"),
+    "xirr": ("amounts, day_numbers, guess",
+             "same_length(amounts, day_numbers = day_numbers)", "r"),
+    "xirr_all": ("amounts, day_numbers, low, high, max_roots",
+                 "same_length(amounts, day_numbers = day_numbers)", "r"),
+    "xnpv_u": ("rate, rate_std_dev, amounts, amount_std_devs, day_numbers",
+               "same_length(amounts, amount_std_devs = amount_std_devs, day_numbers = day_numbers)",
+               "c(value = r[1], std_dev = r[2])"),
+    "xirr_u": ("amounts, amount_std_devs, day_numbers, guess",
+               "same_length(amounts, amount_std_devs = amount_std_devs, day_numbers = day_numbers)",
+               "c(value = r[1], std_dev = r[2])"),
 }
 # Plain text for R where the words of functions.md do not fit an R matrix or data frame.
 R_INPUTS = {
@@ -72,7 +99,7 @@ R_RESULTS = {
     "schedule": "**Result:** A data frame with one row for each payment and the columns `number`, "
     "`payment`, `interest`, `principal` and `balance`.",
 }
-EXTRA = ["error_kind", "error_kind_name", "status_name", "library_version"]
+EXTRA = ["error_kind", "error_kind_name", "status_name", "library_version", "lp_solve", "lp_solve_exact"]
 
 
 # Header functions that this language does not offer yet; the language page names them with the reason.
@@ -86,7 +113,7 @@ def functions() -> list[tuple[str, list[tuple[str, str]]]]:
     text = HEADER.read_text()
     out = []
     for m in re.finditer(r"^int32_t rm_finite_(\w+)\((.*)\);$", text, re.MULTILINE):
-        if m.group(1).endswith("_f32") or m.group(1) == "error_kind" or m.group(1) in NOT_OFFERED:
+        if m.group(1).endswith("_f32") or m.group(1) == "error_kind" or m.group(1).startswith("lp_") or m.group(1) in NOT_OFFERED:
             continue
         args = [a.strip().rsplit(" ", 1) for a in m.group(2).split(",")]
         out.append((m.group(1), [(t + " *" if a[0] == "*" else t, a.lstrip("*")) for t, a in args]))
@@ -161,45 +188,70 @@ def out_argument(arg: str, ctype: str, n: str, flt: str, suffix: str) -> tuple[s
     )
 
 
+def input_arg(ctype: str, arg: str, n: str, flt: str, suffix: str) -> list[str]:
+    """Return the C lines that read one SEXP input argument."""
+    kind = ctype.replace("double", flt)
+    if "*" not in ctype:
+        if ctype == "int32_t":
+            return [f"int32_t {arg} = Rf_asInteger(s_{arg});"]
+        return [f"{kind} {arg} = ({kind})Rf_asReal(s_{arg});"]
+    lines = [] if n == "count" else [f"need(s_{arg}, {n});"]
+    if "int64" in ctype:
+        return [*lines, f"const int64_t *{arg} = day_input(s_{arg});"]
+    return [*lines, f"const {flt} *{arg} = input{suffix}(s_{arg});"]
+
+
+def wrapper_arg(name: str, ctype: str, arg: str, ctx: dict) -> None:
+    """Add the sexp, body, call and result parts of one C argument to ctx."""
+    flt, suffix = ctx["flt"], ctx["suffix"]
+    body, call = ctx["body"], ctx["call"]
+    n = LENGTHS.get(name, {}).get(arg, "1")
+    if arg == "detail":
+        call.append("&detail")
+    elif arg == "count":
+        body.append(f"size_t count = (size_t)XLENGTH(s_{ctx['first']});")
+        call.append("count")
+    elif arg in PAIR_OUTPUTS:
+        body.append(f"{flt} {arg} = 0;")
+        call.append(f"&{arg}")
+        ctx["result"] = f"pair{suffix}(out_value, out_std_dev)"
+    elif arg == "out_len":
+        ctx["sexps"].append(arg)
+        body.insert(0, "size_t out_len = (size_t)Rf_asReal(s_out_len);")
+        call.append("out_len")
+    elif arg == "found":
+        body.append("size_t found = 0;")
+        call.append("&found")
+    elif arg in ("out", "x") and "*" in ctype:
+        declaration, result = out_argument(arg, ctype, n, flt, suffix)
+        ctx["result"] = f"numbers{suffix}(out, (R_xlen_t)found)" if name == "xirr_all" else result
+        body.append(declaration)
+        call.append(arg)
+    elif arg == "work":
+        body.append(f"{flt} *work = zeros({LENGTHS[name][arg]}, sizeof *work);")
+        call.append("work")
+    else:
+        ctx["sexps"].append(arg)
+        call.append(arg)
+        n = LENGTHS[name][arg] if "*" in ctype else "1"
+        body.extend(input_arg(ctype, arg, n, flt, suffix))
+
+
 def c_wrapper(name: str, args: list[tuple[str, str]], *, single: bool) -> tuple[str, list[str]]:
     """Return the C wrapper of one function and its number of SEXP arguments."""
-    lengths = LENGTHS.get(name, {})
-    flt = "float" if single else "double"
-    suffix = "_f32" if single else ""
-    sexps, body, call, result = [], [], [], None
+    ctx = {"flt": "float" if single else "double", "suffix": "_f32" if single else "",
+           "sexps": [], "body": [], "call": [], "result": None,
+           "first": next((a for t, a in args if t.startswith("const ")), "values")}
     for ctype, arg in args:
-        kind = ctype.replace("double", flt)
-        if arg == "detail":
-            call.append("&detail")
-        elif arg == "count":
-            body.append("size_t count = (size_t)XLENGTH(s_values);")
-            call.append("count")
-        elif arg in ("out", "x") and "*" in ctype:
-            declaration, result = out_argument(arg, ctype, lengths.get(arg, "1"), flt, suffix)
-            body.append(declaration)
-            call.append(arg)
-        elif arg == "work":
-            body.append(f"{flt} *work = zeros({lengths[arg]}, sizeof *work);")
-            call.append("work")
-        else:
-            sexps.append(arg)
-            call.append(arg)
-            if "*" in ctype:
-                n = lengths[arg]
-                if n != "count":
-                    body.append(f"need(s_{arg}, {n});")
-                body.append(f"const {flt} *{arg} = input{suffix}(s_{arg});")
-            elif ctype == "int32_t":
-                body.append(f"int32_t {arg} = Rf_asInteger(s_{arg});")
-            else:
-                body.append(f"{kind} {arg} = ({kind})Rf_asReal(s_{arg});")
+        wrapper_arg(name, ctype, arg, ctx)
+    suffix, sexps = ctx["suffix"], ctx["sexps"]
     params = ", ".join(f"SEXP s_{a}" for a in sexps)
-    lines = "".join(f"    {line}\n" for line in body)
+    lines = "".join(f"    {line}\n" for line in ctx["body"])
     return (
         f"static SEXP w_{name}{suffix}({params}) {{\n{lines}"
         "    rm_finite_error_detail detail;\n"
-        f"    int32_t code = rm_finite_{name}{suffix}({', '.join(call)});\n"
-        f"    return code != 0 ? failure(code, &detail) : {result};\n}}\n"
+        f"    int32_t code = rm_finite_{name}{suffix}({', '.join(ctx['call'])});\n"
+        f"    return code != 0 ? failure(code, &detail) : {ctx['result']};\n}}\n"
     ), sexps
 
 
@@ -220,7 +272,11 @@ def c_file() -> str:
             full = name + "_propagate" + ("_f32" if single else "")
             table.append(f'    {{"w_{full}", (DL_FUNC)&w_{full}, {count}}},')
     parts.append(
+        "SEXP w_lp_solve(SEXP, SEXP, SEXP, SEXP, SEXP);\n"
+        "SEXP w_lp_solve_exact(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);\n"
         "static const R_CallMethodDef calls[] = {\n" + "\n".join(table) + "\n"
+        '    {"w_lp_solve", (DL_FUNC)&w_lp_solve, 5},\n'
+        '    {"w_lp_solve_exact", (DL_FUNC)&w_lp_solve_exact, 8},\n'
         '    {"w_error_kind", (DL_FUNC)&w_error_kind, 1},\n'
         '    {"w_error_kind_name", (DL_FUNC)&w_error_kind_name, 1},\n'
         '    {"w_status_name", (DL_FUNC)&w_status_name, 1},\n'
@@ -233,43 +289,53 @@ def c_file() -> str:
     return "\n".join(parts)
 
 
+DEFAULTS = {"guess": "0.1", "max_roots": "20"}
+
+
+def formal(a: str) -> str:
+    """Return one R formal argument with its default."""
+    if a == "when":
+        return a + ' = "end"'
+    return f"{a} = {DEFAULTS[a]}" if a in DEFAULTS else a
+
+
 def signature(name: str, args: list[tuple[str, str]]) -> list[str]:
     """Return the R argument names of one function."""
     if name in SHAPES:
         return SHAPES[name][0].split(", ")
-    return [a for _, a in args if a not in ("out", "detail")]
+    return [a for _, a in args if a not in ("out", "detail", "found", *PAIR_OUTPUTS)]
+
+
+def r_argument(name: str, ctype: str, arg: str) -> str:
+    """Return the R expression that passes one argument to the C call."""
+    if arg == "out_len":
+        return "whole(max_roots, 'max_roots')"
+    if "int64" in ctype:
+        return f"days({arg}, '{arg}')"
+    if "*" in ctype:
+        if arg in ("a", "b", "p", "q", "r") and not (arg == "b" and name == "solve"):
+            return f"rows_of({arg}, '{arg}')"
+        return f"vec({arg}, '{arg}')"
+    if arg in ("rows", "cols", "m", "k", "n", "t") or (
+        name in ("multiply", "absorption_probabilities") and arg in ("p", "a")
+    ):
+        return arg
+    if ctype in ("uint32_t", "size_t"):
+        return f"whole({arg}, '{arg}')"
+    if arg == "when":
+        return "timing(when)"
+    return f"num({arg}, '{arg}')"
 
 
 def r_function(name: str, args: list[tuple[str, str]]) -> str:
     """Return the R code of one function."""
     names = signature(name, args)
-    formals = ", ".join(a + (' = "end"' if a == "when" else "") for a in names)
+    formals = ", ".join(formal(a) for a in names)
     lines = []
     if name in SHAPES and SHAPES[name][1] not in ("", "count <- NULL"):
         lines.append(SHAPES[name][1])
-    passed = []
-    for ctype, arg in args:
-        if arg in ("out", "x", "work", "detail", "count"):
-            continue
-        if "*" in ctype:
-            flat = (
-                f"rows_of({arg}, '{arg}')"
-                if arg in ("a", "b", "p", "q", "r")
-                else f"vec({arg}, '{arg}')"
-            )
-            if arg == "b" and name == "solve":
-                flat = "vec(b, 'b')"
-            passed.append(flat)
-        elif arg in ("rows", "cols", "m", "k", "n", "t") or (
-            name in ("multiply", "absorption_probabilities") and arg in ("p", "a")
-        ):
-            passed.append(arg)
-        elif ctype in ("uint32_t", "size_t"):
-            passed.append(f"whole({arg}, '{arg}')")
-        elif arg == "when":
-            passed.append("timing(when)")
-        else:
-            passed.append(f"num({arg}, '{arg}')")
+    passed = [r_argument(name, ctype, arg) for ctype, arg in args
+              if arg not in ("out", "x", "work", "detail", "count", "found", *PAIR_OUTPUTS)]
     values = ", ".join(passed)
     if name in propagates() or name == "schedule":
         selectors = ", ".join(f'"{a}"' for _, a in propagates().get(name, []))
@@ -314,7 +380,7 @@ def readme_section(name: str, args: list[tuple[str, str]], text: str) -> str:
     result = re.sub(r" (is|are) written to `(out|x)`", r" \1 returned", result)
     keep = R_INPUTS.get(name, keep)
     result = R_RESULTS.get(name, result)
-    call = ", ".join(a + (' = "end"' if a == "when" else "") for a in names)
+    call = ", ".join(formal(a) for a in names)
     return (
         f"### {name}\n\n`{name}({call}, single = FALSE)`\n\n{plain}\n\n**Inputs:**\n\n"
         + "\n".join(keep)
@@ -353,7 +419,7 @@ def outputs() -> dict[Path, str]:
     )
     for name, args in funcs:
         names = signature(name, args)
-        usage = ", ".join(a + (' = "end"' if a == "when" else "") for a in names)
+        usage = ", ".join(formal(a) for a in names)
         plain = re.search(r"\*\*In plain words:\*\* (.*)", docs[name]).group(1).replace("%", "\\%")
         out[r_dir / f"man/{name}.Rd"] = rd(
             name, f"{name}({usage}, single = FALSE)", [*names, "single"], plain

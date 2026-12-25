@@ -1357,6 +1357,8 @@ assert!((y - 0.05).abs() < 1e-12);
 
 ## Dated cash flows
 
+**Languages:** these functions are in Rust, C (`rm_finite_xnpv` and the others in the header), C#, Java, Python (ctypes and pyo3), Perl, R and Fortran. In C, dates are 64-bit day numbers. Each language also takes its own date type and cuts a time of day to its day. `xnpv_dates` is only in Rust, because a date record is a Rust type. MATLAB, Octave, COBOL and the Excel add-in do not have them yet: their pages say why.
+
 Present value and rate of return for money paid on dates (module `ricemath_finite_math::dated`). The first payment is the date of the present value. The times are in years of 365 days. This is mathematics, not advice. The powers have fractional exponents, so there is no exact (rational) form of these functions. The correlated form (`_propagate`) is not built: the inputs are slices, and `docs/expansion/dated-cash-flows-rs.md` gives the reason.
 
 ### npv_dated
@@ -1614,6 +1616,8 @@ assert!((u.value - 0.1).abs() < 1e-12);
 **Method:** The first-order form of `xirr`.
 
 ## Linear programming (exact)
+
+**Languages now:** Rust and C (`rm_finite_lp_solve`, `rm_finite_lp_solve_exact`, `rm_finite_lp_solve_steps`, see the C page), C# (`Calc.LpSolve`, `LpSolveExact`, `LpSolveSteps`), Python (`lp_solve`, `lp_solve_exact`, `lp_solve_steps`), Java (`LinearProgramming.solve`, `solveExact`, `solveSteps`), Fortran (`lp_solve`, `lp_solve_exact`) and R (`lp_solve`, `lp_solve_exact`, with character fractions such as "3/4"). Not yet: Perl, MATLAB and Octave, COBOL and the Excel XLL; their pages name the functions when a later run adds them. The step form with a callback is not in Fortran and R yet (a tableau list is the planned form there). Fractions in the exact forms have 64-bit parts; a result that does not fit is an error.
 
 ### lp_solve
 

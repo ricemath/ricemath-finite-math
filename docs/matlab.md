@@ -1511,6 +1511,10 @@ temporary prefix, package list and isolated XDG directories. `onCleanup` removes
 tests run in under one minute.
 
 Exceptions use `%| pragma Justify(mh_metric, "<metric>", "<reason>");` or `% mh:ignore_style -- <reason>`.
+---
+## Cash flows on dates
+
+The dated cash flow functions (`xnpv`, `xnpv_with`, `xirr`, `xirr_all`, `npv_dated`, `irr_dated`, `xnpv_u`, `xirr_u`) are not in this package yet. The MEX layer reads inputs as double or single vectors and has no 64-bit day vector or call with two results. Use the C library or Python. `xnpv_dates` is only in Rust.
 
 ## Bonds and day counts
 

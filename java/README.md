@@ -999,6 +999,37 @@ These functions of the C header have no Java method. Each has a reason.
 
 `FiniteMath.version()` gives the version of the C library.
 
+## Dated cash flows
+
+Present value and rate of return for cash flows on dates. Each method has a `double` and a `float` form.
+A date can be a `java.time.LocalDate` (use `toLocalDate()` to cut a date-time to its day) or a 64-bit day number.
+The C library takes day numbers; only the days after the first day count. A year has 365 days.
+A day before the first day is an error (`ErrorKind.INVALID_INPUT`, field `day_numbers`).
+This is mathematics, not advice.
+
+- `FiniteMath.xnpv(rate, amounts, dates)`: present value of `amounts` at the `dates`, discounted to the first date. Result: a number in the unit of the amounts.
+- `FiniteMath.xnpvWith(rate, amounts, dayNumbers, yearDays)`: the same with `yearDays` days in a year.
+- `FiniteMath.xirr(amounts, dates, guess)`: the rate where the present value is 0, nearest to `guess` (0.1 is usual). It fails with `NO_SOLUTION` when the amounts do not have both signs or no rate is found.
+- `FiniteMath.xirrAll(amounts, dayNumbers, low, high)`: all rates between `low` and `high`, at most 64.
+- `FiniteMath.npvDated(rate, amounts, times)` and `FiniteMath.irrDated(amounts, times)`: the same with times in years.
+- `FiniteMath.xnpvU(rate, rateStdDev, amounts, amountStdDevs, dayNumbers)` and `FiniteMath.xirrU(amounts, amountStdDevs, dayNumbers, guess)`: a `Measured` with the result and its standard deviation; the inputs are independent.
+
+`xnpv_dates` of the Rust crate has no own method: `xnpv` with `LocalDate` dates does the same.
+
+```java
+double[] amounts = {-10000, 2750, 4250, 3250, 2750};
+long[] days = {0, 60, 303, 411, 456};
+System.out.printf("dated xnpv %.6f%n", FiniteMath.xnpv(0.09, amounts, days));
+System.out.printf("dated xirr %.6f%n", FiniteMath.xirr(amounts, days, 0.1));
+```
+
+Output:
+
+```text
+dated xnpv 2086.647602
+dated xirr 0.373363
+```
+
 ## Release notes
 
 - **Java 0.1.0:** First release of the Java package. It has all 42 functions, for `double` and `float`, and it replays the reference results of the library.

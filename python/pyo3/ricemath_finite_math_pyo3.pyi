@@ -1,8 +1,9 @@
 # Copyright (c) 2026 Kevin J. Rice
 
-from collections.abc import Buffer, Sequence
+from collections.abc import Buffer, Callable, Sequence
+from datetime import date
 from enum import IntEnum
-from typing import ClassVar, NamedTuple, TypeAlias
+from typing import Any, ClassVar, NamedTuple, TypeAlias
 
 __version__: str
 
@@ -131,6 +132,54 @@ def irr(values: Sequence[float]) -> float: ...
 def irr_f32(values: Sequence[float]) -> float: ...
 def mirr(values: Sequence[float], finance_rate: float, reinvest_rate: float) -> float: ...
 def mirr_f32(values: Sequence[float], finance_rate: float, reinvest_rate: float) -> float: ...
+def npv_dated(rate: float, amounts: Sequence[float], times: Sequence[float]) -> float: ...
+def npv_dated_f32(rate: float, amounts: Sequence[float], times: Sequence[float]) -> float: ...
+def irr_dated(amounts: Sequence[float], times: Sequence[float]) -> float: ...
+def irr_dated_f32(amounts: Sequence[float], times: Sequence[float]) -> float: ...
+def xnpv(rate: float, amounts: Sequence[float], dates: Sequence[int | date]) -> float: ...
+def xnpv_f32(rate: float, amounts: Sequence[float], dates: Sequence[int | date]) -> float: ...
+def xnpv_with(
+    rate: float, amounts: Sequence[float], dates: Sequence[int | date], year_days: float
+) -> float: ...
+def xnpv_with_f32(
+    rate: float, amounts: Sequence[float], dates: Sequence[int | date], year_days: float
+) -> float: ...
+def xirr(amounts: Sequence[float], dates: Sequence[int | date], guess: float = 0.1) -> float: ...
+def xirr_f32(
+    amounts: Sequence[float], dates: Sequence[int | date], guess: float = 0.1
+) -> float: ...
+def xirr_all(
+    amounts: Sequence[float], dates: Sequence[int | date], low: float, high: float
+) -> list[float]: ...
+def xirr_all_f32(
+    amounts: Sequence[float], dates: Sequence[int | date], low: float, high: float
+) -> list[float]: ...
+def xnpv_u(
+    rate: float,
+    rate_std_dev: float,
+    amounts: Sequence[float],
+    amount_std_devs: Sequence[float],
+    dates: Sequence[int | date],
+) -> tuple[float, float]: ...
+def xnpv_u_f32(
+    rate: float,
+    rate_std_dev: float,
+    amounts: Sequence[float],
+    amount_std_devs: Sequence[float],
+    dates: Sequence[int | date],
+) -> tuple[float, float]: ...
+def xirr_u(
+    amounts: Sequence[float],
+    amount_std_devs: Sequence[float],
+    dates: Sequence[int | date],
+    guess: float = 0.1,
+) -> tuple[float, float]: ...
+def xirr_u_f32(
+    amounts: Sequence[float],
+    amount_std_devs: Sequence[float],
+    dates: Sequence[int | date],
+    guess: float = 0.1,
+) -> tuple[float, float]: ...
 def add(rows: int, cols: int, a: Sequence[float], b: Sequence[float]) -> list[float]: ...
 def add_f32(rows: int, cols: int, a: Sequence[float], b: Sequence[float]) -> list[float]: ...
 def multiply(m: int, k: int, p: int, a: Sequence[float], b: Sequence[float]) -> list[float]: ...
@@ -222,6 +271,43 @@ def distribution_after_into_f32(
     steps: int,
     out: Buffer,
 ) -> None: ...
+
+MAXIMIZE: int
+MINIMIZE: int
+LE: int
+EQ: int
+GE: int
+
+class LpResult(NamedTuple):
+    status: str
+    x: list[Any]
+    objective: Any
+    slack: list[Any]
+    dual: list[Any]
+    reduced_cost: list[Any]
+
+def lp_solve(
+    sense: int,
+    cost: Sequence[float],
+    a: Sequence[float],
+    relations: Sequence[int],
+    b: Sequence[float],
+) -> LpResult: ...
+def lp_solve_exact(
+    sense: int,
+    cost: Sequence[Any],
+    a: Sequence[Any],
+    relations: Sequence[int],
+    b: Sequence[Any],
+) -> LpResult: ...
+def lp_solve_steps(
+    sense: int,
+    cost: Sequence[Any],
+    a: Sequence[Any],
+    relations: Sequence[int],
+    b: Sequence[Any],
+    callback: Callable[..., Any],
+) -> str: ...
 
 # Bonds and day counts.
 Date: TypeAlias = tuple[int, int, int]
