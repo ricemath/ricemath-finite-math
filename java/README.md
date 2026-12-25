@@ -996,6 +996,9 @@ These functions of the C header have no Java method. Each has a reason.
 - `rm_finite_error_kind`: a status code never goes back to you as a number; the exception has the kind as an `ErrorKind`.
 - `rm_finite_error_kind_name`: the name of an error kind is the name of the `ErrorKind` constant.
 - `rm_finite_status_name`: a status code never goes back to you as a number; the exception has the kind as an `ErrorKind`.
+- `rm_finite_lp_solve`: the Java method is not written yet; use the Rust, C, Python or C# library for exact linear programming.
+- `rm_finite_lp_solve_exact`: the Java method is not written yet; fractions need a Java type for int64 numerator and denominator pairs.
+- `rm_finite_lp_solve_steps`: the Java method is not written yet; it needs a Java upcall for the tableau callback.
 
 `FiniteMath.version()` gives the version of the C library.
 
