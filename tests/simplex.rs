@@ -255,6 +255,7 @@ fn overflow_is_an_error_not_a_wrong_result() {
     assert!(matches!(e, Err(Error::NoValue { .. })), "{e:?}");
 }
 
+#[cfg(feature = "std")]
 #[test]
 fn float_entry_is_exact_for_binary_fractions() {
     // Given halves and quarters, when solved from floats, then the answer is exact.
