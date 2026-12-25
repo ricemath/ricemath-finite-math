@@ -41,6 +41,22 @@ package body Ricemath_Finite_Math.Simplex is
 
    function Sign (F : Frac) return Integer is (Signum (F.Num));
 
+   function Add_Exact (A, B : Frac) return Frac is
+   begin
+      return Add (A, B);
+   exception
+      when Overflow =>
+         raise Constraint_Error with "exact fraction overflow";
+   end Add_Exact;
+
+   function Mul_Exact (A, B : Frac) return Frac is
+   begin
+      return Mul (A, B);
+   exception
+      when Overflow =>
+         raise Constraint_Error with "exact fraction overflow";
+   end Mul_Exact;
+
    function Compare (A, B : Frac) return Integer is
       L : constant Big.Big_Integer := A.Num * B.Den;
       R : constant Big.Big_Integer := B.Num * A.Den;

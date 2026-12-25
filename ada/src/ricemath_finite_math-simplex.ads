@@ -38,6 +38,9 @@ is
    function Compare (A, B : Frac) return Integer;
    --  -1, 0 or 1.
    function Sign (F : Frac) return Integer;
+   function Add_Exact (A, B : Frac) return Frac;
+   function Mul_Exact (A, B : Frac) return Frac;
+   --  Exact sum and product. Constraint_Error above 127 bits.
 
    type Result_Array is array (0 .. Max_Dim - 1) of Frac;
    type Basis_Array is array (0 .. Max_Dim - 1) of Natural;
