@@ -2,6 +2,8 @@
 
 #[path = "../tests/common/mod.rs"]
 mod common;
+#[path = "validation_extra/mod.rs"]
+mod validation_extra;
 
 use ricemath_finite_math::{
     Error, Float, absorption_probabilities, add, annuity_fv, annuity_pv, balance_after,
@@ -413,6 +415,7 @@ fn main() -> io::Result<()> {
         entries.push(entry::<f64>(name, "f64")?);
         entries.push(entry::<f32>(name, "f32")?);
     }
+    entries.extend(validation_extra::entries()?);
     let mut file = std::fs::File::create(path)?;
     writeln!(file, "[\n{}\n]", entries.join(",\n"))
 }

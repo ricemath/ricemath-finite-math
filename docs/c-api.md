@@ -2018,8 +2018,8 @@ of absorbing states; `q` and `r` are the blocks of the canonical transition matr
 
 ## Accuracy
 
-The [validation report](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/validation-report.json) covers 42 functions in double and single precision.
-It has 3118 double-precision rows (348 error cases) and 3094 single-precision rows (395 error cases).
+The [validation report](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/validation-report.json) has an entry for each function that has reference rows. The 42 functions of release 0.1 are in double and single precision; the bond, day count, dated cash flow and simplex functions are in double precision.
+The 42 functions of release 0.1 have 3118 double-precision rows (348 error cases) and 3094 single-precision rows (395 error cases).
 The reference is mpmath at 80 digits.
 The largest error is 7.2 for double precision and 11.66 for single precision, both in `distribution_after`.
 The unit is `eps * scale`, where `scale` is the condition scale of the case.

@@ -2132,7 +2132,7 @@ Thus the results are the same bits on every platform. To remove the feature, set
 
 ## Accuracy
 
-The test data holds 42 functions in both types: 3118 `f64` rows (348 of them error cases) and 3094 `f32` rows
+The test data of the 42 functions of release 0.1 holds 3118 `f64` rows (348 of them error cases) and 3094 `f32` rows
 (395 error cases). Each result was compared with a second calculation in Python with the library mpmath at 80 digits.
 The largest error, in units of `eps * scale` (`scale` is the condition scale of the case), is 7.2 for
 `f64` and 11.66 for `f32`, both in `distribution_after`. These are maxima over the test cases, not bounds for
