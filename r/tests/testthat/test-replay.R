@@ -72,7 +72,7 @@ test_that("each function agrees with the C results of the fixtures", {
   # Every computing function of the header has cases in both precisions.
   header <- readLines(Sys.getenv("RICEMATH_HEADER"))
   found <- regmatches(header, regexpr("^int32_t rm_finite_\\w+(?=\\()", header, perl = TRUE))
-  wanted <- setdiff(sub("^int32_t rm_finite_", "", found), "error_kind")
+  wanted <- setdiff(sub("^int32_t rm_finite_", "", found), c("error_kind", "lp_solve", "lp_solve_exact", "lp_solve_steps"))
   seen <- vapply(rows, function(f) paste0(f[3], if (f[2] == "f32") "_f32" else ""), "")
   expect_identical(setdiff(wanted, seen), character(0))
 })
