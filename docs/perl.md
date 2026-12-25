@@ -1662,6 +1662,52 @@ print join( ' ', map { sprintf '%.4f', $_ } @out ), "\n";
 
 The module also exports these input checks: `check_finite`, `check_rate`, `check_non_negative`, `check_positive`, `check_count`, `check_dim`, `check_len`, `check_values`, `value` and `is_finite`. They die with the same error objects as the functions above. `value( $v )` gives `$v`, or dies with a `NoValue` error when `$v` is not finite. `is_finite( $v )` gives true or false. The checks `check_finite`, `check_rate`, `check_non_negative`, `check_positive`, `check_count`, `check_dim`, `check_len` and `check_values` give 1 when the input is valid.
 
+### Dated cash flows
+
+These functions value cash flows that fall on dates. Import them by name, for example `use Math::RiceMath::FiniteMath qw(xnpv xirr);`. This is mathematics, not advice. The Perl module has the same nine functions as the Rust module `dated`.
+
+A date is a whole day number, an array ref `[ $year, $month, $day ]`, or an object with `year`, `mon` and `mday` (`Time::Piece`) or `year`, `month` and `day` (`DateTime`). A time of day is cut to its day. A date must not come before the first date.
+
+| Function | Call | Result |
+|---|---|---|
+| `npv_dated` | `npv_dated( $rate, $amounts, $times )` | The present value; `$times` are years. |
+| `irr_dated` | `irr_dated( $amounts, $times )` | The rate where the value is 0, nearest to 0. |
+| `xnpv` | `xnpv( $rate, $amounts, $dates )` | The present value; 365 days make one year. |
+| `xnpv_with` | `xnpv_with( $rate, $amounts, $dates, $year_days )` | As `xnpv` with your own year length. |
+| `xnpv_dates` | `xnpv_dates( $rate, $amounts, $dates )` | As `xnpv`, for date values. |
+| `xirr` | `xirr( $amounts, $dates, $guess )` | The rate where `xnpv` is 0, nearest to `$guess` (0.1 if you give none). |
+| `xirr_all` | `xirr_all( $amounts, $dates, $low, $high )` | An array ref of every rate between the limits, in rising order. |
+| `xnpv_u` | `xnpv_u( $rate, $rate_sd, $amounts, $sds, $dates )` | A hash ref with `value`, `std_dev` and `gradient` (rate first). |
+| `xirr_u` | `xirr_u( $amounts, $sds, $dates, $guess )` | A hash ref with `value`, `std_dev` and `gradient`. |
+
+- **Errors:** an input outside its limits, a date before the first date, or amounts of one sign throw `Math::RiceMath::FiniteMath::Error::InvalidInput`. A sum with no change of sign throws `Math::RiceMath::FiniteMath::Error::NoSolution`. The Perl module has no `f32` form.
+
+```perl
+use strict;
+use warnings;
+use Math::RiceMath::FiniteMath qw(xnpv);
+
+my @amounts = ( -10000, 2750, 4250, 3250, 2750 );
+my @dates   = ( [ 2008, 1, 1 ], [ 2008, 3, 1 ], [ 2008, 10, 30 ], [ 2009, 2, 15 ], [ 2009, 4, 1 ] );
+printf "%.4f\n", xnpv( 0.09, \@amounts, \@dates );
+```
+
+```text
+2086.6476
+```
+
+```perl
+use strict;
+use warnings;
+use Math::RiceMath::FiniteMath qw(xirr);
+
+printf "%.6f\n", xirr( [ -10000, 2750, 4250, 3250, 2750 ], [ 0, 60, 303, 411, 456 ], 0.1 );
+```
+
+```text
+0.373363
+```
+
 ## Errors
 
 A failed call dies with an object of the class `Math::RiceMath::FiniteMath::Error`. The subclasses are:
