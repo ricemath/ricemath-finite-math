@@ -13,7 +13,8 @@ our @EXPORT_OK = qw(simple_interest compound_amount continuous_amount
 
 my $MAX_M = 4_294_967_295;
 
-sub simple_interest {    ## no critic (Subroutines::RequireArgUnpacking) -- the gateway test reads @_ before the plain path unpacks it
+sub simple_interest
+{ ## no critic (Subroutines::RequireArgUnpacking) -- the gateway test reads @_ before the plain path unpacks it
     return Math::RiceMath::FiniteMath::Uncertain::run( \&simple_interest,
         Math::RiceMath::FiniteMath::Uncertain::spec(q{simple_interest}), @_ )
         if Math::RiceMath::FiniteMath::Uncertain::is_gateway(@_);
@@ -23,7 +24,8 @@ sub simple_interest {    ## no critic (Subroutines::RequireArgUnpacking) -- the 
     return value( $principal * $rate * $time );
 }
 
-sub compound_amount {    ## no critic (Subroutines::RequireArgUnpacking) -- the gateway test reads @_ before the plain path unpacks it
+sub compound_amount
+{ ## no critic (Subroutines::RequireArgUnpacking) -- the gateway test reads @_ before the plain path unpacks it
     return Math::RiceMath::FiniteMath::Uncertain::run( \&compound_amount,
         Math::RiceMath::FiniteMath::Uncertain::spec(q{compound_amount}), @_ )
         if Math::RiceMath::FiniteMath::Uncertain::is_gateway(@_);
@@ -35,7 +37,8 @@ sub compound_amount {    ## no critic (Subroutines::RequireArgUnpacking) -- the 
     return value( $principal * exp( $m * $years * log1p( $annual_rate / $m ) ) );
 }
 
-sub continuous_amount {    ## no critic (Subroutines::RequireArgUnpacking) -- the gateway test reads @_ before the plain path unpacks it
+sub continuous_amount
+{ ## no critic (Subroutines::RequireArgUnpacking) -- the gateway test reads @_ before the plain path unpacks it
     return Math::RiceMath::FiniteMath::Uncertain::run( \&continuous_amount,
         Math::RiceMath::FiniteMath::Uncertain::spec(q{continuous_amount}), @_ )
         if Math::RiceMath::FiniteMath::Uncertain::is_gateway(@_);
@@ -45,7 +48,8 @@ sub continuous_amount {    ## no critic (Subroutines::RequireArgUnpacking) -- th
     return value( $principal * exp( $annual_rate * $years ) );
 }
 
-sub effective_rate {    ## no critic (Subroutines::RequireArgUnpacking) -- the gateway test reads @_ before the plain path unpacks it
+sub effective_rate
+{ ## no critic (Subroutines::RequireArgUnpacking) -- the gateway test reads @_ before the plain path unpacks it
     return Math::RiceMath::FiniteMath::Uncertain::run( \&effective_rate,
         Math::RiceMath::FiniteMath::Uncertain::spec(q{effective_rate}), @_ )
         if Math::RiceMath::FiniteMath::Uncertain::is_gateway(@_);
@@ -56,7 +60,8 @@ sub effective_rate {    ## no critic (Subroutines::RequireArgUnpacking) -- the g
     return value( expm1( $m * log1p( $nominal / $m ) ) );
 }
 
-sub nominal_rate {    ## no critic (Subroutines::RequireArgUnpacking) -- the gateway test reads @_ before the plain path unpacks it
+sub nominal_rate
+{ ## no critic (Subroutines::RequireArgUnpacking) -- the gateway test reads @_ before the plain path unpacks it
     return Math::RiceMath::FiniteMath::Uncertain::run( \&nominal_rate,
         Math::RiceMath::FiniteMath::Uncertain::spec(q{nominal_rate}), @_ )
         if Math::RiceMath::FiniteMath::Uncertain::is_gateway(@_);
@@ -66,7 +71,8 @@ sub nominal_rate {    ## no critic (Subroutines::RequireArgUnpacking) -- the gat
     return value( $m * expm1( log1p($effective) / $m ) );
 }
 
-sub time_to_multiple {    ## no critic (Subroutines::RequireArgUnpacking) -- the gateway test reads @_ before the plain path unpacks it
+sub time_to_multiple
+{ ## no critic (Subroutines::RequireArgUnpacking) -- the gateway test reads @_ before the plain path unpacks it
     return Math::RiceMath::FiniteMath::Uncertain::run( \&time_to_multiple,
         Math::RiceMath::FiniteMath::Uncertain::spec(q{time_to_multiple}), @_ )
         if Math::RiceMath::FiniteMath::Uncertain::is_gateway(@_);

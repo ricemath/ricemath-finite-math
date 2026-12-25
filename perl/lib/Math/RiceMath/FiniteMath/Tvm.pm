@@ -17,7 +17,8 @@ sub div_ieee {
     return ( $p < 0 ) != ( sprintf( "%g", $q ) =~ m{\A-}msx ) ? -9**9**9 : 9**9**9;
 }
 
-sub fv {    ## no critic (Subroutines::RequireArgUnpacking) -- the gateway test reads @_ before the plain path unpacks it
+sub fv
+{ ## no critic (Subroutines::RequireArgUnpacking) -- the gateway test reads @_ before the plain path unpacks it
     return Math::RiceMath::FiniteMath::Uncertain::run( \&fv,
         Math::RiceMath::FiniteMath::Uncertain::spec(q{fv}), @_ )
         if Math::RiceMath::FiniteMath::Uncertain::is_gateway(@_);
@@ -32,7 +33,8 @@ sub fv {    ## no critic (Subroutines::RequireArgUnpacking) -- the gateway test 
     return value( -( $pv * exp($x) + $pmt * $c * ( expm1($x) / $rate ) ) );
 }
 
-sub pv {    ## no critic (Subroutines::RequireArgUnpacking) -- the gateway test reads @_ before the plain path unpacks it
+sub pv
+{ ## no critic (Subroutines::RequireArgUnpacking) -- the gateway test reads @_ before the plain path unpacks it
     return Math::RiceMath::FiniteMath::Uncertain::run( \&pv,
         Math::RiceMath::FiniteMath::Uncertain::spec(q{pv}), @_ )
         if Math::RiceMath::FiniteMath::Uncertain::is_gateway(@_);
@@ -48,7 +50,8 @@ sub pv {    ## no critic (Subroutines::RequireArgUnpacking) -- the gateway test 
     return value( div_ieee( -( $fv + $pmt * $c * ( expm1($x) / $rate ) ), exp($x) ) );
 }
 
-sub pmt {    ## no critic (Subroutines::RequireArgUnpacking) -- the gateway test reads @_ before the plain path unpacks it
+sub pmt
+{ ## no critic (Subroutines::RequireArgUnpacking) -- the gateway test reads @_ before the plain path unpacks it
     return Math::RiceMath::FiniteMath::Uncertain::run( \&pmt,
         Math::RiceMath::FiniteMath::Uncertain::spec(q{pmt}), @_ )
         if Math::RiceMath::FiniteMath::Uncertain::is_gateway(@_);

@@ -45,7 +45,8 @@ sub expected_steps {
     return;
 }
 
-sub absorption_probabilities {    ## no critic (Subroutines::ProhibitManyArgs) -- matches the Rust matrix signature
+sub absorption_probabilities
+{    ## no critic (Subroutines::ProhibitManyArgs) -- matches the Rust matrix signature
     my ( $t, $a, $q, $r, $out, $work ) = @_;
     check_dim( 't', $t );
     check_dim( 'a', $a );

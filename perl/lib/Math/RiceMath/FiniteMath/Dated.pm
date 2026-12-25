@@ -1,8 +1,9 @@
 package Math::RiceMath::FiniteMath::Dated;
 use strict;
 use warnings;
-use POSIX                             qw(log1p expm1);
-use Math::RiceMath::FiniteMath::Input qw(check_finite check_rate check_len check_values value is_finite);
+use POSIX qw(log1p expm1);
+use Math::RiceMath::FiniteMath::Input
+    qw(check_finite check_rate check_len check_values value is_finite);
 use Math::RiceMath::FiniteMath::Error ();
 use Exporter "import";
 our $VERSION   = 'v0.1.2';
@@ -105,12 +106,16 @@ sub xnpv {
 
 sub xnpv_dates { my ( $rate, $amounts, $dates ) = @_; return xnpv( $rate, $amounts, $dates ) }
 
-sub _both_signs { my ($a) = @_; return ( grep { $_ > 0 } @{$a} ) && ( grep { $_ < 0 } @{$a} ) }
+sub _both_signs {
+    my ($a) = @_;
+    return ( grep { $_ > 0 } @{$a} ) && ( grep { $_ < 0 } @{$a} );
+}
 
-sub _refine_x {    ## no critic (Subroutines::ProhibitManyArgs) -- the six values of one bracket refinement
+sub _refine_x
+{    ## no critic (Subroutines::ProhibitManyArgs) -- the six values of one bracket refinement
     my ( $amounts, $times, $u_lo, $u_hi, $f_lo, $f_hi ) = @_;
-    my ( $lo, $hi, $fa, $fb ) = ( exp($u_lo), exp($u_hi), $f_lo, $f_hi );
-    my ( $side, $width ) = ( 0, $hi - $lo );
+    my ( $lo, $hi, $fa, $fb )                           = ( exp($u_lo), exp($u_hi), $f_lo, $f_hi );
+    my ( $side, $width )                                = ( 0, $hi - $lo );
     for my $step ( 1 .. 4000 ) {
         my $mag = abs($lo) > abs($hi) ? abs($lo) : abs($hi);
         last if $hi - $lo <= 4 * $EPS * $mag;
@@ -138,7 +143,10 @@ sub _refine_x {    ## no critic (Subroutines::ProhibitManyArgs) -- the six value
     return ( abs($fa) <= abs($fb) ? $lo : $hi ) - 1;
 }
 
-sub _changed { my ( $f, $g ) = @_; return is_finite($f) && is_finite($g) && ( $f < 0 ) != ( $g < 0 ) }
+sub _changed {
+    my ( $f, $g ) = @_;
+    return is_finite($f) && is_finite($g) && ( $f < 0 ) != ( $g < 0 );
+}
 
 sub _nearest {
     my ( $amounts, $times, $u0 ) = @_;
@@ -153,7 +161,7 @@ sub _nearest {
             my $next = $up + $SCAN;
             if ( $next >= $u_hi ) { $next = $u_hi; $up_done = 1 }
             my $f = _sum_u( $amounts, $times, $next );
-            return expm1($next) if $f == 0;
+            return expm1($next)                                         if $f == 0;
             return _refine_x( $amounts, $times, $up, $next, $f_up, $f ) if _changed( $f, $f_up );
             ( $up, $f_up ) = ( $next, $f );
         }
@@ -161,7 +169,7 @@ sub _nearest {
             my $next = $dn - $SCAN;
             if ( $next <= $u_lo ) { $next = $u_lo; $dn_done = 1 }
             my $f = _sum_u( $amounts, $times, $next );
-            return expm1($next) if $f == 0;
+            return expm1($next)                                         if $f == 0;
             return _refine_x( $amounts, $times, $next, $dn, $f, $f_dn ) if _changed( $f, $f_dn );
             ( $dn, $f_dn ) = ( $next, $f );
         }
@@ -205,10 +213,11 @@ sub xirr_all {
     my ( $pu, $pf ) = ( $u0, _sum_u( $amounts, $times, $u0 ) );
     my @roots;
     push @roots, expm1($pu) if $pf == 0;
+
     for my $k ( 1 .. $STEPS ) {
         my $u = $k == $STEPS ? $u1 : $u0 + $h * $k;
         my $f = _sum_u( $amounts, $times, $u );
-        if ( $f == 0 ) { push @roots, expm1($u) }
+        if    ( $f == 0 ) { push @roots, expm1($u) }
         elsif ( $pf != 0 && _changed( $f, $pf ) ) {
             push @roots, _refine_x( $amounts, $times, $pu, $u, $pf, $f );
         }
@@ -237,11 +246,13 @@ sub xnpv_u {
     my ( $rate, $rate_sd, $amounts, $sds, $days ) = @_;
     my $v = xnpv( $rate, $amounts, $days );
     _check_sds( $amounts, $sds );
-    _invalid( 'rate_std_dev', 'must be finite and at least 0' ) if !is_finite($rate_sd) || $rate_sd < 0;
+    _invalid( 'rate_std_dev', 'must be finite and at least 0' )
+        if !is_finite($rate_sd) || $rate_sd < 0;
     my $t  = _day_times( $amounts, $days, 365 );
     my $lx = log1p($rate);
     my $d  = 0;
     my @g;
+
     for my $i ( 0 .. $#{$amounts} ) {
         my $disc = exp( -$t->[$i] * $lx );
         push @g, $disc;
@@ -255,8 +266,8 @@ sub xirr_u {
     my ( $amounts, $sds, $days, $guess ) = @_;
     my $r = xirr( $amounts, $days, $guess );
     _check_sds( $amounts, $sds );
-    my $t  = _day_times( $amounts, $days, 365 );
-    my $lx = log1p($r);
+    my $t     = _day_times( $amounts, $days, 365 );
+    my $lx    = log1p($r);
     my $slope = 0;
     $slope -= $amounts->[$_] * $t->[$_] * exp( -$t->[$_] * $lx ) / ( 1 + $r ) for 0 .. $#{$amounts};
     if ( $slope == 0 || !is_finite($slope) ) {

@@ -32,7 +32,8 @@ sub is_row_stochastic {
     return 1;
 }
 
-sub distribution_after {    ## no critic (Subroutines::ProhibitManyArgs) -- matches the Rust matrix signature
+sub distribution_after
+{    ## no critic (Subroutines::ProhibitManyArgs) -- matches the Rust matrix signature
     my ( $n, $p, $start, $steps, $out, $work ) = @_;
     my $size = _dimension($n);
     check_len( @{$_} )

@@ -30,7 +30,9 @@ sub close_to {
 my $path = File::Spec->catfile( $Bin, File::Spec->updir, File::Spec->updir,
     qw(tests data uncertain_reference.tsv) );
 skip_all(q{repository checkout required}) if !-e $path;
-open my $fh, '<', $path or croak "cannot open $path: $!";    ## no critic (InputOutput::RequireBriefOpen) -- the loop reads the whole file
+open my $fh, '<', $path
+    or croak "cannot open $path: $!"
+    ;    ## no critic (InputOutput::RequireBriefOpen) -- the loop reads the whole file
 my $rows = 0;
 while ( my $line = <$fh> ) {
     chomp $line;
@@ -85,7 +87,8 @@ like( dies { simple_interest( 1, { value => 1, std_dev => 9**9**9 / 9**9**9 }, 1
     qr/std_dev/, 'NaN std_dev' );
 {
 
-    package Math::RiceMath::Uncertain;    ## no critic (Modules::ProhibitMultiplePackages) -- stand-in class for the rejection test
+    package Math::RiceMath::Uncertain
+        ;  ## no critic (Modules::ProhibitMultiplePackages) -- stand-in class for the rejection test
     sub new { return bless {}, shift }
 }
 like(
@@ -108,7 +111,7 @@ my $c = fv(
     { value => 0.05, std_dev => 0.004 },
     10,
     { value => -100, std_dev => 5 },
-    { value =>  500, std_dev => 20 },
+    { value => 500,  std_dev => 20 },
     Math::RiceMath::FiniteMath::When->end
 );
 my @u = ( 0.004, 0, 5, 20 );
