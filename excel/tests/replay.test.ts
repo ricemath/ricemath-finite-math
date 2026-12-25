@@ -24,8 +24,12 @@ const dated = new Set([
   "xnpvU",
   "xirrU",
 ]);
+// A function that takes a callback cannot be an Excel function: lpSolveSteps is named on the Excel page.
+const callback = new Set(["lpSolveSteps"]);
 function members(): string[] {
-  return Object.keys(engine().f64).filter((name): boolean => name !== "call" && !dated.has(name));
+  return Object.keys(engine().f64).filter(
+    (name): boolean => name !== "call" && !dated.has(name) && !callback.has(name),
+  );
 }
 function coverage(api: object): void {
   const source = readFileSync(new URL("../src/functions.ts", import.meta.url), "utf8");
