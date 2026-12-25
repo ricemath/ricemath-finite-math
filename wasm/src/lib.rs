@@ -869,16 +869,23 @@ fn lp_call_fn(_function: u32, _when: i32, args: &[f64], out: &mut Vec<f64>) -> R
 /// A whole number held in an `f64` (at most 2^53 in size) as an `i64`.
 fn whole_part(value: f64) -> Result<i64, Fault> {
     if !value.is_finite() || value.fract() != 0.0 || value.abs() > 9_007_199_254_740_992.0 {
-        return Err(Fault::BadCall("a fraction part must be a whole number of at most 2^53"));
+        return Err(Fault::BadCall(
+            "a fraction part must be a whole number of at most 2^53",
+        ));
     }
-    #[expect(clippy::cast_possible_truncation, reason = "checked whole and within 2^53")]
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "checked whole and within 2^53"
+    )]
     Ok(value as i64)
 }
 type ExactProblem = (Sense, Vec<Frac>, Vec<Frac>, Vec<Relation>, Vec<Frac>);
 fn fractions(num: &[f64], den: &[f64]) -> Result<Vec<Frac>, Fault> {
     num.iter()
         .zip(den)
-        .map(|(&p, &q)| Frac::new(i128::from(whole_part(p)?), i128::from(whole_part(q)?)).map_err(Fault::Core))
+        .map(|(&p, &q)| {
+            Frac::new(i128::from(whole_part(p)?), i128::from(whole_part(q)?)).map_err(Fault::Core)
+        })
         .collect()
 }
 /// Read the exact problem: sense, n, m, c numerators, c denominators, a numerators, a denominators,
@@ -900,7 +907,9 @@ fn exact_problem(args: &[f64]) -> Result<(ExactProblem, usize, usize), Fault> {
     if args.len() != 3 + 2 * n + 2 * n * m + 3 * m {
         return Err(Fault::BadCall("argument count does not fit n and m"));
     }
-    let rest = args.get(3..).ok_or(Fault::BadCall("not enough arguments"))?;
+    let rest = args
+        .get(3..)
+        .ok_or(Fault::BadCall("not enough arguments"))?;
     let (cn, rest) = rest.split_at(n);
     let (cd, rest) = rest.split_at(n);
     let (an, rest) = rest.split_at(n * m);
@@ -917,16 +926,28 @@ fn exact_problem(args: &[f64]) -> Result<(ExactProblem, usize, usize), Fault> {
         });
     }
     Ok((
-        (sense, fractions(cn, cd)?, fractions(an, ad)?, relations, fractions(bn, bd)?),
+        (
+            sense,
+            fractions(cn, cd)?,
+            fractions(an, ad)?,
+            relations,
+            fractions(bn, bd)?,
+        ),
         n,
         m,
     ))
 }
 fn push_frac(out: &mut Vec<f64>, f: &Frac) -> Result<(), Fault> {
     let narrow = |v: i128| {
-        let w = i64::try_from(v).map_err(|_| Fault::Core(Error::NoValue { reason: "fraction part above 2^53" }))?;
+        let w = i64::try_from(v).map_err(|_| {
+            Fault::Core(Error::NoValue {
+                reason: "fraction part above 2^53",
+            })
+        })?;
         if w.unsigned_abs() > 1 << 53 {
-            return Err(Fault::Core(Error::NoValue { reason: "fraction part above 2^53" }));
+            return Err(Fault::Core(Error::NoValue {
+                reason: "fraction part above 2^53",
+            }));
         }
         #[expect(clippy::cast_precision_loss, reason = "checked within 2^53")]
         Ok(w as f64)
@@ -981,7 +1002,8 @@ pub fn lp_steps_call(args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
         if failure.is_some() {
             return;
         }
-        let idx = |v: Option<usize>| v.map_or(-1.0, |k| f64::from(u32::try_from(k).unwrap_or(u32::MAX)));
+        let idx =
+            |v: Option<usize>| v.map_or(-1.0, |k| f64::from(u32::try_from(k).unwrap_or(u32::MAX)));
         count += 1.0;
         body.push(f64::from(t.phase()));
         body.push(idx(e));
