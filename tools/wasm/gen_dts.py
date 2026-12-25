@@ -30,6 +30,10 @@ SKIP = {
     "absorptionProbabilities",
     "isRowStochastic",
     "schedule",
+    "bondYield",
+    "zeroCouponPrice",
+    "zeroCouponYield",
+    "daysBetween",
 }
 TYPES = """/** A measured input: a value and its standard deviation. */
 export interface Measured {

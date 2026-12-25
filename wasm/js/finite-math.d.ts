@@ -107,6 +107,19 @@ export interface Functions {
   absorptionProbabilities(t: number, a: number, q: ArrayLike<number>, r: ArrayLike<number>): Float64Array;
   isRowStochastic(n: number, p: ArrayLike<number>, tol: number): boolean;
   schedule(rate: number, nper: number, principal: number): Period[];
+  /** Price of a bond at a yield: dirty, accrued and clean. */
+  bondPrice(bond: Bond, yieldRate: number): BondPrice;
+  /** Yield of a bond for a dirty price. */
+  bondYield(dirtyPrice: number, bond: Bond): number;
+  /** Macaulay and modified duration, convexity and the price change for 1 basis point. */
+  bondDuration(bond: Bond, yieldRate: number): BondDuration;
+  zeroCouponPrice(face: number, yieldRate: number, frequency: number, years: number): number;
+  zeroCouponYield(price: number, face: number, frequency: number, years: number): number;
+  /** Day count fraction of two dates [year, month, day]; `icma` is needed for "Actual/Actual ICMA". */
+  dayCountFactor(start: Date3, end: Date3, convention: DayCountConvention, icma?: { nextCoupon: Date3; frequency: number }): DayCountFactor;
+  /** Whole days from start to end. */
+  daysBetween(start: Date3, end: Date3): number;
+  isLeapYear(year: number): boolean;
 }
 export interface FiniteMath {
   version: string;
