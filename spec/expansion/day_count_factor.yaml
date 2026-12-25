@@ -15,7 +15,7 @@ citations:
   - source: "Wikipedia, article Day count convention"
     locator: "missing (the article was read on 2026-12-24 as quoted in the task; no section number was read)"
     read: via
-    via: "task FINITEMATH-BONDS-AND-DAY-COUNTS-RS, which quotes the equations; the article itself was not read here"
+    via: "the text that asked for this function, which quotes the equations; the article itself was not read here"
 validation:
   - route: O
     what: "fractions.Fraction values of 2000 pairs (cross-multiplied with the crate fraction) and 300 ICMA rows; tolerances in docs/expansion/bonds-and-day-counts.md"

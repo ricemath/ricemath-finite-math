@@ -12,10 +12,10 @@ formula: "P = sum_{i=0}^{n-1} (F c / f) v^(w+i) + R v^(w+n-1), v = 1/(1 + y/f); 
 rules: "own checks: finite, ranges stated in the function documentation"
 k_min: 16
 citations:
-  - source: "task FINITEMATH-BONDS-AND-DAY-COUNTS-RS (the equations of the bond price, yield and duration are written in the task text)"
+  - source: "the text that asked for this function (the equations of the bond price, yield and duration are written in that text)"
     locator: "missing"
     read: via
-    via: "task FINITEMATH-BONDS-AND-DAY-COUNTS-RS; no source code of another library was read"
+    via: "the text that asked for this function; no source code of another library was read"
 validation:
   - route: O
     what: "mpmath direct sum over the coupons at 60 digits, no closed form; tolerances in docs/expansion/bonds-and-day-counts.md"

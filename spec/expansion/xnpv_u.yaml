@@ -15,7 +15,7 @@ citations:
   - source: "Microsoft support pages of the functions XNPV and XIRR (support.microsoft.com), read 2026-12-24 by the author of the task text"
     locator: "missing"
     read: via
-    via: "task FINITEMATH-DATED-CASH-FLOWS-RS (the formulas and the check example are written in the task text); no source code of another library was read. Derived for this task; no source text was read."
+    via: "the text that asked for this function (the formulas and the check example are written in that text); no source code of another library was read. Derived for this task; no source text was read."
   - source: "OpenFormula (Wheeler, Rathke, Weir 2009), topic of dated net present value and rate of return (draft specs of an earlier task)"
     locator: "missing"
     read: none
