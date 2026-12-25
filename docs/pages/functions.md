@@ -1357,6 +1357,8 @@ assert!((y - 0.05).abs() < 1e-12);
 
 ## Linear programming (exact)
 
+**Languages now:** Rust and C (`rm_finite_lp_solve`, `rm_finite_lp_solve_exact`, `rm_finite_lp_solve_steps`, see the C page). C#, Java, Python, Perl, MATLAB and Octave, R, Fortran, COBOL and the Excel XLL do not have these functions yet; each of their pages will name them when a later run adds them over the C library.
+
 ### lp_solve
 
 **In plain words:** Finds the best value of a linear goal, such as a profit, when the rows limit what you can do. It gives the answer in exact fractions, with the shadow price of each row.

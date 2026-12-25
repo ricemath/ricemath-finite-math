@@ -5,6 +5,7 @@ The newest release is first.
 
 ## Unreleased
 
+- C: new exports `rm_finite_lp_solve`, `rm_finite_lp_solve_exact` and `rm_finite_lp_solve_steps` for exact linear programming. Other languages follow.
 - Rust: new module `simplex` (`lp_solve`, `lp_solve_steps`, `lp_solve_f64`, exact two-phase simplex with shadow prices and every tableau). Present functions do not change; other languages follow.
 - C archives: the release has an archive for Windows on Arm64, and x86-64-v3 and x86-64-v4 archives for Linux and Windows (FMA off, replayed against the baseline results). The normal archive stays the recommended one.
 - Rust: new modules `bonds` (`bond_price`, `bond_yield`, `bond_duration`, `zero_coupon_price`, `zero_coupon_yield`) and `daycount` (`is_leap_year`, `days_between`, `day_count_factor` with 30/360, Actual/360, /365, /364 and Actual/Actual ISDA and ICMA). Present functions do not change; other languages follow.

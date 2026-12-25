@@ -47,3 +47,8 @@ numbers, halves, quarters) are safe for `lp_solve_f64`; general floats such as 0
   values (the first-order change is `y_i * delta b_i` while the basis stays optimal).
 - Ranging of coefficients, integer programming, a sparse tableau, and rows above 64: not asked.
 - `capi/` and the language folders: the next tasks do that.
+
+## Languages that have the functions now
+
+- C (`capi/`): `rm_finite_lp_solve` (double), `rm_finite_lp_solve_exact` and `rm_finite_lp_solve_steps` (int64 fractions, callback). There is no `float` export: Rust has `f64` only.
+- Not yet: C#, Java, Python, Perl, MATLAB and Octave, R, Fortran, COBOL, Excel XLL. A later run adds them over the C library.
