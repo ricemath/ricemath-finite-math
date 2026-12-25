@@ -12,6 +12,7 @@ with Solver_Tests;
 with Doc_Tests;
 with Finance_Checks;
 with Linsys_Checks;
+with Simplex_Checks;
 with Markov_Checks;
 with Parts_Checks;
 with Tvm_Checks;
@@ -229,6 +230,7 @@ procedure Test_Runner is
       procedure Chain64 is new Markov_Checks (Long_Float);
       procedure Chain32 is new Markov_Checks (Float);
    begin
+      Simplex_Checks ("../../tests/data/simplex_cases.tsv");
       Linear64 ("../../tests/fixtures/finite.tsv");
       Linear32 ("../../tests/fixtures/finite_f32.tsv");
       Parts64 ("../../tests/fixtures/finite.tsv");

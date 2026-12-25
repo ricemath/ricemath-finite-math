@@ -200,6 +200,10 @@ A positive loan principal gives a negative payment: paid and received cash flows
 have opposite signs. Supply `"begin"` as the last argument for payments at the start
 of each period; the default is `"end"`.
 
+## Linear programming
+
+`lpSolve(sense, c, a, relations, b)` finds the best value of a linear goal. `sense` is `"max"` or `"min"`, `c` has n coefficients, `a` has m*n entries row by row, `relations` has m texts `"<="`, `">="` or `"="`, `b` has m limits; n and m are 1 to 64. Each number is taken as its exact binary fraction and the solve is exact; the result is in floats: `status`, `objective`, `pivots`, `alternativeOptima`, `x`, `slack`, `dual` and `reducedCost`. A bad size gives a `FiniteMathError`; a number such as 0.1 can overflow the exact fraction (`no_value`). The module has no step form and no exact-fraction (numerator and denominator) form, because its call interface takes `f64` only. Tests: `wasm/tests/lp.mjs`.
+
 ## Dated cash flows
 
 Present value and rate of return for cash flows on dates. This is mathematics, not advice. The plain call is `m.f64.xnpv(rate, amounts, days)`: `days` are whole day numbers or `Date` objects (the UTC calendar day), only the days after the first count, in a 365-day year. The result is a number in the unit of the amounts. The module has its own entry points `rm_finite_wasm_call_dated` and `rm_finite_wasm_call_dated_f32`; the function numbers of the 42 other functions do not change.

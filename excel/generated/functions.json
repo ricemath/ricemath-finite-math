@@ -1595,6 +1595,47 @@
       }
     },
     {
+      "id": "LP_SOLVE",
+      "name": "LP_SOLVE",
+      "description": "The shortest fraction p/q with q up to 1000000 that has the same float value as x. */ function fractionText(x: number): string { if (!Number.isFinite(x) || Number.isInteger(x)) return String(x); let [p0, q0, p1, q1] = [0, 1, 1, 0]; let rest = Math.abs(x); for (let step = 0; step < 40; step++) { const whole = Math.floor(rest); [p0, q0, p1, q1] = [p1, q1, whole * p1 + p0, whole * q1 + q0]; if (q1 > 1000000) return String(x); if (p1 / q1 === Math.abs(x)) return `${x < 0 ? \"-\" : \"\"}${String(p1)}/${String(q1)}`; rest = 1 / (rest - whole); } return String(x); } /** Exact linear programming: maximize or minimize c'x for a*x (<=, =, >=) b with x at least 0.",
+      "parameters": [
+        {
+          "name": "sense",
+          "description": "Text max or min.",
+          "type": "string",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "c",
+          "description": "Range of n objective coefficients, one row or one column; objective units per x unit.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "a",
+          "description": "Range of exactly m*n finite constraint entries, read row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "relations",
+          "description": "Range of m texts, each <=, = or >=, one row or one column.",
+          "type": "string",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "b",
+          "description": "Range of m finite right-hand sides, one row or one column.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
       "id": "FV_U",
       "name": "FV_U",
       "description": "Pair a value with its standard deviation; an empty cell counts as 0. */ function measured(name: string, value: number, stdDev: unknown): Measured { const deviation = stdDev === undefined || stdDev === null || stdDev === \"\" ? 0 : Number(stdDev); if (!Number.isFinite(deviation) || deviation < 0) { throw new FiniteMathError( STATUS.INVALID_INPUT, \"invalid_std_dev\", name, \"std_dev must be finite and not negative\", ); } return { value, stdDev: deviation }; } /** One result row: value, std_dev, note (empty, or the near_limit warning). */ function row(result: MeasuredResult): (number | string)[][] { return [[result.value, result.stdDev, result.warnings.join(\"; \")]]; } /** Future value with receipts positive and payments negative. With standard deviations: one result row of value, std_dev and note.",

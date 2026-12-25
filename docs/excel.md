@@ -1199,6 +1199,10 @@ TRUE
 
 - **Method:** Takes the whole payment and subtracts the interest part.
 
+## Linear programming
+
+`=FINITEMATH.LP_SOLVE(sense, c, a, relations, b)` finds the best value of a linear goal. `sense` is the text max or min, `c` has the n coefficients, `a` has the m*n entries row by row, `relations` has m texts `<=`, `=` or `>=`, `b` has the m limits. The result is an array. The first row is the status and the pivot count. If the status is optimal, the next rows are the objective, then x1 to xn, then dual1 to dualm; each row has a label, the float and the exact fraction as text such as 3/2. A bad input gives `#NUM!` or `#VALUE!`. The step form is not in the add-in because a cell cannot take a callback.
+
 ## Errors
 
 `call` in `excel/src/engine.ts` catches `FiniteMathError`. Status `invalid_input` (1) and `no_value` (4)

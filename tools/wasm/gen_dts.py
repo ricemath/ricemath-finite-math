@@ -30,6 +30,7 @@ SKIP = {
     "absorptionProbabilities",
     "isRowStochastic",
     "schedule",
+    "lpSolve",
     "npvDated",
     "irrDated",
     "xnpv",

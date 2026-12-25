@@ -132,6 +132,7 @@ export async function load(source) {
    * rm_finite_wasm_call_f32: (id: number, when: number) => number,
    * rm_finite_wasm_call_u: (id: number, when: number) => number,
    * rm_finite_wasm_call_f32_u: (id: number, when: number) => number,
+   * rm_finite_wasm_lp_solve: () => number,
    * rm_finite_wasm_call_dated: (id: number, when: number) => number,
    * rm_finite_wasm_call_dated_f32: (id: number, when: number) => number
    * }} */ (instance.exports);
@@ -218,6 +219,29 @@ export async function load(source) {
       for (const w of warnings) console.warn(w);
       return { value: r[0], stdDev: r[1], gradient: Array.from(r.subarray(3)), near_limit: near, warnings, unavailable: {} };
     }
+    const relationCodes = { "<=": 0, ">=": 1, "=": 2 };
+    const statusNames = ["optimal", "infeasible", "unbounded"];
+    /** Exact linear programming. Each number is taken as its exact binary fraction, so the optimum is exact.
+     * @param {"max" | "min"} sense @param {ArrayLike<number>} c @param {ArrayLike<number>} a
+     * @param {ReadonlyArray<"<=" | ">=" | "=">} relations @param {ArrayLike<number>} b */
+    api.lpSolve = (sense, c, a, relations, b) => {
+      if (sense !== "max" && sense !== "min") throw badCall("sense", "must be max or min");
+      const codes = relations.map((r) => /** @type {Record<string, number>} */ (relationCodes)[r]);
+      if (codes.some((k) => k === undefined)) throw badCall("relations", "each must be <=, >= or =");
+      const n = c.length, m = b.length;
+      const all = [sense === "max" ? 0 : 1, n, m, ...Array.from(c), ...Array.from(a), ...codes, ...Array.from(b)];
+      const address = exports.rm_finite_wasm_args(all.length);
+      new Float64Array(exports.memory.buffer, address, all.length).set(all);
+      if (exports.rm_finite_wasm_lp_solve() !== STATUS.OK) throw readError();
+      const length = exports.rm_finite_wasm_result_len();
+      const r = new Float64Array(new Float64Array(exports.memory.buffer, exports.rm_finite_wasm_result_ptr(), length));
+      return {
+        status: statusNames[r[0]], objective: r[1], pivots: r[2], alternativeOptima: r[3] === 1,
+        x: Array.from(r.subarray(4, 4 + n)), slack: Array.from(r.subarray(4 + n, 4 + n + m)),
+        dual: Array.from(r.subarray(4 + n + m, 4 + n + 2 * m)),
+        reducedCost: Array.from(r.subarray(4 + n + 2 * m, 4 + 2 * n + 2 * m)),
+      };
+    };
     for (const [member, name, count, hasWhen] of scalars) {
       api[member] = (/** @type {any[]} */ ...args) => {
         // Numeric dispatch first: all real inputs numbers is the plain path, unchanged.

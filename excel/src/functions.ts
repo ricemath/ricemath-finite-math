@@ -1,3 +1,4 @@
+import { FiniteMathError, STATUS } from "../../wasm/js/finite-math.js";
 import { call, engine, integer } from "./engine.ts";
 
 /**
@@ -525,4 +526,61 @@ function column(values: Float64Array): Range {
 
 export function period(per: number, nper: number): number {
   return integer("per", per, 1, Math.min(nper, 4294967295));
+}
+
+/** The shortest fraction p/q with q up to 1000000 that has the same float value as x. */
+function fractionText(x: number): string {
+  if (!Number.isFinite(x) || Number.isInteger(x)) return String(x);
+  let [p0, q0, p1, q1] = [0, 1, 1, 0];
+  let rest = Math.abs(x);
+  for (let step = 0; step < 40; step++) {
+    const whole = Math.floor(rest);
+    [p0, q0, p1, q1] = [p1, q1, whole * p1 + p0, whole * q1 + q0];
+    if (q1 > 1000000) return String(x);
+    if (p1 / q1 === Math.abs(x)) return `${x < 0 ? "-" : ""}${String(p1)}/${String(q1)}`;
+    rest = 1 / (rest - whole);
+  }
+  return String(x);
+}
+
+/** Exact linear programming: maximize or minimize c'x for a*x (<=, =, >=) b with x at least 0.
+ * @customfunction LP_SOLVE
+ * @param sense Text max or min.
+ * @param c Range of n objective coefficients, one row or one column; objective units per x unit.
+ * @param a Range of exactly m*n finite constraint entries, read row by row.
+ * @param relations Range of m texts, each <=, = or >=, one row or one column.
+ * @param b Range of m finite right-hand sides, one row or one column.
+ * @returns Rows: status and pivots; objective with its float and fraction text; then one row per x, then one row per dual value, each as label, float, fraction text. */
+export function lp_solve(
+  sense: string,
+  c: Range,
+  a: Range,
+  relations: string[][],
+  b: Range,
+): (number | string)[][] {
+  return call(() => {
+    const kind = sense.trim().toLowerCase();
+    if (kind !== "max" && kind !== "min") throw badInput("sense", "must be max or min");
+    const rel = relations.flat().map((r) => r.trim());
+    const result = engine().f64.lpSolve(
+      kind,
+      c.flat(),
+      a.flat(),
+      rel as ("<=" | ">=" | "=")[],
+      b.flat(),
+    );
+    const head: (number | string)[][] = [["status", result.status, result.pivots]];
+    if (result.status !== "optimal") return head;
+    const row = (label: string, v: number): (number | string)[] => [label, v, fractionText(v)];
+    return [
+      ...head,
+      row("objective", result.objective),
+      ...result.x.map((v, j) => row(`x${String(j + 1)}`, v)),
+      ...result.dual.map((v, i) => row(`dual${String(i + 1)}`, v)),
+    ];
+  });
+}
+
+function badInput(name: string, reason: string): FiniteMathError {
+  return new FiniteMathError(STATUS.INVALID_INPUT, "invalid_input", name, reason);
 }

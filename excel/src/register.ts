@@ -35,6 +35,7 @@ const registrations = {
   TIME_TO_MULTIPLE: functions.time_to_multiple,
   DETERMINANT: functions.determinant,
   SOLVE: functions.solve,
+  LP_SOLVE: functions.lp_solve,
   INVERSE: functions.inverse,
   FUNDAMENTAL_MATRIX: functions.fundamental_matrix,
   EXPECTED_STEPS: functions.expected_steps,
