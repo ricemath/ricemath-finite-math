@@ -84,7 +84,8 @@ function invalid_inputs()
            @() ricemath.finitemath.xirr_u([5 10], [0 0], [0 365], 0.1)};
     for index = 1:numel(bad)
         [result, err] = bad{index}();
-        assert(isempty(result) && strcmp(err.kind_name, 'invalid_input'), sprintf('case %d', index));
+        assert(isempty(result) && strcmp(err.kind_name, 'invalid_input'), ...
+               sprintf('case %d', index));
         try
             bad{index}();
             error('test:missing_error', 'Expected a C error');
