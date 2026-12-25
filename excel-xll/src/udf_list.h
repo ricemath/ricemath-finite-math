@@ -49,3 +49,5 @@ UDF(zero_coupon_yield, ZERO_COUPON_YIELD, ddud, "Zero coupon bond yield in fract
 UDF(day_count_factor, DAY_COUNT_FACTOR, day_count, "Year fraction between two dates, in years; convention 0 to 6.")
 UDF(days_between, DAYS_BETWEEN, date_diff, "Number of days between two dates.")
 UDF(is_leap_year, IS_LEAP_YEAR, leap_year, "1 for a leap year, else 0.")
+UDF(lp_solve, LP_SOLVE, lp, "Linear program: a column of status (0 optimal, 1 infeasible, 2 unbounded), objective, x, slack, dual and reduced cost; only the status when it is not 0.")
+UDF(lp_solve_exact, LP_SOLVE_EXACT, lp_exact, "Exact linear program: rows of numerator and denominator for status, objective, x, slack, dual and reduced cost; only the status when it is not 0.")

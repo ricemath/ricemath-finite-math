@@ -355,6 +355,92 @@ static XLOPER12 *leap_year(LeapYear fn, double year) {
 #define ARGS_date_diff a, b, c, d, e, f
 #define PARAM_leap_year double a
 #define ARGS_leap_year a
+typedef int32_t (*LpSolve)(int32_t, size_t, size_t, const double *, const double *, const int32_t *, const double *, int32_t *, double *, double *, double *, double *, double *, rm_finite_error_detail *);
+typedef int32_t (*LpExact)(int32_t, size_t, size_t, const int64_t *, const int64_t *, const int64_t *, const int64_t *, const int32_t *, const int64_t *, const int64_t *, int32_t *, const rm_finite_lp_exact_out *, rm_finite_error_detail *);
+enum { LP_LIMIT = 64, LP_MAX_CELLS = 2 + 4 * LP_LIMIT + 2 * LP_LIMIT };
+static int lp_sizes(double sense, double n, double m) {
+    return integer(sense, 0, 1) && integer(n, 1, LP_LIMIT) && integer(m, 1, LP_LIMIT);
+}
+/* Result of one LP call: a column of status, objective and the parts, or only the status; `columns` is 1 or 2. */
+static XLOPER12 *lp_column(const double *values, size_t count, size_t columns) {
+    XLOPER12 *next = cells == NULL ? HeapAlloc(GetProcessHeap(), 0, count * sizeof(*cells)) : HeapReAlloc(GetProcessHeap(), 0, cells, count * sizeof(*cells));
+    if (next == NULL) { return error(RM_FINITE_UNKNOWN_ERROR); }
+    cells = next;
+    for (size_t i = 0; i < count; ++i) { cells[i].xltype = xltypeNum; cells[i].val.num = values[i]; }
+    result.xltype = xltypeMulti; result.val.array.lparray = cells;
+    result.val.array.rows = (int32_t)(count / columns); result.val.array.columns = (int32_t)columns;
+    return &result;
+}
+static void lp_release(double *const *slices, size_t count) {
+    for (size_t i = 0; i < count; ++i) { if (slices[i] != NULL) { (void)HeapFree(GetProcessHeap(), 0, slices[i]); } }
+}
+static int32_t lp_relations(const double *values, size_t m, int32_t *out) {
+    for (size_t i = 0; i < m; ++i) {
+        if (!integer(values[i], -1, 1)) { return RM_FINITE_INVALID_INPUT; }
+        out[i] = (int32_t)values[i];
+    }
+    return RM_FINITE_OK;
+}
+static XLOPER12 *lp(LpSolve fn, double sense, double n_value, double m_value, XLOPER12 *c, XLOPER12 *a, XLOPER12 *rel, XLOPER12 *b) {
+    if (!lp_sizes(sense, n_value, m_value)) { return error(RM_FINITE_INVALID_INPUT); }
+    size_t n = (size_t)n_value; size_t m = (size_t)m_value;
+    double *in[4] = {NULL, NULL, NULL, NULL}; size_t ignored = 0;
+    int32_t code = slice(c, n, &in[0], &ignored);
+    if (code == 0) { code = slice(a, n * m, &in[1], &ignored); }
+    if (code == 0) { code = slice(rel, m, &in[2], &ignored); }
+    if (code == 0) { code = slice(b, m, &in[3], &ignored); }
+    int32_t relations[LP_LIMIT] = {0};
+    if (code == 0) { code = lp_relations(in[2], m, relations); }
+    double out[LP_MAX_CELLS] = {0}; int32_t status = 0;
+    double *x = out + 2; double *slack = x + n; double *dual = slack + m; double *reduced = dual + m;
+    if (code == 0) { code = fn((int32_t)sense, n, m, in[0], in[1], relations, in[3], &status, x, out + 1, slack, dual, reduced, NULL); }
+    lp_release(in, 4);
+    if (code != RM_FINITE_OK) { return error(code); }
+    out[0] = (double)status;
+    return lp_column(out, status == 0 ? 2 + 2 * n + 2 * m : 1, 1);
+}
+static int32_t lp_fractions(XLOPER12 *input, size_t expected, int64_t *out) {
+    double *values = NULL; size_t length = 0;
+    int32_t code = slice(input, expected, &values, &length);
+    for (size_t i = 0; code == 0 && i < length; ++i) {
+        if (!integer(values[i], -9007199254740992.0, 9007199254740992.0)) { code = RM_FINITE_INVALID_INPUT; }
+        else { out[i] = (int64_t)values[i]; }
+    }
+    if (values != NULL) { (void)HeapFree(GetProcessHeap(), 0, values); }
+    return code;
+}
+static XLOPER12 *lp_exact(LpExact fn, double sense, double n_value, double m_value, XLOPER12 *c_num, XLOPER12 *c_den, XLOPER12 *a_num, XLOPER12 *a_den, XLOPER12 *rel, XLOPER12 *b_num, XLOPER12 *b_den) {
+    if (!lp_sizes(sense, n_value, m_value)) { return error(RM_FINITE_INVALID_INPUT); }
+    size_t n = (size_t)n_value; size_t m = (size_t)m_value;
+    int64_t cn[LP_LIMIT] = {0}; int64_t cd[LP_LIMIT] = {0}; int64_t bn[LP_LIMIT] = {0}; int64_t bd[LP_LIMIT] = {0};
+    static _Thread_local int64_t an[LP_LIMIT * LP_LIMIT]; static _Thread_local int64_t ad[LP_LIMIT * LP_LIMIT];
+    int32_t code = lp_fractions(c_num, n, cn);
+    if (code == 0) { code = lp_fractions(c_den, n, cd); }
+    if (code == 0) { code = lp_fractions(a_num, n * m, an); }
+    if (code == 0) { code = lp_fractions(a_den, n * m, ad); }
+    if (code == 0) { code = lp_fractions(b_num, m, bn); }
+    if (code == 0) { code = lp_fractions(b_den, m, bd); }
+    double *rv = NULL; size_t ignored = 0; int32_t relations[LP_LIMIT] = {0};
+    if (code == 0) { code = slice(rel, m, &rv, &ignored); }
+    if (code == 0) { code = lp_relations(rv, m, relations); }
+    lp_release(&rv, 1);
+    int64_t num[LP_MAX_CELLS] = {0}; int64_t den[LP_MAX_CELLS] = {0}; int32_t status = 0;
+    const rm_finite_lp_exact_out parts = {
+        .x_num = num + 2, .x_den = den + 2, .objective_num = num + 1, .objective_den = den + 1,
+        .slack_num = num + 2 + n, .slack_den = den + 2 + n, .dual_num = num + 2 + n + m, .dual_den = den + 2 + n + m,
+        .reduced_cost_num = num + 2 + n + 2 * m, .reduced_cost_den = den + 2 + n + 2 * m};
+    if (code == 0) { code = fn((int32_t)sense, n, m, cn, cd, an, ad, relations, bn, bd, &status, &parts, NULL); }
+    if (code != RM_FINITE_OK) { return error(code); }
+    size_t rows = status == 0 ? 2 + 2 * n + 2 * m : 1;
+    double values[2 * LP_MAX_CELLS] = {0};
+    values[0] = (double)status; values[1] = 0;
+    for (size_t i = 1; i < rows; ++i) { values[2 * i] = (double)num[i]; values[2 * i + 1] = (double)den[i]; }
+    return lp_column(values, 2 * rows, 2);
+}
+#define PARAM_lp double a, double b, double c, XLOPER12 *d, XLOPER12 *e, XLOPER12 *f, XLOPER12 *g
+#define ARGS_lp a, b, c, d, e, f, g
+#define PARAM_lp_exact double a, double b, double c, XLOPER12 *d, XLOPER12 *e, XLOPER12 *f, XLOPER12 *g, XLOPER12 *h, XLOPER12 *i, XLOPER12 *j
+#define ARGS_lp_exact a, b, c, d, e, f, g, h, i, j
 #include "udf_u.h"
 #define PARAM_three double rate, double nper, double principal
 #define PARAM_schedule PARAM_three
@@ -382,6 +468,10 @@ static XLOPER12 *leap_year(LeapYear fn, double year) {
 #define NAMES_day_count "start_year,start_month,start_day,end_year,end_month,end_day,convention,next_year,next_month,next_day,frequency"
 #define TYPE_date_diff "QBBBBBB$"
 #define NAMES_date_diff "start_year,start_month,start_day,end_year,end_month,end_day"
+#define TYPE_lp "QBBBQQQQ$"
+#define NAMES_lp "sense,n,m,c,a,relations,b"
+#define TYPE_lp_exact "QBBBQQQQQQQ$"
+#define NAMES_lp_exact "sense,n,m,c_num,c_den,a_num,a_den,relations,b_num,b_den"
 #define TYPE_leap_year "QB$"
 #define NAMES_leap_year "year"
 static const struct { const char *procedure; const char *type; const char *name; const char *arguments; const char *help; } udfs[] = {
