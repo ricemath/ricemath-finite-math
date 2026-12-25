@@ -4,6 +4,7 @@ use warnings;
 use POSIX                             qw(log1p expm1);
 use Math::RiceMath::FiniteMath::Error ();
 use Math::RiceMath::FiniteMath::Input qw(check_count check_non_negative check_positive value);
+use Math::RiceMath::FiniteMath::Uncertain ();
 use Exporter "import";
 our $VERSION   = 'v0.1.2';
 our @EXPORT_OK = qw(straight_line declining_balance double_declining_balance sum_of_years_digits);
@@ -19,13 +20,19 @@ sub _check_asset {
     return check_count( "life", $life, 1, 4_294_967_295 );
 }
 
-sub straight_line {
+sub straight_line {    ## no critic (Subroutines::RequireArgUnpacking, Subroutines::ProhibitManyArgs) -- the gateway test reads @_ before the plain path unpacks it
+    return Math::RiceMath::FiniteMath::Uncertain::run( \&straight_line,
+        Math::RiceMath::FiniteMath::Uncertain::spec(q{straight_line}), @_ )
+        if Math::RiceMath::FiniteMath::Uncertain::is_gateway(@_);
     my ( $cost, $salvage, $life ) = @_;
     _check_asset( $cost, $salvage, $life );
     return value( ( $cost - $salvage ) / $life );
 }
 
-sub declining_balance {
+sub declining_balance {    ## no critic (Subroutines::RequireArgUnpacking, Subroutines::ProhibitManyArgs) -- the gateway test reads @_ before the plain path unpacks it
+    return Math::RiceMath::FiniteMath::Uncertain::run( \&declining_balance,
+        Math::RiceMath::FiniteMath::Uncertain::spec(q{declining_balance}), @_ )
+        if Math::RiceMath::FiniteMath::Uncertain::is_gateway(@_);
     my ( $cost, $salvage, $life, $period ) = @_;
     _check_asset( $cost, $salvage, $life );
     check_count( "period", $period, 1, $life );
@@ -39,7 +46,10 @@ sub declining_balance {
     return value( $cost * exp( ( $period - 1 ) * $x ) * -expm1($x) );
 }
 
-sub double_declining_balance {
+sub double_declining_balance {    ## no critic (Subroutines::RequireArgUnpacking, Subroutines::ProhibitManyArgs) -- the gateway test reads @_ before the plain path unpacks it
+    return Math::RiceMath::FiniteMath::Uncertain::run( \&double_declining_balance,
+        Math::RiceMath::FiniteMath::Uncertain::spec(q{double_declining_balance}), @_ )
+        if Math::RiceMath::FiniteMath::Uncertain::is_gateway(@_);
     my ( $cost, $salvage, $life, $period ) = @_;
     _check_asset( $cost, $salvage, $life );
     check_count( "period", $period, 1, $life );
@@ -55,7 +65,10 @@ sub double_declining_balance {
     return value($depreciation);
 }
 
-sub sum_of_years_digits {
+sub sum_of_years_digits {    ## no critic (Subroutines::RequireArgUnpacking, Subroutines::ProhibitManyArgs) -- the gateway test reads @_ before the plain path unpacks it
+    return Math::RiceMath::FiniteMath::Uncertain::run( \&sum_of_years_digits,
+        Math::RiceMath::FiniteMath::Uncertain::spec(q{sum_of_years_digits}), @_ )
+        if Math::RiceMath::FiniteMath::Uncertain::is_gateway(@_);
     my ( $cost, $salvage, $life, $period ) = @_;
     _check_asset( $cost, $salvage, $life );
     check_count( "period", $period, 1, $life );

@@ -4,6 +4,7 @@ use warnings;
 use POSIX                             qw(log1p expm1);
 use Math::RiceMath::FiniteMath::Input qw(check_count check_finite check_positive check_rate value);
 use Math::RiceMath::FiniteMath::Tvm   ();
+use Math::RiceMath::FiniteMath::Uncertain ();
 use Exporter "import";
 our $VERSION   = 'v0.1.2';
 our @EXPORT_OK = qw(ipmt ppmt);
@@ -34,7 +35,10 @@ sub _short {
     return $rate == 0 || ( $when->variant eq "Begin" && $per == 1 );
 }
 
-sub ipmt {    ## no critic (Subroutines::ProhibitManyArgs) -- the Rust signature
+sub ipmt {    ## no critic (Subroutines::RequireArgUnpacking, Subroutines::ProhibitManyArgs) -- the gateway test reads @_ before the plain path unpacks it
+    return Math::RiceMath::FiniteMath::Uncertain::run( \&ipmt,
+        Math::RiceMath::FiniteMath::Uncertain::spec(q{ipmt}), @_ )
+        if Math::RiceMath::FiniteMath::Uncertain::is_gateway(@_);
     my ( $rate, $per, $nper, $pv, $fv, $when ) = @_;
     _check( $rate, $per, $nper, $pv, $fv );
     return value(0) if _short( $rate, $per, $when );
@@ -68,7 +72,10 @@ sub _growth {
     return $growth;
 }
 
-sub ppmt {    ## no critic (Subroutines::ProhibitManyArgs) -- the Rust signature
+sub ppmt {    ## no critic (Subroutines::RequireArgUnpacking, Subroutines::ProhibitManyArgs) -- the gateway test reads @_ before the plain path unpacks it
+    return Math::RiceMath::FiniteMath::Uncertain::run( \&ppmt,
+        Math::RiceMath::FiniteMath::Uncertain::spec(q{ppmt}), @_ )
+        if Math::RiceMath::FiniteMath::Uncertain::is_gateway(@_);
     my ( $rate, $per, $nper, $pv, $fv, $when ) = @_;
     _check( $rate, $per, $nper, $pv, $fv );
     return Math::RiceMath::FiniteMath::Tvm::pmt( $rate, $nper, $pv, $fv, $when )

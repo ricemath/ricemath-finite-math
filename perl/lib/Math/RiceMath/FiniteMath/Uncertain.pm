@@ -185,7 +185,66 @@ sub run {    ## no critic (Subroutines::ProhibitExcessComplexity) -- one linear 
 
 # ---- the in-scope functions of Interest and Tvm ------------------------------------------------
 # At rate 0 the formulas of Tvm change branch; the gradient there is the one-sided limit.
-my %SPEC = (
+my %SPEC;
+# Dual helpers of the loan forms.
+sub _loan_spec {
+    my ($minus) = @_;
+    return (
+        names   => [qw(rate principal)],
+        pos     => [ 0, 2 ],
+        limits  => sub { return { rate => [ -1, 1 ] } },
+        formula => sub {
+            my ( $d, $a ) = @_;
+            my ( $r, $p ) = @{$d};
+            my $n = $a->[1];
+            my $out;
+            if ( $r->[0] == 0 ) {
+                $out = $p * 1;
+                $out->[1] = $p->[0] * ( $n + 1 ) / 2;
+            }
+            else {
+                $out = $n * $p * $r / -dexpm1( -$n * dlog1p($r) );
+            }
+            return $minus ? $out - $p : $out;
+        },
+    );
+}
+
+sub _ipmt_dual {
+    my ( $d, $per, $when ) = @_;
+    my ( $r, $n, $pv, $fv ) = @{$d};
+    my $begin = $when->variant eq 'Begin';
+    return $r * 0 if $per == 1 && $begin;
+    if ( $r->[0] == 0 ) {
+        my $out = $r * 0;
+        $out->[1] = $fv->[0] * ( $per - 1 ) / $n->[0] - $pv->[0] * ( $n->[0] - $per + 1 ) / $n->[0];
+        return $out;
+    }
+    my $l       = dlog1p($r);
+    my $x       = $n * $l;
+    my $s       = ( $per - 1 ) * $l;
+    my $den     = -dexpm1( -$x );
+    my $e       = ( $per - 1 - $n ) * $l;
+    my $present = -dexpm1($e) / $den;
+    my $future  = dexp($e) * -dexpm1( -$s ) / $den;
+    my $i       = $r * ( $fv * $future - $pv * $present );
+    return $begin ? $i / ( 1 + $r ) : $i;
+}
+
+sub _ppmt_dual {
+    my ( $d, $per, $when ) = @_;
+    my ( $r, $n, $pv, $fv ) = @{$d};
+    my $begin = $when->variant eq 'Begin';
+    if ( $r->[0] == 0 || ( $begin && $per == 1 ) ) {
+        return $SPEC{pmt}{formula}->( [ $r, $n, $pv, $fv ], [ 0, 0, 0, 0, $when ] );
+    }
+    my $l      = dlog1p($r);
+    my $factor = $r * dexp( ( $per - 1 - $n ) * $l ) / -dexpm1( -( $n * $l ) );
+    my $p      = -$pv * $factor - $fv * $factor;
+    return $begin ? $p / ( 1 + $r ) : $p;
+}
+
+%SPEC = (
     simple_interest => {
         names   => [qw(principal rate time)],
         pos     => [ 0, 1, 2 ],
@@ -339,6 +398,127 @@ my %SPEC = (
         pos     => [ 0, 1, 2 ],
         limits  => sub { return { rate => [ -1, 1 ], growth => [ -1, 1 ] } },
         formula => sub { my ($d) = @_; return $d->[2] / ( $d->[0] - $d->[1] ) },
+    },
+    # ---- loans, annuities, depreciation and payment parts (added) ----------------------------
+    balance_after => {
+        names   => [qw(rate principal)],
+        pos     => [ 0, 2 ],
+        limits  => sub { return { rate => [ -1, 1 ] } },
+        formula => sub {
+            my ( $d, $a ) = @_;
+            my ( $r, $p ) = @{$d};
+            my ( $n, $k ) = ( $a->[1], $a->[3] );
+            return $p * 0 if $k == $n;
+            return $p * 1 if $k == 0;
+            if ( $r->[0] == 0 ) {
+                my $out = $p * ( ( $n - $k ) / $n );
+                $out->[1] = $p->[0] * $k * ( $n - $k ) / ( 2 * $n );
+                return $out;
+            }
+            my $l = dlog1p($r);
+            return $p * ( 1 - dexpm1( $k * $l ) / dexpm1( $n * $l ) );
+        },
+    },
+    total_paid     => +{ _loan_spec(0) },
+    total_interest => +{ _loan_spec(1) },
+    growing_annuity_pv => {
+        names   => [qw(rate growth nper payment)],
+        pos     => [ 0, 1, 2, 3 ],
+        limits  => sub { return { rate => [ -1, 1 ], growth => [ -1, 1 ], nper => [ 0, 0 ] } },
+        formula => sub {
+            my ($d) = @_;
+            my ( $r, $g, $n, $p ) = @{$d};
+            if ( $r->[0] == $g->[0] ) {
+                my ( $rv, $nv, $pv ) = ( $r->[0], $n->[0], $p->[0] );
+                my $q = ( 1 + $rv )**2;
+                return Math::RiceMath::FiniteMath::Uncertain::Dual::_new(
+                    $pv * $nv / ( 1 + $rv ),
+                    -$pv * $nv * ( $nv + 1 ) / ( 2 * $q ),
+                    $pv * $nv * ( $nv - 1 ) / ( 2 * $q ),
+                    $pv / ( 1 + $rv ),
+                    $nv / ( 1 + $rv ),
+                );
+            }
+            my $e = dlog1p( ( $g - $r ) / ( 1 + $r ) );
+            return $p * -dexpm1( $n * $e ) / ( $r - $g );
+        },
+    },
+    sinking_fund_payment => {
+        names   => [qw(rate nper future_value)],
+        pos     => [ 0, 1, 2 ],
+        limits  => sub { return { rate => [ -1, 1 ], nper => [ 0, 1 ] } },
+        formula => sub {
+            my ( $d, $a ) = @_;
+            my ( $r, $n, $f ) = @{$d};
+            my $w = $a->[3]->factor;
+            if ( $r->[0] == 0 ) {
+                my $out = $f / $n;
+                $out->[1] = $f->[0] / $n->[0] * ( ( $n->[0] + 1 ) / 2 - $w );
+                return $out;
+            }
+            my $c = 1 + $r * $w;
+            return $f * $r / ( $c * dexpm1( $n * dlog1p($r) ) );
+        },
+    },
+    straight_line => {
+        names   => [qw(cost salvage)],
+        pos     => [ 0, 1 ],
+        limits  => sub { return {} },
+        formula => sub { my ( $d, $a ) = @_; return ( $d->[0] - $d->[1] ) / $a->[2] },
+    },
+    declining_balance => {
+        names   => [qw(cost salvage)],
+        pos     => [ 0, 1 ],
+        limits  => sub { return {} },
+        formula => sub {
+            my ( $d, $a ) = @_;
+            my ( $c, $s, $life, $period ) = ( @{$d}, @{$a}[ 2, 3 ] );
+            return $c * ( $period == 1 ? 1 : 0 ) if $s->[0] == 0;
+            my $x = ( dlog($s) - dlog($c) ) / $life;
+            return $c * dexp( ( $period - 1 ) * $x ) * -dexpm1($x);
+        },
+    },
+    double_declining_balance => {
+        names   => [qw(cost salvage)],
+        pos     => [ 0, 1 ],
+        limits  => sub { return {} },
+        formula => sub {
+            my ( $d, $a ) = @_;
+            my ( $cost, $salvage, $life, $period ) = ( @{$d}, @{$a}[ 2, 3 ] );
+            my $rate = 2 / $life;
+            my ( $book, $dep ) = ( $cost * 1, $cost * 0 );
+            for ( 1 .. $period ) {
+                my $remaining = $book - $salvage;
+                return $cost * 0 if $remaining->[0] <= 0;
+                my $cand = $book * $rate;
+                $dep  = ( $rate >= 1 || $cand->[0] >= $remaining->[0] ) ? $remaining : $cand;
+                $book = $book - $dep;
+            }
+            return $dep;
+        },
+    },
+    sum_of_years_digits => {
+        names   => [qw(cost salvage)],
+        pos     => [ 0, 1 ],
+        limits  => sub { return {} },
+        formula => sub {
+            my ( $d, $a ) = @_;
+            my ( $life, $period ) = @{$a}[ 2, 3 ];
+            my $weight = ( ( $life - $period + 1 ) / $life ) * ( 2 / ( $life + 1 ) );
+            return ( $d->[0] - $d->[1] ) * $weight;
+        },
+    },
+    ipmt => {
+        names   => [qw(rate nper pv fv)],
+        pos     => [ 0, 2, 3, 4 ],
+        limits  => sub { return { rate => [ -1, 1 ], nper => [ 0, 1 ] } },
+        formula => sub { my ( $d, $a ) = @_; return _ipmt_dual( $d, $a->[1], $a->[5] ) },
+    },
+    ppmt => {
+        names   => [qw(rate nper pv fv)],
+        pos     => [ 0, 2, 3, 4 ],
+        limits  => sub { return { rate => [ -1, 1 ], nper => [ 0, 1 ] } },
+        formula => sub { my ( $d, $a ) = @_; return _ppmt_dual( $d, $a->[1], $a->[5] ) },
     },
 );
 
