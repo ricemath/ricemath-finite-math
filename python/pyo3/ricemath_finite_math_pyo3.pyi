@@ -1,13 +1,9 @@
 # Copyright (c) 2026 Kevin J. Rice
 
 from collections.abc import Buffer, Sequence
-<<<<<<< HEAD
 from datetime import date
-from typing import ClassVar
-=======
 from enum import IntEnum
 from typing import ClassVar, NamedTuple, TypeAlias
->>>>>>> c2960017da506b37c54f15782a45240292e0be52
 
 __version__: str
 

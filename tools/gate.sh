@@ -328,13 +328,10 @@ target/capi/uncertain
 cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/propagate.c target/release/libricemath_finite_math_capi.a -ldl -lpthread -lm -o target/capi/propagate
 target/capi/propagate
 cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/measured.c target/release/libricemath_finite_math_capi.a -ldl -lpthread -lm -o target/capi/measured
-<<<<<<< HEAD
 cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/dated.c target/release/libricemath_finite_math_capi.a -ldl -lpthread -lm -o target/capi/dated
 target/capi/dated tests/fixtures/dated.tsv
-=======
 cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/bonds.c target/release/libricemath_finite_math_capi.a -ldl -lpthread -lm -o target/capi/bonds
 target/capi/bonds
->>>>>>> c2960017da506b37c54f15782a45240292e0be52
 target/capi/measured
 printf '#include "ricemath_finite_math_uncertain.h"\n' | c++ -std=c++11 -Wall -Wextra -Werror -fsyntax-only -I capi/include -x c++ -
 
