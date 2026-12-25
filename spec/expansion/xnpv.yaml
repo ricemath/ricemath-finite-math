@@ -1,0 +1,32 @@
+# Spec of one public function; checked by tools/check_specs.py.
+name: xnpv
+module: dated
+status: implemented
+row: FINITEMATH-DATED-CASH-FLOWS-RS
+signature: "pub fn xnpv<T: Float>(rate: T, amounts: &[T], day_numbers: &[i64], work: &mut [T]) -> Result<T, Error>"
+summary: "Present value of amounts on days (spreadsheet XNPV, 365-day year)."
+args: "rate, amounts, day_numbers"
+numpy_function: "none"
+fixture: xnpv
+formula: "XNPV = sum P_i / (1 + rate)^((d_i - d_1)/365)"
+rules: "I1, I2, I5, I6; a day before the first day is an error"
+k_min: 64
+citations:
+  - source: "Microsoft support pages of the functions XNPV and XIRR (support.microsoft.com), read 2026-12-24 by the author of the task text"
+    locator: "missing"
+    read: via
+    via: "task FINITEMATH-DATED-CASH-FLOWS-RS (the formulas and the check example are written in the task text); no source code of another library was read."
+  - source: "OpenFormula (Wheeler, Rathke, Weir 2009), topic of dated net present value and rate of return (draft specs of an earlier task)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 40 digits, direct sum of powers and bisection in x = 1 + rate; tolerances in docs/expansion/dated-cash-flows-rs.md"
+    test: tests/dated.rs
+  - route: S
+    what: "second check in tools/oracle/gen_dated.py: the quadratic of the two-root case, and slopes of the rate by a central difference of two bisections"
+    test: tests/dated.rs
+  - route: P
+    what: "properties: xnpv at the xirr root is 0 within rounding; invalid inputs give errors; zero standard deviations give zero"
+    test: tests/dated.rs
+types: [f32, f64]
