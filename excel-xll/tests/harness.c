@@ -357,6 +357,16 @@ static void check_array_edges(HMODULE dll) {
     if (call.raw == NULL) { check(0); return; } scalar(call.npv(args[0], &input), expected); input.xltype = xltypeStr;
     const XLOPER12 *value = call.npv(args[0], &input); check(value != NULL && value->xltype == xltypeErr && value->val.err == xlerrValue);
 }
+static void check_totals(HMODULE dll) {
+    double expected = 0;
+    for (size_t i = 2; i < 4; ++i) {
+        union { FARPROC raw; Three three; } call = {.raw = GetProcAddress(dll, i == 2 ? "xll_total_interest" : "xll_total_paid")};
+        if (call.raw == NULL) { check(0); return; }
+        int32_t status = i == 2 ? rm_finite_total_interest(0.01, 3, 1000, &expected, NULL) : rm_finite_total_paid(0.01, 3, 1000, &expected, NULL);
+        check(status == RM_FINITE_OK); scalar(call.three(0.01, 3, 1000), expected);
+        numeric_error(call.three(-1, 3, 1000)); numeric_error(call.three(0.01, NAN, 1000));
+    }
+}
 #include "uncertain_checks.h"
 #include "bonds_checks.h"
 #include "lp_checks.h"
@@ -386,13 +396,7 @@ int main(int argc, char **argv) {
     check(rm_finite_balance_after(0.01, 3, 1000, 2, &expected, NULL) == RM_FINITE_OK);
     scalar(call.four(0.01, 3, 1000, 2), expected);
     numeric_error(call.four(-1, 3, 1000, 2)); numeric_error(call.four(0.01, 3, 1000, 4));
-    for (size_t i = 2; i < 4; ++i) {
-        call.raw = GetProcAddress(dll, i == 2 ? "xll_total_interest" : "xll_total_paid");
-        if (call.raw == NULL) { return 1; }
-        int32_t status = i == 2 ? rm_finite_total_interest(0.01, 3, 1000, &expected, NULL) : rm_finite_total_paid(0.01, 3, 1000, &expected, NULL);
-        check(status == RM_FINITE_OK); scalar(call.three(0.01, 3, 1000), expected);
-        numeric_error(call.three(-1, 3, 1000)); numeric_error(call.three(0.01, NAN, 1000));
-    }
+    check_totals(dll);
     union { FARPROC raw; XLOPER12 *(WINAPI *info)(XLOPER12 *); } manager;
     manager.raw = GetProcAddress(dll, "xlAddInManagerInfo12");
     XLOPER12 action = {.val.w = 1, .xltype = xltypeInt};
