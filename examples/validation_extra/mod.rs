@@ -394,7 +394,7 @@ fn simplex() -> io::Result<Vec<String>> {
         st.rows += 1;
         st.note(lp_err(col(0)?, r.status, r.objective, col(8)?)?);
         // lp_solve_f64 takes the cases whose data are whole numbers (exact as floats).
-        if !l.contains('/') || col(0)? != "opt" {
+        {
             let whole_data = [4, 5, 7]
                 .iter()
                 .all(|&i| f.get(i).is_some_and(|t| !t.contains('/')));

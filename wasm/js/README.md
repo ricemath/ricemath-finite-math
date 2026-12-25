@@ -1447,8 +1447,8 @@ The type declarations are in `finite-math.d.ts`. A `Period` has `number`, `payme
 
 ## Accuracy
 
-The [validation report](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/validation-report.json) covers 42 functions in `f64` and `f32`.
-It has 3118 `f64` rows (348 error cases) and 3094 `f32` rows (395 error cases).
+The [validation report](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/validation-report.json) has an entry for each function that has reference rows. The 42 functions of release 0.1 are in `f64` and `f32`; the bond, day count, dated cash flow and simplex functions are in `f64`.
+The 42 functions of release 0.1 have 3118 `f64` rows (348 error cases) and 3094 `f32` rows (395 error cases).
 The reference is mpmath at 80 digits.
 The largest error is 7.2 for `f64` and 11.66 for `f32`, both in `distribution_after`.
 The unit is `eps * scale`, where `scale` is the condition scale of the case.
