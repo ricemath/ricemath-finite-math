@@ -4,7 +4,7 @@ Row: FINITEMATH-LINEAR-PROGRAMMING-EXACT-RS. Functions: `lp_solve`, `lp_solve_st
 
 ## Citations
 
-- Source: the text of task FINITEMATH-LINEAR-PROGRAMMING-EXACT-RS. Locator: missing. `read: via`, via: the task.
+- Source: the text that asked for this function. Locator: missing. `read: via`, via: the text that asked for this function.
   The method (two-phase simplex, Bland's rule, dual values read from the final tableau) was written
   for the task text from general knowledge, not from a read source. No source code of another library
   was read. Textbooks on finite mathematics: `read: none`.

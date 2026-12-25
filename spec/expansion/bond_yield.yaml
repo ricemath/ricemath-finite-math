@@ -12,10 +12,10 @@ formula: "y with P(y) = dirty_price; P falls as y rises; bracketed Newton in ln(
 rules: "own checks: finite, ranges stated in the function documentation"
 k_min: 16
 citations:
-  - source: "task FINITEMATH-BONDS-AND-DAY-COUNTS-RS (the equations of the bond price, yield and duration are written in the task text)"
+  - source: "the text that asked for this function (the equations of the bond price, yield and duration are written in that text)"
     locator: "missing"
     read: via
-    via: "task FINITEMATH-BONDS-AND-DAY-COUNTS-RS; no source code of another library was read"
+    via: "the text that asked for this function; no source code of another library was read"
 validation:
   - route: O
     what: "mpmath findroot of the direct sum at the rounded price; error bound eps / modified duration; tolerances in docs/expansion/bonds-and-day-counts.md"
