@@ -1,10 +1,10 @@
 """Each failure of tools/bibliography.py --check, proved on a small sample repository."""
 
+import contextlib
 import importlib.util
 import shutil
-import tempfile
-import contextlib
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]

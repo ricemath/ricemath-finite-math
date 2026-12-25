@@ -28,12 +28,12 @@ def scan_src(root: Path) -> dict[str, tuple[str, int]]:
         cur = None
         lines = path.read_text(encoding="utf-8").splitlines()
         for i, line in enumerate(lines):
-            if line.startswith("#[cfg(test)]") or line.startswith("mod tests"):
+            if line.startswith(("#[cfg(test)]", "mod tests")):
                 break
             m = IMPL.match(line)
             if m:
                 cur = m.group(1)
-            elif line.startswith("impl") or line.startswith("}"):
+            elif line.startswith(("impl", "}")):
                 cur = None
             m = PUBFN.match(line)
             if m:
@@ -49,7 +49,7 @@ def slug(heading: str) -> str:
     return re.sub(r"[^a-z0-9_]+", "-", heading.strip().lower()).strip("-")
 
 
-def load(root: Path):
+def load(root: Path) -> tuple[dict, dict, dict[str, str], set[str]]:
     """Load the register files."""
     b = root / "docs/bibliography"
     works = tomllib.loads((b / "works.toml").read_text(encoding="utf-8"))
@@ -85,13 +85,13 @@ def section(root: Path, method: str) -> str | None:
     if not method or not p.exists():
         return None
     parts = re.split(r"^(#+\s+.+)$", p.read_text(encoding="utf-8"), flags=re.MULTILINE)
-    for h, body in zip(parts[1::2], parts[2::2]):
+    for h, body in zip(parts[1::2], parts[2::2], strict=False):
         if slug(h.lstrip("# ")) == anchor:
             return body
     return None
 
 
-def entry_of(funcs: dict, name: str):
+def entry_of(funcs: dict, name: str) -> dict | None:
     """Entry of a function, or of its Type::*."""
     if name in funcs:
         return funcs[name]
@@ -100,14 +100,14 @@ def entry_of(funcs: dict, name: str):
     return None
 
 
-def complete(root: Path, funcs: dict, name: str, seen=()) -> bool:
-    """True when the function is complete by the rule of the README."""
+def complete(root: Path, funcs: dict, name: str, seen: tuple[str, ...] = ()) -> bool:
+    """Tell whether the function is complete by the rule of the README."""
     e = entry_of(funcs, name)
     if e is None or name in seen:
         return False
     kind = e.get("kind")
     if kind == "same-as":
-        return complete(root, funcs, e.get("of", ""), seen + (name,))
+        return complete(root, funcs, e.get("of", ""), (*seen, name))
     body = section(root, e.get("method", ""))
     if body is None:
         return False
@@ -121,52 +121,63 @@ def complete(root: Path, funcs: dict, name: str, seen=()) -> bool:
     )
 
 
-def check(root: Path) -> list[str]:
-    """Return the faults of the register."""
-    errs: list[str] = []
-    works, funcs, gaps, first = load(root)
-    src = scan_src(root)
+def check_refs(name: str, e: dict, works: dict) -> list[str]:
+    """Return the faults of the refs of one entry."""
+    errs = []
+    for r in e.get("refs", []):
+        read, loc = r.get("read"), r.get("locator")
+        faults = [
+            (r.get("work") not in works, f"ref names no work in works.toml: {r.get('work')}"),
+            (read not in READS, "ref read must be direct, via or none"),
+            (r.get("role") not in ROLES, f"ref role must be one of {sorted(ROLES)}"),
+            (
+                read == "via" and r.get("via") not in works,
+                "ref with read via needs via = key of a work",
+            ),
+            (
+                read in ("direct", "via") and loc in (None, "", "missing"),
+                "a direct or via ref needs a locator; write the page, section or function",
+            ),
+        ]
+        errs += [f"{name}: {msg}" for bad, msg in faults if bad]
+    return errs
+
+
+def check_entry(root: Path, name: str, e: dict, src: dict, works: dict) -> list[str]:
+    """Return the faults of one entry of functions.toml."""
+    errs = []
+    if name.endswith("::*"):
+        if not any(s.startswith(name[:-1]) for s in src):
+            errs.append(f"{name}: no such type in src/")
+    elif name not in src:
+        errs.append(f"{name}: not a public function in src/; remove the entry")
+    if e.get("kind") not in KINDS:
+        errs.append(f"{name}: kind must be one of {sorted(KINDS)}")
+    if e.get("kind") == "same-as":
+        if e.get("of") not in src:
+            errs.append(f"{name}: same-as names no function in 'of'")
+        return errs
+    method = e.get("method", "")
+    mod, _, anchor = method.removeprefix("docs/methods/").partition(".md#")
+    if not method or anchor not in headings(root, mod):
+        want = method or "docs/methods/<module>.md#<heading>"
+        errs.append(f"{name}: method heading is missing; write a section for {want}")
+    return errs + check_refs(name, e, works)
+
+
+def check_gaps(root: Path, funcs: dict, gaps: dict, first: set[str], src: dict) -> list[str]:
+    """Return the faults of the gap list."""
+    errs = []
     for name in sorted(src):
+        done = complete(root, funcs, name)
         if entry_of(funcs, name) is None and name not in gaps:
             errs.append(
-                f'{name}: public function has no entry; add ["{name}"] to functions.toml or a line to missing-citations.txt'
+                f'{name}: public function has no entry; add ["{name}"] to functions.toml'
+                " or a line to missing-citations.txt"
             )
-    for name, e in funcs.items():
-        if name.endswith("::*"):
-            if not any(s.startswith(name[:-1]) for s in src):
-                errs.append(f"{name}: no such type in src/")
-        elif name not in src:
-            errs.append(f"{name}: not a public function in src/; remove the entry")
-        if e.get("kind") not in KINDS:
-            errs.append(f"{name}: kind must be one of {sorted(KINDS)}")
-        if e.get("kind") == "same-as":
-            if e.get("of") not in src:
-                errs.append(f"{name}: same-as names no function in 'of'")
-            continue
-        method = e.get("method", "")
-        mod, _, anchor = method.removeprefix("docs/methods/").partition(".md#")
-        if not method or anchor not in headings(root, mod):
-            errs.append(
-                f"{name}: method heading is missing; write a section for {method or 'docs/methods/<module>.md#<heading>'}"
-            )
-        for r in e.get("refs", []):
-            if r.get("work") not in works:
-                errs.append(f"{name}: ref names no work in works.toml: {r.get('work')}")
-            if r.get("read") not in READS:
-                errs.append(f"{name}: ref read must be direct, via or none")
-            if r.get("role") not in ROLES:
-                errs.append(f"{name}: ref role must be one of {sorted(ROLES)}")
-            if r.get("read") == "via" and r.get("via") not in works:
-                errs.append(f"{name}: ref with read via needs via = key of a work")
-            if r.get("read") in ("direct", "via") and r.get("locator") in (None, "", "missing"):
-                errs.append(
-                    f"{name}: a direct or via ref needs a locator; write the page, section or function"
-                )
-    for name in sorted(set(src)):
-        done = complete(root, funcs, name)
-        if done and name in gaps:
+        elif done and name in gaps:
             errs.append(f"{name}: complete, so remove it from missing-citations.txt")
-        if not done and name not in gaps:
+        elif not done and name not in gaps:
             errs.append(
                 f"{name}: not complete and not in missing-citations.txt; add 'name<TAB>reason'"
             )
@@ -175,6 +186,16 @@ def check(root: Path) -> list[str]:
             errs.append(f"{name}: gap name is not in first-gaps.txt (the list only gets shorter)")
         if name not in src:
             errs.append(f"{name}: gap name does not exist in src/")
+    return errs
+
+
+def check(root: Path) -> list[str]:
+    """Return the faults of the register."""
+    works, funcs, gaps, first = load(root)
+    src = scan_src(root)
+    errs = check_gaps(root, funcs, gaps, first, src)
+    for name, e in funcs.items():
+        errs += check_entry(root, name, e, src, works)
     if errs:
         return errs  # the generated files cannot be judged while the register is broken
     for path, text in generated(root).values():
@@ -183,12 +204,11 @@ def check(root: Path) -> list[str]:
             errs.append(
                 f"{path}: differs from what --write gives; run python3 -I tools/bibliography.py --write"
             )
-    errs += check_specs(root, works, funcs)
-    return errs
+    return errs + check_specs(root, works, funcs)
 
 
 def check_specs(root: Path, works: dict, funcs: dict) -> list[str]:
-    """A spec citation with work: <key> may not say more than the register."""
+    """Check that a spec citation with work: <key> says no more than the register."""
     errs = []
     order = {"none": 0, "via": 1, "direct": 2}
     best: dict[str, int] = {}
@@ -210,12 +230,12 @@ def check_specs(root: Path, works: dict, funcs: dict) -> list[str]:
 
 
 def author_text(w: dict) -> str:
-    """Authors in one line."""
+    """Give the authors in one line."""
     return ", ".join(w.get("authors", []))
 
 
 def source_text(funcs: dict, works: dict, gaps: dict, root: Path, name: str) -> str:
-    """The plain Sources statement of a function."""
+    """Give the plain Sources statement of a function."""
     e = entry_of(funcs, name)
     if e is None:
         return f"not complete: {gaps.get(name, 'no entry')}."
@@ -310,7 +330,7 @@ def generated(root: Path) -> dict[str, tuple[str, str]]:
     if fpage.exists():
         out["functions"] = (
             "docs/pages/functions.md",
-            page_text(fpage.read_text(encoding="utf-8"), funcs, works, gaps, root, src),
+            page_text(fpage.read_text(encoding="utf-8"), (funcs, works, gaps, root), src),
         )
     rd = root / "README.md"
     if rd.exists():
@@ -329,19 +349,21 @@ def generated(root: Path) -> dict[str, tuple[str, str]]:
     return out
 
 
-def page_text(text: str, funcs, works, gaps, root, src) -> str:
+def page_text(text: str, ctx: tuple[dict, dict, dict, Path], src: dict) -> str:
     """functions.md with a Sources line at the end of each function section."""
+    funcs, works, gaps, root = ctx
     res = []
-    for p in re.split(r"(?m)^(?=#{2,3} )", text):
-        m = re.match(r"### (\w+)\s*\n", p)
+    for part in re.split(r"(?m)^(?=#{2,3} )", text):
+        m = re.match(r"### (\w+)\s*\n", part)
         if m and m.group(1) in src:
-            p = re.sub(r"(?m)^\*\*Sources:\*\*.*\n+", "", p).rstrip("\n") + "\n\n"
-            p += f"**Sources:** {source_text(funcs, works, gaps, root, m.group(1))}\n\n"
-        res.append(p)
+            body = re.sub(r"(?m)^\*\*Sources:\*\*.*\n+", "", part).rstrip("\n")
+            line = source_text(funcs, works, gaps, root, m.group(1))
+            part = f"{body}\n\n**Sources:** {line}\n\n"
+        res.append(part)
     return "".join(res).rstrip("\n") + "\n"
 
 
-def rustdoc_edits(root: Path, funcs, works, gaps, src) -> dict[str, str]:
+def rustdoc_edits(root: Path, funcs: dict, works: dict, gaps: dict, src: dict) -> dict[str, str]:
     """Return src/<file> -> text with the generated '# References' part in each doc comment."""
     by_file: dict[str, list[tuple[int, str]]] = {}
     for n, (f, i) in src.items():
@@ -367,7 +389,8 @@ def rustdoc_edits(root: Path, funcs, works, gaps, src) -> dict[str, str]:
             while keep and keep[-1].strip() == "///":
                 keep.pop()
             text = source_text(funcs, works, gaps, root, n)
-            lines[j + 1 : end + 1] = keep + [
+            lines[j + 1 : end + 1] = [
+                *keep,
                 f"{ind}///",
                 f"{ind}/// # References",
                 f"{ind}///",
