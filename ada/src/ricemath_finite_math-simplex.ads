@@ -3,7 +3,8 @@ with Ada.Numerics.Big_Numbers.Big_Integers;
 package Ricemath_Finite_Math.Simplex with
     SPARK_Mode => Off  --  Big integers are outside SPARK.
 is
-   --  Exact linear programming: max or min c'x with a*x (<=, >=, =) b and x >= 0.
+   --  Exact linear programming: max or min c'x with a*x (<=, >=, =) b,
+   --  x >= 0.
    --  A port of the Rust module simplex. A fraction part above 127 bits is
    --  No_Value, as the 128-bit integers of the Rust crate overflow.
 
@@ -21,7 +22,8 @@ is
    type Sense is (Maximize, Minimize);
    type Lp_Status is (Optimal, Infeasible, Unbounded);
 
-   procedure Make (Num, Den : Long_Long_Integer; F : out Frac; Err : out Error);
+   procedure Make
+     (Num, Den : Long_Long_Integer; F : out Frac; Err : out Error);
    --  Invalid_Input "den" when Den is 0.
 
    function From_Int (N : Long_Long_Integer) return Frac;
@@ -64,8 +66,9 @@ is
    function Basic (T : Tableau; I : Natural) return Natural;
 
    No_Index : constant := -1;
-   type Step_Callback is access procedure (T : Tableau; Entering, Leaving : Integer);
-   --  Entering and Leaving are indexes, or No_Index. The call at the end has both
+   type Step_Callback is access procedure
+     (T : Tableau; Entering, Leaving : Integer);
+   --  Entering and Leaving are indexes, or No_Index. The last call has both
    --  No_Index. The callback must not raise an exception.
 
    procedure Solve
@@ -77,7 +80,8 @@ is
       Err       : out Error;
       On_Step   : Step_Callback := null);
    --  n = C'Length and m = B'Length, 1 to 64. A is row-major with m*n entries.
-   --  Invalid_Input "c" or "b"; Length_Mismatch "a" or "relations"; No_Value on
+   --  Invalid_Input "c" or "b"; Length_Mismatch "a" or "relations";
+   --  No_Value on
    --  overflow or after 200000 pivots.
 
 private
@@ -89,7 +93,8 @@ private
    end record;
 
    Zero : constant Frac := (others => <>);
-   One  : constant Frac := (Num => Big.To_Big_Integer (1), Den => Big.To_Big_Integer (1));
+   One  : constant Frac :=
+     (Num => Big.To_Big_Integer (1), Den => Big.To_Big_Integer (1));
 
    type Matrix is array (Natural range <>, Natural range <>) of Frac;
    type Int_Vector is array (Natural range <>) of Natural;

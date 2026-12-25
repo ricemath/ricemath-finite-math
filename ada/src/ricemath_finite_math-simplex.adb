@@ -186,11 +186,14 @@ package body Ricemath_Finite_Math.Simplex is
       for I in 0 .. T.M - 1 loop
          if Sign (T.Cells (I, C)) > 0 then
             declare
-               Ratio : constant Frac := Div (T.Cells (I, T.Last), T.Cells (I, C));
+               Ratio : constant Frac :=
+                 Div (T.Cells (I, T.Last), T.Cells (I, C));
                Cmp   : constant Integer :=
                  (if Row = No_Index then -1 else Compare (Ratio, Best));
             begin
-               if Cmp < 0 or else (Cmp = 0 and then T.Bas (I) < T.Bas (Row)) then
+               if Cmp < 0
+                 or else (Cmp = 0 and then T.Bas (I) < T.Bas (Row))
+               then
                   Row := I;
                   Best := Ratio;
                end if;
@@ -292,7 +295,8 @@ package body Ricemath_Finite_Math.Simplex is
       return P;
    end Make_Plan;
 
-   procedure Fill (T : in out Tableau; A, B : Frac_Vector; P : Plan; N : Natural) is
+   procedure Fill
+     (T : in out Tableau; A, B : Frac_Vector; P : Plan; N : Natural) is
       Si : Natural := N;
    begin
       for I in 0 .. T.M - 1 loop
@@ -353,7 +357,8 @@ package body Ricemath_Finite_Math.Simplex is
       Res.Objective := Dot (C, Res.X);
       for I in 0 .. M - 1 loop
          declare
-            Row : constant Frac_Vector := A (A'First + I * N .. A'First + I * N + N - 1);
+            Row : constant Frac_Vector :=
+              A (A'First + I * N .. A'First + I * N + N - 1);
             Y : constant Frac := Neg (T.Cells (M, P.Init_Col (I)));
          begin
             Res.Slack (I) := Sub (B (B'First + I), Dot (Row, Res.X));
