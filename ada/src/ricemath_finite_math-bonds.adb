@@ -135,7 +135,7 @@ package body Ricemath_Finite_Math.Bonds is
       Lo : Real := -0.5;
       Hi : Real := 0.5;
       X  : Real;
-      Eps : constant Real := Real'Epsilon;
+      Eps : constant Real := Real'Model_Epsilon;
 
       function Price (V : Real) return Real is (Bond_Moments (B, V).P);
    begin
