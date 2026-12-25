@@ -1,9 +1,9 @@
 //! Bond and day count functions: the core result as plain tuples, in the order of the C library.
 use pyo3::prelude::*;
-use ricemath_finite_math::{bonds as core_bonds, daycount as core_days};
 use ricemath_finite_math::bonds::Bond;
 use ricemath_finite_math::daycount::{Convention, Date};
 use ricemath_finite_math::{Error, Float};
+use ricemath_finite_math::{bonds as core_bonds, daycount as core_days};
 
 use crate::errors::convert;
 
@@ -36,10 +36,8 @@ macro_rules! both {
         $(
             fn $imp<T: Float>($($arg: $ty),*) -> PyResult<$out> $body
             #[pyfunction]
-            #[allow(clippy::too_many_arguments, reason = "one argument for each bond term")]
             fn $wide($($arg: $ty),*) -> PyResult<$out> { $imp::<f64>($($arg),*) }
             #[pyfunction]
-            #[allow(clippy::too_many_arguments, reason = "one argument for each bond term")]
             fn $single($($arg: $ty),*) -> PyResult<$out> { $imp::<f32>($($arg),*) }
         )+
         pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
