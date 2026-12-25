@@ -23,6 +23,8 @@ SOURCES = [
     ("", "capi/src/lib.rs"),
     ("measured::", "capi/src/measured.rs"),
     ("propagate::", "capi/src/propagate.rs"),
+    ("dated::", "capi/src/dated.rs"),
+    ("simplex::", "capi/src/simplex.rs"),
 ]
 OUTPUT = ROOT / "python/pyo3/src/keep.rs"
 
