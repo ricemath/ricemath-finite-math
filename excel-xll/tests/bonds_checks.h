@@ -8,7 +8,7 @@ typedef XLOPER12 *(WINAPI *Leap1)(double);
 typedef XLOPER12 *(WINAPI *Count11)(double, double, double, double, double, double, double, double, double, double, double);
 static size_t bond_fields(char *line, double *out, size_t capacity) {
     size_t count = 0; char *next = NULL;
-    for (char *part = strtok_r(line, "\t\r\n", &next); part != NULL && count < capacity + 1; part = strtok_r(NULL, "\t\r\n", &next)) {
+    for (const char *part = strtok_r(line, "\t\r\n", &next); part != NULL && count < capacity + 1; part = strtok_r(NULL, "\t\r\n", &next)) {
         if (count > 0) { out[count - 1] = strtod(part, NULL); }
         ++count;
     }
