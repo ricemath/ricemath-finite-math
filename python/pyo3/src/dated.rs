@@ -1,4 +1,5 @@
 //! Present value and rate of return for cash flows on dates, in f64 and f32.
+#![allow(clippy::needless_pass_by_value, reason = "pyo3 hands the arguments over by value")]
 use crate::arrays::conv;
 use crate::errors::convert;
 use pyo3::prelude::*;
