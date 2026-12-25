@@ -2,8 +2,8 @@
 """Bond price, yield and duration, zero-coupon bonds and day count factors over the C ABI."""
 
 import ctypes
-from enum import IntEnum
 from collections.abc import Callable
+from enum import IntEnum
 from typing import Any, NamedTuple
 
 from . import _native as c
@@ -101,11 +101,6 @@ def _run(name: str, scalar: Any, count: int, *args: float) -> list[Any]:
     code = _bind(name, scalar)(*args, out, ctypes.byref(detail))
     check(code, _NAMES[name.removesuffix("_f32")], detail)
     return list(out)
-
-
-def _bond(scalar: type, name: str, count: int, before: tuple, bond: tuple, after: tuple) -> list:
-    _unsigned(frequency=bond[2], periods=bond[3])
-    return _run(name, scalar, count, *before, *bond, *after)
 
 
 def _bond(scalar: Any, name: str, count: int, before: tuple, bond: tuple, after: tuple) -> list:
