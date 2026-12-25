@@ -32,7 +32,11 @@ fn null(name: &'static str) -> Fault {
 }
 
 fn invalid(name: &'static str, reason: &'static str) -> Fault {
-    fail(make_code(RM_FINITE_INVALID_INPUT, Some(name), ARGS), name, reason)
+    fail(
+        make_code(RM_FINITE_INVALID_INPUT, Some(name), ARGS),
+        name,
+        reason,
+    )
 }
 
 // SAFETY (all readers): the caller promises `len` readable elements; null was checked.
@@ -69,7 +73,10 @@ fn relations_of(p: *const i32, m: usize) -> Result<Vec<Relation>, Fault> {
             -1 => Ok(Relation::Le),
             0 => Ok(Relation::Eq),
             1 => Ok(Relation::Ge),
-            _ => Err(invalid("relations", "each must be -1 (<=), 0 (=) or 1 (>=)")),
+            _ => Err(invalid(
+                "relations",
+                "each must be -1 (<=), 0 (=) or 1 (>=)",
+            )),
         })
         .collect()
 }
@@ -95,7 +102,11 @@ fn status_code(s: LpStatus) -> i32 {
 fn guard(f: impl FnOnce() -> Result<(), Fault>) -> Result<(), Fault> {
     match catch_unwind(AssertUnwindSafe(f)) {
         Ok(r) => r,
-        Err(_) => Err(fail(RM_FINITE_PANIC, "", "the library had an internal error")),
+        Err(_) => Err(fail(
+            RM_FINITE_PANIC,
+            "",
+            "the library had an internal error",
+        )),
     }
 }
 
@@ -231,12 +242,7 @@ pub struct RmFiniteLpExactOut {
     pub reduced_cost_den: *mut i64,
 }
 
-fn write_exact(
-    r: &LpResult,
-    o: &RmFiniteLpExactOut,
-    n: usize,
-    m: usize,
-) -> Result<(), Fault> {
+fn write_exact(r: &LpResult, o: &RmFiniteLpExactOut, n: usize, m: usize) -> Result<(), Fault> {
     put(
         output(o.x_num, n, "out")?,
         output(o.x_den, n, "out")?,
@@ -286,13 +292,22 @@ pub unsafe extern "C" fn rm_finite_lp_solve_exact(
     detail: *mut RmFiniteErrorDetail,
 ) -> i32 {
     let r = guard(|| {
-        let p = read_exact(sense, n, m, (c_num, c_den), (a_num, a_den), relations, (b_num, b_den))?;
+        let p = read_exact(
+            sense,
+            n,
+            m,
+            (c_num, c_den),
+            (a_num, a_den),
+            relations,
+            (b_num, b_den),
+        )?;
         let st = output(status, 1, "status")?;
         if out.is_null() {
             return Err(null("out"));
         }
         let mut work = vec![Frac::ZERO; lp_work_len(m, n)];
-        let r = lp_solve(p.sense, &p.c, &p.a, &p.rel, &p.b, &mut work).map_err(|e| core_fault(&e))?;
+        let r =
+            lp_solve(p.sense, &p.c, &p.a, &p.rel, &p.b, &mut work).map_err(|e| core_fault(&e))?;
         if r.status == LpStatus::Optimal {
             // SAFETY: `out` is non-null and the caller promises a valid struct.
             write_exact(&r, unsafe { &*out }, n, m)?;
@@ -308,7 +323,16 @@ pub unsafe extern "C" fn rm_finite_lp_solve_exact(
 /// numerators, denominators, entering and leaving column or row (-1 for none).
 /// Return 0 to go on; any other value stops the solve with an error.
 pub type RmFiniteLpStepFn = Option<
-    unsafe extern "C" fn(*mut core::ffi::c_void, i32, usize, usize, *const i64, *const i64, i64, i64) -> i32,
+    unsafe extern "C" fn(
+        *mut core::ffi::c_void,
+        i32,
+        usize,
+        usize,
+        *const i64,
+        *const i64,
+        i64,
+        i64,
+    ) -> i32,
 >;
 
 /// Solve exactly and call `callback` for every tableau. Only the status is returned.
@@ -333,39 +357,66 @@ pub unsafe extern "C" fn rm_finite_lp_solve_steps(
     detail: *mut RmFiniteErrorDetail,
 ) -> i32 {
     let r = guard(|| {
-        let p = read_exact(sense, n, m, (c_num, c_den), (a_num, a_den), relations, (b_num, b_den))?;
+        let p = read_exact(
+            sense,
+            n,
+            m,
+            (c_num, c_den),
+            (a_num, a_den),
+            relations,
+            (b_num, b_den),
+        )?;
         let st = output(status, 1, "status")?;
         let Some(cb) = callback else {
             return Err(null("callback"));
         };
         let mut work = vec![Frac::ZERO; lp_work_len(m, n)];
         let mut stop: Option<Fault> = None;
-        let r = lp_solve_steps(p.sense, &p.c, &p.a, &p.rel, &p.b, &mut work, |t: &Tableau<'_>, e, l| {
-            if stop.is_some() {
-                return;
-            }
-            let (rows, cols) = (t.rows(), t.cols());
-            let cells: Vec<Frac> = (0..=rows)
-                .flat_map(|i| (0..=cols).map(move |j| (i, j)))
-                .map(|(i, j)| t.get(i, j))
-                .collect();
-            let mut nu = vec![0_i64; cells.len()];
-            let mut de = vec![1_i64; cells.len()];
-            if let Err(f) = put(&mut nu, &mut de, &cells) {
-                stop = Some(f);
-                return;
-            }
-            let idx = |v: Option<usize>| v.and_then(|k| i64::try_from(k).ok()).unwrap_or(-1);
-            // SAFETY: the caller promises a valid callback; the arrays live through the call.
-            let rc = unsafe { cb(user, i32::from(t.phase()), rows, cols, nu.as_ptr(), de.as_ptr(), idx(e), idx(l)) };
-            if rc != 0 {
-                stop = Some(fail(
-                    make_code(RM_FINITE_INVALID_INPUT, Some("callback"), ARGS),
-                    "callback",
-                    "the callback asked to stop",
-                ));
-            }
-        })
+        let r = lp_solve_steps(
+            p.sense,
+            &p.c,
+            &p.a,
+            &p.rel,
+            &p.b,
+            &mut work,
+            |t: &Tableau<'_>, e, l| {
+                if stop.is_some() {
+                    return;
+                }
+                let (rows, cols) = (t.rows(), t.cols());
+                let cells: Vec<Frac> = (0..=rows)
+                    .flat_map(|i| (0..=cols).map(move |j| (i, j)))
+                    .map(|(i, j)| t.get(i, j))
+                    .collect();
+                let mut nu = vec![0_i64; cells.len()];
+                let mut de = vec![1_i64; cells.len()];
+                if let Err(f) = put(&mut nu, &mut de, &cells) {
+                    stop = Some(f);
+                    return;
+                }
+                let idx = |v: Option<usize>| v.and_then(|k| i64::try_from(k).ok()).unwrap_or(-1);
+                // SAFETY: the caller promises a valid callback; the arrays live through the call.
+                let rc = unsafe {
+                    cb(
+                        user,
+                        i32::from(t.phase()),
+                        rows,
+                        cols,
+                        nu.as_ptr(),
+                        de.as_ptr(),
+                        idx(e),
+                        idx(l),
+                    )
+                };
+                if rc != 0 {
+                    stop = Some(fail(
+                        make_code(RM_FINITE_INVALID_INPUT, Some("callback"), ARGS),
+                        "callback",
+                        "the callback asked to stop",
+                    ));
+                }
+            },
+        )
         .map_err(|e| core_fault(&e));
         if let Some(f) = stop {
             return Err(f);
