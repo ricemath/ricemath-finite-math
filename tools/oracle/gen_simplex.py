@@ -50,7 +50,7 @@ def solve_square(mat: Matrix, rhs: list[Q]) -> list[Q] | None:
 
 def reduce_row(r: list[Q], basis: list[tuple[list[Q], int]]) -> list[Q]:
     """Remove the pivot columns of earlier rows from a row."""
-    out = r[:]
+    out = r.copy()
     for br, pc in basis:
         if out[pc] != 0:
             f = out[pc]
@@ -92,14 +92,14 @@ def brute(sense: str, c: list[Q], a: Matrix, rel: list[str], b: list[Q]) -> Q | 
     a, rel, b = [a[i] for i in keep], [rel[i] for i in keep], [b[i] for i in keep]
     m, n = len(a), len(c)
     cols = [[a[i][j] for i in range(m)] for j in range(n)]
-    cost = list(c)
+    cost = c.copy()
     for i, r in enumerate(rel):
         if r != "=":
             cols.append([Q(1 if r == "<=" else -1) if k == i else Q(0) for k in range(m)])
             cost.append(Q(0))
     best: Q | None = None
     for pick in itertools.combinations(range(len(cols)), m):
-        sol = solve_square([[cols[j][i] for j in pick] for i in range(m)], list(b))
+        sol = solve_square([[cols[j][i] for j in pick] for i in range(m)], b.copy())
         if sol is None or any(v < 0 for v in sol):
             continue
         val = sum((cost[j] * v for j, v in zip(pick, sol, strict=True)), Q(0))
