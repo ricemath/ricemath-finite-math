@@ -14,14 +14,16 @@ use ricemath_finite_math_capi::{
 pub const RM_FINITE_WASM_BAD_CALL: i32 = 100;
 macro_rules! names { ($($name:literal),*) => { [$($name),*] }; }
 /// Stable function numbering, shared with the fixture inventory.
-pub const FUNCTION_NAMES: [&CStr; 42] = names! {
+pub const FUNCTION_NAMES: [&CStr; 50] = names! {
     c"fv", c"pv", c"pmt", c"nper", c"rate", c"ipmt",
     c"ppmt", c"npv", c"irr", c"mirr", c"simple_interest", c"compound_amount",
     c"continuous_amount", c"effective_rate", c"nominal_rate", c"time_to_multiple", c"annuity_pv", c"annuity_fv",
     c"growing_annuity_pv", c"perpetuity", c"growing_perpetuity", c"sinking_fund_payment", c"schedule", c"balance_after",
     c"total_interest", c"total_paid", c"straight_line", c"declining_balance", c"double_declining_balance", c"sum_of_years_digits",
     c"add", c"multiply", c"power", c"determinant", c"solve", c"inverse",
-    c"is_row_stochastic", c"distribution_after", c"stationary_distribution", c"fundamental_matrix", c"expected_steps", c"absorption_probabilities"
+    c"is_row_stochastic", c"distribution_after", c"stationary_distribution", c"fundamental_matrix", c"expected_steps", c"absorption_probabilities",
+    c"bond_price", c"bond_yield", c"bond_duration", c"zero_coupon_price", c"zero_coupon_yield", c"day_count_factor",
+    c"days_between", c"is_leap_year"
 };
 /// Failure to decode a call, or an error from the core.
 #[derive(Debug)]
@@ -165,6 +167,91 @@ fn array_call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Resu
     out.extend(result.into_iter().map(Float::to_f64));
     Ok(())
 }
+fn bond_from<T: Float>(args: &[f64], at: usize) -> Result<ricemath_finite_math::bonds::Bond<T>, Fault> {
+    Ok(ricemath_finite_math::bonds::Bond {
+        face: T::from_f64(argument(args, at)?),
+        coupon_rate: T::from_f64(argument(args, at + 1)?),
+        frequency: integer(argument(args, at + 2)?)?,
+        periods: integer(argument(args, at + 3)?)?,
+        redemption: T::from_f64(argument(args, at + 4)?),
+        next_coupon_fraction: T::from_f64(argument(args, at + 5)?),
+    })
+}
+fn date_from(args: &[f64], at: usize) -> Result<ricemath_finite_math::daycount::Date, Fault> {
+    let year = argument(args, at)?;
+    if year.fract() != 0.0 || !(f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&year) {
+        return Err(Fault::BadCall("integer out of range"));
+    }
+    #[allow(clippy::cast_possible_truncation)]
+    Ok((year as i32, integer(argument(args, at + 1)?)?, integer(argument(args, at + 2)?)?))
+}
+/// Bonds and day counts (ids 42 to 49). Results: price 3 values, duration 4, day count factor
+/// 3 (factor, numerator, denominator), the others 1.
+fn bond_call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
+    use ricemath_finite_math::{bonds, daycount};
+    let count = |n: usize| {
+        if args.len() == n { Ok(()) } else { Err(Fault::BadCall("wrong argument count")) }
+    };
+    let t = |i: usize| argument(args, i).map(T::from_f64);
+    match function {
+        42 => {
+            count(7)?;
+            let p = bonds::bond_price(&bond_from::<T>(args, 0)?, t(6)?).map_err(Fault::Core)?;
+            out.extend([p.dirty, p.accrued, p.clean].map(Float::to_f64));
+        }
+        43 => {
+            count(7)?;
+            let y = bonds::bond_yield(t(0)?, &bond_from::<T>(args, 1)?).map_err(Fault::Core)?;
+            out.push(y.to_f64());
+        }
+        44 => {
+            count(7)?;
+            let d = bonds::bond_duration(&bond_from::<T>(args, 0)?, t(6)?).map_err(Fault::Core)?;
+            out.extend([d.macaulay, d.modified, d.convexity, d.price_change_1bp].map(Float::to_f64));
+        }
+        45 => {
+            count(4)?;
+            let v = bonds::zero_coupon_price(t(0)?, t(1)?, integer(argument(args, 2)?)?, t(3)?).map_err(Fault::Core)?;
+            out.push(v.to_f64());
+        }
+        46 => {
+            count(4)?;
+            let v = bonds::zero_coupon_yield(t(0)?, t(1)?, integer(argument(args, 2)?)?, t(3)?).map_err(Fault::Core)?;
+            out.push(v.to_f64());
+        }
+        47 => {
+            count(11)?;
+            let convention = match integer(argument(args, 6)?)? {
+                0 => daycount::Convention::Thirty360BondBasis,
+                1 => daycount::Convention::Thirty360European,
+                2 => daycount::Convention::Actual360,
+                3 => daycount::Convention::Actual365Fixed,
+                4 => daycount::Convention::Actual364,
+                5 => daycount::Convention::ActualActualIsda,
+                6 => daycount::Convention::ActualActualIcma {
+                    next_coupon: date_from(args, 7)?,
+                    frequency: integer(argument(args, 10)?)?,
+                },
+                _ => return Err(Fault::Core(Error::InvalidInput { name: "convention", reason: "must be 0 to 6" })),
+            };
+            let f = daycount::day_count_factor::<T>(date_from(args, 0)?, date_from(args, 3)?, convention).map_err(Fault::Core)?;
+            #[allow(clippy::cast_precision_loss)]
+            out.extend([f.factor.to_f64(), f.numerator as f64, f.denominator as f64]);
+        }
+        48 => {
+            count(6)?;
+            let d = daycount::days_between(date_from(args, 0)?, date_from(args, 3)?).map_err(Fault::Core)?;
+            #[allow(clippy::cast_precision_loss)]
+            out.push(d as f64);
+        }
+        _ => {
+            count(1)?;
+            let year = date_from(&[args[0], 1.0, 1.0], 0)?.0;
+            out.push(if daycount::is_leap_year(year) { 1.0 } else { 0.0 });
+        }
+    }
+    Ok(())
+}
 fn cash_flow_call<T: Float>(function: u32, args: &[f64]) -> Result<T, Fault> {
     let minimum = match function {
         7 => 1,
@@ -277,6 +364,7 @@ pub fn call<T: Float>(
         28 => fixed!(depreciation::double_declining_balance, f 0, f 1, i 2, i 3;),
         29 => fixed!(depreciation::sum_of_years_digits, f 0, f 1, i 2, i 3;),
         30..=41 => return array_call::<T>(function, args, out),
+        42..=49 => return bond_call::<T>(function, args, out),
         _ => return Err(Fault::BadCall("unknown or unavailable function")),
     }?;
     out.push(value.to_f64());
