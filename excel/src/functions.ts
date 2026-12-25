@@ -859,10 +859,10 @@ export function lp_solve(
  * @returns Rows: status and pivots; objective, then one row per x, then one row per dual value, each as label, numerator, denominator. */
 export function lp_solve_exact(
   sense: string,
-  c: Range,
-  a: Range,
+  c: (number | string)[][],
+  a: (number | string)[][],
   relations: string[][],
-  b: Range,
+  b: (number | string)[][],
 ): (number | string)[][] {
   return call(() => {
     const kind = sense.trim().toLowerCase();
