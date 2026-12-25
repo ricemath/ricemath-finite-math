@@ -11,6 +11,8 @@ use Math::RiceMath::FiniteMath::Amortization ();
 use Math::RiceMath::FiniteMath::Annuity      ();
 use Math::RiceMath::FiniteMath::CashFlows    ();
 use Math::RiceMath::FiniteMath::Dated        ();
+use Math::RiceMath::FiniteMath::DayCount     ();
+use Math::RiceMath::FiniteMath::ZeroCoupon   ();
 use Math::RiceMath::FiniteMath::Depreciation ();
 use Math::RiceMath::FiniteMath::Interest     ();
 use Math::RiceMath::FiniteMath::Linsys       ();
@@ -44,7 +46,7 @@ Math::RiceMath::FiniteMath::CashFlows->import(@Math::RiceMath::FiniteMath::CashF
 push @EXPORT_OK, @Math::RiceMath::FiniteMath::CashFlows::EXPORT_OK;
 for my $module (
     qw(Depreciation Interest Linsys Matrix Markov Absorbing
-    Tvm PeriodsRate PaymentParts Dated)
+    Tvm PeriodsRate PaymentParts Dated DayCount ZeroCoupon)
     )
 {
     my $pkg = "Math::RiceMath::FiniteMath::$module";

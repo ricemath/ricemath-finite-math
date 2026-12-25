@@ -5,6 +5,7 @@ lib/Math/RiceMath/FiniteMath/Amortization.pm
 lib/Math/RiceMath/FiniteMath/Annuity.pm
 lib/Math/RiceMath/FiniteMath/CashFlows.pm
 lib/Math/RiceMath/FiniteMath/Dated.pm
+lib/Math/RiceMath/FiniteMath/DayCount.pm
 lib/Math/RiceMath/FiniteMath/Depreciation.pm
 lib/Math/RiceMath/FiniteMath/Error.pm
 lib/Math/RiceMath/FiniteMath/Input.pm
@@ -16,6 +17,7 @@ lib/Math/RiceMath/FiniteMath/PaymentParts.pm
 lib/Math/RiceMath/FiniteMath/PeriodsRate.pm
 lib/Math/RiceMath/FiniteMath.pm
 lib/Math/RiceMath/FiniteMath/Uncertain.pm
+lib/Math/RiceMath/FiniteMath/ZeroCoupon.pm
 lib/Math/RiceMath/FiniteMath/Tvm.pm
 LICENSE
 Makefile.PL
@@ -35,6 +37,7 @@ t/21-dist.t
 t/22-page-examples.t
 t/23-uncertain.t
 t/24-dated.t
+t/25-daycount.t
 t/22-pod.t
 t/fixtures/finite_f32.tsv
 t/fixtures/finite.tsv
