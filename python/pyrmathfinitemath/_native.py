@@ -2,6 +2,7 @@
 """Load and describe the stateless C ABI using only ctypes."""
 
 import ctypes
+import importlib.util
 import os
 import sys
 from pathlib import Path
@@ -106,17 +107,30 @@ def candidates() -> tuple[str | None, Path, Path]:
     return os.environ.get("RICEMATH_FINITE_MATH_LIB"), bundled, default
 
 
+def module_file() -> Path | None:
+    """Return the file of the compiled pyo3 module, found without importing it."""
+    try:
+        spec = importlib.util.find_spec(f"{__package__}._native_pyo3")
+    except (ImportError, ValueError):
+        return None
+    origin = None if spec is None else spec.origin
+    return Path(origin) if origin and Path(origin).is_file() else None
+
+
 def load() -> ctypes.CDLL:
-    """Load the explicit library path, the wheel library, or the repository library."""
+    """Load the explicit path, the wheel library, the repository library, or the pyo3 module file."""
     explicit, bundled, default = candidates()
-    fallback = str(bundled if bundled.is_file() else default)
-    selected = explicit if explicit is not None else fallback
+    module = module_file()
+    fallback = bundled if bundled.is_file() else default
+    if explicit is None and not fallback.is_file() and module is not None:
+        fallback = module
+    selected = explicit if explicit is not None else str(fallback)
     try:
         lib = ctypes.CDLL(selected)
     except OSError as exc:
         message = (
             f"RICEMATH_FINITE_MATH_LIB={explicit}; installed wheel library={bundled}; "
-            f"repository default={default}: {exc}"
+            f"repository default={default}; pyo3 module file={module}: {exc}"
         )
         raise LibraryNotFoundError(message) from exc
     for name in ("error_kind", "error_kind_name", "status_name", "version"):
