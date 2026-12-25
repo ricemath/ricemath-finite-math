@@ -201,9 +201,7 @@ for _name, _impl in (
     ("zero_coupon_yield", _zero_yield),
     ("day_count_factor", _factor),
 ):
-    globals()[_name + "_f32"] = _variant(
-        _impl, _SINGLE, _name + "_f32", f"Return `{_name}` in binary32."
-    )
+    globals()[_name + "_f32"] = _variant(_impl, _SINGLE, _name + "_f32", f"Return `{_name}` in binary32.")
 
 
 def days_between(start: Date, end: Date) -> int:

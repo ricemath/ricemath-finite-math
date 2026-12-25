@@ -32,12 +32,14 @@ def test_import_keeps_the_gil_state() -> None:
         [
             sys.executable,
             "-c",
-            "import sys\n"
-            "check = getattr(sys, '_is_gil_enabled', None)\n"
-            "if check is None or check():\n"
-            "    raise SystemExit(0)\n"
-            "import pyrmathfinitemath\n"
-            "raise SystemExit(0 if not sys._is_gil_enabled() else 1)\n",
+            (
+                "import sys\n"
+                "check = getattr(sys, '_is_gil_enabled', None)\n"
+                "if check is None or check():\n"
+                "    raise SystemExit(0)\n"
+                "import pyrmathfinitemath\n"
+                "raise SystemExit(0 if not sys._is_gil_enabled() else 1)\n"
+            ),
         ],
         capture_output=True,
         text=True,
