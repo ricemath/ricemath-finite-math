@@ -15,8 +15,9 @@ package body Ricemath_Finite_Math.Bonds is
        and (if B.Next_Coupon_Fraction > 0.0
               and then B.Next_Coupon_Fraction <= 1.0
             then (Kind => Ok)
-            else Invalid_Input_Error
-                   ("next_coupon_fraction", "must be in (0, 1]")));
+            else
+              Invalid_Input_Error
+                ("next_coupon_fraction", "must be in (0, 1]")));
 
    --  The rate of one period, or an error for the yield.
    procedure Period_Rate (B : Bond; Y : Real; I : out Real; E : out Error) is
@@ -79,11 +80,12 @@ package body Ricemath_Finite_Math.Bonds is
    end record;
 
    function Bond_Moments (B : Bond; X : Real) return Moments is
-      N      : constant Real := Real (B.Periods);
-      W      : constant Real := B.Next_Coupon_Fraction;
-      Coupon : constant Real := B.Face * B.Coupon_Rate / Real (B.Frequency);
-      NX     : constant Real := N * X;
-      S      : constant Real := Math.Exp (-W * X) * N * G (-NX) / G (-X);
+      N          : constant Real := Real (B.Periods);
+      W          : constant Real := B.Next_Coupon_Fraction;
+      Coupon     : constant Real :=
+        B.Face * B.Coupon_Rate / Real (B.Frequency);
+      NX         : constant Real := N * X;
+      S          : constant Real := Math.Exp (-W * X) * N * G (-NX) / G (-X);
       HN, H1, KK : Real;
    begin
       HK (NX, HN, KK);
@@ -114,10 +116,12 @@ package body Ricemath_Finite_Math.Bonds is
          return (Err => E, others => 0.0);
       end if;
       declare
-         M : constant Moments := Bond_Moments (B, Log_One_Plus (I));
-         D : constant Scalar_Result := Checked (M.P);
+         M       : constant Moments := Bond_Moments (B, Log_One_Plus (I));
+         D       : constant Scalar_Result := Checked (M.P);
          Accrued : constant Real :=
-           B.Face * B.Coupon_Rate / Real (B.Frequency)
+           B.Face
+           * B.Coupon_Rate
+           / Real (B.Frequency)
            * (1.0 - B.Next_Coupon_Fraction);
       begin
          if D.Err.Kind /= Ok then
@@ -128,16 +132,17 @@ package body Ricemath_Finite_Math.Bonds is
    end Bond_Price;
 
    function Bond_Yield (Dirty_Price : Real; B : Bond) return Scalar_Result is
-      E : constant Error :=
+      E       : constant Error :=
         Check_Bond (B) and Bound_Check ("dirty_price", Dirty_Price, True);
       No_Root : constant Error :=
         No_Solution_Error ("no yield gives this price");
-      Lo : Real := -0.5;
-      Hi : Real := 0.5;
-      X  : Real;
-      Eps : constant Real := Real'Model_Epsilon;
+      Lo      : Real := -0.5;
+      Hi      : Real := 0.5;
+      X       : Real;
+      Eps     : constant Real := Real'Model_Epsilon;
 
-      function Price (V : Real) return Real is (Bond_Moments (B, V).P);
+      function Price (V : Real) return Real
+      is (Bond_Moments (B, V).P);
    begin
       if E.Kind /= Ok then
          return (0.0, E);
@@ -225,14 +230,16 @@ package body Ricemath_Finite_Math.Bonds is
             return (Err => No_Value_Error ("price is 0"), others => 0.0);
          end if;
          declare
-            Macaulay : constant Real := M.Q1 / (F * M.P);
-            Q        : constant Real := 1.0 / (1.0 + I);
-            Modified : constant Real := Macaulay * Q;
+            Macaulay  : constant Real := M.Q1 / (F * M.P);
+            Q         : constant Real := 1.0 / (1.0 + I);
+            Modified  : constant Real := Macaulay * Q;
             Convexity : constant Real := Q * Q * (M.Q2 + M.Q1) / (F * F * M.P);
-            Change   : constant Real := -Modified * M.P * 1.0e-4;
-            Checks   : constant Error :=
-              Checked (Macaulay).Err and Checked (Modified).Err
-              and Checked (Convexity).Err and Checked (Change).Err;
+            Change    : constant Real := -Modified * M.P * 1.0e-4;
+            Checks    : constant Error :=
+              Checked (Macaulay).Err
+              and Checked (Modified).Err
+              and Checked (Convexity).Err
+              and Checked (Change).Err;
          begin
             if Checks.Kind /= Ok then
                return (Err => Checks, others => 0.0);
@@ -247,7 +254,8 @@ package body Ricemath_Finite_Math.Bonds is
       return Scalar_Result
    is
       E : constant Error :=
-        Bound_Check ("face", Face, True) and Bound_Check ("years", Years)
+        Bound_Check ("face", Face, True)
+        and Bound_Check ("years", Years)
         and Count_Check ("frequency", Frequency);
    begin
       if E.Kind /= Ok then
@@ -269,11 +277,11 @@ package body Ricemath_Finite_Math.Bonds is
    end Zero_Coupon_Price;
 
    function Zero_Coupon_Yield
-     (Price, Face : Real; Frequency : Count; Years : Real)
-      return Scalar_Result
+     (Price, Face : Real; Frequency : Count; Years : Real) return Scalar_Result
    is
       E : constant Error :=
-        Bound_Check ("price", Price, True) and Bound_Check ("face", Face, True)
+        Bound_Check ("price", Price, True)
+        and Bound_Check ("face", Face, True)
         and Bound_Check ("years", Years, True)
         and Count_Check ("frequency", Frequency);
    begin
@@ -283,9 +291,7 @@ package body Ricemath_Finite_Math.Bonds is
       declare
          F : constant Real := Real (Frequency);
       begin
-         return
-           Checked
-             (F * Roots.Expm1 (Log (Face / Price) / (F * Years)));
+         return Checked (F * Roots.Expm1 (Log (Face / Price) / (F * Years)));
       end;
    end Zero_Coupon_Yield;
 end Ricemath_Finite_Math.Bonds;

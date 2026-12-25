@@ -10,9 +10,9 @@ package body Ricemath_Finite_Math.Daycount is
 
    function Month_Length (Year : Integer; Month : Natural) return Natural
    is (case Month is
-         when 2 => (if Is_Leap_Year (Year) then 29 else 28),
+         when 2              => (if Is_Leap_Year (Year) then 29 else 28),
          when 4 | 6 | 9 | 11 => 30,
-         when others => 31);
+         when others         => 31);
 
    function Check_Date (Name : String; D : Date) return Error is
    begin
@@ -29,7 +29,12 @@ package body Ricemath_Finite_Math.Daycount is
    function Ordinal (D : Date) return I64 is
       P : constant I64 := I64 (D.Year) - 1;
       N : I64 :=
-        365 * P + P / 4 - P / 100 + P / 400 + Days_Before_Month (D.Month)
+        365
+        * P
+        + P / 4
+        - P / 100
+        + P / 400
+        + Days_Before_Month (D.Month)
         + I64 (D.Day);
    begin
       if D.Month > 2 and then Is_Leap_Year (D.Year) then
@@ -76,25 +81,26 @@ package body Ricemath_Finite_Math.Daycount is
                   D2 := I64'Min (D2, 30);
                end if;
                Num :=
-                 360 * (I64 (End_Date.Year) - I64 (Start.Year))
+                 360
+                 * (I64 (End_Date.Year) - I64 (Start.Year))
                  + 30 * (I64 (End_Date.Month) - I64 (Start.Month))
                  + (D2 - D1);
                Den := 360;
             end;
 
-         when Actual_360 =>
+         when Actual_360                                  =>
             Num := Span.Days;
             Den := 360;
 
-         when Actual_365_Fixed =>
+         when Actual_365_Fixed                            =>
             Num := Span.Days;
             Den := 365;
 
-         when Actual_364 =>
+         when Actual_364                                  =>
             Num := Span.Days;
             Den := 364;
 
-         when Actual_Actual_Isda =>
+         when Actual_Actual_Isda                          =>
             declare
                Common, Leap : I64 := 0;
             begin
@@ -120,7 +126,7 @@ package body Ricemath_Finite_Math.Daycount is
                Den := 365 * 366;
             end;
 
-         when Actual_Actual_Icma =>
+         when Actual_Actual_Icma                          =>
             if not Icma.Present then
                return Fail ("icma", "is needed for Actual_Actual_Icma");
             end if;
@@ -148,9 +154,6 @@ package body Ricemath_Finite_Math.Daycount is
          return Fail ("end", "day count out of range");
       end if;
       return
-        (Num,
-         Den,
-         Real (Long_Float (Num) / Long_Float (Den)),
-         (Kind => Ok));
+        (Num, Den, Real (Long_Float (Num) / Long_Float (Den)), (Kind => Ok));
    end Day_Count_Factor;
 end Ricemath_Finite_Math.Daycount;
