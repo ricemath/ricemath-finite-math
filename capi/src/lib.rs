@@ -6,6 +6,7 @@ use std::panic::catch_unwind;
 pub mod dated;
 pub mod measured;
 pub mod propagate;
+pub mod simplex;
 /// Success.
 pub const RM_FINITE_OK: i32 = 0;
 /// An input is invalid.

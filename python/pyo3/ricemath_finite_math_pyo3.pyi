@@ -1,9 +1,9 @@
 # Copyright (c) 2026 Kevin J. Rice
 
-from collections.abc import Buffer, Sequence
+from collections.abc import Buffer, Callable, Sequence
 from datetime import date
 from enum import IntEnum
-from typing import ClassVar, NamedTuple, TypeAlias
+from typing import Any, ClassVar, NamedTuple, TypeAlias
 
 __version__: str
 
@@ -271,6 +271,43 @@ def distribution_after_into_f32(
     steps: int,
     out: Buffer,
 ) -> None: ...
+
+MAXIMIZE: int
+MINIMIZE: int
+LE: int
+EQ: int
+GE: int
+
+class LpResult(NamedTuple):
+    status: str
+    x: list[Any]
+    objective: Any
+    slack: list[Any]
+    dual: list[Any]
+    reduced_cost: list[Any]
+
+def lp_solve(
+    sense: int,
+    cost: Sequence[float],
+    a: Sequence[float],
+    relations: Sequence[int],
+    b: Sequence[float],
+) -> LpResult: ...
+def lp_solve_exact(
+    sense: int,
+    cost: Sequence[Any],
+    a: Sequence[Any],
+    relations: Sequence[int],
+    b: Sequence[Any],
+) -> LpResult: ...
+def lp_solve_steps(
+    sense: int,
+    cost: Sequence[Any],
+    a: Sequence[Any],
+    relations: Sequence[int],
+    b: Sequence[Any],
+    callback: Callable[..., Any],
+) -> str: ...
 
 # Bonds and day counts.
 Date: TypeAlias = tuple[int, int, int]

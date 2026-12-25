@@ -120,6 +120,9 @@ for Python signatures.
 | `fundamental_matrix` | `fundamental_matrix_f32` | `rm_finite_fundamental_matrix` / `rm_finite_fundamental_matrix_f32` | `t, q` |
 | `expected_steps` | `expected_steps_f32` | `rm_finite_expected_steps` / `rm_finite_expected_steps_f32` | `t, q` |
 | `absorption_probabilities` | `absorption_probabilities_f32` | `rm_finite_absorption_probabilities` / `rm_finite_absorption_probabilities_f32` | `t, a, q, r` |
+| `lp_solve` | `lp_solve_exact`, `lp_solve_steps` | `rm_finite_lp_solve` / `rm_finite_lp_solve_exact` / `rm_finite_lp_solve_steps` | `sense, cost, a, relations, b` |
+
+Linear programming names: `LpResult` is a named tuple with `status`, `x`, `objective`, `slack`, `dual` and `reduced_cost`. `MAXIMIZE`, `MINIMIZE`, `LE`, `EQ` and `GE` are the integer codes for sense and relation.
 
 Other public names:
 

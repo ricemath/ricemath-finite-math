@@ -156,7 +156,6 @@ def dated_procedure(name: str, args: list[tuple[str, str]], suf: str, kind: str)
     lines += [f"      {x}" for x in decl + body] + [f"   end subroutine {specific}"]
     return "\n".join(map(wrap, lines))
 
-
 # Header functions that this language does not offer yet; the language page names them with the reason.
 NOT_OFFERED = {
     "bond_price", "bond_yield", "bond_duration", "zero_coupon_price", "zero_coupon_yield",
@@ -164,11 +163,11 @@ NOT_OFFERED = {
 }  # fmt: skip
 
 def functions() -> list[tuple[str, list[tuple[str, str]]]]:
-    """Return (name, [(ctype, argument)]) for each f64 computing function."""
+    """Return (name, [(ctype, argument)]) for each f64 computing function; the linear programming functions are written by hand."""
     out = []
     pat = r"^int32_t rm_finite_(\w+)\((.*)\);$"
     for m in re.finditer(pat, HEADER.read_text(), re.MULTILINE):
-        if m.group(1).endswith("_f32") or m.group(1) == "error_kind" or m.group(1) in DATED or m.group(1) in NOT_OFFERED:
+        if m.group(1).endswith("_f32") or m.group(1) == "error_kind" or m.group(1).startswith("lp_") or m.group(1) in NOT_OFFERED or m.group(1) in DATED:
             continue
         args = [a.strip().rsplit(" ", 1) for a in m.group(2).split(",")]
         out.append((m.group(1), [(t + " *" if a[0] == "*" else t, a.lstrip("*")) for t, a in args]))
@@ -452,10 +451,14 @@ def module() -> str:
         for suf, kind in (("", "c_double"), ("_f32", "c_float")):
             faces.append(dated_interface(name, args, suf, kind))
             procs.append(dated_procedure(name, args, suf, kind))
-    return (
+    text = (
         head.replace("!@PUBLIC", "\n".join(publics)).replace("!@GENERICS", "\n".join(generics))
         .replace("!@INTERFACES", "\n".join(faces)).replace("!@PROCEDURES", "\n\n".join(procs))
     )
+    # The linear programming code is written by hand: types and interfaces, then procedures.
+    decl = (ROOT / "fortran/tools/lp_decl.f90").read_text()
+    proc = (ROOT / "fortran/tools/lp_proc.f90").read_text()
+    return text.replace("   end interface corr_pointer\n\n", "   end interface corr_pointer\n\n" + decl, 1).replace("\nend module ricemath_finite_math", f"{proc}\nend module ricemath_finite_math", 1)
 
 
 def replay_case(name: str, args: list[tuple[str, str]], *, single: bool) -> str:

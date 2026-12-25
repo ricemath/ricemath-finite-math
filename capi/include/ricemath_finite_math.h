@@ -242,6 +242,24 @@ int32_t rm_finite_schedule(double rate, uint32_t nper, double principal, rm_fini
 /* out: nper payment records. */
 int32_t rm_finite_schedule_f32(float rate, uint32_t nper, float principal, rm_finite_period_f32 *out, rm_finite_error_detail *detail);
 
+/* Linear programming (exact simplex). sense: 0 maximize, 1 minimize. relations: -1 <=, 0 =, 1 >=.
+   a is m*n row-major. n and m are 1 to 64. status: 0 optimal, 1 infeasible, 2 unbounded.
+   Result arrays are written only when status is 0. x, reduced_cost: n; slack, dual: m; objective: 1. */
+int32_t rm_finite_lp_solve(int32_t sense, size_t n, size_t m, const double *c, const double *a, const int32_t *relations, const double *b, int32_t *status, double *x, double *objective, double *slack, double *dual, double *reduced_cost, rm_finite_error_detail *detail);
+/* Fractions are int64 numerator and denominator arrays; a result that does not fit int64 is an error. */
+typedef struct rm_finite_lp_exact_out {
+    int64_t *x_num; int64_t *x_den;
+    int64_t *objective_num; int64_t *objective_den;
+    int64_t *slack_num; int64_t *slack_den;
+    int64_t *dual_num; int64_t *dual_den;
+    int64_t *reduced_cost_num; int64_t *reduced_cost_den;
+} rm_finite_lp_exact_out;
+int32_t rm_finite_lp_solve_exact(int32_t sense, size_t n, size_t m, const int64_t *c_num, const int64_t *c_den, const int64_t *a_num, const int64_t *a_den, const int32_t *relations, const int64_t *b_num, const int64_t *b_den, int32_t *status, const rm_finite_lp_exact_out *out, rm_finite_error_detail *detail);
+/* Called for each tableau: (rows+1)*(cols+1) cells row-major, last row = cost row, last column = right side.
+   entering and leaving are -1 when none. Return 0 to go on, other to stop (the solve then returns an error). */
+typedef int32_t (*rm_finite_lp_step_fn)(void *user, int32_t phase, size_t rows, size_t cols, const int64_t *num, const int64_t *den, int64_t entering, int64_t leaving);
+int32_t rm_finite_lp_solve_steps(int32_t sense, size_t n, size_t m, const int64_t *c_num, const int64_t *c_den, const int64_t *a_num, const int64_t *a_den, const int32_t *relations, const int64_t *b_num, const int64_t *b_den, rm_finite_lp_step_fn callback, void *user, int32_t *status, rm_finite_error_detail *detail);
+
 #ifdef __cplusplus
 }
 #endif

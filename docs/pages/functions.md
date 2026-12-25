@@ -1617,6 +1617,8 @@ assert!((u.value - 0.1).abs() < 1e-12);
 
 ## Linear programming (exact)
 
+**Languages now:** Rust and C (`rm_finite_lp_solve`, `rm_finite_lp_solve_exact`, `rm_finite_lp_solve_steps`, see the C page), C# (`Calc.LpSolve`, `LpSolveExact`, `LpSolveSteps`), Python (`lp_solve`, `lp_solve_exact`, `lp_solve_steps`), Java (`LinearProgramming.solve`, `solveExact`, `solveSteps`), Fortran (`lp_solve`, `lp_solve_exact`) and R (`lp_solve`, `lp_solve_exact`, with character fractions such as "3/4"). Not yet: Perl, MATLAB and Octave, COBOL and the Excel XLL; their pages name the functions when a later run adds them. The step form with a callback is not in Fortran and R yet (a tableau list is the planned form there). Fractions in the exact forms have 64-bit parts; a result that does not fit is an error.
+
 ### lp_solve
 
 **In plain words:** Finds the best value of a linear goal, such as a profit, when the rows limit what you can do. It gives the answer in exact fractions, with the shadow price of each row.

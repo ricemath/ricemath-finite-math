@@ -41,6 +41,7 @@ public static class Program
         Run("example", ExampleMatchesReadme);
         Run("uncertain", UncertainAll);
         Run("dated", DatedAll);
+        Run("linear programming", () => LpTests.Run(m => Failures.Add(m), root ?? throw new InvalidOperationException("repository root not found")));
         if (Failures.Count > 0)
         {
             foreach (string failure in Failures.Take(30))

@@ -84,9 +84,10 @@ mod errors {
 }
 mod arrays;
 mod batch;
-mod dated;
 mod bonds;
+mod dated;
 mod scalar;
+mod simplex;
 mod tvm;
 use pyo3::prelude::*;
 
@@ -100,5 +101,6 @@ fn native_pyo3(module: &Bound<'_, PyModule>) -> PyResult<()> {
     bonds::register(module)?;
     arrays::register(module)?;
     dated::register(module)?;
-    batch::register(module)
+    batch::register(module)?;
+    simplex::register(module)
 }
