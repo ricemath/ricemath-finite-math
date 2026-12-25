@@ -1,6 +1,6 @@
 //! Bond and day count functions: results are named tuples, as in the ctypes layer.
 use pyo3::prelude::*;
-use pyo3::types::{PyDict, PyFloat};
+use pyo3::types::PyDict;
 use ricemath_finite_math::bonds::Bond;
 use ricemath_finite_math::daycount::{Convention, Date};
 use ricemath_finite_math::{Error, Float};
@@ -150,26 +150,20 @@ fn is_leap_year_py(year: i32) -> bool {
     core_days::is_leap_year(year)
 }
 
-fn named<'py>(
-    py: Python<'py>,
-    class: &str,
-    args: impl IntoPyObject<'py, Target = pyo3::types::PyTuple>,
-) -> PyResult<Py<PyAny>> {
-    let module = py.import("pyrmathfinitemath._native_pyo3")?;
-    let tuple = args.into_pyobject(py).map_err(Into::into)?;
-    Ok(module.getattr(class)?.call1(tuple)?.unbind())
+fn class<'py>(py: Python<'py>, name: &str) -> PyResult<Bound<'py, PyAny>> {
+    py.import("pyrmathfinitemath._native_pyo3")?.getattr(name)
 }
 fn wrap_price(py: Python<'_>, v: (f64, f64, f64)) -> PyResult<Py<PyAny>> {
-    named(py, "BondPrice", v)
+    Ok(class(py, "BondPrice")?.call1(v)?.unbind())
 }
 fn wrap_duration(py: Python<'_>, v: (f64, f64, f64, f64)) -> PyResult<Py<PyAny>> {
-    named(py, "BondDuration", v)
+    Ok(class(py, "BondDuration")?.call1(v)?.unbind())
 }
 fn wrap_fraction(py: Python<'_>, v: (i64, i64, f64)) -> PyResult<Py<PyAny>> {
-    named(py, "DayCountFactor", v)
+    Ok(class(py, "DayCountFactor")?.call1(v)?.unbind())
 }
 fn wrap_float(py: Python<'_>, v: f64) -> PyResult<Py<PyAny>> {
-    Ok(PyFloat::new(py, v).into_any().unbind())
+    Ok(v.into_pyobject(py)?.into_any().unbind())
 }
 
 /// Make the result types in Python, so both layers return the same shapes.
