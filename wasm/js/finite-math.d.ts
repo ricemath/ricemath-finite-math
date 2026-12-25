@@ -20,6 +20,40 @@ export interface Period {
   principal: number;
   balance: number;
 }
+/** A date as [year, month, day], year 1 to 9999. */
+export type Date3 = readonly [number, number, number];
+export type DayCountConvention =
+  | "30/360"
+  | "30E/360"
+  | "Actual/360"
+  | "Actual/365"
+  | "Actual/364"
+  | "Actual/Actual ISDA"
+  | "Actual/Actual ICMA";
+export interface Bond {
+  face: number;
+  couponRate: number;
+  frequency: number;
+  periods: number;
+  redemption: number;
+  nextCouponFraction: number;
+}
+export interface BondPrice {
+  dirty: number;
+  accrued: number;
+  clean: number;
+}
+export interface BondDuration {
+  macaulay: number;
+  modified: number;
+  convexity: number;
+  priceChange1bp: number;
+}
+export interface DayCountFactor {
+  numerator: number;
+  denominator: number;
+  factor: number;
+}
 /** A measured input: a value and its standard deviation. */
 export interface Measured {
   value: number;
