@@ -1874,7 +1874,7 @@ Output:
 ### `days_between`
 
 - **In plain words:** Tells you how many days there are from one date to another.
-- **Call:** `fm.days_between(start: tuple[int, int, int], end: tuple[int, int, int]) -> int`. There is no `f32` form; it rounds the inputs to `f32` first.
+- **Call:** `fm.days_between(start: tuple[int, int, int], end: tuple[int, int, int]) -> int`. There is no `f32` form.
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -1908,7 +1908,7 @@ Output:
 ### `is_leap_year`
 
 - **In plain words:** Tells you whether a year has 366 days.
-- **Call:** `fm.is_leap_year(year: int) -> bool`. There is no `f32` form; it rounds the inputs to `f32` first.
+- **Call:** `fm.is_leap_year(year: int) -> bool`. There is no `f32` form.
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |

@@ -950,10 +950,26 @@ An absorbing chain has states that it never leaves. The matrix `q` holds the cha
 **Method:** Multiplies the fundamental matrix by `r`.
 
 
+## Bonds and day counts
+
+These methods are mathematics, not advice. The plain call comes first: `Calc.BondPrice(new Bond(face, couponRate, frequency, periods, redemption, nextCouponFraction), yieldRate)` gives a `BondPriceResult` (`Dirty`, `Accrued`, `Clean`). `Calc.BondYield(dirtyPrice, bond)` gives the yield a year. `Calc.BondDuration(bond, yieldRate)` gives a `BondDurationResult` (`Macaulay`, `Modified`, `Convexity`, `PriceChange1Bp`). `Calc.ZeroCouponPrice(face, yieldRate, frequency, years)` and `Calc.ZeroCouponYield(price, face, frequency, years)` price a bond that pays only its face value. `Calc.DayCountFactor(start, end, convention, nextCoupon, frequency)` gives a `DayCountFactorResult` (`Numerator`, `Denominator`, `Factor`); a date is `new Date(year, month, day)`, and `nextCoupon` and `frequency` are read only by `Convention.ActualActualIcma`. `Calc.DaysBetween(start, end)` gives the days, and `Calc.IsLeapYear(year)` tells a leap year. The `float` forms take `BondF32` and `float` numbers. A bad input throws `FiniteMathException` with `ErrorKind.InvalidInput`. Example:
+
+```csharp
+var p = Calc.BondPrice(new Bond(100.0, 0.05, 2, 10, 100.0, 1.0), 0.04);
+Console.WriteLine($"{p.Dirty:F6} {p.Clean:F6}");
+```
+
+Output:
+
+```text
+104.491293 104.491293
+```
+
 ## Functions without a C# method
 
 These functions of the C header have no C# method. Each has a reason.
 
+- `rm_finite_day_count_factor_f32`: offered as `Calc.DayCountFactorF32`; the date arguments have no float type, so it cannot be an overload of `Calc.DayCountFactor`.
 - `rm_finite_error_kind`: a status code never goes back to you as a number; the exception has the kind as an `ErrorKind`.
 - `rm_finite_error_kind_name`: the name of an error kind is the name of the `ErrorKind` constant.
 - `rm_finite_status_name`: a status code never goes back to you as a number; the exception has the kind as an `ErrorKind`.
@@ -1011,4 +1027,3 @@ Ask a question or report a fault on the [issues page](https://github.com/ricemat
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
-- `rm_finite_day_count_factor_f32`: offered as `Calc.DayCountFactorF32`; the date arguments have no float type, so it cannot be an overload of `Calc.DayCountFactor`.
