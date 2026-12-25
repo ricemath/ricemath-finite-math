@@ -57,7 +57,7 @@ procedure Measured_Checks is
          V := Dp.Meas.Value (R);
          return V < 0.0;
       exception
-         when Unavailable_Value =>
+         when Dp.Meas.Unavailable_Value =>
             return True;
       end Raises_Unavailable;
       function Plain_Sf (R, N, F : Long_Float) return Long_Float
