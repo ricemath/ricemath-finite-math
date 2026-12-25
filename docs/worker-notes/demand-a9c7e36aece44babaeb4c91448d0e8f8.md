@@ -8,3 +8,4 @@ Start: check which languages lack bond bindings; add missing; keep gate green.
 - 2026-12-25T02:59:46Z launcher: no commit for 60 s; 454 s elapsed. Files changed so far: docs/worker-notes/demand-a9c7e36aece44babaeb4c91448d0e8f8.md.
 - 2026-12-25T03:00:47Z launcher: no commit for 60 s; 515 s elapsed. Files changed so far: docs/worker-notes/demand-a9c7e36aece44babaeb4c91448d0e8f8.md.
 - 2026-12-25T03:01:48Z launcher: no commit for 60 s; 576 s elapsed. Files changed so far: docs/worker-notes/demand-a9c7e36aece44babaeb4c91448d0e8f8.md.
+fixed Java CompatibilityTest F32 return types; rerun gate
