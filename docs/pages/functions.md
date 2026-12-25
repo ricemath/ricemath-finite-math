@@ -1357,7 +1357,7 @@ assert!((y - 0.05).abs() < 1e-12);
 
 ## Dated cash flows
 
-**Languages:** these functions are in Rust, C (`rm_finite_xnpv` and the others in the header), C#, Java, Python (ctypes and pyo3), Perl, R and Fortran. In C, dates are 64-bit day numbers. Each language also takes its own date type and cuts a time of day to its day. `xnpv_dates` is only in Rust, because a date record is a Rust type. MATLAB, Octave, COBOL and the Excel add-in do not have them yet: their pages say why.
+**Languages:** these functions are in Rust, C (`rm_finite_xnpv` and the others in the header), C#, Java, Python (ctypes and pyo3), Perl, R, Fortran, Go, Ada, WebAssembly and JavaScript, and the Excel add-in (`excel/`, with the names `NPV_ON_DATES`, `IRR_ON_DATES` and others, not `XNPV` and `XIRR`). Go and Ada are native ports; the WebAssembly module has its own entry points for them. In C, dates are 64-bit day numbers. Each language also takes its own date type and cuts a time of day to its day. `xnpv_dates` is only in Rust, because a date record is a Rust type. MATLAB, Octave, COBOL and the Excel XLL add-in (`excel-xll/`) do not have them yet: their pages say why.
 
 Present value and rate of return for money paid on dates (module `ricemath_finite_math::dated`). The first payment is the date of the present value. The times are in years of 365 days. This is mathematics, not advice. The powers have fractional exponents, so there is no exact (rational) form of these functions. The correlated form (`_propagate`) is not built: the inputs are slices, and `docs/expansion/dated-cash-flows-rs.md` gives the reason.
 

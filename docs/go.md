@@ -143,7 +143,7 @@ invalid input rate: must be finite and greater than -1
 Present value and rate of return for cash flows on dates. This is mathematics, not advice. The plain call is `Xnpv(rate, amounts, dayNumbers)`. A day number is a whole day (`int64`) in any one scale. Only the days after the first day count, in a year of 365 days. The result is a number in the unit of the amounts.
 
 - `Xnpv`, `XnpvWith` (your own days in a year), `XnpvDates` (`time.Time` values; a time of day is cut to its day) and `NpvDated` (times in years): present value at the first date.
-- `Xirr(amounts, dayNumbers, guess)`, `IrrDated` and `XirrAll(amounts, dayNumbers, low, high, maxRoots)`: the rate where the present value is 0. `XirrAll` gives a slice; a short `maxRoots` gives a `LengthMismatchError` for `out`.
+- `Xirr` (`Xirr(amounts, dayNumbers, guess)`), `IrrDated` and `XirrAll(amounts, dayNumbers, low, high, maxRoots)`: the rate where the present value is 0. `XirrAll` gives a slice; a short `maxRoots` gives a `LengthMismatchError` for `out`.
 - `XnpvU` and `XirrU`: the value and its standard deviation as a `DatedUncertain` (`Value`, `StdDev`) for independent inputs.
 
 Errors: a day before the first day is an `InvalidInputError` for `day_numbers`; amounts of one sign, or no rate found, is an `InvalidInputError` for `amounts` or a `NoSolutionError`. Go uses `Xnpv` for `xnpv_dates` of Rust with `XnpvDates`. Every function of the note `docs/expansion/dated-cash-flows-rs.md` is in Go.
