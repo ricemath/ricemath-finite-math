@@ -315,6 +315,120 @@ def dated_binding(name: str, index: int) -> tuple[list, str, str]:
     return lines, f'    {{"{name}", {len(names)}, "v"}},', wrapper
 
 
+LP_NAMES = {
+    "lp_solve": ["sense", "n", "m", "c", "a", "relations", "b"],
+    "lp_solve_exact": ["sense", "n", "m", "c_num", "c_den", "a_num", "a_den", "relations",
+                       "b_num", "b_den"],
+}
+LP_DOC = {
+    "lp_solve": "Solve a linear program. Result: status, objective, x(n), slack(m), dual(m), "
+                "reduced_cost(n).",
+    "lp_solve_exact": "Solve a linear program with fractions (int64 numerator and denominator). "
+                      "Result: status, then each number of lp_solve as numerator and denominator.",
+}
+LP_PRELUDE = [
+    "        const int32_t sense = (int32_t)scalar(inputs[0], 'w');",
+    "        const size_t n = (size_t)scalar(inputs[1], 'z');",
+    "        const size_t m = (size_t)scalar(inputs[2], 'z');",
+    "        if (n == 0 || n > 64) { return dimension_error(\"n\", 1, error); }",
+    "        if (m == 0 || m > 64) { return dimension_error(\"m\", 2, error); }",
+]
+LP_BODY = {
+    "lp_solve": [
+        '        if (!vector_length(inputs[3], n, "c", 3, error) ||',
+        '            !vector_length(inputs[4], product(m, n), "a", 4, error) ||',
+        '            !vector_length(inputs[5], m, "relations", 5, error) ||',
+        '            !vector_length(inputs[6], m, "b", 6, error)) {',
+        "            return mxCreateDoubleMatrix(0, 0, mxREAL);",
+        "        }",
+        "        double *c = vector_data(inputs[3], 0);",
+        "        double *a = vector_data(inputs[4], 0);",
+        "        int32_t *rel = int32_data(inputs[5], m);",
+        "        double *b = vector_data(inputs[6], 0);",
+        "        double *w = mxCalloc(sum(product(2, n), sum(product(2, m), 2)), sizeof(double));",
+        "        int32_t status = 0;",
+        "        rm_finite_error_detail detail = {0};",
+        "        const int32_t code = rm_finite_lp_solve(sense, n, m, c, a, rel, b, &status, w + 2,"
+        " &w[1], w + 2 + n, w + 2 + n + m, w + 2 + n + 2 * m, &detail);",
+        "        mxFree(c); mxFree(a); mxFree(rel); mxFree(b);",
+        "        *error = error_detail(code, &detail);",
+        "        mxArray *result = mxCreateDoubleMatrix(0, 0, mxREAL);",
+        "        if (code == 0) {",
+        "            const size_t total = (status == 0) ? 2 + 2 * n + 2 * m : 1;",
+        "            w[0] = (double)status;",
+        "            mxDestroyArray(result);",
+        "            result = numeric(total, 0);",
+        "            memcpy(mxGetData(result), w, total * sizeof(double));",
+        "        }",
+        "        mxFree(w);",
+        "        return result;",
+    ],
+    "lp_solve_exact": [
+        '        if (!vector_length(inputs[3], n, "c_num", 3, error) ||',
+        '            !vector_length(inputs[4], n, "c_den", 4, error) ||',
+        '            !vector_length(inputs[5], product(m, n), "a_num", 5, error) ||',
+        '            !vector_length(inputs[6], product(m, n), "a_den", 6, error) ||',
+        '            !vector_length(inputs[7], m, "relations", 7, error) ||',
+        '            !vector_length(inputs[8], m, "b_num", 8, error) ||',
+        '            !vector_length(inputs[9], m, "b_den", 9, error)) {',
+        "            return mxCreateDoubleMatrix(0, 0, mxREAL);",
+        "        }",
+        "        int64_t *cn = day_data(inputs[3], n);",
+        "        int64_t *cd = day_data(inputs[4], n);",
+        "        int64_t *an = day_data(inputs[5], product(m, n));",
+        "        int64_t *ad = day_data(inputs[6], product(m, n));",
+        "        int32_t *rel = int32_data(inputs[7], m);",
+        "        int64_t *bn = day_data(inputs[8], m);",
+        "        int64_t *bd = day_data(inputs[9], m);",
+        "        const size_t cells = sum(product(2, n), sum(product(2, m), 1));",
+        "        int64_t *nu = mxCalloc(cells, sizeof(int64_t));",
+        "        int64_t *de = mxCalloc(cells, sizeof(int64_t));",
+        "        rm_finite_lp_exact_out out = {nu + 1, de + 1, nu, de, nu + 1 + n, de + 1 + n,",
+        "            nu + 1 + n + m, de + 1 + n + m, nu + 1 + n + 2 * m, de + 1 + n + 2 * m};",
+        "        int32_t status = 0;",
+        "        rm_finite_error_detail detail = {0};",
+        "        const int32_t code = rm_finite_lp_solve_exact(sense, n, m, cn, cd, an, ad, rel,"
+        " bn, bd, &status, &out, &detail);",
+        "        mxFree(cn); mxFree(cd); mxFree(an); mxFree(ad); mxFree(rel); mxFree(bn); mxFree(bd);",
+        "        *error = error_detail(code, &detail);",
+        "        mxArray *result = mxCreateDoubleMatrix(0, 0, mxREAL);",
+        "        if (code == 0) {",
+        "            const size_t total = (status == 0) ? 1 + 2 * cells : 1;",
+        "            mxDestroyArray(result);",
+        "            result = numeric(total, 0);",
+        "            double *r = (double *)mxGetData(result);",
+        "            r[0] = (double)status;",
+        "            for (size_t i = 0; status == 0 && i < cells; ++i) {",
+        "                r[1 + i] = (double)nu[i];",
+        "                r[1 + cells + i] = (double)de[i];",
+        "            }",
+        "        }",
+        "        mxFree(nu); mxFree(de);",
+        "        return result;",
+    ],
+}
+
+
+def lp_binding(name: str, index: int) -> tuple[list, str, str]:
+    """Generate the gateway case of an LP function (double results)."""
+    names = LP_NAMES[name]
+    lines = [f"    case {index}: {{", *LP_PRELUDE, *LP_BODY[name], "    }"]
+    layout = ("% Output: column vector [status; objective; x; slack; dual; reduced_cost]; only the\n"
+              "% status when it is not 0 (1 infeasible, 2 unbounded).\n" if name == "lp_solve" else
+              "% Output: column vector [status; numerators; denominators]. Each half holds objective,\n"
+              "% x, slack, dual, reduced_cost in this order; only the status when it is not 0.\n"
+              "% Numerators and denominators are integers below 2^53.\n")
+    wrapper = (f"function [result, err] = {name}({', '.join(names)})\n"
+               f"% {name.upper()} {LP_DOC[name]}\n"
+               f"% Usage: result = ricemath.finitemath.{name}({', '.join(names)})\n"
+               "% sense: 0 maximize, 1 minimize. relations: -1 <=, 0 =, 1 >=. a is m*n, row-major.\n"
+               + layout +
+               "% Errors: ricemath:finitemath:<kind>, including length_mismatch.\n" + COPYRIGHT +
+               f"    [result, err] = ricemath_finitemath_call(nargout, '{name}', {{{', '.join(names)}}});\n"
+               "end\n")
+    return lines, f'    {{"{name}", {len(names)}, "v"}},', wrapper
+
+
 def generate() -> tuple[dict[str, str], list[str], list[str]]:
     """Return all generated paths and their deterministic contents."""
     header = (ROOT / "capi/include/ricemath_finite_math.h").read_text()
@@ -353,8 +467,8 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
         table.append(entry)
         files[f"+ricemath/+finitemath/{name}.m"] = wrapper
         bound.append(name)
-    for name in DATED:
-        lines, entry, wrapper = dated_binding(name, len(bound))
+    for name in [*DATED, *LP_NAMES]:
+        lines, entry, wrapper = (dated_binding if name in DATED else lp_binding)(name, len(bound))
         vectors.extend(lines)
         unames.append("    {NULL},")
         table.append(entry)

@@ -57,6 +57,19 @@ static double scalar(const mxArray *array, char kind)
     return argument(array, 0, kind);
 }
 static mxArray *error_detail(int32_t code, const rm_finite_error_detail *detail);
+static int32_t *int32_data(const mxArray *array, size_t count)
+{
+    int32_t *data = mxCalloc(count ? count : 1, sizeof(int32_t));
+    for (size_t i = 0; i < count; ++i) {
+        const double value = element(array, i);
+        if (!isfinite(value) || value != floor(value) || fabs(value) > 2147483647.0) {
+            mexErrMsgIdAndTxt("ricemath:finitemath:invalid_input", "Relations must be integers");
+            return data;
+        }
+        data[i] = (int32_t)value;
+    }
+    return data;
+}
 /* Day numbers must be whole numbers that a double holds exactly. */
 static int64_t *day_data(const mxArray *array, size_t count)
 {
