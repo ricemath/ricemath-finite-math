@@ -271,6 +271,12 @@ and k = 4. Slopes vary the named real coordinate, with all other inputs fixed.
 | rate R selection tie | pmt = -2; nper=2, pv=1, fv=2.99 | 0.2 | 9.5 | -10.5 | jump |
 <!-- seams:end -->
 
+## Ada
+
+Every function with an uncertainty form (`_u` or `_propagate`) in the C header has a `Measured`
+overload in `ada/`. There is no exception today. `tests/ada_uncertain_coverage.rs` checks this
+in the gate; a function that cannot have a form goes in its short reasoned list.
+
 ## Release notes
 
 The plain Rust and C signatures and scalar result bits are pinned before uncertainty work.

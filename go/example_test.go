@@ -117,3 +117,17 @@ func Example_errors() {
 	// true
 	// invalid input rate: must be finite and greater than -1
 }
+
+func ExampleXnpv() {
+	// docs:start-dated
+	amounts := []float64{-10000, 2750, 4250, 3250, 2750}
+	days := []int64{0, 60, 303, 411, 456}
+	v, _ := finitemath.Xnpv(0.09, amounts, days)
+	r, _ := finitemath.Xirr(amounts, days, 0.1)
+	fmt.Printf("dated xnpv %.6f\ndated xirr %.6f\n", v, r)
+	// docs:end-dated
+
+	// Output:
+	// dated xnpv 2086.647602
+	// dated xirr 0.373363
+}
