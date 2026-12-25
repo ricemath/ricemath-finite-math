@@ -95,7 +95,7 @@ fn status_code(s: LpStatus) -> i32 {
     match s {
         LpStatus::Optimal => 0,
         LpStatus::Infeasible => 1,
-        _ => 2,
+        LpStatus::Unbounded => 2,
     }
 }
 
@@ -173,10 +173,14 @@ pub unsafe extern "C" fn rm_finite_lp_solve(
         let (sl, du) = (output(slack, m, "slack")?, output(dual, m, "dual")?);
         let rc = output(reduced_cost, n, "reduced_cost")?;
         let r = lp_solve_f64(sense, c, a, &rel, b).map_err(|e| core_fault(&e))?;
-        st[0] = status_code(r.status);
+        if let Some(slot) = st.first_mut() {
+            *slot = status_code(r.status);
+        }
         if r.status == LpStatus::Optimal {
             x.copy_from_slice(&r.x);
-            obj[0] = r.objective;
+            if let Some(slot) = obj.first_mut() {
+                *slot = r.objective;
+            }
             sl.copy_from_slice(&r.slack);
             du.copy_from_slice(&r.dual);
             rc.copy_from_slice(&r.reduced_cost);
@@ -194,7 +198,10 @@ struct Exact {
     b: Vec<Frac>,
 }
 
-#[allow(clippy::too_many_arguments)]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the arguments mirror the C signature"
+)]
 fn read_exact(
     sense: i32,
     n: usize,
@@ -246,7 +253,7 @@ fn write_exact(r: &LpResult, o: &RmFiniteLpExactOut, n: usize, m: usize) -> Resu
     put(
         output(o.x_num, n, "out")?,
         output(o.x_den, n, "out")?,
-        &r.x[..n],
+        r.x.get(..n).unwrap_or(&[]),
     )?;
     put(
         output(o.objective_num, 1, "out")?,
@@ -256,17 +263,17 @@ fn write_exact(r: &LpResult, o: &RmFiniteLpExactOut, n: usize, m: usize) -> Resu
     put(
         output(o.slack_num, m, "out")?,
         output(o.slack_den, m, "out")?,
-        &r.slack[..m],
+        r.slack.get(..m).unwrap_or(&[]),
     )?;
     put(
         output(o.dual_num, m, "out")?,
         output(o.dual_den, m, "out")?,
-        &r.dual[..m],
+        r.dual.get(..m).unwrap_or(&[]),
     )?;
     put(
         output(o.reduced_cost_num, n, "out")?,
         output(o.reduced_cost_den, n, "out")?,
-        &r.reduced_cost[..n],
+        r.reduced_cost.get(..n).unwrap_or(&[]),
     )
 }
 
@@ -312,7 +319,9 @@ pub unsafe extern "C" fn rm_finite_lp_solve_exact(
             // SAFETY: `out` is non-null and the caller promises a valid struct.
             write_exact(&r, unsafe { &*out }, n, m)?;
         }
-        st[0] = status_code(r.status);
+        if let Some(slot) = st.first_mut() {
+            *slot = status_code(r.status);
+        }
         Ok(())
     });
     finish(r, detail)
@@ -421,7 +430,9 @@ pub unsafe extern "C" fn rm_finite_lp_solve_steps(
         if let Some(f) = stop {
             return Err(f);
         }
-        st[0] = status_code(r?.status);
+        if let Some(slot) = st.first_mut() {
+            *slot = status_code(r?.status);
+        }
         Ok(())
     });
     finish(r, detail)
