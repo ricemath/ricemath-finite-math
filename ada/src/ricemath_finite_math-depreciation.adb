@@ -185,13 +185,13 @@ package body Ricemath_Finite_Math.Depreciation is
    begin
       if Plain.Err.Kind = Ok then
          declare
-            use type Meas.Real_Array;
             C      : constant Real := Cost.Value;
             S      : constant Real := Salvage.Value;
             U      : constant Meas.Real_Array (1 .. 2) :=
               [Cost.Std_Dev, Salvage.Std_Dev];
             Rate   : constant Real := 2.0 / Real (Life);
-            Om     : constant Real := (if Rate >= 1.0 then 0.0 else 1.0 - Rate);
+            Om     : constant Real :=
+              (if Rate >= 1.0 then 0.0 else 1.0 - Rate);
             Pw     : constant Real := Math."**" (Om, Real (Period - 1));
             B      : constant Meas.Real_Array (1 .. 2) := [Pw, -1.0];
             A      : constant Meas.Real_Array (1 .. 2) :=

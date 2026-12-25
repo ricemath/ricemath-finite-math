@@ -2,6 +2,7 @@ with Ada.Command_Line;
 with Ada.Numerics.Long_Elementary_Functions; use Ada.Numerics.Long_Elementary_Functions;
 with Ada.Text_IO;
 with Ricemath_Finite_Math; use Ricemath_Finite_Math;
+with Ricemath_Finite_Math.Amortization;
 with Ricemath_Finite_Math.Annuity;
 with Ricemath_Finite_Math.Depreciation;
 with Ricemath_Finite_Math.Measured;
@@ -12,6 +13,8 @@ procedure Measured_Checks is
    use M;
    package An is new Ricemath_Finite_Math.Annuity (Long_Float);
    package Dp is new Ricemath_Finite_Math.Depreciation (Long_Float);
+   package Am is new Ricemath_Finite_Math.Amortization (Long_Float);
+   use type Am.Meas.Note_Kind;
    use type An.Meas.Note_Kind;
    use type Dp.Meas.Note_Kind;
    Failures : Natural := 0;
@@ -157,6 +160,126 @@ procedure Measured_Checks is
         ("exact zero salvage is available",
          Zero_Exact.Err.Kind = Ok and then Zero_Exact.Note.Kind /= Dp.Meas.Unavailable);
    end Part1_Checks;
+   --  Part 2 overloads: bits equal plain, slopes agree with a central
+   --  difference, the correlation enters the variance, near_limit is kept.
+   procedure Part2_Checks is
+      Fd_Tol : constant Long_Float := 1.0e-5;
+      function Close (A, B : Long_Float) return Boolean
+      is (abs (A - B) <= Fd_Tol * (1.0 + abs B));
+      H      : constant Long_Float := 1.0e-6;
+      Cost   : constant Dp.Measured := (1000.0, 10.0);
+      Salv   : constant Dp.Measured := (100.0, 5.0);
+      Corr2  : constant Dp.Correlation (1 .. 2, 1 .. 2) :=
+        [[1.0, 0.6], [0.6, 1.0]];
+      Dd     : constant Dp.Measured_Result :=
+        Dp.Double_Declining_Balance (Cost, Salv, 5, 2);
+      Dc     : constant Dp.Measured_Result :=
+        Dp.Double_Declining_Balance (Cost, Salv, 5, 2, Corr2);
+      Sy     : constant Dp.Measured_Result :=
+        Dp.Sum_Of_Years_Digits (Cost, Salv, 5, 2);
+      Sc     : constant Dp.Measured_Result :=
+        Dp.Sum_Of_Years_Digits (Cost, Salv, 5, 2, Corr2);
+      Sy_Near : constant Dp.Measured_Result :=
+        Dp.Sum_Of_Years_Digits ((1000.0, 10.0), (995.0, 5.0), 5, 2);
+      Rt     : constant Am.Measured := (0.05, 0.004);
+      Pr     : constant Am.Measured := (1000.0, 20.0);
+      Corr   : constant Am.Correlation (1 .. 2, 1 .. 2) :=
+        [[1.0, 0.5], [0.5, 1.0]];
+      Ba     : constant Am.Measured_Result :=
+        Am.Balance_After (Rt, 12, Pr, 6);
+      Ti     : constant Am.Measured_Result := Am.Total_Interest (Rt, 12, Pr);
+      Tp     : constant Am.Measured_Result := Am.Total_Paid (Rt, 12, Pr);
+      Tc     : constant Am.Measured_Result :=
+        Am.Total_Paid (Rt, 12, Pr, Corr);
+      Edge   : constant Am.Measured_Result :=
+        Am.Total_Interest ((0.001, 0.001), 12, Pr);
+      Bad    : constant Am.Measured_Result :=
+        Am.Total_Paid ((-2.0, 0.0), 12, Pr);
+      function Pb (R, P : Long_Float) return Long_Float
+      is (Am.Balance_After (R, 12, P, 6).Value);
+      function Pi (R, P : Long_Float) return Long_Float
+      is (Am.Total_Interest (R, 12, P).Value);
+      function Pp (R, P : Long_Float) return Long_Float
+      is (Am.Total_Paid (R, 12, P).Value);
+      function Dd_Plain (C, S : Long_Float) return Long_Float
+      is (Dp.Double_Declining_Balance (C, S, 5, 2).Value);
+      function Sy_Plain (C, S : Long_Float) return Long_Float
+      is (Dp.Sum_Of_Years_Digits (C, S, 5, 2).Value);
+      Var_Sy : constant Long_Float :=
+        Sy.Grad (1) ** 2 * 10.0 ** 2 + Sy.Grad (2) ** 2 * 5.0 ** 2;
+      Cov_Sy : constant Long_Float :=
+        Var_Sy + 2.0 * Sy.Grad (1) * Sy.Grad (2) * 0.6 * 10.0 * 5.0;
+      Var_Tp : constant Long_Float :=
+        Tp.Grad (1) ** 2 * 0.004 ** 2 + Tp.Grad (2) ** 2 * 20.0 ** 2;
+      Cov_Tp : constant Long_Float :=
+        Var_Tp + 2.0 * Tp.Grad (1) * Tp.Grad (2) * 0.5 * 0.004 * 20.0;
+   begin
+      Check
+        ("ddb bits",
+         Dp.Meas.Value (Dd) = Dp.Double_Declining_Balance (1000.0, 100.0, 5, 2).Value);
+      Check
+        ("syd bits",
+         Dp.Meas.Value (Sy) = Dp.Sum_Of_Years_Digits (1000.0, 100.0, 5, 2).Value);
+      Check
+        ("balance_after bits",
+         Am.Meas.Value (Ba) = Pb (0.05, 1000.0));
+      Check
+        ("total_interest bits", Am.Meas.Value (Ti) = Pi (0.05, 1000.0));
+      Check ("total_paid bits", Am.Meas.Value (Tp) = Pp (0.05, 1000.0));
+      Check
+        ("ddb slope cost",
+         Close
+           (Dd.Grad (1),
+            (Dd_Plain (1000.0 + H, 100.0) - Dd_Plain (1000.0 - H, 100.0))
+            / (2.0 * H)));
+      Check
+        ("syd slope salvage",
+         Close
+           (Sy.Grad (2),
+            (Sy_Plain (1000.0, 100.0 + H) - Sy_Plain (1000.0, 100.0 - H))
+            / (2.0 * H)));
+      Check
+        ("balance slope rate",
+         Close
+           (Ba.Grad (1),
+            (Pb (0.05 + H, 1000.0) - Pb (0.05 - H, 1000.0)) / (2.0 * H)));
+      Check
+        ("balance slope principal",
+         Close
+           (Ba.Grad (2),
+            (Pb (0.05, 1000.0 + H) - Pb (0.05, 1000.0 - H)) / (2.0 * H)));
+      Check
+        ("interest slope rate",
+         Close
+           (Ti.Grad (1),
+            (Pi (0.05 + H, 1000.0) - Pi (0.05 - H, 1000.0)) / (2.0 * H)));
+      Check
+        ("interest slope principal",
+         Close
+           (Ti.Grad (2),
+            (Pi (0.05, 1000.0 + H) - Pi (0.05, 1000.0 - H)) / (2.0 * H)));
+      Check
+        ("paid slope rate",
+         Close
+           (Tp.Grad (1),
+            (Pp (0.05 + H, 1000.0) - Pp (0.05 - H, 1000.0)) / (2.0 * H)));
+      Check
+        ("paid slope principal",
+         Close
+           (Tp.Grad (2),
+            (Pp (0.05, 1000.0 + H) - Pp (0.05, 1000.0 - H)) / (2.0 * H)));
+      Check
+        ("syd correlated variance",
+         abs (Dp.Meas.Std_Dev (Sc) ** 2 - Cov_Sy) <= 1.0e-9 * Cov_Sy);
+      Check
+        ("paid correlated variance",
+         abs (Am.Meas.Std_Dev (Tc) ** 2 - Cov_Tp) <= 1.0e-9 * Cov_Tp);
+      Check ("ddb correlated differs", Dp.Meas.Std_Dev (Dc) /= Dp.Meas.Std_Dev (Dd));
+      Check ("syd near_limit", Sy_Near.Note.Kind = Dp.Meas.Near_Limit);
+      Check ("interest near_limit", Edge.Note.Kind = Am.Meas.Near_Limit);
+      Check ("far from limit no note", Ba.Note.Kind = Am.Meas.No_Note);
+      Check ("plain error kept", Bad.Err.Kind /= Ok);
+   end Part2_Checks;
    Far   : constant Long_Float := Long_Float'Last;
    X     : constant Measured_Array (1 .. 2) := [(3.0, 0.1), (4.0, 0.2)];
    Lo    : constant Real_Array (1 .. 2) := [-Far, -Far];
@@ -172,6 +295,7 @@ procedure Measured_Checks is
      Propagate ("a,b", Neg, Lo, Hi, 12.0, (Kind => Ok), [4.0, 3.0]);
 begin
    Part1_Checks;
+   Part2_Checks;
    Check ("value", Value (R) = 12.0);
    Check ("std_dev", abs (Std_Dev (R) - 0.72111025509279785) < 1.0e-12);
    Check ("exact", Std_Dev (E) = 0.0);

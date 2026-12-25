@@ -147,4 +147,101 @@ package body Ricemath_Finite_Math.Amortization is
    function Total_Paid
      (Rate : Real; Nper : Count; Principal : Real) return Scalar_Result
    is (Total (Rate, Nper, Principal, False));
+   Inf : constant Real := Real'Last;
+   function Zero_Corner (X : Measured) return String
+   is (if X.Std_Dev > 0.0 and then abs X.Value <= 2.0 * X.Std_Dev
+       then "rate"
+       else "");
+   function Loan_Propagate
+     (Rate, Principal : Measured;
+      Plain           : Scalar_Result;
+      G               : Meas.Real_Array;
+      Corr            : Correlation) return Measured_Result
+   is (Meas.Propagate
+         ("rate,principal",
+          [Rate, Principal],
+          [-1.0, -Inf],
+          [Inf, Inf],
+          Plain.Value,
+          Plain.Err,
+          G,
+          Corr,
+          [True, False],
+          Zero_Corner (Rate)));
+   function Balance_After
+     (Rate      : Measured;
+      Nper      : Count;
+      Principal : Measured;
+      K         : Count;
+      Corr      : Correlation := Meas.No_Correlation)
+      return Measured_Result
+   is
+      Plain : constant Scalar_Result :=
+        Balance_After (Rate.Value, Nper, Principal.Value, K);
+      G     : Meas.Real_Array (1 .. 2) := [others => 0.0];
+   begin
+      if Plain.Err.Kind = Ok then
+         declare
+            First : constant Meas.Series :=
+              Meas.Accumulation (Rate.Value, Real (K));
+            Total : constant Meas.Series :=
+              Meas.Accumulation (Rate.Value, Real (Nper));
+         begin
+            G :=
+              [-Principal.Value
+               * (First.D_Rate * Total.Sum - First.Sum * Total.D_Rate)
+               / (Total.Sum * Total.Sum),
+               1.0 - First.Sum / Total.Sum];
+         end;
+      end if;
+      return Loan_Propagate (Rate, Principal, Plain, G, Corr);
+   end Balance_After;
+   function Total_Propagate
+     (Rate      : Measured;
+      Nper      : Count;
+      Principal : Measured;
+      Plain     : Scalar_Result;
+      Minus     : Real;
+      Corr      : Correlation) return Measured_Result
+   is
+      G : Meas.Real_Array (1 .. 2) := [others => 0.0];
+   begin
+      if Plain.Err.Kind = Ok then
+         declare
+            N : constant Real := Real (Nper);
+            A : constant Meas.Series := Meas.Ordinary (Rate.Value, N);
+         begin
+            G :=
+              [-N * Principal.Value * A.D_Rate / (A.Sum * A.Sum),
+               N / A.Sum - Minus];
+         end;
+      end if;
+      return Loan_Propagate (Rate, Principal, Plain, G, Corr);
+   end Total_Propagate;
+   function Total_Interest
+     (Rate      : Measured;
+      Nper      : Count;
+      Principal : Measured;
+      Corr      : Correlation := Meas.No_Correlation)
+      return Measured_Result
+   is (Total_Propagate
+         (Rate,
+          Nper,
+          Principal,
+          Total_Interest (Rate.Value, Nper, Principal.Value),
+          1.0,
+          Corr));
+   function Total_Paid
+     (Rate      : Measured;
+      Nper      : Count;
+      Principal : Measured;
+      Corr      : Correlation := Meas.No_Correlation)
+      return Measured_Result
+   is (Total_Propagate
+         (Rate,
+          Nper,
+          Principal,
+          Total_Paid (Rate.Value, Nper, Principal.Value),
+          0.0,
+          Corr));
 end Ricemath_Finite_Math.Amortization;
