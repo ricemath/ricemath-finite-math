@@ -1,9 +1,9 @@
 package com.ricemath.finitemath;
 
+import java.time.LocalDate;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
-import java.time.LocalDate;
 import java.util.Objects;
 
 /**
@@ -2786,6 +2786,314 @@ public final class FiniteMath {
                 value, stdDev, corr, new int[] {Native.u32("nper", nper)});
     }
     // END GENERATED MEASURED
+
+    /**
+     * Prices a bond from its yield.
+     *
+     * @param face the face value
+     * @param couponRate the coupon rate a year
+     * @param frequency the coupons a year; 1 or more
+     * @param periods the coupons left; 1 or more
+     * @param redemption the redemption value
+     * @param nextCouponFraction the part of a period to the next coupon; above 0, at most 1
+     * @param yieldRate the yield a year, compounded {@code frequency} times a year
+     * @return the dirty price, accrued interest and clean price
+     * @throws FiniteMathException when the C library rejects an input; the exception names the error kind
+     */
+    public static Bonds.Price bondPrice(double face, double couponRate, long frequency, long periods, double redemption, double nextCouponFraction, double yieldRate) {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment out = Native.output(arena, 3, 8);
+            MemorySegment detail = Native.detail(arena);
+            int status = Native.call("rm_finite_bond_price", "ddiidddpp", face, couponRate, Native.u32("frequency", frequency), Native.u32("periods", periods), redemption, nextCouponFraction, yieldRate, out, detail);
+            Native.check("bondPrice", status, detail);
+            return new Bonds.Price(out.getAtIndex(ValueLayout.JAVA_DOUBLE, 0), out.getAtIndex(ValueLayout.JAVA_DOUBLE, 1), out.getAtIndex(ValueLayout.JAVA_DOUBLE, 2));
+        }
+    }
+
+    /**
+     * Finds the yield of a bond from its dirty price.
+     *
+     * @param dirtyPrice the dirty price
+     * @param face the face value
+     * @param couponRate the coupon rate a year
+     * @param frequency the coupons a year; 1 or more
+     * @param periods the coupons left; 1 or more
+     * @param redemption the redemption value
+     * @param nextCouponFraction the part of a period to the next coupon; above 0, at most 1
+     * @return the yield a year
+     * @throws FiniteMathException when the C library rejects an input; the exception names the error kind
+     */
+    public static double bondYield(double dirtyPrice, double face, double couponRate, long frequency, long periods, double redemption, double nextCouponFraction) {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment out = Native.output(arena, 1, 8);
+            MemorySegment detail = Native.detail(arena);
+            int status = Native.call("rm_finite_bond_yield", "dddiiddpp", dirtyPrice, face, couponRate, Native.u32("frequency", frequency), Native.u32("periods", periods), redemption, nextCouponFraction, out, detail);
+            Native.check("bondYield", status, detail);
+            return out.get(ValueLayout.JAVA_DOUBLE, 0);
+        }
+    }
+
+    /**
+     * Gives the duration, convexity and one-basis-point price change of a bond.
+     *
+     * @param face the face value
+     * @param couponRate the coupon rate a year
+     * @param frequency the coupons a year; 1 or more
+     * @param periods the coupons left; 1 or more
+     * @param redemption the redemption value
+     * @param nextCouponFraction the part of a period to the next coupon; above 0, at most 1
+     * @param yieldRate the yield a year
+     * @return Macaulay and modified duration, convexity and the price change for one basis point
+     * @throws FiniteMathException when the C library rejects an input; the exception names the error kind
+     */
+    public static Bonds.Duration bondDuration(double face, double couponRate, long frequency, long periods, double redemption, double nextCouponFraction, double yieldRate) {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment out = Native.output(arena, 4, 8);
+            MemorySegment detail = Native.detail(arena);
+            int status = Native.call("rm_finite_bond_duration", "ddiidddpp", face, couponRate, Native.u32("frequency", frequency), Native.u32("periods", periods), redemption, nextCouponFraction, yieldRate, out, detail);
+            Native.check("bondDuration", status, detail);
+            return new Bonds.Duration(out.getAtIndex(ValueLayout.JAVA_DOUBLE, 0), out.getAtIndex(ValueLayout.JAVA_DOUBLE, 1), out.getAtIndex(ValueLayout.JAVA_DOUBLE, 2), out.getAtIndex(ValueLayout.JAVA_DOUBLE, 3));
+        }
+    }
+
+    /**
+     * Prices a zero-coupon bond.
+     *
+     * @param face the face value
+     * @param yieldRate the yield a year, compounded {@code frequency} times a year
+     * @param frequency the compounding periods a year; 1 or more
+     * @param years the years to maturity; 0 or more
+     * @return the price
+     * @throws FiniteMathException when the C library rejects an input; the exception names the error kind
+     */
+    public static double zeroCouponPrice(double face, double yieldRate, long frequency, double years) {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment out = Native.output(arena, 1, 8);
+            MemorySegment detail = Native.detail(arena);
+            int status = Native.call("rm_finite_zero_coupon_price", "ddidpp", face, yieldRate, Native.u32("frequency", frequency), years, out, detail);
+            Native.check("zeroCouponPrice", status, detail);
+            return out.get(ValueLayout.JAVA_DOUBLE, 0);
+        }
+    }
+
+    /**
+     * Finds the yield of a zero-coupon bond.
+     *
+     * @param price the price
+     * @param face the face value
+     * @param frequency the compounding periods a year; 1 or more
+     * @param years the years to maturity; above 0
+     * @return the yield a year
+     * @throws FiniteMathException when the C library rejects an input; the exception names the error kind
+     */
+    public static double zeroCouponYield(double price, double face, long frequency, double years) {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment out = Native.output(arena, 1, 8);
+            MemorySegment detail = Native.detail(arena);
+            int status = Native.call("rm_finite_zero_coupon_yield", "ddidpp", price, face, Native.u32("frequency", frequency), years, out, detail);
+            Native.check("zeroCouponYield", status, detail);
+            return out.get(ValueLayout.JAVA_DOUBLE, 0);
+        }
+    }
+
+    /**
+     * Prices a bond from its yield. This form uses {@code float}.
+     *
+     * @param face the face value
+     * @param couponRate the coupon rate a year
+     * @param frequency the coupons a year; 1 or more
+     * @param periods the coupons left; 1 or more
+     * @param redemption the redemption value
+     * @param nextCouponFraction the part of a period to the next coupon; above 0, at most 1
+     * @param yieldRate the yield a year, compounded {@code frequency} times a year
+     * @return the dirty price, accrued interest and clean price
+     * @throws FiniteMathException when the C library rejects an input; the exception names the error kind
+     */
+    public static Bonds.PriceF32 bondPrice(float face, float couponRate, long frequency, long periods, float redemption, float nextCouponFraction, float yieldRate) {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment out = Native.output(arena, 3, 4);
+            MemorySegment detail = Native.detail(arena);
+            int status = Native.call("rm_finite_bond_price_f32", "ffiifffpp", face, couponRate, Native.u32("frequency", frequency), Native.u32("periods", periods), redemption, nextCouponFraction, yieldRate, out, detail);
+            Native.check("bondPrice", status, detail);
+            return new Bonds.PriceF32(out.getAtIndex(ValueLayout.JAVA_FLOAT, 0), out.getAtIndex(ValueLayout.JAVA_FLOAT, 1), out.getAtIndex(ValueLayout.JAVA_FLOAT, 2));
+        }
+    }
+
+    /**
+     * Finds the yield of a bond from its dirty price. This form uses {@code float}.
+     *
+     * @param dirtyPrice the dirty price
+     * @param face the face value
+     * @param couponRate the coupon rate a year
+     * @param frequency the coupons a year; 1 or more
+     * @param periods the coupons left; 1 or more
+     * @param redemption the redemption value
+     * @param nextCouponFraction the part of a period to the next coupon; above 0, at most 1
+     * @return the yield a year
+     * @throws FiniteMathException when the C library rejects an input; the exception names the error kind
+     */
+    public static float bondYield(float dirtyPrice, float face, float couponRate, long frequency, long periods, float redemption, float nextCouponFraction) {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment out = Native.output(arena, 1, 4);
+            MemorySegment detail = Native.detail(arena);
+            int status = Native.call("rm_finite_bond_yield_f32", "fffiiffpp", dirtyPrice, face, couponRate, Native.u32("frequency", frequency), Native.u32("periods", periods), redemption, nextCouponFraction, out, detail);
+            Native.check("bondYield", status, detail);
+            return out.get(ValueLayout.JAVA_FLOAT, 0);
+        }
+    }
+
+    /**
+     * Gives the duration, convexity and one-basis-point price change of a bond. This form uses {@code float}.
+     *
+     * @param face the face value
+     * @param couponRate the coupon rate a year
+     * @param frequency the coupons a year; 1 or more
+     * @param periods the coupons left; 1 or more
+     * @param redemption the redemption value
+     * @param nextCouponFraction the part of a period to the next coupon; above 0, at most 1
+     * @param yieldRate the yield a year
+     * @return Macaulay and modified duration, convexity and the price change for one basis point
+     * @throws FiniteMathException when the C library rejects an input; the exception names the error kind
+     */
+    public static Bonds.DurationF32 bondDuration(float face, float couponRate, long frequency, long periods, float redemption, float nextCouponFraction, float yieldRate) {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment out = Native.output(arena, 4, 4);
+            MemorySegment detail = Native.detail(arena);
+            int status = Native.call("rm_finite_bond_duration_f32", "ffiifffpp", face, couponRate, Native.u32("frequency", frequency), Native.u32("periods", periods), redemption, nextCouponFraction, yieldRate, out, detail);
+            Native.check("bondDuration", status, detail);
+            return new Bonds.DurationF32(out.getAtIndex(ValueLayout.JAVA_FLOAT, 0), out.getAtIndex(ValueLayout.JAVA_FLOAT, 1), out.getAtIndex(ValueLayout.JAVA_FLOAT, 2), out.getAtIndex(ValueLayout.JAVA_FLOAT, 3));
+        }
+    }
+
+    /**
+     * Prices a zero-coupon bond. This form uses {@code float}.
+     *
+     * @param face the face value
+     * @param yieldRate the yield a year, compounded {@code frequency} times a year
+     * @param frequency the compounding periods a year; 1 or more
+     * @param years the years to maturity; 0 or more
+     * @return the price
+     * @throws FiniteMathException when the C library rejects an input; the exception names the error kind
+     */
+    public static float zeroCouponPrice(float face, float yieldRate, long frequency, float years) {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment out = Native.output(arena, 1, 4);
+            MemorySegment detail = Native.detail(arena);
+            int status = Native.call("rm_finite_zero_coupon_price_f32", "ffifpp", face, yieldRate, Native.u32("frequency", frequency), years, out, detail);
+            Native.check("zeroCouponPrice", status, detail);
+            return out.get(ValueLayout.JAVA_FLOAT, 0);
+        }
+    }
+
+    /**
+     * Finds the yield of a zero-coupon bond. This form uses {@code float}.
+     *
+     * @param price the price
+     * @param face the face value
+     * @param frequency the compounding periods a year; 1 or more
+     * @param years the years to maturity; above 0
+     * @return the yield a year
+     * @throws FiniteMathException when the C library rejects an input; the exception names the error kind
+     */
+    public static float zeroCouponYield(float price, float face, long frequency, float years) {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment out = Native.output(arena, 1, 4);
+            MemorySegment detail = Native.detail(arena);
+            int status = Native.call("rm_finite_zero_coupon_yield_f32", "ffifpp", price, face, Native.u32("frequency", frequency), years, out, detail);
+            Native.check("zeroCouponYield", status, detail);
+            return out.get(ValueLayout.JAVA_FLOAT, 0);
+        }
+    }
+
+    /**
+     * Gives the part of a year between two dates.
+     *
+     * @param start the start date as {year, month, day}
+     * @param end the end date as {year, month, day}
+     * @param convention the convention
+     * @param nextCoupon the next coupon date as {year, month, day}; used only by Actual/Actual ICMA, else {@code null}
+     * @param frequency the coupons a year; used only by Actual/Actual ICMA
+     * @return the exact fraction and its value
+     * @throws FiniteMathException when the C library rejects an input; the exception names the error kind
+     */
+    public static Bonds.DayCount dayCountFactor(int[] start, int[] end, Bonds.Convention convention, int[] nextCoupon, long frequency) {
+        int[] next = nextCoupon == null ? new int[] {0, 0, 0} : nextCoupon;
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment out = Native.output(arena, 1, 8);
+            MemorySegment fraction = Native.output(arena, 2, 8);
+            MemorySegment detail = Native.detail(arena);
+            int status = Native.call("rm_finite_day_count_factor", "iiiiiiiiiiippp", date(start, "start")[0], date(start, "start")[1], date(start, "start")[2], date(end, "end")[0], date(end, "end")[1], date(end, "end")[2], convention.code(), date(next, "nextCoupon")[0], date(next, "nextCoupon")[1], date(next, "nextCoupon")[2], Native.u32("frequency", frequency), out, fraction, detail);
+            Native.check("dayCountFactor", status, detail);
+            return new Bonds.DayCount(fraction.getAtIndex(ValueLayout.JAVA_LONG, 0), fraction.getAtIndex(ValueLayout.JAVA_LONG, 1), out.get(ValueLayout.JAVA_DOUBLE, 0));
+        }
+    }
+
+    /**
+     * Gives the part of a year between two dates. This form uses {@code float} for the value.
+     *
+     * @param start the start date as {year, month, day}
+     * @param end the end date as {year, month, day}
+     * @param convention the convention
+     * @param nextCoupon the next coupon date as {year, month, day}; used only by Actual/Actual ICMA, else {@code null}
+     * @param frequency the coupons a year; used only by Actual/Actual ICMA
+     * @return the exact fraction and its value
+     * @throws FiniteMathException when the C library rejects an input; the exception names the error kind
+     */
+    public static Bonds.DayCountF32 dayCountFactorF32(int[] start, int[] end, Bonds.Convention convention, int[] nextCoupon, long frequency) {
+        int[] next = nextCoupon == null ? new int[] {0, 0, 0} : nextCoupon;
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment out = Native.output(arena, 1, 4);
+            MemorySegment fraction = Native.output(arena, 2, 8);
+            MemorySegment detail = Native.detail(arena);
+            int status = Native.call("rm_finite_day_count_factor_f32", "iiiiiiiiiiippp", date(start, "start")[0], date(start, "start")[1], date(start, "start")[2], date(end, "end")[0], date(end, "end")[1], date(end, "end")[2], convention.code(), date(next, "nextCoupon")[0], date(next, "nextCoupon")[1], date(next, "nextCoupon")[2], Native.u32("frequency", frequency), out, fraction, detail);
+            Native.check("dayCountFactor", status, detail);
+            return new Bonds.DayCountF32(fraction.getAtIndex(ValueLayout.JAVA_LONG, 0), fraction.getAtIndex(ValueLayout.JAVA_LONG, 1), out.get(ValueLayout.JAVA_FLOAT, 0));
+        }
+    }
+
+    private static int[] date(int[] value, String name) {
+        if (value == null || value.length != 3) {
+            throw new IllegalArgumentException(name + " must be {year, month, day}");
+        }
+        return value;
+    }
+
+    /**
+     * Counts the days from one date to another.
+     *
+     * @param start the start date as {year, month, day}
+     * @param end the end date as {year, month, day}
+     * @return the days from start to end; negative when end is earlier
+     * @throws FiniteMathException when the C library rejects an input; the exception names the error kind
+     */
+    public static long daysBetween(int[] start, int[] end) {
+        int[] a = date(start, "start");
+        int[] b = date(end, "end");
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment out = Native.output(arena, 1, 8);
+            MemorySegment detail = Native.detail(arena);
+            int status = Native.call("rm_finite_days_between", "iiiiiipp", a[0], a[1], a[2], b[0], b[1], b[2], out, detail);
+            Native.check("daysBetween", status, detail);
+            return out.get(ValueLayout.JAVA_LONG, 0);
+        }
+    }
+
+    /**
+     * Tells whether a year is a leap year of the Gregorian calendar.
+     *
+     * @param year the year
+     * @return {@code true} for a leap year
+     * @throws FiniteMathException when the C library rejects an input; the exception names the error kind
+     */
+    public static boolean isLeapYear(int year) {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment out = Native.output(arena, 1, 4);
+            MemorySegment detail = Native.detail(arena);
+            int status = Native.call("rm_finite_is_leap_year", "ipp", year, out, detail);
+            Native.check("isLeapYear", status, detail);
+            return out.get(ValueLayout.JAVA_INT, 0) != 0;
+        }
+    }
 
     // BEGIN DATED CASH FLOWS
     private static long[] days(LocalDate[] dates) {

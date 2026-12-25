@@ -84,7 +84,11 @@ mod errors {
 }
 mod arrays;
 mod batch;
+<<<<<<< HEAD
 mod dated;
+=======
+mod bonds;
+>>>>>>> c2960017da506b37c54f15782a45240292e0be52
 mod scalar;
 mod tvm;
 use pyo3::prelude::*;
@@ -95,6 +99,8 @@ fn native_pyo3(module: &Bound<'_, PyModule>) -> PyResult<()> {
     errors::register(module)?;
     tvm::register(module)?;
     scalar::register(module)?;
+    bonds::add_types(module)?;
+    bonds::register(module)?;
     arrays::register(module)?;
     dated::register(module)?;
     batch::register(module)

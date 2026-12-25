@@ -1317,6 +1317,10 @@ output line fails and names that line. The `ts` block equals `excel/examples/exa
 every id in `excel/generated/functions.json`. This page does not change the gate: the Excel test step
 already runs every `excel/tests/*.test.ts`.
 
+## Bonds and day counts
+
+Excel does not offer `bond_price`, `bond_yield`, `bond_duration`, `zero_coupon_price`, `zero_coupon_yield`, `day_count_factor`, `days_between` and `is_leap_year` yet. The reason: The Excel add-in has a user-defined function for each worksheet function; a bond with several results and a date argument needs a design for cells that is not made yet. The functions are in C, Python, C# and Java, and in Rust; see [the function list](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/pages/functions.md#bonds-and-day-counts).
+
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
