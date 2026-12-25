@@ -34,9 +34,11 @@ is
    function Nper
      (Rate, Payment, Present_Value, Future_Value : Measured;
       W                                          : When_Kind;
-      Corr : Correlation := Meas.No_Correlation) return Measured_Result;
+      Corr                                       : Correlation :=
+        Meas.No_Correlation) return Measured_Result;
    function Rate
      (Nper, Payment, Present_Value, Future_Value : Measured;
       W                                          : When_Kind;
-      Corr : Correlation := Meas.No_Correlation) return Measured_Result;
+      Corr                                       : Correlation :=
+        Meas.No_Correlation) return Measured_Result;
 end Ricemath_Finite_Math.Periods_Rate;

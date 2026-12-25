@@ -31,17 +31,17 @@ is
    --  Measured overloads: same names and argument order, each real input a
    --  Measured; Corr is optional. Plain calls are unchanged.
    function Ipmt
-     (Rate           : Measured;
-      Per            : Numbers.Count;
-      Nper, Pv, Fv   : Measured;
-      W              : When_Kind;
-      Corr           : Correlation := Meas.No_Correlation)
+     (Rate         : Measured;
+      Per          : Numbers.Count;
+      Nper, Pv, Fv : Measured;
+      W            : When_Kind;
+      Corr         : Correlation := Meas.No_Correlation)
       return Measured_Result;
    function Ppmt
-     (Rate           : Measured;
-      Per            : Numbers.Count;
-      Nper, Pv, Fv   : Measured;
-      W              : When_Kind;
-      Corr           : Correlation := Meas.No_Correlation)
+     (Rate         : Measured;
+      Per          : Numbers.Count;
+      Nper, Pv, Fv : Measured;
+      W            : When_Kind;
+      Corr         : Correlation := Meas.No_Correlation)
       return Measured_Result;
 end Ricemath_Finite_Math.Payment_Parts;

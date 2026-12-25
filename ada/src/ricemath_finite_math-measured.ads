@@ -56,7 +56,7 @@ is
    function Lin_Sd
      (G, U : Real_Array; Corr : Correlation := No_Correlation) return Real;
    type Boolean_Array is array (Positive range <>) of Boolean;
-   No_Strict : constant Boolean_Array (1 .. 0) := [];
+   No_Strict         : constant Boolean_Array (1 .. 0) := [];
    --  Names: input names separated by commas, in plain argument order.
    --  Lo, Hi: input limits (use -Real'Last and Real'Last for none).
    --  Plain: the plain result; Grad: its partial derivatives (when Ok).

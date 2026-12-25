@@ -125,7 +125,10 @@ package body Ricemath_Finite_Math.Tvm is
             C  : constant Real := 1.0 + R * Wf;
          begin
             G :=
-              [-(Present_Value.Value * N * Gr / (1.0 + R)
+              [-(Present_Value.Value
+                 * N
+                 * Gr
+                 / (1.0 + R)
                  + Payment.Value * (Wf * B.Sum + C * B.D_Rate)),
                -(Present_Value.Value * Gr * L + Payment.Value * C * B.D_Nper),
                -C * B.Sum,
@@ -166,7 +169,10 @@ package body Ricemath_Finite_Math.Tvm is
             C  : constant Real := 1.0 + R * Wf;
          begin
             G :=
-              [Future_Value.Value * N * E / (1.0 + R)
+              [Future_Value.Value
+               * N
+               * E
+               / (1.0 + R)
                - Payment.Value * (Wf * A.Sum + C * A.D_Rate),
                Future_Value.Value * L * E - Payment.Value * C * A.D_Nper,
                -C * A.Sum,
@@ -189,7 +195,8 @@ package body Ricemath_Finite_Math.Tvm is
    function Pmt
      (Rate, Nper, Present_Value, Future_Value : Measured;
       W                                       : When_Kind;
-      Corr : Correlation := Meas.No_Correlation) return Measured_Result
+      Corr                                    : Correlation :=
+        Meas.No_Correlation) return Measured_Result
    is
       Plain : constant Scalar_Result :=
         Pmt
@@ -205,7 +212,8 @@ package body Ricemath_Finite_Math.Tvm is
             B      : constant Meas.Series := Meas.Accumulation (R, N);
             Wf     : constant Real := Timing.Factor (W);
             C      : constant Real := 1.0 + R * Wf;
-            Top    : constant Real := Future_Value.Value + Present_Value.Value * Gr;
+            Top    : constant Real :=
+              Future_Value.Value + Present_Value.Value * Gr;
             Bottom : constant Real := C * B.Sum;
             DTop   : constant Meas.Real_Array (1 .. 4) :=
               [Present_Value.Value * N * Gr / (1.0 + R),

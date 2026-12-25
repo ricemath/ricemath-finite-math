@@ -186,7 +186,8 @@ package body Ricemath_Finite_Math.Annuity is
    end Annuity_Fv;
    function Growing_Annuity_Pv
      (Rate, Growth, Nper, Payment : Measured;
-      Corr : Correlation := Meas.No_Correlation) return Measured_Result
+      Corr                        : Correlation := Meas.No_Correlation)
+      return Measured_Result
    is
       Plain : constant Scalar_Result :=
         Growing_Annuity_Pv
@@ -236,8 +237,9 @@ package body Ricemath_Finite_Math.Annuity is
            [Rate.Std_Dev, Growth.Std_Dev],
            (if Corr'Length (1) = 0
             then Meas.No_Correlation
-            else [[1.0, Corr (Corr'First (1), Corr'First (2) + 1)],
-                  [Corr (Corr'First (1), Corr'First (2) + 1), 1.0]]));
+            else
+              [[1.0, Corr (Corr'First (1), Corr'First (2) + 1)],
+               [Corr (Corr'First (1), Corr'First (2) + 1), 1.0]]));
       return
         Meas.Propagate
           ("rate,growth,nper,payment",

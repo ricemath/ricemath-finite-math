@@ -48,5 +48,6 @@ is
       return Measured_Result;
    function Growing_Annuity_Pv
      (Rate, Growth, Nper, Payment : Measured;
-      Corr : Correlation := Meas.No_Correlation) return Measured_Result;
+      Corr                        : Correlation := Meas.No_Correlation)
+      return Measured_Result;
 end Ricemath_Finite_Math.Annuity;

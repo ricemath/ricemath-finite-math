@@ -98,7 +98,7 @@ package body Ricemath_Finite_Math.Measured is
    function Lin_Sd
      (G, U : Real_Array; Corr : Correlation := No_Correlation) return Real
    is
-      S : Real := 0.0;
+      S  : Real := 0.0;
       R0 : constant Integer := Corr'First (1);
       C0 : constant Integer := Corr'First (2);
    begin
@@ -112,8 +112,11 @@ package body Ricemath_Finite_Math.Measured is
             begin
                S :=
                  S
-                 + G (I) * G (J) * U (U'First + I - G'First)
-                   * U (U'First + J - G'First) * C;
+                 + G (I)
+                   * G (J)
+                   * U (U'First + I - G'First)
+                   * U (U'First + J - G'First)
+                   * C;
             end;
          end loop;
       end loop;
@@ -200,10 +203,10 @@ package body Ricemath_Finite_Math.Measured is
             if S > 0.0
               and then (V - 2.0 * S < Lo (Lo'First + I - 1)
                         or else V + 2.0 * S > Hi (Hi'First + I - 1)
-                        or else
-                          (I <= Strict'Length
-                           and then Strict (Strict'First + I - 1)
-                           and then V - 2.0 * S <= Lo (Lo'First + I - 1)))
+                        or else (I <= Strict'Length
+                                 and then Strict (Strict'First + I - 1)
+                                 and then V - 2.0 * S
+                                          <= Lo (Lo'First + I - 1)))
             then
                Result.Note :=
                  (Kind   => Near_Limit,
