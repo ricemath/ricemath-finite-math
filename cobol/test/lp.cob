@@ -75,25 +75,18 @@
        01 L-DEN USAGE POINTER.
        01 L-ENTER PIC S9(18) COMP-5.
        01 L-LEAVE PIC S9(18) COMP-5.
-       01 L-RESULT PIC S9(9) COMP-5.
        PROCEDURE DIVISION.
        MAIN-PARA.
            MOVE 3 TO C-V(1)
            MOVE 2 TO C-V(2)
-      *> a is 3 rows of 2 columns, row by row.
-           MOVE 1 TO A-V(1) A-V(2) A-V(3) A-V(6)
+      *> a is 3 rows of 2 columns, row by row: x + y, x + 3y, x.
+           MOVE 1 TO A-V(1) A-V(2) A-V(3) A-V(5)
            MOVE 3 TO A-V(4)
-           MOVE 0 TO A-V(5)
+           MOVE 0 TO A-V(6)
            MOVE 4 TO B-V(1)
            MOVE 6 TO B-V(2)
            MOVE 3 TO B-V(3)
-           MOVE -1 TO REL-V(1) REL-V(2)
-           MOVE -1 TO REL-V(3)
-      *> x <= 3 as the row (1, 0).
-           MOVE 1 TO A-V(5)
-           MOVE 0 TO A-V(6)
-           MOVE 1 TO A-V(1) A-V(2) A-V(3)
-           MOVE 3 TO A-V(4)
+           MOVE -1 TO REL-V(1) REL-V(2) REL-V(3)
            PERFORM CHECK-FLOAT
            PERFORM CHECK-EXACT
            PERFORM CHECK-STEPS
@@ -185,8 +178,7 @@
       *> The step callback counts the tableaus and tells the solver to go on.
        STEP-ENTRY SECTION.
            ENTRY "lp_step_cb" USING BY VALUE L-USER L-PHASE L-ROWS
-               L-COLS L-NUM L-DEN L-ENTER L-LEAVE
-               RETURNING L-RESULT.
+               L-COLS L-NUM L-DEN L-ENTER L-LEAVE.
            ADD 1 TO STEP-COUNT
-           MOVE 0 TO L-RESULT
+           MOVE 0 TO RETURN-CODE
            GOBACK.
