@@ -5,8 +5,8 @@ function test_coverage()
     header = fileread(fullfile(root, 'capi', 'include', 'ricemath_finite_math.h'));
     found = regexp(header, 'int32_t rm_finite_(\w+)\(', 'tokens');
     bound = ricemath_finitemath_mex('functions');
-    % Each exception has a reason; the page docs/matlab.md names the same reasons.
-    exceptions = {'lp_solve', 'lp_solve_exact', 'lp_solve_steps', 'error_kind'};
+    % Each exception has a reason (lp_solve_steps takes a callback; error_kind is no calculation); the page docs/matlab.md names the same reasons.
+    exceptions = {'lp_solve_steps', 'error_kind'};
     for index = 1:numel(found)
         name = found{index}{1};
         if ~isempty(regexp(name, '_(f32|propagate|propagate_f32)$', 'once'))

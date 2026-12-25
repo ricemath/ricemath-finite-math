@@ -26,6 +26,7 @@ function test_dated()
     assert(counts.xnpv >= 20 && counts.xirr >= 15 && counts.roots >= 1);
     assert(worst <= 64);
     invalid_inputs();
+    lp_checks();
 end
 
 function worst = xnpv_error(v)
@@ -99,6 +100,36 @@ function invalid_inputs()
     end
     try
         ricemath.finitemath.xnpv(0.1, [-5 10], [0 365 730]);
+        error('test:missing_error', 'Expected a length error');
+    catch thrown
+        assert(strncmp(thrown.identifier, 'ricemath:finitemath:', 20));
+    end
+end
+
+function lp_checks()
+    % LP_CHECKS Solve the textbook program with lp_solve and lp_solve_exact; check invalid inputs.
+    a = [1 0 0 2 3 2];
+    got = ricemath.finitemath.lp_solve(0, 2, 3, [3 5], a, [-1 -1 -1], [4 12 18]);
+    assert(numel(got) == 2 + 2 * 2 + 2 * 3);
+    assert(got(1) == 0 && abs(got(2) - 36) <= 1e-12 && all(abs(got(3:4) - [2; 6]) <= 1e-12));
+    one = ones(1, 2);
+    exact = ricemath.finitemath.lp_solve_exact(0, 2, 3, [3 5], one, a, ones(1, 6), [-1 -1 -1], ...
+                                               [4 12 18], ones(1, 3));
+    cells = 1 + 2 * 2 + 2 * 3;
+    assert(numel(exact) == 1 + 2 * cells && exact(1) == 0);
+    assert(exact(2) == 36 && exact(2 + cells) == 1 && all(exact(3:4) == [2; 6]));
+    infeasible = ricemath.finitemath.lp_solve(0, 1, 2, 1, [1 1], [-1 1], [1 2]);
+    assert(isequal(infeasible, 1));
+    bad = {@() ricemath.finitemath.lp_solve(0, 0, 3, [3 5], a, [-1 -1 -1], [4 12 18]), ...
+           @() ricemath.finitemath.lp_solve(0, 2, 3, [3 5], a, [-1 -1 7], [4 12 18]), ...
+           @() ricemath.finitemath.lp_solve_exact(0, 2, 3, [3 5], [1 0], a, ones(1, 6), ...
+                                                  [-1 -1 -1], [4 12 18], ones(1, 3))};
+    for index = 1:numel(bad)
+        [result, err] = bad{index}();
+        assert(isempty(result) && ~isempty(err.kind_name), sprintf('lp case %d', index));
+    end
+    try
+        ricemath.finitemath.lp_solve(0, 2, 3, [3 5], a, [-1 -1 -1], [4 12]);
         error('test:missing_error', 'Expected a length error');
     catch thrown
         assert(strncmp(thrown.identifier, 'ricemath:finitemath:', 20));
