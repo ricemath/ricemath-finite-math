@@ -18,6 +18,7 @@ lib/Math/RiceMath/FiniteMath/PaymentParts.pm
 lib/Math/RiceMath/FiniteMath/PeriodsRate.pm
 lib/Math/RiceMath/FiniteMath.pm
 lib/Math/RiceMath/FiniteMath/Uncertain.pm
+lib/Math/RiceMath/FiniteMath/Simplex.pm
 lib/Math/RiceMath/FiniteMath/ZeroCoupon.pm
 lib/Math/RiceMath/FiniteMath/Tvm.pm
 LICENSE
@@ -42,6 +43,7 @@ t/25-daycount.t
 t/26-coverage.t
 t/27-uncertain-loans.t
 t/28-bonds.t
+t/29-simplex.t
 t/22-pod.t
 t/fixtures/finite_f32.tsv
 t/fixtures/finite.tsv

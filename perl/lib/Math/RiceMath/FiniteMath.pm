@@ -17,6 +17,7 @@ use Math::RiceMath::FiniteMath::Bonds        ();
 use Math::RiceMath::FiniteMath::Depreciation ();
 use Math::RiceMath::FiniteMath::Interest     ();
 use Math::RiceMath::FiniteMath::Linsys       ();
+use Math::RiceMath::FiniteMath::Simplex      ();
 
 use Math::RiceMath::FiniteMath::Matrix       ();
 use Math::RiceMath::FiniteMath::Markov       ();
@@ -47,7 +48,7 @@ Math::RiceMath::FiniteMath::CashFlows->import(@Math::RiceMath::FiniteMath::CashF
 push @EXPORT_OK, @Math::RiceMath::FiniteMath::CashFlows::EXPORT_OK;
 for my $module (
     qw(Depreciation Interest Linsys Matrix Markov Absorbing
-    Tvm PeriodsRate PaymentParts Dated DayCount ZeroCoupon Bonds)
+    Tvm PeriodsRate PaymentParts Dated DayCount ZeroCoupon Bonds Simplex)
     )
 {
     my $pkg = "Math::RiceMath::FiniteMath::$module";
@@ -375,6 +376,14 @@ Returns the yearly yield for a dirty price. Call: C<bond_yield( \$dirty_price, \
 =head2 bond_duration
 
 Returns a hash reference C<{ macaulay, modified, convexity, price_change_1bp }>. Call: same as C<bond_price>. Errors: C<InvalidInput>, C<NoValue>.
+
+=head2 lp_solve_exact
+
+Solves a linear program in exact fractions. Call: C<lp_solve_exact( $sense, \@c, \@a, \@relations, \@b )>. Returns a hash reference with C<Math::BigRat> values. Errors: C<InvalidInput>, C<LengthMismatch>, C<NoValue>.
+
+=head2 lp_solve_steps
+
+Like C<lp_solve_exact>, and calls a code reference with each tableau. Call: C<lp_solve_steps( $sense, \@c, \@a, \@relations, \@b, $callback )>. Errors: as C<lp_solve_exact>.
 
 =head2 zero_coupon_price
 
