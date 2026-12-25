@@ -1131,7 +1131,7 @@ An absorbing chain has states that it never leaves. The matrix `q` holds the cha
 
 ## Bonds and day counts
 
-These functions are in the Rust crate only for now. They are mathematics, not advice: a contract can have other rules (end-of-month rules, holidays, ex-coupon periods, call dates, taxes). A date is `(year, month, day)` of the Gregorian calendar, with the year from 1 to 9999. Bond terms go in a `Bond` value: `face`, `coupon_rate` (a year), `frequency` (coupons a year), `periods` (coupons left), `redemption` and `next_coupon_fraction` (the part of a period from the settlement day to the next coupon, more than 0 and at most 1).
+These functions are in Rust, in C, in Python (the ctypes layer and the compiled module), in C# and in Java. R, Fortran, COBOL, MATLAB, Octave, Perl and Excel do not have them yet. In C the bond terms are six plain arguments, a result with several values goes to an array that you give, and a day count factor also gives its exact fraction; see [the C page](../c-api.md#bonds-and-day-counts). In Python, C# and Java the function names are the same as here. A date is a tuple or an array `(year, month, day)` in Python and Java, and a `Date` value in C#. They are mathematics, not advice: a contract can have other rules (end-of-month rules, holidays, ex-coupon periods, call dates, taxes). A date is `(year, month, day)` of the Gregorian calendar, with the year from 1 to 9999. Bond terms go in a `Bond` value: `face`, `coupon_rate` (a year), `frequency` (coupons a year), `periods` (coupons left), `redemption` and `next_coupon_fraction` (the part of a period from the settlement day to the next coupon, more than 0 and at most 1).
 
 ### is_leap_year
 
@@ -1616,6 +1616,8 @@ assert!((u.value - 0.1).abs() < 1e-12);
 **Method:** The first-order form of `xirr`.
 
 ## Linear programming (exact)
+
+**Languages now:** Rust and C (`rm_finite_lp_solve`, `rm_finite_lp_solve_exact`, `rm_finite_lp_solve_steps`, see the C page), C# (`Calc.LpSolve`, `LpSolveExact`, `LpSolveSteps`), Python (`lp_solve`, `lp_solve_exact`, `lp_solve_steps`), Java (`LinearProgramming.solve`, `solveExact`, `solveSteps`), Fortran (`lp_solve`, `lp_solve_exact`) and R (`lp_solve`, `lp_solve_exact`, with character fractions such as "3/4"). Not yet: Perl, MATLAB and Octave, COBOL and the Excel XLL; their pages name the functions when a later run adds them. The step form with a callback is not in Fortran and R yet (a tableau list is the planned form there). Fractions in the exact forms have 64-bit parts; a result that does not fit is an error.
 
 ### lp_solve
 

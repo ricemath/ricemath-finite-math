@@ -138,6 +138,29 @@ int32_t rm_finite_irr_f32(const float *values, size_t count, float *out, rm_fini
 int32_t rm_finite_mirr(const double *values, size_t count, double finance_rate, double reinvest_rate, double *out, rm_finite_error_detail *detail);
 /* values: count; out: one value. */
 int32_t rm_finite_mirr_f32(const float *values, size_t count, float finance_rate, float reinvest_rate, float *out, rm_finite_error_detail *detail);
+/* Bonds and day counts. */
+/* out: 3 values (dirty, accrued, clean). */
+int32_t rm_finite_bond_price(double face, double coupon_rate, uint32_t frequency, uint32_t periods, double redemption, double next_coupon_fraction, double yield_rate, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_bond_yield(double dirty_price, double face, double coupon_rate, uint32_t frequency, uint32_t periods, double redemption, double next_coupon_fraction, double *out, rm_finite_error_detail *detail);
+/* out: 4 values (macaulay, modified, convexity, price change for 1 basis point). */
+int32_t rm_finite_bond_duration(double face, double coupon_rate, uint32_t frequency, uint32_t periods, double redemption, double next_coupon_fraction, double yield_rate, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_zero_coupon_price(double face, double yield_rate, uint32_t frequency, double years, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_zero_coupon_yield(double price, double face, uint32_t frequency, double years, double *out, rm_finite_error_detail *detail);
+/* convention: 0 30/360 bond basis, 1 30E/360, 2 Actual/360, 3 Actual/365 fixed, 4 Actual/364, 5 Actual/Actual ISDA, 6 Actual/Actual ICMA (next date and frequency used only for 6). out: factor; fraction: 2 values (numerator, denominator). */
+int32_t rm_finite_day_count_factor(int32_t start_year, uint32_t start_month, uint32_t start_day, int32_t end_year, uint32_t end_month, uint32_t end_day, int32_t convention, int32_t next_year, uint32_t next_month, uint32_t next_day, uint32_t frequency, double *out, int64_t *fraction, rm_finite_error_detail *detail);
+/* out: 3 values (dirty, accrued, clean). */
+int32_t rm_finite_bond_price_f32(float face, float coupon_rate, uint32_t frequency, uint32_t periods, float redemption, float next_coupon_fraction, float yield_rate, float *out, rm_finite_error_detail *detail);
+int32_t rm_finite_bond_yield_f32(float dirty_price, float face, float coupon_rate, uint32_t frequency, uint32_t periods, float redemption, float next_coupon_fraction, float *out, rm_finite_error_detail *detail);
+/* out: 4 values (macaulay, modified, convexity, price change for 1 basis point). */
+int32_t rm_finite_bond_duration_f32(float face, float coupon_rate, uint32_t frequency, uint32_t periods, float redemption, float next_coupon_fraction, float yield_rate, float *out, rm_finite_error_detail *detail);
+int32_t rm_finite_zero_coupon_price_f32(float face, float yield_rate, uint32_t frequency, float years, float *out, rm_finite_error_detail *detail);
+int32_t rm_finite_zero_coupon_yield_f32(float price, float face, uint32_t frequency, float years, float *out, rm_finite_error_detail *detail);
+/* convention: 0 30/360 bond basis, 1 30E/360, 2 Actual/360, 3 Actual/365 fixed, 4 Actual/364, 5 Actual/Actual ISDA, 6 Actual/Actual ICMA (next date and frequency used only for 6). out: factor; fraction: 2 values (numerator, denominator). */
+int32_t rm_finite_day_count_factor_f32(int32_t start_year, uint32_t start_month, uint32_t start_day, int32_t end_year, uint32_t end_month, uint32_t end_day, int32_t convention, int32_t next_year, uint32_t next_month, uint32_t next_day, uint32_t frequency, float *out, int64_t *fraction, rm_finite_error_detail *detail);
+/* out: days between two dates. */
+int32_t rm_finite_days_between(int32_t start_year, uint32_t start_month, uint32_t start_day, int32_t end_year, uint32_t end_month, uint32_t end_day, int64_t *out, rm_finite_error_detail *detail);
+/* out: 1 for a leap year, else 0. */
+int32_t rm_finite_is_leap_year(int32_t year, int32_t *out, rm_finite_error_detail *detail);
 int32_t rm_finite_error_kind(int32_t code);
 const char *rm_finite_error_kind_name(int32_t code);
 const char *rm_finite_status_name(int32_t status);
@@ -218,6 +241,24 @@ int32_t rm_finite_xirr_u_f32(const float *amounts, const float *amount_std_devs,
 int32_t rm_finite_schedule(double rate, uint32_t nper, double principal, rm_finite_period *out, rm_finite_error_detail *detail);
 /* out: nper payment records. */
 int32_t rm_finite_schedule_f32(float rate, uint32_t nper, float principal, rm_finite_period_f32 *out, rm_finite_error_detail *detail);
+
+/* Linear programming (exact simplex). sense: 0 maximize, 1 minimize. relations: -1 <=, 0 =, 1 >=.
+   a is m*n row-major. n and m are 1 to 64. status: 0 optimal, 1 infeasible, 2 unbounded.
+   Result arrays are written only when status is 0. x, reduced_cost: n; slack, dual: m; objective: 1. */
+int32_t rm_finite_lp_solve(int32_t sense, size_t n, size_t m, const double *c, const double *a, const int32_t *relations, const double *b, int32_t *status, double *x, double *objective, double *slack, double *dual, double *reduced_cost, rm_finite_error_detail *detail);
+/* Fractions are int64 numerator and denominator arrays; a result that does not fit int64 is an error. */
+typedef struct rm_finite_lp_exact_out {
+    int64_t *x_num; int64_t *x_den;
+    int64_t *objective_num; int64_t *objective_den;
+    int64_t *slack_num; int64_t *slack_den;
+    int64_t *dual_num; int64_t *dual_den;
+    int64_t *reduced_cost_num; int64_t *reduced_cost_den;
+} rm_finite_lp_exact_out;
+int32_t rm_finite_lp_solve_exact(int32_t sense, size_t n, size_t m, const int64_t *c_num, const int64_t *c_den, const int64_t *a_num, const int64_t *a_den, const int32_t *relations, const int64_t *b_num, const int64_t *b_den, int32_t *status, const rm_finite_lp_exact_out *out, rm_finite_error_detail *detail);
+/* Called for each tableau: (rows+1)*(cols+1) cells row-major, last row = cost row, last column = right side.
+   entering and leaving are -1 when none. Return 0 to go on, other to stop (the solve then returns an error). */
+typedef int32_t (*rm_finite_lp_step_fn)(void *user, int32_t phase, size_t rows, size_t cols, const int64_t *num, const int64_t *den, int64_t entering, int64_t leaving);
+int32_t rm_finite_lp_solve_steps(int32_t sense, size_t n, size_t m, const int64_t *c_num, const int64_t *c_den, const int64_t *a_num, const int64_t *a_den, const int32_t *relations, const int64_t *b_num, const int64_t *b_den, rm_finite_lp_step_fn callback, void *user, int32_t *status, rm_finite_error_detail *detail);
 
 #ifdef __cplusplus
 }

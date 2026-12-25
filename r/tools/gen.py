@@ -99,15 +99,21 @@ R_RESULTS = {
     "schedule": "**Result:** A data frame with one row for each payment and the columns `number`, "
     "`payment`, `interest`, `principal` and `balance`.",
 }
-EXTRA = ["error_kind", "error_kind_name", "status_name", "library_version"]
+EXTRA = ["error_kind", "error_kind_name", "status_name", "library_version", "lp_solve", "lp_solve_exact"]
 
+
+# Header functions that this language does not offer yet; the language page names them with the reason.
+NOT_OFFERED = {
+    "bond_price", "bond_yield", "bond_duration", "zero_coupon_price", "zero_coupon_yield",
+    "day_count_factor", "days_between", "is_leap_year",
+}  # fmt: skip
 
 def functions() -> list[tuple[str, list[tuple[str, str]]]]:
     """Return (name, [(ctype, argument)]) for each f64 computing function."""
     text = HEADER.read_text()
     out = []
     for m in re.finditer(r"^int32_t rm_finite_(\w+)\((.*)\);$", text, re.MULTILINE):
-        if m.group(1).endswith("_f32") or m.group(1) == "error_kind":
+        if m.group(1).endswith("_f32") or m.group(1) == "error_kind" or m.group(1).startswith("lp_") or m.group(1) in NOT_OFFERED:
             continue
         args = [a.strip().rsplit(" ", 1) for a in m.group(2).split(",")]
         out.append((m.group(1), [(t + " *" if a[0] == "*" else t, a.lstrip("*")) for t, a in args]))
@@ -266,7 +272,11 @@ def c_file() -> str:
             full = name + "_propagate" + ("_f32" if single else "")
             table.append(f'    {{"w_{full}", (DL_FUNC)&w_{full}, {count}}},')
     parts.append(
+        "SEXP w_lp_solve(SEXP, SEXP, SEXP, SEXP, SEXP);\n"
+        "SEXP w_lp_solve_exact(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);\n"
         "static const R_CallMethodDef calls[] = {\n" + "\n".join(table) + "\n"
+        '    {"w_lp_solve", (DL_FUNC)&w_lp_solve, 5},\n'
+        '    {"w_lp_solve_exact", (DL_FUNC)&w_lp_solve_exact, 8},\n'
         '    {"w_error_kind", (DL_FUNC)&w_error_kind, 1},\n'
         '    {"w_error_kind_name", (DL_FUNC)&w_error_kind_name, 1},\n'
         '    {"w_status_name", (DL_FUNC)&w_status_name, 1},\n'

@@ -1,8 +1,9 @@
 # Copyright (c) 2026 Kevin J. Rice
 
-from collections.abc import Buffer, Sequence
+from collections.abc import Buffer, Callable, Sequence
 from datetime import date
-from typing import ClassVar
+from enum import IntEnum
+from typing import Any, ClassVar, NamedTuple, TypeAlias
 
 __version__: str
 
@@ -270,3 +271,83 @@ def distribution_after_into_f32(
     steps: int,
     out: Buffer,
 ) -> None: ...
+
+MAXIMIZE: int
+MINIMIZE: int
+LE: int
+EQ: int
+GE: int
+
+class LpResult(NamedTuple):
+    status: str
+    x: list[Any]
+    objective: Any
+    slack: list[Any]
+    dual: list[Any]
+    reduced_cost: list[Any]
+
+def lp_solve(
+    sense: int,
+    cost: Sequence[float],
+    a: Sequence[float],
+    relations: Sequence[int],
+    b: Sequence[float],
+) -> LpResult: ...
+def lp_solve_exact(
+    sense: int,
+    cost: Sequence[Any],
+    a: Sequence[Any],
+    relations: Sequence[int],
+    b: Sequence[Any],
+) -> LpResult: ...
+def lp_solve_steps(
+    sense: int,
+    cost: Sequence[Any],
+    a: Sequence[Any],
+    relations: Sequence[int],
+    b: Sequence[Any],
+    callback: Callable[..., Any],
+) -> str: ...
+
+# Bonds and day counts.
+Date: TypeAlias = tuple[int, int, int]
+
+class Convention(IntEnum):
+    THIRTY_360_BOND_BASIS = 0
+    THIRTY_360_EUROPEAN = 1
+    ACTUAL_360 = 2
+    ACTUAL_365_FIXED = 3
+    ACTUAL_364 = 4
+    ACTUAL_ACTUAL_ISDA = 5
+    ACTUAL_ACTUAL_ICMA = 6
+
+class BondPrice(NamedTuple):
+    dirty: float
+    accrued: float
+    clean: float
+
+class BondDuration(NamedTuple):
+    macaulay: float
+    modified: float
+    convexity: float
+    price_change_1bp: float
+
+class DayCountFactor(NamedTuple):
+    numerator: int
+    denominator: int
+    factor: float
+
+def bond_price(face: float, coupon_rate: float, frequency: int, periods: int, redemption: float, next_coupon_fraction: float, yield_rate: float) -> BondPrice: ...
+def bond_price_f32(face: float, coupon_rate: float, frequency: int, periods: int, redemption: float, next_coupon_fraction: float, yield_rate: float) -> BondPrice: ...
+def bond_yield(dirty_price: float, face: float, coupon_rate: float, frequency: int, periods: int, redemption: float, next_coupon_fraction: float) -> float: ...
+def bond_yield_f32(dirty_price: float, face: float, coupon_rate: float, frequency: int, periods: int, redemption: float, next_coupon_fraction: float) -> float: ...
+def bond_duration(face: float, coupon_rate: float, frequency: int, periods: int, redemption: float, next_coupon_fraction: float, yield_rate: float) -> BondDuration: ...
+def bond_duration_f32(face: float, coupon_rate: float, frequency: int, periods: int, redemption: float, next_coupon_fraction: float, yield_rate: float) -> BondDuration: ...
+def zero_coupon_price(face: float, yield_rate: float, frequency: int, years: float) -> float: ...
+def zero_coupon_price_f32(face: float, yield_rate: float, frequency: int, years: float) -> float: ...
+def zero_coupon_yield(price: float, face: float, frequency: int, years: float) -> float: ...
+def zero_coupon_yield_f32(price: float, face: float, frequency: int, years: float) -> float: ...
+def day_count_factor(start: Date, end: Date, convention: int, next_coupon: Date | None = None, frequency: int = 0) -> DayCountFactor: ...
+def day_count_factor_f32(start: Date, end: Date, convention: int, next_coupon: Date | None = None, frequency: int = 0) -> DayCountFactor: ...
+def days_between(start: Date, end: Date) -> int: ...
+def is_leap_year(year: int) -> bool: ...

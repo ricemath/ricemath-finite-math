@@ -322,6 +322,10 @@ step "C library: C99 smoke test"
 cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/smoke.c target/release/libricemath_finite_math_capi.a -ldl -lpthread -lm -o target/capi/smoke
 target/capi/smoke
 
+step "C library: linear programming C99 test"
+cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/simplex.c target/release/libricemath_finite_math_capi.a -ldl -lpthread -lm -o target/capi/simplex
+target/capi/simplex
+
 step "C library: optional uncertainty header, C99 test and C++11 syntax"
 cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/uncertain.c target/release/libricemath_finite_math_capi.a -ldl -lpthread -lm -o target/capi/uncertain
 target/capi/uncertain
@@ -330,6 +334,8 @@ target/capi/propagate
 cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/measured.c target/release/libricemath_finite_math_capi.a -ldl -lpthread -lm -o target/capi/measured
 cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/dated.c target/release/libricemath_finite_math_capi.a -ldl -lpthread -lm -o target/capi/dated
 target/capi/dated tests/fixtures/dated.tsv
+cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/bonds.c target/release/libricemath_finite_math_capi.a -ldl -lpthread -lm -o target/capi/bonds
+target/capi/bonds
 target/capi/measured
 printf '#include "ricemath_finite_math_uncertain.h"\n' | c++ -std=c++11 -Wall -Wextra -Werror -fsyntax-only -I capi/include -x c++ -
 
@@ -348,6 +354,13 @@ target/capi/example > target/capi/example.actual
 diff -u target/capi/example.expected target/capi/example.actual
 LD_LIBRARY_PATH=target/release target/capi/example-shared > target/capi/example-shared.actual
 diff -u target/capi/example.expected target/capi/example-shared.actual
+cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/examples/bonds.c target/release/libricemath_finite_math_capi.a -ldl -lpthread -lm -o target/capi/bonds-example
+awk '/^<!-- expected output of capi\/examples\/bonds.c -->$/ { marked = 1; next }
+     marked && /^```text$/ { block = 1; next }
+     block && /^```$/ { exit }
+     block { print }' docs/c-api.md > target/capi/bonds-example.expected
+test -s target/capi/bonds-example.expected
+target/capi/bonds-example | diff -u target/capi/bonds-example.expected -
 
 step "WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build (f64 and f32)"
 cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-finite-math-wasm

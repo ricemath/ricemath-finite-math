@@ -35,7 +35,8 @@ def test_same_signatures() -> None:
     """Given both layers, when functions are inspected, then the parameters agree."""
     differences = []
     for name, value in ctypes_names().items():
-        if inspect.isclass(value):
+        if inspect.isclass(value) or not callable(value):
+            assert value == getattr(compiled, name) or inspect.isclass(value)
             continue
         if shape(value) != shape(getattr(compiled, name)):
             differences.append(f"{name}: {shape(value)} != {shape(getattr(compiled, name))}")

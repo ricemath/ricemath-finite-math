@@ -34,12 +34,14 @@ public static class Program
 
         Run("coverage", Coverage);
         Run("replay", ReplayAll);
+        Run("bonds", () => BondTests.Run(root!, Failures));
         Run("errors", Errors);
         Run("threads", Threads);
         Run("loader", Loader);
         Run("example", ExampleMatchesReadme);
         Run("uncertain", UncertainAll);
         Run("dated", DatedAll);
+        Run("linear programming", () => LpTests.Run(m => Failures.Add(m), root ?? throw new InvalidOperationException("repository root not found")));
         if (Failures.Count > 0)
         {
             foreach (string failure in Failures.Take(30))

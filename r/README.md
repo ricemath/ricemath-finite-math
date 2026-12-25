@@ -812,6 +812,10 @@ The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-finite-m
 
 If you find a fault or have a question, open an issue: [issues page](https://github.com/ricemath/ricemath-finite-math/issues).
 
+## Bonds and day counts
+
+R does not offer `bond_price`, `bond_yield`, `bond_duration`, `zero_coupon_price`, `zero_coupon_yield`, `day_count_factor`, `days_between` and `is_leap_year` yet. The reason: The R wrappers are made from the C header by a generator that handles only scalar results and plain arrays; these functions return several values (a price, a duration set, a fraction) and take dates, and the generator does not cover that shape yet. The functions are in C, Python, C# and Java, and in Rust; see [the function list](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/pages/functions.md#bonds-and-day-counts).
+
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 

@@ -2035,6 +2035,8 @@ static SEXP w_total_paid_propagate_f32(SEXP s_value, SEXP s_std_dev, SEXP s_corr
         : propagated_f32(out_value, out_std_dev, out_note, grad, (R_xlen_t)n);
 }
 
+SEXP w_lp_solve(SEXP, SEXP, SEXP, SEXP, SEXP);
+SEXP w_lp_solve_exact(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 static const R_CallMethodDef calls[] = {
     {"w_fv", (DL_FUNC)&w_fv, 5},
     {"w_fv_f32", (DL_FUNC)&w_fv_f32, 5},
@@ -2188,6 +2190,8 @@ static const R_CallMethodDef calls[] = {
     {"w_total_interest_propagate_f32", (DL_FUNC)&w_total_interest_propagate_f32, 4},
     {"w_total_paid_propagate", (DL_FUNC)&w_total_paid_propagate, 4},
     {"w_total_paid_propagate_f32", (DL_FUNC)&w_total_paid_propagate_f32, 4},
+    {"w_lp_solve", (DL_FUNC)&w_lp_solve, 5},
+    {"w_lp_solve_exact", (DL_FUNC)&w_lp_solve_exact, 8},
     {"w_error_kind", (DL_FUNC)&w_error_kind, 1},
     {"w_error_kind_name", (DL_FUNC)&w_error_kind_name, 1},
     {"w_status_name", (DL_FUNC)&w_status_name, 1},

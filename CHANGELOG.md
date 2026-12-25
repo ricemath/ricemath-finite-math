@@ -5,11 +5,13 @@ The newest release is first.
 
 ## Unreleased
 
+- C: new exports `rm_finite_lp_solve`, `rm_finite_lp_solve_exact` and `rm_finite_lp_solve_steps` for exact linear programming. C#, Java, Python, Fortran and R now have them; Perl, MATLAB and Octave, COBOL and the Excel XLL follow.
 - Rust: new module `dated` (`xnpv`, `xnpv_with`, `xnpv_dates`, `xirr`, `xirr_all`, `npv_dated`, `irr_dated`, `xnpv_u`, `xirr_u`): present value and rate of return for cash flows on dates. Present functions do not change; other languages follow.
 - C, C#, Java, Python, Perl, R and Fortran: the dated cash flow functions (`xnpv`, `xirr` and the others), with dates as 64-bit day numbers; MATLAB, COBOL and the Excel add-in follow.
 - Rust: new module `simplex` (`lp_solve`, `lp_solve_steps`, `lp_solve_f64`, exact two-phase simplex with shadow prices and every tableau). Present functions do not change; other languages follow.
 - C archives: the release has an archive for Windows on Arm64, and x86-64-v3 and x86-64-v4 archives for Linux and Windows (FMA off, replayed against the baseline results). The normal archive stays the recommended one.
 - Rust: new modules `bonds` (`bond_price`, `bond_yield`, `bond_duration`, `zero_coupon_price`, `zero_coupon_yield`) and `daycount` (`is_leap_year`, `days_between`, `day_count_factor` with 30/360, Actual/360, /365, /364 and Actual/Actual ISDA and ICMA). Present functions do not change; other languages follow.
+- C, Python, C# and Java: the bond, zero-coupon and day count functions, for `double` and `float`, with a replay of the reference files; R, Fortran, COBOL, MATLAB, Octave, Perl and Excel follow.
 - C#: each in-scope method has an overload of the same name that takes `Measured(Value, StdDev)` for each real input and returns a `MeasuredResult` (value, std_dev, gradient, `Warnings`, `IsAvailable`). The methods that end in `Propagate` take spans and a correlation matrix. A bad std_dev throws `ErrorKind.InvalidStdDev`. Plain calls do not change.
 
 - Excel (the Office add-in and the XLL): 26 functions have a `_U` form, for example `FINITEMATH.PMT_U`. It takes the inputs of the plain function, then one standard deviation for each measured input, and it returns a row of value, std_dev and note. Existing formulas do not change.

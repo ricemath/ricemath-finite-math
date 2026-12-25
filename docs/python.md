@@ -120,6 +120,9 @@ for Python signatures.
 | `fundamental_matrix` | `fundamental_matrix_f32` | `rm_finite_fundamental_matrix` / `rm_finite_fundamental_matrix_f32` | `t, q` |
 | `expected_steps` | `expected_steps_f32` | `rm_finite_expected_steps` / `rm_finite_expected_steps_f32` | `t, q` |
 | `absorption_probabilities` | `absorption_probabilities_f32` | `rm_finite_absorption_probabilities` / `rm_finite_absorption_probabilities_f32` | `t, a, q, r` |
+| `lp_solve` | `lp_solve_exact`, `lp_solve_steps` | `rm_finite_lp_solve` / `rm_finite_lp_solve_exact` / `rm_finite_lp_solve_steps` | `sense, cost, a, relations, b` |
+
+Linear programming names: `LpResult` is a named tuple with `status`, `x`, `objective`, `slack`, `dual` and `reduced_cost`. `MAXIMIZE`, `MINIMIZE`, `LE`, `EQ` and `GE` are the integer codes for sense and relation.
 
 Other public names:
 
@@ -144,6 +147,24 @@ and timing values can also raise built-in `TypeError`, `ValueError` or
 `OverflowError` before C is called.
 
 `NearLimitWarning` is the `UserWarning` that a call with a measured input emits near a limit; see the later section on uncertain inputs.
+
+### Bonds and day counts
+
+Each name has an f64 form. The price, yield, duration, zero-coupon and day count factor functions also have an `_f32` twin.
+Dates are `(year, month, day)` tuples. A bad input raises `InvalidInputError`.
+
+| Name | What it gives |
+|---|---|
+| `bond_price`, `bond_price_f32` | `BondPrice` with dirty, accrued and clean price. |
+| `bond_yield`, `bond_yield_f32` | The yield a year, from a dirty price. |
+| `bond_duration`, `bond_duration_f32` | `BondDuration` with Macaulay, modified, convexity and the price change for 1 basis point. |
+| `zero_coupon_price`, `zero_coupon_price_f32` | The price of a zero-coupon bond. |
+| `zero_coupon_yield`, `zero_coupon_yield_f32` | The yield of a zero-coupon bond. |
+| `day_count_factor`, `day_count_factor_f32` | `DayCountFactor` with the whole-number fraction and the factor. |
+| `days_between` | The number of days between two dates. |
+| `is_leap_year` | True for a leap year. |
+| `Convention` | The day count rule: 30/360, Actual/360, Actual/365, Actual/Actual and others. |
+| `BondPrice`, `BondDuration`, `DayCountFactor` | The result tuples. |
 
 ## Arrays
 

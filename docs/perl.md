@@ -1758,6 +1758,10 @@ If you find a fault or have a question, open an issue: [issues page](https://git
 - Write a lint exception only in this form: `## no critic (Policy::Name) -- reason`.
 - `perl/t/20-docs.t` runs the quick start script and compares its output with this page. `perl/t/22-page-examples.t` runs every example of this page and compares its output with the text block after it. `perl/t/21-dist.t` builds the dist in a temporary copy.
 
+## Bonds and day counts
+
+Perl does not offer `bond_price`, `bond_yield`, `bond_duration`, `zero_coupon_price`, `zero_coupon_yield`, `day_count_factor`, `days_between` and `is_leap_year` yet. The reason: The Perl module has a hand-written binding for each function; these functions are not written yet. The functions are in C, Python, C# and Java, and in Rust; see [the function list](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/pages/functions.md#bonds-and-day-counts).
+
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
