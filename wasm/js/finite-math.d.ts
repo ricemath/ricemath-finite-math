@@ -155,6 +155,8 @@ export interface Functions {
   daysBetween(start: Date3, end: Date3): number;
   isLeapYear(year: number): boolean;
   lpSolve(sense: "max" | "min", c: ArrayLike<number>, a: ArrayLike<number>, relations: ReadonlyArray<"<=" | ">=" | "=">, b: ArrayLike<number>): LpResult;
+  lpSolveExact(sense: "max" | "min", c: ArrayLike<LpFraction>, a: ArrayLike<LpFraction>, relations: ReadonlyArray<"<=" | ">=" | "=">, b: ArrayLike<LpFraction>): LpExactResult;
+  lpSolveSteps(sense: "max" | "min", c: ArrayLike<LpFraction>, a: ArrayLike<LpFraction>, relations: ReadonlyArray<"<=" | ">=" | "=">, b: ArrayLike<LpFraction>, onTableau: (tableau: LpTableau) => void): { status: "optimal" | "infeasible" | "unbounded"; pivots: number; alternativeOptima: boolean };
   npvDated(rate: number, amounts: ArrayLike<number>, times: ArrayLike<number>): number;
   irrDated(amounts: ArrayLike<number>, times: ArrayLike<number>): number;
   xnpv(rate: number, amounts: ArrayLike<number>, days: ArrayLike<number | Date>): number;
@@ -183,4 +185,27 @@ export interface LpResult {
   slack: number[];
   dual: number[];
   reducedCost: number[];
+}
+/** A fraction input: a whole number, a text "p/q" or a [p, q] pair. Each part has at most 2^53 in size. */
+export type LpFraction = number | string | [number, number];
+export interface LpValue { num: number; den: number }
+/** The result of lpSolveExact: fractions in lowest terms. For infeasible and unbounded problems only status and pivots are meaningful. */
+export interface LpExactResult {
+  status: "optimal" | "infeasible" | "unbounded";
+  pivots: number;
+  alternativeOptima: boolean;
+  objective: LpValue;
+  x: LpValue[];
+  slack: LpValue[];
+  dual: LpValue[];
+  reducedCost: LpValue[];
+}
+/** One tableau given to the callback of lpSolveSteps. */
+export interface LpTableau {
+  phase: number;
+  entering: number | null;
+  leaving: number | null;
+  rows: number;
+  cols: number;
+  cells: LpValue[][];
 }

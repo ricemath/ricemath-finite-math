@@ -39,7 +39,10 @@ sub annuity_fv {    ## no critic (Subroutines::RequireArgUnpacking) -- the gatew
     return value( $payment * $c * ( expm1( $nper * log1p($rate) ) / $rate ) );
 }
 
-sub growing_annuity_pv {
+sub growing_annuity_pv {    ## no critic (Subroutines::RequireArgUnpacking, Subroutines::ProhibitManyArgs) -- the gateway test reads @_ before the plain path unpacks it
+    return Math::RiceMath::FiniteMath::Uncertain::run( \&growing_annuity_pv,
+        Math::RiceMath::FiniteMath::Uncertain::spec(q{growing_annuity_pv}), @_ )
+        if Math::RiceMath::FiniteMath::Uncertain::is_gateway(@_);
     my ( $rate, $growth, $nper, $payment ) = @_;
     check_rate( "rate",   $rate );
     check_rate( "growth", $growth );
@@ -77,7 +80,10 @@ sub growing_perpetuity {    ## no critic (Subroutines::RequireArgUnpacking) -- t
     return value( $payment / ( $rate - $growth ) );
 }
 
-sub sinking_fund_payment {
+sub sinking_fund_payment {    ## no critic (Subroutines::RequireArgUnpacking, Subroutines::ProhibitManyArgs) -- the gateway test reads @_ before the plain path unpacks it
+    return Math::RiceMath::FiniteMath::Uncertain::run( \&sinking_fund_payment,
+        Math::RiceMath::FiniteMath::Uncertain::spec(q{sinking_fund_payment}), @_ )
+        if Math::RiceMath::FiniteMath::Uncertain::is_gateway(@_);
     my ( $rate, $nper, $future_value, $when ) = @_;
     check_rate( "rate", $rate );
     check_positive( "nper", $nper );

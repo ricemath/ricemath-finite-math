@@ -298,6 +298,7 @@ export function timing(when: number): 0 | 1 {
 
 const int = integer;
 type Range = number[][];
+type FractionRange = (number | string)[][];
 
 /** Signed determinant by partial-pivot elimination.
  * @customfunction DETERMINANT
@@ -840,6 +841,48 @@ export function lp_solve(
     const head: (number | string)[][] = [["status", result.status, result.pivots]];
     if (result.status !== "optimal") return head;
     const row = (label: string, v: number): (number | string)[] => [label, v, fractionText(v)];
+    return [
+      ...head,
+      row("objective", result.objective),
+      ...result.x.map((v, j) => row(`x${String(j + 1)}`, v)),
+      ...result.dual.map((v, i) => row(`dual${String(i + 1)}`, v)),
+    ];
+  });
+}
+
+/** Exact linear programming with fractions: maximize or minimize c'x for a*x (<=, =, >=) b with x at least 0. The optimum is a fraction in lowest terms.
+ * @customfunction LP_SOLVE_EXACT
+ * @param sense Text max or min.
+ * @param c Range of n objective coefficients, one row or one column; each a whole number or a fraction text such as 3/4.
+ * @param a Range of exactly m*n constraint entries, read row by row; each a whole number or a fraction text such as 3/4.
+ * @param relations Range of m texts, each <=, = or >=, one row or one column.
+ * @param b Range of m right-hand sides, one row or one column; each a whole number or a fraction text such as 3/4.
+ * @returns Rows: status and pivots; objective, then one row per x, then one row per dual value, each as label, numerator, denominator. */
+export function lp_solve_exact(
+  sense: string,
+  c: FractionRange,
+  a: FractionRange,
+  relations: string[][],
+  b: FractionRange,
+): (number | string)[][] {
+  return call(() => {
+    const kind = sense.trim().toLowerCase();
+    if (kind !== "max" && kind !== "min") throw badInput("sense", "must be max or min");
+    const rel = relations.flat().map((r) => r.trim());
+    const result = engine().f64.lpSolveExact(
+      kind,
+      c.flat(),
+      a.flat(),
+      rel as ("<=" | ">=" | "=")[],
+      b.flat(),
+    );
+    const head: (number | string)[][] = [["status", result.status, result.pivots]];
+    if (result.status !== "optimal") return head;
+    const row = (label: string, v: { num: number; den: number }): (number | string)[] => [
+      label,
+      v.num,
+      v.den,
+    ];
     return [
       ...head,
       row("objective", result.objective),
