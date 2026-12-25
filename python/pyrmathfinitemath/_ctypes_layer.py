@@ -12,9 +12,23 @@ NAMES = [cls.__name__ for cls in _error_types] + [
     "__version__",
 ]
 _functions = (
-    _native.ARGUMENTS | _native.SCALAR_ARGUMENTS | _native.CASH_ARGUMENTS | _native.MATRIX_ARGUMENTS
+    _native.ARGUMENTS
+    | _native.SCALAR_ARGUMENTS
+    | _native.CASH_ARGUMENTS
+    | _native.MATRIX_ARGUMENTS
 )
 NAMES += ["Period"] + [name + suffix for name in _functions for suffix in ("", "_f32")]
 NAMES += [name + suffix for name in _dated.ARGUMENTS for suffix in ("", "_f32")]
-for _module in (_errors, _native, _tvm, _scalar, _cash_flows, _dated, _matrix, _uncertain):
-    globals().update({name: getattr(_module, name) for name in NAMES if hasattr(_module, name)})
+for _module in (
+    _errors,
+    _native,
+    _tvm,
+    _scalar,
+    _cash_flows,
+    _dated,
+    _matrix,
+    _uncertain,
+):
+    globals().update(
+        {name: getattr(_module, name) for name in NAMES if hasattr(_module, name)}
+    )

@@ -51,7 +51,9 @@ class NoSolutionError(FiniteMathError):
     status = 5
 
 
-def check(code: int, argument_names: tuple[str, ...], detail: ErrorDetail | None = None) -> None:
+def check(
+    code: int, argument_names: tuple[str, ...], detail: ErrorDetail | None = None
+) -> None:
     """Raise from this code; read detail only when supplied for this call."""
     if code == 0:
         return
@@ -59,12 +61,23 @@ def check(code: int, argument_names: tuple[str, ...], detail: ErrorDetail | None
     position = (code >> 8) - 1
     name = argument_names[position] if 0 <= position < len(argument_names) else ""
     reason = detail.reason.decode() if detail is not None else ""
-    classes = {1: InvalidInputError, 3: SingularError, 4: NoValueError, 5: NoSolutionError}
+    classes = {
+        1: InvalidInputError,
+        3: SingularError,
+        4: NoValueError,
+        5: NoSolutionError,
+    }
     if kind == LengthMismatchError.status:
         expected = (
-            detail.expected if detail is not None and detail.set & RM_FINITE_DETAIL_EXPECTED else 0
+            detail.expected
+            if detail is not None and detail.set & RM_FINITE_DETAIL_EXPECTED
+            else 0
         )
-        found = detail.found if detail is not None and detail.set & RM_FINITE_DETAIL_FOUND else 0
+        found = (
+            detail.found
+            if detail is not None and detail.set & RM_FINITE_DETAIL_FOUND
+            else 0
+        )
         error = LengthMismatchError(name, expected, found, reason)
     else:
         error = classes.get(kind, FiniteMathError)(name, reason)

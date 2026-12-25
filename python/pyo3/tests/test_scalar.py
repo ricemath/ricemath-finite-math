@@ -65,7 +65,9 @@ def fixture_rows(suffix: str) -> Iterator[tuple[str, list[float], str]]:
             yield row[0], [float(value) for value in row[3].split(",") if value], row[2]
 
 
-def scalar_arguments(name: str, args: list[float], when: str) -> tuple[list[float | int], dict]:
+def scalar_arguments(
+    name: str, args: list[float], when: str
+) -> tuple[list[float | int], dict]:
     """Return positional arguments with integers and the ctypes/pyo3 `when` keywords."""
     values = [int(v) if i in INTEGERS.get(name, ()) else v for i, v in enumerate(args)]
     return values, {"when": 1 if when == "begin" else 0} if name in TIMED else {}
@@ -75,7 +77,11 @@ def scalar_arguments(name: str, args: list[float], when: str) -> tuple[list[floa
 def test_fixtures(suffix: str) -> None:
     """Given every scalar fixture row, when both run, then bits or errors agree."""
     for name, args, when in fixture_rows(suffix):
-        if name == "schedule" or name not in dir(fm) or name in {"fv", "pv", "pmt", "nper"}:
+        if (
+            name == "schedule"
+            or name not in dir(fm)
+            or name in {"fv", "pv", "pmt", "nper"}
+        ):
             continue
         if name not in INTEGERS.keys() | TIMED | {
             "simple_interest",
@@ -87,7 +93,9 @@ def test_fixtures(suffix: str) -> None:
             continue
         values, keywords = scalar_arguments(name, args, when)
         pyo3_keywords = (
-            {"when": fm.When.BEGIN if keywords["when"] else fm.When.END} if keywords else {}
+            {"when": fm.When.BEGIN if keywords["when"] else fm.When.END}
+            if keywords
+            else {}
         )
         compare(
             name + suffix,
@@ -139,5 +147,7 @@ def test_documented_cases(suffix: str) -> None:
         compare(
             "annuity_pv" + suffix,
             lambda f, w=when: f(0.01, 12, 100, when=w),
-            lambda f, w=when: f(0.01, 12, 100, when=fm.When.BEGIN if w else fm.When.END),
+            lambda f, w=when: f(
+                0.01, 12, 100, when=fm.When.BEGIN if w else fm.When.END
+            ),
         )

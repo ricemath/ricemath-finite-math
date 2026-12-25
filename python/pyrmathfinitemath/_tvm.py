@@ -18,11 +18,17 @@ class When(IntEnum):
     BEGIN = 1
 
 
-def _function(name: str, arguments: tuple[str, ...], *, f32: bool) -> Callable[..., float]:
+def _function(
+    name: str, arguments: tuple[str, ...], *, f32: bool
+) -> Callable[..., float]:
     scalar = ctypes.c_float if f32 else ctypes.c_double
-    annotations = {arg: {"per": int, "when": When}.get(arg, float) for arg in arguments[:-1]}
+    annotations = {
+        arg: {"per": int, "when": When}.get(arg, float) for arg in arguments[:-1]
+    }
     kind = Parameter.POSITIONAL_OR_KEYWORD
-    parameters = [Parameter(arg, kind, annotation=annotations[arg]) for arg in arguments[:-1]]
+    parameters = [
+        Parameter(arg, kind, annotation=annotations[arg]) for arg in arguments[:-1]
+    ]
     parameters[-1] = parameters[-1].replace(default=When.END)
     signature = Signature(parameters, return_annotation=float)
 
@@ -59,4 +65,6 @@ def _function(name: str, arguments: tuple[str, ...], *, f32: bool) -> Callable[.
 
 for _name, _arguments in ARGUMENTS.items():
     for _suffix in ("", "_f32"):
-        globals()[_name + _suffix] = _function(_name + _suffix, _arguments, f32=bool(_suffix))
+        globals()[_name + _suffix] = _function(
+            _name + _suffix, _arguments, f32=bool(_suffix)
+        )
