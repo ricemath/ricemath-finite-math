@@ -1387,9 +1387,7 @@ Output:
 ```python
 import pyrmathfinitemath as fm
 
-print(
-    [round(r, 6) for r in fm.xirr_all([-1000, 2300, -1320], [0, 365, 730], -0.5, 5.0)]
-)
+print([round(r, 6) for r in fm.xirr_all([-1000, 2300, -1320], [0, 365, 730], -0.5, 5.0)])
 ```
 
 Output:
@@ -1905,10 +1903,7 @@ Output:
 import pyrmathfinitemath as fm
 
 print(
-    [
-        round(v, 4)
-        for v in fm.absorption_probabilities(2, 1, [0.5, 0.25, 0.25, 0.5], [0.25, 0.25])
-    ]
+    [round(v, 4) for v in fm.absorption_probabilities(2, 1, [0.5, 0.25, 0.25, 0.5], [0.25, 0.25])]
 )
 ```
 

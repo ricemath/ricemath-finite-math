@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Kevin J. Rice
 """Given dated cash flows, replay tests/fixtures/dated.tsv and one invalid input."""
 
-import datetime
+import datetime as dt
 import math
 from pathlib import Path
 
@@ -32,7 +32,7 @@ def test_xnpv_rows() -> None:
         assert abs(got - want) <= 64 * EPS * scale
         years = [d / 365.0 for d in days]
         assert abs(fm.npv_dated(v[0], amounts, years) - want) <= 64 * EPS * scale
-        dates = [datetime.date.fromordinal(d) for d in days if d > 0] if min(days) > 0 else None
+        dates = [dt.date.fromordinal(d) for d in days if d > 0] if min(days) > 0 else None
         if dates:
             assert fm.xnpv(v[0], amounts, dates) == got
 
@@ -53,12 +53,12 @@ def test_xirr_rows() -> None:
 def test_dates_and_time_of_day() -> None:
     """Given dates and date-times, when valued, then the time of day is cut."""
     a = [-100.0, 110.0]
-    day = datetime.date(2026, 1, 1)
-    plain = fm.xnpv(0.1, a, [day, datetime.date(2027, 1, 1)])
+    day = dt.date(2026, 1, 1)
+    plain = fm.xnpv(0.1, a, [day, dt.date(2027, 1, 1)])
     timed = fm.xnpv(
         0.1,
         a,
-        [datetime.datetime(2026, 1, 1, 23, 59), datetime.datetime(2027, 1, 1, 1)],
+        [dt.datetime(2026, 1, 1, 23, 59, tzinfo=dt.UTC), dt.datetime(2027, 1, 1, 1, tzinfo=dt.UTC)],
     )
     assert plain == timed
     assert math.isclose(plain, 0.0, abs_tol=1e-9)
