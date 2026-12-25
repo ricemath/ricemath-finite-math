@@ -4,7 +4,6 @@
 import ctypes
 import datetime as dt
 import inspect
-from collections.abc import Sequence
 
 from . import _native as c
 from ._errors import LengthMismatchError, check
@@ -123,7 +122,7 @@ def _make(name: str, order: tuple[str, ...], doc: str, f32: bool):
         return out if name.endswith("_u") else out[0]
 
     names = [{"day_numbers": "dates"}.get(o, o) for o in order]
-    function.__signature__ = inspect.Signature(  # type: ignore[attr-defined]
+    signature = inspect.Signature(
         [
             inspect.Parameter(
                 n,
@@ -133,8 +132,9 @@ def _make(name: str, order: tuple[str, ...], doc: str, f32: bool):
             for n in names
         ]
     )
+    setattr(function, "__signature__", signature)
     function.__name__ = name + ("_f32" if f32 else "")
-    function.__doc__ = doc + (" In binary32." if f32 else "")
+    setattr(function, "__doc__", doc + (" In binary32." if f32 else ""))
     return function
 
 
