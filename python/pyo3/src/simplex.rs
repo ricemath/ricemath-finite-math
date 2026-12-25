@@ -1,4 +1,8 @@
 //! Linear programming over Python numbers: floats, exact fractions and tableau steps.
+#![expect(
+    clippy::needless_pass_by_value,
+    reason = "pyo3 arguments are owned values"
+)]
 use crate::errors::convert;
 use pyo3::{prelude::*, types::PyList};
 use ricemath_finite_math::{
@@ -66,16 +70,21 @@ fn fractions(py: Python<'_>, values: &[Bound<'_, PyAny>]) -> PyResult<Vec<Frac>>
         })
         .collect()
 }
-fn make_fraction<'py>(py: Python<'py>, value: Frac) -> PyResult<Bound<'py, PyAny>> {
+fn make_fraction(py: Python<'_>, value: Frac) -> PyResult<Bound<'_, PyAny>> {
     py.import("fractions")?
         .getattr("Fraction")?
         .call1((value.num(), value.den()))
 }
-fn fraction_list<'py>(py: Python<'py>, values: &[Frac]) -> PyResult<Bound<'py, PyList>> {
+fn fraction_list<'py>(
+    py: Python<'py>,
+    values: &[Frac],
+    count: usize,
+) -> PyResult<Bound<'py, PyList>> {
     PyList::new(
         py,
         values
             .iter()
+            .take(count)
             .map(|&v| make_fraction(py, v))
             .collect::<PyResult<Vec<_>>>()?,
     )
@@ -86,7 +95,7 @@ fn lp_result<'py>(py: Python<'py>, fields: [Bound<'py, PyAny>; 6]) -> PyResult<B
         .getattr("LpResult")?;
     class.call1(pyo3::types::PyTuple::new(py, fields)?)
 }
-fn empty_result<'py>(py: Python<'py>, status: LpStatus) -> PyResult<Bound<'py, PyAny>> {
+fn empty_result(py: Python<'_>, status: LpStatus) -> PyResult<Bound<'_, PyAny>> {
     lp_result(
         py,
         [
@@ -103,14 +112,14 @@ fn empty_result<'py>(py: Python<'py>, status: LpStatus) -> PyResult<Bound<'py, P
 /// Solve with doubles; the matrix is row-major `m * n`.
 #[pyfunction]
 #[pyo3(name = "lp_solve")]
-fn solve_float<'py>(
-    py: Python<'py>,
+fn solve_float(
+    py: Python<'_>,
     sense: i32,
     cost: Vec<f64>,
     a: Vec<f64>,
     relations: Vec<i32>,
     b: Vec<f64>,
-) -> PyResult<Bound<'py, PyAny>> {
+) -> PyResult<Bound<'_, PyAny>> {
     let (sense, relations) = shape(sense, cost.len(), a.len(), &relations, b.len())?;
     let result = lp_solve_f64(sense, &cost, &a, &relations, &b).map_err(convert)?;
     if result.status != LpStatus::Optimal {
@@ -177,11 +186,11 @@ fn solve_exact<'py>(
         py,
         [
             status_name(r.status).into_pyobject(py)?.into_any(),
-            fraction_list(py, &r.x[..r.n])?.into_any(),
+            fraction_list(py, &r.x, r.n)?.into_any(),
             make_fraction(py, r.objective)?,
-            fraction_list(py, &r.slack[..r.m])?.into_any(),
-            fraction_list(py, &r.dual[..r.m])?.into_any(),
-            fraction_list(py, &r.reduced_cost[..r.n])?.into_any(),
+            fraction_list(py, &r.slack, r.m)?.into_any(),
+            fraction_list(py, &r.dual, r.m)?.into_any(),
+            fraction_list(py, &r.reduced_cost, r.n)?.into_any(),
         ],
     )
 }
@@ -233,7 +242,7 @@ fn solve_steps<'py>(
                     .is_truthy()
             };
             match step() {
-                Ok(stop) => stopped = stop,
+                Ok(asked) => stopped = asked,
                 Err(error) => failure = Some(error),
             }
         },
