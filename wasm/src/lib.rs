@@ -5,6 +5,7 @@ use core::{
     cell::RefCell,
     ffi::{CStr, c_char},
 };
+use ricemath_finite_math::simplex::{LpStatus, Relation, Sense, lp_solve_f64};
 use ricemath_finite_math::uncertain::{Propagated, UncertainError};
 use ricemath_finite_math::{Error, Float};
 use ricemath_finite_math_capi::{
@@ -804,6 +805,65 @@ fn run_with(function: u32, when: i32, f: CallFn) -> i32 {
         error.status
     })
 }
+/// Exact simplex solve over the argument buffer: `sense` (0 maximize, 1 minimize), `n`, `m`, then
+/// `c` (n), `a` (m*n, row-major), `relations` (m codes: 0 `<=`, 1 `>=`, 2 `=`), `b` (m).
+/// Each float is converted to its exact fraction, so the optimum is exact; results come back as
+/// `f64`: status (0 optimal, 1 infeasible, 2 unbounded), objective, pivots, alternative optima (0 or 1),
+/// then `x` (n), slack (m), dual (m), reduced cost (n).
+///
+/// # Errors
+/// [`Fault::BadCall`] for a malformed buffer; [`Fault::Core`] for a size or overflow error of the core.
+pub fn lp_call(args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
+    out.clear();
+    if args.len() < 3 {
+        return Err(Fault::BadCall("not enough arguments"));
+    }
+    let sense = match integer(argument(args, 0)?)? {
+        0 => Sense::Maximize,
+        1 => Sense::Minimize,
+        _ => return Err(Fault::BadCall("sense must be 0 or 1")),
+    };
+    let n = integer(argument(args, 1)?)? as usize;
+    let m = integer(argument(args, 2)?)? as usize;
+    if n > 64 || m > 64 {
+        return Err(Fault::BadCall("n and m are at most 64"));
+    }
+    let need = 3 + n + n * m + 2 * m;
+    if args.len() != need {
+        return Err(Fault::BadCall("argument count does not fit n and m"));
+    }
+    let rest = args
+        .get(3..)
+        .ok_or(Fault::BadCall("not enough arguments"))?;
+    let (c, rest) = rest.split_at(n);
+    let (a, rest) = rest.split_at(n * m);
+    let (codes, b) = rest.split_at(m);
+    let mut relations = Vec::with_capacity(m);
+    for &code in codes {
+        relations.push(match integer(code)? {
+            0 => Relation::Le,
+            1 => Relation::Ge,
+            2 => Relation::Eq,
+            _ => return Err(Fault::BadCall("relation must be 0, 1 or 2")),
+        });
+    }
+    let r = lp_solve_f64(sense, c, a, &relations, b).map_err(Fault::Core)?;
+    out.push(match r.status {
+        LpStatus::Optimal => 0.0,
+        LpStatus::Infeasible => 1.0,
+        LpStatus::Unbounded => 2.0,
+    });
+    out.push(r.objective);
+    out.push(f64::from(u32::try_from(r.pivots).unwrap_or(u32::MAX)));
+    out.push(f64::from(u8::from(r.alternative_optima)));
+    for v in [&r.x, &r.slack, &r.dual, &r.reduced_cost] {
+        out.extend_from_slice(v);
+    }
+    Ok(())
+}
+fn lp_call_fn(_function: u32, _when: i32, args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
+    lp_call(args, out)
+}
 macro_rules! export {
     ($name:ident($($arg:ident: $ty:ty),*) -> $ret:ty, $doc:literal, $body:expr) => {
         #[doc = $doc]
@@ -822,6 +882,7 @@ export! { rm_finite_wasm_call(function: u32, when: i32) -> i32, "Run an f64 call
 export! { rm_finite_wasm_call_f32(function: u32, when: i32) -> i32, "Run an f32 call and widen its results to f64.", run::<f32>(function, when) }
 export! { rm_finite_wasm_call_u(function: u32, when: i32) -> i32, "Run an f64 call with measured inputs: arguments, then one standard deviation per real input.", run_with(function, when, measured_call::<f64>) }
 export! { rm_finite_wasm_call_f32_u(function: u32, when: i32) -> i32, "Run an f32 call with measured inputs.", run_with(function, when, measured_call::<f32>) }
+export! { rm_finite_wasm_lp_solve() -> i32, "Run the exact simplex solve over the argument buffer (see `lp_call`).", run_with(0, 0, lp_call_fn) }
 export! { rm_finite_wasm_call_dated(function: u32, when: i32) -> i32, "Run an f64 dated cash flow call (see `DATED_NAMES`).", run_with(function, when, dated_call::<f64>) }
 export! { rm_finite_wasm_call_dated_f32(function: u32, when: i32) -> i32, "Run an f32 dated cash flow call.", run_with(function, when, dated_call::<f32>) }
 export! { rm_finite_wasm_result_ptr() -> u32, "Result address, valid until the next call.", STATE.with(|s| abi_word(s.borrow().out.as_ptr() as usize)) }

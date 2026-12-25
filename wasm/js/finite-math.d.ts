@@ -154,6 +154,7 @@ export interface Functions {
   /** Whole days from start to end. */
   daysBetween(start: Date3, end: Date3): number;
   isLeapYear(year: number): boolean;
+  lpSolve(sense: "max" | "min", c: ArrayLike<number>, a: ArrayLike<number>, relations: ReadonlyArray<"<=" | ">=" | "=">, b: ArrayLike<number>): LpResult;
   npvDated(rate: number, amounts: ArrayLike<number>, times: ArrayLike<number>): number;
   irrDated(amounts: ArrayLike<number>, times: ArrayLike<number>): number;
   xnpv(rate: number, amounts: ArrayLike<number>, days: ArrayLike<number | Date>): number;
@@ -172,3 +173,14 @@ export interface FiniteMath {
 }
 /** With no argument, loads finite-math.wasm packaged next to finite-math.js. */
 export declare function load(source?: BufferSource | WebAssembly.Module): Promise<FiniteMath>;
+/** The result of lpSolve. For infeasible and unbounded problems only status and pivots are meaningful. */
+export interface LpResult {
+  status: "optimal" | "infeasible" | "unbounded";
+  objective: number;
+  pivots: number;
+  alternativeOptima: boolean;
+  x: number[];
+  slack: number[];
+  dual: number[];
+  reducedCost: number[];
+}

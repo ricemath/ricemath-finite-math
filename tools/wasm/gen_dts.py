@@ -34,6 +34,7 @@ SKIP = {
     "zeroCouponPrice",
     "zeroCouponYield",
     "daysBetween",
+    "lpSolve",
     "npvDated",
     "irrDated",
     "xnpv",

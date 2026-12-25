@@ -52,4 +52,5 @@ numbers, halves, quarters) are safe for `lp_solve_f64`; general floats such as 0
 
 - C (`capi/`): `rm_finite_lp_solve` (double), `rm_finite_lp_solve_exact` and `rm_finite_lp_solve_steps` (int64 fractions, callback). There is no `float` export: Rust has `f64` only.
 - C#, Java, Python (ctypes), Fortran (`lp_solve`, `lp_solve_exact`) and R (`lp_solve`, `lp_solve_exact`): added over the C library. Steps with a callback: C#, Java, Python.
+- Go (`LpSolve`, `LpSolveSteps`, `LpSolveFloat64`) and Ada (`Simplex.Solve`): native ports with exact fractions (127-bit limit as in Rust). WebAssembly and JavaScript (`lpSolve`) and the Excel add-in (`LP_SOLVE`): float in, exact solve, float out; no step form and no exact-fraction form there, because the wasm ABI is `f64` only.
 - Not yet: Perl (pure Perl, no C library), MATLAB and Octave, COBOL, Excel XLL, Fortran and R step forms, Python pyo3. A later run adds them.

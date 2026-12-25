@@ -1381,6 +1381,10 @@ package P is new Ricemath_Finite_Math.Absorbing (Long_Float);
 P.Absorption_Probabilities (2, 1, (0.5, 0.25, 0.25, 0.5), (0.25, 0.25), Output, Work, Err);
 ```
 
+## Linear programming
+
+`Ricemath_Finite_Math.Simplex.Solve (Kind, C, A, Relations, B, Result, Err, On_Step)` finds the best value of a linear goal in exact fractions. `C` has n coefficients, `A` has m*n entries row by row, `B` has m limits; n and m are 1 to 64. `Result` has `Status`, `Objective`, `X`, `Slack`, `Dual`, `Reduced_Cost`, `Basis`, `Pivots` and `Alternative_Optima`. `On_Step` is an optional callback for each tableau. `Make`, `From_Int` and `From_Float` build `Frac` values; `Image` gives text such as `3/2`. A bad size gives `Invalid_Input` or `Length_Mismatch`; a fraction above 127 bits gives `No_Value`. The AUnit test `Simplex_Checks` replays `tests/data/simplex_cases.tsv`.
+
 ## Tests
 
 The AUnit tests of `ada/tests/` replay the checked data of the repository in both `Float` and `Long_Float`. They also check this page. Run them with `gprbuild -P ada/tests/ricemath_tests.gpr`, then run `target/ada/tests/test_runner` from `ada/tests`.
