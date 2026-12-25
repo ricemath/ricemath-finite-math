@@ -351,6 +351,26 @@ Returns a hash reference with C<value>, C<std_dev> and C<gradient> (the rate fir
 
 Returns a hash reference with C<value>, C<std_dev> and C<gradient> for independent amounts. Call: C<xirr_u( $amounts, $amount_sds, $dates, $guess )>. Errors: C<InvalidInput>, C<NoSolution>, C<NoValue>.
 
+=head2 is_leap_year
+
+Returns 1 for a leap year of the Gregorian calendar, else 0. Call: C<is_leap_year( $year )>. Errors: C<InvalidInput>.
+
+=head2 days_between
+
+Returns the number of days from one date to another; a date is an array ref C<[year, month, day]> with the year 1 to 9999. Call: C<days_between( $start, $end )>. Errors: C<InvalidInput>.
+
+=head2 day_count_factor
+
+Returns a hash reference with C<numerator>, C<denominator> and C<factor> for a day count convention (C<30/360>, C<30E/360>, C<Actual/360>, C<Actual/365>, C<Actual/364>, C<Actual/Actual ISDA> or C<Actual/Actual ICMA>). Call: C<day_count_factor( $start, $end, $convention, $next_coupon, $frequency )>; the last two are for ICMA only. Errors: C<InvalidInput>.
+
+=head2 zero_coupon_price
+
+Returns the price of a zero-coupon bond. Call: C<zero_coupon_price( $face, $yield_rate, $frequency, $years )>. Errors: C<InvalidInput>, C<NoValue>.
+
+=head2 zero_coupon_yield
+
+Returns the yield of a zero-coupon bond. Call: C<zero_coupon_yield( $price, $face, $frequency, $years )>. Errors: C<InvalidInput>, C<NoValue>.
+
 =head1 ERRORS
 
 A failed calculation dies with an object derived from C<Math::RiceMath::FiniteMath::Error>. The five subclasses are:
