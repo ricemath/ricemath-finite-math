@@ -1357,7 +1357,7 @@ assert!((y - 0.05).abs() < 1e-12);
 
 ## Linear programming (exact)
 
-**Languages now:** Rust and C (`rm_finite_lp_solve`, `rm_finite_lp_solve_exact`, `rm_finite_lp_solve_steps`, see the C page). C#, Java, Python, Perl, MATLAB and Octave, R, Fortran, COBOL and the Excel XLL do not have these functions yet; each of their pages will name them when a later run adds them over the C library.
+**Languages now:** Rust and C (`rm_finite_lp_solve`, `rm_finite_lp_solve_exact`, `rm_finite_lp_solve_steps`, see the C page), C# (`Calc.LpSolve`, `LpSolveExact`, `LpSolveSteps`), Python (`lp_solve`, `lp_solve_exact`, `lp_solve_steps`), Java (`LinearProgramming.solve`, `solveExact`, `solveSteps`), Fortran (`lp_solve`, `lp_solve_exact`) and R (`lp_solve`, `lp_solve_exact`, with character fractions such as "3/4"). Not yet: Perl, MATLAB and Octave, COBOL and the Excel XLL; their pages name the functions when a later run adds them. The step form with a callback is not in Fortran and R yet (a tableau list is the planned form there). Fractions in the exact forms have 64-bit parts; a result that does not fit is an error.
 
 ### lp_solve
 
