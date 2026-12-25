@@ -141,6 +141,18 @@ fv error: code 257 kind invalid_input position 0
 fv detail: rate: must be finite and greater than -1
 ```
 
+## Bonds and day counts
+
+Each function returns a status code like the others. `rm_finite_bond_price` writes 3 values (dirty price, accrued interest, clean price) to `out`. `rm_finite_bond_duration` writes 4 values (Macaulay duration, modified duration, convexity, price change for one basis point). `rm_finite_day_count_factor` writes the factor to `out` and the exact fraction (numerator, denominator) to `fraction`; `convention` is 0 for 30/360 bond basis, 1 for 30E/360, 2 for Actual/360, 3 for Actual/365 fixed, 4 for Actual/364, 5 for Actual/Actual ISDA and 6 for Actual/Actual ICMA (the only one that reads the next coupon date and `frequency`). The gate compiles and runs [capi/examples/bonds.c](https://github.com/ricemath/ricemath-finite-math/blob/main/capi/examples/bonds.c) and compares its output with this block:
+
+<!-- expected output of capi/examples/bonds.c -->
+```text
+bond_price: 104.491293 0.000000 104.491293 (status 0)
+bond_duration: 4.498904 4.410690
+day_count_factor: 60/360 = 0.166667
+bond_price error: kind invalid_input, frequency: must be at least 1
+```
+
 ## Functions
 
 The name is `rm_finite_<function>` for f64 and ends in `_f32` for f32.
