@@ -185,12 +185,41 @@ fn date_from(args: &[f64], at: usize) -> Result<ricemath_finite_math::daycount::
     if year.fract() != 0.0 || !(f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&year) {
         return Err(Fault::BadCall("integer out of range"));
     }
-    #[allow(clippy::cast_possible_truncation)]
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "year is whole and inside i32, checked above"
+    )]
     Ok((
         year as i32,
         integer(argument(args, at + 1)?)?,
         integer(argument(args, at + 2)?)?,
     ))
+}
+fn day_count_call<T: Float>(args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
+    use ricemath_finite_math::daycount;
+    let convention = match integer(argument(args, 6)?)? {
+        0 => daycount::Convention::Thirty360BondBasis,
+        1 => daycount::Convention::Thirty360European,
+        2 => daycount::Convention::Actual360,
+        3 => daycount::Convention::Actual365Fixed,
+        4 => daycount::Convention::Actual364,
+        5 => daycount::Convention::ActualActualIsda,
+        6 => daycount::Convention::ActualActualIcma {
+            next_coupon: date_from(args, 7)?,
+            frequency: integer(argument(args, 10)?)?,
+        },
+        _ => {
+            return Err(Fault::Core(Error::InvalidInput {
+                name: "convention",
+                reason: "must be 0 to 6",
+            }));
+        }
+    };
+    let f = daycount::day_count_factor::<T>(date_from(args, 0)?, date_from(args, 3)?, convention)
+        .map_err(Fault::Core)?;
+    #[expect(clippy::cast_precision_loss, reason = "day counts are far below 2^53")]
+    out.extend([f.factor.to_f64(), f.numerator as f64, f.denominator as f64]);
+    Ok(())
 }
 /// Bonds and day counts (ids 42 to 49). Results: price 3 values, duration 4, day count factor
 /// 3 (factor, numerator, denominator), the others 1.
@@ -236,43 +265,18 @@ fn bond_call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Resul
         }
         47 => {
             count(11)?;
-            let convention = match integer(argument(args, 6)?)? {
-                0 => daycount::Convention::Thirty360BondBasis,
-                1 => daycount::Convention::Thirty360European,
-                2 => daycount::Convention::Actual360,
-                3 => daycount::Convention::Actual365Fixed,
-                4 => daycount::Convention::Actual364,
-                5 => daycount::Convention::ActualActualIsda,
-                6 => daycount::Convention::ActualActualIcma {
-                    next_coupon: date_from(args, 7)?,
-                    frequency: integer(argument(args, 10)?)?,
-                },
-                _ => {
-                    return Err(Fault::Core(Error::InvalidInput {
-                        name: "convention",
-                        reason: "must be 0 to 6",
-                    }));
-                }
-            };
-            let f = daycount::day_count_factor::<T>(
-                date_from(args, 0)?,
-                date_from(args, 3)?,
-                convention,
-            )
-            .map_err(Fault::Core)?;
-            #[allow(clippy::cast_precision_loss)]
-            out.extend([f.factor.to_f64(), f.numerator as f64, f.denominator as f64]);
+            day_count_call::<T>(args, out)?;
         }
         48 => {
             count(6)?;
             let d = daycount::days_between(date_from(args, 0)?, date_from(args, 3)?)
                 .map_err(Fault::Core)?;
-            #[allow(clippy::cast_precision_loss)]
+            #[expect(clippy::cast_precision_loss, reason = "day counts are far below 2^53")]
             out.push(d as f64);
         }
         _ => {
             count(1)?;
-            let year = date_from(&[args[0], 1.0, 1.0], 0)?.0;
+            let year = date_from(&[argument(args, 0)?, 1.0, 1.0], 0)?.0;
             out.push(if daycount::is_leap_year(year) {
                 1.0
             } else {
