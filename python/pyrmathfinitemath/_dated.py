@@ -132,9 +132,10 @@ def _make(name: str, order: tuple[str, ...], doc: str, f32: bool):
             for n in names
         ]
     )
-    setattr(function, "__signature__", signature)
+    vars(function)["__signature__"] = signature
     function.__name__ = name + ("_f32" if f32 else "")
-    setattr(function, "__doc__", doc + (" In binary32." if f32 else ""))
+    for key, value in (("__doc__", doc + (" In binary32." if f32 else "")),):
+        setattr(function, key, value)
     return function
 
 
