@@ -215,8 +215,8 @@ kind = "algorithm"
 method = "docs/methods/dated.md#irr_dated"
 
 ["xirr"]
-kind = "same-as"
-of = "irr_dated"
+kind = "algorithm"
+method = "docs/methods/dated.md#xirr"
 
 ["xirr_all"]
 kind = "algorithm"
