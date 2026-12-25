@@ -1355,6 +1355,264 @@ assert!((y - 0.05).abs() < 1e-12);
 
 **Method:** `y = f ((F / P)^(1 / (f t)) - 1)`, computed with `ln` and `exp_m1`.
 
+## Dated cash flows
+
+Present value and rate of return for money paid on dates (module `ricemath_finite_math::dated`). The first payment is the date of the present value. The times are in years of 365 days. This is mathematics, not advice. The powers have fractional exponents, so there is no exact (rational) form of these functions. The correlated form (`_propagate`) is not built: the inputs are slices, and `docs/expansion/dated-cash-flows-rs.md` gives the reason.
+
+### npv_dated
+
+**In plain words:** Tells you what money paid at given times is worth now, when the times are in years.
+
+**More detail:** The value is the sum of each amount divided by `(1 + rate)` to the power of its time. The first time need not be 0. The powers have fractional exponents, so there is no exact form.
+
+**Inputs:**
+
+- `rate`: yearly rate as a decimal; finite and more than -1.
+- `amounts`: at least 1 finite amount.
+- `times`: years from today, one for each amount; finite and at least 0.
+
+**Result:** The present value, in the currency of the amounts.
+
+**It fails when:** A rate, an amount or a time is outside its range, `times` has another length than `amounts`, or the sum is not finite.
+
+**With uncertainty:** `xnpv_u` gives first-order uncertainty for days; `npv_dated` itself has no uncertain form.
+
+**Example:**
+
+```rust
+use ricemath_finite_math::dated::npv_dated;
+let v = npv_dated(0.1_f64, &[-100.0, 110.0], &[0.0, 1.0]).unwrap();
+assert!(v.abs() < 1e-12);
+```
+
+**Method:** `sum of P_i (1 + rate)^(-t_i)`; the draft of `npv_dated` of an earlier task and the `present_value_at_times` of the task text are this one function.
+
+### irr_dated
+
+**In plain words:** Tells you the yearly rate of return of money paid at given times in years.
+
+**More detail:** It finds the rate where `npv_dated` is 0. It scans outward from rate 0 for a change of sign, so it gives the root nearest to 0. A double root can be missed.
+
+**Inputs:**
+
+- `amounts`: one flow above 0 and one below 0.
+- `times`: years, one for each amount, at least 0.
+
+**Result:** The rate as a decimal.
+
+**It fails when:** The amounts have one sign, a slice is wrong, or the sum has no change of sign (`no rate found`; also when all the times are equal).
+
+**With uncertainty:** `xirr_u` gives first-order uncertainty for days; `irr_dated` itself has no uncertain form.
+
+**Example:**
+
+```rust
+use ricemath_finite_math::dated::irr_dated;
+let r = irr_dated(&[-100.0_f64, 110.0], &[0.0, 1.0]).unwrap();
+assert!((r - 0.1).abs() < 1e-12);
+```
+
+**Method:** The root of `sum of P_i x^(-t_i)` in `x = 1 + rate`, scanned in `u = ln(1 + rate)` and refined to 1e-14 relative in `1 + rate`.
+
+### xnpv
+
+**In plain words:** Tells you what money paid on given days is worth on the first day (the spreadsheet function XNPV).
+
+**More detail:** The times are the days since the first day divided by 365. A day before the first day is an error. The powers have fractional exponents, so there is no exact form.
+
+**Inputs:**
+
+- `rate`: yearly rate as a decimal; finite and more than -1.
+- `amounts`: at least 1 finite amount.
+- `day_numbers`: whole day numbers in any one scale, none before the first.
+- `work`: a slice as long as `amounts`; the function fills it with the times in years.
+
+**Result:** The present value on the first day.
+
+**It fails when:** An input is outside its range, a slice has the wrong length, a day is before the first day, or the sum is not finite.
+
+**With uncertainty:** `xnpv_u` gives first-order uncertainty for days; `xnpv` itself has no uncertain form.
+
+**Example:**
+
+```rust
+use ricemath_finite_math::dated::xnpv;
+let mut w = [0.0_f64; 5];
+let v = xnpv(0.09, &[-10000.0, 2750.0, 4250.0, 3250.0, 2750.0], &[0, 60, 303, 411, 456], &mut w).unwrap();
+assert!((v - 2086.65).abs() < 0.01);
+```
+
+**Method:** `sum of P_i / (1 + rate)^((d_i - d_1) / 365)` (Microsoft support page of XNPV, via the task text).
+
+### xnpv_with
+
+**In plain words:** Tells you the same as `xnpv`, with a year of another length.
+
+**More detail:** Use 365.25 or 360 days for a year. Only 365 matches the spreadsheet function.
+
+**Inputs:**
+
+- As `xnpv`, and `year_days`: more than 0, finite.
+
+**Result:** The present value on the first day.
+
+**It fails when:** As `xnpv`; also a `year_days` that is not more than 0.
+
+**With uncertainty:** `xnpv_u` gives first-order uncertainty for days; `xnpv_with` itself has no uncertain form.
+
+**Example:**
+
+```rust
+use ricemath_finite_math::dated::xnpv_with;
+let mut w = [0.0_f64; 2];
+let v = xnpv_with(0.1, &[-100.0, 110.0], &[0, 360], 360.0, &mut w).unwrap();
+assert!(v.abs() < 1e-12);
+```
+
+**Method:** `sum of P_i / (1 + rate)^((d_i - d_1) / year_days)`.
+
+### xnpv_dates
+
+**In plain words:** Tells you the same as `xnpv`, with calendar dates.
+
+**More detail:** The days between the dates are counted with `days_between` of the `daycount` module.
+
+**Inputs:**
+
+- As `xnpv`, and `dates`: `(year, month, day)` as `daycount::Date`, none before the first.
+
+**Result:** The present value on the first date.
+
+**It fails when:** As `xnpv`; also a date that does not exist.
+
+**With uncertainty:** `xnpv_u` gives first-order uncertainty for days; `xnpv_dates` itself has no uncertain form.
+
+**Example:**
+
+```rust
+use ricemath_finite_math::dated::xnpv_dates;
+let mut w = [0.0_f64; 2];
+let v = xnpv_dates(0.1, &[-100.0, 110.0], &[(2023, 1, 1), (2024, 1, 1)], &mut w).unwrap();
+assert!(v.abs() < 1e-12);
+```
+
+**Method:** As `xnpv`.
+
+### xirr
+
+**In plain words:** Tells you the yearly rate of return of money paid on given days (the spreadsheet function XIRR).
+
+**More detail:** It finds the rate where `xnpv` is 0. The search runs outward from the guess in `u = ln(1 + rate)`, in steps of 0.01, for rates between -0.999999 and 1e6. The nearest change of sign is refined to 1e-14 relative in `1 + rate`. A double root can be missed.
+
+**Inputs:**
+
+- `amounts`: one flow above 0 and one below 0.
+- `day_numbers`, `work`: as `xnpv`.
+- `guess`: start of the search, more than -1 (0.1 is usual).
+
+**Result:** The rate as a decimal.
+
+**It fails when:** The amounts have one sign, an input is wrong, or the sum has no change of sign (`no rate found`).
+
+**With uncertainty:** `xirr_u` gives first-order uncertainty for days; `xirr` itself has no uncertain form.
+
+**Example:**
+
+```rust
+use ricemath_finite_math::dated::xirr;
+let mut w = [0.0_f64; 5];
+let r = xirr(&[-10000.0, 2750.0, 4250.0, 3250.0, 2750.0], &[0, 60, 303, 411, 456], 0.1, &mut w).unwrap();
+assert!((r - 0.373362535).abs() < 1e-8);
+```
+
+**Method:** The root of `xnpv`, with a solver of the crate; the page of Microsoft prints 0.373362535 for this example.
+
+### xirr_all
+
+**In plain words:** Tells you every yearly rate of return in a range, when there may be more than one.
+
+**More detail:** The range is cut into 2000 equal steps in `u = ln(1 + rate)`. Each step with a change of sign gives one root. A double root, or two roots in one step, can be missed.
+
+**Inputs:**
+
+- `amounts`, `day_numbers`, `work`: as `xirr`.
+- `low`, `high`: rates with `-0.999999 <= low < high <= 1e6`.
+- `out`: room for the roots.
+
+**Result:** The number of roots; `out` holds them in rising order.
+
+**It fails when:** An input is wrong, or `out` is too short (`LengthMismatch`).
+
+**With uncertainty:** There is no uncertainty form; the roots are many, so `xirr_u` takes one root nearest to a guess.
+
+**Example:**
+
+```rust
+use ricemath_finite_math::dated::xirr_all;
+let (mut w, mut out) = ([0.0_f64; 3], [0.0_f64; 4]);
+let n = xirr_all(&[-1000.0, 2300.0, -1320.0], &[0, 365, 730], -0.5, 5.0, &mut out, &mut w).unwrap();
+assert_eq!(n, 2);
+assert!((out[0] - 0.1).abs() < 1e-12);
+```
+
+**Method:** Scan and refine as `xirr`.
+
+### xnpv_u
+
+**In plain words:** Tells you `xnpv` with the uncertainty that comes from an uncertain rate and uncertain amounts.
+
+**More detail:** The inputs are independent. `grad` receives `dXNPV/drate` first and then `dXNPV/dP_i = (1 + rate)^(-t_i)`. The standard deviation is the root of the sum of squares of slope times standard deviation. The slopes are derived for this crate.
+
+**Inputs:**
+
+- As `xnpv`, and `rate_std_dev`, `amount_std_devs`: finite, at least 0.
+- `grad`: a slice of length `amounts.len() + 1`.
+
+**Result:** A `DatedUncertain` with `value` and `std_dev`.
+
+**It fails when:** As `xnpv`; also a bad standard deviation or a wrong `grad` length.
+
+**With uncertainty:** This is the uncertain form of `xnpv`.
+
+**Example:**
+
+```rust
+use ricemath_finite_math::dated::xnpv_u;
+let (mut w, mut g) = ([0.0_f64; 2], [0.0_f64; 3]);
+let u = xnpv_u(0.1, 0.01, &[-100.0, 110.0], &[0.0, 0.0], &[0, 365], &mut w, &mut g).unwrap();
+assert!((u.std_dev - 0.01 * 110.0 / 1.21).abs() < 1e-12);
+```
+
+**Method:** `dXNPV/drate = sum of -P_i t_i (1 + rate)^(-t_i - 1)`. This is the first-order form of `xnpv` and has no further uncertain form.
+
+### xirr_u
+
+**In plain words:** Tells you `xirr` with the uncertainty that comes from uncertain amounts.
+
+**More detail:** By the implicit function rule, the slope of the rate for amount `i` is `-(1 + rate)^(-t_i) / (dXNPV/drate)` at the root. The inputs are independent.
+
+**Inputs:**
+
+- As `xirr`, and `amount_std_devs`: finite, at least 0.
+- `grad`: a slice as long as `amounts`.
+
+**Result:** A `DatedUncertain` with `value` and `std_dev`.
+
+**It fails when:** As `xirr`; also a zero slope at the root, a bad standard deviation or a wrong `grad` length.
+
+**With uncertainty:** This is the uncertain form of `xirr`.
+
+**Example:**
+
+```rust
+use ricemath_finite_math::dated::xirr_u;
+let (mut w, mut g) = ([0.0_f64; 2], [0.0_f64; 2]);
+let u = xirr_u(&[-100.0, 110.0], &[1.0, 0.0], &[0, 365], 0.1, &mut w, &mut g).unwrap();
+assert!((u.value - 0.1).abs() < 1e-12);
+```
+
+**Method:** The first-order form of `xirr`.
+
 ## Numbers with an uncertainty (Rust)
 
 Each function below has a `_u` form that takes a measured number (value and standard deviation) for each real input, in the order of the plain call, and a `_propagate` form with arrays and an optional correlation matrix. The value is the same as the plain result. A warning `near_limit` names an input that is within 2 standard deviations of its limit or of a corner. Where an output has no single finite slope, the call gives an error `Unavailable` that names the input.
