@@ -46,7 +46,9 @@ class DayCountFactor(NamedTuple):
     factor: float
 
 
-_Scalar = type[ctypes.c_double] | type[ctypes.c_float]
+_Scalar = (
+    type[ctypes.c_double] | type[ctypes.c_float] | type[ctypes.c_int64] | type[ctypes.c_int32]
+)
 _Native = Callable[..., int]
 
 

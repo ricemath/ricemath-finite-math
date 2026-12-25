@@ -468,8 +468,7 @@ def module() -> str:
     decl += (ROOT / "fortran/tools/bonds_decl.f90").read_text()
     proc += (ROOT / "fortran/tools/bonds_proc.f90").read_text()
     end_interface = "   end interface corr_pointer\n\n"
-    text = text.replace(end_interface, end_interface + decl, 1)
-    return text.replace(
+    return text.replace(end_interface, end_interface + decl, 1).replace(
         "\nend module ricemath_finite_math", f"{proc}\nend module ricemath_finite_math", 1
     )
 
