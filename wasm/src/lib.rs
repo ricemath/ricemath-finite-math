@@ -3,7 +3,7 @@
 //! Lists use the standard allocator; the core allocates nothing.
 use core::{
     cell::RefCell,
-    ffi::{c_char, CStr},
+    ffi::{CStr, c_char},
 };
 use ricemath_finite_math::uncertain::{Propagated, UncertainError};
 use ricemath_finite_math::{Error, Float};
@@ -251,7 +251,7 @@ fn bond_call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Resul
                     return Err(Fault::Core(Error::InvalidInput {
                         name: "convention",
                         reason: "must be 0 to 6",
-                    }))
+                    }));
                 }
             };
             let f = daycount::day_count_factor::<T>(
@@ -930,7 +930,9 @@ mod tests {
         );
         check!(
             31,
-            [2., 3., 2., 1., 2., 3., 4., 5., 6., 7., 8., 9., 10., 11., 12.],
+            [
+                2., 3., 2., 1., 2., 3., 4., 5., 6., 7., 8., 9., 10., 11., 12.
+            ],
             4,
             0,
             |a, o, _w| matrix::multiply(2, 3, 2, &a[3..9], &a[9..], &mut o)
@@ -988,7 +990,9 @@ mod tests {
         );
         check!(
             41,
-            [3., 2., 0., 0.5, 0., 0.5, 0., 0.5, 0., 0.5, 0., 0.5, 0., 0., 0., 0., 0.5],
+            [
+                3., 2., 0., 0.5, 0., 0.5, 0., 0.5, 0., 0.5, 0., 0.5, 0., 0., 0., 0., 0.5
+            ],
             6,
             27,
             |a, o, w| absorbing::absorption_probabilities(
