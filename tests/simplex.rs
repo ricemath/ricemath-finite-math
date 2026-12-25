@@ -28,6 +28,33 @@ fn zero() -> Frac {
     Frac::ZERO
 }
 
+fn check_optimal(line: &str, r: &LpResult, dims: &(usize, usize), rel: &[Relation], a: &[Frac], b: &[Frac], want: Frac) {
+    let (n, m) = *dims;
+    assert_eq!(r.status, LpStatus::Optimal, "{line}");
+    assert_eq!(r.objective, want, "{line}");
+    let mut by = zero();
+    for i in 0..m {
+        let mut ax = zero();
+        for j in 0..n {
+            ax = add(ax, mul(a[i * n + j], r.x[j]));
+        }
+        let d = add(b[i], mul(Frac::from_int(-1), ax));
+        assert_eq!(d, r.slack[i], "{line}");
+        match rel[i] {
+            Relation::Le => assert!(d.num() >= 0, "{line}"),
+            Relation::Ge => assert!(d.num() <= 0, "{line}"),
+            Relation::Eq => assert_eq!(d.num(), 0, "{line}"),
+        }
+        by = add(by, mul(b[i], r.dual[i]));
+        assert_eq!(mul(r.dual[i], r.slack[i]).num(), 0, "{line}");
+    }
+    for j in 0..n {
+        assert!(r.x[j].num() >= 0, "{line}");
+        assert_eq!(mul(r.x[j], r.reduced_cost[j]).num(), 0, "{line}");
+    }
+    assert_eq!(by, r.objective, "strong duality: {line}");
+}
+
 #[test]
 fn reference_cases_agree_exactly() {
     // Given the generated cases, when each is solved, then status, objective, feasibility,
@@ -63,31 +90,7 @@ fn reference_cases_agree_exactly() {
         match f[0] {
             "infeasible" => assert_eq!(r.status, LpStatus::Infeasible, "{line}"),
             "unbounded" => assert_eq!(r.status, LpStatus::Unbounded, "{line}"),
-            _ => {
-                assert_eq!(r.status, LpStatus::Optimal, "{line}");
-                assert_eq!(r.objective, fr(f[8]), "{line}");
-                let mut by = zero();
-                for i in 0..m {
-                    let mut ax = zero();
-                    for j in 0..n {
-                        ax = add(ax, mul(a[i * n + j], r.x[j]));
-                    }
-                    let d = add(b[i], mul(Frac::from_int(-1), ax));
-                    assert_eq!(d, r.slack[i], "{line}");
-                    match rel[i] {
-                        Relation::Le => assert!(d.num() >= 0, "{line}"),
-                        Relation::Ge => assert!(d.num() <= 0, "{line}"),
-                        Relation::Eq => assert_eq!(d.num(), 0, "{line}"),
-                    }
-                    by = add(by, mul(b[i], r.dual[i]));
-                    assert_eq!(mul(r.dual[i], r.slack[i]).num(), 0, "{line}");
-                }
-                for j in 0..n {
-                    assert!(r.x[j].num() >= 0, "{line}");
-                    assert_eq!(mul(r.x[j], r.reduced_cost[j]).num(), 0, "{line}");
-                }
-                assert_eq!(by, r.objective, "strong duality: {line}");
-            }
+            _ => check_optimal(line, &r, &(n, m), &rel, &a, &b, fr(f[8])),
         }
     }
     assert!(count >= 120);
@@ -126,7 +129,7 @@ fn steps_show_each_tableau_and_the_end() {
     let (c, a, rel, b) = textbook();
     let mut work = vec![zero(); lp_work_len(3, 2)];
     let (mut calls, mut last_basis_ok) = (0, false);
-    let r = lp_solve_steps(Sense::Maximize, &c, &a, &rel, &b, &mut work, |t, e, l| {
+    let r = lp_solve_steps(Sense::Maximize, &c, &a, &rel, &b, &mut work, |t, e, _l| {
         calls += 1;
         if e.is_none() {
             last_basis_ok = (0..t.rows()).all(|i| t.basis(i) < t.cols());

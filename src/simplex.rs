@@ -387,7 +387,426 @@ pub fn lp_work_len(m: usize, n: usize) -> usize {
     (m + 1) * (n + 2 * m + 1) + m
 }
 
-@@CORE@@
+struct Core<'a> {
+    cells: &'a mut [Frac],
+    basis: &'a mut [Frac],
+    stride: usize,
+    m: usize,
+    cols: usize,
+}
+
+impl Core<'_> {
+    fn at(&self, i: usize, j: usize) -> Result<Frac, Error> {
+        at(self.cells, i * self.stride + j)
+    }
+
+    fn set(&mut self, i: usize, j: usize, v: Frac) -> Result<(), Error> {
+        *at_mut(self.cells, i * self.stride + j)? = v;
+        Ok(())
+    }
+
+    fn bas(&self, i: usize) -> Result<usize, Error> {
+        usize::try_from(at(self.basis, i)?.num).map_err(|_| overflow())
+    }
+
+    fn set_bas(&mut self, i: usize, col: usize) -> Result<(), Error> {
+        *at_mut(self.basis, i)? = Frac {
+            num: i128::try_from(col).map_err(|_| overflow())?,
+            den: 1,
+        };
+        Ok(())
+    }
+
+    fn view(&self, phase: u8) -> Tableau<'_> {
+        Tableau {
+            cells: self.cells,
+            basis: self.basis,
+            stride: self.stride,
+            m: self.m,
+            cols: self.cols,
+            phase,
+        }
+    }
+
+    fn pivot(&mut self, r: usize, c: usize) -> Result<(), Error> {
+        let p = self.at(r, c)?;
+        for j in 0..=self.cols {
+            let v = self.at(r, j)?;
+            if !v.is_zero() {
+                self.set(r, j, v.div(p)?)?;
+            }
+        }
+        for i in 0..=self.m {
+            let f = self.at(i, c)?;
+            if i == r || f.is_zero() {
+                continue;
+            }
+            for j in 0..=self.cols {
+                let pv = self.at(r, j)?;
+                if !pv.is_zero() {
+                    let v = self.at(i, j)?.sub(f.mul(pv)?)?;
+                    self.set(i, j, v)?;
+                }
+            }
+        }
+        self.set_bas(r, c)
+    }
+
+    /// Set the cost row to `cost` and make the basic columns 0.
+    fn set_costs(&mut self, cost: impl Fn(usize) -> Result<Frac, Error>) -> Result<(), Error> {
+        for j in 0..self.cols {
+            self.set(self.m, j, cost(j)?)?;
+        }
+        self.set(self.m, self.cols, Frac::ZERO)?;
+        for i in 0..self.m {
+            let cb = cost(self.bas(i)?)?;
+            if cb.is_zero() {
+                continue;
+            }
+            for j in 0..=self.cols {
+                let v = self.at(self.m, j)?.sub(cb.mul(self.at(i, j)?)?)?;
+                self.set(self.m, j, v)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Bland: the smallest column below `allowed` with a negative cost.
+    fn entering(&self, allowed: usize) -> Result<Option<usize>, Error> {
+        for j in 0..allowed {
+            if self.at(self.m, j)?.num < 0 {
+                return Ok(Some(j));
+            }
+        }
+        Ok(None)
+    }
+
+    /// Bland: the smallest ratio, ties by the smallest basic column.
+    fn leaving(&self, c: usize) -> Result<Option<usize>, Error> {
+        let mut leave: Option<(usize, Frac)> = None;
+        for i in 0..self.m {
+            let a = self.at(i, c)?;
+            if a.num <= 0 {
+                continue;
+            }
+            let ratio = self.at(i, self.cols)?.div(a)?;
+            let better = match leave {
+                None => true,
+                Some((li, lr)) => match ratio.cmp(&lr)? {
+                    Ordering::Less => true,
+                    Ordering::Equal => self.bas(i)? < self.bas(li)?,
+                    Ordering::Greater => false,
+                },
+            };
+            if better {
+                leave = Some((i, ratio));
+            }
+        }
+        Ok(leave.map(|(i, _)| i))
+    }
+
+    /// Bland iterations over columns `0..allowed`. Returns false when unbounded.
+    fn iterate<F: FnMut(&Tableau<'_>, Option<usize>, Option<usize>)>(
+        &mut self,
+        allowed: usize,
+        phase: u8,
+        pivots: &mut usize,
+        on: &mut F,
+    ) -> Result<bool, Error> {
+        loop {
+            let Some(c) = self.entering(allowed)? else {
+                on(&self.view(phase), None, None);
+                return Ok(true);
+            };
+            let Some(r) = self.leaving(c)? else {
+                on(&self.view(phase), Some(c), None);
+                return Ok(false);
+            };
+            on(&self.view(phase), Some(c), Some(r));
+            if *pivots >= PIVOT_LIMIT {
+                return Err(Error::NoValue {
+                    reason: "pivot limit reached",
+                });
+            }
+            *pivots += 1;
+            self.pivot(r, c)?;
+        }
+    }
+}
+
+fn dot<'a>(
+    a: impl Iterator<Item = &'a Frac>,
+    x: impl Iterator<Item = &'a Frac>,
+) -> Result<Frac, Error> {
+    let mut s = Frac::ZERO;
+    for (p, q) in a.zip(x) {
+        if !p.is_zero() && !q.is_zero() {
+            s = s.add(p.mul(*q)?)?;
+        }
+    }
+    Ok(s)
+}
+
+fn status_only(status: LpStatus, n: usize, m: usize, pivots: usize) -> LpResult {
+    LpResult {
+        status,
+        n,
+        m,
+        x: [Frac::ZERO; MAX_DIM],
+        objective: Frac::ZERO,
+        slack: [Frac::ZERO; MAX_DIM],
+        dual: [Frac::ZERO; MAX_DIM],
+        reduced_cost: [Frac::ZERO; MAX_DIM],
+        basis: [0; MAX_DIM],
+        pivots,
+        alternative_optima: false,
+    }
+}
+
+fn check_args(
+    c: &[Frac],
+    a: &[Frac],
+    relations: &[Relation],
+    b: &[Frac],
+    work: &[Frac],
+) -> Result<(), Error> {
+    let (n, m) = (c.len(), b.len());
+    if !(1..=MAX_DIM).contains(&n) {
+        return Err(Error::InvalidInput {
+            name: "c",
+            reason: "needs 1 to 64 variables",
+        });
+    }
+    if !(1..=MAX_DIM).contains(&m) {
+        return Err(Error::InvalidInput {
+            name: "b",
+            reason: "needs 1 to 64 rows",
+        });
+    }
+    if a.len() != m * n {
+        return Err(Error::LengthMismatch {
+            name: "a",
+            expected: m * n,
+            found: a.len(),
+        });
+    }
+    if relations.len() != m {
+        return Err(Error::LengthMismatch {
+            name: "relations",
+            expected: m,
+            found: relations.len(),
+        });
+    }
+    let need = lp_work_len(m, n);
+    if work.len() < need {
+        return Err(Error::LengthMismatch {
+            name: "work",
+            expected: need,
+            found: work.len(),
+        });
+    }
+    Ok(())
+}
+
+/// Column plan: variables, slack and surplus columns, artificial columns.
+struct Plan {
+    flip: [bool; MAX_DIM],
+    rel: [Relation; MAX_DIM],
+    init_col: [usize; MAX_DIM],
+    art0: usize,
+    cols: usize,
+}
+
+fn make_plan(n: usize, relations: &[Relation], b: &[Frac]) -> Result<Plan, Error> {
+    let mut p = Plan {
+        flip: [false; MAX_DIM],
+        rel: [Relation::Eq; MAX_DIM],
+        init_col: [0; MAX_DIM],
+        art0: 0,
+        cols: 0,
+    };
+    let (mut ns, mut na) = (0, 0);
+    for (i, (r, bi)) in relations.iter().zip(b).enumerate() {
+        let flip = bi.num < 0;
+        let nr = match (*r, flip) {
+            (Relation::Le, true) => Relation::Ge,
+            (Relation::Ge, true) => Relation::Le,
+            (r, _) => r,
+        };
+        *at_mut(&mut p.flip, i)? = flip;
+        *at_mut(&mut p.rel, i)? = nr;
+        ns += usize::from(nr != Relation::Eq);
+        na += usize::from(nr != Relation::Le);
+    }
+    p.art0 = n + ns;
+    p.cols = p.art0 + na;
+    let (mut si, mut ai) = (n, p.art0);
+    for i in 0..relations.len() {
+        let col = match at(&p.rel, i)? {
+            Relation::Le => {
+                si += 1;
+                si - 1
+            }
+            Relation::Ge => {
+                si += 1;
+                ai += 1;
+                ai - 1
+            }
+            Relation::Eq => {
+                ai += 1;
+                ai - 1
+            }
+        };
+        *at_mut(&mut p.init_col, i)? = col;
+    }
+    Ok(p)
+}
+
+fn fill(core: &mut Core<'_>, a: &[Frac], b: &[Frac], p: &Plan, n: usize) -> Result<(), Error> {
+    let mut si = n;
+    for (i, row) in a.chunks_exact(n).enumerate() {
+        let flip = at(&p.flip, i)?;
+        for (j, v) in row.iter().enumerate() {
+            core.set(i, j, if flip { v.neg() } else { *v })?;
+        }
+        let bi = at(b, i)?;
+        core.set(i, p.cols, if flip { bi.neg() } else { bi })?;
+        let col = at(&p.init_col, i)?;
+        if at(&p.rel, i)? == Relation::Eq {
+            core.set(i, col, Frac::ONE)?;
+        } else {
+            core.set(
+                i,
+                si,
+                if col == si {
+                    Frac::ONE
+                } else {
+                    Frac::ONE.neg()
+                },
+            )?;
+            si += 1;
+            if col != si - 1 {
+                core.set(i, col, Frac::ONE)?;
+            }
+        }
+        core.set_bas(i, col)?;
+    }
+    Ok(())
+}
+
+struct Problem<'a> {
+    sense: Sense,
+    c: &'a [Frac],
+    a: &'a [Frac],
+    b: &'a [Frac],
+}
+
+fn finish(core: &Core<'_>, pr: &Problem<'_>, p: &Plan, pivots: usize) -> Result<LpResult, Error> {
+    let (n, m, cols) = (pr.c.len(), pr.b.len(), core.cols);
+    let maxi = pr.sense == Sense::Maximize;
+    let mut res = status_only(LpStatus::Optimal, n, m, pivots);
+    for i in 0..m {
+        let bc = core.bas(i)?;
+        *at_mut(&mut res.basis, i)? = bc;
+        if bc < n {
+            *at_mut(&mut res.x, bc)? = core.at(i, cols)?;
+        }
+    }
+    res.objective = dot(pr.c.iter(), res.x.iter())?;
+    for (i, row) in pr.a.chunks_exact(n).enumerate() {
+        let ax = dot(row.iter(), res.x.iter())?;
+        *at_mut(&mut res.slack, i)? = at(pr.b, i)?.sub(ax)?;
+        let y = core.at(m, at(&p.init_col, i)?)?.neg();
+        *at_mut(&mut res.dual, i)? = if at(&p.flip, i)? == maxi { y.neg() } else { y };
+    }
+    for j in 0..n {
+        let mut s = Frac::ZERO;
+        for i in 0..m {
+            let (aij, yi) = (at(pr.a, i * n + j)?, at(&res.dual, i)?);
+            if !aij.is_zero() && !yi.is_zero() {
+                s = s.add(yi.mul(aij)?)?;
+            }
+        }
+        *at_mut(&mut res.reduced_cost, j)? = at(pr.c, j)?.sub(s)?;
+    }
+    let mut basic = [false; 3 * MAX_DIM + 1];
+    for i in 0..m {
+        *at_mut(&mut basic, at(&res.basis, i)?)? = true;
+    }
+    for (j, is_basic) in basic.iter().enumerate().take(p.art0) {
+        if !is_basic && core.at(m, j)?.is_zero() {
+            res.alternative_optima = true;
+        }
+    }
+    Ok(res)
+}
+
+fn solve_core<F: FnMut(&Tableau<'_>, Option<usize>, Option<usize>)>(
+    sense: Sense,
+    c: &[Frac],
+    a: &[Frac],
+    relations: &[Relation],
+    b: &[Frac],
+    work: &mut [Frac],
+    on: &mut F,
+) -> Result<LpResult, Error> {
+    check_args(c, a, relations, b, work)?;
+    let (n, m) = (c.len(), b.len());
+    let need = lp_work_len(m, n);
+    let stride = n + 2 * m + 1;
+    let (cells, rest) = work
+        .get_mut(..need)
+        .ok_or_else(overflow)?
+        .split_at_mut((m + 1) * stride);
+    cells.fill(Frac::ZERO);
+    let p = make_plan(n, relations, b)?;
+    let mut core = Core {
+        cells,
+        basis: rest,
+        stride,
+        m,
+        cols: p.cols,
+    };
+    fill(&mut core, a, b, &p, n)?;
+    let mut pivots = 0usize;
+    if p.cols > p.art0 {
+        let art0 = p.art0;
+        core.set_costs(|j| Ok(if j >= art0 { Frac::ONE } else { Frac::ZERO }))?;
+        core.iterate(p.cols, 1, &mut pivots, on)?;
+        if core.at(m, p.cols)?.num != 0 {
+            return Ok(status_only(LpStatus::Infeasible, n, m, pivots));
+        }
+        // Drive artificial variables out of the basis; a row with no real entry is redundant.
+        for i in 0..m {
+            if core.bas(i)? < p.art0 {
+                continue;
+            }
+            for j in 0..p.art0 {
+                if !core.at(i, j)?.is_zero() {
+                    on(&core.view(1), Some(j), Some(i));
+                    pivots += 1;
+                    core.pivot(i, j)?;
+                    break;
+                }
+            }
+        }
+    }
+    // Phase 2, in the minimization form.
+    let maxi = sense == Sense::Maximize;
+    core.set_costs(|j| {
+        if j >= n {
+            Ok(Frac::ZERO)
+        } else {
+            let v = at(c, j)?;
+            Ok(if maxi { v.neg() } else { v })
+        }
+    })?;
+    if !core.iterate(p.art0, 2, &mut pivots, on)? {
+        return Ok(status_only(LpStatus::Unbounded, n, m, pivots));
+    }
+    finish(&core, &Problem { sense, c, a, b }, &p, pivots)
+}
+
 /// Solve a linear program exactly.
 ///
 /// `c` has `n` entries, `a` is row-major `m * n`, `relations` and `b` have `m` entries, and `work`
@@ -516,15 +935,15 @@ pub fn lp_solve_f64(
     let (cf, af, bf) = (conv(c)?, conv(a)?, conv(b)?);
     let mut work = vec![Frac::ZERO; lp_work_len(b.len().min(MAX_DIM), c.len().min(MAX_DIM))];
     let r = lp_solve(sense, &cf, &af, relations, &bf, &mut work)?;
-    let fl = |v: &[Frac]| v.iter().map(Frac::to_f64).collect::<Vec<_>>();
+    let fl = |v: &[Frac], k: usize| v.iter().take(k).map(Frac::to_f64).collect::<Vec<_>>();
     Ok(LpResultF64 {
         status: r.status,
-        x: fl(&r.x[..r.n]),
+        x: fl(&r.x, r.n),
         objective: r.objective.to_f64(),
-        slack: fl(&r.slack[..r.m]),
-        dual: fl(&r.dual[..r.m]),
-        reduced_cost: fl(&r.reduced_cost[..r.n]),
-        basis: r.basis[..r.m].to_vec(),
+        slack: fl(&r.slack, r.m),
+        dual: fl(&r.dual, r.m),
+        reduced_cost: fl(&r.reduced_cost, r.n),
+        basis: r.basis.iter().take(r.m).copied().collect(),
         pivots: r.pivots,
         alternative_optima: r.alternative_optima,
     })
