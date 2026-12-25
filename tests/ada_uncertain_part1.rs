@@ -21,14 +21,25 @@ fn first_half_has_measured_overloads_and_c_forms() {
     let header = read("capi/include/ricemath_finite_math_uncertain.h");
     let checks = read("ada/tests/measured_checks.adb");
     for (c_name, module, ada_name) in PART1 {
-        assert!(header.contains(&format!("rm_finite_{c_name}_propagate")), "{c_name}");
+        assert!(
+            header.contains(&format!("rm_finite_{c_name}_propagate")),
+            "{c_name}"
+        );
         let ads = read(&format!("ada/src/ricemath_finite_math-{module}.ads"));
-        let at = ads.find(&format!("function {ada_name}\n     (")).unwrap_or(0);
+        let at = ads
+            .find(&format!("function {ada_name}\n     ("))
+            .unwrap_or(0);
         let tail = &ads[at..];
         let measured = ads.matches(&format!("function {ada_name}\n")).count();
-        assert_eq!(measured, 2, "{ada_name}: one plain and one Measured declaration");
+        assert_eq!(
+            measured, 2,
+            "{ada_name}: one plain and one Measured declaration"
+        );
         assert!(tail.contains("Measured"), "{ada_name}");
         let call = format!(".{ada_name} (");
-        assert!(checks.contains(&call), "{ada_name} is not run in measured_checks.adb");
+        assert!(
+            checks.contains(&call),
+            "{ada_name} is not run in measured_checks.adb"
+        );
     }
 }
