@@ -10,7 +10,7 @@ program bonds
    real(real64) :: p(3), d(4), y, z, eps, worst_p, worst_d, worst_y, worst_z, scale, f, o
    integer(c_int64_t) :: fr(2), days
    type(rm_error) :: err
-   integer :: unit, stat, failures, np, nz, nd, ni, status
+   integer :: steps, unit, stat, failures, np, nz, nd, ni, status
    logical :: leap
 
    eps = epsilon(1.0_real64)
@@ -106,7 +106,6 @@ program bonds
 
    ! lp_solve_steps: maximize x + y for x <= 3, y <= 2; the callback counts the tableaus.
    block
-      integer :: steps
       steps = 0
       call lp_solve_steps(0, [1_int64, 1_int64], [1_int64, 1_int64], &
          reshape([1_int64, 0_int64, 0_int64, 1_int64], [2, 2]), reshape([1_int64, 1_int64, 1_int64, 1_int64], [2, 2]), &
@@ -122,22 +121,6 @@ program bonds
          reshape([1_int64, 0_int64, 0_int64, 1_int64], [2, 2]), reshape([1_int64, 1_int64, 1_int64, 1_int64], [2, 2]), &
          [-1, -1], [3_int64, 2_int64], [1_int64, 1_int64], count_steps, status, err)
       if (.not. err%failed() .or. err%kind /= RM_LENGTH_MISMATCH) failures = failures + 1
-   contains
-      function count_steps(phase, rows, cols, num, den, entering, leaving) result(halt)
-         integer, intent(in) :: phase, rows, cols, entering, leaving
-         integer(c_int64_t), intent(in) :: num(:,:), den(:,:)
-         integer :: halt
-         if (size(num, 1) /= rows + 1 .or. size(den, 2) /= cols + 1) failures = failures + 1
-         steps = steps + 1
-         halt = 0
-         if (phase < 0 .and. entering < -1 .and. leaving < -1) halt = 1
-      end function count_steps
-      function stop_now(phase, rows, cols, num, den, entering, leaving) result(halt)
-         integer, intent(in) :: phase, rows, cols, entering, leaving
-         integer(c_int64_t), intent(in) :: num(:,:), den(:,:)
-         integer :: halt
-         halt = 1
-      end function stop_now
    end block
 
    if (failures /= 0) then
@@ -146,6 +129,24 @@ program bonds
    end if
 
 contains
+
+   function count_steps(phase, rows, cols, num, den, entering, leaving) result(halt)
+      integer, intent(in) :: phase, rows, cols, entering, leaving
+      integer(c_int64_t), intent(in) :: num(:,:), den(:,:)
+      integer :: halt
+      if (size(num, 1) /= rows + 1 .or. size(den, 2) /= cols + 1) failures = failures + 1
+      steps = steps + 1
+      halt = 0
+      if (phase < 0 .and. entering < -1 .and. leaving < -1) halt = 1
+   end function count_steps
+   function stop_now(phase, rows, cols, num, den, entering, leaving) result(halt)
+      integer, intent(in) :: phase, rows, cols, entering, leaving
+      integer(c_int64_t), intent(in) :: num(:,:), den(:,:)
+      integer :: halt
+      halt = 1
+      if (phase < -100) halt = rows + cols + size(num) + size(den) + entering + leaving
+      halt = max(halt, 1)
+   end function stop_now
 
    function rel(y, o) result(r)
       real(real64), intent(in) :: y, o
