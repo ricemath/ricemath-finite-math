@@ -12,8 +12,10 @@ use ricemath_finite_math::bonds::{
 use ricemath_finite_math::dated::{irr_dated, npv_dated, xirr, xirr_all, xnpv, xnpv_with};
 use ricemath_finite_math::daycount::{Convention, Date, day_count_factor, days_between};
 use ricemath_finite_math::simplex::{
-    Frac, LpStatus, Relation, Sense, lp_solve, lp_solve_f64, lp_solve_steps, lp_work_len,
+    Frac, LpStatus, Relation, Sense, lp_solve, lp_solve_steps, lp_work_len,
 };
+#[cfg(feature = "std")]
+use ricemath_finite_math::simplex::lp_solve_f64;
 use std::io;
 
 const EPS: f64 = f64::EPSILON;
@@ -361,6 +363,7 @@ fn lp_err(kind: &str, status: LpStatus, objective: Frac, want: &str) -> io::Resu
 
 fn simplex() -> io::Result<Vec<String>> {
     let text = include_str!("../../tests/data/simplex_cases.tsv");
+    #[cfg_attr(not(feature = "std"), allow(unused_mut))]
     let (mut s, mut st, mut sf) = (Meas::default(), Meas::default(), Meas::default());
     for l in text.lines().filter(|l| !l.starts_with('#')) {
         let f: Vec<&str> = l.split('\t').collect();
@@ -396,6 +399,7 @@ fn simplex() -> io::Result<Vec<String>> {
         st.rows += 1;
         st.note(lp_err(col(0)?, r.status, r.objective, col(8)?)?);
         // lp_solve_f64 takes the cases whose data are whole numbers (exact as floats).
+        #[cfg(feature = "std")]
         {
             let whole_data = [4, 5, 7]
                 .iter()
@@ -423,11 +427,13 @@ fn simplex() -> io::Result<Vec<String>> {
             }
         }
     }
-    Ok(vec![
-        line("lp_solve", &s),
-        line("lp_solve_f64", &sf),
-        line("lp_solve_steps", &st),
-    ])
+    #[cfg_attr(not(feature = "std"), allow(unused_variables))]
+    let sf_line = line("lp_solve_f64", &sf);
+    #[cfg(feature = "std")]
+    let out = vec![line("lp_solve", &s), sf_line, line("lp_solve_steps", &st)];
+    #[cfg(not(feature = "std"))]
+    let out = vec![line("lp_solve", &s), line("lp_solve_steps", &st)];
+    Ok(out)
 }
 
 /// The entries appended after the entries of the first release.
