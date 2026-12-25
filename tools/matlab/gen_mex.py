@@ -445,6 +445,7 @@ def dated_binding(name: str, index: int) -> tuple[list, str, str]:
         "        return result;",
         "    }",
     ]
+    joined = ", ".join(names)
     wrapper = (
         f"function [result, err] = {name}({', '.join(names)})\n"
         f"% {name.upper()} {doc}\n"
@@ -503,7 +504,8 @@ LP_BODY = {
         "        int32_t status = 0;",
         "        rm_finite_error_detail detail = {0};",
         (
-            "        const int32_t code = rm_finite_lp_solve(sense, n, m, c, a, rel, b, &status, w + 2,"
+            "        const int32_t code = rm_finite_lp_solve(sense, n, m, c, a, rel, b,"
+            " &status, w + 2,"
             " &w[1], w + 2 + n, w + 2 + n + m, w + 2 + n + 2 * m, &detail);"
         ),
         "        mxFree(c); mxFree(a); mxFree(rel); mxFree(b);",
@@ -544,10 +546,14 @@ LP_BODY = {
         "        int32_t status = 0;",
         "        rm_finite_error_detail detail = {0};",
         (
-            "        const int32_t code = rm_finite_lp_solve_exact(sense, n, m, cn, cd, an, ad, rel,"
+            "        const int32_t code = rm_finite_lp_solve_exact(sense, n, m, cn, cd, an, ad,"
+            " rel,"
             " bn, bd, &status, &out, &detail);"
         ),
-        "        mxFree(cn); mxFree(cd); mxFree(an); mxFree(ad); mxFree(rel); mxFree(bn); mxFree(bd);",
+        (
+            "        mxFree(cn); mxFree(cd); mxFree(an); mxFree(ad);"
+            " mxFree(rel); mxFree(bn); mxFree(bd);"
+        ),
         "        *error = error_detail(code, &detail);",
         "        mxArray *result = mxCreateDoubleMatrix(0, 0, mxREAL);",
         "        if (code == 0) {",
@@ -570,12 +576,14 @@ LP_BODY = {
 def lp_binding(name: str, index: int) -> tuple[list, str, str]:
     """Generate the gateway case of an LP function (double results)."""
     names = LP_NAMES[name]
+    joined = ", ".join(names)
     lines = [f"    case {index}: {{", *LP_PRELUDE, *LP_BODY[name], "    }"]
     layout = (
         "% Output: column vector [status; objective; x; slack; dual; reduced_cost]; only the\n"
         "% status when it is not 0 (1 infeasible, 2 unbounded).\n"
         if name == "lp_solve"
-        else "% Output: column vector [status; numerators; denominators]. Each half holds objective,\n"
+        else "% Output: column vector [status; numerators; denominators]. Each half holds"
+        " objective,\n"
         "% x, slack, dual, reduced_cost in this order; only the status when it is not 0.\n"
         "% Numerators and denominators are integers below 2^53.\n"
     )

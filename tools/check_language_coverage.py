@@ -16,7 +16,7 @@ ROOT = (
 HEADER = ROOT / "capi/include/ricemath_finite_math.h"
 UNCERTAIN_ENDINGS = ("_f32", "_propagate", "_propagate_f32", "_u")
 
-# name: reason. Fortran offers the dated functions and the linear programming functions by hand or by generator.
+# name: reason. Fortran offers the dated and linear programming functions by hand or generator.
 FORTRAN_EXCEPTIONS = {"error_kind": "an error helper, not a computing function"}
 # The XLL cannot offer a function that takes a callback,.
 XLL_EXCEPTIONS = {
@@ -29,8 +29,9 @@ XLL_EXCEPTIONS = {
 }
 
 
-# COBOL calls the C function by name. The bond, day count and dated functions return several values and take
-# dates; the generator of the call table does not cover that shape (named on cobol/README.md).
+# COBOL calls the C function by name. The bond, day count and dated functions return
+# several values and take dates; the generator of the call table does not cover that shape
+# (named on cobol/README.md).
 COBOL_EXCEPTIONS = {
     "error_kind": "an error helper, not a computing function",
     **dict.fromkeys(
