@@ -1,2 +1,0 @@
-- 13:07 start: fix DDB life=4294967295 hang via closed form; fix cargo fmt diffs in src/depreciation.rs and tests/depreciation.rs first
-- 13:07 fmt fixed with edition 2024; depreciation tests run
