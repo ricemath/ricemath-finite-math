@@ -3,7 +3,9 @@
 use ricemath_finite_math::whole_task::{
     Cheaper, LoanTerms, extra_payment_effect, loan_compare, loan_summary, savings_goal,
 };
-use ricemath_finite_math::{Error, When, schedule, sinking_fund_payment, total_interest, total_paid};
+use ricemath_finite_math::{
+    Error, When, schedule, sinking_fund_payment, total_interest, total_paid,
+};
 
 fn close(got: f64, want: f64, tol: f64, what: &str) {
     assert!(
@@ -80,18 +82,32 @@ fn summary_dates() {
 
 #[test]
 fn compare_examples() {
-    let c = loan_compare(terms(200000.0, 6.0, 360, 0.0), terms(200000.0, 5.5, 360, 4000.0)).unwrap();
+    let c = loan_compare(
+        terms(200000.0, 6.0, 360, 0.0),
+        terms(200000.0, 5.5, 360, 4000.0),
+    )
+    .unwrap();
     close(c.payment_a, 1199.101050306, 1e-9, "payment_a");
     close(c.payment_b, 1135.578002694, 1e-9, "payment_b");
     close(c.total_cost_a, 431676.378109985, 1e-9, "cost_a");
     close(c.total_cost_b, 412808.080969840, 1e-9, "cost_b");
-    close(c.payment_difference, -63.523047612, 1e-9, "payment_difference");
+    close(
+        c.payment_difference,
+        -63.523047612,
+        1e-9,
+        "payment_difference",
+    );
     close(c.cost_difference, -18868.297140145, 1e-9, "cost_difference");
     assert_eq!(c.cheaper, Cheaper::Second);
     let c = loan_compare(terms(18000.0, 7.9, 60, 450.0), terms(18000.0, 8.4, 48, 0.0)).unwrap();
     close(c.total_cost_a, 22296.855278219, 1e-9, "cost_a");
     close(c.total_cost_b, 21255.366323863, 1e-9, "cost_b");
-    close(c.payment_difference, 78.705877110, 1e-9, "payment_difference");
+    close(
+        c.payment_difference,
+        78.705877110,
+        1e-9,
+        "payment_difference",
+    );
     assert_eq!(c.cheaper, Cheaper::Second);
 }
 
@@ -112,7 +128,10 @@ fn compare_equal_first_and_bits() {
 #[test]
 fn extra_examples() {
     let e = extra_payment_effect(310000.0_f64, 6.4, 12, 360, 300.0).unwrap();
-    assert_eq!((e.payments_before, e.payments_after, e.payments_saved), (360, 253, 107));
+    assert_eq!(
+        (e.payments_before, e.payments_after, e.payments_saved),
+        (360, 253, 107)
+    );
     close(e.interest_saved, 133600.3868266, 1e-9, "interest_saved");
     close(e.last_payment_amount, 218.99159398, 1e-7, "last");
     let e = extra_payment_effect(18000.0_f64, 7.9, 12, 60, 100.0).unwrap();
@@ -154,13 +173,20 @@ fn savings_deposit_equals_direct_call_and_reached() {
     let need = 20000.0 - g.value_of_start;
     assert_eq!(
         g.deposit.to_bits(),
-        sinking_fund_payment(r, 60.0, need, When::Begin).unwrap().to_bits()
+        sinking_fund_payment(r, 60.0, need, When::Begin)
+            .unwrap()
+            .to_bits()
     );
     let g = savings_goal(1000.0_f64, 5000.0, 3.0, 12, 12, When::End).unwrap();
     assert!(g.reached_without_deposits);
     assert_eq!(g.deposit, 0.0);
     assert_eq!(g.total_deposits, 0.0);
-    close(g.interest_earned, g.value_of_start - 5000.0, 1e-12, "interest");
+    close(
+        g.interest_earned,
+        g.value_of_start - 5000.0,
+        1e-12,
+        "interest",
+    );
 }
 
 #[test]
@@ -185,26 +211,62 @@ fn bad_inputs_name_the_argument() {
     let bad = [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, 0.0, -1.0];
     for p in bad {
         assert_eq!(name_of(loan_summary(p, 5.0, 12, 12, d)), "principal");
-        assert_eq!(name_of(extra_payment_effect(p, 5.0, 12, 12, 0.0)), "principal");
-        assert_eq!(name_of(savings_goal(p, 0.0, 5.0, 12, 12, When::End)), "target");
+        assert_eq!(
+            name_of(extra_payment_effect(p, 5.0, 12, 12, 0.0)),
+            "principal"
+        );
+        assert_eq!(
+            name_of(savings_goal(p, 0.0, 5.0, 12, 12, When::End)),
+            "target"
+        );
     }
     for r in [f64::NAN, f64::INFINITY, -0.1, 1000.5] {
-        assert_eq!(name_of(loan_summary(100.0, r, 12, 12, d)), "rate_percent_per_year");
-        assert_eq!(name_of(extra_payment_effect(100.0, r, 12, 12, 0.0)), "rate_percent_per_year");
-        assert_eq!(name_of(savings_goal(100.0, 0.0, r, 12, 12, When::End)), "rate_percent_per_year");
-        assert_eq!(name_of(loan_compare(terms(100.0, r, 12, 0.0), terms(100.0, 1.0, 12, 0.0))), "rate_percent_per_year");
+        assert_eq!(
+            name_of(loan_summary(100.0, r, 12, 12, d)),
+            "rate_percent_per_year"
+        );
+        assert_eq!(
+            name_of(extra_payment_effect(100.0, r, 12, 12, 0.0)),
+            "rate_percent_per_year"
+        );
+        assert_eq!(
+            name_of(savings_goal(100.0, 0.0, r, 12, 12, When::End)),
+            "rate_percent_per_year"
+        );
+        assert_eq!(
+            name_of(loan_compare(
+                terms(100.0, r, 12, 0.0),
+                terms(100.0, 1.0, 12, 0.0)
+            )),
+            "rate_percent_per_year"
+        );
     }
     for n in [0, 5, 7, 13, 53] {
-        assert_eq!(name_of(loan_summary(100.0_f64, 5.0, n, 12, d)), "payments_per_year");
-        assert_eq!(name_of(savings_goal(100.0_f64, 0.0, 5.0, n, 12, When::End)), "deposits_per_year");
+        assert_eq!(
+            name_of(loan_summary(100.0_f64, 5.0, n, 12, d)),
+            "payments_per_year"
+        );
+        assert_eq!(
+            name_of(savings_goal(100.0_f64, 0.0, 5.0, n, 12, When::End)),
+            "deposits_per_year"
+        );
     }
     for n in [0, 10001] {
         assert_eq!(name_of(loan_summary(100.0_f64, 5.0, 12, n, d)), "payments");
-        assert_eq!(name_of(savings_goal(100.0_f64, 0.0, 5.0, 12, n, When::End)), "deposits");
+        assert_eq!(
+            name_of(savings_goal(100.0_f64, 0.0, 5.0, 12, n, When::End)),
+            "deposits"
+        );
     }
     for x in [f64::NAN, f64::INFINITY, -1.0] {
-        assert_eq!(name_of(extra_payment_effect(100.0, 5.0, 12, 12, x)), "extra_payment");
-        assert_eq!(name_of(savings_goal(100.0, x, 5.0, 12, 12, When::End)), "start_balance");
+        assert_eq!(
+            name_of(extra_payment_effect(100.0, 5.0, 12, 12, x)),
+            "extra_payment"
+        );
+        assert_eq!(
+            name_of(savings_goal(100.0, x, 5.0, 12, 12, When::End)),
+            "start_balance"
+        );
         let t = terms(100.0, 5.0, 12, x);
         assert_eq!(name_of(loan_compare(terms(100.0, 5.0, 12, 0.0), t)), "fees");
     }

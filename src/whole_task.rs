@@ -80,9 +80,11 @@ fn loan_core<T: Float>(
     check_frequency("payments_per_year", payments_per_year)?;
     check_count_range("payments", payments)?;
     let r = period_rate(rate_percent_per_year, payments_per_year);
-    let first = schedule(r, payments, principal)?.next().ok_or(Error::NoValue {
-        reason: "the schedule is empty",
-    })?;
+    let first = schedule(r, payments, principal)?
+        .next()
+        .ok_or(Error::NoValue {
+            reason: "the schedule is empty",
+        })?;
     Ok((r, first))
 }
 
@@ -209,7 +211,12 @@ pub fn loan_summary<T: Float>(
     first_payment: Date,
 ) -> Result<LoanSummary<T>, Error> {
     days_between(first_payment, first_payment)?;
-    let (r, first) = loan_core(principal, rate_percent_per_year, payments_per_year, payments)?;
+    let (r, first) = loan_core(
+        principal,
+        rate_percent_per_year,
+        payments_per_year,
+        payments,
+    )?;
     let last_payment = payment_date(first_payment, payments_per_year, payments - 1)?;
     Ok(LoanSummary {
         payment: first.payment,
@@ -395,7 +402,12 @@ pub fn extra_payment_effect<T: Float>(
     extra_payment: T,
 ) -> Result<ExtraPaymentEffect<T>, Error> {
     check_non_negative("extra_payment", extra_payment)?;
-    let (r, first) = loan_core(principal, rate_percent_per_year, payments_per_year, payments)?;
+    let (r, first) = loan_core(
+        principal,
+        rate_percent_per_year,
+        payments_per_year,
+        payments,
+    )?;
     let payment = first.payment;
     let interest_before = total_interest(r, payments, principal)?;
     let pay = value(payment + extra_payment)?;
