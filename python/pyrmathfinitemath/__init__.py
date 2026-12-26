@@ -32,4 +32,4 @@ except OSError:  # the C library is not installed beside the compiled module
     _whole_task = None
 if _whole_task is not None:
     globals().update({name: getattr(_whole_task, name) for name in WHOLE_TASK_NAMES})
-    __all__ += WHOLE_TASK_NAMES
+    __all__ = list((*__all__, *WHOLE_TASK_NAMES))

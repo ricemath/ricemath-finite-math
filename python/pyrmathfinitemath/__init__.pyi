@@ -598,14 +598,13 @@ def is_leap_year(year: int) -> bool: ...
 
 # Whole loan and savings tasks in one call (f64 only; the C library has no f32 form of them).
 class LoanSummary:
-    # Attribute form: a class-level annotation named total_paid would hide the function of that name.
-    def __init__(self, payment: float, total_paid: float, total_interest: float, first_interest: float, first_principal: float, last_payment: date) -> None:
-        self.payment: float
-        self.total_paid: float
-        self.total_interest: float
-        self.first_interest: float
-        self.first_principal: float
-        self.last_payment: date
+    payment: float
+    total_paid: float
+    total_interest: float
+    first_interest: float
+    first_principal: float
+    last_payment: date
+    def __init__(self, payment: float, total_paid: float, total_interest: float, first_interest: float, first_principal: float, last_payment: date) -> None: ...
 
 @dataclass(frozen=True)
 class LoanTerms:
