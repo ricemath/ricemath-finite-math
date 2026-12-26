@@ -13,12 +13,15 @@ my $header = File::Spec->catfile( $Bin, File::Spec->updir, File::Spec->updir,
 skip_all(q{repository checkout required}) if !-e $header;
 
 # Functions of the C header that the Perl module does not have, each with the reason; docs/perl.md names them.
-my %MISSING
-    = ( ( map { $_ => 'It gives a record of several results; the single functions that it joins are in this language.' }
-            qw(loan_summary loan_compare extra_payment_effect savings_goal) ),
-        lp_solve =>
+my %MISSING = (
+    (   map {
+            $_ =>
+                'It gives a record of several results; the single functions that it joins are in this language.'
+        } qw(loan_summary loan_compare extra_payment_effect savings_goal)
+    ),
+    lp_solve =>
         'the float form is not offered; lp_solve_exact takes decimal text and gives exact Math::BigRat fractions, which has no rounding',
-    );
+);
 my %SKIP = map { $_ => 1 } qw(error_kind error_kind_name version);
 
 open my $fh, '<', $header or croak $!;
