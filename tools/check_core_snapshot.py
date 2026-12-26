@@ -17,6 +17,7 @@ DEFAULT = ROOT / "vendor" / "generated" / "num-core"
 
 
 def read_snapshot(snap: pathlib.Path) -> dict[str, str]:
+    """Return the path to sha256 map of the SNAPSHOT file."""
     want = {}
     for line in snap.read_text(encoding="utf-8").splitlines():
         parts = line.split(" ", 2)
@@ -26,6 +27,7 @@ def read_snapshot(snap: pathlib.Path) -> dict[str, str]:
 
 
 def check_listed(folder: pathlib.Path, want: dict[str, str]) -> list[str]:
+    """Check each listed file: present, regular, unchanged."""
     errors = []
     for rel, digest in sorted(want.items()):
         path = folder / rel
@@ -39,6 +41,7 @@ def check_listed(folder: pathlib.Path, want: dict[str, str]) -> list[str]:
 
 
 def check_extra(folder: pathlib.Path, want: dict[str, str]) -> list[str]:
+    """Refuse files in the folder that SNAPSHOT does not list."""
     errors = []
     for path in sorted(folder.rglob("*")):
         rel = path.relative_to(folder).as_posix()
@@ -50,6 +53,7 @@ def check_extra(folder: pathlib.Path, want: dict[str, str]) -> list[str]:
 
 
 def check(folder: pathlib.Path) -> list[str]:
+    """Return the faults of one folder."""
     snap = folder / "SNAPSHOT"
     if not snap.is_file() or snap.is_symlink():
         return [f"{snap}: SNAPSHOT is missing"]
@@ -58,6 +62,7 @@ def check(folder: pathlib.Path) -> list[str]:
 
 
 def self_test() -> int:
+    """Run the checks on altered copies below target/."""
     work = ROOT / "target" / "check_core_snapshot_selftest"
     shutil.rmtree(work, ignore_errors=True)
     work.mkdir(parents=True)
@@ -71,7 +76,10 @@ def self_test() -> int:
             "changed": lambda d: (d / "NOTICE").write_bytes(b"x" + (d / "NOTICE").read_bytes()),
             "is missing": lambda d: (d / "NOTICE").unlink(),
             "is not in SNAPSHOT": lambda d: (d / "extra.txt").write_text("x"),
-            "is a link": lambda d: ((d / "NOTICE").unlink(), (d / "NOTICE").symlink_to(d / "README.md")),
+            "is a link": lambda d: (
+                (d / "NOTICE").unlink(),
+                (d / "NOTICE").symlink_to(d / "README.md"),
+            ),
         }
         for name, break_it in cases.items():
             bad = work / name.replace(" ", "_")
@@ -88,6 +96,7 @@ def self_test() -> int:
 
 
 def main(argv: list[str]) -> int:
+    """Entry point."""
     if argv == ["--self-test"]:
         return self_test()
     folder = pathlib.Path(argv[0]) if argv else DEFAULT

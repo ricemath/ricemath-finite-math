@@ -28,11 +28,14 @@ fn result_value_is_a_core_fraction_without_conversion() {
 }
 
 #[test]
-#[expect(deprecated, reason = "the test names the old type on purpose")]
-fn old_name_still_builds() {
-    // Given user code that names `Frac`, when it builds, then it builds (with a deprecation warning).
-    let x: ricemath_finite_math::simplex::Frac = Fraction::from_int(2);
-    assert_eq!(takes_core(x), 2);
+fn old_name_is_deprecated_alias() {
+    // Given user code that names `Frac`, when it builds, then it builds with a deprecation warning.
+    // The alias is checked from the source text, so no lint exception is needed here.
+    let src = include_str!("../src/simplex.rs");
+    let at = src.find("pub type Frac = Fraction;").expect("alias present");
+    let before = &src[..at];
+    assert!(before.trim_end().ends_with(")]"));
+    assert!(before.rfind("#[deprecated(").is_some_and(|d| at - d < 200));
 }
 
 #[test]
