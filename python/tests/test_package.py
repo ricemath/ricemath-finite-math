@@ -20,6 +20,8 @@ def test_public_contract() -> None:
     root = Path(__file__).resolve().parents[2]
     stub = ast.parse((root / "python/pyrmathfinitemath/__init__.pyi").read_text())
     names = {getattr(node, "name", getattr(node, "id", "")): node for node in ast.walk(stub)}
+    # A name used as an annotation must not hide the stub's own definition.
+    names.update({n.name: n for n in stub.body if isinstance(n, ast.FunctionDef)})
     for name in fm.__all__:
         ok(name in names)
         if inspect.isfunction(getattr(fm, name)):
