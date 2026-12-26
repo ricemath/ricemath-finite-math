@@ -27,19 +27,19 @@ fn terms(p: f64, r: f64, n: u32, fees: f64) -> LoanTerms<f64> {
 #[test]
 fn summary_example_mortgage() {
     let s = loan_summary(310000.0_f64, 6.4, 12, 360, (2027, 2, 1)).unwrap();
-    close(s.payment, 1939.068318709, 1e-9, "payment");
-    close(s.total_paid, 698064.594735223, 1e-9, "total_paid");
-    close(s.total_interest, 388064.594735223, 1e-9, "total_interest");
-    close(s.first_interest, 1653.333333333, 1e-9, "first_interest");
-    close(s.first_principal, 285.734985376, 1e-9, "first_principal");
+    close(s.payment, 1_939.068_318_709, 1e-9, "payment");
+    close(s.total_paid, 698_064.594_735_223, 1e-9, "total_paid");
+    close(s.total_interest, 388_064.594_735_223, 1e-9, "total_interest");
+    close(s.first_interest, 1_653.333_333_333, 1e-9, "first_interest");
+    close(s.first_principal, 285.734_985_376, 1e-9, "first_principal");
     assert_eq!(s.last_payment, (2057, 1, 1));
 }
 
 #[test]
 fn summary_example_month_end() {
     let s = loan_summary(18000.0_f64, 7.9, 12, 60, (2027, 1, 31)).unwrap();
-    close(s.payment, 364.114254637, 1e-9, "payment");
-    close(s.total_interest, 3846.855278219, 1e-9, "total_interest");
+    close(s.payment, 364.114_254_637, 1e-9, "payment");
+    close(s.total_interest, 3_846.855_278_219, 1e-9, "total_interest");
     assert_eq!(s.last_payment, (2031, 12, 31));
 }
 
@@ -83,28 +83,28 @@ fn summary_dates() {
 #[test]
 fn compare_examples() {
     let c = loan_compare(
-        terms(200000.0, 6.0, 360, 0.0),
-        terms(200000.0, 5.5, 360, 4000.0),
+        terms(200_000.0, 6.0, 360, 0.0),
+        terms(200_000.0, 5.5, 360, 4000.0),
     )
     .unwrap();
-    close(c.payment_a, 1199.101050306, 1e-9, "payment_a");
-    close(c.payment_b, 1135.578002694, 1e-9, "payment_b");
-    close(c.total_cost_a, 431676.378109985, 1e-9, "cost_a");
-    close(c.total_cost_b, 412808.080969840, 1e-9, "cost_b");
+    close(c.payment_a, 1_199.101_050_306, 1e-9, "payment_a");
+    close(c.payment_b, 1_135.578_002_694, 1e-9, "payment_b");
+    close(c.total_cost_a, 431_676.378_109_985, 1e-9, "cost_a");
+    close(c.total_cost_b, 412_808.080_969_840, 1e-9, "cost_b");
     close(
         c.payment_difference,
-        -63.523047612,
+        -63.523_047_612,
         1e-9,
         "payment_difference",
     );
-    close(c.cost_difference, -18868.297140145, 1e-9, "cost_difference");
+    close(c.cost_difference, -18_868.297_140_145, 1e-9, "cost_difference");
     assert_eq!(c.cheaper, Cheaper::Second);
     let c = loan_compare(terms(18000.0, 7.9, 60, 450.0), terms(18000.0, 8.4, 48, 0.0)).unwrap();
-    close(c.total_cost_a, 22296.855278219, 1e-9, "cost_a");
-    close(c.total_cost_b, 21255.366323863, 1e-9, "cost_b");
+    close(c.total_cost_a, 22_296.855_278_219, 1e-9, "cost_a");
+    close(c.total_cost_b, 21_255.366_323_863, 1e-9, "cost_b");
     close(
         c.payment_difference,
-        78.705877110,
+        78.705_877_110,
         1e-9,
         "payment_difference",
     );
@@ -132,13 +132,13 @@ fn extra_examples() {
         (e.payments_before, e.payments_after, e.payments_saved),
         (360, 253, 107)
     );
-    close(e.interest_saved, 133600.3868266, 1e-9, "interest_saved");
-    close(e.last_payment_amount, 218.99159398, 1e-7, "last");
+    close(e.interest_saved, 133_600.386_826_6, 1e-9, "interest_saved");
+    close(e.last_payment_amount, 218.991_593_98, 1e-7, "last");
     let e = extra_payment_effect(18000.0_f64, 7.9, 12, 60, 100.0).unwrap();
     assert_eq!((e.payments_after, e.payments_saved), (45, 15));
-    close(e.interest_saved, 994.970408868, 1e-9, "interest_saved");
-    close(e.last_payment_amount, 430.857665324, 1e-7, "last");
-    close(e.payment, 364.114254637, 1e-9, "payment");
+    close(e.interest_saved, 994.970_408_868, 1e-9, "interest_saved");
+    close(e.last_payment_amount, 430.857_665_324, 1e-7, "last");
+    close(e.payment, 364.114_254_637, 1e-9, "payment");
 }
 
 #[test]
@@ -156,10 +156,10 @@ fn extra_zero_and_before_values() {
 #[test]
 fn savings_examples() {
     let g = savings_goal(20000.0_f64, 2000.0, 3.0, 12, 60, When::End).unwrap();
-    close(g.deposit, 273.436431953, 1e-9, "deposit");
-    close(g.total_deposits, 16406.185917189, 1e-9, "total_deposits");
-    close(g.interest_earned, 1593.814082811, 1e-9, "interest_earned");
-    close(g.value_of_start, 2323.233563111, 1e-9, "value_of_start");
+    close(g.deposit, 273.436_431_953, 1e-9, "deposit");
+    close(g.total_deposits, 16_406.185_917_189, 1e-9, "total_deposits");
+    close(g.interest_earned, 1_593.814_082_811, 1e-9, "interest_earned");
+    close(g.value_of_start, 2_323.233_563_111, 1e-9, "value_of_start");
     assert!(!g.reached_without_deposits);
     let g = savings_goal(10000.0_f64, 0.0, 0.0, 12, 40, When::End).unwrap();
     assert_eq!(g.deposit, 250.0);
@@ -280,7 +280,18 @@ fn huge_inputs_do_not_panic() {
     let _ = loan_summary(1e-300_f64, 0.0, 1, 1, (9999, 12, 31));
 }
 
-fn fixture(kind: &str) -> Vec<Vec<f64>> {
+struct Row(Vec<String>);
+
+impl Row {
+    fn f(&self, i: usize) -> f64 {
+        self.0[i].parse().expect("number")
+    }
+    fn u(&self, i: usize) -> u32 {
+        self.0[i].parse().expect("whole number")
+    }
+}
+
+fn fixture(kind: &str) -> Vec<Row> {
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/whole_task.tsv");
     let text = std::fs::read_to_string(path).expect("read fixture");
     text.lines()
@@ -299,14 +310,14 @@ fn fixture_loan_summary() {
     let rows = fixture("loan_summary");
     assert!(rows.len() >= 8);
     for v in rows {
-        let s = loan_summary(v[0], v[1], v[2] as u32, v[3] as u32, (2027, 1, 1)).unwrap();
-        close(s.payment, v[4], 1e-12, "payment");
-        close(s.total_paid, v[5], 1e-12, "total_paid");
-        if v[6] > 0.0 {
-            close(s.total_interest, v[6], 1e-9, "total_interest");
-            close(s.first_interest, v[7], 1e-12, "first_interest");
+        let s = loan_summary(v.f(0), v.f(1), v.u(2), v.u(3), (2027, 1, 1)).unwrap();
+        close(s.payment, v.f(4), 1e-12, "payment");
+        close(s.total_paid, v.f(5), 1e-12, "total_paid");
+        if v.f(6) > 0.0 {
+            close(s.total_interest, v.f(6), 1e-9, "total_interest");
+            close(s.first_interest, v.f(7), 1e-12, "first_interest");
         }
-        close(s.first_principal, v[8], 1e-12, "first_principal");
+        close(s.first_principal, v.f(8), 1e-12, "first_principal");
     }
 }
 
@@ -314,47 +325,47 @@ fn fixture_loan_summary() {
 fn fixture_loan_compare() {
     for v in fixture("loan_compare") {
         let a = LoanTerms {
-            principal: v[0],
-            rate_percent_per_year: v[1],
-            payments_per_year: v[2] as u32,
-            payments: v[3] as u32,
-            fees: v[4],
+            principal: v.f(0),
+            rate_percent_per_year: v.f(1),
+            payments_per_year: v.u(2),
+            payments: v.u(3),
+            fees: v.f(4),
         };
         let b = LoanTerms {
-            principal: v[5],
-            rate_percent_per_year: v[6],
-            payments_per_year: v[7] as u32,
-            payments: v[8] as u32,
-            fees: v[9],
+            principal: v.f(5),
+            rate_percent_per_year: v.f(6),
+            payments_per_year: v.u(7),
+            payments: v.u(8),
+            fees: v.f(9),
         };
         let c = loan_compare(a, b).unwrap();
-        close(c.payment_a, v[10], 1e-12, "payment_a");
-        close(c.payment_b, v[11], 1e-12, "payment_b");
-        close(c.total_cost_a, v[12], 1e-12, "cost_a");
-        close(c.total_cost_b, v[13], 1e-12, "cost_b");
+        close(c.payment_a, v.f(10), 1e-12, "payment_a");
+        close(c.payment_b, v.f(11), 1e-12, "payment_b");
+        close(c.total_cost_a, v.f(12), 1e-12, "cost_a");
+        close(c.total_cost_b, v.f(13), 1e-12, "cost_b");
     }
 }
 
 #[test]
 fn fixture_extra_payment_effect() {
     for v in fixture("extra_payment_effect") {
-        let e = extra_payment_effect(v[0], v[1], v[2] as u32, v[3] as u32, v[4]).unwrap();
-        assert_eq!(e.payments_after, v[5] as u32);
-        close(e.interest_saved, v[6], 1e-8, "interest_saved");
-        close(e.last_payment_amount, v[7], 1e-7, "last");
+        let e = extra_payment_effect(v.f(0), v.f(1), v.u(2), v.u(3), v.f(4)).unwrap();
+        assert_eq!(e.payments_after, v.u(5));
+        close(e.interest_saved, v.f(6), 1e-8, "interest_saved");
+        close(e.last_payment_amount, v.f(7), 1e-7, "last");
     }
 }
 
 #[test]
 fn fixture_savings_goal() {
     for v in fixture("savings_goal") {
-        let when = if v[5] == 1.0 { When::Begin } else { When::End };
-        let g = savings_goal(v[0], v[1], v[2], v[3] as u32, v[4] as u32, when).unwrap();
-        close(g.deposit, v[6], 1e-12, "deposit");
-        close(g.value_of_start, v[9], 1e-12, "value_of_start");
-        assert_eq!(g.reached_without_deposits, v[10] == 1.0);
-        if v[8].abs() > 1.0 {
-            close(g.interest_earned, v[8], 1e-9, "interest_earned");
+        let when = if v.u(5) == 1 { When::Begin } else { When::End };
+        let g = savings_goal(v.f(0), v.f(1), v.f(2), v.u(3), v.u(4), when).unwrap();
+        close(g.deposit, v.f(6), 1e-12, "deposit");
+        close(g.value_of_start, v.f(9), 1e-12, "value_of_start");
+        assert_eq!(g.reached_without_deposits, v.u(10) == 1);
+        if v.f(8).abs() > 1.0 {
+            close(g.interest_earned, v.f(8), 1e-9, "interest_earned");
         }
     }
 }
