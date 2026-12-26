@@ -1,0 +1,28 @@
+# Spec of one public function; checked by tools/check_specs.py.
+name: extra_payment_effect
+module: whole_task
+status: implemented
+row: FINITEMATH-WHOLE-LOANS-AND-SAVINGS-1-RS
+signature: "pub fn extra_payment_effect<T: Float>(principal: T, rate_percent_per_year: T, payments_per_year: u32, payments: u32, extra_payment: T) -> Result<ExtraPaymentEffect<T>, Error>"
+summary: "Payments and interest saved by paying extra each period."
+args: "principal, rate_percent_per_year, payments_per_year, payments, extra_payment"
+numpy_function: "none"
+fixture: extra_payment_effect
+formula: "period by period: interest = balance * rate; the last payment is the first with balance + interest <= payment + extra"
+rules: "principal and target above 0; rate from 0 to 1000 percent; payments_per_year one of 1, 2, 3, 4, 6, 12, 26, 52; counts 1 to 10000; extra, fees, start_balance 0 or more; errors name the argument"
+k_min: 64
+citations:
+  - source: "Formulas of the called functions of this crate; no source was read for the record layout."
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 40 digits, tests/fixtures/whole_task.tsv made by tools/oracle/gen_whole_task.py; relative tolerance 1e-12"
+    test: tests/whole_task.rs
+  - route: S
+    what: "generator check, not the closed form of the crate: a period by period loop of balances (extra payments), the value of the deposits as a sum of powers (savings), the payment from the present value of the payments (loans)"
+    test: tests/whole_task.rs
+  - route: P
+    what: "each field equals the direct call of the function that makes it (same bits); one bad input for each argument with a limit, NaN and infinity, gives an error that names the argument"
+    test: tests/whole_task.rs
+types: [f32, f64]
