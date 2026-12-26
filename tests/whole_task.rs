@@ -279,3 +279,82 @@ fn huge_inputs_do_not_panic() {
     let _ = savings_goal(f64::MAX, f64::MAX, 1000.0, 1, 10000, When::Begin);
     let _ = loan_summary(1e-300_f64, 0.0, 1, 1, (9999, 12, 31));
 }
+
+fn fixture(kind: &str) -> Vec<Vec<f64>> {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/whole_task.tsv");
+    let text = std::fs::read_to_string(path).expect("read fixture");
+    text.lines()
+        .filter(|l| !l.starts_with('#') && l.split('\t').next() == Some(kind))
+        .map(|l| {
+            l.split('\t')
+                .skip(1)
+                .map(|x| x.parse().expect("number"))
+                .collect()
+        })
+        .collect()
+}
+
+#[test]
+fn fixture_loan_summary() {
+    let rows = fixture("loan_summary");
+    assert!(rows.len() >= 8);
+    for v in rows {
+        let s = loan_summary(v[0], v[1], v[2] as u32, v[3] as u32, (2027, 1, 1)).unwrap();
+        close(s.payment, v[4], 1e-12, "payment");
+        close(s.total_paid, v[5], 1e-12, "total_paid");
+        if v[6] > 0.0 {
+            close(s.total_interest, v[6], 1e-9, "total_interest");
+            close(s.first_interest, v[7], 1e-12, "first_interest");
+        }
+        close(s.first_principal, v[8], 1e-12, "first_principal");
+    }
+}
+
+#[test]
+fn fixture_loan_compare() {
+    for v in fixture("loan_compare") {
+        let a = LoanTerms {
+            principal: v[0],
+            rate_percent_per_year: v[1],
+            payments_per_year: v[2] as u32,
+            payments: v[3] as u32,
+            fees: v[4],
+        };
+        let b = LoanTerms {
+            principal: v[5],
+            rate_percent_per_year: v[6],
+            payments_per_year: v[7] as u32,
+            payments: v[8] as u32,
+            fees: v[9],
+        };
+        let c = loan_compare(a, b).unwrap();
+        close(c.payment_a, v[10], 1e-12, "payment_a");
+        close(c.payment_b, v[11], 1e-12, "payment_b");
+        close(c.total_cost_a, v[12], 1e-12, "cost_a");
+        close(c.total_cost_b, v[13], 1e-12, "cost_b");
+    }
+}
+
+#[test]
+fn fixture_extra_payment_effect() {
+    for v in fixture("extra_payment_effect") {
+        let e = extra_payment_effect(v[0], v[1], v[2] as u32, v[3] as u32, v[4]).unwrap();
+        assert_eq!(e.payments_after, v[5] as u32);
+        close(e.interest_saved, v[6], 1e-8, "interest_saved");
+        close(e.last_payment_amount, v[7], 1e-7, "last");
+    }
+}
+
+#[test]
+fn fixture_savings_goal() {
+    for v in fixture("savings_goal") {
+        let when = if v[5] == 1.0 { When::Begin } else { When::End };
+        let g = savings_goal(v[0], v[1], v[2], v[3] as u32, v[4] as u32, when).unwrap();
+        close(g.deposit, v[6], 1e-12, "deposit");
+        close(g.value_of_start, v[9], 1e-12, "value_of_start");
+        assert_eq!(g.reached_without_deposits, v[10] == 1.0);
+        if v[8].abs() > 1.0 {
+            close(g.interest_earned, v[8], 1e-9, "interest_earned");
+        }
+    }
+}
