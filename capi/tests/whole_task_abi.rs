@@ -37,7 +37,7 @@ fn terms(p: f64, r: f64, n: u32, fees: f64) -> RmFiniteLoanTerms {
 
 #[test]
 fn loan_summary_example_and_bits() {
-    let mut o = RmFiniteLoanSummary::default();
+    let mut o = RmFiniteLoanSummaryResult::default();
     // SAFETY: `o` is writable; detail is null.
     let code = unsafe {
         rm_finite_loan_summary(310_000.0, 6.4, 12, 360, 2027, 2, 1, &raw mut o, null_mut())
@@ -88,7 +88,7 @@ fn loan_compare_example_and_bits() {
 
 #[test]
 fn extra_payment_example_and_bits() {
-    let mut o = RmFiniteExtraPaymentEffect::default();
+    let mut o = RmFiniteExtraPaymentEffectResult::default();
     // SAFETY: `o` is writable.
     let code = unsafe {
         rm_finite_extra_payment_effect(310_000.0, 6.4, 12, 360, 300.0, &raw mut o, null_mut())
@@ -106,7 +106,7 @@ fn extra_payment_example_and_bits() {
 
 #[test]
 fn savings_goal_example_and_bits() {
-    let mut o = RmFiniteSavingsGoal::default();
+    let mut o = RmFiniteSavingsGoalResult::default();
     // SAFETY: `o` is writable.
     let code = unsafe {
         rm_finite_savings_goal(20_000.0, 2_000.0, 3.0, 12, 60, 0, &raw mut o, null_mut())
@@ -123,14 +123,14 @@ fn savings_goal_example_and_bits() {
 #[test]
 fn bad_inputs_name_the_argument() {
     let mut d = detail();
-    let mut o = RmFiniteLoanSummary::default();
+    let mut o = RmFiniteLoanSummaryResult::default();
     // SAFETY: valid pointers.
     let code = unsafe {
         rm_finite_loan_summary(f64::NAN, 6.4, 12, 360, 2027, 2, 1, &raw mut o, &raw mut d)
     };
     assert_eq!(code & 0xff, RM_FINITE_INVALID_INPUT);
     assert_eq!(field(&d), "principal");
-    let mut g = RmFiniteSavingsGoal::default();
+    let mut g = RmFiniteSavingsGoalResult::default();
     // SAFETY: valid pointers.
     let code =
         unsafe { rm_finite_savings_goal(100.0, 0.0, 1.0, 12, 10, 7, &raw mut g, &raw mut d) };

@@ -36,7 +36,7 @@ pub struct RmFiniteLoanTerms {
 /// Result of `rm_finite_loan_summary`.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default)]
-pub struct RmFiniteLoanSummary {
+pub struct RmFiniteLoanSummaryResult {
     /// Payment of each period.
     pub payment: f64,
     /// Sum of all payments.
@@ -78,7 +78,7 @@ pub struct RmFiniteLoanComparison {
 /// Result of `rm_finite_extra_payment_effect`.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default)]
-pub struct RmFiniteExtraPaymentEffect {
+pub struct RmFiniteExtraPaymentEffectResult {
     /// Regular payment.
     pub payment: f64,
     /// Payments without the extra amount.
@@ -100,7 +100,7 @@ pub struct RmFiniteExtraPaymentEffect {
 /// Result of `rm_finite_savings_goal`.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default)]
-pub struct RmFiniteSavingsGoal {
+pub struct RmFiniteSavingsGoalResult {
     /// Deposit of each period.
     pub deposit: f64,
     /// Sum of all deposits.
@@ -192,7 +192,7 @@ pub unsafe extern "C" fn rm_finite_loan_summary(
     year: i32,
     month: u32,
     day: u32,
-    out: *mut RmFiniteLoanSummary,
+    out: *mut RmFiniteLoanSummaryResult,
     detail: *mut RmFiniteErrorDetail,
 ) -> i32 {
     let r = guard(|| {
@@ -205,7 +205,7 @@ pub unsafe extern "C" fn rm_finite_loan_summary(
             (year, month, day),
         )
         .map_err(|e| fault_of(&e, SUMMARY_ARGS))?;
-        *o = RmFiniteLoanSummary {
+        *o = RmFiniteLoanSummaryResult {
             payment: s.payment,
             total_paid: s.total_paid,
             total_interest: s.total_interest,
@@ -274,7 +274,7 @@ pub unsafe extern "C" fn rm_finite_extra_payment_effect(
     payments_per_year: u32,
     payments: u32,
     extra_payment: f64,
-    out: *mut RmFiniteExtraPaymentEffect,
+    out: *mut RmFiniteExtraPaymentEffectResult,
     detail: *mut RmFiniteErrorDetail,
 ) -> i32 {
     let r = guard(|| {
@@ -287,7 +287,7 @@ pub unsafe extern "C" fn rm_finite_extra_payment_effect(
             extra_payment,
         )
         .map_err(|e| fault_of(&e, EXTRA_ARGS))?;
-        *o = RmFiniteExtraPaymentEffect {
+        *o = RmFiniteExtraPaymentEffectResult {
             payment: e.payment,
             payments_before: e.payments_before,
             payments_after: e.payments_after,
@@ -323,7 +323,7 @@ pub unsafe extern "C" fn rm_finite_savings_goal(
     deposits_per_year: u32,
     deposits: u32,
     when: i32,
-    out: *mut RmFiniteSavingsGoal,
+    out: *mut RmFiniteSavingsGoalResult,
     detail: *mut RmFiniteErrorDetail,
 ) -> i32 {
     let r = guard(|| {
@@ -344,7 +344,7 @@ pub unsafe extern "C" fn rm_finite_savings_goal(
             w,
         )
         .map_err(|e| fault_of(&e, GOAL_ARGS))?;
-        *o = RmFiniteSavingsGoal {
+        *o = RmFiniteSavingsGoalResult {
             deposit: g.deposit,
             total_deposits: g.total_deposits,
             value_of_start: g.value_of_start,
