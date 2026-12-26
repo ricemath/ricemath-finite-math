@@ -166,6 +166,17 @@ Dates are `(year, month, day)` tuples. A bad input raises `InvalidInputError`.
 | `Convention` | The day count rule: 30/360, Actual/360, Actual/365, Actual/Actual and others. |
 | `BondPrice`, `BondDuration`, `DayCountFactor` | The result tuples. |
 
+The whole-task functions have no `_f32` twin (the C library has none). They take plain numbers; a caller with measured inputs uses the `_u` functions of the loan functions, for example `total_interest_u`. Each gives a frozen record.
+
+| Python | C | Python inputs | Record |
+|---|---|---|---|
+| `loan_summary` | `rm_finite_loan_summary` | `principal, rate_percent_per_year, payments_per_year, payments, first_payment` | `LoanSummary` |
+| `loan_compare` | `rm_finite_loan_compare` | `a, b` (each a `LoanTerms`) | `LoanComparison` (with `LoanTerms` as input) |
+| `extra_payment_effect` | `rm_finite_extra_payment_effect` | `principal, rate_percent_per_year, payments_per_year, payments, extra_payment` | `ExtraPaymentEffect` |
+| `savings_goal` | `rm_finite_savings_goal` | `target, start_balance, rate_percent_per_year, deposits_per_year, deposits, when=When.END` | `SavingsGoal` |
+
+The compiled module does not hold these functions yet; with it the package loads them over the C library.
+
 ## Arrays
 
 Pass flat sequences in row order; results are new `list[float]` values.
