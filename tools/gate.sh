@@ -267,6 +267,9 @@ try:
     env["CARGO_TARGET_DIR"] = os.path.join(repo, "target/package-test")
     env.setdefault("HOME", os.environ.get("HOME", work))
     cargo = shutil.which("cargo")
+    # The test binaries hold the folder of the package (CARGO_MANIFEST_DIR) from the build; the folder is new
+    # in each run, so remove the earlier build of this package from the shared target folder.
+    subprocess.run([cargo, "clean", "--offline", "-p", "ricemath-finite-math", "--config", 'patch.crates-io.ricemath-core.path="vendor/generated/num-core"'], cwd=os.path.join(work, unpacked[0]), env=env, capture_output=True, text=True, check=True)
     cmd = [cargo, "test", "--offline", "-j", "2", "--config", 'patch.crates-io.ricemath-core.path="vendor/generated/num-core"']
     result = subprocess.run(cmd, cwd=os.path.join(work, unpacked[0]), env=env, capture_output=True, text=True)
     if result.returncode != 0:
