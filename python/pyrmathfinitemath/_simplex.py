@@ -125,7 +125,7 @@ def lp_solve_exact(sense: int, cost: Sequence, a: Sequence, relations: Sequence[
                     frac("reduced_cost"))
 
 
-def lp_solve_steps(
+def lp_solve_steps(  # noqa: PLR0913, PLR0917 - public signature is fixed
     sense: int, cost: Sequence, a: Sequence, relations: Sequence[int],
     b: Sequence, callback: Callable,
 ) -> str:

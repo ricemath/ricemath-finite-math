@@ -112,7 +112,7 @@ def header_names(paths: list[str]) -> set[str]:
 def exported_names(library: str) -> set[str]:
     """Return the defined global T symbols starting with rm_ (leading '_' removed on macOS)."""
     try:
-        result = subprocess.run(
+        result = subprocess.run(  # noqa: S603 - fixed argv, no shell
             [shutil.which("nm") or "nm", "-g", "--defined-only", library],
             check=True,
             capture_output=True,
