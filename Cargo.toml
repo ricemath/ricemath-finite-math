@@ -16,6 +16,13 @@ include = [
     # Owner answer 2026-12-07: these tests read repository files, so the package leaves them out.
     "!/tests/benchmarks_doc.rs", "!/tests/doc_examples.rs", "!/tests/fn_docs.rs",
     "!/tests/plain_api_unchanged.rs", "!/tests/sverif.rs", "!/tests/validation_pages.rs",
+    # These tests read files outside the package or start another program (python3, Rscript, the Ada, COBOL and
+    # MATLAB sources); they run from the repository in tools/gate.sh. The data files only they use go too.
+    "!/tests/ada_model_epsilon.rs", "!/tests/ada_uncertain_coverage.rs", "!/tests/ada_uncertain_part1.rs",
+    "!/tests/ada_uncertain_part2.rs", "!/tests/cobol_uncertain.rs", "!/tests/matlab_uncertain.rs",
+    "!/tests/python_uncertain.rs", "!/tests/r_uncertain.rs", "!/tests/nuget_workflow.rs",
+    "!/tests/lint_upstream_sources.rs", "!/tests/readme_for_users.rs", "!/tests/uncertain_guide.rs",
+    "!/tests/validation_report_coverage.rs", "!/tests/sverif/**", "!/tests/data/plain_api.txt",
 ]
 
 [features]

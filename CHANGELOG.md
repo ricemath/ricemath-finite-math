@@ -5,6 +5,7 @@ The newest release is first.
 
 ## Unreleased
 
+- Gate and CI: the tests now run on the unpacked crate package, as a user gets it; tests that read repository files or start other programs are left out of the package and still run in the gate.
 - Fix: `double_declining_balance` no longer makes one step for each period. It uses the closed form for the book value before the period, so `life = 4294967295` with a late `period` returns at once (it took about 23 seconds before). The results are unchanged within the documented tolerance for each life up to 200 and each period. No new `InvalidInput` limit was added on `life`. The `_u`, `_propagate`, f32 and C forms share this function.
 - Gate: gnatcheck now runs where installed (gate-bin put on PATH); a missing AUnit with gprbuild is an error. Ada: Day_Count_Factor and Propagate split into helpers (no result change).
 

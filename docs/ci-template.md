@@ -25,6 +25,7 @@ Change its package name and URL by hand.
 - No C library: delete `c-release.yml` and the C steps of `release-ci.yml`.
 - No wasm crate: remove `LIB_WASM_PACKAGE` and the replay steps that use it in `wheels.yml`.
 - No Python package: delete `wheels.yml`.
+- Each job of `release-ci.yml` tests the unpacked crate package (`cargo package`, then `cargo test` in the unpacked folder). The emulated job needs `.github/cross.toml`: one empty table for each target, and `runner = "native"` for s390x and powerpc64le.
 
 ## Fixed rules
 

@@ -73,7 +73,7 @@ test('SKIPPED lines name a repository file, not a missing tool', () => {
   const skipped = readFileSync(gate, 'utf8').split('\n').filter((line) => line.includes('SKIPPED'));
   assert.ok(skipped.length > 0);
   for (const line of skipped) {
-    assert.match(line, /SKIPPED: (gprbuild|gnatformat|gnatcheck|gnatprove|aunit)"|no C files|no JavaScript files|excel\/manifest\.xml|excel\/tools\/addin\.mjs|setuptools or wheel is not installed/);
+    assert.match(line, /SKIPPED: (gprbuild|gnatformat|gnatcheck|gnatprove|aunit)"|no C files|no JavaScript files|excel\/manifest\.xml|excel\/tools\/addin\.mjs|setuptools or wheel is not installed|Cargo\.toml has \[patch\.crates-io\]/);
   }
 });
 
@@ -143,6 +143,27 @@ test('release-ci pins every action and runs setup, the prerequisite test, and th
   for (const line of uses) assert.match(line, /@[0-9a-f]{40} # \S/);
   const result = runPin(join(repo, '.github/workflows'));
   assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
+});
+
+test('release-ci tests the unpacked package in the native, Alpine and emulated jobs', () => {
+  const yml = readFileSync(join(repo, '.github/workflows/release-ci.yml'), 'utf8');
+  const start = (name) => yml.indexOf(`\n  ${name}:`);
+  const jobs = {
+    native: yml.slice(start('native'), start('musl')),
+    musl: yml.slice(start('musl'), start('emulated')),
+    emulated: yml.slice(start('emulated')),
+  };
+  for (const [name, job] of Object.entries(jobs)) {
+    assert.match(job, /cargo package --no-verify --allow-dirty --locked/, name);
+    assert.match(job, /tar -xzf/, name);
+    assert.match(job, /\.crate/, name);
+  }
+  for (const name of ['native', 'musl']) {
+    assert.match(jobs[name], /expected exactly one \.crate file/, name);
+  }
+  assert.match(jobs.native, /cygpath -u/);
+  assert.match(jobs.native, /RUNNER_OS" = Windows/);
+  assert.match(jobs.emulated, /CROSS_CONFIG=.*cross\.toml.*cross test --release --target/);
 });
 
 function runRelease(citation, zenodo) {
