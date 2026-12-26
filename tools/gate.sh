@@ -196,7 +196,8 @@ TOP = ("Cargo.toml", "Cargo.toml.orig", "Cargo.lock", ".cargo_vcs_info.json", "R
 REQUIRED = ("Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "src/lib.rs")
 LIMIT = 5000000
 
-run = subprocess.run(["cargo", "package", "--list", "--allow-dirty", "--offline"], capture_output=True, text=True)
+PATCH = ["--config", 'patch.crates-io.ricemath-core.path="vendor/generated/num-core"']
+run = subprocess.run(["cargo", "package", "--list", "--allow-dirty", "--offline"] + PATCH, capture_output=True, text=True)
 if run.returncode != 0:
     raise SystemExit("crates.io package: cargo package --list failed (exit %d): %s" % (run.returncode, run.stderr.strip()))
 paths = [line.strip() for line in run.stdout.splitlines() if line.strip()]
@@ -231,13 +232,9 @@ import sys
 import tempfile
 
 repo = os.getcwd()
-run = subprocess.run(["cargo", "package", "--no-verify", "--allow-dirty", "--offline"], capture_output=True, text=True)
+patch = ["--config", 'patch.crates-io.ricemath-core.path="vendor/generated/num-core"']
+run = subprocess.run(["cargo", "package", "--no-verify", "--allow-dirty", "--offline"] + patch, capture_output=True, text=True)
 if run.returncode != 0:
-    # Until ricemath-core 0.1.3 is published, cargo cannot resolve it for a package; the [patch.crates-io] entry
-    # of Cargo.toml marks that state. Remove the patch with the release and this skip ends.
-    if "[patch.crates-io]" in open("Cargo.toml", encoding="utf-8").read() and "failed to select a version" in run.stderr:
-        print("unpacked package: SKIPPED, a dependency is not published yet (Cargo.toml has [patch.crates-io])")
-        raise SystemExit(0)
     raise SystemExit("unpacked package: cargo package failed: " + run.stderr.strip())
 crates = [f for f in os.listdir("target/package") if f.startswith("ricemath-finite-math-") and f.endswith(".crate")]
 crates.sort(key=lambda f: os.path.getmtime(os.path.join("target/package", f)))
@@ -250,6 +247,9 @@ try:
     unpacked = [d for d in os.listdir(work) if d.startswith("ricemath-finite-math-")]
     if len(unpacked) != 1:
         raise SystemExit("unpacked package: expected one folder, found %r" % unpacked)
+    # This copy of the core crate is only for this test: cargo does not use [patch.crates-io] of a package.
+    core = os.path.join(work, unpacked[0], "vendor/generated/num-core")
+    shutil.copytree(os.path.join(repo, "vendor/generated/num-core"), core)
     bindir = os.path.join(work, "bin")
     os.mkdir(bindir)
     for tool in ("cargo", "rustc", "cc", "gcc", "ld", "as", "ar"):
@@ -267,7 +267,7 @@ try:
     env["CARGO_TARGET_DIR"] = os.path.join(repo, "target/package-test")
     env.setdefault("HOME", os.environ.get("HOME", work))
     cargo = shutil.which("cargo")
-    cmd = [cargo, "test", "--offline", "-j", "2"]
+    cmd = [cargo, "test", "--offline", "-j", "2", "--config", 'patch.crates-io.ricemath-core.path="vendor/generated/num-core"']
     result = subprocess.run(cmd, cwd=os.path.join(work, unpacked[0]), env=env, capture_output=True, text=True)
     if result.returncode != 0:
         sys.stdout.write(result.stdout[-20000:])
