@@ -26,10 +26,15 @@ WHOLE_TASK_NAMES = [
     "LoanSummary", "LoanTerms", "LoanComparison", "ExtraPaymentEffect", "SavingsGoal",
     "loan_summary", "loan_compare", "extra_payment_effect", "savings_goal",
 ]  # fmt: skip
+
+def _with_whole_task(names: list[str]) -> list[str]:
+    return [*names, *WHOLE_TASK_NAMES]
+
+
 try:
     from . import _whole_task
 except OSError:  # the C library is not installed beside the compiled module
     _whole_task = None
 if _whole_task is not None:
     globals().update({name: getattr(_whole_task, name) for name in WHOLE_TASK_NAMES})
-    __all__ = list((*__all__, *WHOLE_TASK_NAMES))
+    __all__ = list(_with_whole_task(__all__))
