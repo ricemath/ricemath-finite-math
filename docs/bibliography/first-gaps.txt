@@ -1,9 +1,3 @@
-Frac::den
-Frac::from_f64
-Frac::from_int
-Frac::new
-Frac::num
-Frac::to_f64
 Measured::exact
 Measured::new
 Measured::std_dev

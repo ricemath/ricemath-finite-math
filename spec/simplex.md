@@ -28,7 +28,7 @@ Reduced cost `r_j = c_j - sum_i y_i a_ij` in the sense of the problem as given.
 
 ## Signatures and range
 
-- `pub fn lp_solve(sense: Sense, c: &[Frac], a: &[Frac], relations: &[Relation], b: &[Frac], work: &mut [Frac]) -> Result<LpResult, Error>`
+- `pub fn lp_solve(sense: Sense, c: &[Fraction], a: &[Fraction], relations: &[Relation], b: &[Fraction], work: &mut [Fraction]) -> Result<LpResult, Error>`
 - `pub fn lp_solve_steps<F: FnMut(&Tableau<'_>, Option<usize>, Option<usize>)>(sense, c, a, relations, b, work, on_step: F) -> Result<LpResult, Error>`: the same solve, with a callback at each pivot and at the end.
 - `pub fn lp_solve_f64(sense: Sense, c: &[f64], a: &[f64], relations: &[Relation], b: &[f64]) -> Result<LpResultF64, Error>` (feature `std`): each float becomes its exact fraction, then the exact solve.
 - Range: all inputs finite; `a` has `m * n` entries in row order; `work` has at least `lp_work_len(m, n)` entries; the data must keep every numerator and denominator inside `i128` (else `Error::NoValue`).

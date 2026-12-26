@@ -235,6 +235,8 @@ python3 -I tools/check_npm_workflow.py .github/workflows/npm.yml
 
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
+python3 -I tools/check_core_snapshot.py
+python3 -I tools/check_core_snapshot.py --self-test
 
 step "user pages: plain words, footer and banned text (standard-library check)"
 python3 -I tools/check_pages.py --self-test

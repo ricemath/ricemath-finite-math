@@ -1,7 +1,7 @@
 //! Linear programming by the two-phase simplex method in exact fractions.
 //!
 //! Problem: maximize or minimize `c'x` subject to `a_i'x (<=, >= or =) b_i` and `x >= 0`, with `m`
-//! rows and `n` variables, `1 <= m, n <= 64`. The numbers are [`Frac`] values: a fraction of two
+//! rows and `n` variables, `1 <= m, n <= 64`. The numbers are [`Fraction`] values (the shared `ricemath_core::Fraction`): a fraction of two
 //! `i128` integers. Every operation is checked: an overflow is [`Error::NoValue`], never a wrong
 //! result. The caller gives the work memory (see [`lp_work_len`]); nothing is allocated.
 //!
@@ -54,255 +54,132 @@ fn u128_to_f64(u: u128) -> f64 {
     r
 }
 
-/// An exact fraction `num / den` in lowest terms with `den > 0`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Frac {
-    num: i128,
-    den: i128,
+/// The exact fraction type of this library: the shared `ricemath_core::Fraction` (two `i128`, always
+/// in lowest terms, checked operations that give `None` when a result does not fit).
+pub use num_core::Fraction;
+
+/// The old name of [`Fraction`].
+#[deprecated(
+    since = "0.2.0",
+    note = "use `Fraction` (the shared `num_core::Fraction`)"
+)]
+pub type Frac = Fraction;
+
+/// Make `num / den` in lowest terms; `i128::MIN` is refused, as before.
+fn make(num: i128, den: i128) -> Result<Fraction, Error> {
+    if den == 0 {
+        return Err(Error::InvalidInput {
+            name: "den",
+            reason: "must not be 0",
+        });
+    }
+    if num == i128::MIN || den == i128::MIN {
+        return Err(overflow());
+    }
+    Fraction::new(num, den).ok_or_else(overflow)
 }
 
-impl Frac {
-    /// The fraction 0.
-    pub const ZERO: Self = Self { num: 0, den: 1 };
-    /// The fraction 1.
-    pub const ONE: Self = Self { num: 1, den: 1 };
-
-    /// Make `num / den` in lowest terms.
-    ///
-    /// # Usage
-    /// Build the data of a linear program.
-    /// # Examples
-    /// ```
-    /// use ricemath_finite_math::simplex::Frac;
-    /// let h = Frac::new(2, 4).unwrap();
-    /// assert_eq!((h.num(), h.den()), (1, 2));
-    /// ```
-    /// # See also
-    /// [`Frac::from_int`].
-    /// # Errors
-    /// [`Error::InvalidInput`] when `den` is 0; [`Error::NoValue`] for `i128::MIN`.
-    ///
-    /// # References
-    ///
-    /// Method: `docs/methods/simplex.md#frac-new`.
-    pub fn new(num: i128, den: i128) -> Result<Self, Error> {
-        if den == 0 {
-            return Err(Error::InvalidInput {
-                name: "den",
-                reason: "must not be 0",
-            });
-        }
-        if num == i128::MIN || den == i128::MIN {
+/// The exact fraction of a finite `f64` (denominator a power of 2), with the overflow rule of the
+/// simplex steps.
+#[cfg(feature = "std")]
+fn from_f64(x: f64) -> Result<Fraction, Error> {
+    if !x.is_finite() {
+        return Err(Error::InvalidInput {
+            name: "x",
+            reason: "must be finite",
+        });
+    }
+    if x == 0.0 {
+        return Ok(Fraction::ZERO);
+    }
+    let bits = x.to_bits();
+    let sign: i128 = if bits >> 63 == 1 { -1 } else { 1 };
+    let exp_bits = ((bits >> 52) & 0x7ff) as i32;
+    let frac_bits = bits & ((1u64 << 52) - 1);
+    let (mut m, mut e) = if exp_bits == 0 {
+        (i128::from(frac_bits), -1074)
+    } else {
+        (i128::from(frac_bits | (1u64 << 52)), exp_bits - 1075)
+    };
+    let tz = i32::try_from(m.trailing_zeros()).map_err(|_| overflow())?;
+    m >>= tz;
+    e += tz;
+    if e >= 0 {
+        if e > 70 {
             return Err(overflow());
         }
-        let g = gcd(num, den);
-        let (mut n, mut d) = (num / g, den / g);
-        if d < 0 {
-            n = -n;
-            d = -d;
+        make(sign * (m << e), 1)
+    } else {
+        if -e > 125 {
+            return Err(overflow());
         }
-        Ok(Self { num: n, den: d })
+        make(sign * m, 1i128 << (-e))
     }
+}
 
-    /// The whole number `n` as a fraction.
-    ///
-    /// # Usage
-    /// Build whole-number data.
-    /// # Examples
-    /// ```
-    /// use ricemath_finite_math::simplex::Frac;
-    /// assert_eq!(Frac::from_int(3).den(), 1);
-    /// ```
-    /// # See also
-    /// [`Frac::new`].
-    ///
-    /// # References
-    ///
-    /// Method: `docs/methods/simplex.md#frac-from_int`.
-    #[must_use]
-    pub fn from_int(n: i64) -> Self {
-        Self {
-            num: i128::from(n),
-            den: 1,
-        }
-    }
+/// The old conversion: two rounded floats divided (the core `to_float` rounds one time).
+#[cfg(feature = "std")]
+fn to_f64(f: &Fraction) -> f64 {
+    u128_to_f64(f.numer().unsigned_abs()).copysign(if f.numer() < 0 { -1.0 } else { 1.0 })
+        / u128_to_f64(f.denom().unsigned_abs())
+}
 
-    /// The numerator (sign of the fraction).
-    /// # Usage
-    /// Read the numerator.
-    /// # Examples
-    /// ```
-    /// use ricemath_finite_math::simplex::Frac;
-    /// assert_eq!(Frac::new(1, 2).unwrap().num(), 1);
-    /// ```
-    /// # See also
-    /// [`Frac::den`].
-    ///
-    /// # References
-    ///
-    /// Method: `docs/methods/simplex.md#frac-num`.
-    #[must_use]
-    pub fn num(&self) -> i128 {
-        self.num
-    }
+/// The overflow rule of the simplex steps. It finds an overflow earlier than the core operations.
+trait Exact: Sized {
+    fn plus(self, o: Self) -> Result<Self, Error>;
+    fn minus(self, o: Self) -> Result<Self, Error>;
+    fn times(self, o: Self) -> Result<Self, Error>;
+    fn over(self, o: Self) -> Result<Self, Error>;
+    fn negate(self) -> Self;
+    fn compare(&self, o: &Self) -> Result<Ordering, Error>;
+}
 
-    /// The denominator (more than 0).
-    /// # Usage
-    /// Read the denominator.
-    /// # Examples
-    /// ```
-    /// use ricemath_finite_math::simplex::Frac;
-    /// assert_eq!(Frac::new(1, 2).unwrap().den(), 2);
-    /// ```
-    /// # See also
-    /// [`Frac::num`].
-    ///
-    /// # References
-    ///
-    /// Method: `docs/methods/simplex.md#frac-den`.
-    #[must_use]
-    pub fn den(&self) -> i128 {
-        self.den
-    }
-
-    /// The nearest `f64` (rounded; for display).
-    ///
-    /// # Usage
-    /// Show an exact result as a float.
-    /// # Examples
-    /// ```
-    /// use ricemath_finite_math::simplex::Frac;
-    /// assert_eq!(Frac::new(3, 2).unwrap().to_f64(), 1.5);
-    /// ```
-    /// # See also
-    /// [`Frac::from_f64`].
-    ///
-    /// # References
-    ///
-    /// Method: `docs/methods/simplex.md#frac-to_f64`.
-    #[must_use]
-    pub fn to_f64(&self) -> f64 {
-        u128_to_f64(self.num.unsigned_abs()).copysign(if self.num < 0 { -1.0 } else { 1.0 })
-            / u128_to_f64(self.den.unsigned_abs())
-    }
-
-    /// The exact fraction of a finite `f64` (denominator a power of 2).
-    ///
-    /// # Usage
-    /// Whole numbers, halves and quarters are safe; floats with many binary digits can overflow.
-    /// # Examples
-    /// ```
-    /// use ricemath_finite_math::simplex::Frac;
-    /// let q = Frac::from_f64(0.75).unwrap();
-    /// assert_eq!((q.num(), q.den()), (3, 4));
-    /// ```
-    /// # See also
-    /// [`Frac::to_f64`].
-    /// # Errors
-    /// [`Error::InvalidInput`] for NaN or infinity; [`Error::NoValue`] when the value does not fit.
-    ///
-    /// # References
-    ///
-    /// Method: `docs/methods/simplex.md#frac-from_f64`.
-    pub fn from_f64(x: f64) -> Result<Self, Error> {
-        if !x.is_finite() {
-            return Err(Error::InvalidInput {
-                name: "x",
-                reason: "must be finite",
-            });
-        }
-        if x == 0.0 {
-            return Ok(Self::ZERO);
-        }
-        let bits = x.to_bits();
-        let sign: i128 = if bits >> 63 == 1 { -1 } else { 1 };
-        let exp_bits = ((bits >> 52) & 0x7ff) as i32;
-        let frac_bits = bits & ((1u64 << 52) - 1);
-        let (mut m, mut e) = if exp_bits == 0 {
-            (i128::from(frac_bits), -1074)
-        } else {
-            (i128::from(frac_bits | (1u64 << 52)), exp_bits - 1075)
-        };
-        let tz = i32::try_from(m.trailing_zeros()).map_err(|_| overflow())?;
-        m >>= tz;
-        e += tz;
-        if e >= 0 {
-            if e > 70 {
-                return Err(overflow());
-            }
-            Ok(Self {
-                num: sign * (m << e),
-                den: 1,
-            })
-        } else {
-            if -e > 125 {
-                return Err(overflow());
-            }
-            Ok(Self {
-                num: sign * m,
-                den: 1i128 << (-e),
-            })
-        }
-    }
-
-    fn is_zero(&self) -> bool {
-        self.num == 0
-    }
-
-    fn neg(self) -> Self {
-        Self {
-            num: -self.num,
-            den: self.den,
-        }
-    }
-
-    fn add(self, o: Self) -> Result<Self, Error> {
-        let g = gcd(self.den, o.den);
-        let (da, db) = (self.den / g, o.den / g);
+impl Exact for Fraction {
+    fn plus(self, o: Self) -> Result<Self, Error> {
+        let g = gcd(self.denom(), o.denom());
+        let (da, db) = (self.denom() / g, o.denom() / g);
         let n = self
-            .num
+            .numer()
             .checked_mul(db)
-            .and_then(|x| o.num.checked_mul(da).and_then(|y| x.checked_add(y)))
+            .and_then(|x| o.numer().checked_mul(da).and_then(|y| x.checked_add(y)))
             .ok_or_else(overflow)?;
-        let d = self.den.checked_mul(db).ok_or_else(overflow)?;
-        Self::new(n, d)
+        let d = self.denom().checked_mul(db).ok_or_else(overflow)?;
+        make(n, d)
     }
 
-    fn sub(self, o: Self) -> Result<Self, Error> {
-        self.add(o.neg())
+    fn minus(self, o: Self) -> Result<Self, Error> {
+        self.plus(o.negate())
     }
 
-    fn mul(self, o: Self) -> Result<Self, Error> {
-        let g1 = gcd(self.num, o.den).max(1);
-        let g2 = gcd(o.num, self.den).max(1);
-        let n = (self.num / g1)
-            .checked_mul(o.num / g2)
+    fn times(self, o: Self) -> Result<Self, Error> {
+        let g1 = gcd(self.numer(), o.denom()).max(1);
+        let g2 = gcd(o.numer(), self.denom()).max(1);
+        let n = (self.numer() / g1)
+            .checked_mul(o.numer() / g2)
             .ok_or_else(overflow)?;
-        let d = (self.den / g2)
-            .checked_mul(o.den / g1)
+        let d = (self.denom() / g2)
+            .checked_mul(o.denom() / g1)
             .ok_or_else(overflow)?;
-        Self::new(n, d)
+        make(n, d)
     }
 
-    fn div(self, o: Self) -> Result<Self, Error> {
+    fn over(self, o: Self) -> Result<Self, Error> {
         // o is never 0 where this is called.
-        let inv = if o.num < 0 {
-            Self {
-                num: -o.den,
-                den: -o.num,
-            }
+        let (n, d) = if o.numer() < 0 {
+            (-o.denom(), -o.numer())
         } else {
-            Self {
-                num: o.den,
-                den: o.num,
-            }
+            (o.denom(), o.numer())
         };
-        self.mul(inv)
+        self.times(make(n, d)?)
     }
 
-    fn cmp(&self, o: &Self) -> Result<Ordering, Error> {
-        let l = self.num.checked_mul(o.den).ok_or_else(overflow)?;
-        let r = o.num.checked_mul(self.den).ok_or_else(overflow)?;
+    fn negate(self) -> Self {
+        Fraction::new(-self.numer(), self.denom()).unwrap_or(Fraction::ZERO)
+    }
+
+    fn compare(&self, o: &Self) -> Result<Ordering, Error> {
+        let l = self.numer().checked_mul(o.denom()).ok_or_else(overflow)?;
+        let r = o.numer().checked_mul(self.denom()).ok_or_else(overflow)?;
         Ok(l.cmp(&r))
     }
 }
@@ -349,15 +226,15 @@ pub struct LpResult {
     /// Number of rows.
     pub m: usize,
     /// The solution.
-    pub x: [Frac; MAX_DIM],
+    pub x: [Fraction; MAX_DIM],
     /// The objective value `c'x`.
-    pub objective: Frac,
+    pub objective: Fraction,
     /// Slack of each row: `b_i - a_i'x` (so `>= 0` for `<=` rows, `<= 0` for `>=` rows, 0 for `=`).
-    pub slack: [Frac; MAX_DIM],
+    pub slack: [Fraction; MAX_DIM],
     /// Dual values (shadow prices) of each row.
-    pub dual: [Frac; MAX_DIM],
+    pub dual: [Fraction; MAX_DIM],
     /// Reduced cost `c_j - sum_i y_i a_ij` of each variable.
-    pub reduced_cost: [Frac; MAX_DIM],
+    pub reduced_cost: [Fraction; MAX_DIM],
     /// The final basis: column index of the basic variable of each row. Columns `0..n` are the
     /// variables, then slack and surplus columns, then artificial columns (a redundant row).
     pub basis: [usize; MAX_DIM],
@@ -370,8 +247,8 @@ pub struct LpResult {
 /// A view of the tableau for a teaching tool.
 #[derive(Clone, Copy, Debug)]
 pub struct Tableau<'a> {
-    cells: &'a [Frac],
-    basis: &'a [Frac],
+    cells: &'a [Fraction],
+    basis: &'a [Fraction],
     stride: usize,
     m: usize,
     cols: usize,
@@ -385,8 +262,8 @@ impl Tableau<'_> {
     /// # Examples
     /// ```
     /// use ricemath_finite_math::simplex::*;
-    /// let f = Frac::from_int;
-    /// let mut work = [Frac::ZERO; 16];
+    /// let f = Fraction::from_int;
+    /// let mut work = [Fraction::ZERO; 16];
     /// let mut seen = 0;
     /// lp_solve_steps(Sense::Maximize, &[f(1)], &[f(1)], &[Relation::Le], &[f(2)], &mut work,
     ///     |t, _e, _l| { seen = t.rows(); }).unwrap();
@@ -408,8 +285,8 @@ impl Tableau<'_> {
     /// # Examples
     /// ```
     /// use ricemath_finite_math::simplex::*;
-    /// let f = Frac::from_int;
-    /// let mut work = [Frac::ZERO; 16];
+    /// let f = Fraction::from_int;
+    /// let mut work = [Fraction::ZERO; 16];
     /// let mut seen = 0;
     /// lp_solve_steps(Sense::Maximize, &[f(1)], &[f(1)], &[Relation::Le], &[f(2)], &mut work,
     ///     |t, _e, _l| { seen = t.cols(); }).unwrap();
@@ -431,8 +308,8 @@ impl Tableau<'_> {
     /// # Examples
     /// ```
     /// use ricemath_finite_math::simplex::*;
-    /// let f = Frac::from_int;
-    /// let mut work = [Frac::ZERO; 16];
+    /// let f = Fraction::from_int;
+    /// let mut work = [Fraction::ZERO; 16];
     /// let mut seen = 0;
     /// lp_solve_steps(Sense::Maximize, &[f(1)], &[f(1)], &[Relation::Le], &[f(2)], &mut work,
     ///     |t, _e, _l| { seen = usize::from(t.phase()); }).unwrap();
@@ -455,8 +332,8 @@ impl Tableau<'_> {
     /// # Examples
     /// ```
     /// use ricemath_finite_math::simplex::*;
-    /// let f = Frac::from_int;
-    /// let mut work = [Frac::ZERO; 16];
+    /// let f = Fraction::from_int;
+    /// let mut work = [Fraction::ZERO; 16];
     /// let mut seen = 0;
     /// lp_solve_steps(Sense::Maximize, &[f(1)], &[f(1)], &[Relation::Le], &[f(2)], &mut work,
     ///     |t, _e, _l| { seen = usize::from(t.get(0, 0) == f(1)); }).unwrap();
@@ -469,11 +346,11 @@ impl Tableau<'_> {
     ///
     /// Method: `docs/methods/simplex.md#tableau-get`.
     #[must_use]
-    pub fn get(&self, i: usize, j: usize) -> Frac {
+    pub fn get(&self, i: usize, j: usize) -> Fraction {
         self.cells
             .get(i * self.stride + j)
             .copied()
-            .unwrap_or(Frac::ZERO)
+            .unwrap_or(Fraction::ZERO)
     }
     /// The basic column of row `i`.
     /// # Usage
@@ -481,8 +358,8 @@ impl Tableau<'_> {
     /// # Examples
     /// ```
     /// use ricemath_finite_math::simplex::*;
-    /// let f = Frac::from_int;
-    /// let mut work = [Frac::ZERO; 16];
+    /// let f = Fraction::from_int;
+    /// let mut work = [Fraction::ZERO; 16];
     /// let mut seen = 0;
     /// lp_solve_steps(Sense::Maximize, &[f(1)], &[f(1)], &[Relation::Le], &[f(2)], &mut work,
     ///     |t, _e, _l| { seen = t.basis(0); }).unwrap();
@@ -498,7 +375,7 @@ impl Tableau<'_> {
     pub fn basis(&self, i: usize) -> usize {
         self.basis
             .get(i)
-            .and_then(|f| usize::try_from(f.num).ok())
+            .and_then(|f| usize::try_from(f.numer()).ok())
             .unwrap_or(0)
     }
 }
@@ -526,32 +403,29 @@ pub fn lp_work_len(m: usize, n: usize) -> usize {
 }
 
 struct Core<'a> {
-    cells: &'a mut [Frac],
-    basis: &'a mut [Frac],
+    cells: &'a mut [Fraction],
+    basis: &'a mut [Fraction],
     stride: usize,
     m: usize,
     cols: usize,
 }
 
 impl Core<'_> {
-    fn at(&self, i: usize, j: usize) -> Result<Frac, Error> {
+    fn at(&self, i: usize, j: usize) -> Result<Fraction, Error> {
         at(self.cells, i * self.stride + j)
     }
 
-    fn set(&mut self, i: usize, j: usize, v: Frac) -> Result<(), Error> {
+    fn set(&mut self, i: usize, j: usize, v: Fraction) -> Result<(), Error> {
         *at_mut(self.cells, i * self.stride + j)? = v;
         Ok(())
     }
 
     fn bas(&self, i: usize) -> Result<usize, Error> {
-        usize::try_from(at(self.basis, i)?.num).map_err(|_| overflow())
+        usize::try_from(at(self.basis, i)?.numer()).map_err(|_| overflow())
     }
 
     fn set_bas(&mut self, i: usize, col: usize) -> Result<(), Error> {
-        *at_mut(self.basis, i)? = Frac {
-            num: i128::try_from(col).map_err(|_| overflow())?,
-            den: 1,
-        };
+        *at_mut(self.basis, i)? = Fraction::from_int(i128::try_from(col).map_err(|_| overflow())?);
         Ok(())
     }
 
@@ -571,7 +445,7 @@ impl Core<'_> {
         for j in 0..=self.cols {
             let v = self.at(r, j)?;
             if !v.is_zero() {
-                self.set(r, j, v.div(p)?)?;
+                self.set(r, j, v.over(p)?)?;
             }
         }
         for i in 0..=self.m {
@@ -582,7 +456,7 @@ impl Core<'_> {
             for j in 0..=self.cols {
                 let pv = self.at(r, j)?;
                 if !pv.is_zero() {
-                    let v = self.at(i, j)?.sub(f.mul(pv)?)?;
+                    let v = self.at(i, j)?.minus(f.times(pv)?)?;
                     self.set(i, j, v)?;
                 }
             }
@@ -591,18 +465,18 @@ impl Core<'_> {
     }
 
     /// Set the cost row to `cost` and make the basic columns 0.
-    fn set_costs(&mut self, cost: impl Fn(usize) -> Result<Frac, Error>) -> Result<(), Error> {
+    fn set_costs(&mut self, cost: impl Fn(usize) -> Result<Fraction, Error>) -> Result<(), Error> {
         for j in 0..self.cols {
             self.set(self.m, j, cost(j)?)?;
         }
-        self.set(self.m, self.cols, Frac::ZERO)?;
+        self.set(self.m, self.cols, Fraction::ZERO)?;
         for i in 0..self.m {
             let cb = cost(self.bas(i)?)?;
             if cb.is_zero() {
                 continue;
             }
             for j in 0..=self.cols {
-                let v = self.at(self.m, j)?.sub(cb.mul(self.at(i, j)?)?)?;
+                let v = self.at(self.m, j)?.minus(cb.times(self.at(i, j)?)?)?;
                 self.set(self.m, j, v)?;
             }
         }
@@ -612,7 +486,7 @@ impl Core<'_> {
     /// Bland: the smallest column below `allowed` with a negative cost.
     fn entering(&self, allowed: usize) -> Result<Option<usize>, Error> {
         for j in 0..allowed {
-            if self.at(self.m, j)?.num < 0 {
+            if self.at(self.m, j)?.numer() < 0 {
                 return Ok(Some(j));
             }
         }
@@ -621,16 +495,16 @@ impl Core<'_> {
 
     /// Bland: the smallest ratio, ties by the smallest basic column.
     fn leaving(&self, c: usize) -> Result<Option<usize>, Error> {
-        let mut leave: Option<(usize, Frac)> = None;
+        let mut leave: Option<(usize, Fraction)> = None;
         for i in 0..self.m {
             let a = self.at(i, c)?;
-            if a.num <= 0 {
+            if a.numer() <= 0 {
                 continue;
             }
-            let ratio = self.at(i, self.cols)?.div(a)?;
+            let ratio = self.at(i, self.cols)?.over(a)?;
             let better = match leave {
                 None => true,
-                Some((li, lr)) => match ratio.cmp(&lr)? {
+                Some((li, lr)) => match ratio.compare(&lr)? {
                     Ordering::Less => true,
                     Ordering::Equal => self.bas(i)? < self.bas(li)?,
                     Ordering::Greater => false,
@@ -673,13 +547,13 @@ impl Core<'_> {
 }
 
 fn dot<'a>(
-    a: impl Iterator<Item = &'a Frac>,
-    x: impl Iterator<Item = &'a Frac>,
-) -> Result<Frac, Error> {
-    let mut s = Frac::ZERO;
+    a: impl Iterator<Item = &'a Fraction>,
+    x: impl Iterator<Item = &'a Fraction>,
+) -> Result<Fraction, Error> {
+    let mut s = Fraction::ZERO;
     for (p, q) in a.zip(x) {
         if !p.is_zero() && !q.is_zero() {
-            s = s.add(p.mul(*q)?)?;
+            s = s.plus(p.times(*q)?)?;
         }
     }
     Ok(s)
@@ -690,11 +564,11 @@ fn status_only(status: LpStatus, n: usize, m: usize, pivots: usize) -> LpResult 
         status,
         n,
         m,
-        x: [Frac::ZERO; MAX_DIM],
-        objective: Frac::ZERO,
-        slack: [Frac::ZERO; MAX_DIM],
-        dual: [Frac::ZERO; MAX_DIM],
-        reduced_cost: [Frac::ZERO; MAX_DIM],
+        x: [Fraction::ZERO; MAX_DIM],
+        objective: Fraction::ZERO,
+        slack: [Fraction::ZERO; MAX_DIM],
+        dual: [Fraction::ZERO; MAX_DIM],
+        reduced_cost: [Fraction::ZERO; MAX_DIM],
         basis: [0; MAX_DIM],
         pivots,
         alternative_optima: false,
@@ -702,13 +576,16 @@ fn status_only(status: LpStatus, n: usize, m: usize, pivots: usize) -> LpResult 
 }
 
 fn check_args(
-    c: &[Frac],
-    a: &[Frac],
+    c: &[Fraction],
+    a: &[Fraction],
     relations: &[Relation],
-    b: &[Frac],
-    work: &[Frac],
+    b: &[Fraction],
+    work: &[Fraction],
 ) -> Result<(), Error> {
     let (n, m) = (c.len(), b.len());
+    if c.iter().chain(a).chain(b).any(|v| v.numer() == i128::MIN) {
+        return Err(overflow());
+    }
     if !(1..=MAX_DIM).contains(&n) {
         return Err(Error::InvalidInput {
             name: "c",
@@ -755,7 +632,7 @@ struct Plan {
     cols: usize,
 }
 
-fn make_plan(n: usize, relations: &[Relation], b: &[Frac]) -> Result<Plan, Error> {
+fn make_plan(n: usize, relations: &[Relation], b: &[Fraction]) -> Result<Plan, Error> {
     let mut p = Plan {
         flip: [false; MAX_DIM],
         rel: [Relation::Eq; MAX_DIM],
@@ -765,7 +642,7 @@ fn make_plan(n: usize, relations: &[Relation], b: &[Frac]) -> Result<Plan, Error
     };
     let (mut ns, mut na) = (0, 0);
     for (i, (r, bi)) in relations.iter().zip(b).enumerate() {
-        let flip = bi.num < 0;
+        let flip = bi.numer() < 0;
         let nr = match (*r, flip) {
             (Relation::Le, true) => Relation::Ge,
             (Relation::Ge, true) => Relation::Le,
@@ -800,31 +677,37 @@ fn make_plan(n: usize, relations: &[Relation], b: &[Frac]) -> Result<Plan, Error
     Ok(p)
 }
 
-fn fill(core: &mut Core<'_>, a: &[Frac], b: &[Frac], p: &Plan, n: usize) -> Result<(), Error> {
+fn fill(
+    core: &mut Core<'_>,
+    a: &[Fraction],
+    b: &[Fraction],
+    p: &Plan,
+    n: usize,
+) -> Result<(), Error> {
     let mut si = n;
     for (i, row) in a.chunks_exact(n).enumerate() {
         let flip = at(&p.flip, i)?;
         for (j, v) in row.iter().enumerate() {
-            core.set(i, j, if flip { v.neg() } else { *v })?;
+            core.set(i, j, if flip { v.negate() } else { *v })?;
         }
         let bi = at(b, i)?;
-        core.set(i, p.cols, if flip { bi.neg() } else { bi })?;
+        core.set(i, p.cols, if flip { bi.negate() } else { bi })?;
         let col = at(&p.init_col, i)?;
         if at(&p.rel, i)? == Relation::Eq {
-            core.set(i, col, Frac::ONE)?;
+            core.set(i, col, Fraction::ONE)?;
         } else {
             core.set(
                 i,
                 si,
                 if col == si {
-                    Frac::ONE
+                    Fraction::ONE
                 } else {
-                    Frac::ONE.neg()
+                    Fraction::ONE.negate()
                 },
             )?;
             si += 1;
             if col != si - 1 {
-                core.set(i, col, Frac::ONE)?;
+                core.set(i, col, Fraction::ONE)?;
             }
         }
         core.set_bas(i, col)?;
@@ -834,9 +717,9 @@ fn fill(core: &mut Core<'_>, a: &[Frac], b: &[Frac], p: &Plan, n: usize) -> Resu
 
 struct Problem<'a> {
     sense: Sense,
-    c: &'a [Frac],
-    a: &'a [Frac],
-    b: &'a [Frac],
+    c: &'a [Fraction],
+    a: &'a [Fraction],
+    b: &'a [Fraction],
 }
 
 fn finish(core: &Core<'_>, pr: &Problem<'_>, p: &Plan, pivots: usize) -> Result<LpResult, Error> {
@@ -853,19 +736,23 @@ fn finish(core: &Core<'_>, pr: &Problem<'_>, p: &Plan, pivots: usize) -> Result<
     res.objective = dot(pr.c.iter(), res.x.iter())?;
     for (i, row) in pr.a.chunks_exact(n).enumerate() {
         let ax = dot(row.iter(), res.x.iter())?;
-        *at_mut(&mut res.slack, i)? = at(pr.b, i)?.sub(ax)?;
-        let y = core.at(m, at(&p.init_col, i)?)?.neg();
-        *at_mut(&mut res.dual, i)? = if at(&p.flip, i)? == maxi { y } else { y.neg() };
+        *at_mut(&mut res.slack, i)? = at(pr.b, i)?.minus(ax)?;
+        let y = core.at(m, at(&p.init_col, i)?)?.negate();
+        *at_mut(&mut res.dual, i)? = if at(&p.flip, i)? == maxi {
+            y
+        } else {
+            y.negate()
+        };
     }
     for j in 0..n {
-        let mut s = Frac::ZERO;
+        let mut s = Fraction::ZERO;
         for i in 0..m {
             let (aij, yi) = (at(pr.a, i * n + j)?, at(&res.dual, i)?);
             if !aij.is_zero() && !yi.is_zero() {
-                s = s.add(yi.mul(aij)?)?;
+                s = s.plus(yi.times(aij)?)?;
             }
         }
-        *at_mut(&mut res.reduced_cost, j)? = at(pr.c, j)?.sub(s)?;
+        *at_mut(&mut res.reduced_cost, j)? = at(pr.c, j)?.minus(s)?;
     }
     let mut basic = [false; 3 * MAX_DIM + 1];
     for i in 0..m {
@@ -881,11 +768,11 @@ fn finish(core: &Core<'_>, pr: &Problem<'_>, p: &Plan, pivots: usize) -> Result<
 
 fn solve_core<F: FnMut(&Tableau<'_>, Option<usize>, Option<usize>)>(
     sense: Sense,
-    c: &[Frac],
-    a: &[Frac],
+    c: &[Fraction],
+    a: &[Fraction],
     relations: &[Relation],
-    b: &[Frac],
-    work: &mut [Frac],
+    b: &[Fraction],
+    work: &mut [Fraction],
     on: &mut F,
 ) -> Result<LpResult, Error> {
     check_args(c, a, relations, b, work)?;
@@ -896,7 +783,7 @@ fn solve_core<F: FnMut(&Tableau<'_>, Option<usize>, Option<usize>)>(
         .get_mut(..need)
         .ok_or_else(overflow)?
         .split_at_mut((m + 1) * stride);
-    cells.fill(Frac::ZERO);
+    cells.fill(Fraction::ZERO);
     let p = make_plan(n, relations, b)?;
     let mut core = Core {
         cells,
@@ -909,9 +796,15 @@ fn solve_core<F: FnMut(&Tableau<'_>, Option<usize>, Option<usize>)>(
     let mut pivots = 0usize;
     if p.cols > p.art0 {
         let art0 = p.art0;
-        core.set_costs(|j| Ok(if j >= art0 { Frac::ONE } else { Frac::ZERO }))?;
+        core.set_costs(|j| {
+            Ok(if j >= art0 {
+                Fraction::ONE
+            } else {
+                Fraction::ZERO
+            })
+        })?;
         core.iterate(p.cols, 1, &mut pivots, on)?;
-        if core.at(m, p.cols)?.num != 0 {
+        if core.at(m, p.cols)?.numer() != 0 {
             return Ok(status_only(LpStatus::Infeasible, n, m, pivots));
         }
         // Drive artificial variables out of the basis; a row with no real entry is redundant.
@@ -933,10 +826,10 @@ fn solve_core<F: FnMut(&Tableau<'_>, Option<usize>, Option<usize>)>(
     let maxi = sense == Sense::Maximize;
     core.set_costs(|j| {
         if j >= n {
-            Ok(Frac::ZERO)
+            Ok(Fraction::ZERO)
         } else {
             let v = at(c, j)?;
-            Ok(if maxi { v.neg() } else { v })
+            Ok(if maxi { v.negate() } else { v })
         }
     })?;
     if !core.iterate(p.art0, 2, &mut pivots, on)? {
@@ -955,12 +848,12 @@ fn solve_core<F: FnMut(&Tableau<'_>, Option<usize>, Option<usize>)>(
 /// # Examples
 /// ```
 /// use ricemath_finite_math::simplex::*;
-/// let f = Frac::from_int;
+/// let f = Fraction::from_int;
 /// let c = [f(3), f(5)];
 /// let a = [f(1), f(0), f(0), f(2), f(3), f(2)];
 /// let rel = [Relation::Le; 3];
 /// let b = [f(4), f(12), f(18)];
-/// let mut work = [Frac::ZERO; 64];
+/// let mut work = [Fraction::ZERO; 64];
 /// let r = lp_solve(Sense::Maximize, &c, &a, &rel, &b, &mut work).unwrap();
 /// assert_eq!(r.status, LpStatus::Optimal);
 /// assert_eq!(r.objective, f(36));
@@ -980,11 +873,11 @@ fn solve_core<F: FnMut(&Tableau<'_>, Option<usize>, Option<usize>)>(
 /// Not complete: an algorithm of this repository (two-phase simplex with Bland's rule); no source was read and the section has no full derivation yet.
 pub fn lp_solve(
     sense: Sense,
-    c: &[Frac],
-    a: &[Frac],
+    c: &[Fraction],
+    a: &[Fraction],
     relations: &[Relation],
-    b: &[Frac],
-    work: &mut [Frac],
+    b: &[Fraction],
+    work: &mut [Fraction],
 ) -> Result<LpResult, Error> {
     solve_core(sense, c, a, relations, b, work, &mut |_, _, _| {})
 }
@@ -998,8 +891,8 @@ pub fn lp_solve(
 /// # Examples
 /// ```
 /// use ricemath_finite_math::simplex::*;
-/// let f = Frac::from_int;
-/// let mut work = [Frac::ZERO; 16];
+/// let f = Fraction::from_int;
+/// let mut work = [Fraction::ZERO; 16];
 /// let mut calls = 0;
 /// let r = lp_solve_steps(Sense::Maximize, &[f(1)], &[f(1)], &[Relation::Le], &[f(2)],
 ///     &mut work, |_t, _e, _l| calls += 1).unwrap();
@@ -1019,11 +912,11 @@ pub fn lp_solve(
 /// Not complete: an algorithm of this repository (two-phase simplex with Bland's rule); no source was read and the section has no full derivation yet.
 pub fn lp_solve_steps<F: FnMut(&Tableau<'_>, Option<usize>, Option<usize>)>(
     sense: Sense,
-    c: &[Frac],
-    a: &[Frac],
+    c: &[Fraction],
+    a: &[Fraction],
     relations: &[Relation],
-    b: &[Frac],
-    work: &mut [Frac],
+    b: &[Fraction],
+    work: &mut [Fraction],
     mut on_tableau: F,
 ) -> Result<LpResult, Error> {
     solve_core(sense, c, a, relations, b, work, &mut on_tableau)
@@ -1088,17 +981,17 @@ pub fn lp_solve_f64(
 ) -> Result<LpResultF64, Error> {
     let conv = |v: &[f64]| {
         v.iter()
-            .map(|&x| Frac::from_f64(x))
+            .map(|&x| from_f64(x))
             .collect::<Result<Vec<_>, _>>()
     };
     let (cf, af, bf) = (conv(c)?, conv(a)?, conv(b)?);
-    let mut work = vec![Frac::ZERO; lp_work_len(b.len().min(MAX_DIM), c.len().min(MAX_DIM))];
+    let mut work = vec![Fraction::ZERO; lp_work_len(b.len().min(MAX_DIM), c.len().min(MAX_DIM))];
     let r = lp_solve(sense, &cf, &af, relations, &bf, &mut work)?;
-    let fl = |v: &[Frac], k: usize| v.iter().take(k).map(Frac::to_f64).collect::<Vec<_>>();
+    let fl = |v: &[Fraction], k: usize| v.iter().take(k).map(to_f64).collect::<Vec<_>>();
     Ok(LpResultF64 {
         status: r.status,
         x: fl(&r.x, r.n),
-        objective: r.objective.to_f64(),
+        objective: to_f64(&r.objective),
         slack: fl(&r.slack, r.m),
         dual: fl(&r.dual, r.m),
         reduced_cost: fl(&r.reduced_cost, r.n),

@@ -14,7 +14,7 @@ use ricemath_finite_math::daycount::{Convention, Date, day_count_factor, days_be
 #[cfg(feature = "std")]
 use ricemath_finite_math::simplex::lp_solve_f64;
 use ricemath_finite_math::simplex::{
-    Frac, LpStatus, Relation, Sense, lp_solve, lp_solve_steps, lp_work_len,
+    Fraction, LpStatus, Relation, Sense, lp_solve, lp_solve_steps, lp_work_len,
 };
 use std::io;
 
@@ -337,22 +337,34 @@ fn daycount() -> io::Result<Vec<String>> {
     ])
 }
 
-fn frac(s: &str) -> io::Result<Frac> {
+/// The fraction as two rounded `u128` values divided (the rule of the report before the shared type).
+fn frac_to_f64(f: Fraction) -> f64 {
+    fn wide(u: u128) -> f64 {
+        u.to_le_bytes().chunks(4).rev().fold(0.0_f64, |r, w| {
+            r * 4_294_967_296.0
+                + f64::from(u32::from_le_bytes(<[u8; 4]>::try_from(w).unwrap_or([0; 4])))
+        })
+    }
+    wide(f.numer().unsigned_abs()).copysign(if f.numer() < 0 { -1.0 } else { 1.0 })
+        / wide(f.denom().unsigned_abs())
+}
+
+fn frac(s: &str) -> io::Result<Fraction> {
     let num = |t: &str| t.parse::<i64>().map_err(|_| bad("integer"));
     match s.split_once('/') {
         Some((p, q)) => {
-            Frac::new(i128::from(num(p)?), i128::from(num(q)?)).map_err(|_| bad("frac"))
+            Fraction::new(i128::from(num(p)?), i128::from(num(q)?)).ok_or_else(|| bad("frac"))
         }
-        None => Ok(Frac::from_int(num(s)?)),
+        None => Ok(Fraction::from_int(i128::from(num(s)?))),
     }
 }
 
-fn frac_list(s: &str) -> io::Result<Vec<Frac>> {
+fn frac_list(s: &str) -> io::Result<Vec<Fraction>> {
     s.split(' ').filter(|t| !t.is_empty()).map(frac).collect()
 }
 
 /// A zero error when the status and the objective equal the exact reference, one otherwise.
-fn lp_err(kind: &str, status: LpStatus, objective: Frac, want: &str) -> io::Result<f64> {
+fn lp_err(kind: &str, status: LpStatus, objective: Fraction, want: &str) -> io::Result<f64> {
     let ok = match kind {
         "infeasible" => status == LpStatus::Infeasible,
         "unbounded" => status == LpStatus::Unbounded,
@@ -391,7 +403,7 @@ fn simplex() -> io::Result<Vec<String>> {
                 _ => Relation::Eq,
             })
             .collect();
-        let mut work = vec![Frac::ZERO; lp_work_len(m, n)];
+        let mut work = vec![Fraction::ZERO; lp_work_len(m, n)];
         let r = lp_solve(sense, &c, &a, &rel, &b, &mut work).map_err(|_| bad("lp_solve"))?;
         s.rows += 1;
         s.note(lp_err(col(0)?, r.status, r.objective, col(8)?)?);
@@ -420,7 +432,7 @@ fn simplex() -> io::Result<Vec<String>> {
                     "unbounded" => f64::from(u8::from(r.status != LpStatus::Unbounded)),
                     _ => {
                         let o = frac(col(8)?)?;
-                        let want = o.to_f64();
+                        let want = frac_to_f64(o);
                         (r.objective - want).abs() / (EPS * want.abs().max(1e-300))
                     }
                 };

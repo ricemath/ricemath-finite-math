@@ -2122,6 +2122,8 @@ The root of the crate also exports the types `Period`, `Schedule`, `When` and `E
 **f32 and f64.** Each function is generic over the sealed trait `Float`. The type of the inputs selects `f32`
 or `f64`. You cannot implement `Float` for your own type.
 
+**Exact fractions.** The linear programming functions use the shared exact fraction type `ricemath_core::Fraction` (two `i128`, always in lowest terms), exported as `simplex::Fraction`. A value goes directly into the other exact libraries. The old name `Frac` is a deprecated alias. This is a Rust API change for release 0.2.0.
+
 **no_std.** Without the default feature `std`, the crate is `no_std`. It allocates nothing. The default build has no unsafe
 code; the optional feature `simd` uses unsafe code in `src/simd/` only. Matrix functions write into slices that the caller supplies. Transcendental math goes through `libm`.
 Thus the results are the same bits on every platform. To remove the feature, set `default-features = false`.
@@ -2159,7 +2161,7 @@ Sources:
 [PROVENANCE.md](https://github.com/ricemath/ricemath-finite-math/blob/main/PROVENANCE.md) has the details and a table of each source and what the authors read.
 The `spec/` folder holds one specification for each function. [NOTICE](https://github.com/ricemath/ricemath-finite-math/blob/main/NOTICE) lists third-party material.
 
-Sources of the public functions: 122 of 134 are complete; 12 are in the gap list. See [the bibliography](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/pages/bibliography.md).
+Sources of the public functions: 116 of 128 are complete; 12 are in the gap list. See [the bibliography](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/pages/bibliography.md).
 
 ## Numbers with an uncertainty
 

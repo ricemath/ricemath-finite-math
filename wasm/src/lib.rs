@@ -6,7 +6,7 @@ use core::{
     ffi::{CStr, c_char},
 };
 use ricemath_finite_math::simplex::{
-    Frac, LpStatus, Relation, Sense, lp_solve, lp_solve_f64, lp_solve_steps, lp_work_len,
+    Fraction, LpStatus, Relation, Sense, lp_solve, lp_solve_f64, lp_solve_steps, lp_work_len,
 };
 use ricemath_finite_math::uncertain::{Propagated, UncertainError};
 use ricemath_finite_math::{Error, Float};
@@ -889,12 +889,23 @@ fn whole_part(value: f64) -> Result<i64, Fault> {
     let abs = i64::try_from(abs).unwrap_or(i64::MAX);
     Ok(if value < 0.0 { -abs } else { abs })
 }
-type ExactProblem = (Sense, Vec<Frac>, Vec<Frac>, Vec<Relation>, Vec<Frac>);
-fn fractions(num: &[f64], den: &[f64]) -> Result<Vec<Frac>, Fault> {
+type ExactProblem = (
+    Sense,
+    Vec<Fraction>,
+    Vec<Fraction>,
+    Vec<Relation>,
+    Vec<Fraction>,
+);
+fn fractions(num: &[f64], den: &[f64]) -> Result<Vec<Fraction>, Fault> {
     num.iter()
         .zip(den)
         .map(|(&p, &q)| {
-            Frac::new(i128::from(whole_part(p)?), i128::from(whole_part(q)?)).map_err(Fault::Core)
+            Fraction::new(i128::from(whole_part(p)?), i128::from(whole_part(q)?))
+                .ok_or(Error::InvalidInput {
+                    name: "den",
+                    reason: "must not be 0",
+                })
+                .map_err(Fault::Core)
         })
         .collect()
 }
@@ -947,7 +958,7 @@ fn exact_problem(args: &[f64]) -> Result<(ExactProblem, usize, usize), Fault> {
         m,
     ))
 }
-fn push_frac(out: &mut Vec<f64>, f: &Frac) -> Result<(), Fault> {
+fn push_frac(out: &mut Vec<f64>, f: &Fraction) -> Result<(), Fault> {
     let narrow = |v: i128| {
         let w = i64::try_from(v).map_err(|_| {
             Fault::Core(Error::NoValue {
@@ -966,8 +977,8 @@ fn push_frac(out: &mut Vec<f64>, f: &Frac) -> Result<(), Fault> {
         let mag = hi * 4_294_967_296.0 + lo;
         Ok(if w < 0 { -mag } else { mag })
     };
-    out.push(narrow(f.num())?);
-    out.push(narrow(f.den())?);
+    out.push(narrow(f.numer())?);
+    out.push(narrow(f.denom())?);
     Ok(())
 }
 fn status_code(s: LpStatus) -> f64 {
@@ -985,7 +996,7 @@ fn status_code(s: LpStatus) -> f64 {
 pub fn lp_exact_call(args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
     out.clear();
     let ((sense, c, a, rel, b), n, m) = exact_problem(args)?;
-    let mut work = vec![Frac::ZERO; lp_work_len(m, n)];
+    let mut work = vec![Fraction::ZERO; lp_work_len(m, n)];
     let r = lp_solve(sense, &c, &a, &rel, &b, &mut work).map_err(Fault::Core)?;
     out.push(status_code(r.status));
     out.push(f64::from(u32::try_from(r.pivots).unwrap_or(u32::MAX)));
@@ -1008,7 +1019,7 @@ pub fn lp_exact_call(args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
 pub fn lp_steps_call(args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
     out.clear();
     let ((sense, c, a, rel, b), n, m) = exact_problem(args)?;
-    let mut work = vec![Frac::ZERO; lp_work_len(m, n)];
+    let mut work = vec![Fraction::ZERO; lp_work_len(m, n)];
     let mut body: Vec<f64> = Vec::new();
     let mut count = 0.0;
     let mut failure: Option<Fault> = None;

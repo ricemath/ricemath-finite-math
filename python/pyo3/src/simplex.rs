@@ -4,8 +4,8 @@ use pyo3::{prelude::*, types::PyList};
 use ricemath_finite_math::{
     Error,
     simplex::{
-        Frac, LpResult, LpStatus, MAX_DIM, Relation, Sense, lp_solve, lp_solve_f64, lp_solve_steps,
-        lp_work_len,
+        Fraction, LpResult, LpStatus, MAX_DIM, Relation, Sense, lp_solve, lp_solve_f64,
+        lp_solve_steps, lp_work_len,
     },
 };
 
@@ -63,7 +63,7 @@ fn shape(
         .collect::<PyResult<Vec<_>>>()?;
     Ok((sense, relations))
 }
-fn fractions(py: Python<'_>, values: &[Bound<'_, PyAny>]) -> PyResult<Vec<Frac>> {
+fn fractions(py: Python<'_>, values: &[Bound<'_, PyAny>]) -> PyResult<Vec<Fraction>> {
     let fraction = py.import("fractions")?.getattr("Fraction")?;
     values
         .iter()
@@ -71,18 +71,23 @@ fn fractions(py: Python<'_>, values: &[Bound<'_, PyAny>]) -> PyResult<Vec<Frac>>
             let parsed = fraction.call1((value,))?;
             let num: i64 = parsed.getattr("numerator")?.extract()?;
             let den: i64 = parsed.getattr("denominator")?.extract()?;
-            Frac::new(i128::from(num), i128::from(den)).map_err(convert)
+            Fraction::new(i128::from(num), i128::from(den))
+                .ok_or(Error::InvalidInput {
+                    name: "den",
+                    reason: "must not be 0",
+                })
+                .map_err(convert)
         })
         .collect()
 }
-fn make_fraction(py: Python<'_>, value: Frac) -> PyResult<Bound<'_, PyAny>> {
+fn make_fraction(py: Python<'_>, value: Fraction) -> PyResult<Bound<'_, PyAny>> {
     py.import("fractions")?
         .getattr("Fraction")?
-        .call1((value.num(), value.den()))
+        .call1((value.numer(), value.denom()))
 }
 fn fraction_list<'py>(
     py: Python<'py>,
-    values: &[Frac],
+    values: &[Fraction],
     count: usize,
 ) -> PyResult<Bound<'py, PyList>> {
     PyList::new(
@@ -158,11 +163,11 @@ fn solve_float(
 
 struct Exact {
     sense: Sense,
-    cost: Vec<Frac>,
-    a: Vec<Frac>,
+    cost: Vec<Fraction>,
+    a: Vec<Fraction>,
     relations: Vec<Relation>,
-    b: Vec<Frac>,
-    work: Vec<Frac>,
+    b: Vec<Fraction>,
+    work: Vec<Fraction>,
 }
 fn exact<'py>(py: Python<'py>, raw: &Raw<Bound<'py, PyAny>>) -> PyResult<Exact> {
     let (sense, relations) = shape(
@@ -178,7 +183,7 @@ fn exact<'py>(py: Python<'py>, raw: &Raw<Bound<'py, PyAny>>) -> PyResult<Exact> 
         a: fractions(py, &raw.a)?,
         relations,
         b: fractions(py, &raw.b)?,
-        work: vec![Frac::ZERO; lp_work_len(raw.b.len(), raw.cost.len())],
+        work: vec![Fraction::ZERO; lp_work_len(raw.b.len(), raw.cost.len())],
     })
 }
 

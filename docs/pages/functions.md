@@ -1741,7 +1741,7 @@ assert!((u.value - 0.1).abs() < 1e-12);
 
 **In plain words:** Finds the best value of a linear goal, such as a profit, when the rows limit what you can do. It gives the answer in exact fractions, with the shadow price of each row.
 
-**More detail:** The method is the two-phase simplex method with Bland's rule, so it ends on degenerate problems too. The numbers are `Frac` values (two `i128` integers), and each step is checked: an overflow is an error, never a wrong result. The shadow price of a row is the change of the best value for a rise of 1 in the right-hand side; the sum of right-hand side times shadow price equals the best value. The caller gives the work memory; its length is `lp_work_len(m, n)`.
+**More detail:** The method is the two-phase simplex method with Bland's rule, so it ends on degenerate problems too. The numbers are `Fraction` values (the shared exact fraction type `ricemath_core::Fraction`, two `i128` integers; the old name `Frac` is a deprecated alias), and each step is checked: an overflow is an error, never a wrong result. The shadow price of a row is the change of the best value for a rise of 1 in the right-hand side; the sum of right-hand side times shadow price equals the best value. The caller gives the work memory; its length is `lp_work_len(m, n)`.
 
 **Inputs:**
 
@@ -1762,12 +1762,12 @@ assert!((u.value - 0.1).abs() < 1e-12);
 
 ```rust
 use ricemath_finite_math::simplex::*;
-let f = Frac::from_int;
+let f = Fraction::from_int;
 let a = [f(1), f(0), f(0), f(2), f(3), f(2)];
-let mut work = [Frac::ZERO; 64];
+let mut work = [Fraction::ZERO; 64];
 let r = lp_solve(Sense::Maximize, &[f(3), f(5)], &a, &[Relation::Le; 3], &[f(4), f(12), f(18)], &mut work).unwrap();
 assert_eq!(r.objective, f(36));
-assert_eq!(r.dual[1], Frac::new(3, 2).unwrap());
+assert_eq!(r.dual[1], Fraction::new(3, 2).unwrap());
 ```
 
 **Method:** Two-phase simplex written from general knowledge (no source code read), see `spec/simplex.md`.
@@ -1794,8 +1794,8 @@ assert_eq!(r.dual[1], Frac::new(3, 2).unwrap());
 
 ```rust
 use ricemath_finite_math::simplex::*;
-let f = Frac::from_int;
-let mut work = [Frac::ZERO; 16];
+let f = Fraction::from_int;
+let mut work = [Fraction::ZERO; 16];
 let mut calls = 0;
 let r = lp_solve_steps(Sense::Maximize, &[f(1)], &[f(1)], &[Relation::Le], &[f(2)], &mut work, |_t, _e, _l| calls += 1).unwrap();
 assert_eq!((r.objective, calls), (f(2), 2));

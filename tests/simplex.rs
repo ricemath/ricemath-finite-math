@@ -5,27 +5,31 @@ use ricemath_finite_math::simplex::*;
 
 const CASES: &str = include_str!("data/simplex_cases.tsv");
 
-fn fr(s: &str) -> Frac {
+fn fr(s: &str) -> Fraction {
     match s.split_once('/') {
-        Some((p, q)) => Frac::new(p.parse().unwrap(), q.parse().unwrap()).unwrap(),
-        None => Frac::from_int(s.parse().unwrap()),
+        Some((p, q)) => Fraction::new(p.parse().unwrap(), q.parse().unwrap()).unwrap(),
+        None => Fraction::from_int(s.parse().unwrap()),
     }
 }
 
-fn list(s: &str) -> Vec<Frac> {
+fn list(s: &str) -> Vec<Fraction> {
     s.split(' ').filter(|t| !t.is_empty()).map(fr).collect()
 }
 
-fn add(a: Frac, b: Frac) -> Frac {
-    Frac::new(a.num() * b.den() + b.num() * a.den(), a.den() * b.den()).unwrap()
+fn add(a: Fraction, b: Fraction) -> Fraction {
+    Fraction::new(
+        a.numer() * b.denom() + b.numer() * a.denom(),
+        a.denom() * b.denom(),
+    )
+    .unwrap()
 }
 
-fn mul(a: Frac, b: Frac) -> Frac {
-    Frac::new(a.num() * b.num(), a.den() * b.den()).unwrap()
+fn mul(a: Fraction, b: Fraction) -> Fraction {
+    Fraction::new(a.numer() * b.numer(), a.denom() * b.denom()).unwrap()
 }
 
-fn zero() -> Frac {
-    Frac::ZERO
+fn zero() -> Fraction {
+    Fraction::ZERO
 }
 
 fn check_optimal(
@@ -33,9 +37,9 @@ fn check_optimal(
     r: &LpResult,
     dims: &(usize, usize),
     rel: &[Relation],
-    a: &[Frac],
-    b: &[Frac],
-    want: Frac,
+    a: &[Fraction],
+    b: &[Fraction],
+    want: Fraction,
 ) {
     let (n, m) = *dims;
     assert_eq!(r.status, LpStatus::Optimal, "{line}");
@@ -46,19 +50,19 @@ fn check_optimal(
         for j in 0..n {
             ax = add(ax, mul(a[i * n + j], r.x[j]));
         }
-        let d = add(b[i], mul(Frac::from_int(-1), ax));
+        let d = add(b[i], mul(Fraction::from_int(-1), ax));
         assert_eq!(d, r.slack[i], "{line}");
         match rel[i] {
-            Relation::Le => assert!(d.num() >= 0, "{line}"),
-            Relation::Ge => assert!(d.num() <= 0, "{line}"),
-            Relation::Eq => assert_eq!(d.num(), 0, "{line}"),
+            Relation::Le => assert!(d.numer() >= 0, "{line}"),
+            Relation::Ge => assert!(d.numer() <= 0, "{line}"),
+            Relation::Eq => assert_eq!(d.numer(), 0, "{line}"),
         }
         by = add(by, mul(b[i], r.dual[i]));
-        assert_eq!(mul(r.dual[i], r.slack[i]).num(), 0, "{line}");
+        assert_eq!(mul(r.dual[i], r.slack[i]).numer(), 0, "{line}");
     }
     for j in 0..n {
-        assert!(r.x[j].num() >= 0, "{line}");
-        assert_eq!(mul(r.x[j], r.reduced_cost[j]).num(), 0, "{line}");
+        assert!(r.x[j].numer() >= 0, "{line}");
+        assert_eq!(mul(r.x[j], r.reduced_cost[j]).numer(), 0, "{line}");
     }
     assert_eq!(by, r.objective, "strong duality: {line}");
 }
@@ -104,8 +108,8 @@ fn reference_cases_agree_exactly() {
     assert!(count >= 120);
 }
 
-fn textbook() -> (Vec<Frac>, Vec<Frac>, Vec<Relation>, Vec<Frac>) {
-    let f = Frac::from_int;
+fn textbook() -> (Vec<Fraction>, Vec<Fraction>, Vec<Relation>, Vec<Fraction>) {
+    let f = Fraction::from_int;
     (
         vec![f(3), f(5)],
         vec![f(1), f(0), f(0), f(2), f(3), f(2)],
@@ -121,14 +125,17 @@ fn hand_case_has_optimum_36_and_shadow_prices() {
     let mut work = vec![zero(); lp_work_len(3, 2)];
     let r = lp_solve(Sense::Maximize, &c, &a, &rel, &b, &mut work).unwrap();
     assert_eq!(r.status, LpStatus::Optimal);
-    assert_eq!(r.objective, Frac::from_int(36));
-    assert_eq!((r.x[0], r.x[1]), (Frac::from_int(2), Frac::from_int(6)));
+    assert_eq!(r.objective, Fraction::from_int(36));
+    assert_eq!(
+        (r.x[0], r.x[1]),
+        (Fraction::from_int(2), Fraction::from_int(6))
+    );
     assert_eq!(
         (r.dual[0], r.dual[1], r.dual[2]),
-        (zero(), Frac::new(3, 2).unwrap(), Frac::from_int(1))
+        (zero(), Fraction::new(3, 2).unwrap(), Fraction::from_int(1))
     );
     assert!(!r.alternative_optima);
-    assert_eq!(r.slack[0], Frac::from_int(2));
+    assert_eq!(r.slack[0], Fraction::from_int(2));
 }
 
 #[test]
@@ -141,7 +148,7 @@ fn steps_show_each_tableau_and_the_end() {
         calls += 1;
         if e.is_none() {
             last_basis_ok = (0..t.rows()).all(|i| t.basis(i) < t.cols());
-            assert_eq!(t.get(t.rows(), t.cols()), Frac::from_int(36));
+            assert_eq!(t.get(t.rows(), t.cols()), Fraction::from_int(36));
         }
     })
     .unwrap();
@@ -152,7 +159,7 @@ fn steps_show_each_tableau_and_the_end() {
 #[test]
 fn infeasible_and_unbounded_hand_cases() {
     // Given x <= 1 and x >= 2, then Infeasible; given max x with x - y <= 1, then Unbounded.
-    let f = Frac::from_int;
+    let f = Fraction::from_int;
     let mut work = vec![zero(); 64];
     let r = lp_solve(
         Sense::Maximize,
@@ -179,7 +186,7 @@ fn infeasible_and_unbounded_hand_cases() {
 #[test]
 fn negative_rhs_and_alternative_optima() {
     // Given -x <= -1 (x >= 1) and max x + y with x + y <= 4, then the optimum 4 has alternatives.
-    let f = Frac::from_int;
+    let f = Fraction::from_int;
     let mut work = vec![zero(); 64];
     let a = [f(-1), f(0), f(1), f(1)];
     let r = lp_solve(
@@ -199,7 +206,7 @@ fn negative_rhs_and_alternative_optima() {
 #[test]
 fn invalid_inputs_are_errors() {
     // Given each limited argument invalid, when solved, then an error is returned.
-    let f = Frac::from_int;
+    let f = Fraction::from_int;
     let mut work = vec![zero(); 64];
     let one = [Relation::Le];
     let e = lp_solve(Sense::Maximize, &[], &[], &one, &[f(1)], &mut work);
@@ -235,19 +242,19 @@ fn invalid_inputs_are_errors() {
     let big = vec![f(1); 65];
     let e = lp_solve(Sense::Maximize, &big, &big, &one, &[f(1)], &mut work);
     assert!(matches!(e, Err(Error::InvalidInput { name: "c", .. })));
-    assert!(Frac::new(1, 0).is_err());
-    assert!(Frac::from_f64(f64::NAN).is_err());
+    assert!(Fraction::new(1, 0).is_none());
+    assert!(Fraction::from_float_exact(f64::NAN).is_none());
 }
 
 #[test]
 fn overflow_is_an_error_not_a_wrong_result() {
     // Given huge coefficients, when solved, then NoValue is returned.
-    let h = Frac::new(i128::MAX / 3, 1).unwrap();
+    let h = Fraction::new(i128::MAX / 3, 1).unwrap();
     let mut work = vec![zero(); 64];
     let e = lp_solve(
         Sense::Maximize,
         &[h, h],
-        &[h, Frac::from_int(7), Frac::from_int(5), h],
+        &[h, Fraction::from_int(7), Fraction::from_int(5), h],
         &[Relation::Le, Relation::Le],
         &[h, h],
         &mut work,
@@ -269,8 +276,8 @@ fn float_entry_is_exact_for_binary_fractions() {
     .unwrap();
     assert_eq!((r.objective, r.x[0], r.x[1]), (36.0, 2.0, 6.0));
     assert_eq!(r.dual, vec![0.0, 1.5, 1.0]);
-    let q = Frac::from_f64(-0.1875).unwrap();
-    assert_eq!((q.num(), q.den()), (-3, 16));
+    let q = Fraction::from_float_exact(-0.1875).unwrap();
+    assert_eq!((q.numer(), q.denom()), (-3, 16));
     let e = lp_solve_f64(
         Sense::Maximize,
         &[f64::INFINITY],
@@ -284,7 +291,7 @@ fn float_entry_is_exact_for_binary_fractions() {
 #[test]
 fn degenerate_problem_ends() {
     // Given a vertex where three lines meet, when solved, then Bland's rule ends at the optimum.
-    let f = Frac::from_int;
+    let f = Fraction::from_int;
     let mut work = vec![zero(); 64];
     let a = [f(1), f(0), f(0), f(1), f(1), f(1)];
     let r = lp_solve(
