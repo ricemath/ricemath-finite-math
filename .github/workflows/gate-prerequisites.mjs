@@ -187,7 +187,7 @@ test('a filled Zenodo doi fails the release step', () => {
 test('ci runs the gate on push and pull request with pinned actions', () => {
   const yml = readFileSync(join(repo, '.github/workflows/ci.yml'), 'utf8');
   assert.match(yml, /^name: gate$/m);
-  assert.match(yml, /^on: \[push, pull_request\]$/m);
+  assert.match(yml, /^on:\n  push:\n    branches: \[main, 'dev-\*', 'release\/\*\*'\]\n    tags: \['\*\*'\]\n  pull_request:\nconcurrency:\n  group: gate-\$\{\{ github\.ref \}\}\n  cancel-in-progress: \$\{\{ !startsWith\(github\.ref, 'refs\/tags\/'\) && !startsWith\(github\.ref, 'refs\/heads\/release\/'\) \}\}\n/m);
   assert.match(yml, /permissions:\n  contents: read/);
   assert.match(yml, /runs-on: ubuntu-24.04/);
   assert.match(yml, /rustup toolchain install 1.100.1 --profile minimal --component clippy,rustfmt\n\s+rustup default 1.100.1/);
