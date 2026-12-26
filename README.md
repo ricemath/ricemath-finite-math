@@ -2161,9 +2161,11 @@ Sources:
 [PROVENANCE.md](https://github.com/ricemath/ricemath-finite-math/blob/main/PROVENANCE.md) has the details and a table of each source and what the authors read.
 The `spec/` folder holds one specification for each function. [NOTICE](https://github.com/ricemath/ricemath-finite-math/blob/main/NOTICE) lists third-party material.
 
-Sources of the public functions: 116 of 128 are complete; 12 are in the gap list. See [the bibliography](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/pages/bibliography.md).
+Sources of the public functions: 112 of 124 are complete; 12 are in the gap list. See [the bibliography](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/pages/bibliography.md).
 
 ## Numbers with an uncertainty
+
+The measured-value type (`uncertain::Measured`) is shared by the ricemath libraries; it comes from `ricemath-core`.
 
 You can ignore this section. The plain calls above do all the work and stay as they are. If an input comes from a measurement, give it as a measured number: a value and its `std_dev`. The call has the suffix `_u` and the same inputs in the same order.
 

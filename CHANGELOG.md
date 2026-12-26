@@ -5,6 +5,8 @@ The newest release is first.
 
 ## Unreleased
 
+- Rust API change (for release 0.2.0): `uncertain::Measured`, `Warning`, `WarningKind`, `Uncertain`, `Unavailable` and `Field` are now the shared types of `ricemath-core`, so a measured value goes between the ricemath libraries with no conversion. `uncertain::Fraction` is exported, so `Measured::from_fraction` works. `Measured::new` gives the shared `ricemath_core::measured::UncertainError`; `?` changes it into the local `UncertainError` with the same texts. No result changes.
+
 - Rust API change (for release 0.2.0): the exact fraction of the linear programming functions is now the shared type `ricemath_core::Fraction` (alias `num_core`), exported again as `simplex::Fraction`, so a value goes directly into the other exact libraries. `Frac` stays as a deprecated type alias. `Fraction::new` and `Fraction::from_int` follow the core type (`new` gives `Option`, `from_int` takes an `i128`); `num()` and `den()` are `numer()` and `denom()`; `Frac::from_f64` is `Fraction::from_float_exact` (`Option`); `Frac::to_f64` is `to_float`. The results of `lp_solve`, `lp_solve_steps` and `lp_solve_f64` and each error stay as before. The vendored copy is in `vendor/generated/num-core/` and `tools/check_core_snapshot.py` checks it in the gate.
 
 - CI: the `gate` workflow runs on pushes to `main`, `dev-*`, `release/**` and tags, and on pull requests; task branches are gated on our own computers before the merge.
