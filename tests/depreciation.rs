@@ -213,3 +213,59 @@ fn shared_fixture_input_contract() {
         assert_eq!(common::size(length), row.args.len());
     }
 }
+
+/// Reference: the old one-step-per-period loop, kept only in this test.
+fn ddb_loop_reference(cost: f64, salvage: f64, life: u32, period: u32) -> f64 {
+    let rate = 2.0 / f64::from(life);
+    let mut book = cost;
+    let mut depreciation = 0.0;
+    for _ in 0..period {
+        let remaining = book - salvage;
+        if remaining <= 0.0 {
+            return 0.0;
+        }
+        depreciation = if rate >= 1.0 {
+            remaining
+        } else {
+            (book * rate).min(remaining)
+        };
+        book -= depreciation;
+    }
+    depreciation
+}
+
+#[test]
+fn double_declining_balance_huge_life_returns_quickly() {
+    use ricemath_finite_math::depreciation::double_declining_balance;
+    let start = std::time::Instant::now();
+    let out = double_declining_balance(100.0_f64, 20.0, 4_294_967_295, 4_294_967_294);
+    let elapsed = start.elapsed();
+    assert!(elapsed.as_millis() < 1000, "took {elapsed:?}");
+    assert!(out.is_ok());
+    let out32 = double_declining_balance(100.0_f32, 20.0, 4_294_967_295, 4_294_967_294);
+    assert!(out32.is_ok());
+    assert!(start.elapsed().as_millis() < 1000);
+}
+
+#[test]
+fn double_declining_balance_closed_form_matches_loop_for_lives_up_to_200() {
+    use ricemath_finite_math::depreciation::double_declining_balance;
+    for life in 1..=200_u32 {
+        for &(cost, salvage) in &[
+            (100.0_f64, 0.0_f64),
+            (100.0, 20.0),
+            (1000.0, 999.0),
+            (50.0, 50.0),
+        ] {
+            for period in 1..=life {
+                let expected = ddb_loop_reference(cost, salvage, life, period);
+                let got = double_declining_balance(cost, salvage, life, period).unwrap();
+                let tol = 1e-9 * cost.max(1.0);
+                assert!(
+                    (got - expected).abs() <= tol,
+                    "life {life} period {period} cost {cost} salvage {salvage}: {got} vs {expected}"
+                );
+            }
+        }
+    }
+}

@@ -6,6 +6,10 @@
 //! locator missing and `read: none`; no textbook source was read.
 
 use crate::Float;
+
+/// Periods up to this number use the step-by-step loop; later periods use the closed form.
+const EXACT_LOOP_PERIODS: u32 = 64;
+
 pub use crate::depreciation_u::{
     declining_balance_propagate, declining_balance_u, double_declining_balance_propagate,
     double_declining_balance_u, straight_line_propagate, straight_line_u,
@@ -160,7 +164,9 @@ pub fn declining_balance<T: Float>(
 ///
 /// Starting with `book = cost`, each period takes
 /// `min(book * (2 / life), max(book - salvage, 0))` and subtracts it from book.
-/// There is no switch to straight line.
+/// There is no switch to straight line. The period is found in constant time from the closed
+/// form `cost * (1 - 2 / life)^(period - 1)`, with no loop over the periods, so any `life` up to
+/// `u32::MAX` returns at once.
 /// Source: `spec/double_declining_balance.yaml`, standard textbook formula,
 /// locator missing, `read: none` (no textbook was read).
 ///
@@ -212,27 +218,49 @@ pub fn double_declining_balance<T: Float>(
     check_asset(cost, salvage, life)?;
     check_count("period", period, 1, life)?;
     let rate = T::from_u32(2) / T::from_u32(life);
-    let mut book = cost;
-    let mut depreciation = T::ZERO;
-    for _ in 0..period {
-        let remaining = book - salvage;
-        if remaining <= T::ZERO {
-            return value(T::ZERO);
-        }
-        // For life 1, the cap is selected before book * 2 can overflow.
-        depreciation = if rate >= T::ONE {
-            remaining
-        } else {
-            let candidate = book * rate;
-            if candidate < remaining {
-                candidate
-            } else {
-                remaining
+    if period <= EXACT_LOOP_PERIODS {
+        // Short schedules keep the step-by-step result, so their values do not change.
+        let mut book = cost;
+        let mut depreciation = T::ZERO;
+        for _ in 0..period {
+            let remaining = book - salvage;
+            if remaining <= T::ZERO {
+                return value(T::ZERO);
             }
-        };
-        book = book - depreciation;
+            // For life 1, the cap is selected before book * 2 can overflow.
+            depreciation = if rate >= T::ONE {
+                remaining
+            } else {
+                let candidate = book * rate;
+                if candidate < remaining {
+                    candidate
+                } else {
+                    remaining
+                }
+            };
+            book = book - depreciation;
+        }
+        return value(depreciation);
     }
-    value(depreciation)
+    // Closed form for longer schedules, no loop over the periods: before period p the book
+    // value is cost * (1 - rate)^(p - 1). Once the book value is not above salvage the
+    // expense is zero, because the cap has already stopped the book at salvage.
+    if rate >= T::ONE {
+        // For life 1 (and life 2), the first period takes the whole depreciable amount.
+        return value(T::ZERO);
+    }
+    let keep_log = (-rate).ln_1p();
+    let book = cost * (T::from_u32(period - 1) * keep_log).exp();
+    let remaining = book - salvage;
+    if remaining <= T::ZERO {
+        return value(T::ZERO);
+    }
+    let candidate = book * rate;
+    value(if candidate < remaining {
+        candidate
+    } else {
+        remaining
+    })
 }
 
 /// Tells you the loss of value of an asset in one period when it loses more in the early years.
