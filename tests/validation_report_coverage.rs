@@ -15,6 +15,22 @@ const NOT_IN_REPORT: &[(&str, &str)] = &[
         "no reference rows: one published check value and equality with xnpv",
     ),
     (
+        "loan_summary",
+        "record of several crate calls: checked against tests/fixtures/whole_task.tsv and equal to the direct calls, not a report row",
+    ),
+    (
+        "loan_compare",
+        "record of several crate calls: checked against tests/fixtures/whole_task.tsv and equal to the direct calls, not a report row",
+    ),
+    (
+        "extra_payment_effect",
+        "record of several crate calls: checked against tests/fixtures/whole_task.tsv and equal to the direct calls, not a report row",
+    ),
+    (
+        "savings_goal",
+        "record of several crate calls: checked against tests/fixtures/whole_task.tsv and equal to the direct calls, not a report row",
+    ),
+    (
         "xnpv_u",
         "uncertainty form: its value is checked equal to xnpv and its gradient is a property check",
     ),
