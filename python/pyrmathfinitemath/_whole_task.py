@@ -19,49 +19,96 @@ _U32 = ctypes.c_uint32
 _D = ctypes.c_double
 _ARGS = {
     "loan_summary": (
-        "principal", "rate_percent_per_year", "payments_per_year", "payments", "year", "month", "day", "out",
+        "principal",
+        "rate_percent_per_year",
+        "payments_per_year",
+        "payments",
+        "year",
+        "month",
+        "day",
+        "out",
     ),
     "loan_compare": ("a", "b", "out"),
     "extra_payment_effect": (
-        "principal", "rate_percent_per_year", "payments_per_year", "payments", "extra_payment", "out",
+        "principal",
+        "rate_percent_per_year",
+        "payments_per_year",
+        "payments",
+        "extra_payment",
+        "out",
     ),
     "savings_goal": (
-        "target", "start_balance", "rate_percent_per_year", "deposits_per_year", "deposits", "when", "out",
+        "target",
+        "start_balance",
+        "rate_percent_per_year",
+        "deposits_per_year",
+        "deposits",
+        "when",
+        "out",
     ),
-}  # fmt: skip
+}
 
 
 class _Terms(ctypes.Structure):
     _fields_ = [
-        ("principal", _D), ("rate_percent_per_year", _D),
-        ("payments_per_year", _U32), ("payments", _U32), ("fees", _D),
-    ]  # fmt: skip
+        ("principal", _D),
+        ("rate_percent_per_year", _D),
+        ("payments_per_year", _U32),
+        ("payments", _U32),
+        ("fees", _D),
+    ]
 
 
 class _SummaryOut(ctypes.Structure):
-    _fields_ = [(n, _D) for n in (
-        "payment", "total_paid", "total_interest", "first_interest", "first_principal",
-    )] + [("last_year", ctypes.c_int32), ("last_month", _U32), ("last_day", _U32)]  # fmt: skip
+    _fields_ = [
+        (n, _D)
+        for n in (
+            "payment",
+            "total_paid",
+            "total_interest",
+            "first_interest",
+            "first_principal",
+        )
+    ] + [("last_year", ctypes.c_int32), ("last_month", _U32), ("last_day", _U32)]
 
 
 class _CompareOut(ctypes.Structure):
-    _fields_ = [(n, _D) for n in (
-        "payment_a", "payment_b", "total_cost_a", "total_cost_b", "payment_difference", "cost_difference",
-    )] + [("cheaper", ctypes.c_int32)]  # fmt: skip
+    _fields_ = [
+        (n, _D)
+        for n in (
+            "payment_a",
+            "payment_b",
+            "total_cost_a",
+            "total_cost_b",
+            "payment_difference",
+            "cost_difference",
+        )
+    ] + [("cheaper", ctypes.c_int32)]
 
 
 class _ExtraOut(ctypes.Structure):
     _fields_ = [
-        ("payment", _D), ("payments_before", _U32), ("payments_after", _U32), ("payments_saved", _U32),
-        ("interest_before", _D), ("interest_after", _D), ("interest_saved", _D),
+        ("payment", _D),
+        ("payments_before", _U32),
+        ("payments_after", _U32),
+        ("payments_saved", _U32),
+        ("interest_before", _D),
+        ("interest_after", _D),
+        ("interest_saved", _D),
         ("last_payment_amount", _D),
-    ]  # fmt: skip
+    ]
 
 
 class _GoalOut(ctypes.Structure):
-    _fields_ = [(n, _D) for n in (
-        "deposit", "total_deposits", "value_of_start", "interest_earned",
-    )] + [("reached_without_deposits", ctypes.c_int32)]  # fmt: skip
+    _fields_ = [
+        (n, _D)
+        for n in (
+            "deposit",
+            "total_deposits",
+            "value_of_start",
+            "interest_earned",
+        )
+    ] + [("reached_without_deposits", ctypes.c_int32)]
 
 
 def _bind(name: str, *types: object) -> object:
@@ -171,13 +218,25 @@ def loan_summary(
     """
     out = _SummaryOut()
     _call(
-        "loan_summary", principal, rate_percent_per_year, _unsigned("payments_per_year", payments_per_year),
-        _unsigned("payments", payments), first_payment.year, first_payment.month, first_payment.day,
+        "loan_summary",
+        principal,
+        rate_percent_per_year,
+        _unsigned("payments_per_year", payments_per_year),
+        _unsigned("payments", payments),
+        first_payment.year,
+        first_payment.month,
+        first_payment.day,
         ctypes.byref(out),
-    )  # fmt: skip
+    )
     last = dt.date(out.last_year, out.last_month, out.last_day)
-    return LoanSummary(out.payment, out.total_paid, out.total_interest, out.first_interest,
-                       out.first_principal, last)  # fmt: skip
+    return LoanSummary(
+        out.payment,
+        out.total_paid,
+        out.total_interest,
+        out.first_interest,
+        out.first_principal,
+        last,
+    )
 
 
 def loan_compare(a: LoanTerms, b: LoanTerms) -> LoanComparison:
@@ -190,15 +249,27 @@ def loan_compare(a: LoanTerms, b: LoanTerms) -> LoanComparison:
     4000)).cheaper`` is ``"second"``.
     """
     ta, tb = (
-        _Terms(t.principal, t.rate_percent_per_year, _unsigned("payments_per_year", t.payments_per_year),
-               _unsigned("payments", t.payments), t.fees)
+        _Terms(
+            t.principal,
+            t.rate_percent_per_year,
+            _unsigned("payments_per_year", t.payments_per_year),
+            _unsigned("payments", t.payments),
+            t.fees,
+        )
         for t in (a, b)
-    )  # fmt: skip
+    )
     out = _CompareOut()
     _call("loan_compare", ctypes.byref(ta), ctypes.byref(tb), ctypes.byref(out))
     cheaper = ("first", "second", "equal")[out.cheaper]
-    return LoanComparison(out.payment_a, out.payment_b, out.total_cost_a, out.total_cost_b,
-                          out.payment_difference, out.cost_difference, cheaper)  # type: ignore[arg-type]  # fmt: skip
+    return LoanComparison(
+        out.payment_a,
+        out.payment_b,
+        out.total_cost_a,
+        out.total_cost_b,
+        out.payment_difference,
+        out.cost_difference,
+        cheaper,
+    )  # type: ignore[arg-type]
 
 
 def extra_payment_effect(
@@ -218,13 +289,24 @@ def extra_payment_effect(
     """
     out = _ExtraOut()
     _call(
-        "extra_payment_effect", principal, rate_percent_per_year,
-        _unsigned("payments_per_year", payments_per_year), _unsigned("payments", payments),
-        extra_payment, ctypes.byref(out),
-    )  # fmt: skip
-    return ExtraPaymentEffect(out.payment, out.payments_before, out.payments_after, out.payments_saved,
-                              out.interest_before, out.interest_after, out.interest_saved,
-                              out.last_payment_amount)  # fmt: skip
+        "extra_payment_effect",
+        principal,
+        rate_percent_per_year,
+        _unsigned("payments_per_year", payments_per_year),
+        _unsigned("payments", payments),
+        extra_payment,
+        ctypes.byref(out),
+    )
+    return ExtraPaymentEffect(
+        out.payment,
+        out.payments_before,
+        out.payments_after,
+        out.payments_saved,
+        out.interest_before,
+        out.interest_after,
+        out.interest_saved,
+        out.last_payment_amount,
+    )
 
 
 def savings_goal(
@@ -245,9 +327,19 @@ def savings_goal(
     """
     out = _GoalOut()
     _call(
-        "savings_goal", target, start_balance, rate_percent_per_year,
-        _unsigned("deposits_per_year", deposits_per_year), _unsigned("deposits", deposits),
-        int(when), ctypes.byref(out),
-    )  # fmt: skip
-    return SavingsGoal(out.deposit, out.total_deposits, out.value_of_start, out.interest_earned,
-                       bool(out.reached_without_deposits))  # fmt: skip
+        "savings_goal",
+        target,
+        start_balance,
+        rate_percent_per_year,
+        _unsigned("deposits_per_year", deposits_per_year),
+        _unsigned("deposits", deposits),
+        int(when),
+        ctypes.byref(out),
+    )
+    return SavingsGoal(
+        out.deposit,
+        out.total_deposits,
+        out.value_of_start,
+        out.interest_earned,
+        bool(out.reached_without_deposits),
+    )
