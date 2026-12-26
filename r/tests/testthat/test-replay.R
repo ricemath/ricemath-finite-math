@@ -75,7 +75,9 @@ test_that("each function agrees with the C results of the fixtures", {
   # The dated functions are replayed from tests/fixtures/dated.tsv in test-dated.R.
   dated <- c("npv_dated", "irr_dated", "xnpv", "xnpv_with", "xirr", "xirr_all", "xnpv_u", "xirr_u")
   dated <- c(dated, paste0(dated, "_f32"))
-  wanted <- setdiff(sub("^int32_t rm_finite_", "", found), c("error_kind", "lp_solve", "lp_solve_exact", "lp_solve_steps", dated))
+  # The four whole-task functions give a record of several results; the single functions that they join are in this language.
+  whole <- c("loan_summary", "loan_compare", "extra_payment_effect", "savings_goal")
+  wanted <- setdiff(sub("^int32_t rm_finite_", "", found), c("error_kind", "lp_solve", "lp_solve_exact", "lp_solve_steps", dated, whole))
   # The bond, zero-coupon and day count functions are replayed from tests/fixtures/bonds.tsv and daycount.tsv in test-bonds.R.
   wanted <- wanted[!grepl("^(bond_|zero_coupon_|day_count_factor|days_between|is_leap_year)", wanted)]
   seen <- vapply(rows, function(f) paste0(f[3], if (f[2] == "f32") "_f32" else ""), "")
