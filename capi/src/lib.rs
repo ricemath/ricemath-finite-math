@@ -7,6 +7,7 @@ pub mod dated;
 pub mod measured;
 pub mod propagate;
 pub mod simplex;
+pub mod whole_task;
 /// Success.
 pub const RM_FINITE_OK: i32 = 0;
 /// An input is invalid.

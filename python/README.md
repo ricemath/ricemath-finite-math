@@ -97,6 +97,7 @@ Each function also has an `_f32` form, for example `fv_f32`.
 | Interest and rates | [`simple_interest`](#simple_interest), [`compound_amount`](#compound_amount), [`continuous_amount`](#continuous_amount), [`effective_rate`](#effective_rate), [`nominal_rate`](#nominal_rate), [`time_to_multiple`](#time_to_multiple) |
 | Annuities and perpetuities | [`annuity_pv`](#annuity_pv), [`annuity_fv`](#annuity_fv), [`growing_annuity_pv`](#growing_annuity_pv), [`perpetuity`](#perpetuity), [`growing_perpetuity`](#growing_perpetuity), [`sinking_fund_payment`](#sinking_fund_payment) |
 | Depreciation | [`straight_line`](#straight_line), [`declining_balance`](#declining_balance), [`double_declining_balance`](#double_declining_balance), [`sum_of_years_digits`](#sum_of_years_digits) |
+| Whole loan and savings tasks | [`loan_summary`](#loan_summary), [`loan_compare`](#loan_compare), [`extra_payment_effect`](#extra_payment_effect), [`savings_goal`](#savings_goal) |
 | Loan tables and cash flows | [`balance_after`](#balance_after), [`total_interest`](#total_interest), [`total_paid`](#total_paid), [`schedule`](#schedule), [`npv`](#npv), [`irr`](#irr), [`mirr`](#mirr) |
 | Cash flows on dates | [`npv_dated`](#npv_dated), [`irr_dated`](#irr_dated), [`xnpv`](#xnpv), [`xnpv_with`](#xnpv_with), [`xirr`](#xirr), [`xirr_all`](#xirr_all), [`xnpv_u`](#xnpv_u), [`xirr_u`](#xirr_u) |
 | Matrices and Markov chains | [`add`](#add), [`multiply`](#multiply), [`power`](#power), [`determinant`](#determinant), [`solve`](#solve), [`inverse`](#inverse), [`is_row_stochastic`](#is_row_stochastic), [`distribution_after`](#distribution_after), [`stationary_distribution`](#stationary_distribution), [`fundamental_matrix`](#fundamental_matrix), [`expected_steps`](#expected_steps), [`absorption_probabilities`](#absorption_probabilities) |
@@ -2358,6 +2359,157 @@ optimal 2
 ```
 
 - **Method:** The simplex method in exact fractions, with one callback for each tableau.
+
+### `loan_summary`
+
+- **In plain words:** Tells you the whole picture of a loan in one call: payment, totals, first split and last date.
+- **Call:** `fm.loan_summary(principal: float, rate_percent_per_year: float, payments_per_year: int, payments: int, first_payment: datetime.date) -> LoanSummary`. It has no `_f32` form. A caller with measured inputs uses the `_u` functions of the loan functions, for example `total_interest_u`.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `principal` | `float` | your currency | amount borrowed | finite, above 0 |
+| `rate_percent_per_year` | `float` | percent a year | nominal rate (6.4 is 6.4 %) | finite, 0 to 1000 |
+| `payments_per_year` | `int` | payments a year | how often you pay | one of 1, 2, 3, 4, 6, 12, 26 or 52 |
+| `payments` | `int` | payments | number of payments | a whole number from 1 to 10000 |
+| `first_payment` | `datetime.date` | date | date of the first payment | a real date |
+
+- **Result:** `LoanSummary`, a frozen record with `payment`, `total_paid`, `total_interest`, `first_interest`, `first_principal` and `last_payment` (a `datetime.date`). The schedule is not in the record: call `schedule`.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | an input is not finite or is outside its limits, or the last date is after the year 9999. | Give inputs in the limits of the table above. |
+
+- **Example:**
+
+```python
+import datetime
+
+import pyrmathfinitemath as fm
+
+s = fm.loan_summary(310000, 6.4, 12, 360, datetime.date(2027, 2, 1))
+print(round(s.payment, 4))
+```
+
+Output:
+
+```text
+1939.0683
+```
+
+- **Method:** Calls `schedule`, `total_paid` and `total_interest` with the period rate `rate / 100 / payments_per_year`.
+
+### `loan_compare`
+
+- **In plain words:** Tells you which of two loans costs less, with fees counted.
+- **Call:** `fm.loan_compare(a: LoanTerms, b: LoanTerms) -> LoanComparison`. It has no `_f32` form. A caller with measured inputs uses the `_u` functions of the loan functions, for example `total_interest_u`.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a, b` | `LoanTerms` | record | terms of each loan: `principal`, `rate_percent_per_year`, `payments_per_year`, `payments`, `fees` | as for `loan_summary`; `fees` finite, 0 or more |
+
+- **Result:** `LoanComparison`, a frozen record with both payments, both total costs, `payment_difference` and `cost_difference` (each is `b - a`) and `cheaper` (`"first"`, `"second"` or `"equal"`).
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | a field of `a` or `b` is not finite or is outside its limits. | Give inputs in the limits of the table above. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+r = fm.loan_compare(fm.LoanTerms(200000, 6.0, 12, 360, 0), fm.LoanTerms(200000, 5.5, 12, 360, 4000))
+print(r.cheaper)
+```
+
+Output:
+
+```text
+second
+```
+
+- **Method:** Total cost is the payment times the number of payments plus the fees.
+
+### `extra_payment_effect`
+
+- **In plain words:** Tells you how an extra amount in each period shortens a loan and saves interest.
+- **Call:** `fm.extra_payment_effect(principal: float, rate_percent_per_year: float, payments_per_year: int, payments: int, extra_payment: float) -> ExtraPaymentEffect`. It has no `_f32` form. A caller with measured inputs uses the `_u` functions of the loan functions, for example `total_interest_u`.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `principal` | `float` | your currency | amount borrowed | finite, above 0 |
+| `rate_percent_per_year` | `float` | percent a year | nominal rate (6.4 is 6.4 %) | finite, 0 to 1000 |
+| `payments_per_year` | `int` | payments a year | how often you pay | one of 1, 2, 3, 4, 6, 12, 26 or 52 |
+| `payments` | `int` | payments | number of payments | a whole number from 1 to 10000 |
+| `extra_payment` | `float` | your currency | extra amount in each period | finite, 0 or more |
+
+- **Result:** `ExtraPaymentEffect`, a frozen record with `payment`, `payments_before`, `payments_after`, `payments_saved`, `interest_before`, `interest_after`, `interest_saved` and `last_payment_amount`.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | an input is not finite or is outside its limits. | Give inputs in the limits of the table above. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+e = fm.extra_payment_effect(310000, 6.4, 12, 360, 300)
+print(e.payments_saved, round(e.interest_saved, 4))
+```
+
+Output:
+
+```text
+107 133600.3868
+```
+
+- **Method:** Runs the schedule with the payment plus the extra amount until the balance is paid.
+
+### `savings_goal`
+
+- **In plain words:** Tells you the deposit that reaches a savings target, with the interest earned.
+- **Call:** `fm.savings_goal(target: float, start_balance: float, rate_percent_per_year: float, deposits_per_year: int, deposits: int, when: When = When.END) -> SavingsGoal`. It has no `_f32` form. A caller with measured inputs uses the `_u` functions of the loan functions, for example `total_interest_u`.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `target` | `float` | your currency | amount to reach | finite, above 0 |
+| `start_balance` | `float` | your currency | balance now | finite, 0 or more |
+| `rate_percent_per_year` | `float` | percent a year | nominal rate (6.4 is 6.4 %) | finite, 0 to 1000 |
+| `deposits_per_year` | `int` | deposits a year | how often you deposit | one of 1, 2, 3, 4, 6, 12, 26 or 52 |
+| `deposits` | `int` | deposits | number of deposits | a whole number from 1 to 10000 |
+| `when` | `When` | timing | `When.END` or `When.BEGIN` | a `When` value |
+
+- **Result:** `SavingsGoal`, a frozen record with `deposit`, `total_deposits`, `value_of_start`, `interest_earned` and `reached_without_deposits`.
+- **Errors:**
+
+| Exception | Cause | What you correct |
+|---|---|---|
+| `InvalidInputError` | an input is not finite or is outside its limits. | Give inputs in the limits of the table above. |
+
+- **Example:**
+
+```python
+import pyrmathfinitemath as fm
+
+g = fm.savings_goal(20000, 2000, 3.0, 12, 60)
+print(round(g.deposit, 4))
+```
+
+Output:
+
+```text
+273.4364
+```
+
+- **Method:** The deposit is `sinking_fund_payment` for the target minus the grown start balance.
 
 ## Uncertain inputs
 

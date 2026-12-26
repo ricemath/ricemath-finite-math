@@ -179,3 +179,5 @@ FINITEMATH.ANNUITY_PV(0.01,12,100,0) = 1125.50774735
 FINITEMATH.STRAIGHT_LINE(1200,200,5) = 200
 FINITEMATH.ANNUITY_PV(-1,12,100,0) = #NUM!
 ```
+
+The whole-task functions `loan_summary`, `loan_compare`, `extra_payment_effect`, `savings_goal` are not in this package. It gives a record of several results; the single functions that it joins are in this language.

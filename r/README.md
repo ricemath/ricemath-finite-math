@@ -816,6 +816,8 @@ If you find a fault or have a question, open an issue: [issues page](https://git
 
 R has `bond_price` (dirty price, accrued interest, clean price), `bond_yield`, `bond_duration` (Macaulay and modified duration, convexity, price change for one basis point), `zero_coupon_price`, `zero_coupon_yield`, `day_count_factor` (the factor and its exact fraction), `days_between` and `is_leap_year`. They are written by hand in `r/src/bonds.c` and `r/R/bonds.R`, because the generator covers only scalar results and plain arrays. A date is `c(year, month, day)`; a convention is a text such as `"30/360"` or `"Actual/Actual ICMA"`. They have no `single` form and no uncertainty form in R. `lp_solve_steps(sense, c, a, relations, b, on_tableau = NULL)` solves exactly and gives each tableau; the C callback is replaced by a list of tableaux that `on_tableau` receives after the solve. An invalid input is an error of class `ricemath_error`. Tests: `r/tests/testthat/test-bonds.R`.
 
+R does not have `loan_summary`, `loan_compare`, `extra_payment_effect` and `savings_goal`. They give a record of several results; the single functions that they join are in this language.
+
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 

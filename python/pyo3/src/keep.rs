@@ -5,7 +5,7 @@ use core::sync::atomic::AtomicPtr;
 /// One pointer to each exported C function, so the linker keeps the exports.
 #[used]
 #[rustfmt::skip]
-pub(crate) static KEEP: [AtomicPtr<()>; 226] = [
+pub(crate) static KEEP: [AtomicPtr<()>; 230] = [
     AtomicPtr::new(ricemath_finite_math_capi::rm_finite_absorption_probabilities as *mut ()),
     AtomicPtr::new(ricemath_finite_math_capi::rm_finite_absorption_probabilities_f32 as *mut ()),
     AtomicPtr::new(ricemath_finite_math_capi::rm_finite_add as *mut ()),
@@ -59,6 +59,7 @@ pub(crate) static KEEP: [AtomicPtr<()>; 226] = [
     AtomicPtr::new(ricemath_finite_math_capi::rm_finite_error_kind_name as *mut ()),
     AtomicPtr::new(ricemath_finite_math_capi::rm_finite_expected_steps as *mut ()),
     AtomicPtr::new(ricemath_finite_math_capi::rm_finite_expected_steps_f32 as *mut ()),
+    AtomicPtr::new(ricemath_finite_math_capi::whole_task::rm_finite_extra_payment_effect as *mut ()),
     AtomicPtr::new(ricemath_finite_math_capi::rm_finite_fundamental_matrix as *mut ()),
     AtomicPtr::new(ricemath_finite_math_capi::rm_finite_fundamental_matrix_f32 as *mut ()),
     AtomicPtr::new(ricemath_finite_math_capi::rm_finite_fv as *mut ()),
@@ -86,6 +87,8 @@ pub(crate) static KEEP: [AtomicPtr<()>; 226] = [
     AtomicPtr::new(ricemath_finite_math_capi::rm_finite_is_leap_year as *mut ()),
     AtomicPtr::new(ricemath_finite_math_capi::rm_finite_is_row_stochastic as *mut ()),
     AtomicPtr::new(ricemath_finite_math_capi::rm_finite_is_row_stochastic_f32 as *mut ()),
+    AtomicPtr::new(ricemath_finite_math_capi::whole_task::rm_finite_loan_compare as *mut ()),
+    AtomicPtr::new(ricemath_finite_math_capi::whole_task::rm_finite_loan_summary as *mut ()),
     AtomicPtr::new(ricemath_finite_math_capi::simplex::rm_finite_lp_solve as *mut ()),
     AtomicPtr::new(ricemath_finite_math_capi::simplex::rm_finite_lp_solve_exact as *mut ()),
     AtomicPtr::new(ricemath_finite_math_capi::simplex::rm_finite_lp_solve_steps as *mut ()),
@@ -180,6 +183,7 @@ pub(crate) static KEEP: [AtomicPtr<()>; 226] = [
     AtomicPtr::new(ricemath_finite_math_capi::rm_finite_rate_f32 as *mut ()),
     AtomicPtr::new(ricemath_finite_math_capi::propagate::rm_finite_rate_propagate as *mut ()),
     AtomicPtr::new(ricemath_finite_math_capi::propagate::rm_finite_rate_propagate_f32 as *mut ()),
+    AtomicPtr::new(ricemath_finite_math_capi::whole_task::rm_finite_savings_goal as *mut ()),
     AtomicPtr::new(ricemath_finite_math_capi::rm_finite_schedule as *mut ()),
     AtomicPtr::new(ricemath_finite_math_capi::rm_finite_schedule_f32 as *mut ()),
     AtomicPtr::new(ricemath_finite_math_capi::rm_finite_simple_interest as *mut ()),

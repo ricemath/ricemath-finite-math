@@ -8,6 +8,11 @@ import re
 import sys
 from pathlib import Path
 
+WHOLE_TASK = ("loan_summary", "loan_compare", "extra_payment_effect", "savings_goal")
+WHOLE_REASON = (
+    "It gives a record of several results; "
+    "the single functions that it joins are in this language."
+)
 ROOT = (
     Path(sys.argv[sys.argv.index("--root") + 1])
     if "--root" in sys.argv
@@ -17,7 +22,10 @@ HEADER = ROOT / "capi/include/ricemath_finite_math.h"
 UNCERTAIN_ENDINGS = ("_f32", "_propagate", "_propagate_f32", "_u")
 
 # name: reason. Fortran offers the dated and linear programming functions by hand or generator.
-FORTRAN_EXCEPTIONS = {"error_kind": "an error helper, not a computing function"}
+FORTRAN_EXCEPTIONS = {
+    "error_kind": "an error helper, not a computing function",
+    **dict.fromkeys(WHOLE_TASK, WHOLE_REASON),
+}
 # The XLL cannot offer a function that takes a callback,.
 XLL_EXCEPTIONS = {
     "error_kind": "an error helper, not a computing function",
@@ -26,6 +34,7 @@ XLL_EXCEPTIONS = {
         "Excel has XNPV and XIRR itself (named on docs/excel-xll.md)",
     ),
     "lp_solve_steps": "takes a callback; a worksheet function cannot give one",
+    **dict.fromkeys(WHOLE_TASK, WHOLE_REASON),
 }
 
 
@@ -53,6 +62,7 @@ COBOL_EXCEPTIONS = {
         ),
         "several results and dates; the call table has no such shape (named on cobol/README.md)",
     ),
+    **dict.fromkeys(WHOLE_TASK, WHOLE_REASON),
 }
 
 

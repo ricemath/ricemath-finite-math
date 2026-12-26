@@ -1548,6 +1548,8 @@ These functions return a column vector, like the matrix functions. A wrong input
 
 Test: `matlab/tests/test_bonds.m` replays `tests/fixtures/bonds.tsv` and `tests/fixtures/daycount.tsv`.
 
+The whole-task functions `loan_summary`, `loan_compare`, `extra_payment_effect`, `savings_goal` are not in this package. It gives a record of several results; the single functions that it joins are in this language.
+
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 

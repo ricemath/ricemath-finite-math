@@ -5,9 +5,12 @@ function test_coverage()
     header = fileread(fullfile(root, 'capi', 'include', 'ricemath_finite_math.h'));
     found = regexp(header, 'int32_t rm_finite_(\w+)\(', 'tokens');
     bound = ricemath_finitemath_mex('functions');
-    % Each exception has a reason: lp_solve_steps takes a callback; error_kind is no calculation.
+    % Each exception has a reason: lp_solve_steps takes a callback; error_kind is no calculation;
+    % the four whole-task functions give a record of several results;
+    % the single functions that they join are here.
     % The page docs/matlab.md names the same reasons.
-    exceptions = {'lp_solve_steps', 'error_kind'};
+    exceptions = {'lp_solve_steps', 'error_kind', 'loan_summary', 'loan_compare', ...
+                  'extra_payment_effect', 'savings_goal'};
     for index = 1:numel(found)
         name = found{index}{1};
         if ~isempty(regexp(name, '_(f32|propagate|propagate_f32)$', 'once'))

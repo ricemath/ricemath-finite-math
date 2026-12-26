@@ -110,6 +110,7 @@ EXTRA = ["error_kind", "error_kind_name", "status_name", "library_version", "lp_
 NOT_OFFERED = {
     "bond_price", "bond_yield", "bond_duration", "zero_coupon_price", "zero_coupon_yield",
     "day_count_factor", "days_between", "is_leap_year",
+    "loan_summary", "loan_compare", "extra_payment_effect", "savings_goal",
 }  # fmt: skip
 HAND_WRITTEN = [
     ("bond_price", 7), ("bond_yield", 7), ("bond_duration", 7), ("zero_coupon_price", 4),
