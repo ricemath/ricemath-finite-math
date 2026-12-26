@@ -433,16 +433,18 @@ fn whole_year(value: f64) -> Result<i32, Fault> {
             reason: WHOLE_DATE,
         }))
 }
-fn whole_terms(a: &[f64]) -> Result<ricemath_finite_math::whole_task::LoanTerms<f64>, Fault> {
+fn whole_terms<T: Float>(
+    a: &[f64],
+) -> Result<ricemath_finite_math::whole_task::LoanTerms<T>, Fault> {
     Ok(ricemath_finite_math::whole_task::LoanTerms {
-        principal: argument(a, 0)?,
-        rate_percent_per_year: argument(a, 1)?,
+        principal: T::from_f64(argument(a, 0)?),
+        rate_percent_per_year: T::from_f64(argument(a, 1)?),
         payments_per_year: whole_count("payments_per_year", argument(a, 2)?)?,
         payments: whole_count("payments", argument(a, 3)?)?,
-        fees: argument(a, 4)?,
+        fees: T::from_f64(argument(a, 4)?),
     })
 }
-/// The whole-task functions (f64 only). Arguments are the scalars of the Rust function in order;
+/// The whole-task functions. Arguments are the scalars of the Rust function in order;
 /// a date is year, month, day; `loan_compare` takes the five terms of loan a, then of loan b.
 /// Results of `loan_summary`: payment, total paid, total interest, first interest, first principal,
 /// then the year, month and day of the last payment. Results of `loan_compare`: both payments,
@@ -451,103 +453,111 @@ fn whole_terms(a: &[f64]) -> Result<ricemath_finite_math::whole_task::LoanTerms<
 /// payments saved, interest before, interest after, interest saved and the last payment amount.
 /// Results of `savings_goal`: deposit, total deposits, value of start, interest earned and
 /// `reached_without_deposits` (0 or 1).
-fn whole_call(function: u32, when: i32, args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
+fn whole_call<T: Float>(
+    function: u32,
+    when: i32,
+    args: &[f64],
+    out: &mut Vec<f64>,
+) -> Result<(), Fault> {
     out.clear();
     match function {
-        0 => whole_summary(args, out),
-        1 => whole_compare(args, out),
-        2 => whole_extra(args, out),
-        3 => whole_goal(when, args, out),
+        0 => whole_summary::<T>(args, out),
+        1 => whole_compare::<T>(args, out),
+        2 => whole_extra::<T>(args, out),
+        3 => whole_goal::<T>(when, args, out),
         _ => Err(Fault::BadCall("unknown or unavailable function")),
     }
 }
-fn whole_summary(args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
-    let g = |i: usize| argument(args, i);
+fn whole_summary<T: Float>(args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
+    let g = |i: usize| argument(args, i).map(T::from_f64);
     let s = ricemath_finite_math::whole_task::loan_summary(
         g(0)?,
         g(1)?,
-        whole_count("payments_per_year", g(2)?)?,
-        whole_count("payments", g(3)?)?,
+        whole_count("payments_per_year", argument(args, 2)?)?,
+        whole_count("payments", argument(args, 3)?)?,
         (
-            whole_year(g(4)?)?,
-            whole_count("month", g(5)?)?,
-            whole_count("day", g(6)?)?,
+            whole_year(argument(args, 4)?)?,
+            whole_count("month", argument(args, 5)?)?,
+            whole_count("day", argument(args, 6)?)?,
         ),
     )
     .map_err(Fault::Core)?;
     let (y, m, d) = s.last_payment;
     out.extend([
-        s.payment,
-        s.total_paid,
-        s.total_interest,
-        s.first_interest,
-        s.first_principal,
+        s.payment.to_f64(),
+        s.total_paid.to_f64(),
+        s.total_interest.to_f64(),
+        s.first_interest.to_f64(),
+        s.first_principal.to_f64(),
         f64::from(y),
         f64::from(m),
         f64::from(d),
     ]);
     Ok(())
 }
-fn whole_compare(args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
+fn whole_compare<T: Float>(args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
     use ricemath_finite_math::whole_task::Cheaper;
     let b = args.get(5..).unwrap_or(&[]);
-    let c = ricemath_finite_math::whole_task::loan_compare(whole_terms(args)?, whole_terms(b)?)
-        .map_err(Fault::Core)?;
+    let c = ricemath_finite_math::whole_task::loan_compare(
+        whole_terms::<T>(args)?,
+        whole_terms::<T>(b)?,
+    )
+    .map_err(Fault::Core)?;
     let cheaper = match c.cheaper {
         Cheaper::First => 0.0,
         Cheaper::Second => 1.0,
         Cheaper::Equal => 2.0,
     };
     out.extend([
-        c.payment_a,
-        c.payment_b,
-        c.total_cost_a,
-        c.total_cost_b,
-        c.payment_difference,
-        c.cost_difference,
+        c.payment_a.to_f64(),
+        c.payment_b.to_f64(),
+        c.total_cost_a.to_f64(),
+        c.total_cost_b.to_f64(),
+        c.payment_difference.to_f64(),
+        c.cost_difference.to_f64(),
         cheaper,
     ]);
     Ok(())
 }
-fn whole_extra(args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
-    let g = |i: usize| argument(args, i);
+fn whole_extra<T: Float>(args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
+    let g = |i: usize| argument(args, i).map(T::from_f64);
     let e = ricemath_finite_math::whole_task::extra_payment_effect(
         g(0)?,
         g(1)?,
-        whole_count("payments_per_year", g(2)?)?,
-        whole_count("payments", g(3)?)?,
+        whole_count("payments_per_year", argument(args, 2)?)?,
+        whole_count("payments", argument(args, 3)?)?,
         g(4)?,
     )
     .map_err(Fault::Core)?;
     out.extend([
-        e.payment,
+        e.payment.to_f64(),
         f64::from(e.payments_before),
         f64::from(e.payments_after),
         f64::from(e.payments_saved),
-        e.interest_before,
-        e.interest_after,
-        e.interest_saved,
-        e.last_payment_amount,
+        e.interest_before.to_f64(),
+        e.interest_after.to_f64(),
+        e.interest_saved.to_f64(),
+        e.last_payment_amount.to_f64(),
     ]);
     Ok(())
 }
-fn whole_goal(when: i32, args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
-    let g = |i: usize| argument(args, i);
+fn whole_goal<T: Float>(when: i32, args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
+    let g = |i: usize| argument(args, i).map(T::from_f64);
     let w = when_from_code(when).ok_or(Fault::BadCall("unknown payment timing code"))?;
     let r = ricemath_finite_math::whole_task::savings_goal(
         g(0)?,
         g(1)?,
         g(2)?,
-        whole_count("deposits_per_year", g(3)?)?,
-        whole_count("deposits", g(4)?)?,
+        whole_count("deposits_per_year", argument(args, 3)?)?,
+        whole_count("deposits", argument(args, 4)?)?,
         w,
     )
     .map_err(Fault::Core)?;
     out.extend([
-        r.deposit,
-        r.total_deposits,
-        r.value_of_start,
-        r.interest_earned,
+        r.deposit.to_f64(),
+        r.total_deposits.to_f64(),
+        r.value_of_start.to_f64(),
+        r.interest_earned.to_f64(),
         f64::from(u8::from(r.reached_without_deposits)),
     ]);
     Ok(())
@@ -1225,7 +1235,8 @@ export! { rm_finite_wasm_lp_solve() -> i32, "Run the exact simplex solve over th
 export! { rm_finite_wasm_lp_solve_exact() -> i32, "Run the exact simplex solve with fraction input and output (see `lp_exact_call`).", run_with(0, 0, lp_exact_fn) }
 export! { rm_finite_wasm_lp_solve_steps() -> i32, "Run the exact simplex solve and record each tableau (see `lp_steps_call`).", run_with(0, 0, lp_steps_fn) }
 export! { rm_finite_wasm_call_dated(function: u32, when: i32) -> i32, "Run an f64 dated cash flow call (see `DATED_NAMES`).", run_with(function, when, dated_call::<f64>) }
-export! { rm_finite_wasm_call_whole(function: u32, when: i32) -> i32, "Run an f64 whole-task call (see `WHOLE_NAMES`).", run_with(function, when, whole_call) }
+export! { rm_finite_wasm_call_whole(function: u32, when: i32) -> i32, "Run an f64 whole-task call (see `WHOLE_NAMES`).", run_with(function, when, whole_call::<f64>) }
+export! { rm_finite_wasm_call_whole_f32(function: u32, when: i32) -> i32, "Run an f32 whole-task call.", run_with(function, when, whole_call::<f32>) }
 export! { rm_finite_wasm_call_dated_f32(function: u32, when: i32) -> i32, "Run an f32 dated cash flow call.", run_with(function, when, dated_call::<f32>) }
 export! { rm_finite_wasm_result_ptr() -> u32, "Result address, valid until the next call.", STATE.with(|s| abi_word(s.borrow().out.as_ptr() as usize)) }
 export! { rm_finite_wasm_result_len() -> u32, "Number of f64 results of the last call.", STATE.with(|s| abi_word(s.borrow().out.len())) }
