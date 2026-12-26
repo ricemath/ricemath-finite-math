@@ -1,2 +1,4 @@
 extend = "ruff.toml"
-"python/pyrmathfinitemath/_simplex.py" = ["PLR0913", "PLR0917"]
+
+[lint.extend-per-file-ignores]
+"tools/check_c_exports.py" = ["S603"]
