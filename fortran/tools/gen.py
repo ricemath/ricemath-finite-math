@@ -162,6 +162,7 @@ def dated_procedure(name: str, args: list[tuple[str, str]], suf: str, kind: str)
 NOT_OFFERED = {
     "bond_price", "bond_yield", "bond_duration", "zero_coupon_price", "zero_coupon_yield",
     "day_count_factor", "days_between", "is_leap_year",
+    "loan_summary", "loan_compare", "extra_payment_effect", "savings_goal",
 }  # fmt: skip
 
 def functions() -> list[tuple[str, list[tuple[str, str]]]]:
