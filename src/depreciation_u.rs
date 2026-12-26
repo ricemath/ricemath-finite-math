@@ -179,7 +179,7 @@ fn core<T: Float>(
 ///
 /// # References
 ///
-/// Not complete: next part.
+/// Same method as `straight_line`.
 pub fn straight_line_u<T: Float>(
     cost: Measured<T>,
     salvage: Measured<T>,
@@ -215,7 +215,7 @@ pub fn straight_line_u<T: Float>(
 ///
 /// # References
 ///
-/// Not complete: next part.
+/// Same method as `straight_line`.
 pub fn straight_line_propagate<T: Float>(
     values: [T; 2],
     std_devs: [T; 2],
@@ -256,7 +256,7 @@ pub fn straight_line_propagate<T: Float>(
 ///
 /// # References
 ///
-/// Not complete: next part.
+/// Same method as `declining_balance`.
 pub fn declining_balance_u<T: Float>(
     cost: Measured<T>,
     salvage: Measured<T>,
@@ -293,7 +293,7 @@ pub fn declining_balance_u<T: Float>(
 ///
 /// # References
 ///
-/// Not complete: next part.
+/// Same method as `declining_balance`.
 pub fn declining_balance_propagate<T: Float>(
     values: [T; 2],
     std_devs: [T; 2],
@@ -341,7 +341,7 @@ pub fn declining_balance_propagate<T: Float>(
 ///
 /// # References
 ///
-/// Not complete: next part.
+/// Same method as `double_declining_balance`.
 pub fn double_declining_balance_u<T: Float>(
     cost: Measured<T>,
     salvage: Measured<T>,
@@ -378,7 +378,7 @@ pub fn double_declining_balance_u<T: Float>(
 ///
 /// # References
 ///
-/// Not complete: next part.
+/// Same method as `double_declining_balance`.
 pub fn double_declining_balance_propagate<T: Float>(
     values: [T; 2],
     std_devs: [T; 2],
@@ -425,7 +425,7 @@ pub fn double_declining_balance_propagate<T: Float>(
 ///
 /// # References
 ///
-/// Not complete: next part.
+/// Same method as `sum_of_years_digits`.
 pub fn sum_of_years_digits_u<T: Float>(
     cost: Measured<T>,
     salvage: Measured<T>,
@@ -462,7 +462,7 @@ pub fn sum_of_years_digits_u<T: Float>(
 ///
 /// # References
 ///
-/// Not complete: next part.
+/// Same method as `sum_of_years_digits`.
 pub fn sum_of_years_digits_propagate<T: Float>(
     values: [T; 2],
     std_devs: [T; 2],
