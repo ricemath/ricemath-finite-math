@@ -340,12 +340,10 @@ fn daycount() -> io::Result<Vec<String>> {
 /// The fraction as two rounded `u128` values divided (the rule of the report before the shared type).
 fn frac_to_f64(f: Fraction) -> f64 {
     fn wide(u: u128) -> f64 {
-        u.to_le_bytes()
-            .chunks(4)
-            .rev()
-            .fold(0.0_f64, |r, w| {
-                r * 4_294_967_296.0 + f64::from(u32::from_le_bytes(<[u8; 4]>::try_from(w).unwrap_or([0; 4])))
-            })
+        u.to_le_bytes().chunks(4).rev().fold(0.0_f64, |r, w| {
+            r * 4_294_967_296.0
+                + f64::from(u32::from_le_bytes(<[u8; 4]>::try_from(w).unwrap_or([0; 4])))
+        })
     }
     wide(f.numer().unsigned_abs()).copysign(if f.numer() < 0 { -1.0 } else { 1.0 })
         / wide(f.denom().unsigned_abs())

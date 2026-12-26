@@ -59,7 +59,10 @@ fn u128_to_f64(u: u128) -> f64 {
 pub use num_core::Fraction;
 
 /// The old name of [`Fraction`].
-#[deprecated(since = "0.2.0", note = "use `Fraction` (the shared `num_core::Fraction`)")]
+#[deprecated(
+    since = "0.2.0",
+    note = "use `Fraction` (the shared `num_core::Fraction`)"
+)]
 pub type Frac = Fraction;
 
 /// Make `num / den` in lowest terms; `i128::MIN` is refused, as before.
@@ -674,7 +677,13 @@ fn make_plan(n: usize, relations: &[Relation], b: &[Fraction]) -> Result<Plan, E
     Ok(p)
 }
 
-fn fill(core: &mut Core<'_>, a: &[Fraction], b: &[Fraction], p: &Plan, n: usize) -> Result<(), Error> {
+fn fill(
+    core: &mut Core<'_>,
+    a: &[Fraction],
+    b: &[Fraction],
+    p: &Plan,
+    n: usize,
+) -> Result<(), Error> {
     let mut si = n;
     for (i, row) in a.chunks_exact(n).enumerate() {
         let flip = at(&p.flip, i)?;
@@ -729,7 +738,11 @@ fn finish(core: &Core<'_>, pr: &Problem<'_>, p: &Plan, pivots: usize) -> Result<
         let ax = dot(row.iter(), res.x.iter())?;
         *at_mut(&mut res.slack, i)? = at(pr.b, i)?.minus(ax)?;
         let y = core.at(m, at(&p.init_col, i)?)?.negate();
-        *at_mut(&mut res.dual, i)? = if at(&p.flip, i)? == maxi { y } else { y.negate() };
+        *at_mut(&mut res.dual, i)? = if at(&p.flip, i)? == maxi {
+            y
+        } else {
+            y.negate()
+        };
     }
     for j in 0..n {
         let mut s = Fraction::ZERO;
@@ -783,7 +796,13 @@ fn solve_core<F: FnMut(&Tableau<'_>, Option<usize>, Option<usize>)>(
     let mut pivots = 0usize;
     if p.cols > p.art0 {
         let art0 = p.art0;
-        core.set_costs(|j| Ok(if j >= art0 { Fraction::ONE } else { Fraction::ZERO }))?;
+        core.set_costs(|j| {
+            Ok(if j >= art0 {
+                Fraction::ONE
+            } else {
+                Fraction::ZERO
+            })
+        })?;
         core.iterate(p.cols, 1, &mut pivots, on)?;
         if core.at(m, p.cols)?.numer() != 0 {
             return Ok(status_only(LpStatus::Infeasible, n, m, pivots));

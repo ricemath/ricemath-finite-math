@@ -17,7 +17,11 @@ fn list(s: &str) -> Vec<Fraction> {
 }
 
 fn add(a: Fraction, b: Fraction) -> Fraction {
-    Fraction::new(a.numer() * b.denom() + b.numer() * a.denom(), a.denom() * b.denom()).unwrap()
+    Fraction::new(
+        a.numer() * b.denom() + b.numer() * a.denom(),
+        a.denom() * b.denom(),
+    )
+    .unwrap()
 }
 
 fn mul(a: Fraction, b: Fraction) -> Fraction {
@@ -122,7 +126,10 @@ fn hand_case_has_optimum_36_and_shadow_prices() {
     let r = lp_solve(Sense::Maximize, &c, &a, &rel, &b, &mut work).unwrap();
     assert_eq!(r.status, LpStatus::Optimal);
     assert_eq!(r.objective, Fraction::from_int(36));
-    assert_eq!((r.x[0], r.x[1]), (Fraction::from_int(2), Fraction::from_int(6)));
+    assert_eq!(
+        (r.x[0], r.x[1]),
+        (Fraction::from_int(2), Fraction::from_int(6))
+    );
     assert_eq!(
         (r.dual[0], r.dual[1], r.dual[2]),
         (zero(), Fraction::new(3, 2).unwrap(), Fraction::from_int(1))

@@ -889,13 +889,22 @@ fn whole_part(value: f64) -> Result<i64, Fault> {
     let abs = i64::try_from(abs).unwrap_or(i64::MAX);
     Ok(if value < 0.0 { -abs } else { abs })
 }
-type ExactProblem = (Sense, Vec<Fraction>, Vec<Fraction>, Vec<Relation>, Vec<Fraction>);
+type ExactProblem = (
+    Sense,
+    Vec<Fraction>,
+    Vec<Fraction>,
+    Vec<Relation>,
+    Vec<Fraction>,
+);
 fn fractions(num: &[f64], den: &[f64]) -> Result<Vec<Fraction>, Fault> {
     num.iter()
         .zip(den)
         .map(|(&p, &q)| {
             Fraction::new(i128::from(whole_part(p)?), i128::from(whole_part(q)?))
-                .ok_or(Error::InvalidInput { name: "den", reason: "must not be 0" })
+                .ok_or(Error::InvalidInput {
+                    name: "den",
+                    reason: "must not be 0",
+                })
                 .map_err(Fault::Core)
         })
         .collect()

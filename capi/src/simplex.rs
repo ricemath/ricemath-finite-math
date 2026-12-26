@@ -119,7 +119,10 @@ fn frac_vec(num: &[i64], den: &[i64]) -> Result<Vec<Fraction>, Fault> {
         .zip(den)
         .map(|(&p, &q)| {
             Fraction::new(i128::from(p), i128::from(q))
-                .ok_or(Error::InvalidInput { name: "den", reason: "must not be 0" })
+                .ok_or(Error::InvalidInput {
+                    name: "den",
+                    reason: "must not be 0",
+                })
                 .map_err(|e| core_fault(&e))
         })
         .collect()
