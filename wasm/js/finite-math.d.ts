@@ -71,6 +71,29 @@ export interface MeasuredResult {
   /** Outputs without a usable deviation, with reasons (empty for one-output calls). */
   unavailable: Record<string, string>;
 }
+/** A loan for `loanCompare`. Rates are percent a year; `paymentsPerYear` is 1, 2, 3, 4, 6, 12, 26 or 52. */
+export interface LoanTerms { principal: number; ratePercentPerYear: number; paymentsPerYear: number; payments: number; fees: number }
+export interface LoanSummaryInput { principal: number; ratePercentPerYear: number; paymentsPerYear: number; payments: number; firstPayment: [number, number, number] | Date }
+/** The whole picture of a loan. `lastPayment` is [year, month, day]. The schedule comes from `schedule`. */
+export interface LoanSummary { payment: number; totalPaid: number; totalInterest: number; firstInterest: number; firstPrincipal: number; lastPayment: [number, number, number] }
+export interface LoanComparison {
+  paymentA: number; paymentB: number; totalCostA: number; totalCostB: number;
+  /** b minus a. */
+  paymentDifference: number;
+  /** b minus a. */
+  costDifference: number;
+  cheaper: "first" | "second" | "equal";
+}
+export interface ExtraPaymentInput { principal: number; ratePercentPerYear: number; paymentsPerYear: number; payments: number; extraPayment: number }
+export interface ExtraPaymentEffect {
+  payment: number; paymentsBefore: number; paymentsAfter: number; paymentsSaved: number;
+  interestBefore: number; interestAfter: number; interestSaved: number; lastPaymentAmount: number;
+}
+export interface SavingsGoalInput {
+  target: number; startBalance: number; ratePercentPerYear: number; depositsPerYear: number; deposits: number;
+  when?: "end" | "begin" | 0 | 1;
+}
+export interface SavingsGoal { deposit: number; totalDeposits: number; valueOfStart: number; interestEarned: number; reachedWithoutDeposits: boolean }
 export interface Functions {
   call(name: string, args: ArrayLike<number>, when?: When): Float64Array;
   fv(rate: number, nper: number, pmt: number, pv: number, when?: When): number;
@@ -157,6 +180,10 @@ export interface Functions {
   lpSolve(sense: "max" | "min", c: ArrayLike<number>, a: ArrayLike<number>, relations: ReadonlyArray<"<=" | ">=" | "=">, b: ArrayLike<number>): LpResult;
   lpSolveExact(sense: "max" | "min", c: ArrayLike<LpFraction>, a: ArrayLike<LpFraction>, relations: ReadonlyArray<"<=" | ">=" | "=">, b: ArrayLike<LpFraction>): LpExactResult;
   lpSolveSteps(sense: "max" | "min", c: ArrayLike<LpFraction>, a: ArrayLike<LpFraction>, relations: ReadonlyArray<"<=" | ">=" | "=">, b: ArrayLike<LpFraction>, onTableau: (tableau: LpTableau) => void): { status: "optimal" | "infeasible" | "unbounded"; pivots: number; alternativeOptima: boolean };
+  loanSummary(input: LoanSummaryInput): LoanSummary;
+  loanCompare(input: { a: LoanTerms; b: LoanTerms }): LoanComparison;
+  extraPaymentEffect(input: ExtraPaymentInput): ExtraPaymentEffect;
+  savingsGoal(input: SavingsGoalInput): SavingsGoal;
   npvDated(rate: number, amounts: ArrayLike<number>, times: ArrayLike<number>): number;
   irrDated(amounts: ArrayLike<number>, times: ArrayLike<number>): number;
   xnpv(rate: number, amounts: ArrayLike<number>, days: ArrayLike<number | Date>): number;

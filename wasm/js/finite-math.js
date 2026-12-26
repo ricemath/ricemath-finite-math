@@ -96,6 +96,7 @@ function isUncertainObject(v) {
 }
 
 /** Names of the dated cash flow functions, in the order of the module's dated numbers. */
+const wholeNames = ["loan_summary", "loan_compare", "extra_payment_effect", "savings_goal"];
 const datedNames = ["npv_dated", "irr_dated", "xnpv", "xnpv_with", "xirr", "xirr_all", "xnpv_u", "xirr_u"];
 
 /** File name of the module that the npm package holds next to this file. */
@@ -147,6 +148,8 @@ export async function load(source) {
    * rm_finite_wasm_lp_solve: () => number,
    * rm_finite_wasm_lp_solve_exact: () => number,
    * rm_finite_wasm_lp_solve_steps: () => number,
+   * rm_finite_wasm_call_whole: (id: number, when: number) => number,
+   * rm_finite_wasm_call_whole_f32: (id: number, when: number) => number,
    * rm_finite_wasm_call_dated: (id: number, when: number) => number,
    * rm_finite_wasm_call_dated_f32: (id: number, when: number) => number
    * }} */ (instance.exports);
@@ -181,8 +184,8 @@ export async function load(source) {
     const code = text(exports.rm_finite_wasm_status_name(errorStatus));
     return new FiniteMathError(errorStatus, code, input, reason, expected, found);
   }
-  /** @param {Function} run @param {Function} runMeasured @param {Function} runDated @returns {Record<string, Function>} */
-  function functions(run, runMeasured, runDated) {
+  /** @param {Function} run @param {Function} runMeasured @param {Function} runDated @param {Function} runWhole @returns {Record<string, Function>} */
+  function functions(run, runMeasured, runDated, runWhole) {
     /** @param {string} name @param {ArrayLike<number>} args @param {string | number} [when]
      * @returns {Float64Array} */
     function call(name, args, when = "end") {
@@ -352,6 +355,22 @@ export async function load(source) {
       const pointer = exports.rm_finite_wasm_result_ptr();
       return new Float64Array(new Float64Array(exports.memory.buffer, pointer, length));
     }
+    /** One whole-task call: the arguments in order, then the results as numbers.
+     * @param {string} name @param {number[]} args @param {number} [timing] @returns {Float64Array} */
+    function callWhole(name, args, timing = 0) {
+      const id = wholeNames.indexOf(name);
+      const address = exports.rm_finite_wasm_args(args.length);
+      new Float64Array(exports.memory.buffer, address, args.length).set(args);
+      if (runWhole(id, timing) !== STATUS.OK) throw readError();
+      const length = exports.rm_finite_wasm_result_len();
+      const pointer = exports.rm_finite_wasm_result_ptr();
+      return new Float64Array(new Float64Array(exports.memory.buffer, pointer, length));
+    }
+    /** A date as [year, month, day] from that array or from a Date (the UTC calendar day).
+     * @param {number[] | Date} d @returns {number[]} */
+    const dateParts = (d) => (d instanceof Date ? [d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()] : Array.from(d));
+    /** @param {Record<string, number>} t @returns {number[]} */
+    const termsArgs = (t) => [t.principal, t.ratePercentPerYear, t.paymentsPerYear, t.payments, t.fees];
     /** Day numbers from numbers (whole days) or Date objects (the UTC calendar day).
      * @param {ArrayLike<number | Date>} days @returns {number[]} */
     const dayNumbers = (days) => Array.from(days, (d) => (d instanceof Date ? Math.floor(d.getTime() / 86400000) : d));
@@ -359,6 +378,27 @@ export async function load(source) {
     const list = (a) => Array.from(a);
     /** @type {Record<string, (...args: any[]) => any>} */
     const methods = {
+      loanSummary: (x) => {
+        const r = callWhole("loan_summary", [x.principal, x.ratePercentPerYear, x.paymentsPerYear, x.payments, ...dateParts(x.firstPayment)]);
+        return { payment: r[0], totalPaid: r[1], totalInterest: r[2], firstInterest: r[3], firstPrincipal: r[4], lastPayment: [r[5], r[6], r[7]] };
+      },
+      loanCompare: (x) => {
+        const r = callWhole("loan_compare", [...termsArgs(x.a), ...termsArgs(x.b)]);
+        return { paymentA: r[0], paymentB: r[1], totalCostA: r[2], totalCostB: r[3], paymentDifference: r[4], costDifference: r[5],
+          cheaper: ["first", "second", "equal"][r[6]] };
+      },
+      extraPaymentEffect: (x) => {
+        const r = callWhole("extra_payment_effect", [x.principal, x.ratePercentPerYear, x.paymentsPerYear, x.payments, x.extraPayment]);
+        return { payment: r[0], paymentsBefore: r[1], paymentsAfter: r[2], paymentsSaved: r[3], interestBefore: r[4], interestAfter: r[5],
+          interestSaved: r[6], lastPaymentAmount: r[7] };
+      },
+      savingsGoal: (x) => {
+        const when = x.when ?? "end";
+        const timing = when === "end" || when === 0 ? 0 : when === "begin" || when === 1 ? 1 : -1;
+        if (timing < 0) throw badCall("when", "must be end, begin, 0 or 1");
+        const r = callWhole("savings_goal", [x.target, x.startBalance, x.ratePercentPerYear, x.depositsPerYear, x.deposits], timing);
+        return { deposit: r[0], totalDeposits: r[1], valueOfStart: r[2], interestEarned: r[3], reachedWithoutDeposits: r[4] !== 0 };
+      },
       npvDated: (rate, amounts, times) => callDated("npv_dated", [rate, amounts.length, ...list(amounts), ...list(times)])[0],
       irrDated: (amounts, times) => callDated("irr_dated", [amounts.length, ...list(amounts), ...list(times)])[0],
       xnpv: (rate, amounts, days) => callDated("xnpv", [rate, amounts.length, ...list(amounts), ...dayNumbers(days)])[0],
@@ -418,6 +458,6 @@ export async function load(source) {
     return api;
   }
   return { version, exports, functionNames,
-    f64: functions(exports.rm_finite_wasm_call, exports.rm_finite_wasm_call_u, exports.rm_finite_wasm_call_dated),
-    f32: functions(exports.rm_finite_wasm_call_f32, exports.rm_finite_wasm_call_f32_u, exports.rm_finite_wasm_call_dated_f32) };
+    f64: functions(exports.rm_finite_wasm_call, exports.rm_finite_wasm_call_u, exports.rm_finite_wasm_call_dated, exports.rm_finite_wasm_call_whole),
+    f32: functions(exports.rm_finite_wasm_call_f32, exports.rm_finite_wasm_call_f32_u, exports.rm_finite_wasm_call_dated_f32, exports.rm_finite_wasm_call_whole_f32) };
 }
