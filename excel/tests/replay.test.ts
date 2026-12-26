@@ -25,7 +25,14 @@ const dated = new Set([
   "xirrU",
 ]);
 // A function that takes a callback cannot be an Excel function: lpSolveSteps is named on the Excel page.
-const callback = new Set(["lpSolveSteps"]);
+const callback = new Set([
+  "lpSolveSteps",
+  // These four take and give a record of several results; the single functions that they join are in the add-in.
+  "loanSummary",
+  "loanCompare",
+  "extraPaymentEffect",
+  "savingsGoal",
+]);
 function members(): string[] {
   return Object.keys(engine().f64).filter(
     (name): boolean => name !== "call" && !dated.has(name) && !callback.has(name),
