@@ -1003,6 +1003,10 @@ These functions of the C header have no Java method. Each has a reason.
 
 - `rm_finite_error_kind`: a status code never goes back to you as a number; the exception has the kind as an `ErrorKind`.
 - `rm_finite_error_kind_name`: the name of an error kind is the name of the `ErrorKind` constant.
+- `rm_finite_loan_summary`: It gives a record of several results; the single functions that it joins are in this language.
+- `rm_finite_loan_compare`: It gives a record of several results; the single functions that it joins are in this language.
+- `rm_finite_extra_payment_effect`: It gives a record of several results; the single functions that it joins are in this language.
+- `rm_finite_savings_goal`: It gives a record of several results; the single functions that it joins are in this language.
 - `rm_finite_status_name`: a status code never goes back to you as a number; the exception has the kind as an `ErrorKind`.
 
 `FiniteMath.version()` gives the version of the C library.

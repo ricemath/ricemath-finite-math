@@ -770,6 +770,8 @@ The test `cobol/test/lp.cob` shows all three calls and one invalid input.
 
 COBOL does not offer `bond_price`, `bond_yield`, `bond_duration`, `zero_coupon_price`, `zero_coupon_yield`, `day_count_factor`, `days_between` and `is_leap_year` yet. The reason: The COBOL calls are made from the C header by a generator that handles only one result for each call; these functions return several values and take dates, and the generator does not cover that shape yet. The functions are in C, Python, C# and Java, and in Rust; see [the function list](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/pages/functions.md#bonds-and-day-counts).
 
+The whole-task functions `loan_summary`, `loan_compare`, `extra_payment_effect`, `savings_goal` are not in this package. It gives a record of several results; the single functions that it joins are in this language.
+
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 

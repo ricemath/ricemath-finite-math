@@ -776,6 +776,8 @@ These routines are in 64-bit numbers. Each routine has the last argument `err` (
 
 `lp_solve_steps(sense, c_num, c_den, a_num, a_den, relations, b_num, b_den, callback, status, err)` solves an exact linear program and calls `callback` for each tableau. The callback has the interface `lp_step_callback(phase, rows, cols, num, den, entering, leaving)`. `num` and `den` are 64-bit arrays with `rows + 1` rows and `cols + 1` columns. The callback returns 0 to go on. Any other value stops the solve and gives an error.
 
+The whole-task functions `loan_summary`, `loan_compare`, `extra_payment_effect`, `savings_goal` are not in this package. It gives a record of several results; the single functions that it joins are in this language.
+
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
