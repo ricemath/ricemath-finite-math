@@ -44,12 +44,12 @@ def flt(v: object) -> str:
     return repr(float(v))  # type: ignore[arg-type]
 
 
-def period(rate: float, ppy: int) -> mp.mpf:
+def period(rate: float, ppy: int) -> mp.mpf:  # type: ignore[valid-type]
     """Return the rate of one period."""
     return mp.mpf(rate) / 100 / ppy
 
 
-def pay(p: float, rate: float, ppy: int, n: int) -> mp.mpf:
+def pay(p: float, rate: float, ppy: int, n: int) -> mp.mpf:  # type: ignore[valid-type]
     """Return the level payment from the present value of the payments."""
     i = period(rate, ppy)
     if i == 0:
