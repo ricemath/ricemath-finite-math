@@ -192,7 +192,6 @@ fn spec_names() -> Vec<String> {
             !text.contains("\nmodule: bonds\n")
                 && !text.contains("\nmodule: daycount\n")
                 && !text.contains("\nmodule: dated\n")
-                && !text.contains("\nmodule: whole_task\n")
         })
         .map(|p| p.file_stem().expect("stem").to_string_lossy().into_owned())
         .collect();
