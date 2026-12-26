@@ -2122,6 +2122,8 @@ The root of the crate also exports the types `Period`, `Schedule`, `When` and `E
 **f32 and f64.** Each function is generic over the sealed trait `Float`. The type of the inputs selects `f32`
 or `f64`. You cannot implement `Float` for your own type.
 
+**Exact fractions.** The linear programming functions use the shared exact fraction type `ricemath_core::Fraction` (two `i128`, always in lowest terms), exported as `simplex::Fraction`. A value goes directly into the other exact libraries. The old name `Frac` is a deprecated alias. This is a Rust API change for release 0.2.0.
+
 **no_std.** Without the default feature `std`, the crate is `no_std`. It allocates nothing. The default build has no unsafe
 code; the optional feature `simd` uses unsafe code in `src/simd/` only. Matrix functions write into slices that the caller supplies. Transcendental math goes through `libm`.
 Thus the results are the same bits on every platform. To remove the feature, set `default-features = false`.
