@@ -461,8 +461,7 @@ pub struct SavingsGoal<T> {
 /// `deposit = sinking_fund_payment(r, n, target - start (1+r)^n, when)`.
 ///
 /// # Precision
-/// D45 rule: caller-type computation. The deposit is the value of [`sinking_fund_payment`], rounded
-/// once, by the final operation in `T`.
+/// D45 rule: caller-type computation. The deposit is the value of [`sinking_fund_payment`], rounded once, by the final operation in `T`.
 ///
 /// # Usage
 /// `target` is money above 0; `start_balance` is money, 0 or more.
