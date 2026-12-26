@@ -5,6 +5,8 @@ The newest release is first.
 
 ## Unreleased
 
+- R: `r/tests/testthat/testthat-problems.rds` (written by testthat when a test fails) is no longer tracked in git and is ignored by `.gitignore`.
+
 - CI: the `gate` workflow runs on pushes to `main`, `dev-*`, `release/**` and tags, and on pull requests; task branches are gated on our own computers before the merge.
 
 - Gate: when the Ada gnatcheck step fails, it prints each finding (file, line, column and rule) from `gnatcheck.out`, or the gnatcheck output and the path it looked for; a stale `gnatcheck.out` is removed first.
