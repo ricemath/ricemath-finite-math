@@ -4,8 +4,8 @@ use pyo3::{prelude::*, types::PyList};
 use ricemath_finite_math::{
     Error,
     simplex::{
-        Fraction, LpResult, LpStatus, MAX_DIM, Relation, Sense, lp_solve, lp_solve_f64, lp_solve_steps,
-        lp_work_len,
+        Fraction, LpResult, LpStatus, MAX_DIM, Relation, Sense, lp_solve, lp_solve_f64,
+        lp_solve_steps, lp_work_len,
     },
 };
 
@@ -72,7 +72,10 @@ fn fractions(py: Python<'_>, values: &[Bound<'_, PyAny>]) -> PyResult<Vec<Fracti
             let num: i64 = parsed.getattr("numerator")?.extract()?;
             let den: i64 = parsed.getattr("denominator")?.extract()?;
             Fraction::new(i128::from(num), i128::from(den))
-                .ok_or(Error::InvalidInput { name: "den", reason: "must not be 0" })
+                .ok_or(Error::InvalidInput {
+                    name: "den",
+                    reason: "must not be 0",
+                })
                 .map_err(convert)
         })
         .collect()
