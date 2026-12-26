@@ -5,7 +5,7 @@ import ctypes
 from collections.abc import Callable, Sequence
 from fractions import Fraction
 from itertools import starmap
-from typing import NamedTuple
+from typing import NamedTuple, cast
 
 from . import _native as c
 from ._errors import FiniteMathError, InvalidInputError, check
@@ -38,6 +38,7 @@ _STEP = ctypes.CFUNCTYPE(
     ctypes.c_int32, ctypes.c_void_p, ctypes.c_int32, ctypes.c_size_t, ctypes.c_size_t,
     ctypes.POINTER(ctypes.c_int64), ctypes.POINTER(ctypes.c_int64), ctypes.c_int64, ctypes.c_int64,
 )
+_StepArgs = tuple[int, int, int, int, Sequence[int], Sequence[int], int, int]
 _P32, _P64, _PD = (ctypes.POINTER(t) for t in (ctypes.c_int32, ctypes.c_int64, ctypes.c_double))
 _COMMON = [ctypes.c_int32, ctypes.c_size_t, ctypes.c_size_t]
 _EXACT_IN = [_P64] * 4 + [_P32] + [_P64] * 2
@@ -138,10 +139,8 @@ def lp_solve_steps(
     (cn, cd), (an, ad), (bn, bd) = _fractions(cost), _fractions(a), _fractions(b)
     failure: list[Exception] = []
 
-    def trampoline(
-        _user: object, phase: int, rows: int, cols: int, num: Sequence[int], den: Sequence[int],
-        entering: int, leaving: int,
-    ) -> int:
+    def trampoline(*args: object) -> int:
+        _user, phase, rows, cols, num, den, entering, leaving = cast("_StepArgs", args)
         try:
             count = (rows + 1) * (cols + 1)
             cells = [Fraction(num[i], den[i]) for i in range(count)]
