@@ -13,7 +13,7 @@ from typing import Literal
 
 from . import _native as c
 from ._errors import check
-from ._scalar import When
+from ._tvm import When
 
 _U32 = ctypes.c_uint32
 _D = ctypes.c_double

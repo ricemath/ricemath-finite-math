@@ -20,3 +20,16 @@ else:
 
     __all__ = list(_ctypes_layer.NAMES)
     globals().update({name: getattr(_ctypes_layer, name) for name in __all__})
+
+# The whole-task records: ctypes over the C library, in both builds. Not yet in the compiled module.
+WHOLE_TASK_NAMES = [
+    "LoanSummary", "LoanTerms", "LoanComparison", "ExtraPaymentEffect", "SavingsGoal",
+    "loan_summary", "loan_compare", "extra_payment_effect", "savings_goal",
+]  # fmt: skip
+try:
+    from . import _whole_task
+except OSError:  # the C library is not installed beside the compiled module
+    _whole_task = None
+if _whole_task is not None:
+    globals().update({name: getattr(_whole_task, name) for name in WHOLE_TASK_NAMES})
+    __all__ += WHOLE_TASK_NAMES
