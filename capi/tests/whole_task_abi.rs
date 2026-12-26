@@ -39,8 +39,9 @@ fn terms(p: f64, r: f64, n: u32, fees: f64) -> RmFiniteLoanTerms {
 fn loan_summary_example_and_bits() {
     let mut o = RmFiniteLoanSummary::default();
     // SAFETY: `o` is writable; detail is null.
-    let code =
-        unsafe { rm_finite_loan_summary(310_000.0, 6.4, 12, 360, 2027, 2, 1, &raw mut o, null_mut()) };
+    let code = unsafe {
+        rm_finite_loan_summary(310_000.0, 6.4, 12, 360, 2027, 2, 1, &raw mut o, null_mut())
+    };
     assert_eq!(code, 0);
     close(o.payment, 1_939.068_318_709, 1e-9);
     close(o.total_interest, 388_064.594_735_223, 1e-9);
@@ -59,7 +60,8 @@ fn loan_compare_example_and_bits() {
     );
     let mut o = RmFiniteLoanComparison::default();
     // SAFETY: valid structs.
-    let code = unsafe { rm_finite_loan_compare(&raw const a, &raw const b, &raw mut o, null_mut()) };
+    let code =
+        unsafe { rm_finite_loan_compare(&raw const a, &raw const b, &raw mut o, null_mut()) };
     assert_eq!(code, 0);
     close(o.payment_a, 1_199.101_050_306, 1e-9);
     close(o.cost_difference, -18_868.297_140_145, 1e-9);
@@ -106,8 +108,9 @@ fn extra_payment_example_and_bits() {
 fn savings_goal_example_and_bits() {
     let mut o = RmFiniteSavingsGoal::default();
     // SAFETY: `o` is writable.
-    let code =
-        unsafe { rm_finite_savings_goal(20_000.0, 2_000.0, 3.0, 12, 60, 0, &raw mut o, null_mut()) };
+    let code = unsafe {
+        rm_finite_savings_goal(20_000.0, 2_000.0, 3.0, 12, 60, 0, &raw mut o, null_mut())
+    };
     assert_eq!(code, 0);
     close(o.deposit, 273.436_431_953, 1e-9);
     close(o.value_of_start, 2_323.233_563_111, 1e-9);
@@ -122,13 +125,15 @@ fn bad_inputs_name_the_argument() {
     let mut d = detail();
     let mut o = RmFiniteLoanSummary::default();
     // SAFETY: valid pointers.
-    let code =
-        unsafe { rm_finite_loan_summary(f64::NAN, 6.4, 12, 360, 2027, 2, 1, &raw mut o, &raw mut d) };
+    let code = unsafe {
+        rm_finite_loan_summary(f64::NAN, 6.4, 12, 360, 2027, 2, 1, &raw mut o, &raw mut d)
+    };
     assert_eq!(code & 0xff, RM_FINITE_INVALID_INPUT);
     assert_eq!(field(&d), "principal");
     let mut g = RmFiniteSavingsGoal::default();
     // SAFETY: valid pointers.
-    let code = unsafe { rm_finite_savings_goal(100.0, 0.0, 1.0, 12, 10, 7, &raw mut g, &raw mut d) };
+    let code =
+        unsafe { rm_finite_savings_goal(100.0, 0.0, 1.0, 12, 10, 7, &raw mut g, &raw mut d) };
     assert_eq!(code & 0xff, RM_FINITE_INVALID_INPUT);
     assert_eq!(field(&d), "when");
     // SAFETY: valid pointers.
@@ -137,35 +142,37 @@ fn bad_inputs_name_the_argument() {
     assert_eq!(field(&d), "deposits_per_year");
 }
 
+fn null_case(code: i32, d: &ricemath_finite_math_capi::RmFiniteErrorDetail, name: &str) {
+    assert_eq!(code & 0xff, RM_FINITE_NULL_POINTER);
+    assert_eq!(field(d), name);
+}
+
 #[test]
-fn null_pointers_are_refused() {
+fn null_terms_are_refused() {
     let mut d = detail();
     let a = terms(1000.0, 5.0, 12, 0.0);
     let mut c = RmFiniteLoanComparison::default();
-    // SAFETY: null is the case under test; `d` is writable.
-    unsafe {
-        assert_eq!(
-            rm_finite_loan_compare(&raw const a, null(), &raw mut c, &raw mut d) & 0xff,
-            RM_FINITE_NULL_POINTER
-        );
-        assert_eq!(field(&d), "b");
-        assert_eq!(
-            rm_finite_loan_compare(null(), &raw const a, &raw mut c, &raw mut d) & 0xff,
-            RM_FINITE_NULL_POINTER
-        );
-        assert_eq!(field(&d), "a");
-        assert_eq!(
-            rm_finite_loan_summary(1000.0, 5.0, 12, 12, 2027, 1, 1, null_mut(), &raw mut d) & 0xff,
-            RM_FINITE_NULL_POINTER
-        );
-        assert_eq!(field(&d), "out");
-        assert_eq!(
-            rm_finite_extra_payment_effect(1000.0, 5.0, 12, 12, 1.0, null_mut(), null_mut()) & 0xff,
-            RM_FINITE_NULL_POINTER
-        );
-        assert_eq!(
-            rm_finite_savings_goal(1000.0, 0.0, 5.0, 12, 12, 0, null_mut(), null_mut()) & 0xff,
-            RM_FINITE_NULL_POINTER
-        );
-    }
+    // SAFETY: null is the case under test; the other pointers are valid.
+    let code = unsafe { rm_finite_loan_compare(&raw const a, null(), &raw mut c, &raw mut d) };
+    null_case(code, &d, "b");
+    // SAFETY: as above.
+    let code = unsafe { rm_finite_loan_compare(null(), &raw const a, &raw mut c, &raw mut d) };
+    null_case(code, &d, "a");
+}
+
+#[test]
+fn null_out_is_refused() {
+    let mut d = detail();
+    // SAFETY: null `out` is the case under test; `d` is writable.
+    let code =
+        unsafe { rm_finite_loan_summary(1000.0, 5.0, 12, 12, 2027, 1, 1, null_mut(), &raw mut d) };
+    null_case(code, &d, "out");
+    // SAFETY: as above.
+    let code =
+        unsafe { rm_finite_extra_payment_effect(1000.0, 5.0, 12, 12, 1.0, null_mut(), &raw mut d) };
+    null_case(code, &d, "out");
+    // SAFETY: as above.
+    let code =
+        unsafe { rm_finite_savings_goal(1000.0, 0.0, 5.0, 12, 12, 0, null_mut(), &raw mut d) };
+    null_case(code, &d, "out");
 }
