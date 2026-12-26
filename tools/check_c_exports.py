@@ -113,7 +113,7 @@ def exported_names(library: str) -> set[str]:
     """Return the defined global T symbols starting with rm_ (leading '_' removed on macOS)."""
     try:
         # fixed argv list, no shell; the library path is an argument of nm, not a command
-        result = subprocess.run(  # noqa: S603
+        result = subprocess.run(
             [shutil.which("nm") or "nm", "-g", "--defined-only", library],
             check=True,
             capture_output=True,
