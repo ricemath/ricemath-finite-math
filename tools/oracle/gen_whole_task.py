@@ -9,6 +9,7 @@ the deposits as a sum of powers.
 import hashlib
 import pathlib
 import sys
+from typing import Any
 
 import mpmath as mp
 
@@ -40,12 +41,12 @@ def flt(v: object) -> str:
     return repr(float(v))  # type: ignore[arg-type]
 
 
-def period(rate: float, ppy: int) -> mp.mpf:
+def period(rate: float, ppy: int) -> Any:
     """Return the rate of one period."""
     return mp.mpf(rate) / 100 / ppy
 
 
-def pay(p: float, rate: float, ppy: int, n: int) -> mp.mpf:
+def pay(p: float, rate: float, ppy: int, n: int) -> Any:
     """Return the level payment from the present value of the payments."""
     i = period(rate, ppy)
     if i == 0:
@@ -77,6 +78,7 @@ def extra_row(p: float, rate: float, ppy: int, n: int, extra: float) -> str:
     a = pay(p, rate, ppy, n)
     i = period(rate, ppy)
     bal, paid_interest = mp.mpf(p), mp.mpf(0)
+    last, after = bal, n
     for k in range(1, n + 1):
         interest = bal * i
         paid_interest += interest

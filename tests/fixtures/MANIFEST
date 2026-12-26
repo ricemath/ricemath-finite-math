@@ -8,4 +8,4 @@ dea36b1c9c963b39e13c7d3c85833637f47b4d88fc6aec04994c101bbf59be1e  0  tools/oracl
 7d3a80b73ed70fba39616b57482523cbca83a39760683d4c761700bf34c9974b  41  tests/fixtures/dated.tsv
 c659b1176966c3f242319f98de4e06b6f2efb1b57bb8b0739a83745125fa2921  0  tools/oracle/gen_dated.py
 1c01c05017266dd4df587d031f094a7b2ba6454e07703b0e3cd63107295d99aa  17  tests/fixtures/whole_task.tsv
-dd499937bca82b848cfa37724ce0f2631520d0efdcf367bdef96efc2565328e1  0  tools/oracle/gen_whole_task.py
+dda2b950395f549866e99ed4115136a8b46db945351780a6979c6ea34a49d4af  0  tools/oracle/gen_whole_task.py
