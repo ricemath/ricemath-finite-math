@@ -55,8 +55,8 @@ Source: as `lp_solve`.
 ## lp_solve_f64
 
 Calculates as `lp_solve` for `f64` data (needs the `std` feature). Steps: each input becomes an exact fraction
-with `Frac::from_f64`; the work memory is allocated with `lp_work_len`; `lp_solve` runs; each exact result is
-converted with `Frac::to_f64`. A value such as 0.1 has a denominator 2^55 and can overflow `i128`
+with a private exact conversion; the work memory is allocated with `lp_work_len`; `lp_solve` runs; each exact result is
+converted with the private f64 conversion. A value such as 0.1 has a denominator 2^55 and can overflow `i128`
 (`NoValue`); whole numbers, halves and quarters are safe.
 Range and errors: `InvalidInput` for a non-finite input; the errors of `lp_solve`.
 Source: as `lp_solve`.

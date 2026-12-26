@@ -510,30 +510,6 @@ method = "docs/methods/tvm.md#pv"
 kind = "derived"
 method = "docs/methods/tvm.md#pmt"
 
-["Frac::new"]
-kind = "definition"
-method = "docs/methods/simplex.md#frac-new"
-
-["Frac::from_int"]
-kind = "definition"
-method = "docs/methods/simplex.md#frac-from_int"
-
-["Frac::num"]
-kind = "definition"
-method = "docs/methods/simplex.md#frac-num"
-
-["Frac::den"]
-kind = "definition"
-method = "docs/methods/simplex.md#frac-den"
-
-["Frac::to_f64"]
-kind = "definition"
-method = "docs/methods/simplex.md#frac-to_f64"
-
-["Frac::from_f64"]
-kind = "definition"
-method = "docs/methods/simplex.md#frac-from_f64"
-
 ["Tableau::rows"]
 kind = "definition"
 method = "docs/methods/simplex.md#tableau-rows"
