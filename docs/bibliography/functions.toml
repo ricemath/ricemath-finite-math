@@ -545,3 +545,19 @@ method = "docs/methods/simplex.md#lp_solve_steps"
 ["lp_solve_f64"]
 kind = "algorithm"
 method = "docs/methods/simplex.md#lp_solve_f64"
+
+["loan_summary"]
+kind = "derived"
+method = "docs/methods/whole_task.md#loan_summary"
+
+["loan_compare"]
+kind = "derived"
+method = "docs/methods/whole_task.md#loan_compare"
+
+["extra_payment_effect"]
+kind = "derived"
+method = "docs/methods/whole_task.md#extra_payment_effect"
+
+["savings_goal"]
+kind = "derived"
+method = "docs/methods/whole_task.md#savings_goal"

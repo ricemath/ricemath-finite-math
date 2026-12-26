@@ -17,6 +17,7 @@ HEADER = (
     "# generator: tools/oracle/gen_fixtures.py ",
     "# generator: tools/oracle/gen_bonds.py ",
     "# generator: tools/oracle/gen_dated.py ",
+    "# generator: tools/oracle/gen_whole_task.py ",
 )
 
 

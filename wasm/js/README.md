@@ -142,7 +142,7 @@ Money that you receive is positive, and money that you pay is negative.
 | [`lpSolve`](#lpsolve) | Finds the best value of a linear goal, such as a profit, when the rows limit what you can do. It gives the answer in exact fractions, with the shadow price of each row. |
 | [`lpSolveSteps`](#lpsolvesteps) | Solves the same problem as `lp_solve` and shows you every table of the work, so you can print each step as in a textbook. |
 
-Not in this language: `xnpv_dates`, `lp_solve_f64`.
+Not in this language: `xnpv_dates`, `lp_solve_f64`, `loan_summary`, `loan_compare`, `extra_payment_effect`, `savings_goal`.
 
 ### `fv`
 

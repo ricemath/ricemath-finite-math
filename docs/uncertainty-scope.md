@@ -118,6 +118,10 @@ real inputs. `T(m)` denotes the caller-type conversion of the integer frequency.
 | `amortization_u::balance_after_propagate` | in scope | as the plain call | see the plain function |
 | `amortization_u::total_interest_u` | in scope | as the plain call | see the plain function |
 | `amortization_u::total_interest_propagate` | in scope | as the plain call | see the plain function |
+| `whole_task::extra_payment_effect` | out of scope: not in scope for the C forms; the result is a record, and each part has its own form for uncertain numbers | as the plain call | exact selectors: payments_per_year, payments |
+| `whole_task::loan_compare` | out of scope: not in scope for the C forms; the result is a record, and each part has its own form for uncertain numbers | as the plain call | exact selectors: payments_per_year, payments |
+| `whole_task::loan_summary` | out of scope: not in scope for the C forms; the result is a record, and each part has its own form for uncertain numbers | as the plain call | exact selectors: payments_per_year, payments, first_payment |
+| `whole_task::savings_goal` | out of scope: not in scope for the C forms; the result is a record, and each part has its own form for uncertain numbers | as the plain call | exact selectors: deposits_per_year, deposits, when |
 | `amortization_u::total_paid_u` | in scope | as the plain call | see the plain function |
 | `amortization_u::total_paid_propagate` | in scope | as the plain call | see the plain function |
 | `finance_u::simple_interest_u` | in scope | as the plain call | see the plain function |

@@ -66,6 +66,7 @@ pub mod simplex;
 pub mod tvm;
 pub mod uncertain;
 mod uncertain_core;
+pub mod whole_task;
 
 pub use float::Float;
 pub use input::{Error, When};
