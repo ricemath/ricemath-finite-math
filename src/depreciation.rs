@@ -212,27 +212,21 @@ pub fn double_declining_balance<T: Float>(
     check_asset(cost, salvage, life)?;
     check_count("period", period, 1, life)?;
     let rate = T::from_u32(2) / T::from_u32(life);
-    let mut book = cost;
-    let mut depreciation = T::ZERO;
-    for _ in 0..period {
-        let remaining = book - salvage;
-        if remaining <= T::ZERO {
-            return value(T::ZERO);
-        }
-        // For life 1, the cap is selected before book * 2 can overflow.
-        depreciation = if rate >= T::ONE {
-            remaining
-        } else {
-            let candidate = book * rate;
-            if candidate < remaining {
-                candidate
-            } else {
-                remaining
-            }
-        };
-        book = book - depreciation;
+    // Closed form, no loop over the periods: before period p the book value is
+    // cost * (1 - rate)^(p - 1). The cap makes the book value stop at salvage, so once that
+    // closed-form value is not above salvage the expense is zero.
+    if rate >= T::ONE {
+        // For life 1 (and life 2), the first period takes the whole depreciable amount.
+        return value(if period == 1 { cost - salvage } else { T::ZERO });
     }
-    value(depreciation)
+    let keep_log = (-rate).ln_1p();
+    let book = cost * (T::from_u32(period - 1) * keep_log).exp();
+    let remaining = book - salvage;
+    if remaining <= T::ZERO {
+        return value(T::ZERO);
+    }
+    let candidate = book * rate;
+    value(if candidate < remaining { candidate } else { remaining })
 }
 
 /// Tells you the loss of value of an asset in one period when it loses more in the early years.
