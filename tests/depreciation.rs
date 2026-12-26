@@ -251,7 +251,12 @@ fn double_declining_balance_huge_life_returns_quickly() {
 fn double_declining_balance_closed_form_matches_loop_for_lives_up_to_200() {
     use ricemath_finite_math::depreciation::double_declining_balance;
     for life in 1..=200_u32 {
-        for &(cost, salvage) in &[(100.0_f64, 0.0_f64), (100.0, 20.0), (1000.0, 999.0), (50.0, 50.0)] {
+        for &(cost, salvage) in &[
+            (100.0_f64, 0.0_f64),
+            (100.0, 20.0),
+            (1000.0, 999.0),
+            (50.0, 50.0),
+        ] {
             for period in 1..=life {
                 let expected = ddb_loop_reference(cost, salvage, life, period);
                 let got = double_declining_balance(cost, salvage, life, period).unwrap();

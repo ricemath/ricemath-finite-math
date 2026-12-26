@@ -228,7 +228,11 @@ pub fn double_declining_balance<T: Float>(
         return value(T::ZERO);
     }
     let candidate = book * rate;
-    value(if candidate < remaining { candidate } else { remaining })
+    value(if candidate < remaining {
+        candidate
+    } else {
+        remaining
+    })
 }
 
 /// Tells you the loss of value of an asset in one period when it loses more in the early years.
