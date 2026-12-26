@@ -49,8 +49,6 @@ package body Ricemath_Finite_Math.Daycount is
           (Check_Date ("start", Start), Check_Date ("end", End_Date));
    begin
       if E.Kind /= Ok then
-         goto Done;
-         <<Done>>
          return (0, E);
       end if;
       return (Ordinal (End_Date) - Ordinal (Start), (Kind => Ok));
