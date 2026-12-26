@@ -142,7 +142,7 @@ def lp_solve_steps(
     def trampoline(*args: object) -> int:
         _user, phase, rows, cols, num, den, entering, leaving = cast("_StepArgs", args)
         try:
-            count = (int(rows) + 1) * (int(cols) + 1)
+            count = (rows + 1) * (cols + 1)
             cells = [Fraction(num[i], den[i]) for i in range(count)]
             return 1 if callback(phase, rows, cols, cells, entering, leaving) else 0
         # the error must not cross the C frame; it is raised again after the call
