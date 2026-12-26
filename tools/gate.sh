@@ -221,6 +221,61 @@ if size > LIMIT:
 print("crates.io package: %d files, archive %d bytes" % (len(paths), size))
 PY_PACKAGE
 
+step "crates.io package: tests run on the unpacked package, with no python3, node or git"
+python3 -I - <<'PY_UNPACK'
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+repo = os.getcwd()
+run = subprocess.run(["cargo", "package", "--no-verify", "--allow-dirty", "--offline"], capture_output=True, text=True)
+if run.returncode != 0:
+    raise SystemExit("unpacked package: cargo package failed: " + run.stderr.strip())
+crates = [f for f in os.listdir("target/package") if f.startswith("ricemath-finite-math-") and f.endswith(".crate")]
+crates.sort(key=lambda f: os.path.getmtime(os.path.join("target/package", f)))
+if not crates:
+    raise SystemExit("unpacked package: no .crate file of ricemath-finite-math")
+crate = os.path.join(repo, "target/package", crates[-1])
+work = tempfile.mkdtemp(prefix="unpacked-")
+try:
+    subprocess.run(["tar", "-xzf", crate, "-C", work], check=True)
+    unpacked = [d for d in os.listdir(work) if d.startswith("ricemath-finite-math-")]
+    if len(unpacked) != 1:
+        raise SystemExit("unpacked package: expected one folder, found %r" % unpacked)
+    bindir = os.path.join(work, "bin")
+    os.mkdir(bindir)
+    for tool in ("cargo", "rustc", "cc", "gcc", "ld", "as", "ar"):
+        found = shutil.which(tool)
+        if found:
+            os.symlink(found, os.path.join(bindir, tool))
+    for tool in ("python3", "node", "git"):
+        path = os.path.join(bindir, tool)
+        with open(path, "w") as handle:
+            handle.write("#!/bin/sh\necho '%s is not available in the package test' >&2\nexit 127\n" % tool)
+        os.chmod(path, 0o755)
+    env = dict(os.environ)
+    env["PATH"] = bindir
+    env.pop("RICEMATH_REPO_TESTS", None)
+    env["CARGO_TARGET_DIR"] = os.path.join(repo, "target/package-test")
+    env.setdefault("HOME", os.environ.get("HOME", work))
+    cargo = shutil.which("cargo")
+    cmd = [cargo, "test", "--offline", "-j", "2"]
+    result = subprocess.run(cmd, cwd=os.path.join(work, unpacked[0]), env=env, capture_output=True, text=True)
+    if result.returncode != 0:
+        sys.stdout.write(result.stdout[-20000:])
+        sys.stdout.write(result.stderr[-20000:])
+        raise SystemExit("unpacked package: cargo test failed (exit %d)" % result.returncode)
+    total = sum(int(n) for n in re.findall(r"test result: ok\. (\d+) passed", result.stdout))
+    print("unpacked package: %d tests passed" % total)
+    if total == 0:
+        raise SystemExit("unpacked package: no test ran")
+finally:
+    shutil.rmtree(work, ignore_errors=True)
+PY_UNPACK
+
 step "no retired macOS runner in a workflow file (standard-library check)"
 python3 -I tools/check_runners.py --self-test
 python3 -I tools/check_runners.py
