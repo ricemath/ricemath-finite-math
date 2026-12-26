@@ -32,7 +32,9 @@ fn old_name_is_deprecated_alias() {
     // Given user code that names `Frac`, when it builds, then it builds with a deprecation warning.
     // The alias is checked from the source text, so no lint exception is needed here.
     let src = include_str!("../src/simplex.rs");
-    let at = src.find("pub type Frac = Fraction;").expect("alias present");
+    let at = src
+        .find("pub type Frac = Fraction;")
+        .expect("alias present");
     let before = &src[..at];
     assert!(before.trim_end().ends_with(")]"));
     assert!(before.rfind("#[deprecated(").is_some_and(|d| at - d < 200));
