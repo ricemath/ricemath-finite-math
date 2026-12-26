@@ -5,6 +5,8 @@ The newest release is first.
 
 ## Unreleased
 
+- CI: the `gate` workflow runs on pushes to `main`, `dev-*`, `release/**` and tags, and on pull requests; task branches are gated on our own computers before the merge.
+
 - Gate: when the Ada gnatcheck step fails, it prints each finding (file, line, column and rule) from `gnatcheck.out`, or the gnatcheck output and the path it looked for; a stale `gnatcheck.out` is removed first.
 - Excel XLL: `LP_SOLVE` and `LP_SOLVE_EXACT` (ranges in; a column, or a table of numerator and denominator, out). Test: `excel-xll/tests/lp_checks.h`. `lp_solve_steps` takes a callback and is not in the XLL.
 - COBOL: `lp_solve`, `lp_solve_exact` and `lp_solve_steps` (direct calls, test `cobol/test/lp.cob`, section Linear programming in `cobol/README.md`).
