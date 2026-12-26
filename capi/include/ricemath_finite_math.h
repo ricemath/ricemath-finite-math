@@ -242,6 +242,22 @@ int32_t rm_finite_schedule(double rate, uint32_t nper, double principal, rm_fini
 /* out: nper payment records. */
 int32_t rm_finite_schedule_f32(float rate, uint32_t nper, float principal, rm_finite_period_f32 *out, rm_finite_error_detail *detail);
 
+/* Whole tasks in one call. Rates are percent a year; payments_per_year is 1, 2, 3, 4, 6, 12, 26 or 52.
+   Each function writes one record to out. The schedule is not in the record: use rm_finite_schedule.
+   A measured input: use the _u loan functions, for example rm_finite_total_interest_u. */
+#define RM_FINITE_CHEAPER_FIRST 0
+#define RM_FINITE_CHEAPER_SECOND 1
+#define RM_FINITE_CHEAPER_EQUAL 2
+typedef struct rm_finite_loan_terms { double principal; double rate_percent_per_year; uint32_t payments_per_year; uint32_t payments; double fees; } rm_finite_loan_terms;
+typedef struct rm_finite_loan_summary { double payment; double total_paid; double total_interest; double first_interest; double first_principal; int32_t last_year; uint32_t last_month; uint32_t last_day; } rm_finite_loan_summary;
+typedef struct rm_finite_loan_comparison { double payment_a; double payment_b; double total_cost_a; double total_cost_b; double payment_difference; double cost_difference; int32_t cheaper; } rm_finite_loan_comparison;
+typedef struct rm_finite_extra_payment_effect { double payment; uint32_t payments_before; uint32_t payments_after; uint32_t payments_saved; double interest_before; double interest_after; double interest_saved; double last_payment_amount; } rm_finite_extra_payment_effect;
+typedef struct rm_finite_savings_goal { double deposit; double total_deposits; double value_of_start; double interest_earned; int32_t reached_without_deposits; } rm_finite_savings_goal;
+int32_t rm_finite_loan_summary(double principal, double rate_percent_per_year, uint32_t payments_per_year, uint32_t payments, int32_t year, uint32_t month, uint32_t day, rm_finite_loan_summary *out, rm_finite_error_detail *detail);
+int32_t rm_finite_loan_compare(const rm_finite_loan_terms *a, const rm_finite_loan_terms *b, rm_finite_loan_comparison *out, rm_finite_error_detail *detail);
+int32_t rm_finite_extra_payment_effect(double principal, double rate_percent_per_year, uint32_t payments_per_year, uint32_t payments, double extra_payment, rm_finite_extra_payment_effect *out, rm_finite_error_detail *detail);
+int32_t rm_finite_savings_goal(double target, double start_balance, double rate_percent_per_year, uint32_t deposits_per_year, uint32_t deposits, int32_t when, rm_finite_savings_goal *out, rm_finite_error_detail *detail);
+
 /* Linear programming (exact simplex). sense: 0 maximize, 1 minimize. relations: -1 <=, 0 =, 1 >=.
    a is m*n row-major. n and m are 1 to 64. status: 0 optimal, 1 infeasible, 2 unbounded.
    Result arrays are written only when status is 0. x, reduced_cost: n; slack, dual: m; objective: 1. */
