@@ -1,0 +1,1 @@
+- split check() into read_snapshot/check_listed/check_extra for C901; ruff + self-test pass

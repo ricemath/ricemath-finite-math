@@ -16,16 +16,17 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 DEFAULT = ROOT / "vendor" / "generated" / "num-core"
 
 
-def check(folder: pathlib.Path) -> list[str]:
-    errors = []
-    snap = folder / "SNAPSHOT"
-    if not snap.is_file() or snap.is_symlink():
-        return [f"{snap}: SNAPSHOT is missing"]
+def read_snapshot(snap: pathlib.Path) -> dict[str, str]:
     want = {}
     for line in snap.read_text(encoding="utf-8").splitlines():
         parts = line.split(" ", 2)
         if len(parts) == 3 and parts[0] == "file":
             want[parts[2]] = parts[1]
+    return want
+
+
+def check_listed(folder: pathlib.Path, want: dict[str, str]) -> list[str]:
+    errors = []
     for rel, digest in sorted(want.items()):
         path = folder / rel
         if path.is_symlink():
@@ -34,6 +35,11 @@ def check(folder: pathlib.Path) -> list[str]:
             errors.append(f"{rel}: is missing")
         elif hashlib.sha256(path.read_bytes()).hexdigest() != digest:
             errors.append(f"{rel}: changed")
+    return errors
+
+
+def check_extra(folder: pathlib.Path, want: dict[str, str]) -> list[str]:
+    errors = []
     for path in sorted(folder.rglob("*")):
         rel = path.relative_to(folder).as_posix()
         if path.is_dir() and not path.is_symlink():
@@ -41,6 +47,14 @@ def check(folder: pathlib.Path) -> list[str]:
         if rel != "SNAPSHOT" and rel not in want:
             errors.append(f"{rel}: is not in SNAPSHOT")
     return errors
+
+
+def check(folder: pathlib.Path) -> list[str]:
+    snap = folder / "SNAPSHOT"
+    if not snap.is_file() or snap.is_symlink():
+        return [f"{snap}: SNAPSHOT is missing"]
+    want = read_snapshot(snap)
+    return check_listed(folder, want) + check_extra(folder, want)
 
 
 def self_test() -> int:
