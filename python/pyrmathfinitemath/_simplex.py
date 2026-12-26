@@ -124,7 +124,7 @@ def lp_solve_exact(sense: int, cost: Sequence, a: Sequence, relations: Sequence[
                     frac("reduced_cost"))
 
 
-def lp_solve_steps(  # noqa: PLR0913, PLR0917 - public signature, kept
+def lp_solve_steps(
     sense: int, cost: Sequence, a: Sequence, relations: Sequence[int],
     b: Sequence, callback: Callable,
 ) -> str:
@@ -138,12 +138,10 @@ def lp_solve_steps(  # noqa: PLR0913, PLR0917 - public signature, kept
     (cn, cd), (an, ad), (bn, bd) = _fractions(cost), _fractions(a), _fractions(b)
     failure: list[Exception] = []
 
-    def trampoline(  # noqa: PLR0913, PLR0917 - fixed by the C callback type
-        _user: object, phase: int, rows: int, cols: int, num: Sequence[int], den: Sequence[int],
-        entering: int, leaving: int,
-    ) -> int:
+    def trampoline(*args: object) -> int:
+        _user, phase, rows, cols, num, den, entering, leaving = args
         try:
-            count = (rows + 1) * (cols + 1)
+            count = (int(rows) + 1) * (int(cols) + 1)
             cells = [Fraction(num[i], den[i]) for i in range(count)]
             return 1 if callback(phase, rows, cols, cells, entering, leaving) else 0
         # the error must not cross the C frame; it is raised again after the call

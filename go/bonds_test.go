@@ -107,7 +107,7 @@ func TestBondYieldReplayAndRoundTrip(t *testing.T) {
 		if err != nil || math.Abs(y-r[6]) > 1e-9*(1+math.Abs(r[6])) {
 			t.Errorf("roundtrip %v: %g %v", r, y, err)
 		}
-}
+	}
 }
 
 func TestZeroCouponReplay(t *testing.T) {
