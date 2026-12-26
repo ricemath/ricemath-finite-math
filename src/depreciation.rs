@@ -205,6 +205,9 @@ pub fn declining_balance<T: Float>(
 /// # References
 ///
 /// Method: `docs/methods/depreciation.md#double_declining_balance`.
+/// Periods up to this number use the step-by-step loop; later periods use the closed form.
+const EXACT_LOOP_PERIODS: u32 = 64;
+
 pub fn double_declining_balance<T: Float>(
     cost: T,
     salvage: T,
@@ -214,12 +217,36 @@ pub fn double_declining_balance<T: Float>(
     check_asset(cost, salvage, life)?;
     check_count("period", period, 1, life)?;
     let rate = T::from_u32(2) / T::from_u32(life);
-    // Closed form, no loop over the periods: before period p the book value is
-    // cost * (1 - rate)^(p - 1). The cap makes the book value stop at salvage, so once that
-    // closed-form value is not above salvage the expense is zero.
+    if period <= EXACT_LOOP_PERIODS {
+        // Short schedules keep the step-by-step result, so their values do not change.
+        let mut book = cost;
+        let mut depreciation = T::ZERO;
+        for _ in 0..period {
+            let remaining = book - salvage;
+            if remaining <= T::ZERO {
+                return value(T::ZERO);
+            }
+            // For life 1, the cap is selected before book * 2 can overflow.
+            depreciation = if rate >= T::ONE {
+                remaining
+            } else {
+                let candidate = book * rate;
+                if candidate < remaining {
+                    candidate
+                } else {
+                    remaining
+                }
+            };
+            book = book - depreciation;
+        }
+        return value(depreciation);
+    }
+    // Closed form for longer schedules, no loop over the periods: before period p the book
+    // value is cost * (1 - rate)^(p - 1). Once the book value is not above salvage the
+    // expense is zero, because the cap has already stopped the book at salvage.
     if rate >= T::ONE {
         // For life 1 (and life 2), the first period takes the whole depreciable amount.
-        return value(if period == 1 { cost - salvage } else { T::ZERO });
+        return value(T::ZERO);
     }
     let keep_log = (-rate).ln_1p();
     let book = cost * (T::from_u32(period - 1) * keep_log).exp();
