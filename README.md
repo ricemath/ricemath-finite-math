@@ -2165,6 +2165,8 @@ Sources of the public functions: 112 of 124 are complete; 12 are in the gap list
 
 ## Numbers with an uncertainty
 
+The measured-value type (`uncertain::Measured`) is shared by the ricemath libraries; it comes from `ricemath-core`.
+
 You can ignore this section. The plain calls above do all the work and stay as they are. If an input comes from a measurement, give it as a measured number: a value and its `std_dev`. The call has the suffix `_u` and the same inputs in the same order.
 
 ```rust
@@ -2218,5 +2220,3 @@ Ask a question or report a fault on [the issues page](https://github.com/ricemat
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
-
-The measured-value type (`uncertain::Measured`) is shared by the ricemath libraries; it comes from `ricemath-core`.
