@@ -65,6 +65,30 @@ package body Ricemath_Finite_Math.Daycount is
 
       function Fail (Name, Reason : String) return Factor_Result
       is (0, 1, 0.0, Invalid_Input_Error (Name, Reason));
+
+      function Isda_Num return I64 is
+         Common, Leap : I64 := 0;
+      begin
+         for Y in Start.Year .. End_Date.Year loop
+            declare
+               From : I64 := Ordinal ((Y, 1, 1));
+               To   : I64 := Ordinal ((Y + 1, 1, 1));
+            begin
+               if Y = Start.Year then
+                  From := Ordinal (Start);
+               end if;
+               if Y = End_Date.Year then
+                  To := Ordinal (End_Date);
+               end if;
+               if Is_Leap_Year (Y) then
+                  Leap := Leap + (To - From);
+               else
+                  Common := Common + (To - From);
+               end if;
+            end;
+         end loop;
+         return Common * 366 + Leap * 365;
+      end Isda_Num;
    begin
       if Span.Err.Kind /= Ok then
          return (0, 1, 0.0, Span.Err);
@@ -101,30 +125,8 @@ package body Ricemath_Finite_Math.Daycount is
             Den := 364;
 
          when Actual_Actual_Isda                          =>
-            declare
-               Common, Leap : I64 := 0;
-            begin
-               for Y in Start.Year .. End_Date.Year loop
-                  declare
-                     From : I64 := Ordinal ((Y, 1, 1));
-                     To   : I64 := Ordinal ((Y + 1, 1, 1));
-                  begin
-                     if Y = Start.Year then
-                        From := Ordinal (Start);
-                     end if;
-                     if Y = End_Date.Year then
-                        To := Ordinal (End_Date);
-                     end if;
-                     if Is_Leap_Year (Y) then
-                        Leap := Leap + (To - From);
-                     else
-                        Common := Common + (To - From);
-                     end if;
-                  end;
-               end loop;
-               Num := Common * 366 + Leap * 365;
-               Den := 365 * 366;
-            end;
+            Num := Isda_Num;
+            Den := 365 * 366;
 
          when Actual_Actual_Icma                          =>
             if not Icma.Present then
