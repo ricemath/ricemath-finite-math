@@ -2218,3 +2218,5 @@ Ask a question or report a fault on [the issues page](https://github.com/ricemat
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+The measured-value type (`uncertain::Measured`) is shared by the ricemath libraries; it comes from `ricemath-core`.

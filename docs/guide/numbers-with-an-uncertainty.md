@@ -133,3 +133,5 @@ See [functions](../pages/functions.md) for the uncertain form of each function. 
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+The `Measured` type is shared by the ricemath libraries (`ricemath_core::measured`): a measured value of one library goes into a `_u` function of another with no conversion.

@@ -7,6 +7,9 @@
 //! standard deviations and `r` the correlation matrix (the identity when none is given).
 //! A `_propagate` call takes arrays and also returns the gradient.
 //!
+//! The types `Measured`, `Uncertain`, `Warning`, `WarningKind`, `Unavailable` and `Field` are the shared
+//! types of `ricemath-core`, the same in each ricemath library.
+//!
 //! `f32` calls calculate the derivatives in `f64` and round once at the end.
 
 use core::fmt;
