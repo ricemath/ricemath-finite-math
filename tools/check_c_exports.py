@@ -6,11 +6,11 @@ Standard library only. Exit 0 when both lists are equal and non-empty; exit 1 ot
 (a difference, an empty list, a missing nm or a missing file).
 """
 
+import os
 import platform
 import re
-import shutil
-import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 PREFIX = "rm_"
@@ -111,22 +111,26 @@ def header_names(paths: list[str]) -> set[str]:
 
 def exported_names(library: str) -> set[str]:
     """Return the defined global T symbols starting with rm_ (leading '_' removed on macOS)."""
-    try:
-        result = subprocess.run(
-            [shutil.which("nm") or "nm", "-g", "--defined-only", library],
-            check=True,
-            capture_output=True,
-            text=True,
-        )
-    except FileNotFoundError as error:
-        msg = "check_c_exports: nm is missing"
-        raise SystemExit(msg) from error
-    except subprocess.CalledProcessError as error:
-        msg = "check_c_exports: nm failed: " + error.stderr.strip()
-        raise SystemExit(msg) from error
+    # posix_spawnp with a fixed argv list, no shell; the library path is an argument of nm
+    with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
+        actions = [(os.POSIX_SPAWN_DUP2, out.fileno(), 1), (os.POSIX_SPAWN_DUP2, err.fileno(), 2)]
+        try:
+            pid = os.posix_spawnp(
+                "nm", ["nm", "-g", "--defined-only", library], os.environ, file_actions=actions
+            )
+        except FileNotFoundError as error:
+            msg = "check_c_exports: nm is missing"
+            raise SystemExit(msg) from error
+        _, status = os.waitpid(pid, 0)
+        if status != 0:
+            err.seek(0)
+            msg = "check_c_exports: nm failed: " + err.read().decode(errors="replace").strip()
+            raise SystemExit(msg)
+        out.seek(0)
+        stdout = out.read().decode(errors="replace")
     names = set()
     mac = platform.system() == "Darwin"
-    for line in result.stdout.splitlines():
+    for line in stdout.splitlines():
         fields = line.split()
         if len(fields) != 3 or fields[1] != "T":
             continue
