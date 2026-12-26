@@ -823,6 +823,8 @@ let s = loan_summary(1200.0_f64, 0.0, 12, 12, (2027, 1, 1)).unwrap();
 assert_eq!(s.payment, 100.0);
 ```
 
+**With uncertainty:** There is no uncertainty form of this function, because the number of payments and the comparison are steps. For a measured rate or principal call `total_interest_u`, `total_paid_u` or the other `_u` functions of the crate for each part.
+
 **Method:** Calls `schedule`, `total_paid` and `total_interest` with the period rate.
 
 **Sources:** derived in this repository. Method: docs/methods/whole_task.md#loan_summary.
@@ -849,6 +851,8 @@ assert_eq!(s.payment, 100.0);
 let t = LoanTerms { principal: 1200.0_f64, rate_percent_per_year: 0.0, payments_per_year: 12, payments: 12, fees: 0.0 };
 assert_eq!(loan_compare(t, LoanTerms { fees: 10.0, ..t }).unwrap().cheaper, Cheaper::First);
 ```
+
+**With uncertainty:** There is no uncertainty form of this function, because the number of payments and the comparison are steps. For a measured rate or principal call `total_interest_u`, `total_paid_u` or the other `_u` functions of the crate for each part.
 
 **Method:** Adds the fees to `total_paid` of each loan and compares.
 
@@ -881,6 +885,8 @@ let e = extra_payment_effect(1200.0_f64, 0.0, 12, 12, 100.0).unwrap();
 assert_eq!(e.payments_after, 6);
 ```
 
+**With uncertainty:** There is no uncertainty form of this function, because the number of payments and the comparison are steps. For a measured rate or principal call `total_interest_u`, `total_paid_u` or the other `_u` functions of the crate for each part.
+
 **Method:** A loop of at most `payments` steps over the balance.
 
 **Sources:** derived in this repository. Method: docs/methods/whole_task.md#extra_payment_effect.
@@ -912,6 +918,8 @@ assert_eq!(e.payments_after, 6);
 let g = savings_goal(10000.0_f64, 0.0, 0.0, 12, 40, When::End).unwrap();
 assert_eq!(g.deposit, 250.0);
 ```
+
+**With uncertainty:** There is no uncertainty form of this function, because the number of payments and the comparison are steps. For a measured rate or principal call `total_interest_u`, `total_paid_u` or the other `_u` functions of the crate for each part.
 
 **Method:** Calls `sinking_fund_payment` for `target - start (1+r)^n`.
 
