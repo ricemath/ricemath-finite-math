@@ -5,6 +5,8 @@ The newest release is first.
 
 ## Unreleased
 
+- Fix: `double_declining_balance` no longer makes one step for each period. It uses the closed form for the book value before the period, so `life = 4294967295` with a late `period` returns at once (it took about 23 seconds before). The results are unchanged within the documented tolerance for each life up to 200 and each period. No new `InvalidInput` limit was added on `life`. The `_u`, `_propagate`, f32 and C forms share this function.
+
 - Rust API change (for release 0.2.0): `uncertain::Measured`, `Warning`, `WarningKind`, `Uncertain`, `Unavailable` and `Field` are now the shared types of `ricemath-core`, so a measured value goes between the ricemath libraries with no conversion. `uncertain::Fraction` is exported, so `Measured::from_fraction` works. `Measured::new` gives the shared `ricemath_core::measured::UncertainError`; `?` changes it into the local `UncertainError` with the same texts. No result changes.
 
 - Rust API change (for release 0.2.0): the exact fraction of the linear programming functions is now the shared type `ricemath_core::Fraction` (alias `num_core`), exported again as `simplex::Fraction`, so a value goes directly into the other exact libraries. `Frac` stays as a deprecated type alias. `Fraction::new` and `Fraction::from_int` follow the core type (`new` gives `Option`, `from_int` takes an `i128`); `num()` and `den()` are `numer()` and `denom()`; `Frac::from_f64` is `Fraction::from_float_exact` (`Option`); `Frac::to_f64` is `to_float`. The results of `lp_solve`, `lp_solve_steps` and `lp_solve_f64` and each error stay as before. The vendored copy is in `vendor/generated/num-core/` and `tools/check_core_snapshot.py` checks it in the gate.

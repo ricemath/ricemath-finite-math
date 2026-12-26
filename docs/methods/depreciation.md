@@ -24,7 +24,7 @@ C (1 - d)^(k-1) d, and 1 - d = (S/C)^(1/L).
 Calculates the depreciation of period k at twice the straight-line rate, never below the salvage value.
 Equation: book_0 = C; dep_k = min(book_(k-1) 2/L, max(book_(k-1) - S, 0)); book_k = book_(k-1) - dep_k. There is no
 change to straight line in the later periods.
-Steps: loop over the periods 1 to k, applying the equation; return dep_k (0 as soon as the book value is at most S; for L = 1 the whole C - S).
+Steps: no loop over the periods. For rate 2/L below 1, book before period k is C (1 - 2/L)^(k-1), computed with ln_1p and exp; dep_k = min(book 2/L, book - S), and 0 when book is at most S. For L = 1 (and L = 2) the whole C - S in period 1 and 0 after. Any life up to 4294967295 takes constant time.
 Definition: the method is defined by this recurrence (rate 2/L on the book value, bounded so that the book value
 does not fall below S).
 

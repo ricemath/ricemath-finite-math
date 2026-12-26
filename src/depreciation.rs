@@ -160,7 +160,9 @@ pub fn declining_balance<T: Float>(
 ///
 /// Starting with `book = cost`, each period takes
 /// `min(book * (2 / life), max(book - salvage, 0))` and subtracts it from book.
-/// There is no switch to straight line.
+/// There is no switch to straight line. The period is found in constant time from the closed
+/// form `cost * (1 - 2 / life)^(period - 1)`, with no loop over the periods, so any `life` up to
+/// `u32::MAX` returns at once.
 /// Source: `spec/double_declining_balance.yaml`, standard textbook formula,
 /// locator missing, `read: none` (no textbook was read).
 ///
