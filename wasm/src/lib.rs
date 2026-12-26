@@ -410,6 +410,138 @@ pub fn call<T: Float>(
     Ok(())
 }
 
+/// Names of the whole-task functions, in the order of their numbers for `rm_finite_wasm_call_whole`.
+pub const WHOLE_NAMES: [&CStr; 4] =
+    names! { c"loan_summary", c"loan_compare", c"extra_payment_effect", c"savings_goal" };
+const WHOLE_COUNT: &str = "a whole number from 0 to 4294967295";
+const WHOLE_DATE: &str = "a whole number";
+/// A count argument; a bad value is a core error that names the argument.
+fn whole_count(name: &'static str, value: f64) -> Result<u32, Fault> {
+    integer(value).map_err(|_| {
+        Fault::Core(Error::InvalidInput {
+            name,
+            reason: WHOLE_COUNT,
+        })
+    })
+}
+fn whole_year(value: f64) -> Result<i32, Fault> {
+    day(value)
+        .ok()
+        .and_then(|d| i32::try_from(d).ok())
+        .ok_or(Fault::Core(Error::InvalidInput {
+            name: "year",
+            reason: WHOLE_DATE,
+        }))
+}
+fn whole_terms(a: &[f64]) -> Result<ricemath_finite_math::whole_task::LoanTerms<f64>, Fault> {
+    Ok(ricemath_finite_math::whole_task::LoanTerms {
+        principal: argument(a, 0)?,
+        rate_percent_per_year: argument(a, 1)?,
+        payments_per_year: whole_count("payments_per_year", argument(a, 2)?)?,
+        payments: whole_count("payments", argument(a, 3)?)?,
+        fees: argument(a, 4)?,
+    })
+}
+/// The whole-task functions (f64 only). Arguments are the scalars of the Rust function in order;
+/// a date is year, month, day; `loan_compare` takes the five terms of loan a, then of loan b.
+/// Results of `loan_summary`: payment, total paid, total interest, first interest, first principal,
+/// then the year, month and day of the last payment. Results of `loan_compare`: both payments,
+/// both total costs, the payment difference, the cost difference and `cheaper` (0 first, 1 second,
+/// 2 equal). Results of `extra_payment_effect`: payment, payments before, payments after,
+/// payments saved, interest before, interest after, interest saved and the last payment amount.
+/// Results of `savings_goal`: deposit, total deposits, value of start, interest earned and
+/// `reached_without_deposits` (0 or 1).
+fn whole_call(function: u32, when: i32, args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
+    use ricemath_finite_math::whole_task as wt;
+    out.clear();
+    let g = |i: usize| argument(args, i);
+    let count = |name: &'static str, i: usize| whole_count(name, g(i)?);
+    match function {
+        0 => {
+            let s = wt::loan_summary(
+                g(0)?,
+                g(1)?,
+                count("payments_per_year", 2)?,
+                count("payments", 3)?,
+                (whole_year(g(4)?)?, count("month", 5)?, count("day", 6)?),
+            )
+            .map_err(Fault::Core)?;
+            let (y, m, d) = s.last_payment;
+            out.extend([
+                s.payment,
+                s.total_paid,
+                s.total_interest,
+                s.first_interest,
+                s.first_principal,
+                f64::from(y),
+                f64::from(m),
+                f64::from(d),
+            ]);
+        }
+        1 => {
+            let c = wt::loan_compare(
+                whole_terms(args)?,
+                whole_terms(args.get(5..).unwrap_or(&[]))?,
+            )
+            .map_err(Fault::Core)?;
+            let cheaper = match c.cheaper {
+                wt::Cheaper::First => 0.0,
+                wt::Cheaper::Second => 1.0,
+                wt::Cheaper::Equal => 2.0,
+            };
+            out.extend([
+                c.payment_a,
+                c.payment_b,
+                c.total_cost_a,
+                c.total_cost_b,
+                c.payment_difference,
+                c.cost_difference,
+                cheaper,
+            ]);
+        }
+        2 => {
+            let e = wt::extra_payment_effect(
+                g(0)?,
+                g(1)?,
+                count("payments_per_year", 2)?,
+                count("payments", 3)?,
+                g(4)?,
+            )
+            .map_err(Fault::Core)?;
+            out.extend([
+                e.payment,
+                f64::from(e.payments_before),
+                f64::from(e.payments_after),
+                f64::from(e.payments_saved),
+                e.interest_before,
+                e.interest_after,
+                e.interest_saved,
+                e.last_payment_amount,
+            ]);
+        }
+        3 => {
+            let w = when_from_code(when).ok_or(Fault::BadCall("unknown payment timing code"))?;
+            let r = wt::savings_goal(
+                g(0)?,
+                g(1)?,
+                g(2)?,
+                count("deposits_per_year", 3)?,
+                count("deposits", 4)?,
+                w,
+            )
+            .map_err(Fault::Core)?;
+            out.extend([
+                r.deposit,
+                r.total_deposits,
+                r.value_of_start,
+                r.interest_earned,
+                f64::from(u8::from(r.reached_without_deposits)),
+            ]);
+        }
+        _ => return Err(Fault::BadCall("unknown or unavailable function")),
+    }
+    Ok(())
+}
 /// Names of the dated cash flow functions, in the order of their numbers for `rm_finite_wasm_call_dated`.
 pub const DATED_NAMES: [&CStr; 8] = names! {
     c"npv_dated", c"irr_dated", c"xnpv", c"xnpv_with", c"xirr", c"xirr_all", c"xnpv_u", c"xirr_u"
@@ -1083,6 +1215,7 @@ export! { rm_finite_wasm_lp_solve() -> i32, "Run the exact simplex solve over th
 export! { rm_finite_wasm_lp_solve_exact() -> i32, "Run the exact simplex solve with fraction input and output (see `lp_exact_call`).", run_with(0, 0, lp_exact_fn) }
 export! { rm_finite_wasm_lp_solve_steps() -> i32, "Run the exact simplex solve and record each tableau (see `lp_steps_call`).", run_with(0, 0, lp_steps_fn) }
 export! { rm_finite_wasm_call_dated(function: u32, when: i32) -> i32, "Run an f64 dated cash flow call (see `DATED_NAMES`).", run_with(function, when, dated_call::<f64>) }
+export! { rm_finite_wasm_call_whole(function: u32, when: i32) -> i32, "Run an f64 whole-task call (see `WHOLE_NAMES`).", run_with(function, when, whole_call) }
 export! { rm_finite_wasm_call_dated_f32(function: u32, when: i32) -> i32, "Run an f32 dated cash flow call.", run_with(function, when, dated_call::<f32>) }
 export! { rm_finite_wasm_result_ptr() -> u32, "Result address, valid until the next call.", STATE.with(|s| abi_word(s.borrow().out.as_ptr() as usize)) }
 export! { rm_finite_wasm_result_len() -> u32, "Number of f64 results of the last call.", STATE.with(|s| abi_word(s.borrow().out.len())) }

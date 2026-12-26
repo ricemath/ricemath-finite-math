@@ -14,7 +14,7 @@ fn field(d: &ricemath_finite_math_capi::RmFiniteErrorDetail) -> String {
     d.field
         .iter()
         .take_while(|c| **c != 0)
-        .map(|c| *c as u8 as char)
+        .map(|c| char::from(u8::try_from(*c).unwrap_or(b'?')))
         .collect()
 }
 
@@ -37,10 +37,10 @@ fn terms(p: f64, r: f64, n: u32, fees: f64) -> RmFiniteLoanTerms {
 
 #[test]
 fn loan_summary_example_and_bits() {
-    let mut o: RmFiniteLoanSummary = unsafe { core::mem::zeroed() };
+    let mut o = RmFiniteLoanSummary::default();
     // SAFETY: `o` is writable; detail is null.
     let code =
-        unsafe { rm_finite_loan_summary(310_000.0, 6.4, 12, 360, 2027, 2, 1, &mut o, null_mut()) };
+        unsafe { rm_finite_loan_summary(310_000.0, 6.4, 12, 360, 2027, 2, 1, &raw mut o, null_mut()) };
     assert_eq!(code, 0);
     close(o.payment, 1_939.068_318_709, 1e-9);
     close(o.total_interest, 388_064.594_735_223, 1e-9);
@@ -57,9 +57,9 @@ fn loan_compare_example_and_bits() {
         terms(200_000.0, 6.0, 360, 0.0),
         terms(200_000.0, 5.5, 360, 4000.0),
     );
-    let mut o: RmFiniteLoanComparison = unsafe { core::mem::zeroed() };
+    let mut o = RmFiniteLoanComparison::default();
     // SAFETY: valid structs.
-    let code = unsafe { rm_finite_loan_compare(&a, &b, &mut o, null_mut()) };
+    let code = unsafe { rm_finite_loan_compare(&raw const a, &raw const b, &raw mut o, null_mut()) };
     assert_eq!(code, 0);
     close(o.payment_a, 1_199.101_050_306, 1e-9);
     close(o.cost_difference, -18_868.297_140_145, 1e-9);
@@ -86,10 +86,10 @@ fn loan_compare_example_and_bits() {
 
 #[test]
 fn extra_payment_example_and_bits() {
-    let mut o: RmFiniteExtraPaymentEffect = unsafe { core::mem::zeroed() };
+    let mut o = RmFiniteExtraPaymentEffect::default();
     // SAFETY: `o` is writable.
     let code = unsafe {
-        rm_finite_extra_payment_effect(310_000.0, 6.4, 12, 360, 300.0, &mut o, null_mut())
+        rm_finite_extra_payment_effect(310_000.0, 6.4, 12, 360, 300.0, &raw mut o, null_mut())
     };
     assert_eq!(code, 0);
     assert_eq!((o.payments_after, o.payments_saved), (253, 107));
@@ -104,10 +104,10 @@ fn extra_payment_example_and_bits() {
 
 #[test]
 fn savings_goal_example_and_bits() {
-    let mut o: RmFiniteSavingsGoal = unsafe { core::mem::zeroed() };
+    let mut o = RmFiniteSavingsGoal::default();
     // SAFETY: `o` is writable.
     let code =
-        unsafe { rm_finite_savings_goal(20_000.0, 2_000.0, 3.0, 12, 60, 0, &mut o, null_mut()) };
+        unsafe { rm_finite_savings_goal(20_000.0, 2_000.0, 3.0, 12, 60, 0, &raw mut o, null_mut()) };
     assert_eq!(code, 0);
     close(o.deposit, 273.436_431_953, 1e-9);
     close(o.value_of_start, 2_323.233_563_111, 1e-9);
@@ -120,19 +120,19 @@ fn savings_goal_example_and_bits() {
 #[test]
 fn bad_inputs_name_the_argument() {
     let mut d = detail();
-    let mut o: RmFiniteLoanSummary = unsafe { core::mem::zeroed() };
+    let mut o = RmFiniteLoanSummary::default();
     // SAFETY: valid pointers.
     let code =
-        unsafe { rm_finite_loan_summary(f64::NAN, 6.4, 12, 360, 2027, 2, 1, &mut o, &mut d) };
+        unsafe { rm_finite_loan_summary(f64::NAN, 6.4, 12, 360, 2027, 2, 1, &raw mut o, &raw mut d) };
     assert_eq!(code & 0xff, RM_FINITE_INVALID_INPUT);
     assert_eq!(field(&d), "principal");
-    let mut g: RmFiniteSavingsGoal = unsafe { core::mem::zeroed() };
+    let mut g = RmFiniteSavingsGoal::default();
     // SAFETY: valid pointers.
-    let code = unsafe { rm_finite_savings_goal(100.0, 0.0, 1.0, 12, 10, 7, &mut g, &mut d) };
+    let code = unsafe { rm_finite_savings_goal(100.0, 0.0, 1.0, 12, 10, 7, &raw mut g, &raw mut d) };
     assert_eq!(code & 0xff, RM_FINITE_INVALID_INPUT);
     assert_eq!(field(&d), "when");
     // SAFETY: valid pointers.
-    let code = unsafe { rm_finite_savings_goal(100.0, 0.0, 1.0, 5, 10, 0, &mut g, &mut d) };
+    let code = unsafe { rm_finite_savings_goal(100.0, 0.0, 1.0, 5, 10, 0, &raw mut g, &raw mut d) };
     assert_eq!(code & 0xff, RM_FINITE_INVALID_INPUT);
     assert_eq!(field(&d), "deposits_per_year");
 }
@@ -141,21 +141,21 @@ fn bad_inputs_name_the_argument() {
 fn null_pointers_are_refused() {
     let mut d = detail();
     let a = terms(1000.0, 5.0, 12, 0.0);
-    let mut c: RmFiniteLoanComparison = unsafe { core::mem::zeroed() };
+    let mut c = RmFiniteLoanComparison::default();
     // SAFETY: null is the case under test; `d` is writable.
     unsafe {
         assert_eq!(
-            rm_finite_loan_compare(&a, null(), &mut c, &mut d) & 0xff,
+            rm_finite_loan_compare(&raw const a, null(), &raw mut c, &raw mut d) & 0xff,
             RM_FINITE_NULL_POINTER
         );
         assert_eq!(field(&d), "b");
         assert_eq!(
-            rm_finite_loan_compare(null(), &a, &mut c, &mut d) & 0xff,
+            rm_finite_loan_compare(null(), &raw const a, &raw mut c, &raw mut d) & 0xff,
             RM_FINITE_NULL_POINTER
         );
         assert_eq!(field(&d), "a");
         assert_eq!(
-            rm_finite_loan_summary(1000.0, 5.0, 12, 12, 2027, 1, 1, null_mut(), &mut d) & 0xff,
+            rm_finite_loan_summary(1000.0, 5.0, 12, 12, 2027, 1, 1, null_mut(), &raw mut d) & 0xff,
             RM_FINITE_NULL_POINTER
         );
         assert_eq!(field(&d), "out");

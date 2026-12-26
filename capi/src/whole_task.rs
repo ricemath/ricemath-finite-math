@@ -19,7 +19,7 @@ pub const RM_FINITE_CHEAPER_EQUAL: i32 = 2;
 
 /// Terms of one loan (`rm_finite_loan_terms`).
 #[repr(C)]
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Default)]
 pub struct RmFiniteLoanTerms {
     /// Amount borrowed.
     pub principal: f64,
@@ -35,7 +35,7 @@ pub struct RmFiniteLoanTerms {
 
 /// Result of `rm_finite_loan_summary`.
 #[repr(C)]
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Default)]
 pub struct RmFiniteLoanSummary {
     /// Payment of each period.
     pub payment: f64,
@@ -57,7 +57,7 @@ pub struct RmFiniteLoanSummary {
 
 /// Result of `rm_finite_loan_compare`.
 #[repr(C)]
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Default)]
 pub struct RmFiniteLoanComparison {
     /// Payment of loan a.
     pub payment_a: f64,
@@ -77,7 +77,7 @@ pub struct RmFiniteLoanComparison {
 
 /// Result of `rm_finite_extra_payment_effect`.
 #[repr(C)]
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Default)]
 pub struct RmFiniteExtraPaymentEffect {
     /// Regular payment.
     pub payment: f64,
@@ -99,7 +99,7 @@ pub struct RmFiniteExtraPaymentEffect {
 
 /// Result of `rm_finite_savings_goal`.
 #[repr(C)]
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Default)]
 pub struct RmFiniteSavingsGoal {
     /// Deposit of each period.
     pub deposit: f64,
@@ -247,7 +247,7 @@ pub unsafe extern "C" fn rm_finite_loan_compare(
             cheaper: match c.cheaper {
                 Cheaper::First => RM_FINITE_CHEAPER_FIRST,
                 Cheaper::Second => RM_FINITE_CHEAPER_SECOND,
-                _ => RM_FINITE_CHEAPER_EQUAL,
+                Cheaper::Equal => RM_FINITE_CHEAPER_EQUAL,
             },
         };
         Ok(())
