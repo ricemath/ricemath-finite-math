@@ -2421,6 +2421,7 @@ Output:
 
 ```python
 import pyrmathfinitemath as fm
+
 r = fm.loan_compare(fm.LoanTerms(200000, 6.0, 12, 360, 0), fm.LoanTerms(200000, 5.5, 12, 360, 4000))
 print(r.cheaper)
 ```
@@ -2458,6 +2459,7 @@ second
 
 ```python
 import pyrmathfinitemath as fm
+
 e = fm.extra_payment_effect(310000, 6.4, 12, 360, 300)
 print(e.payments_saved, round(e.interest_saved, 4))
 ```
@@ -2496,6 +2498,7 @@ Output:
 
 ```python
 import pyrmathfinitemath as fm
+
 g = fm.savings_goal(20000, 2000, 3.0, 12, 60)
 print(round(g.deposit, 4))
 ```

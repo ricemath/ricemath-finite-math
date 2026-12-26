@@ -581,18 +581,72 @@ class DayCountFactor(NamedTuple):
     denominator: int
     factor: float
 
-def bond_price(face: float, coupon_rate: float, frequency: int, periods: int, redemption: float, next_coupon_fraction: float, yield_rate: float) -> BondPrice: ...
-def bond_price_f32(face: float, coupon_rate: float, frequency: int, periods: int, redemption: float, next_coupon_fraction: float, yield_rate: float) -> BondPrice: ...
-def bond_yield(dirty_price: float, face: float, coupon_rate: float, frequency: int, periods: int, redemption: float, next_coupon_fraction: float) -> float: ...
-def bond_yield_f32(dirty_price: float, face: float, coupon_rate: float, frequency: int, periods: int, redemption: float, next_coupon_fraction: float) -> float: ...
-def bond_duration(face: float, coupon_rate: float, frequency: int, periods: int, redemption: float, next_coupon_fraction: float, yield_rate: float) -> BondDuration: ...
-def bond_duration_f32(face: float, coupon_rate: float, frequency: int, periods: int, redemption: float, next_coupon_fraction: float, yield_rate: float) -> BondDuration: ...
+def bond_price(
+    face: float,
+    coupon_rate: float,
+    frequency: int,
+    periods: int,
+    redemption: float,
+    next_coupon_fraction: float,
+    yield_rate: float,
+) -> BondPrice: ...
+def bond_price_f32(
+    face: float,
+    coupon_rate: float,
+    frequency: int,
+    periods: int,
+    redemption: float,
+    next_coupon_fraction: float,
+    yield_rate: float,
+) -> BondPrice: ...
+def bond_yield(
+    dirty_price: float,
+    face: float,
+    coupon_rate: float,
+    frequency: int,
+    periods: int,
+    redemption: float,
+    next_coupon_fraction: float,
+) -> float: ...
+def bond_yield_f32(
+    dirty_price: float,
+    face: float,
+    coupon_rate: float,
+    frequency: int,
+    periods: int,
+    redemption: float,
+    next_coupon_fraction: float,
+) -> float: ...
+def bond_duration(
+    face: float,
+    coupon_rate: float,
+    frequency: int,
+    periods: int,
+    redemption: float,
+    next_coupon_fraction: float,
+    yield_rate: float,
+) -> BondDuration: ...
+def bond_duration_f32(
+    face: float,
+    coupon_rate: float,
+    frequency: int,
+    periods: int,
+    redemption: float,
+    next_coupon_fraction: float,
+    yield_rate: float,
+) -> BondDuration: ...
 def zero_coupon_price(face: float, yield_rate: float, frequency: int, years: float) -> float: ...
-def zero_coupon_price_f32(face: float, yield_rate: float, frequency: int, years: float) -> float: ...
+def zero_coupon_price_f32(
+    face: float, yield_rate: float, frequency: int, years: float
+) -> float: ...
 def zero_coupon_yield(price: float, face: float, frequency: int, years: float) -> float: ...
 def zero_coupon_yield_f32(price: float, face: float, frequency: int, years: float) -> float: ...
-def day_count_factor(start: Date, end: Date, convention: int, next_coupon: Date | None = None, frequency: int = 0) -> DayCountFactor: ...
-def day_count_factor_f32(start: Date, end: Date, convention: int, next_coupon: Date | None = None, frequency: int = 0) -> DayCountFactor: ...
+def day_count_factor(
+    start: Date, end: Date, convention: int, next_coupon: Date | None = None, frequency: int = 0
+) -> DayCountFactor: ...
+def day_count_factor_f32(
+    start: Date, end: Date, convention: int, next_coupon: Date | None = None, frequency: int = 0
+) -> DayCountFactor: ...
 def days_between(start: Date, end: Date) -> int: ...
 def is_leap_year(year: int) -> bool: ...
 
@@ -604,7 +658,15 @@ class LoanSummary:
     first_interest: float
     first_principal: float
     last_payment: date
-    def __init__(self, payment: float, total_paid: float, total_interest: float, first_interest: float, first_principal: float, last_payment: date) -> None: ...
+    def __init__(
+        self,
+        payment: float,
+        total_paid: float,
+        total_interest: float,
+        first_interest: float,
+        first_principal: float,
+        last_payment: date,
+    ) -> None: ...
 
 @dataclass(frozen=True)
 class LoanTerms:
@@ -643,7 +705,26 @@ class SavingsGoal:
     interest_earned: float
     reached_without_deposits: bool
 
-def loan_summary(principal: float, rate_percent_per_year: float, payments_per_year: int, payments: int, first_payment: date) -> LoanSummary: ...
+def loan_summary(
+    principal: float,
+    rate_percent_per_year: float,
+    payments_per_year: int,
+    payments: int,
+    first_payment: date,
+) -> LoanSummary: ...
 def loan_compare(a: LoanTerms, b: LoanTerms) -> LoanComparison: ...
-def extra_payment_effect(principal: float, rate_percent_per_year: float, payments_per_year: int, payments: int, extra_payment: float) -> ExtraPaymentEffect: ...
-def savings_goal(target: float, start_balance: float, rate_percent_per_year: float, deposits_per_year: int, deposits: int, when: When = ...) -> SavingsGoal: ...
+def extra_payment_effect(
+    principal: float,
+    rate_percent_per_year: float,
+    payments_per_year: int,
+    payments: int,
+    extra_payment: float,
+) -> ExtraPaymentEffect: ...
+def savings_goal(
+    target: float,
+    start_balance: float,
+    rate_percent_per_year: float,
+    deposits_per_year: int,
+    deposits: int,
+    when: When = ...,
+) -> SavingsGoal: ...

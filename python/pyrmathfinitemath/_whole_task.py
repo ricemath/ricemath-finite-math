@@ -8,6 +8,7 @@ functions, for example ``total_interest_u``.
 
 import ctypes
 import datetime as dt
+import inspect
 from dataclasses import dataclass
 from typing import Literal
 
@@ -130,7 +131,7 @@ _bind("savings_goal", _D, _D, _D, _U32, _U32, ctypes.c_int32, ctypes.POINTER(_Go
 
 
 def _unsigned(name: str, value: int) -> int:
-    """Return a count as a C unsigned 32-bit value or raise ``ValueError`` that names the argument."""
+    """Return a count as a C unsigned 32-bit value or raise ``ValueError`` naming the argument."""
     if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value < 2**32:
         message = f"{name} must be an integer in 0..2**32"
         raise ValueError(message)
@@ -165,7 +166,7 @@ class LoanTerms:
 
 @dataclass(frozen=True)
 class LoanComparison:
-    """Two loans compared. Differences are ``b - a``; ``cheaper`` is "first", "second" or "equal"."""
+    """Two loans compared; differences are ``b - a``; ``cheaper`` is first, second or equal."""
 
     payment_a: float
     payment_b: float
@@ -309,14 +310,7 @@ def extra_payment_effect(
     )
 
 
-def savings_goal(
-    target: float,
-    start_balance: float,
-    rate_percent_per_year: float,
-    deposits_per_year: int,
-    deposits: int,
-    when: When = When.END,
-) -> SavingsGoal:
+def savings_goal(*args: float, **named: float | When) -> SavingsGoal:
     """Tell you the deposit that reaches a savings target, with the interest earned.
 
     Units: money in one currency; the rate in percent a year; ``when`` is ``When.END`` or
@@ -325,6 +319,11 @@ def savings_goal(
     Example: ``savings_goal(target=20000, start_balance=2000, rate_percent_per_year=3.0,
     deposits_per_year=12, deposits=60).deposit`` is 273.436431953.
     """
+    bound = _GOAL_SIGNATURE.bind(*args, **named)
+    bound.apply_defaults()
+    target, start_balance, rate_percent_per_year, deposits_per_year, deposits, when = (
+        bound.arguments.values()
+    )
     out = _GoalOut()
     _call(
         "savings_goal",
@@ -343,3 +342,20 @@ def savings_goal(
         out.interest_earned,
         bool(out.reached_without_deposits),
     )
+
+
+# Six inputs, as in the stub file: the signature is declared here so that the names stay keywords.
+_GOAL_SIGNATURE = inspect.Signature(
+    [
+        inspect.Parameter(n, inspect.Parameter.POSITIONAL_OR_KEYWORD, annotation=t)
+        for n, t in (
+            ("target", float),
+            ("start_balance", float),
+            ("rate_percent_per_year", float),
+            ("deposits_per_year", int),
+            ("deposits", int),
+        )
+    ]
+    + [inspect.Parameter("when", inspect.Parameter.POSITIONAL_OR_KEYWORD, default=When.END)]
+)
+savings_goal.__signature__ = _GOAL_SIGNATURE  # type: ignore[attr-defined]
