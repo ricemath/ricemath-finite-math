@@ -97,7 +97,10 @@ func TestBondYieldReplayAndRoundTrip(t *testing.T) {
 	for _, r := range bondRows(t, "price") {
 		if r[6] > -0.015 && r[3] < 100 {
 			b := bondOf(r)
-			p, _ := BondPriceAt(b, r[6])
+			p, perr := BondPriceAt(b, r[6])
+			if perr != nil {
+				t.Fatal(perr)
+			}
 			y, err := BondYield(p.Dirty, b)
 			if err != nil || math.Abs(y-r[6]) > 1e-9*(1+math.Abs(r[6])) {
 				t.Errorf("roundtrip %v: %g %v", r, y, err)
@@ -186,8 +189,14 @@ func dateOf(t *testing.T, s []string) Date {
 func sameFraction(t *testing.T, f DayCountFactor[float64], expected string) {
 	t.Helper()
 	ps, qs, _ := strings.Cut(expected, "/")
-	p, _ := strconv.ParseInt(ps, 10, 64)
-	q, _ := strconv.ParseInt(qs, 10, 64)
+	p, err := strconv.ParseInt(ps, 10, 64)
+	if err != nil {
+		t.Fatal(err)
+	}
+	q, err := strconv.ParseInt(qs, 10, 64)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if f.Numerator*q != p*f.Denominator {
 		t.Fatalf("%+v vs %s", f, expected)
 	}
@@ -206,11 +215,14 @@ func TestDayCountReplay(t *testing.T) {
 	for _, r := range pairs {
 		a, b := dateOf(t, r[0:3]), dateOf(t, r[3:6])
 		days, err := DaysBetween(a, b)
-		want, _ := strconv.ParseInt(r[6], 10, 64)
+		want, perr := strconv.ParseInt(r[6], 10, 64)
+		if perr != nil {
+			t.Fatal(perr)
+		}
 		if err != nil || days != want {
 			t.Fatalf("days %v: %d %v", r, days, err)
 		}
-		if back, _ := DaysBetween(b, a); back != -want {
+		if back, berr := DaysBetween(b, a); berr != nil || back != -want {
 			t.Fatalf("reverse days %v", r)
 		}
 		for k, c := range conv {
@@ -227,7 +239,10 @@ func TestDayCountReplay(t *testing.T) {
 	}
 	for _, r := range icma {
 		a, b, n := dateOf(t, r[0:3]), dateOf(t, r[3:6]), dateOf(t, r[6:9])
-		fr, _ := strconv.ParseUint(r[9], 10, 32)
+		fr, perr := strconv.ParseUint(r[9], 10, 32)
+		if perr != nil {
+			t.Fatal(perr)
+		}
 		f, err := DayCountFactorOf[float64](a, b, ActualActualIcma, &IcmaPeriod{NextCoupon: n, Frequency: uint32(fr)})
 		if err != nil {
 			t.Fatal(err)

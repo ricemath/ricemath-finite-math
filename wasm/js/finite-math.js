@@ -181,7 +181,7 @@ export async function load(source) {
     const code = text(exports.rm_finite_wasm_status_name(errorStatus));
     return new FiniteMathError(errorStatus, code, input, reason, expected, found);
   }
-  /** @param {Function} run @param {Function} runMeasured @returns {Record<string, Function>} */
+  /** @param {Function} run @param {Function} runMeasured @param {Function} runDated @returns {Record<string, Function>} */
   function functions(run, runMeasured, runDated) {
     /** @param {string} name @param {ArrayLike<number>} args @param {string | number} [when]
      * @returns {Float64Array} */

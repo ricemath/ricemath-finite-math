@@ -8,6 +8,7 @@ Standard library only. Exit 0 when both lists are equal and non-empty; exit 1 ot
 
 import platform
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -112,7 +113,7 @@ def exported_names(library: str) -> set[str]:
     """Return the defined global T symbols starting with rm_ (leading '_' removed on macOS)."""
     try:
         result = subprocess.run(
-            ["nm", "-g", "--defined-only", library],
+            [shutil.which("nm") or "nm", "-g", "--defined-only", library],
             check=True,
             capture_output=True,
             text=True,

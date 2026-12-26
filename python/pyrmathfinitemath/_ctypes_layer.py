@@ -25,7 +25,9 @@ NAMES = [cls.__name__ for cls in _error_types] + [
 _functions = (
     _native.ARGUMENTS | _native.SCALAR_ARGUMENTS | _native.CASH_ARGUMENTS | _native.MATRIX_ARGUMENTS
 )
-NAMES += ["Convention", "BondPrice", "BondDuration", "DayCountFactor", "days_between", "is_leap_year"]
+NAMES += [
+    "Convention", "BondPrice", "BondDuration", "DayCountFactor", "days_between", "is_leap_year",
+]
 NAMES += [
     name + suffix
     for name in (
@@ -36,7 +38,10 @@ NAMES += [
 ]  # fmt: skip
 NAMES += ["Period"] + [name + suffix for name in _functions for suffix in ("", "_f32")]
 NAMES += [name + suffix for name in _dated.ARGUMENTS for suffix in ("", "_f32")]
-NAMES += ["LpResult", "MAXIMIZE", "MINIMIZE", "LE", "EQ", "GE", "lp_solve", "lp_solve_exact", "lp_solve_steps"]
+NAMES += [
+    "LpResult", "MAXIMIZE", "MINIMIZE", "LE", "EQ", "GE",
+    "lp_solve", "lp_solve_exact", "lp_solve_steps",
+]
 for _module in (
     _errors, _native, _tvm, _scalar, _cash_flows, _dated, _bonds, _matrix, _uncertain, _simplex,
 ):

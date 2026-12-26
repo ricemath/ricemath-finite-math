@@ -61,7 +61,7 @@ def dated_functions() -> list[tuple[str, list[tuple[str, str]]]]:
 RESULT_NAMES = {"out": "res", "out_value": "value", "out_std_dev": "std_dev"}
 
 
-def dated_formals(name: str, args: list[tuple[str, str]]) -> list[str]:
+def dated_formals(args: list[tuple[str, str]]) -> list[str]:
     """Return the Fortran dummy names of one dated function, without `err`."""
     skip = {"count", "detail", "out_len", "found"}
     return [RESULT_NAMES.get(a, a) for _, a in args if a not in skip]
@@ -119,7 +119,8 @@ def dated_checks(args: list[tuple[str, str]], arrays: list[str]) -> list[str]:
     for f in arrays[1:]:
         orig = next(a for a in position if RESULT_NAMES.get(a, a) == f)
         body += [f"if (size({f}) /= size({arrays[0]})) then",
-                 f"   call local_error(err, RM_LENGTH_MISMATCH, {position.index(orig) - 1}, '{f}', &",
+                 (f"   call local_error(err, RM_LENGTH_MISMATCH, {position.index(orig) - 1}, "
+                  f"'{f}', &"),
                  "      'must have as many values as the amounts')", "   return", "end if"]
     return body
 
@@ -133,7 +134,7 @@ def dated_call_args(args: list[tuple[str, str]], first: str) -> list[str]:
 
 def dated_procedure(name: str, args: list[tuple[str, str]], suf: str, kind: str) -> str:
     """Return the Fortran subroutine of one dated function and one precision."""
-    formals = dated_formals(name, args)
+    formals = dated_formals(args)
     arrays = [RESULT_NAMES.get(a, a) for t, a in args if t.startswith("const ")]
     decl = dated_decls(name, args, kind)
     all_roots = name == "xirr_all"
@@ -152,22 +153,28 @@ def dated_procedure(name: str, args: list[tuple[str, str]], suf: str, kind: str)
     if all_roots:
         body.append("found = int(found_c)")
     specific = f"{name}_f32" if suf else f"{name}_f64"
-    lines = [f"   subroutine {specific}({', '.join(formals + ['err'])})"]
+    lines = [f"   subroutine {specific}({', '.join([*formals, 'err'])})"]
     lines += [f"      {x}" for x in decl + body] + [f"   end subroutine {specific}"]
     return "\n".join(map(wrap, lines))
 
-# Header functions that are written by hand in fortran/tools/bonds_*.f90 (the generator handles one result).
+# Header functions that are written by hand in fortran/tools/bonds_*.f90
+# (the generator handles one result).
 NOT_OFFERED = {
     "bond_price", "bond_yield", "bond_duration", "zero_coupon_price", "zero_coupon_yield",
     "day_count_factor", "days_between", "is_leap_year",
 }  # fmt: skip
 
 def functions() -> list[tuple[str, list[tuple[str, str]]]]:
-    """Return (name, [(ctype, argument)]) for each f64 computing function; the linear programming functions are written by hand."""
+    """Return (name, [(ctype, argument)]) for each f64 computing function.
+
+    The linear programming functions are written by hand.
+    """
     out = []
     pat = r"^int32_t rm_finite_(\w+)\((.*)\);$"
     for m in re.finditer(pat, HEADER.read_text(), re.MULTILINE):
-        if m.group(1).endswith("_f32") or m.group(1) == "error_kind" or m.group(1).startswith("lp_") or m.group(1) in NOT_OFFERED or m.group(1) in DATED:
+        fname = m.group(1)
+        if (fname.endswith("_f32") or fname == "error_kind" or fname.startswith("lp_")
+                or fname in NOT_OFFERED or fname in DATED):
             continue
         args = [a.strip().rsplit(" ", 1) for a in m.group(2).split(",")]
         out.append((m.group(1), [(t + " *" if a[0] == "*" else t, a.lstrip("*")) for t, a in args]))
@@ -460,7 +467,10 @@ def module() -> str:
     proc = (ROOT / "fortran/tools/lp_proc.f90").read_text()
     decl += (ROOT / "fortran/tools/bonds_decl.f90").read_text()
     proc += (ROOT / "fortran/tools/bonds_proc.f90").read_text()
-    return text.replace("   end interface corr_pointer\n\n", "   end interface corr_pointer\n\n" + decl, 1).replace("\nend module ricemath_finite_math", f"{proc}\nend module ricemath_finite_math", 1)
+    end_interface = "   end interface corr_pointer\n\n"
+    return text.replace(end_interface, end_interface + decl, 1).replace(
+        "\nend module ricemath_finite_math", f"{proc}\nend module ricemath_finite_math", 1
+    )
 
 
 def replay_case(name: str, args: list[tuple[str, str]], *, single: bool) -> str:

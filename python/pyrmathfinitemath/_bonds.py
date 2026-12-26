@@ -3,10 +3,9 @@
 
 import ctypes
 import inspect
-from collections import namedtuple
 from collections.abc import Callable
 from enum import IntEnum
-from typing import Any
+from typing import Any, NamedTuple, cast
 
 from . import _native as c
 from ._errors import check
@@ -20,13 +19,36 @@ Convention = IntEnum(
     " ACTUAL_ACTUAL_ISDA ACTUAL_ACTUAL_ICMA",
     start=0,
 )  # the values are the C day count codes
-BondPrice = namedtuple(
-    "BondPrice", "dirty accrued clean"
-)  # dirty price, accrued interest, clean price
-BondDuration = namedtuple("BondDuration", "macaulay modified convexity price_change_1bp")
-DayCountFactor = namedtuple(
-    "DayCountFactor", "numerator denominator factor"
-)  # exact fraction and its value
+
+
+class BondPrice(NamedTuple):
+    """Dirty price, accrued interest and clean price."""
+
+    dirty: float
+    accrued: float
+    clean: float
+
+
+class BondDuration(NamedTuple):
+    """Macaulay and modified duration, convexity and the price change for 1 bp."""
+
+    macaulay: float
+    modified: float
+    convexity: float
+    price_change_1bp: float
+
+
+class DayCountFactor(NamedTuple):
+    """Exact fraction and its value."""
+
+    numerator: int
+    denominator: int
+    factor: float
+
+
+_Scalar = type[ctypes.c_double] | type[ctypes.c_float] | type[ctypes.c_int64] | type[ctypes.c_int32]
+_Extra = Date | int | None
+_Native = Callable[..., int]
 
 
 _DATES = ("start_year", "start_month", "start_day", "end_year", "end_month", "end_day")
@@ -55,7 +77,7 @@ _U32 += ("next_month", "next_day")
 _I32 = ("year", "start_year", "end_year", "next_year", "convention")
 
 
-def _bind(name: str, scalar: Any) -> Any:
+def _bind(name: str, scalar: _Scalar) -> _Native:
     function = getattr(c.LIB, "rm_finite_" + name)
     types = []
     for arg in _NAMES[name.removesuffix("_f32")]:
@@ -84,7 +106,7 @@ def _unsigned(**values: int) -> None:
             raise ValueError(message)
 
 
-def _run(name: str, scalar: Any, count: int, *args: float) -> list[Any]:
+def _run(name: str, scalar: _Scalar, count: int, *args: float) -> list[Any]:
     out = (scalar * count)()
     detail = c.ErrorDetail()
     code = _bind(name, scalar)(*args, out, ctypes.byref(detail))
@@ -92,50 +114,52 @@ def _run(name: str, scalar: Any, count: int, *args: float) -> list[Any]:
     return list(out)
 
 
-def _bond(scalar: Any, name: str, count: int, before: tuple, bond: tuple, after: tuple) -> list:
+def _bond(scalar: _Scalar, name: str, count: int, args: tuple, start: int) -> list:
+    before, bond, after = args[:start], args[start : start + 6], args[start + 6 :]
     _unsigned(frequency=bond[2], periods=bond[3])
     return _run(name, scalar, count, *before, *bond, *after)
 
 
-def _sfx(scalar: Any) -> str:
+def _sfx(scalar: _Scalar) -> str:
     return "_f32" if scalar is ctypes.c_float else ""
 
 
-def _price(scalar: Any, *args: float) -> BondPrice:
-    return BondPrice(*_bond(scalar, "bond_price" + _sfx(scalar), 3, (), args[:6], args[6:]))
+def _price(scalar: _Scalar, *args: float) -> BondPrice:
+    d, a, k = _bond(scalar, "bond_price" + _sfx(scalar), 3, args, 0)
+    return BondPrice(dirty=d, accrued=a, clean=k)
 
 
-def _duration(scalar: Any, *args: float) -> BondDuration:
-    return BondDuration(*_bond(scalar, "bond_duration" + _sfx(scalar), 4, (), args[:6], args[6:]))
+def _duration(scalar: _Scalar, *args: float) -> BondDuration:
+    ma, mo, cx, bp = _bond(scalar, "bond_duration" + _sfx(scalar), 4, args, 0)
+    return BondDuration(macaulay=ma, modified=mo, convexity=cx, price_change_1bp=bp)
 
 
-def _yield(scalar: Any, *args: float) -> float:
-    return _bond(scalar, "bond_yield" + _sfx(scalar), 1, args[:1], args[1:], ())[0]
+def _yield(scalar: _Scalar, *args: float) -> float:
+    return _bond(scalar, "bond_yield" + _sfx(scalar), 1, args, 1)[0]
 
 
-def _zero(
-    name: str, scalar: Any, first: float, second: float, frequency: int, years: float
+def _zero(name: str, scalar: _Scalar, values: tuple[float, float, int, float]) -> float:
+    _unsigned(frequency=values[2])
+    return _run(name + _sfx(scalar), scalar, 1, *values)[0]
+
+
+def _zero_price(
+    scalar: _Scalar, face: float, yield_rate: float, frequency: int, years: float
 ) -> float:
-    _unsigned(frequency=frequency)
-    return _run(name + _sfx(scalar), scalar, 1, first, second, frequency, years)[0]
+    return _zero("zero_coupon_price", scalar, (face, yield_rate, frequency, years))
 
 
-def _zero_price(scalar: Any, face: float, yield_rate: float, frequency: int, years: float) -> float:
-    return _zero("zero_coupon_price", scalar, face, yield_rate, frequency, years)
-
-
-def _zero_yield(scalar: Any, price: float, face: float, frequency: int, years: float) -> float:
-    return _zero("zero_coupon_yield", scalar, price, face, frequency, years)
+def _zero_yield(scalar: _Scalar, price: float, face: float, frequency: int, years: float) -> float:
+    return _zero("zero_coupon_yield", scalar, (price, face, frequency, years))
 
 
 def _factor(
-    scalar: Any,
-    start: Date,
-    end: Date,
-    convention: int,
-    next_coupon: Date | None = None,
-    frequency: int = 0,
+    scalar: _Scalar, start: Date, end: Date, convention: int, *tail: _Extra, **named: _Extra
 ) -> DayCountFactor:
+    names = ("next_coupon", "frequency")
+    given = dict(zip(names, tail, strict=False)) | named
+    next_coupon = cast("Date | None", given.get("next_coupon"))
+    frequency = cast("int", given.get("frequency", 0))
     _unsigned(frequency=frequency)
     nxt = next_coupon if next_coupon is not None else (0, 0, 0)
     out, fraction, detail = scalar(), (ctypes.c_int64 * 2)(), c.ErrorDetail()
@@ -144,13 +168,27 @@ def _factor(
         *start, *end, convention, *nxt, frequency, ctypes.byref(out), fraction, ctypes.byref(detail)
     )
     check(code, _NAMES["day_count_factor"], detail)
-    return DayCountFactor(fraction[0], fraction[1], out.value)
+    return DayCountFactor(numerator=fraction[0], denominator=fraction[1], factor=out.value)
 
 
-def _variant(impl: Callable, scalar: Any, name: str, doc: str) -> Callable:
+_FACTOR_PARAMETERS = [
+    inspect.Parameter(n, inspect.Parameter.POSITIONAL_OR_KEYWORD, default=d)
+    for n, d in (
+        ("scalar", inspect.Parameter.empty),
+        ("start", inspect.Parameter.empty),
+        ("end", inspect.Parameter.empty),
+        ("convention", inspect.Parameter.empty),
+        ("next_coupon", None),
+        ("frequency", 0),
+    )
+]
+_factor.__dict__["__signature__"] = inspect.Signature(_FACTOR_PARAMETERS)
+
+
+def _variant(impl: Callable[..., Any], scalar: _Scalar, name: str, doc: str) -> Callable[..., Any]:
     """Return `impl` fixed to one scalar type, under a public name."""
 
-    def function(*args: Any, **kwargs: Any) -> Any:
+    def function(*args: float, **kwargs: int) -> object:
         return impl(scalar, *args, **kwargs)
 
     function.__name__ = function.__qualname__ = name
@@ -201,7 +239,9 @@ for _name, _impl in (
     ("zero_coupon_yield", _zero_yield),
     ("day_count_factor", _factor),
 ):
-    globals()[_name + "_f32"] = _variant(_impl, _SINGLE, _name + "_f32", f"Return `{_name}` in binary32.")
+    globals()[_name + "_f32"] = _variant(
+        _impl, _SINGLE, _name + "_f32", f"Return `{_name}` in binary32."
+    )
 
 
 def days_between(start: Date, end: Date) -> int:

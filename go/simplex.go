@@ -392,7 +392,7 @@ func lpMakePlan(n int, relations []Relation, b []Frac) lpPlan {
 	return p
 }
 
-func lpFill(core *lpCore, a, b []Frac, p lpPlan, n int) {
+func lpFill(core *lpCore, a, b []Frac, p *lpPlan, n int) {
 	si := n
 	for i := 0; i < core.m; i++ {
 		for j := 0; j < n; j++ {
@@ -425,7 +425,7 @@ func lpFill(core *lpCore, a, b []Frac, p lpPlan, n int) {
 	}
 }
 
-func lpFinish(core *lpCore, sense Sense, c, a, b []Frac, p lpPlan, pivots int) (LpResult, error) {
+func lpFinish(core *lpCore, sense Sense, c, a, b []Frac, p *lpPlan, pivots int) (LpResult, error) {
 	n, m := len(c), len(b)
 	maxi := sense == Maximize
 	res := lpStatusOnly(LpOptimal, n, m, pivots)
@@ -441,12 +441,12 @@ func lpFinish(core *lpCore, sense Sense, c, a, b []Frac, p lpPlan, pivots int) (
 		return res, err
 	}
 	for i := 0; i < m; i++ {
-		ax, err := lpDot(a[i*n:(i+1)*n], res.X)
-		if err != nil {
-			return res, err
+		ax, aerr := lpDot(a[i*n:(i+1)*n], res.X)
+		if aerr != nil {
+			return res, aerr
 		}
-		if res.Slack[i], err = b[i].sub(ax); err != nil {
-			return res, err
+		if res.Slack[i], aerr = b[i].sub(ax); aerr != nil {
+			return res, aerr
 		}
 		y := core.cells[m][p.initCol[i]].neg()
 		if p.flip[i] == maxi {
@@ -462,12 +462,12 @@ func lpFinish(core *lpCore, sense Sense, c, a, b []Frac, p lpPlan, pivots int) (
 			if aij.isZero() || yi.isZero() {
 				continue
 			}
-			prod, err := yi.mul(aij)
-			if err != nil {
-				return res, err
+			prod, perr := yi.mul(aij)
+			if perr != nil {
+				return res, perr
 			}
-			if s, err = s.add(prod); err != nil {
-				return res, err
+			if s, perr = s.add(prod); perr != nil {
+				return res, perr
 			}
 		}
 		if res.ReducedCost[j], err = c[j].sub(s); err != nil {
@@ -499,7 +499,7 @@ func lpSolveCore(sense Sense, c, a []Frac, relations []Relation, b []Frac, on lp
 			core.cells[i][j] = FracZero
 		}
 	}
-	lpFill(core, a, b, p, n)
+	lpFill(core, a, b, &p, n)
 	pivots := 0
 	if p.cols > p.art0 {
 		art0 := p.art0
@@ -553,7 +553,7 @@ func lpSolveCore(sense Sense, c, a []Frac, relations []Relation, b []Frac, on lp
 	if !ok {
 		return lpStatusOnly(LpUnbounded, n, m, pivots), nil
 	}
-	return lpFinish(core, sense, c, a, b, p, pivots)
+	return lpFinish(core, sense, c, a, b, &p, pivots)
 }
 
 // LpSolve solves max or min c'x subject to the rows of a (row-major, m*n), relations and b,

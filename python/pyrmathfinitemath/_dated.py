@@ -4,6 +4,7 @@
 import ctypes
 import datetime as dt
 import inspect
+from collections.abc import Callable
 
 from . import _native as c
 from ._errors import LengthMismatchError, check
@@ -108,11 +109,13 @@ def _same_length(name: str, expected: int, found: int) -> None:
         raise LengthMismatchError(name, expected, found, "wrong array length")
 
 
-def _make(name: str, order: tuple[str, ...], doc: str, f32: bool):
+def _make(
+    name: str, order: tuple[str, ...], doc: str, *, f32: bool
+) -> Callable[..., object]:
     """Build the public function of one dated C export, in binary64 or binary32."""
 
     def function(*args: object, **kwargs: object) -> object:
-        given = dict(zip(order, args))
+        given = dict(zip(order, args, strict=False))
         given.update(kwargs)
         for key, value in DEFAULTS.get(name, {}).items():
             given.setdefault(key, value)
@@ -167,5 +170,5 @@ _PUBLIC = {
 }
 for _n, (_order, _doc) in _PUBLIC.items():
     for _f32 in (False, True):
-        _f = _make(_n, tuple("day_numbers" if o == "dates" else o for o in _order), _doc, _f32)
+        _f = _make(_n, tuple("day_numbers" if o == "dates" else o for o in _order), _doc, f32=_f32)
         globals()[_f.__name__] = _f

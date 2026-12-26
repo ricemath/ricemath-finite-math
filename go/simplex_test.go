@@ -121,7 +121,7 @@ func TestLpReferenceCasesAgreeExactly(t *testing.T) {
 				t.Fatalf("want unbounded: %s", line)
 			}
 		default:
-			checkLpOptimal(t, line, r, rel, a, b, parseFrac(t, f[8]))
+			checkLpOptimal(t, line, &r, rel, a, b, parseFrac(t, f[8]))
 		}
 	}
 	if count < 120 {
@@ -129,7 +129,7 @@ func TestLpReferenceCasesAgreeExactly(t *testing.T) {
 	}
 }
 
-func checkLpOptimal(t *testing.T, line string, r LpResult, rel []Relation, a, b []Frac, want Frac) {
+func checkLpOptimal(t *testing.T, line string, r *LpResult, rel []Relation, a, b []Frac, want Frac) {
 	t.Helper()
 	if r.Status != LpOptimal || r.Objective.Cmp(want) != 0 {
 		t.Fatalf("%s: status %d objective %s want %s", line, r.Status, r.Objective, want)
@@ -177,9 +177,12 @@ func TestLpTextbookCase(t *testing.T) {
 		t.Fatalf("got %s", got)
 	}
 	calls := 0
-	r2, _ := LpSolveSteps(Maximize, []Frac{f(3), f(5)}, []Frac{f(1), f(0), f(0), f(2), f(3), f(2)},
+	r2, serr := LpSolveSteps(Maximize, []Frac{f(3), f(5)}, []Frac{f(1), f(0), f(0), f(2), f(3), f(2)},
 		[]Relation{RelLe, RelLe, RelLe}, []Frac{f(4), f(12), f(18)},
 		func(LpTableau, int, int) { calls++ })
+	if serr != nil {
+		t.Fatal(serr)
+	}
 	if calls != r2.Pivots+1 {
 		t.Fatalf("calls %d pivots %d", calls, r2.Pivots)
 	}
@@ -208,7 +211,10 @@ func TestLpInvalidInputs(t *testing.T) {
 	if _, err = FracFromFloat64(1.0 / zeroF()); !errors.Is(err, ErrInvalidInput) {
 		t.Fatalf("inf: %v", err)
 	}
-	h, _ := NewFrac(1<<62, 1)
+	h, herr := NewFrac(1<<62, 1)
+	if herr != nil {
+		t.Fatal(herr)
+	}
 	h2 := mustMul(t, h, h) // 2^124 fits
 	_, err = LpSolve(Maximize, []Frac{h2, h2}, []Frac{h2, f(7), f(5), h2}, []Relation{RelLe, RelLe}, []Frac{h2, h2})
 	if !errors.Is(err, ErrNoValue) {

@@ -122,8 +122,16 @@ func ExampleXnpv() {
 	// docs:start-dated
 	amounts := []float64{-10000, 2750, 4250, 3250, 2750}
 	days := []int64{0, 60, 303, 411, 456}
-	v, _ := finitemath.Xnpv(0.09, amounts, days)
-	r, _ := finitemath.Xirr(amounts, days, 0.1)
+	v, err := finitemath.Xnpv(0.09, amounts, days)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	r, err := finitemath.Xirr(amounts, days, 0.1)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
 	fmt.Printf("dated xnpv %.6f\ndated xirr %.6f\n", v, r)
 	// docs:end-dated
 
