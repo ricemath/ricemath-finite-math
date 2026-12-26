@@ -39,7 +39,7 @@ func checkBond[T Float](b *Bond[T]) error {
 		return err
 	}
 	w := b.NextCouponFraction
-	return check(w > 0 && w <= 1, "next_coupon_fraction", "must be in (0, 1]")
+	return check(0 < w && w <= 1, "next_coupon_fraction", "must be in (0, 1]")
 }
 
 func checkBondYield[T Float](b *Bond[T], y T) (T, error) {
