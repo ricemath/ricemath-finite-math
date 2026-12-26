@@ -1,0 +1,3 @@
+- Plan: make double_declining_balance period search closed-form (no per-period loop) and check life limits; add failing tests first; update docs and CHANGELOG.
+- Read src/depreciation.rs: loop at double_declining_balance; plan closed form book=cost*ln_1p(-r) power, cap when book<=salvage -> 0.
+- Appended tests to tests/depreciation.rs (huge life timing, loop-vs-closed-form). Next: edit src/depreciation.rs.
