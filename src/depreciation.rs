@@ -6,6 +6,10 @@
 //! locator missing and `read: none`; no textbook source was read.
 
 use crate::Float;
+
+/// Periods up to this number use the step-by-step loop; later periods use the closed form.
+const EXACT_LOOP_PERIODS: u32 = 64;
+
 pub use crate::depreciation_u::{
     declining_balance_propagate, declining_balance_u, double_declining_balance_propagate,
     double_declining_balance_u, straight_line_propagate, straight_line_u,
@@ -205,9 +209,6 @@ pub fn declining_balance<T: Float>(
 /// # References
 ///
 /// Method: `docs/methods/depreciation.md#double_declining_balance`.
-/// Periods up to this number use the step-by-step loop; later periods use the closed form.
-const EXACT_LOOP_PERIODS: u32 = 64;
-
 pub fn double_declining_balance<T: Float>(
     cost: T,
     salvage: T,
