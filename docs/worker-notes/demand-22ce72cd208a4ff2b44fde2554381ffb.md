@@ -1,0 +1,2 @@
+Plan: edit Cargo.toml include, gate.sh package step, release-ci.yml, test, CHANGELOG, gitignore.
+Cargo.toml include done; next gate.sh step, release-ci.yml, mjs check, CHANGELOG, gitignore, git-msg removal
