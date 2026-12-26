@@ -453,6 +453,15 @@ tar -xf "$gotmp/source.tar" -C "$gotmp"
 )
 rm -rf "$gotmp"
 
+# The gnatcheck tool is installed outside the default PATH; put it first when the folder exists.
+if [ -d "$HOME/.local/opt/gnatcheck/gate-bin" ]; then
+  PATH="$HOME/.local/opt/gnatcheck/gate-bin:$PATH"
+  export PATH
+fi
+# The installed AUnit project is found with no extra path other than /usr/share/gpr.
+GPR_PROJECT_PATH="/usr/share/gpr${GPR_PROJECT_PATH:+:$GPR_PROJECT_PATH}"
+export GPR_PROJECT_PATH
+
 step "Ada: build with warnings as errors (ada/)"
 if command -v gprbuild >/dev/null 2>&1; then
   gprbuild -j2 -q -P ada/ricemath_finite_math.gpr
@@ -476,7 +485,7 @@ if command -v gnatcheck >/dev/null 2>&1 && command -v gprbuild >/dev/null 2>&1; 
   gnat_out="$gnat_obj/lib/gnatcheck.out"
   rm -f "$gnat_out"
   gnat_rc=0
-  gnat_text=$(gnatcheck -q -P ada/ricemath_finite_math.gpr -rules -from=ada/gnatcheck.rules 2>&1) || gnat_rc=$?
+  gnat_text=$(gnatcheck -q -P ada/ricemath_finite_math.gpr -rules -from="$PWD/ada/gnatcheck.rules" 2>&1) || gnat_rc=$?
   if [ "$gnat_rc" -ne 0 ]; then
     gnat_found=0
     if [ -f "$gnat_out" ]; then
@@ -504,7 +513,8 @@ else
 fi
 
 step "Ada: AUnit tests, Float and Long_Float"
-if command -v gprbuild >/dev/null 2>&1 && [ -f /usr/share/gpr/aunit.gpr ]; then
+if command -v gprbuild >/dev/null 2>&1; then
+  [ -f /usr/share/gpr/aunit.gpr ] || fail "AUnit is missing: /usr/share/gpr/aunit.gpr not found, but gprbuild is installed"
   gprbuild -j2 -q -P ada/tests/ricemath_tests.gpr
   (cd ada/tests && ../../target/ada/tests/test_runner)
   (cd ada/tests && ../../target/ada/tests/measured_checks)

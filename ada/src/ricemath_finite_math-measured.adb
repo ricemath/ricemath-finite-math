@@ -139,6 +139,53 @@ package body Ricemath_Finite_Math.Measured is
       Var    : Real := 0.0;
       R0     : constant Integer := Corr'First (1);
       C0     : constant Integer := Corr'First (2);
+
+      function Variance return Real is
+         V : Real := 0.0;
+      begin
+         for I in 1 .. N loop
+            for J in 1 .. N loop
+               declare
+                  Si : constant Real := X (X'First + I - 1).Std_Dev;
+                  Sj : constant Real := X (X'First + J - 1).Std_Dev;
+                  C  : constant Real :=
+                    (if Corr'Length (1) = 0
+                     then (if I = J then 1.0 else 0.0)
+                     else Corr (R0 + I - 1, C0 + J - 1));
+               begin
+                  if Si /= 0.0 and then Sj /= 0.0 then
+                     V := V + Result.Grad (I) * Result.Grad (J) * C * Si * Sj;
+                  end if;
+               end;
+            end loop;
+         end loop;
+         return V;
+      end Variance;
+
+      procedure Mark_Near_Limit is
+      begin
+         for I in 1 .. N loop
+            declare
+               V : constant Real := X (X'First + I - 1).Value;
+               S : constant Real := X (X'First + I - 1).Std_Dev;
+            begin
+               if S > 0.0
+                 and then (V - 2.0 * S < Lo (Lo'First + I - 1)
+                           or else V + 2.0 * S > Hi (Hi'First + I - 1)
+                           or else (I <= Strict'Length
+                                    and then Strict (Strict'First + I - 1)
+                                    and then V - 2.0 * S
+                                             <= Lo (Lo'First + I - 1)))
+               then
+                  Result.Note :=
+                    (Kind   => Near_Limit,
+                     Input  => To_Text (Name_At (Names, I)),
+                     Reason => To_Text ("input near limit"));
+                  exit;
+               end if;
+            end;
+         end loop;
+      end Mark_Near_Limit;
    begin
       for I in X'Range loop
          if not Finite (X (I).Std_Dev) or else X (I).Std_Dev < 0.0 then
@@ -174,48 +221,13 @@ package body Ricemath_Finite_Math.Measured is
             return Result;
          end if;
       end loop;
-      for I in 1 .. N loop
-         for J in 1 .. N loop
-            declare
-               Si : constant Real := X (X'First + I - 1).Std_Dev;
-               Sj : constant Real := X (X'First + J - 1).Std_Dev;
-               C  : constant Real :=
-                 (if Corr'Length (1) = 0
-                  then (if I = J then 1.0 else 0.0)
-                  else Corr (R0 + I - 1, C0 + J - 1));
-            begin
-               if Si /= 0.0 and then Sj /= 0.0 then
-                  Var := Var + Result.Grad (I) * Result.Grad (J) * C * Si * Sj;
-               end if;
-            end;
-         end loop;
-      end loop;
+      Var := Variance;
       if not Finite (Var) then
          Result.Err := No_Value_Error ("std_dev is not finite");
          return Result;
       end if;
       Result.Dev := Math.Sqrt (Real'Max (Var, 0.0));
-      for I in 1 .. N loop
-         declare
-            V : constant Real := X (X'First + I - 1).Value;
-            S : constant Real := X (X'First + I - 1).Std_Dev;
-         begin
-            if S > 0.0
-              and then (V - 2.0 * S < Lo (Lo'First + I - 1)
-                        or else V + 2.0 * S > Hi (Hi'First + I - 1)
-                        or else (I <= Strict'Length
-                                 and then Strict (Strict'First + I - 1)
-                                 and then V - 2.0 * S
-                                          <= Lo (Lo'First + I - 1)))
-            then
-               Result.Note :=
-                 (Kind   => Near_Limit,
-                  Input  => To_Text (Name_At (Names, I)),
-                  Reason => To_Text ("input near limit"));
-               exit;
-            end if;
-         end;
-      end loop;
+      Mark_Near_Limit;
       if Result.Note.Kind = No_Note and then Corner /= "" then
          Result.Note :=
            (Kind   => Near_Limit,
