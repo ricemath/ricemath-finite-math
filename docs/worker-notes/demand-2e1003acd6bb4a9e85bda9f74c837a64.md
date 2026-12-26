@@ -4,3 +4,4 @@
 - 2026-12-26T13:05:11Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-2e1003acd6bb4a9e85bda9f74c837a64.md, tests/depreciation.rs.
 - Edited src/depreciation.rs closed form. Running depreciation tests.
 - Docs/CHANGELOG/doc comment updated; tests pass. Next: fmt, commit.
+- Committed. Ending.
