@@ -174,7 +174,8 @@ pub struct LoanSummary<T> {
 /// `rate_percent_per_year / 100 / payments_per_year`.
 ///
 /// # Precision
-/// Caller-type computation: each field is the value of the direct call of the function that makes it.
+/// D45 rule: caller-type computation. Each field is the value of the direct call of the function that makes it,
+/// rounded once, by the final operation in `T`.
 ///
 /// # Usage
 /// `principal` is money above 0. `rate_percent_per_year` is a nominal percent from 0 to 1000.
@@ -292,7 +293,8 @@ fn cost_of<T: Float>(t: &LoanTerms<T>) -> Result<(T, T), Error> {
 /// later payment is not made cheaper for that.
 ///
 /// # Precision
-/// Caller-type computation: the payment and total paid are the values of [`schedule`] and [`total_paid`].
+/// D45 rule: caller-type computation. The payment and total paid are the values of [`schedule`] and
+/// [`total_paid`], rounded once, by the final operation in `T`.
 ///
 /// # Usage
 /// Each of `a` and `b` is a [`LoanTerms`]; see [`loan_summary`] for the ranges.
@@ -369,7 +371,8 @@ pub struct ExtraPaymentEffect<T> {
 /// interest is at most `payment + extra`, that is the last payment. At most `payments` steps.
 ///
 /// # Precision
-/// Caller-type computation; the "before" values are those of [`schedule`] and [`total_interest`].
+/// D45 rule: caller-type computation. The "before" values are those of [`schedule`] and
+/// [`total_interest`]; each result is rounded once, by the final operation in `T`.
 ///
 /// # Usage
 /// `extra_payment` is money paid on top of each regular payment, 0 or more. For the other
@@ -458,7 +461,8 @@ pub struct SavingsGoal<T> {
 /// `deposit = sinking_fund_payment(r, n, target - start (1+r)^n, when)`.
 ///
 /// # Precision
-/// Caller-type computation; the deposit is the value of [`sinking_fund_payment`].
+/// D45 rule: caller-type computation. The deposit is the value of [`sinking_fund_payment`], rounded
+/// once, by the final operation in `T`.
 ///
 /// # Usage
 /// `target` is money above 0; `start_balance` is money, 0 or more.

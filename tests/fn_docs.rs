@@ -154,8 +154,8 @@ fn every_public_function_states_its_precision_rule() {
             count += 1;
         }
     }
-    // 117 public functions (the 8 of bonds and daycount, the 9 of dated and the 4 of simplex included) (plain and _u / _propagate forms); each one states its precision rule.
-    assert_eq!(count, 117);
+    // 121 public functions (the 4 of whole_task included;  (the 8 of bonds and daycount, the 9 of dated and the 4 of simplex included) (plain and _u / _propagate forms); each one states its precision rule.
+    assert_eq!(count, 121);
 }
 
 #[test]
@@ -192,6 +192,7 @@ fn spec_names() -> Vec<String> {
             !text.contains("\nmodule: bonds\n")
                 && !text.contains("\nmodule: daycount\n")
                 && !text.contains("\nmodule: dated\n")
+                && !text.contains("\nmodule: whole_task\n")
         })
         .map(|p| p.file_stem().expect("stem").to_string_lossy().into_owned())
         .collect();
