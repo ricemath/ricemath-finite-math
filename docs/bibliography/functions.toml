@@ -534,22 +534,6 @@ method = "docs/methods/simplex.md#tableau-basis"
 kind = "definition"
 method = "docs/methods/simplex.md#lp_work_len"
 
-["Measured::new"]
-kind = "definition"
-method = "docs/methods/uncertain.md#measured-new"
-
-["Measured::exact"]
-kind = "definition"
-method = "docs/methods/uncertain.md#measured-exact"
-
-["Measured::value"]
-kind = "definition"
-method = "docs/methods/uncertain.md#measured-value"
-
-["Measured::std_dev"]
-kind = "definition"
-method = "docs/methods/uncertain.md#measured-std_dev"
-
 ["lp_solve"]
 kind = "algorithm"
 method = "docs/methods/simplex.md#lp_solve"
