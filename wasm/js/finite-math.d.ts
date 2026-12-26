@@ -54,23 +54,6 @@ export interface DayCountFactor {
   denominator: number;
   factor: number;
 }
-/** A measured input: a value and its standard deviation. */
-export interface Measured {
-  value: number;
-  stdDev: number;
-}
-/** The result of a call with at least one measured input. */
-export interface MeasuredResult {
-  value: number;
-  stdDev: number;
-  /** Partial derivative of the value for each real input, in call order. */
-  gradient: number[];
-  /** The input whose 2-standard-deviation interval leaves its range or hits a corner, or null. */
-  near_limit: string | null;
-  warnings: string[];
-  /** Outputs without a usable deviation, with reasons (empty for one-output calls). */
-  unavailable: Record<string, string>;
-}
 /** A loan for `loanCompare`. Rates are percent a year; `paymentsPerYear` is 1, 2, 3, 4, 6, 12, 26 or 52. */
 export interface LoanTerms { principal: number; ratePercentPerYear: number; paymentsPerYear: number; payments: number; fees: number }
 export interface LoanSummaryInput { principal: number; ratePercentPerYear: number; paymentsPerYear: number; payments: number; firstPayment: [number, number, number] | Date }
@@ -94,6 +77,23 @@ export interface SavingsGoalInput {
   when?: "end" | "begin" | 0 | 1;
 }
 export interface SavingsGoal { deposit: number; totalDeposits: number; valueOfStart: number; interestEarned: number; reachedWithoutDeposits: boolean }
+/** A measured input: a value and its standard deviation. */
+export interface Measured {
+  value: number;
+  stdDev: number;
+}
+/** The result of a call with at least one measured input. */
+export interface MeasuredResult {
+  value: number;
+  stdDev: number;
+  /** Partial derivative of the value for each real input, in call order. */
+  gradient: number[];
+  /** The input whose 2-standard-deviation interval leaves its range or hits a corner, or null. */
+  near_limit: string | null;
+  warnings: string[];
+  /** Outputs without a usable deviation, with reasons (empty for one-output calls). */
+  unavailable: Record<string, string>;
+}
 export interface Functions {
   call(name: string, args: ArrayLike<number>, when?: When): Float64Array;
   fv(rate: number, nper: number, pmt: number, pv: number, when?: When): number;
