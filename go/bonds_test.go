@@ -95,18 +95,19 @@ func TestBondYieldReplayAndRoundTrip(t *testing.T) {
 		}
 	}
 	for _, r := range bondRows(t, "price") {
-		if r[6] > -0.015 && r[3] < 100 {
-			b := bondOf(r)
-			p, perr := BondPriceAt(b, r[6])
-			if perr != nil {
-				t.Fatal(perr)
-			}
-			y, err := BondYield(p.Dirty, b)
-			if err != nil || math.Abs(y-r[6]) > 1e-9*(1+math.Abs(r[6])) {
-				t.Errorf("roundtrip %v: %g %v", r, y, err)
-			}
+		if r[6] <= -0.015 || r[3] >= 100 {
+			continue
 		}
-	}
+		b := bondOf(r)
+		p, perr := BondPriceAt(b, r[6])
+		if perr != nil {
+			t.Fatal(perr)
+		}
+		y, err := BondYield(p.Dirty, b)
+		if err != nil || math.Abs(y-r[6]) > 1e-9*(1+math.Abs(r[6])) {
+			t.Errorf("roundtrip %v: %g %v", r, y, err)
+		}
+}
 }
 
 func TestZeroCouponReplay(t *testing.T) {

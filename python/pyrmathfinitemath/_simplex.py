@@ -124,7 +124,7 @@ def lp_solve_exact(sense: int, cost: Sequence, a: Sequence, relations: Sequence[
                     frac("reduced_cost"))
 
 
-def lp_solve_steps(
+def lp_solve_steps(  # noqa: PLR0913, PLR0917 - public signature, kept
     sense: int, cost: Sequence, a: Sequence, relations: Sequence[int],
     b: Sequence, callback: Callable,
 ) -> str:
@@ -138,7 +138,7 @@ def lp_solve_steps(
     (cn, cd), (an, ad), (bn, bd) = _fractions(cost), _fractions(a), _fractions(b)
     failure: list[Exception] = []
 
-    def trampoline(
+    def trampoline(  # noqa: PLR0913, PLR0917 - fixed by the C callback type
         _user: object, phase: int, rows: int, cols: int, num: Sequence[int], den: Sequence[int],
         entering: int, leaving: int,
     ) -> int:
