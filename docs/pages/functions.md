@@ -790,6 +790,133 @@ These functions work on a loan that you pay back with equal payments. `nper` is 
 
 **Sources:** derived in this repository. Method: docs/methods/amortization.md#total_paid.
 
+## Whole tasks in one call
+
+Each function here answers a whole question in one record, so that you do not select and join small functions. Money is in one currency and is not rounded to cents; the period rate is `rate / 100 / payments_per_year`; payments are at the end of each period.
+
+**Languages:** these functions are in Rust now (`ricemath_finite_math::whole_task`); the other languages do not have them yet. There is no `_u` form: for a measured rate or principal use `total_interest_u`, `total_paid_u` and the other `_u` functions.
+
+### loan_summary
+
+**In plain words:** Tells you the whole picture of a loan in one record.
+
+**More detail:** Gives the payment, total paid, total interest, the interest and principal of the first payment, the date of the last payment and the schedule. Dates are 12/n months after the first date, always counted from it (31 January gives 28 February, then 31 March), or 14 or 7 days for 26 or 52 payments a year.
+
+**How it fits:** [loan_compare](#loan_compare) compares two loans; [extra_payment_effect](#extra_payment_effect) adds an extra payment; [schedule](#schedule) is the table.
+
+**Inputs:**
+
+- `principal`: amount borrowed; above 0.
+- `rate_percent_per_year`: nominal rate in percent (6.4 is 6.4 %); from 0 to 1000.
+- `payments_per_year`: 1, 2, 3, 4, 6, 12, 26 or 52.
+- `payments`: number of payments; a whole number from 1 to 10000.
+- `first_payment`: date of the first payment, `(year, month, day)`.
+
+**Result:** A record: payment, total_paid, total_interest, first_interest, first_principal, last_payment and schedule.
+
+**It fails when:** an input is NaN, infinite or out of its range; the error names the argument and says what is permitted. A last date after the year 9999 gives no value.
+
+**Example (Rust):**
+
+```rust
+let s = loan_summary(1200.0_f64, 0.0, 12, 12, (2027, 1, 1)).unwrap();
+assert_eq!(s.payment, 100.0);
+```
+
+**Method:** Calls `schedule`, `total_paid` and `total_interest` with the period rate.
+
+**Sources:** derived in this repository. Method: docs/methods/whole_task.md#loan_summary.
+
+### loan_compare
+
+**In plain words:** Tells you which of two loans costs less.
+
+**More detail:** Each loan has a principal, rate, payments per year, number of payments and one-time fees. The total cost is total paid plus fees; it is not discounted to present value. Differences are b - a.
+
+**How it fits:** [loan_summary](#loan_summary) gives one loan in full.
+
+**Inputs:**
+
+- `a`, `b`: the terms of each loan (`principal`, `rate_percent_per_year`, `payments_per_year`, `payments`, `fees`); `fees` is 0 or more.
+
+**Result:** payment_a, payment_b, total_cost_a, total_cost_b, payment_difference, cost_difference and cheaper (First, Second or Equal).
+
+**It fails when:** an input is NaN, infinite or out of its range; the error names the argument and says what is permitted.
+
+**Example (Rust):**
+
+```rust
+let t = LoanTerms { principal: 1200.0_f64, rate_percent_per_year: 0.0, payments_per_year: 12, payments: 12, fees: 0.0 };
+assert_eq!(loan_compare(t, LoanTerms { fees: 10.0, ..t }).unwrap().cheaper, Cheaper::First);
+```
+
+**Method:** Adds the fees to `total_paid` of each loan and compares.
+
+**Sources:** derived in this repository. Method: docs/methods/whole_task.md#loan_compare.
+
+### extra_payment_effect
+
+**In plain words:** Tells you how much sooner a loan ends, and how much interest you save, with an extra payment each period.
+
+**More detail:** Goes through the periods: interest is the balance times the period rate; when balance plus interest is at most payment plus extra, that is the last payment.
+
+**How it fits:** [loan_summary](#loan_summary) is the loan with no extra payment.
+
+**Inputs:**
+
+- `principal`: amount borrowed; above 0.
+- `rate_percent_per_year`: nominal rate in percent (6.4 is 6.4 %); from 0 to 1000.
+- `payments_per_year`: 1, 2, 3, 4, 6, 12, 26 or 52.
+- `payments`: number of payments; a whole number from 1 to 10000.
+- `extra_payment`: paid on top of each payment; 0 or more.
+
+**Result:** payment, payments_before, payments_after, payments_saved, interest_before, interest_after, interest_saved and last_payment_amount.
+
+**It fails when:** an input is NaN, infinite or out of its range; the error names the argument and says what is permitted.
+
+**Example (Rust):**
+
+```rust
+let e = extra_payment_effect(1200.0_f64, 0.0, 12, 12, 100.0).unwrap();
+assert_eq!(e.payments_after, 6);
+```
+
+**Method:** A loop of at most `payments` steps over the balance.
+
+**Sources:** derived in this repository. Method: docs/methods/whole_task.md#extra_payment_effect.
+
+### savings_goal
+
+**In plain words:** Tells you the deposit that reaches a savings target.
+
+**More detail:** The start balance grows by itself; the deposits make up the rest. If the start balance alone reaches the target, the deposit is 0.
+
+**How it fits:** [sinking_fund_payment](#sinking_fund_payment) is the same question with no start balance.
+
+**Inputs:**
+
+- `target`: money to reach; above 0.
+- `start_balance`: money now; 0 or more.
+- `rate_percent_per_year`: nominal rate in percent (6.4 is 6.4 %); from 0 to 1000.
+- `deposits_per_year`: 1, 2, 3, 4, 6, 12, 26 or 52.
+- `deposits`: number of deposits; 1 to 10000.
+- `when`: `End` or `Begin` of each period.
+
+**Result:** deposit, total_deposits, value_of_start, interest_earned and reached_without_deposits.
+
+**It fails when:** an input is NaN, infinite or out of its range; the error names the argument and says what is permitted.
+
+**Example (Rust):**
+
+```rust
+let g = savings_goal(10000.0_f64, 0.0, 0.0, 12, 40, When::End).unwrap();
+assert_eq!(g.deposit, 250.0);
+```
+
+**Method:** Calls `sinking_fund_payment` for `target - start (1+r)^n`.
+
+**Sources:** derived in this repository. Method: docs/methods/whole_task.md#savings_goal.
+
 ## Depreciation
 
 Depreciation spreads the cost of an asset over its life. `salvage` is the value at the end of the life.

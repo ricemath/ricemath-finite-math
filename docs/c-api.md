@@ -233,7 +233,7 @@ The table describes both precisions: `T` means `double` for the listed name,
 
 The sections after `absorptionProbabilities` hold the functions for bonds, day counts, dated cash flows and linear programming (`lp_solve`, `lp_solve_steps`). Their sections give the C call; the header has the same prototypes.
 
-Not in this language: `xnpv_dates`, `lp_solve_f64`.
+Not in this language: `xnpv_dates`, `lp_solve_f64`, `loan_summary`, `loan_compare`, `extra_payment_effect`, `savings_goal`.
 
 `size_t` is used for array dimensions and counts. `uint32_t` is used for integer
 periods, lifetimes, exponents and step counts. Time-value `nper` is a `T`, while
