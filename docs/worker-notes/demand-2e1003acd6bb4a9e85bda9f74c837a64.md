@@ -1,7 +1,0 @@
-- Plan: make double_declining_balance period search closed-form (no per-period loop) and check life limits; add failing tests first; update docs and CHANGELOG.
-- Read src/depreciation.rs: loop at double_declining_balance; plan closed form book=cost*ln_1p(-r) power, cap when book<=salvage -> 0.
-- Appended tests to tests/depreciation.rs (huge life timing, loop-vs-closed-form). Next: edit src/depreciation.rs.
-- 2026-12-26T13:05:11Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-2e1003acd6bb4a9e85bda9f74c837a64.md, tests/depreciation.rs.
-- Edited src/depreciation.rs closed form. Running depreciation tests.
-- Docs/CHANGELOG/doc comment updated; tests pass. Next: fmt, commit.
-- Committed. Ending.
