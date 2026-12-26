@@ -155,7 +155,6 @@ class SavingsGoal:
 
 
 def loan_summary(
-    *,
     principal: float,
     rate_percent_per_year: float,
     payments_per_year: int,
@@ -181,7 +180,7 @@ def loan_summary(
                        out.first_principal, last)  # fmt: skip
 
 
-def loan_compare(*, a: LoanTerms, b: LoanTerms) -> LoanComparison:
+def loan_compare(a: LoanTerms, b: LoanTerms) -> LoanComparison:
     """Tell you which of two loans costs less, with payments and total costs (fees included).
 
     Units: as ``loan_summary``; ``fees`` are paid once. Raises ``InvalidInputError`` that names the
@@ -203,7 +202,6 @@ def loan_compare(*, a: LoanTerms, b: LoanTerms) -> LoanComparison:
 
 
 def extra_payment_effect(
-    *,
     principal: float,
     rate_percent_per_year: float,
     payments_per_year: int,
@@ -230,7 +228,6 @@ def extra_payment_effect(
 
 
 def savings_goal(
-    *,
     target: float,
     start_balance: float,
     rate_percent_per_year: float,
