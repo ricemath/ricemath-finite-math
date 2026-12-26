@@ -34,4 +34,4 @@ if _whole_task is not None:
     globals().update({name: getattr(_whole_task, name) for name in WHOLE_TASK_NAMES})
     _names = [*_names, *WHOLE_TASK_NAMES]
 
-__all__ = list(_names)
+__all__ = list(_names)  # pyright: ignore[reportUnsupportedDunderAll]
