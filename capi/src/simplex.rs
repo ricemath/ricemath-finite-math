@@ -7,7 +7,7 @@ use super::{
 use core::panic::AssertUnwindSafe;
 use ricemath_finite_math::Error;
 use ricemath_finite_math::simplex::{
-    Frac, LpResult, LpStatus, MAX_DIM, Relation, Sense, Tableau, lp_solve, lp_solve_f64,
+    Fraction, LpResult, LpStatus, MAX_DIM, Relation, Sense, Tableau, lp_solve, lp_solve_f64,
     lp_solve_steps, lp_work_len,
 };
 use std::panic::catch_unwind;
@@ -114,16 +114,20 @@ fn core_fault(e: &Error) -> Fault {
     fault_of(e, ARGS)
 }
 
-fn frac_vec(num: &[i64], den: &[i64]) -> Result<Vec<Frac>, Fault> {
+fn frac_vec(num: &[i64], den: &[i64]) -> Result<Vec<Fraction>, Fault> {
     num.iter()
         .zip(den)
-        .map(|(&p, &q)| Frac::new(i128::from(p), i128::from(q)).map_err(|e| core_fault(&e)))
+        .map(|(&p, &q)| {
+            Fraction::new(i128::from(p), i128::from(q))
+                .ok_or(Error::InvalidInput { name: "den", reason: "must not be 0" })
+                .map_err(|e| core_fault(&e))
+        })
         .collect()
 }
 
-fn put(num: &mut [i64], den: &mut [i64], v: &[Frac]) -> Result<(), Fault> {
+fn put(num: &mut [i64], den: &mut [i64], v: &[Fraction]) -> Result<(), Fault> {
     for ((nu, de), f) in num.iter_mut().zip(den.iter_mut()).zip(v) {
-        let (p, q) = (i64::try_from(f.num()), i64::try_from(f.den()));
+        let (p, q) = (i64::try_from(f.numer()), i64::try_from(f.denom()));
         match (p, q) {
             (Ok(p), Ok(q)) => (*nu, *de) = (p, q),
             _ => {
@@ -192,10 +196,10 @@ pub unsafe extern "C" fn rm_finite_lp_solve(
 
 struct Exact {
     sense: Sense,
-    c: Vec<Frac>,
-    a: Vec<Frac>,
+    c: Vec<Fraction>,
+    a: Vec<Fraction>,
     rel: Vec<Relation>,
-    b: Vec<Frac>,
+    b: Vec<Fraction>,
 }
 
 fn read_exact(
@@ -308,7 +312,7 @@ pub unsafe extern "C" fn rm_finite_lp_solve_exact(
         if out.is_null() {
             return Err(null("out"));
         }
-        let mut work = vec![Frac::ZERO; lp_work_len(m, n)];
+        let mut work = vec![Fraction::ZERO; lp_work_len(m, n)];
         let r =
             lp_solve(p.sense, &p.c, &p.a, &p.rel, &p.b, &mut work).map_err(|e| core_fault(&e))?;
         if r.status == LpStatus::Optimal {
@@ -375,7 +379,7 @@ pub unsafe extern "C" fn rm_finite_lp_solve_steps(
         let Some(cb) = callback else {
             return Err(null("callback"));
         };
-        let mut work = vec![Frac::ZERO; lp_work_len(m, n)];
+        let mut work = vec![Fraction::ZERO; lp_work_len(m, n)];
         let mut stop: Option<Fault> = None;
         let r = lp_solve_steps(
             p.sense,
@@ -389,7 +393,7 @@ pub unsafe extern "C" fn rm_finite_lp_solve_steps(
                     return;
                 }
                 let (rows, cols) = (t.rows(), t.cols());
-                let cells: Vec<Frac> = (0..=rows)
+                let cells: Vec<Fraction> = (0..=rows)
                     .flat_map(|i| (0..=cols).map(move |j| (i, j)))
                     .map(|(i, j)| t.get(i, j))
                     .collect();
