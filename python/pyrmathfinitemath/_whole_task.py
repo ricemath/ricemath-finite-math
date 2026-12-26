@@ -358,4 +358,4 @@ _GOAL_SIGNATURE = inspect.Signature(
     ]
     + [inspect.Parameter("when", inspect.Parameter.POSITIONAL_OR_KEYWORD, default=When.END)]
 )
-setattr(savings_goal, "__signature__", _GOAL_SIGNATURE)
+savings_goal.__signature__ = _GOAL_SIGNATURE  # type: ignore[attr-defined]

@@ -8,7 +8,7 @@ except ImportError:
 
 if _native_pyo3 is not None:
 
-    class LibraryNotFoundError(OSError):  # noqa
+    class LibraryNotFoundError(OSError):
         """The C library was not found; only the ctypes layer raises this error."""
 
     __version__: str = _native_pyo3.__version__
