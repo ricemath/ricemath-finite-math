@@ -64,6 +64,7 @@ pub mod payment_parts;
 pub mod periods_rate;
 pub mod simplex;
 pub mod tvm;
+pub mod whole_task;
 pub mod uncertain;
 mod uncertain_core;
 
