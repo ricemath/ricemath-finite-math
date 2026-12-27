@@ -12,6 +12,8 @@ __pycache__/
 /wasm/js/LICENSE-MIT
 /wasm/js/LICENSE-APACHE
 /wasm/js/NOTICE
+# Copied into python/ by the wheel workflow; never committed.
+/python/NOTICE
 /wasm/js/*.tgz
 /scratch/
 /.git-msg/

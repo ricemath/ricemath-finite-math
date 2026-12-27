@@ -5,6 +5,7 @@ The newest release is first.
 
 ## Unreleased
 
+- Licences: NOTICE now has the licence texts of the crates that the compiled packages contain (libc, libm, once_cell, pyo3, pyo3-ffi, and the Rust standard library notice). The section is written by `tools/third_party_notices.py --write`, and the gate fails when it is old. The wheel, the npm package and the C archive carry NOTICE with the licence files. libm is listed as MIT only, as its Cargo.toml says.
 - Fix: the Rust core builds with Rust 1.85 (the `rust-version` in Cargo.toml). A `let` chain in `limit_warning` is now a plain `let ... else`, with the same results. The gate runs `cargo check` with that toolchain when it is installed (required when `CI=true`).
 - Rust: new module `whole_task` with `loan_summary`, `loan_compare`, `extra_payment_effect` and `savings_goal`: a whole loan or savings question in one call and one record (not re-exported at the crate root; the other languages do not have them yet). Money is not rounded to cents. No `_u` form.
 - Gate and CI: the tests now run on the unpacked crate package, as a user gets it; tests that read repository files or start other programs are left out of the package and still run in the gate.
