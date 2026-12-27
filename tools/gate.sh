@@ -690,7 +690,7 @@ assert len(archives) == 1, f"expected exactly one source package, found {archive
 names = tarfile.open(archives[0]).getnames()
 root = names[0].split("/")[0]
 rel = [n[len(root) + 1:] for n in names if n.startswith(root + "/")]
-for need in ("Cargo.toml", "Cargo.lock", "LICENSE-MIT", "LICENSE-APACHE", "src/lib.rs", "capi/src/lib.rs",
+for need in ("Cargo.toml", "Cargo.lock", "LICENSE-MIT", "LICENSE-APACHE", "NOTICE", "src/lib.rs", "capi/src/lib.rs",
              "python/pyo3/src/lib.rs", "python/pyo3/src/keep.rs", "python/pyo3/Cargo.lock"):
     assert need in rel, f"source package lacks {need}"
 bad = [n for n in rel if n.lower().endswith((".so", ".dylib", ".dll", ".a", ".lib", ".pyd"))]
