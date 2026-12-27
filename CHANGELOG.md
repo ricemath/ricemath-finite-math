@@ -5,6 +5,8 @@ The newest release is first.
 
 ## Unreleased
 
+- Docs: Kotlin, PHP, Swift and Visual Basic have their own pages, marked as in preparation, and the Languages line links to them.
+
 - Fix: in the compiled Python build `When` is now the same `enum.IntEnum` as in the other Python build, so `fm.fv(..., when=fm.When.BEGIN)` and `when=1` both work, and a wrong integer gives the same `ValueError` in both builds.
 
 - Fix: every wheel job runs `tools/python/stage_licences.sh` before `maturin build` and `tools/python/check_wheel_licences.py` on its wheels before the upload, so a wheel without LICENSE-MIT, LICENSE-APACHE or NOTICE is not published.
