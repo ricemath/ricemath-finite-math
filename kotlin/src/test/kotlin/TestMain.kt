@@ -105,8 +105,8 @@ private fun dispatch(key: String, a: DoubleArray, w: When): DoubleArray = when (
         "f32:total_paid" -> wrap(FiniteMath.totalPaid(a[0].toFloat(), a[1].toLong(), a[2].toFloat()))
         "f64:npv" -> wrap(FiniteMath.npv(a[0], (sl(a, 1, a.size - 1))))
         "f32:npv" -> wrap(FiniteMath.npv(a[0].toFloat(), fl(sl(a, 1, a.size - 1))))
-        "f64:irr" -> wrap(FiniteMath.irr((sl(a, 0, a.length))))
-        "f32:irr" -> wrap(FiniteMath.irr(fl(sl(a, 0, a.length))))
+        "f64:irr" -> wrap(FiniteMath.irr((sl(a, 0, a.size))))
+        "f32:irr" -> wrap(FiniteMath.irr(fl(sl(a, 0, a.size))))
         "f64:mirr" -> wrap(FiniteMath.mirr((sl(a, 2, a.size - 2)), a[0], a[1]))
         "f32:mirr" -> wrap(FiniteMath.mirr(fl(sl(a, 2, a.size - 2)), a[0].toFloat(), a[1].toFloat()))
         "f64:add" -> wrap(FiniteMath.add(a[0].toInt(), a[1].toInt(), (sl(a, 2, a[0].toInt() * a[1].toInt())), (sl(a, 2 + a[0].toInt() * a[1].toInt(), a[0].toInt() * a[1].toInt()))))
@@ -299,22 +299,15 @@ private fun page() {
     val names = Regex("""^    fun (\w+)\(""", RegexOption.MULTILINE).findAll(wrapper).map { it.groupValues[1] }.toSet()
     val missing = names.filter { !table.contains("| `$it` |") }
     if (missing.isNotEmpty()) fail("the function table of the page has no line for: $missing")
-    for (name in File("kotlin/not-in-this-package.tsv").readLines().filter { it.isNotBlank() }.map { it.substringBefore("\t") }) {
-        check(File("kotlin/not-in-this-package.tsv").readText().contains(name), "tsv line $name")
-    }
     println("page ok: ${names.size} function names in the table")
 }
 
 fun main(args: Array<String>) {
-    try {
-        when (args.firstOrNull()) {
-            "coverage" -> coverage()
-            "replay" -> replay()
-            "errors" -> errors()
-            "page" -> page()
-            else -> fail("usage: TestMainKt coverage|replay|errors|page")
-        }
-    } catch (e: TestFailure) {
-        throw e
+    when (args.firstOrNull()) {
+        "coverage" -> coverage()
+        "replay" -> replay()
+        "errors" -> errors()
+        "page" -> page()
+        else -> fail("usage: TestMainKt coverage|replay|errors|page")
     }
 }
