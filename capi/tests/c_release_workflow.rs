@@ -212,3 +212,53 @@ fn given_c_docs_when_read_then_archive_table_lists_normal_first()
     assert!(normal < v3);
     Ok(())
 }
+
+#[test]
+fn given_c_test_files_when_release_workflow_is_checked_then_all_are_covered_or_excepted()
+-> Result<(), Box<dyn core::error::Error>> {
+    let workflow = read("../.github/workflows/release-ci.yml")?;
+    let tests_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests");
+    let mut test_files = fs::read_dir(tests_dir)?
+        .map(|entry| entry.map(|entry| entry.file_name().to_string_lossy().into_owned()))
+        .collect::<Result<Vec<_>, _>>()?;
+    test_files.retain(|name| Path::new(name).extension().is_some_and(|ext| ext == "rs"));
+    test_files.sort();
+
+    let check = |text: &str| {
+        let jobs = ["  native:\n", "  musl:\n", "  emulated:\n"];
+        let covered = jobs.iter().all(|job| {
+            text.split_once(job).is_some_and(|(_, rest)| {
+                let body = rest
+                    .lines()
+                    .take_while(|line| !line.starts_with("  ") || line.starts_with("    "))
+                    .collect::<Vec<_>>()
+                    .join("\n");
+                body.contains("cargo test --release --locked -p \"$LIB_CAPI_PACKAGE\"")
+                    || body.contains("cross test --release --locked -p \"$LIB_CAPI_PACKAGE\"")
+            })
+        });
+        let exception_list = text.contains("CAPI_TEST_EXCEPTIONS: []");
+        if covered && exception_list {
+            Ok(())
+        } else {
+            Err(test_files
+                .iter()
+                .find(|file| !text.contains(file.as_str()))
+                .cloned()
+                .unwrap_or_else(|| "platform coverage".to_owned()))
+        }
+    };
+    check(&workflow)
+        .map_err(|file| format!("C Rust test {file} is not run by a platform job or excepted"))?;
+
+    let old_workflow = workflow
+        .replace("      - name: Test all C library Rust tests\n        run: cargo test --release --locked -p \"$LIB_CAPI_PACKAGE\"\n", "")
+        .replace("              cargo test --release --locked -p \"$LIB_CAPI_PACKAGE\"\n", "")
+        .replace("      - name: Test all C library Rust tests\n        run: CROSS_CONFIG=\"$GITHUB_WORKSPACE/.github/cross.toml\" cross test --release --locked -p \"$LIB_CAPI_PACKAGE\" --target ${{ matrix.target }}\n", "");
+    let old_workflow = old_workflow.replace("  CAPI_TEST_EXCEPTIONS: []\n", "");
+    assert!(
+        check(&old_workflow).is_err(),
+        "old workflow must fail coverage check"
+    );
+    Ok(())
+}
