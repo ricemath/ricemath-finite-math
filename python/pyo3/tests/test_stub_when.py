@@ -1,26 +1,24 @@
 # Copyright (c) 2026 Kevin J. Rice
-"""Given the type stub, verify its public names, members and IntEnum members on the built package."""
+"""Verify the stub's public names, class members and IntEnum members on the built package."""
 
 import ast
 from pathlib import Path
-from typing import Any
 
 import pyrmathfinitemath as fm
 
 STUB = Path(__file__).resolve().parents[1] / "ricemath_finite_math_pyo3.pyi"
 
 
-def _check_top(node: Any, package: object, found: list[str]) -> None:
+def _check_top(node: ast.stmt, package: object, found: list[str]) -> None:
     """Record a public top-level name that the package lacks."""
-    public = isinstance(
-        node, (ast.ClassDef, ast.FunctionDef)
-    ) and not node.name.startswith("_")
-    if public and not hasattr(package, node.name):
+    if not isinstance(node, (ast.ClassDef, ast.FunctionDef)) or node.name.startswith("_"):
+        return
+    if not hasattr(package, node.name):
         found.append(f"missing name {node.name}")
 
 
 def _check_item(
-    cname: str, cls: type, is_enum: bool, item: Any, found: list[str]
+    cname: str, cls: type, item: ast.stmt, found: list[str], *, is_enum: bool
 ) -> None:
     """Record a missing method or field of a stub class, or a non-int IntEnum member."""
     if isinstance(item, ast.FunctionDef) and not hasattr(cls, item.name):
@@ -45,7 +43,7 @@ def problems(source: str, package: object = fm) -> list[str]:
         cls = getattr(package, node.name)
         is_enum = any(isinstance(b, ast.Name) and b.id == "IntEnum" for b in node.bases)
         for item in node.body:
-            _check_item(node.name, cls, is_enum, item, found)
+            _check_item(node.name, cls, item, found, is_enum=is_enum)
     return found
 
 
