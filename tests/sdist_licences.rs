@@ -1,5 +1,5 @@
 //! The source package build keeps the licence files at the repository root. With copies in python/,
-//! maturin stops ("File ... was already added"). These tests run tools/python/build_sdist.sh in a
+//! maturin stops ("File ... was already added"). These tests run `tools/python/build_sdist.sh` in a
 //! copy of the layout with a stand-in maturin (the real maturin runs in the gate), and read the
 //! workflow files for a direct `maturin sdist` call.
 
@@ -24,7 +24,7 @@ fn in_repository() -> bool {
     present
 }
 
-/// A fresh folder laid out like the repository: tools/python/build_sdist.sh, the three licence
+/// A fresh folder laid out like the repository: `tools/python/build_sdist.sh`, the three licence
 /// files at the root and copies of them in python/. The stand-in maturin checks that python/ has no
 /// copies and that the root has them, then writes an archive the way maturin does.
 fn layout(name: &str) -> PathBuf {
@@ -63,7 +63,10 @@ fn run_script(dir: &Path, out: &str, fail: bool) -> Output {
     cmd.arg(dir.join("tools/python/build_sdist.sh"))
         .arg(out)
         .current_dir(dir)
-        .env("MATURIN", format!("bash {}", dir.join("fake-maturin.sh").display()));
+        .env(
+            "MATURIN",
+            format!("bash {}", dir.join("fake-maturin.sh").display()),
+        );
     if fail {
         cmd.env("FAKE_FAIL", "1");
     } else {
@@ -75,7 +78,11 @@ fn run_script(dir: &Path, out: &str, fail: bool) -> Output {
 fn assert_copies_back(dir: &Path) {
     for f in LICENCES {
         let text = fs::read_to_string(dir.join("python").join(f)).unwrap();
-        assert_eq!(text, format!("copy text of {f}\n"), "copy of {f} not restored");
+        assert_eq!(
+            text,
+            format!("copy text of {f}\n"),
+            "copy of {f} not restored"
+        );
     }
 }
 
@@ -86,7 +93,11 @@ fn the_script_builds_with_copies_present_and_restores_them() {
     }
     let dir = layout("builds");
     let out = run_script(&dir, "out", false);
-    assert!(out.status.success(), "script failed: {}", String::from_utf8_lossy(&out.stderr));
+    assert!(
+        out.status.success(),
+        "script failed: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
     let listing = Command::new("tar")
         .arg("-tzf")
         .arg(dir.join("out/pkg-0.1.0.tar.gz"))
@@ -96,7 +107,10 @@ fn the_script_builds_with_copies_present_and_restores_them() {
     for f in LICENCES {
         let root_entry = format!("pkg-0.1.0/{f}");
         let count = names.lines().filter(|l| *l == root_entry).count();
-        assert_eq!(count, 1, "{f} must be one time at the archive root:\n{names}");
+        assert_eq!(
+            count, 1,
+            "{f} must be one time at the archive root:\n{names}"
+        );
     }
     assert_copies_back(&dir);
 }
@@ -108,7 +122,10 @@ fn the_copies_come_back_after_a_failed_build() {
     }
     let dir = layout("fails");
     let out = run_script(&dir, "out", true);
-    assert!(!out.status.success(), "a failed maturin must fail the script");
+    assert!(
+        !out.status.success(),
+        "a failed maturin must fail the script"
+    );
     assert_copies_back(&dir);
 }
 
