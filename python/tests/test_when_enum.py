@@ -59,7 +59,9 @@ def test_wrong_integer_gives_value_error() -> None:
 
 def test_pickle_and_copy_of_member() -> None:
     """Given a member, when pickled or copied, then the same member comes back."""
-    assert _WhenUnpickler(BytesIO(pickle.dumps(When.BEGIN))).load() is When.BEGIN
+    unpickler = _WhenUnpickler(BytesIO(pickle.dumps(When.BEGIN)))
+    assert unpickler.find_class(When.__module__, When.__name__) is When
+    assert unpickler.load() is When.BEGIN
     assert copy.copy(When.END) is When.END
     assert copy.deepcopy(When.BEGIN) is When.BEGIN
 
