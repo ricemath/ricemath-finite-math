@@ -189,6 +189,15 @@ def type_declarations() -> list[str]:
     return list(seen.values())
 
 
+def _cname(decl: str) -> str:
+    """Return the C function name of a declaration."""
+    found = re.search(r"(rm_finite_\w+)\(", decl)
+    if found is None:
+        message = f"no function name in {decl}"
+        raise ValueError(message)
+    return found.group(1)
+
+
 def declarations(funcs: list[Func]) -> str:
     """Return the text of php/src/declarations.h."""
     lines = [f"/* {BANNER} */", "/* Do not include this file in C code. */"]
@@ -196,10 +205,12 @@ def declarations(funcs: list[Func]) -> str:
     seen = set()
     for text in read_headers():
         body = strip_comments(text)
-        for m in re.finditer(DECL, body, re.MULTILINE | re.DOTALL):
-            seen.add(collapse(m.group(0)))
+        seen.update(
+            collapse(m.group(0))
+            for m in re.finditer(DECL, body, re.MULTILINE | re.DOTALL)
+        )
     order = {f.cname: i for i, f in enumerate(funcs)}
-    decls = sorted(seen, key=lambda s: order[re.search(r"(rm_finite_\w+)\(", s).group(1)])
+    decls = sorted(seen, key=lambda s: order[_cname(s)])
     return "\n".join([*lines, *decls]) + "\n"
 
 
@@ -362,8 +373,12 @@ def convert_lines(func: Func) -> tuple[list[str], list[str]]:
         elif p.pointer and p.const and p.ctype in SCALARS:
             args.append(array_input(func, p, setup))
         elif p.pointer and p.const:
-            setup.append(f"$s_{p.name} = $ffi->new('{p.ctype}');")
-            setup.append(f"${camel(p.name)}->toC($s_{p.name});")
+            setup.extend(
+                (
+                    f"$s_{p.name} = $ffi->new('{p.ctype}');",
+                    f"${camel(p.name)}->toC($s_{p.name});",
+                )
+            )
             args.append(f"\\FFI::addr($s_{p.name})")
         elif p.pointer:
             args.append(f"$o_{p.name}")
@@ -395,8 +410,12 @@ def scalar_input(p: Param, setup: list[str]) -> str:
     if p.name == "when":
         return "$when->value"
     if p.ctype in ("rm_measured", "rm_measured_f32"):
-        setup.append(f"$m_{var} = $ffi->new('{p.ctype}');")
-        setup.append(f"${var}->toC($m_{var});")
+        setup.extend(
+            (
+                f"$m_{var} = $ffi->new('{p.ctype}');",
+                f"${var}->toC($m_{var});",
+            )
+        )
         return f"$m_{var}"
     checks = {"uint32_t": "u32", "size_t": "size", "int32_t": "i32"}
     if p.ctype in checks:
