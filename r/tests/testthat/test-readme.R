@@ -34,6 +34,7 @@ read_expected_output <- function(lines) {
 }
 
 # Writes the blocks to one script, marks each block on stdout, and runs it in a new session.
+# Messages (stderr) are left out, so the package start-up messages do not count as output.
 run_in_new_session <- function(blocks) {
   script <- tempfile(fileext = ".R")
   on.exit(unlink(script), add = TRUE)
@@ -42,7 +43,7 @@ run_in_new_session <- function(blocks) {
   }))
   writeLines(body, script)
   out <- system2(file.path(R.home("bin"), "Rscript"), c("--vanilla", script),
-                 stdout = TRUE, stderr = TRUE)
+                 stdout = TRUE, stderr = FALSE)
   status <- attr(out, "status")
   list(status = if (is.null(status)) 0L else status, out = out)
 }
@@ -61,12 +62,12 @@ test_that("every R example of the page runs in order in a new R session", {
   markers <- grep("^RICEMATH-EXAMPLE [0-9]+$", res$out)
   last <- if (length(markers)) as.integer(sub("RICEMATH-EXAMPLE ", "", res$out[max(markers)])) else 0L
   if (res$status != 0L) {
-    fail(paste0("example ", last, " stopped (status ", res$status, "): ",
-                paste(tail(res$out, 5), collapse = " | ")))
+    fail(paste0("example ", last, " stopped (status ", res$status, ")"))
   }
   expect_equal(length(markers), length(blocks))
 
   # Output of example 1: the lines between its marker and the next marker.
-  first <- res$out[(markers[1] + 1):(markers[2] - 1)]
+  end <- if (length(markers) > 1) markers[2] - 1 else length(res$out)
+  first <- res$out[(markers[1] + 1):end]
   expect_identical(first, read_expected_output(lines))
 })
