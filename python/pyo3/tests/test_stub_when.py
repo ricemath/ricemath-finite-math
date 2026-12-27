@@ -3,26 +3,35 @@
 
 import ast
 from pathlib import Path
+from typing import Any
 
 import pyrmathfinitemath as fm
 
 STUB = Path(__file__).resolve().parents[2] / "pyrmathfinitemath" / "__init__.pyi"
 
 
-def _check_top(node: ast.stmt, package: object, found: list[str]) -> None:
+def _check_top(node: Any, package: object, found: list[str]) -> None:
     """Record a public top-level name that the package lacks."""
-    if isinstance(node, (ast.ClassDef, ast.FunctionDef)) and not node.name.startswith("_"):
-        if not hasattr(package, node.name):
-            found.append(f"missing name {node.name}")
+    public = isinstance(
+        node, (ast.ClassDef, ast.FunctionDef)
+    ) and not node.name.startswith("_")
+    if public and not hasattr(package, node.name):
+        found.append(f"missing name {node.name}")
 
 
-def _check_item(cname: str, cls: type, is_enum: bool, item: ast.stmt, found: list[str]) -> None:
+def _check_item(
+    cname: str, cls: type, is_enum: bool, item: Any, found: list[str]
+) -> None:
     """Record a missing method or field of a stub class, or a non-int IntEnum member."""
     if isinstance(item, ast.FunctionDef) and not hasattr(cls, item.name):
         found.append(f"missing method {cname}.{item.name}")
-    if isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name):
-        if not hasattr(cls, item.target.id) and not issubclass(cls, BaseException):
-            found.append(f"missing field {cname}.{item.target.id}")
+    is_field = isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name)
+    if (
+        is_field
+        and not hasattr(cls, item.target.id)
+        and not issubclass(cls, BaseException)
+    ):
+        found.append(f"missing field {cname}.{item.target.id}")
     if is_enum and isinstance(item, ast.Assign):
         value = item.value
         if not (isinstance(value, ast.Constant) and type(value.value) is int):
@@ -50,7 +59,10 @@ def test_real_stub_has_no_problems() -> None:
 
 def test_missing_name_is_found() -> None:
     """Given a changed stub with an extra public name, when checked, then the name is reported."""
-    changed = STUB.read_text(encoding="utf-8") + "\ndef no_such_function(x: float) -> float: ...\n"
+    changed = (
+        STUB.read_text(encoding="utf-8")
+        + "\ndef no_such_function(x: float) -> float: ...\n"
+    )
     assert "missing name no_such_function" in problems(changed)
 
 

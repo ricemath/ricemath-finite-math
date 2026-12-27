@@ -9,6 +9,8 @@ import pytest
 from pyrmathfinitemath import When
 from pyrmathfinitemath import _ctypes_layer as ctypes_fm
 
+ctypes_any: Any = ctypes_fm
+
 fm: Any = importlib.import_module("pyrmathfinitemath._native_pyo3")
 
 
@@ -42,8 +44,8 @@ def test_member_plain_int_and_ctypes_agree(name: str) -> None:
 
 def test_wrong_integer_gives_value_error() -> None:
     """Given an integer that is no member, when called, then ValueError with the same text."""
-    fv_compiled = getattr(fm, "fv")
-    fv_ctypes = getattr(ctypes_fm, "fv")
+    fv_compiled = fm.fv
+    fv_ctypes = ctypes_any.fv
     with pytest.raises(ValueError, match="when must be 0 or 1") as caught:
         fv_compiled(0.01, 12, -100.0, 0.0, 2)
     with pytest.raises(ValueError, match="when must be 0 or 1") as ref:

@@ -4,10 +4,13 @@
 import copy
 import pickle
 import struct
+from typing import Any
 
 import pytest
 from pyrmathfinitemath import When
 from pyrmathfinitemath import _ctypes_layer as ctypes_fm
+
+ctypes_any: Any = ctypes_fm
 
 ARGS = (0.01, 12, -100.0, 0.0)
 
@@ -36,7 +39,7 @@ def test_member_and_plain_int_give_equal_bits(name: str) -> None:
 
 def test_wrong_integer_gives_value_error() -> None:
     """Given an integer that is no member, when called, then ValueError with the same text."""
-    fv = getattr(ctypes_fm, "fv")
+    fv = ctypes_any.fv
     with pytest.raises(ValueError, match="when must be 0 or 1") as caught:
         fv(*ARGS, 2)
     assert str(caught.value) == "when must be 0 or 1"
