@@ -211,9 +211,6 @@ test('ci runs the gate on push and pull request with pinned actions', () => {
   assert.match(yml, /^on:\n  push:\n    branches: \[main, 'dev-\*', 'release\/\*\*'\]\n    tags: \['\*\*'\]\n  pull_request:\nconcurrency:\n  group: gate-\$\{\{ github\.ref \}\}\n  cancel-in-progress: \$\{\{ !startsWith\(github\.ref, 'refs\/tags\/'\) && !startsWith\(github\.ref, 'refs\/heads\/release\/'\) \}\}\n/m);
   assert.match(yml, /permissions:\n  contents: read/);
   assert.match(yml, /runs-on: ubuntu-24.04/);
-  assert.match(yml, /rustup toolchain install 1.100.1 --profile minimal --component clippy,rustfmt\n\s+rustup default 1.100.1/);
-  assert.match(yml, /node-version: 22/);
-  assert.match(yml, /go-version: '1.26.11'\n\s+cache: false/);
   const commands = ['bash .github/workflows/gate-setup.sh', 'node --test .github/workflows/gate-prerequisites.mjs', 'nice -n 10 tools/gate.sh'];
   let previous = -1;
   for (const command of commands) {
@@ -222,9 +219,34 @@ test('ci runs the gate on push and pull request with pinned actions', () => {
     previous = position;
   }
   const uses = yml.split('\n').filter((line) => line.includes('uses:'));
-  assert.equal(uses.length, 3);
+  assert.equal(uses.length, 1);
   for (const line of uses) assert.match(line, /@[0-9a-f]{40} # \S/);
-  assert.equal(yml.includes('dtolnay/rust-toolchain'), false);
+});
+
+test('ci job uses the shared gate image by its sha256 digest', () => {
+  const yml = readFileSync(join(repo, '.github/workflows/ci.yml'), 'utf8');
+  assert.match(yml, /^    container:\n      image: ghcr\.io\/ricemath\/ricemath-gate@sha256:[0-9a-f]{64}$/m);
+  assert.equal(yml.includes('ghcr.io/ricemath/ricemath-gate:'), false);
+});
+
+test('ci checkout has fetch-depth 0', () => {
+  const yml = readFileSync(join(repo, '.github/workflows/ci.yml'), 'utf8');
+  assert.match(yml, /uses: actions\/checkout@[0-9a-f]{40} # \S+\n\s+with:\n\s+fetch-depth: 0\n/);
+});
+
+test('ci sets safe.directory for the workspace', () => {
+  const yml = readFileSync(join(repo, '.github/workflows/ci.yml'), 'utf8');
+  assert.match(yml, /git config --global --add safe\.directory "\$GITHUB_WORKSPACE"/);
+});
+
+test('gate-setup.sh installs no tool', () => {
+  const setup = readFileSync(join(repo, '.github/workflows/gate-setup.sh'), 'utf8');
+  const installers = /apt-get|apt |rustup|npm install|pip|cpanm|go install|setup-|brew|snap|curl|wget|sudo/;
+  for (const line of setup.split('\n')) {
+    if (line.trimStart().startsWith('#')) continue;
+    assert.equal(installers.test(line), false, line);
+  }
+  assert.match(setup, /cargo fetch --locked --manifest-path/);
 });
 
 for (const field of ['orcid', 'date-released']) {
