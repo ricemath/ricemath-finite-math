@@ -2,7 +2,8 @@
 """Exact linear programming over the C library: double, exact fractions and tableau steps."""
 
 import ctypes
-from collections.abc import Callable, Sequence
+import inspect
+from collections.abc import Sequence
 from fractions import Fraction
 from itertools import starmap
 from typing import NamedTuple, cast
@@ -125,16 +126,23 @@ def lp_solve_exact(sense: int, cost: Sequence, a: Sequence, relations: Sequence[
                     frac("reduced_cost"))
 
 
-def lp_solve_steps(
-    sense: int, cost: Sequence, a: Sequence, relations: Sequence[int],
-    b: Sequence, callback: Callable,
-) -> str:
+_STEPS_ARGS = 6
+
+
+def lp_solve_steps(*problem: object) -> str:
     """Solve and call callback(phase, rows, cols, cells, entering, leaving) for each tableau.
+
+    Call it as lp_solve_steps(sense, cost, a, relations, b, callback), six positional values.
 
     cells is a row-major list of Fraction, (rows+1)*(cols+1) long. entering and leaving are -1
     when none. An exception in the callback stops the solve, never crosses the C call, and is
     raised again here. Return a truthy value to stop early (the solve then raises an error).
     """
+    if len(problem) != _STEPS_ARGS:
+        message = f"lp_solve_steps takes {_STEPS_ARGS} arguments, got {len(problem)}"
+        raise TypeError(message)
+    sense, cost, a, relations, b, callback = cast(
+        "tuple[int, Sequence, Sequence, Sequence[int], Sequence, object]", problem)
     n, m, rel = _shape(sense, cost, a, relations, b)
     (cn, cd), (an, ad), (bn, bd) = _fractions(cost), _fractions(a), _fractions(b)
     failure: list[Exception] = []
@@ -160,6 +168,11 @@ def lp_solve_steps(
     check(code, _NAMES, detail)
     return STATUS_NAMES[status.value]
 
+
+# The six named parameters stay visible to inspect.signature and the stub check.
+_STEPS_NAMES = ("sense", "cost", "a", "relations", "b", "callback")
+lp_solve_steps.__dict__["__signature__"] = inspect.Signature(
+    [inspect.Parameter(name, inspect.Parameter.POSITIONAL_OR_KEYWORD) for name in _STEPS_NAMES])
 
 __all__ = ["EQ", "GE", "LE", "MAXIMIZE", "MINIMIZE", "FiniteMathError", "LpResult",
            "lp_solve", "lp_solve_exact", "lp_solve_steps"]
