@@ -5,19 +5,18 @@ import sys
 from pathlib import Path
 
 B = "https://github.com/ricemath/ricemath-finite-math/blob/main/"
-U = B + "docs/pages/under-construction.md#"
 _LANGS = (
     "Rust=README.md;Go=go/README.md;Python=python/README.md;"
     "JavaScript and TypeScript=wasm/js/README.md;C=docs/c-api.md;R=r/README.md;"
     "Perl=docs/perl.md;Java=java/README.md;Ada=docs/ada.md;"
-    "Kotlin (under construction)=#kotlin;Fortran=fortran/README.md;COBOL=cobol/README.md;"
+    "Kotlin=kotlin/README.md;Fortran=fortran/README.md;COBOL=cobol/README.md;"
     "MATLAB and Octave=docs/matlab.md;C# and .NET=csharp/README.md;"
-    "Excel=docs/excel.md;PHP (under construction)=#php;Swift (under construction)=#swift;"
-    "Visual Basic (under construction)=#vb"
+    "Excel=docs/excel.md;PHP=php/README.md;Swift=swift/README.md;"
+    "Visual Basic=vb/README.md"
 )
 _PAIRS = [x.split("=") for x in _LANGS.split(";")]
 LANGUAGES_LINE = "**Languages:** " + " | ".join(
-    f"[{n}]({U + u[1:] if u[0] == '#' else B + u})" for n, u in _PAIRS
+    f"[{n}]({B + u})" for n, u in _PAIRS
 )
 FOOTER = (
     "---\n"
@@ -37,7 +36,8 @@ BANNED = re.split(
 PAGES = re.split(
     " ",
     "README.md r/README.md python/README.md wasm/js/README.md go/README.md java/README.md "
-    "csharp/README.md fortran/README.md cobol/README.md docs/*.md docs/pages/*.md "
+    "csharp/README.md fortran/README.md cobol/README.md kotlin/README.md php/README.md "
+    "swift/README.md vb/README.md docs/*.md docs/pages/*.md "
     "docs/guide/numbers-with-an-uncertainty.md",
 )
 SOURCE_PAGES = (
@@ -47,6 +47,7 @@ SOURCE_PAGES = (
     "numbers-with-an-uncertainty.md",
 )
 PLAIN = "**In plain words:**"
+PREP = "<!-- package: in preparation -->"
 # Pages that must name every function of functions.md, not only the crate-root ones.
 STRICT_PAGES = ("wasm/js/README.md", "docs/c-api.md")
 
@@ -118,7 +119,9 @@ def check_page(name: str, text: str, funcs: list[str], paras: dict[str, str | No
         errs.append(f"{name}: the section '## Release notes' is missing")
     body = re.split(r"^## Technical notes\s*$", text, flags=re.MULTILINE)[0]
     errs.extend(f"{name}: banned text {b!r}" for b in BANNED if b in body)
-    return errs if source else errs + check_functions_in_page(name, text, funcs, paras)
+    if source or PREP in text:
+        return errs
+    return errs + check_functions_in_page(name, text, funcs, paras)
 
 
 def check_functions_in_page(
@@ -206,6 +209,13 @@ def self_test() -> None:
     omitted = check_page("page.md", good + "Not in this language: `gamma`.\n", every, paras3)
     if omitted:
         sys.exit(f"self-test: strict omitted {omitted}")
+    # A page in preparation needs no functions; without the line all checks apply.
+    prep = good.replace("### AlphaOne", "### Other").replace(f"### beta\n\n{s2}", "")
+    prep = prep.replace("# T\n", f"# T\n\n{PREP}\n", 1)
+    if check_page("kotlin/README.md", prep, funcs, paras):
+        sys.exit("self-test: page in preparation")
+    if not check_page("kotlin/README.md", prep.replace(PREP, ""), funcs, paras):
+        sys.exit("self-test: page without the preparation line")
     if check_page("none.md", "no mark", funcs, paras):
         sys.exit("self-test: no mark")
     print("check_pages self-test ok")
