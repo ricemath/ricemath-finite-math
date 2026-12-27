@@ -211,9 +211,6 @@ test('ci runs the gate on push and pull request with pinned actions', () => {
   assert.match(yml, /^on:\n  push:\n    branches: \[main, 'dev-\*', 'release\/\*\*'\]\n    tags: \['\*\*'\]\n  pull_request:\nconcurrency:\n  group: gate-\$\{\{ github\.ref \}\}\n  cancel-in-progress: \$\{\{ !startsWith\(github\.ref, 'refs\/tags\/'\) && !startsWith\(github\.ref, 'refs\/heads\/release\/'\) \}\}\n/m);
   assert.match(yml, /permissions:\n  contents: read/);
   assert.match(yml, /runs-on: ubuntu-24.04/);
-  assert.match(yml, /rustup toolchain install 1.100.1 --profile minimal --component clippy,rustfmt\n\s+rustup default 1.100.1/);
-  assert.match(yml, /node-version: 22/);
-  assert.match(yml, /go-version: '1.26.11'\n\s+cache: false/);
   const commands = ['bash .github/workflows/gate-setup.sh', 'node --test .github/workflows/gate-prerequisites.mjs', 'nice -n 10 tools/gate.sh'];
   let previous = -1;
   for (const command of commands) {
@@ -222,9 +219,34 @@ test('ci runs the gate on push and pull request with pinned actions', () => {
     previous = position;
   }
   const uses = yml.split('\n').filter((line) => line.includes('uses:'));
-  assert.equal(uses.length, 3);
+  assert.equal(uses.length, 1);
   for (const line of uses) assert.match(line, /@[0-9a-f]{40} # \S/);
-  assert.equal(yml.includes('dtolnay/rust-toolchain'), false);
+});
+
+test('ci job uses the shared gate image by its sha256 digest', () => {
+  const yml = readFileSync(join(repo, '.github/workflows/ci.yml'), 'utf8');
+  assert.match(yml, /^    container:\n      image: ghcr\.io\/ricemath\/ricemath-gate@sha256:[0-9a-f]{64}$/m);
+  assert.equal(yml.includes('ghcr.io/ricemath/ricemath-gate:'), false);
+});
+
+test('ci checkout has fetch-depth 0', () => {
+  const yml = readFileSync(join(repo, '.github/workflows/ci.yml'), 'utf8');
+  assert.match(yml, /uses: actions\/checkout@[0-9a-f]{40} # \S+\n\s+with:\n\s+fetch-depth: 0\n/);
+});
+
+test('ci sets safe.directory for the workspace', () => {
+  const yml = readFileSync(join(repo, '.github/workflows/ci.yml'), 'utf8');
+  assert.match(yml, /git config --global --add safe\.directory "\$GITHUB_WORKSPACE"/);
+});
+
+test('gate-setup.sh installs no tool', () => {
+  const setup = readFileSync(join(repo, '.github/workflows/gate-setup.sh'), 'utf8');
+  const installers = /apt-get|apt install|rustup (target|toolchain|component)|npm install|pip install|cpanm|go install|brew|snap|curl |wget |sudo /;
+  for (const line of setup.split('\n')) {
+    if (line.trimStart().startsWith('#')) continue;
+    assert.equal(installers.test(line), false, line);
+  }
+  assert.match(setup, /cargo fetch --locked --manifest-path/);
 });
 
 for (const field of ['orcid', 'date-released']) {
@@ -355,31 +377,10 @@ test('release workflow check fails when id-token is in the check job, a secret i
   assert.throws(() => checkReleaseWorkflow(env));
 });
 
-test('the setup installs every tool that the gate requires', () => {
+test('the gate still fails when each required tool is missing (setup installs nothing)', () => {
   const setup = readFileSync(join(repo, '.github/workflows/gate-setup.sh'), 'utf8');
-  const source = {
-    'aarch64-linux-gnu-gcc': 'gcc-aarch64-linux-gnu', 'c++': 'build-essential', cargo: 'rustup', cc: 'build-essential',
-    'clang-tidy': 'clang-tidy', cppcheck: 'cppcheck', fpm: 'fortran-fpm', gfortran: ' gfortran ', 'g++': 'build-essential', gcc: 'build-essential', go: 'setup-go',
-    gofumpt: 'gofumpt@v', goimports: 'goimports@v', 'golangci-lint': 'golangci-lint@v', maturin: 'maturin==',
-    mh_lint: 'miss-hit==', mh_metric: 'miss-hit==', mh_style: 'miss-hit==', mkoctfile: 'octave-dev', node: 'setup-node',
-    octave: ' octave ', perl: 'build-essential', perlcritic: 'libperl-critic-perl', perltidy: 'Perl::Tidy@2',
-    prove: 'build-essential', python3: 'python3-dev', 'qemu-aarch64': 'qemu-user', R: 'r-base-dev', Rscript: 'r-base-dev', ruff: 'ruff==', rustup: 'rustup',
-    staticcheck: 'staticcheck@v', tsc: 'typescript@', wine: ' wine ', 'x86_64-w64-mingw32-gcc': 'gcc-mingw-w64-x86-64',
-  };
-  const ci = readFileSync(join(repo, '.github/workflows/ci.yml'), 'utf8');
-  const text = `${setup}\n${ci}`;
   const line = readFileSync(gate, 'utf8').split('\n').find((l) => l.startsWith('for tool in '));
   const tools = line.replace(/^for tool in /, '').replace(/; do$/, '').split(' ');
   assert.deepEqual([...tools].sort(), [...TOOLS].sort());
-  for (const tool of tools) {
-    assert.ok(source[tool], `no setup entry is known for tool ${tool}`);
-    assert.ok(text.includes(source[tool]), `the setup does not install tool ${tool}`);
-  }
-  for (const target of TARGETS) assert.ok(setup.includes(target), `the setup does not add Rust target ${target}`);
-});
-
-test('the setup pins one Perl::Tidy version', () => {
-  const setup = readFileSync(join(repo, '.github/workflows/gate-setup.sh'), 'utf8');
-  assert.match(setup, /Perl::Tidy@\d{8}/);
-  assert.equal(/apt-get install[^\n]*perltidy/.test(setup), false);
+  assert.equal(/Perl::Tidy|cpanm|npm install|pip install/.test(setup), false);
 });
