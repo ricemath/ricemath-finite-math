@@ -10,12 +10,26 @@ const SHORT_NAME: &str = "libricemath_finite_math_capi.so";
 fn library_path() -> PathBuf {
     let target = std::env::var("CARGO_TARGET_DIR")
         .map(PathBuf::from)
-        .unwrap_or_else(|_| Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("target"));
-    let profile = if cfg!(debug_assertions) { "debug" } else { "release" };
+        .unwrap_or_else(|_| {
+            Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("..")
+                .join("target")
+        });
+    let profile = if cfg!(debug_assertions) {
+        "debug"
+    } else {
+        "release"
+    };
     let path = target.join(profile).join(SHORT_NAME);
     if !path.exists() {
         let status = Command::new(env!("CARGO"))
-            .args(["build", "--offline", "--locked", "-p", "ricemath-finite-math-capi"])
+            .args([
+                "build",
+                "--offline",
+                "--locked",
+                "-p",
+                "ricemath-finite-math-capi",
+            ])
             .status()
             .expect("cargo runs");
         assert!(status.success(), "cargo build of the C library failed");
@@ -59,7 +73,9 @@ fn program_linked_with_full_path_needs_only_short_name() {
     let out_dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR"));
     let exe = out_dir.join("soname-smoke");
     let include = Path::new(env!("CARGO_MANIFEST_DIR")).join("include");
-    let smoke = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join("smoke.c");
+    let smoke = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests")
+        .join("smoke.c");
     let status = Command::new("cc")
         .args(["-std=c99", "-Wall", "-Wextra", "-Werror", "-pedantic", "-I"])
         .arg(&include)
@@ -71,7 +87,10 @@ fn program_linked_with_full_path_needs_only_short_name() {
         .expect("cc runs");
     assert!(status.success(), "linking with the full path failed");
     let names = needed(&readelf_dynamic(&exe));
-    assert!(names.iter().any(|name| name == SHORT_NAME), "NEEDED: {names:?}");
+    assert!(
+        names.iter().any(|name| name == SHORT_NAME),
+        "NEEDED: {names:?}"
+    );
     assert!(
         names.iter().all(|name| !name.contains('/')),
         "NEEDED has a path: {names:?}"
