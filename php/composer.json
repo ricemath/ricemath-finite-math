@@ -1,0 +1,13 @@
+{
+    "name": "ricemath/finite-math",
+    "description": "Finance and matrix calculations over the ricemath-finite-math C library, with the PHP FFI extension.",
+    "type": "library",
+    "license": ["MIT", "Apache-2.0"],
+    "require": {
+        "php": ">=8.2",
+        "ext-ffi": "*"
+    },
+    "autoload": {
+        "classmap": ["src/"]
+    }
+}
