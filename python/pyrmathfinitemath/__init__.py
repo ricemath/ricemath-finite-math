@@ -20,6 +20,11 @@ else:
     _names = list(_ctypes_layer.NAMES)
     globals().update({name: getattr(_ctypes_layer, name) for name in _names})
 
+from ._when import When  # one IntEnum in both layers
+
+globals()["When"] = When
+_names = [*_names, "When"] if "When" not in _names else _names
+
 # The whole-task records: ctypes over the C library, in both builds. Not yet in the compiled module.
 WHOLE_TASK_NAMES = [
     "LoanSummary", "LoanTerms", "LoanComparison", "ExtraPaymentEffect", "SavingsGoal",

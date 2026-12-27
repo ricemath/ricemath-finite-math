@@ -1,5 +1,5 @@
 //! Scalar functions preserve the core's input and result bits in f64 and f32.
-use crate::tvm::When;
+use crate::tvm::when_of;
 use pyo3::prelude::*;
 use ricemath_finite_math::Float;
 
@@ -60,15 +60,15 @@ macro_rules! scalars {
     ($($wide:ident, $single:ident, ($($arg:ident: $ty:ident),*) $(, $w:ident)?;)+) => {
         $(
             #[pyfunction]
-            #[pyo3(signature = ($($arg,)* $($w = When::End)?))]
-            fn $wide($($arg: $ty,)* $($w: When)?) -> PyResult<f64> {
-                ricemath_finite_math::$wide::<f64>($($arg.narrow(),)* $($w.into())?)
+            #[pyo3(signature = ($($arg,)* $($w = 0)?))]
+            fn $wide($($arg: $ty,)* $($w: i64)?) -> PyResult<f64> {
+                ricemath_finite_math::$wide::<f64>($($arg.narrow(),)* $(when_of($w)?)?)
                     .map_err(crate::errors::convert)
             }
             #[pyfunction]
-            #[pyo3(signature = ($($arg,)* $($w = When::End)?))]
-            fn $single($($arg: $ty,)* $($w: When)?) -> PyResult<f64> {
-                ricemath_finite_math::$wide::<f32>($($arg.narrow(),)* $($w.into())?)
+            #[pyo3(signature = ($($arg,)* $($w = 0)?))]
+            fn $single($($arg: $ty,)* $($w: i64)?) -> PyResult<f64> {
+                ricemath_finite_math::$wide::<f32>($($arg.narrow(),)* $(when_of($w)?)?)
                     .map(f64::from).map_err(crate::errors::convert)
             }
         )+

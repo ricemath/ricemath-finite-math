@@ -3,19 +3,12 @@
 
 import ctypes
 from collections.abc import Callable
-from enum import IntEnum
 from inspect import Parameter, Signature
 
 from . import _uncertain
 from ._errors import check
 from ._native import ARGUMENTS, LIB, ErrorDetail
-
-
-class When(IntEnum):
-    """Select payments at the end or beginning of each period."""
-
-    END = 0
-    BEGIN = 1
+from ._when import When
 
 
 def _function(name: str, arguments: tuple[str, ...], *, f32: bool) -> Callable[..., float]:
