@@ -225,10 +225,16 @@ fn given_c_test_files_when_release_workflow_is_checked_then_all_are_covered_or_e
     test_files.sort();
 
     let check = |text: &str| {
-        let covered = text.contains("cargo test --release --locked -p \"$LIB_CAPI_PACKAGE\"")
-            && text.contains("cross test --release --locked -p \"$LIB_CAPI_PACKAGE\"");
+        let jobs = ["  native:\n", "  musl:\n", "  emulated:\n"];
+        let covered = jobs.iter().all(|job| {
+            text.split_once(job).is_some_and(|(_, rest)| {
+                let body = rest.split_once("\n  ").map_or(rest, |(body, _)| body);
+                body.contains("cargo test --release --locked -p \"$LIB_CAPI_PACKAGE\"")
+                    || body.contains("cross test --release --locked -p \"$LIB_CAPI_PACKAGE\"")
+            })
+        });
         let exception_list = text.contains("CAPI_TEST_EXCEPTIONS: []");
-        if covered || exception_list {
+        if covered && exception_list {
             Ok(())
         } else {
             Err(test_files
