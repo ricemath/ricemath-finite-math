@@ -1,0 +1,2 @@
+- Plan: add tools/third_party_notices.py, run --write to NOTICE, add gate step --check, fix libm licence line, copy NOTICE into python/ and go/, add tests.
+- go/NOTICE copied from root; wrote gate copy step expects npm/c-release edits
