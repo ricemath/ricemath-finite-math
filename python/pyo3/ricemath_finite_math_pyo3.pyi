@@ -22,9 +22,9 @@ class SingularError(FiniteMathError): ...
 class NoValueError(FiniteMathError): ...
 class NoSolutionError(FiniteMathError): ...
 
-class When:
-    END: ClassVar[When]
-    BEGIN: ClassVar[When]
+class When(IntEnum):
+    END = 0
+    BEGIN = 1
 
 class Period:
     @property
