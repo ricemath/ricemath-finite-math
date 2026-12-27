@@ -14,6 +14,7 @@ __pycache__/
 /wasm/js/NOTICE
 # Copied into python/ by the wheel workflow; never committed.
 /python/NOTICE
+/python/*.egg-info/
 /wasm/js/*.tgz
 /scratch/
 /.git-msg/
