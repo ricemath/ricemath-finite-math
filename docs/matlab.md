@@ -56,8 +56,7 @@ addpath(fullfile(root, 'matlab', 'src'), fullfile(root, 'matlab', 'generated'), 
         fullfile(root, 'target', 'matlab'));
 ```
 
-Create `target/matlab` first. Adapt the static-library name and system linker flags for the target platform. This `mex`
-command is not run by the gate. Run MATLAB `checkcode` separately as the owner step specified by D54. The Octave `pkg`
+Create `target/matlab` first. Adapt the static-library name and system linker flags for the target platform. Run MATLAB `checkcode` separately if you want a style check. The Octave `pkg`
 builder is for Octave; MATLAB uses the source paths above.
 
 ### What differs between MATLAB and Octave
@@ -1486,6 +1485,41 @@ Newest first. Only the changes that you can see from MATLAB and Octave are here.
 
 Ask a question or report a fault on the [issues page](https://github.com/ricemath/ricemath-finite-math/issues).
 
+## Cash flows on dates
+
+These functions take amounts and day numbers as real vectors of the same length. A day number must be a whole number. A wrong input gives the error kind `invalid_input`, in the same way as the other functions. The result is a column vector of double.
+
+- `ricemath.finitemath.xnpv(rate, amounts, day_numbers)` returns the net present value.
+- `ricemath.finitemath.xnpv_with(rate, amounts, day_numbers, year_days)` is the same with the number of days in a year.
+- `ricemath.finitemath.npv_dated(rate, amounts, times)` takes times in years.
+- `ricemath.finitemath.xirr(amounts, day_numbers, guess)` returns the internal rate of return.
+- `ricemath.finitemath.irr_dated(amounts, times)` takes times in years.
+- `ricemath.finitemath.xirr_all(amounts, day_numbers, low, high)` returns every root between the limits (at most 32).
+- `ricemath.finitemath.xnpv_u(rate, rate_std_dev, amounts, amount_std_devs, day_numbers)` and `ricemath.finitemath.xirr_u(amounts, amount_std_devs, day_numbers, guess)` return value and standard deviation.
+
+
+## Linear programming
+
+- `ricemath.finitemath.lp_solve(sense, n, m, c, a, relations, b)` returns the column vector status, objective, x (n values), slack (m), dual (m), reduced cost (n). When the status is 1 (no solution) or 2 (no bound), it returns the status only.
+- `ricemath.finitemath.lp_solve_exact(sense, n, m, c_num, c_den, a_num, a_den, relations, b_num, b_den)` takes fractions and returns the status, then the numerators, then the denominators of objective, x, slack, dual and reduced cost. The numbers must be below 2^53.
+- `lp_solve_steps` is not in this package. It takes a callback for each tableau, and the MEX gateway has no callback. Use the C library, Python or Rust.
+
+
+## Bonds and day counts
+
+These functions return a column vector, like the matrix functions. A wrong input gives the error kind `invalid_input`, in the same way as the other functions.
+
+- `ricemath.finitemath.bond_price(face, coupon_rate, frequency, periods, redemption, next_coupon_fraction, yield_rate)` returns 3 values: dirty price, accrued interest, clean price.
+- `ricemath.finitemath.bond_yield(dirty_price, face, coupon_rate, frequency, periods, redemption, next_coupon_fraction)` returns the yield.
+- `ricemath.finitemath.bond_duration(face, coupon_rate, frequency, periods, redemption, next_coupon_fraction, yield_rate)` returns 4 values: Macaulay duration, modified duration, convexity, price change for 1 basis point.
+- `ricemath.finitemath.zero_coupon_price(face, yield_rate, frequency, years)` and `ricemath.finitemath.zero_coupon_yield(price, face, frequency, years)` return one value.
+- `ricemath.finitemath.day_count_factor(start_year, start_month, start_day, end_year, end_month, end_day, convention, next_year, next_month, next_day, frequency)` returns 3 values: the factor, and the numerator and denominator of the exact fraction. The conventions are in the function list.
+- `ricemath.finitemath.days_between(start_year, start_month, start_day, end_year, end_month, end_day)` returns the number of days.
+- `ricemath.finitemath.is_leap_year(year)` returns 1 for a leap year, else 0.
+
+
+The whole-task functions `loan_summary`, `loan_compare`, `extra_payment_effect`, `savings_goal` are not in this package. It gives a record of several results; the single functions that it joins are in this language.
+
 ## Technical notes
 
 The `ricemath.finitemath` functions call the C library through one MEX gateway. The binding and Octave package are not
@@ -1511,44 +1545,10 @@ temporary prefix, package list and isolated XDG directories. `onCleanup` removes
 tests run in under one minute.
 
 Exceptions use `%| pragma Justify(mh_metric, "<metric>", "<reason>");` or `% mh:ignore_style -- <reason>`.
----
-## Cash flows on dates
-
-These functions take amounts and day numbers as real vectors of the same length. A day number must be a whole number. A wrong input gives the error kind `invalid_input`, in the same way as the other functions. The result is a column vector of double.
-
-- `ricemath.finitemath.xnpv(rate, amounts, day_numbers)` returns the net present value.
-- `ricemath.finitemath.xnpv_with(rate, amounts, day_numbers, year_days)` is the same with the number of days in a year.
-- `ricemath.finitemath.npv_dated(rate, amounts, times)` takes times in years.
-- `ricemath.finitemath.xirr(amounts, day_numbers, guess)` returns the internal rate of return.
-- `ricemath.finitemath.irr_dated(amounts, times)` takes times in years.
-- `ricemath.finitemath.xirr_all(amounts, day_numbers, low, high)` returns every root between the limits (at most 32).
-- `ricemath.finitemath.xnpv_u(rate, rate_std_dev, amounts, amount_std_devs, day_numbers)` and `ricemath.finitemath.xirr_u(amounts, amount_std_devs, day_numbers, guess)` return value and standard deviation.
 
 Test: `matlab/tests/test_dated.m` replays `tests/fixtures/dated.tsv`. `xnpv_dates` is only in Rust.
-
-## Linear programming
-
-- `ricemath.finitemath.lp_solve(sense, n, m, c, a, relations, b)` returns the column vector status, objective, x (n values), slack (m), dual (m), reduced cost (n). When the status is 1 (no solution) or 2 (no bound), it returns the status only.
-- `ricemath.finitemath.lp_solve_exact(sense, n, m, c_num, c_den, a_num, a_den, relations, b_num, b_den)` takes fractions and returns the status, then the numerators, then the denominators of objective, x, slack, dual and reduced cost. The numbers must be below 2^53.
-- `lp_solve_steps` is not in this package. It takes a callback for each tableau, and the MEX gateway has no callback. Use the C library, Python or Rust.
-
 Test: `matlab/tests/test_dated.m` solves the textbook program and checks invalid inputs.
-
-## Bonds and day counts
-
-These functions return a column vector, like the matrix functions. A wrong input gives the error kind `invalid_input`, in the same way as the other functions.
-
-- `ricemath.finitemath.bond_price(face, coupon_rate, frequency, periods, redemption, next_coupon_fraction, yield_rate)` returns 3 values: dirty price, accrued interest, clean price.
-- `ricemath.finitemath.bond_yield(dirty_price, face, coupon_rate, frequency, periods, redemption, next_coupon_fraction)` returns the yield.
-- `ricemath.finitemath.bond_duration(face, coupon_rate, frequency, periods, redemption, next_coupon_fraction, yield_rate)` returns 4 values: Macaulay duration, modified duration, convexity, price change for 1 basis point.
-- `ricemath.finitemath.zero_coupon_price(face, yield_rate, frequency, years)` and `ricemath.finitemath.zero_coupon_yield(price, face, frequency, years)` return one value.
-- `ricemath.finitemath.day_count_factor(start_year, start_month, start_day, end_year, end_month, end_day, convention, next_year, next_month, next_day, frequency)` returns 3 values: the factor, and the numerator and denominator of the exact fraction. The conventions are in the function list.
-- `ricemath.finitemath.days_between(start_year, start_month, start_day, end_year, end_month, end_day)` returns the number of days.
-- `ricemath.finitemath.is_leap_year(year)` returns 1 for a leap year, else 0.
-
 Test: `matlab/tests/test_bonds.m` replays `tests/fixtures/bonds.tsv` and `tests/fixtures/daycount.tsv`.
-
-The whole-task functions `loan_summary`, `loan_compare`, `extra_payment_effect`, `savings_goal` are not in this package. It gives a record of several results; the single functions that it joins are in this language.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.

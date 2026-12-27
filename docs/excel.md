@@ -17,9 +17,7 @@ Load only one of them in one Excel session. Both give the same `FINITEMATH.<NAME
 
 Neither add-in is in a store or a package registry. Build it from a checkout.
 
-Sideload steps are owner steps. The gate does not run them.
-
-The gate does run the same build when `node` and `tsc` are present:
+Do the sideload steps by hand on your computer. First build the add-in. This needs `node` and `tsc`:
 
 ```sh
 node excel/tools/addin.mjs build target/excel/dist
@@ -29,7 +27,7 @@ That checks `functions.json` and the manifest, compiles `excel/src` into the out
 the page, the metadata, the manifest and the JavaScript wrapper. When the wasm module has already been
 built, the build also copies `ricemath_finite_math_wasm.wasm` next to `register.js`.
 
-To sideload, an owner then:
+To sideload, then:
 
 1. Builds with the command above.
 2. Serves `target/excel/dist` over HTTPS on `localhost:3000`, so the page is `https://localhost:3000/excel/src/functions.html`.
@@ -37,8 +35,7 @@ To sideload, an owner then:
 
 The URLs in `excel/manifest.xml` are placeholders (`https://localhost:3000/...`). They are not a deployed host.
 
-The online `office-addin-manifest validate` command is an owner check. The gate does not run it. The gate
-runs the local check `node excel/tools/addin.mjs check-manifest`.
+The online `office-addin-manifest validate` command is a check that you can run.
 
 There is no import line in Excel. After the add-in loads, type `=FINITEMATH.` in a cell and Excel lists the names.
 
@@ -1452,67 +1449,9 @@ Newest first. Only the changes that you can see from Excel are here. The full li
 
 Ask a question or report a fault on the [issues page](https://github.com/ricemath/ricemath-finite-math/issues).
 
-## Technical notes
-
-Nothing is published. The package is private, and it is not on AppSource or npm. Do not publish it from this
-repository. The XLL chain follows; this page does not cover `excel-xll/`.
-
-### How it works
-
-The manifest requests one shared runtime (`SharedRuntime`, lifetime long). The page
-`excel/src/functions.html` loads Office.js and the module `register.js`.
-
-On `Office.onReady`, `excel/src/register.ts` fetches `ricemath_finite_math_wasm.wasm` from the same
-directory as that script, instantiates it with `load` from `wasm/js/finite-math.js` (the module has no host
-imports) and calls `setEngine`. It then associates every id with its function. One page holds one engine.
-
-`excel/generated/functions.json` is generated from the `@customfunction` JSDoc in `excel/src/functions.ts`.
-Check it with `node excel/tools/addin.mjs functions-json --check`. Do not edit the generated file by hand.
-
-The values are the Rust crate, through the wasm module's C ABI, in double precision only. The core crate
-allocates nothing; the module allocates its argument and result lists. Transcendental functions go through
-`libm`, so the bits match the other bindings of this crate.
-
-### Lint and tests
-
-Install the host tools once. The gate never runs `npm install`:
-
-```sh
-npm install --prefix ~/.local/share/ricemath-js-tools typescript eslint typescript-eslint prettier @types/node
-```
-
-From the repository root, `tools/gate.sh` then runs these Excel steps. A missing tool, or a missing
-`wasm32-unknown-unknown` target, prints `SKIPPED` for that step. The tests do not start Excel.
-
-- `node excel/tools/addin.mjs functions-json --check`
-- `tsc -p excel/tsconfig.json --noEmit`, and `tsc --strict` on `excel/tests/*.test.ts` (`--erasableSyntaxOnly`)
-- `eslint --config excel/eslint.config.mjs --max-warnings 0 excel/src excel/tests`
-- `prettier --config excel/package.json --check excel`
-- `node excel/tools/addin.mjs check-manifest`
-- `node --experimental-strip-types --test excel/tests/*.test.ts`, with `RICEMATH_FINITE_MATH_WASM` set to the built module
-- `node excel/tools/addin.mjs build target/excel/dist`
-
-An eslint exception has a rule and a reason, and no other form:
-
-```ts
-// eslint-disable-next-line <rule> -- <reason>
-```
-
-`excel/tests/docs.test.ts` runs the example below and compares its stdout with the marked block. A changed
-output line fails and names that line. The `ts` block equals `excel/examples/example.ts`. The page names
-every id in `excel/generated/functions.json`. This page does not change the gate: the Excel test step
-already runs every `excel/tests/*.test.ts`.
-
 ## Bonds and day counts
 
 `BOND_PRICE`, `BOND_YIELD`, `BOND_DURATION`, `ZERO_COUPON_PRICE`, `ZERO_COUPON_YIELD`, `DAYS_BETWEEN`, `DAY_COUNT_FACTOR`, `DAY_COUNT_FACTOR_ICMA` and `IS_LEAP_YEAR` are in the Office add-in. A date is three numbers (year, month, day), not an Excel date serial. A result of several values spills as one row. Actual/Actual ICMA has its own function, because it needs the next coupon date and the coupon count. The XLL does not have these functions yet. See [the function list](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/pages/functions.md#bonds-and-day-counts).
-
----
-**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
-
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-APACHE), at your option.
-
-<!-- user-page -->
 
 ## Dated cash flows
 
@@ -1543,3 +1482,64 @@ Errors: a date before the first date, a rate of -1 or less, or amounts of one si
 =FINITEMATH.NPV_ON_DATES(0.09,{-10000;2750;4250;3250;2750},{0;60;303;411;456})	2086.64760203
 =FINITEMATH.IRR_ON_DATES({-10000;2750;4250;3250;2750},{0;60;303;411;456},0.1)	0.373362533519
 ```
+
+## Technical notes
+
+Nothing is published. The package is private, and it is not on AppSource or npm. Do not publish it from this
+repository. The XLL chain follows; this page does not cover `excel-xll/`.
+
+### How it works
+
+The manifest requests one shared runtime (`SharedRuntime`, lifetime long). The page
+`excel/src/functions.html` loads Office.js and the module `register.js`.
+
+On `Office.onReady`, `excel/src/register.ts` fetches `ricemath_finite_math_wasm.wasm` from the same
+directory as that script, instantiates it with `load` from `wasm/js/finite-math.js` (the module has no host
+imports) and calls `setEngine`. It then associates every id with its function. One page holds one engine.
+
+`excel/generated/functions.json` is generated from the `@customfunction` JSDoc in `excel/src/functions.ts`.
+Check it with `node excel/tools/addin.mjs functions-json --check`. Do not edit the generated file by hand.
+
+The values are the Rust crate, through the wasm module's C ABI, in double precision only. The core crate
+allocates nothing; the module allocates its argument and result lists. Transcendental functions go through
+`libm`, so the bits match the other bindings of this crate.
+
+### Lint and tests
+
+The local check `node excel/tools/addin.mjs check-manifest` runs in the gate. The online
+`office-addin-manifest validate` command is not run by the gate.
+
+Install the host tools once. The gate never runs `npm install`:
+
+```sh
+npm install --prefix ~/.local/share/ricemath-js-tools typescript eslint typescript-eslint prettier @types/node
+```
+
+From the repository root, `tools/gate.sh` then runs these Excel steps. A missing tool, or a missing
+`wasm32-unknown-unknown` target, prints `SKIPPED` for that step. The tests do not start Excel.
+
+- `node excel/tools/addin.mjs functions-json --check`
+- `tsc -p excel/tsconfig.json --noEmit`, and `tsc --strict` on `excel/tests/*.test.ts` (`--erasableSyntaxOnly`)
+- `eslint --config excel/eslint.config.mjs --max-warnings 0 excel/src excel/tests`
+- `prettier --config excel/package.json --check excel`
+- `node excel/tools/addin.mjs check-manifest`
+- `node --experimental-strip-types --test excel/tests/*.test.ts`, with `RICEMATH_FINITE_MATH_WASM` set to the built module
+- `node excel/tools/addin.mjs build target/excel/dist`
+
+An eslint exception has a rule and a reason, and no other form:
+
+```ts
+// eslint-disable-next-line <rule> -- <reason>
+```
+
+`excel/tests/docs.test.ts` runs the example below and compares its stdout with the marked block. A changed
+output line fails and names that line. The `ts` block equals `excel/examples/example.ts`. The page names
+every id in `excel/generated/functions.json`. This page does not change the gate: the Excel test step
+already runs every `excel/tests/*.test.ts`.
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->

@@ -14,9 +14,26 @@ The main page for Excel has every function, with its inputs, result, errors and 
 This page keeps the install steps and the technical text of the XLL. To install it, read
 "Install and unblock" below. You build the XLL from a checkout. It is in no store and in no package registry.
 
-## Status
+## Install
 
-64-bit Excel for Windows only; not signed and not published. Results use the f64 C library's binary floating-point values without currency rounding.
+This add-in is for 64-bit Excel for Windows only. It is not signed and not published. Results use the f64 C library's binary floating-point values without currency rounding.
+
+### Build
+
+Build the XLL from a checkout. You need mingw-w64 (`x86_64-w64-mingw32-gcc`) and Rust's `x86_64-pc-windows-gnu` target. The output is `target/xll/ricemath_finitemath.xll`.
+
+### Install and unblock
+
+The XLL is not signed and is **never code-signed**. No signing step or certificate placeholder exists in the build. Windows SmartScreen or Excel may warn about an unsigned add-in.
+
+1. Obtain the XLL from a trusted source. Copy it to a trusted folder you control;
+   keep that path stable.
+2. Right-click the downloaded XLL, select **Properties**, tick **Unblock**,
+   then **Apply** and **OK**. Unblock appears only for files marked downloaded.
+3. Open **File > Options > Add-ins**, choose **Excel Add-ins**, then **Go > Browse**.
+4. Select the XLL and tick its entry. Load only one FINITEMATH route.
+
+Do these steps by hand on your computer. If policy blocks unsigned add-ins, ask the policy administrator. Unblock does not override organizational policy.
 
 ## Which route
 
@@ -112,32 +129,39 @@ cells, failed range coercion and other failures. UDFs return Excel error values,
 - `lp_solve_steps` takes a callback. A worksheet function cannot give a callback, so it is not in the XLL.
 - `BOND_PRICE` gives one row of 3 values (dirty price, accrued interest, clean price). `BOND_DURATION` gives one row of 4 values (Macaulay duration, modified duration, convexity, price change for 1 basis point). `DAY_COUNT_FACTOR` gives the factor only; the exact fraction is in the C function.
 
-## Build
+## The declarations
+
+`excel-xll/src/xll_abi.h` holds this project's own text for the public Excel C API reference interface, licensed `MIT OR Apache-2.0`. No Microsoft SDK file is in the tree or fetched. The declarations cover only this XLL's interface.
+Compile-time size checks pin Windows x64 layout: eight-byte pointers, 32-byte `XLOPER12`, a 24-byte value union and `xltype` at byte offset 24. The harness supplies the host callback and checks registrations and exported functions. Wine
+does not replace a check in your own Excel install.
+
+## Cash flows on dates
+
+The dated cash flow functions (`xnpv`, `xnpv_with`, `xirr`, `xirr_all`, `npv_dated`, `irr_dated`, `xnpv_u`, `xirr_u`) are not in the add-in. Excel has `XNPV` and `XIRR` itself, and the add-in does not copy them. `xnpv_dates` is only in Rust.
+
+## Example
+
+Interest, annuity and depreciation results, followed by an invalid annuity rate. Numbers use 12 significant digits (`%.12g`), omitting trailing zeroes. In Excel, start formulas with `=` and use your locale's argument separator.
+
+<!-- expected output of the XLL harness example -->
+```text
+FINITEMATH.SIMPLE_INTEREST(1000,0.05,2) = 100
+FINITEMATH.ANNUITY_PV(0.01,12,100,0) = 1125.50774735
+FINITEMATH.STRAIGHT_LINE(1200,200,5) = 200
+FINITEMATH.ANNUITY_PV(-1,12,100,0) = #NUM!
+```
+
+The whole-task functions `loan_summary`, `loan_compare`, `extra_payment_effect`, `savings_goal` are not in this package. It gives a record of several results; the single functions that it joins are in this language.
+
+## Technical notes
+
+### How it is built
 
 Run `nice -n 10 bash tools/gate.sh` from the repository root. XLL steps require mingw-w64 (`x86_64-w64-mingw32-gcc`), Rust's `x86_64-pc-windows-gnu` target and Wine. Missing tools are explicitly skipped; a skip does not prove compatibility.
 The gate uses `cargo build --offline --locked -j 2 --release` with that target for the C library, then links `excel-xll/src/xll.c` and the static C library with Rust's native link libraries. Outputs: `target/xll/ricemath_finitemath.xll` and
 `target/xll/harness.exe`. Success ends with `GATE GREEN`.
 
-## Install and unblock (owner steps)
-
-The XLL is not signed and is **never code-signed** (owner decision D55). No signing step or certificate placeholder exists in the build. Windows SmartScreen or Excel may warn about an unsigned add-in.
-
-1. Obtain the XLL from a trusted source. Copy it to a trusted folder you control;
-   keep that path stable.
-2. Right-click the downloaded XLL, select **Properties**, tick **Unblock**,
-   then **Apply** and **OK**. Unblock appears only for files marked downloaded.
-3. Open **File > Options > Add-ins**, choose **Excel Add-ins**, then **Go > Browse**.
-4. Select the XLL and tick its entry. Load only one FINITEMATH route.
-
-These are owner actions. If policy blocks unsigned add-ins, ask the policy administrator. Unblock does not override organizational policy.
-
-## The declarations
-
-`excel-xll/src/xll_abi.h` holds this project's own text for the public Excel C API reference interface, licensed `MIT OR Apache-2.0`. No Microsoft SDK file is in the tree or fetched. The declarations cover only this XLL's interface.
-Compile-time size checks pin Windows x64 layout: eight-byte pointers, 32-byte `XLOPER12`, a 24-byte value union and `xltype` at byte offset 24. The harness supplies the host callback and checks registrations and exported functions. Wine
-does not replace the owner's Excel install check.
-
-## Lint and tests
+### Lint and tests
 
 GCC uses C11, C/XLL include directories and these flags:
 
@@ -163,21 +187,3 @@ WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all \
 The prefix is `target/xll/wine`; overrides disable `mscoree` and `mshtml`. The harness checks all 42 registrations, f64 fixtures, errors and arrays. `excel-xll/tests/docs.c` requires one table row per registered id, required installation
 guidance and one example marker. It compares all four example lines through exported UDFs and prints the first differing line. Missing docs or changed examples fail. Replace the last two arguments with `--docs-only` for registration and
 document checks alone.
-
-## Cash flows on dates
-
-The dated cash flow functions (`xnpv`, `xnpv_with`, `xirr`, `xirr_all`, `npv_dated`, `irr_dated`, `xnpv_u`, `xirr_u`) are not in the add-in. Excel has `XNPV` and `XIRR` itself, and the add-in does not copy them. `xnpv_dates` is only in Rust.
-
-## Example
-
-Interest, annuity and depreciation results, followed by an invalid annuity rate. Numbers use 12 significant digits (`%.12g`), omitting trailing zeroes. In Excel, start formulas with `=` and use your locale's argument separator.
-
-<!-- expected output of the XLL harness example -->
-```text
-FINITEMATH.SIMPLE_INTEREST(1000,0.05,2) = 100
-FINITEMATH.ANNUITY_PV(0.01,12,100,0) = 1125.50774735
-FINITEMATH.STRAIGHT_LINE(1200,200,5) = 200
-FINITEMATH.ANNUITY_PV(-1,12,100,0) = #NUM!
-```
-
-The whole-task functions `loan_summary`, `loan_compare`, `extra_payment_effect`, `savings_goal` are not in this package. It gives a record of several results; the single functions that it joins are in this language.
