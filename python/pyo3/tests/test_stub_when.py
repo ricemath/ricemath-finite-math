@@ -25,13 +25,10 @@ def _check_item(
     """Record a missing method or field of a stub class, or a non-int IntEnum member."""
     if isinstance(item, ast.FunctionDef) and not hasattr(cls, item.name):
         found.append(f"missing method {cname}.{item.name}")
-    is_field = isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name)
-    if (
-        is_field
-        and not hasattr(cls, item.target.id)
-        and not issubclass(cls, BaseException)
-    ):
-        found.append(f"missing field {cname}.{item.target.id}")
+    target = item.target if isinstance(item, ast.AnnAssign) else None
+    if isinstance(target, ast.Name) and not hasattr(cls, target.id):
+        if not issubclass(cls, BaseException):
+            found.append(f"missing field {cname}.{target.id}")
     if is_enum and isinstance(item, ast.Assign):
         value = item.value
         if not (isinstance(value, ast.Constant) and type(value.value) is int):
