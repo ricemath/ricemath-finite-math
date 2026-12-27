@@ -8,6 +8,9 @@ class FiniteMathError(Exception):
     """A C error kind, argument name and optional explanation."""
 
     status: int = 0
+    name: str
+    reason: str
+    status_name: str
 
     def __init__(self, name: str = "", reason: str = "") -> None:
         """Construct an error without making a failing C call."""
@@ -26,6 +29,8 @@ class LengthMismatchError(FiniteMathError):
     """An array has an unexpected length."""
 
     status = 2
+    expected: int
+    found: int
 
     def __init__(self, name: str, expected: int, found: int, reason: str = "") -> None:
         """Retain lengths supplied by Python or by a per-call C detail."""
