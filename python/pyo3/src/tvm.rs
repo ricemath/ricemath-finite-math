@@ -2,12 +2,14 @@
 use pyo3::prelude::*;
 use ricemath_finite_math::{Float, payment_parts, periods_rate, tvm};
 
-/// Payment timing: the integer 0 (end) or 1 (begin), as the Python `When` IntEnum gives it.
+/// Payment timing: the integer 0 (end) or 1 (begin), as the Python `When` `IntEnum` gives it.
 pub(crate) fn when_of(when: i64) -> PyResult<ricemath_finite_math::When> {
     match when {
         0 => Ok(ricemath_finite_math::When::End),
         1 => Ok(ricemath_finite_math::When::Begin),
-        _ => Err(pyo3::exceptions::PyValueError::new_err("when must be 0 or 1")),
+        _ => Err(pyo3::exceptions::PyValueError::new_err(
+            "when must be 0 or 1",
+        )),
     }
 }
 macro_rules! functions {
