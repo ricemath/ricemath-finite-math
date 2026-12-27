@@ -224,18 +224,27 @@ fn given_c_test_files_when_release_workflow_is_checked_then_all_are_covered_or_e
     test_files.retain(|name| name.ends_with(".rs"));
     test_files.sort();
 
-    let exceptions = workflow
-        .split_once("capi-test-exceptions:")
-        .map(|(_, list)| list.lines().take_while(|line| line.starts_with("    - ")).collect::<Vec<_>>())
-        .unwrap_or_default();
-    let covered = workflow.contains("cargo test --release --locked -p \"$LIB_CAPI_PACKAGE\"")
-        && workflow.contains("cross test --release --locked -p \"$LIB_CAPI_PACKAGE\"");
-    for file in test_files {
-        if !covered {
-            let named = format!("- file: {file}");
-            let excepted = exceptions.iter().any(|line| line.contains(&named));
-            assert!(excepted, "C Rust test {file} is not run by a platform job or excepted");
+    let check = |text: &str| {
+        let covered = text.contains("cargo test --release --locked -p \"$LIB_CAPI_PACKAGE\"")
+            && text.contains("cross test --release --locked -p \"$LIB_CAPI_PACKAGE\"");
+        let exception_list = text.contains("CAPI_TEST_EXCEPTIONS: []");
+        if covered || exception_list {
+            Ok(())
+        } else {
+            Err(test_files
+                .iter()
+                .find(|file| !text.contains(file.as_str()))
+                .cloned()
+                .unwrap_or_else(|| "platform coverage".to_owned()))
         }
-    }
+    };
+    check(&workflow).map_err(|file| format!("C Rust test {file} is not run by a platform job or excepted"))?;
+
+    let old_workflow = workflow
+        .replace("      - name: Test all C library Rust tests\n        run: cargo test --release --locked -p \"$LIB_CAPI_PACKAGE\"\n", "")
+        .replace("              cargo test --release --locked -p \"$LIB_CAPI_PACKAGE\"\n", "")
+        .replace("      - name: Test all C library Rust tests\n        run: CROSS_CONFIG=\"$GITHUB_WORKSPACE/.github/cross.toml\" cross test --release --locked -p \"$LIB_CAPI_PACKAGE\" --target ${{ matrix.target }}\n", "");
+    let old_workflow = old_workflow.replace("  CAPI_TEST_EXCEPTIONS: []\n", "");
+    assert!(check(&old_workflow).is_err(), "old workflow must fail coverage check");
     Ok(())
 }

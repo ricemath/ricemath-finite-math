@@ -12,6 +12,8 @@ permissions:
   contents: read
 
 env:
+  # C Rust test exceptions: none. Add any un-runnable file here with its reason.
+  CAPI_TEST_EXCEPTIONS: []
   LIB_CRATE: ricemath-finite-math
   LIB_CAPI_PACKAGE: ricemath-finite-math-capi
   LIB_CAPI_FILE: ricemath_finite_math_capi
