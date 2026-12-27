@@ -30,27 +30,79 @@ class LpResult(NamedTuple):
 
 
 class _Out(ctypes.Structure):
-    _fields_ = [(name, ctypes.POINTER(ctypes.c_int64)) for name in (
-        "x_num", "x_den", "objective_num", "objective_den", "slack_num", "slack_den",
-        "dual_num", "dual_den", "reduced_cost_num", "reduced_cost_den")]
+    _fields_ = [
+        (name, ctypes.POINTER(ctypes.c_int64))
+        for name in (
+            "x_num",
+            "x_den",
+            "objective_num",
+            "objective_den",
+            "slack_num",
+            "slack_den",
+            "dual_num",
+            "dual_den",
+            "reduced_cost_num",
+            "reduced_cost_den",
+        )
+    ]
 
 
 _STEP = ctypes.CFUNCTYPE(
-    ctypes.c_int32, ctypes.c_void_p, ctypes.c_int32, ctypes.c_size_t, ctypes.c_size_t,
-    ctypes.POINTER(ctypes.c_int64), ctypes.POINTER(ctypes.c_int64), ctypes.c_int64, ctypes.c_int64,
+    ctypes.c_int32,
+    ctypes.c_void_p,
+    ctypes.c_int32,
+    ctypes.c_size_t,
+    ctypes.c_size_t,
+    ctypes.POINTER(ctypes.c_int64),
+    ctypes.POINTER(ctypes.c_int64),
+    ctypes.c_int64,
+    ctypes.c_int64,
 )
 _StepArgs = tuple[int, int, int, int, Sequence[int], Sequence[int], int, int]
 _P32, _P64, _PD = (ctypes.POINTER(t) for t in (ctypes.c_int32, ctypes.c_int64, ctypes.c_double))
 _COMMON = [ctypes.c_int32, ctypes.c_size_t, ctypes.c_size_t]
 _EXACT_IN = [_P64] * 4 + [_P32] + [_P64] * 2
-c.LIB.rm_finite_lp_solve.argtypes = [*_COMMON, _PD, _PD, _P32, _PD, _P32, _PD, _PD, _PD, _PD, _PD,
-                                     ctypes.POINTER(c.ErrorDetail)]
-c.LIB.rm_finite_lp_solve_exact.argtypes = [*_COMMON, _P64, _P64, _P64, _P64, _P32, _P64, _P64,
-                                           _P32, ctypes.POINTER(_Out),
-                                           ctypes.POINTER(c.ErrorDetail)]
-c.LIB.rm_finite_lp_solve_steps.argtypes = [*_COMMON, _P64, _P64, _P64, _P64, _P32, _P64, _P64,
-                                           _STEP, ctypes.c_void_p, _P32,
-                                           ctypes.POINTER(c.ErrorDetail)]
+c.LIB.rm_finite_lp_solve.argtypes = [
+    *_COMMON,
+    _PD,
+    _PD,
+    _P32,
+    _PD,
+    _P32,
+    _PD,
+    _PD,
+    _PD,
+    _PD,
+    _PD,
+    ctypes.POINTER(c.ErrorDetail),
+]
+c.LIB.rm_finite_lp_solve_exact.argtypes = [
+    *_COMMON,
+    _P64,
+    _P64,
+    _P64,
+    _P64,
+    _P32,
+    _P64,
+    _P64,
+    _P32,
+    ctypes.POINTER(_Out),
+    ctypes.POINTER(c.ErrorDetail),
+]
+c.LIB.rm_finite_lp_solve_steps.argtypes = [
+    *_COMMON,
+    _P64,
+    _P64,
+    _P64,
+    _P64,
+    _P32,
+    _P64,
+    _P64,
+    _STEP,
+    ctypes.c_void_p,
+    _P32,
+    ctypes.POINTER(c.ErrorDetail),
+]
 for _f in ("lp_solve", "lp_solve_exact", "lp_solve_steps"):
     getattr(c.LIB, "rm_finite_" + _f).restype = ctypes.c_int32
 
@@ -84,16 +136,31 @@ def _fractions(values: Sequence) -> tuple:
     return (ctypes.c_int64 * len(nums))(*nums), (ctypes.c_int64 * len(dens))(*dens)
 
 
-def lp_solve(sense: int, cost: Sequence[float], a: Sequence[float], relations: Sequence[int],
-             b: Sequence[float]) -> LpResult:
+def lp_solve(
+    sense: int,
+    cost: Sequence[float],
+    a: Sequence[float],
+    relations: Sequence[int],
+    b: Sequence[float],
+) -> LpResult:
     """Solve with doubles (A is row-major m*n); the result holds floats."""
     n, m, rel = _shape(sense, cost, a, relations, b)
     arrays = [(ctypes.c_double * k)(*v) for k, v in ((n, cost), (n * m, a), (m, b))]
     status = ctypes.c_int32()
     out = [(ctypes.c_double * k)() for k in (n, 1, m, m, n)]
     detail = c.ErrorDetail()
-    code = c.LIB.rm_finite_lp_solve(sense, n, m, arrays[0], arrays[1], rel, arrays[2],
-                                    ctypes.byref(status), *out, ctypes.byref(detail))
+    code = c.LIB.rm_finite_lp_solve(
+        sense,
+        n,
+        m,
+        arrays[0],
+        arrays[1],
+        rel,
+        arrays[2],
+        ctypes.byref(status),
+        *out,
+        ctypes.byref(detail),
+    )
     check(code, _NAMES, detail)
     name = STATUS_NAMES[status.value]
     if status.value:
@@ -101,29 +168,51 @@ def lp_solve(sense: int, cost: Sequence[float], a: Sequence[float], relations: S
     return LpResult(name, list(out[0]), out[1][0], list(out[2]), list(out[3]), list(out[4]))
 
 
-def lp_solve_exact(sense: int, cost: Sequence, a: Sequence, relations: Sequence[int],
-                   b: Sequence) -> LpResult:
+def lp_solve_exact(
+    sense: int, cost: Sequence, a: Sequence, relations: Sequence[int], b: Sequence
+) -> LpResult:
     """Solve in exact fractions: Fraction (or int, str) in, Fraction out."""
     n, m, rel = _shape(sense, cost, a, relations, b)
     (cn, cd), (an, ad), (bn, bd) = _fractions(cost), _fractions(a), _fractions(b)
     status = ctypes.c_int32()
-    bufs = {k: ((ctypes.c_int64 * s)(), (ctypes.c_int64 * s)())
-            for k, s in (
-                ("x", n), ("objective", 1), ("slack", m), ("dual", m), ("reduced_cost", n),
-            )}
+    bufs = {
+        k: ((ctypes.c_int64 * s)(), (ctypes.c_int64 * s)())
+        for k, s in (
+            ("x", n),
+            ("objective", 1),
+            ("slack", m),
+            ("dual", m),
+            ("reduced_cost", n),
+        )
+    }
     out = _Out(*[ctypes.cast(p, _P64) for k in bufs for p in bufs[k]])
     detail = c.ErrorDetail()
-    code = c.LIB.rm_finite_lp_solve_exact(sense, n, m, cn, cd, an, ad, rel, bn, bd,
-                                          ctypes.byref(status), ctypes.byref(out),
-                                          ctypes.byref(detail))
+    code = c.LIB.rm_finite_lp_solve_exact(
+        sense,
+        n,
+        m,
+        cn,
+        cd,
+        an,
+        ad,
+        rel,
+        bn,
+        bd,
+        ctypes.byref(status),
+        ctypes.byref(out),
+        ctypes.byref(detail),
+    )
     check(code, _NAMES, detail)
     name = STATUS_NAMES[status.value]
     if status.value:
         return LpResult(name, [], None, [], [], [])
+
     def frac(k: str) -> list:
         return list(starmap(Fraction, zip(*bufs[k], strict=True)))
-    return LpResult(name, frac("x"), frac("objective")[0], frac("slack"), frac("dual"),
-                    frac("reduced_cost"))
+
+    return LpResult(
+        name, frac("x"), frac("objective")[0], frac("slack"), frac("dual"), frac("reduced_cost")
+    )
 
 
 _STEPS_ARGS = 6
@@ -142,7 +231,8 @@ def lp_solve_steps(*problem: object) -> str:
         message = f"lp_solve_steps takes {_STEPS_ARGS} arguments, got {len(problem)}"
         raise TypeError(message)
     sense, cost, a, relations, b, callback = cast(
-        "tuple[int, Sequence, Sequence, Sequence[int], Sequence, object]", problem)
+        "tuple[int, Sequence, Sequence, Sequence[int], Sequence, object]", problem
+    )
     n, m, rel = _shape(sense, cost, a, relations, b)
     (cn, cd), (an, ad), (bn, bd) = _fractions(cost), _fractions(a), _fractions(b)
     failure: list[Exception] = []
@@ -161,8 +251,22 @@ def lp_solve_steps(*problem: object) -> str:
     fn = _STEP(trampoline)
     status = ctypes.c_int32()
     detail = c.ErrorDetail()
-    code = c.LIB.rm_finite_lp_solve_steps(sense, n, m, cn, cd, an, ad, rel, bn, bd, fn, None,
-                                          ctypes.byref(status), ctypes.byref(detail))
+    code = c.LIB.rm_finite_lp_solve_steps(
+        sense,
+        n,
+        m,
+        cn,
+        cd,
+        an,
+        ad,
+        rel,
+        bn,
+        bd,
+        fn,
+        None,
+        ctypes.byref(status),
+        ctypes.byref(detail),
+    )
     if failure:
         raise failure[0]
     check(code, _NAMES, detail)
@@ -172,7 +276,18 @@ def lp_solve_steps(*problem: object) -> str:
 # The six named parameters stay visible to inspect.signature and the stub check.
 _STEPS_NAMES = ("sense", "cost", "a", "relations", "b", "callback")
 lp_solve_steps.__dict__["__signature__"] = inspect.Signature(
-    [inspect.Parameter(name, inspect.Parameter.POSITIONAL_OR_KEYWORD) for name in _STEPS_NAMES])
+    [inspect.Parameter(name, inspect.Parameter.POSITIONAL_OR_KEYWORD) for name in _STEPS_NAMES]
+)
 
-__all__ = ["EQ", "GE", "LE", "MAXIMIZE", "MINIMIZE", "FiniteMathError", "LpResult",
-           "lp_solve", "lp_solve_exact", "lp_solve_steps"]
+__all__ = [
+    "EQ",
+    "GE",
+    "LE",
+    "MAXIMIZE",
+    "MINIMIZE",
+    "FiniteMathError",
+    "LpResult",
+    "lp_solve",
+    "lp_solve_exact",
+    "lp_solve_steps",
+]

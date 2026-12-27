@@ -4,6 +4,7 @@
 import copy
 import pickle
 import struct
+from io import BytesIO
 from typing import Any
 
 import pytest
@@ -13,6 +14,17 @@ from pyrmathfinitemath import _ctypes_layer as ctypes_fm
 ctypes_any: Any = ctypes_fm
 
 ARGS = (0.01, 12, -100.0, 0.0)
+
+
+class _WhenUnpickler(pickle.Unpickler):
+    """Load only the When enum used by the round-trip test."""
+
+    def find_class(self, module: str, name: str) -> type[When]:
+        """Resolve When and reject every other pickle global."""
+        if module == When.__module__ and name == When.__name__:
+            return When
+        message = "Only When members can be unpickled"
+        raise pickle.UnpicklingError(message)
 
 
 def bits(value: float) -> bytes:
@@ -47,6 +59,15 @@ def test_wrong_integer_gives_value_error() -> None:
 
 def test_pickle_and_copy_of_member() -> None:
     """Given a member, when pickled or copied, then the same member comes back."""
-    assert pickle.loads(pickle.dumps(When.BEGIN)) is When.BEGIN
+    unpickler = _WhenUnpickler(BytesIO(pickle.dumps(When.BEGIN)))
+    assert unpickler.find_class(When.__module__, When.__name__) is When
+    assert unpickler.load() is When.BEGIN
     assert copy.copy(When.END) is When.END
     assert copy.deepcopy(When.BEGIN) is When.BEGIN
+
+
+def test_unpickler_rejects_other_globals() -> None:
+    """Given another pickled class, when loaded, then its global is rejected."""
+    data = BytesIO(pickle.dumps(ValueError("not a When member")))
+    with pytest.raises(pickle.UnpicklingError, match="Only When members"):
+        _WhenUnpickler(data).load()

@@ -56,9 +56,7 @@ def test_reference_cases_exact_and_double() -> None:
         )
         assert dbl.status == exact.status
         if kind == "opt":
-            assert dbl.objective == pytest.approx(
-                float(Fraction(want)), rel=1e-9, abs=1e-9
-            )
+            assert dbl.objective == pytest.approx(float(Fraction(want)), rel=1e-9, abs=1e-9)
     assert count >= 120
 
 
