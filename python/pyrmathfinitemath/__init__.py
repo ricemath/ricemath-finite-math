@@ -13,9 +13,7 @@ if _native_pyo3 is not None:
 
     __version__: str = _native_pyo3.__version__
     _names = ["LibraryNotFoundError", "__version__", *_native_pyo3.__all__]
-    globals().update(
-        {name: getattr(_native_pyo3, name) for name in _native_pyo3.__all__}
-    )
+    globals().update({name: getattr(_native_pyo3, name) for name in _native_pyo3.__all__})
 else:
     from . import _ctypes_layer
 

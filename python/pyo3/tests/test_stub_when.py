@@ -17,9 +17,7 @@ def _check_top(node: ast.stmt, package: object, found: list[str]) -> None:
         found.append(f"missing name {node.name}")
 
 
-def _check_item(
-    cname: str, cls: type, item: ast.stmt, found: list[str], *, is_enum: bool
-) -> None:
+def _check_item(cname: str, cls: type, item: ast.stmt, found: list[str], *, is_enum: bool) -> None:
     """Record a missing method or field of a stub class, or a non-int IntEnum member."""
     if isinstance(item, ast.FunctionDef) and not hasattr(cls, item.name):
         found.append(f"missing method {cname}.{item.name}")
@@ -54,10 +52,7 @@ def test_real_stub_has_no_problems() -> None:
 
 def test_missing_name_is_found() -> None:
     """Given a changed stub with an extra public name, when checked, then the name is reported."""
-    changed = (
-        STUB.read_text(encoding="utf-8")
-        + "\ndef no_such_function(x: float) -> float: ...\n"
-    )
+    changed = STUB.read_text(encoding="utf-8") + "\ndef no_such_function(x: float) -> float: ...\n"
     assert "missing name no_such_function" in problems(changed)
 
 
