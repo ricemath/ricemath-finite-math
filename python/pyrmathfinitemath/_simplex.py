@@ -3,10 +3,10 @@
 
 import ctypes
 import inspect
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from fractions import Fraction
 from itertools import starmap
-from typing import NamedTuple, cast
+from typing import Any, NamedTuple, cast
 
 from . import _native as c
 from ._errors import FiniteMathError, InvalidInputError, check
@@ -142,7 +142,7 @@ def lp_solve_steps(*problem: object) -> str:
         message = f"lp_solve_steps takes {_STEPS_ARGS} arguments, got {len(problem)}"
         raise TypeError(message)
     sense, cost, a, relations, b, callback = cast(
-        "tuple[int, Sequence, Sequence, Sequence[int], Sequence, Callable]", problem)
+        "tuple[int, Sequence, Sequence, Sequence[int], Sequence, Any]", problem)
     n, m, rel = _shape(sense, cost, a, relations, b)
     (cn, cd), (an, ad), (bn, bd) = _fractions(cost), _fractions(a), _fractions(b)
     failure: list[Exception] = []
@@ -170,9 +170,9 @@ def lp_solve_steps(*problem: object) -> str:
 
 
 # The six named parameters stay visible to inspect.signature and the stub check.
-lp_solve_steps.__signature__ = inspect.Signature([  # type: ignore[attr-defined]
-    inspect.Parameter(name, inspect.Parameter.POSITIONAL_OR_KEYWORD)
-    for name in ("sense", "cost", "a", "relations", "b", "callback")])
+_STEPS_NAMES = ("sense", "cost", "a", "relations", "b", "callback")
+lp_solve_steps.__signature__ = inspect.Signature(  # type: ignore[attr-defined]
+    [inspect.Parameter(name, inspect.Parameter.POSITIONAL_OR_KEYWORD) for name in _STEPS_NAMES])
 
 __all__ = ["EQ", "GE", "LE", "MAXIMIZE", "MINIMIZE", "FiniteMathError", "LpResult",
            "lp_solve", "lp_solve_exact", "lp_solve_steps"]

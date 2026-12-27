@@ -1,0 +1,1 @@
+- vulture fix: dropped Callable import; ruff passes; pytest needs built C lib (not run)
