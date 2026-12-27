@@ -1,4 +1,0 @@
-- Gate failed clippy (pedantic) in tests/wheel_licences.rs: similar_names, doc_markdown, format_push_string.
-- Fix: rename made/make, backtick path in doc, build listing via map+concat.
-- Then run clippy on that test and the cargo test for wheel_licences.
-- clippy on wheel_licences test clean; cargo test wheel_licences 7 passed; fmt clean. Committing.
