@@ -5,6 +5,8 @@ The newest release is first.
 
 ## Unreleased
 
+- Fix: every wheel job runs `tools/python/stage_licences.sh` before `maturin build` and `tools/python/check_wheel_licences.py` on its wheels before the upload, so a wheel without LICENSE-MIT, LICENSE-APACHE or NOTICE is not published.
+
 - Fix: the source package is built by `tools/python/build_sdist.sh`, which moves LICENSE-MIT, LICENSE-APACHE and NOTICE out of python/ for the build and puts them back, also after a failure. Before, the release job copied them into python/ and maturin stopped with "already added". The source package carries NOTICE at its root too.
 
 - Licences: NOTICE now has the licence texts of the crates that the compiled packages contain (libc, libm, once_cell, pyo3, pyo3-ffi, and the Rust standard library notice). The section is written by `tools/third_party_notices.py --write`, and the gate fails when it is old. The wheel, the npm package and the C archive carry NOTICE with the licence files. libm is listed as MIT only, as its Cargo.toml says.

@@ -36,7 +36,9 @@ fn jobs(text: &str) -> Vec<&str> {
             && bare.starts_with("  ")
             && !bare.starts_with("   ")
             && bare.ends_with(':')
-            && bare[2..bare.len() - 1].chars().all(|c| c.is_ascii_lowercase() || c == '-');
+            && bare[2..bare.len() - 1]
+                .chars()
+                .all(|c| c.is_ascii_lowercase() || c == '-');
         if is_job {
             starts.push(offset);
         }
@@ -55,7 +57,9 @@ fn problems(text: &str) -> Vec<String> {
         if let Some(build) = step.find(BUILD) {
             match step.find(STAGE) {
                 Some(stage) if stage < build => {}
-                _ => found.push(format!("step {n} runs `{BUILD}` without an earlier call of {STAGE}")),
+                _ => found.push(format!(
+                    "step {n} runs `{BUILD}` without an earlier call of {STAGE}"
+                )),
             }
         }
     }
@@ -70,7 +74,9 @@ fn problems(text: &str) -> Vec<String> {
         };
         if !check_ok {
             let name = job.lines().next().unwrap_or("").trim();
-            found.push(format!("job {name} builds wheels without a call of {CHECK} before the upload"));
+            found.push(format!(
+                "job {name} builds wheels without a call of {CHECK} before the upload"
+            ));
         }
     }
     found
@@ -104,7 +110,10 @@ fn a_build_step_without_the_stage_call_is_refused() {
     let text = workflow("wheels.yml").expect("wheels.yml");
     let changed = text.replace(STAGE, "true");
     let found = problems(&changed);
-    assert!(!found.is_empty(), "a copy without the stage call must be refused");
+    assert!(
+        !found.is_empty(),
+        "a copy without the stage call must be refused"
+    );
     assert!(found.iter().all(|p| p.contains(STAGE)), "{found:?}");
 }
 
@@ -116,8 +125,14 @@ fn a_wheel_job_without_the_check_is_refused() {
     let text = workflow("wheels.yml").expect("wheels.yml");
     let changed = text.replace(CHECK, "noop.py");
     let found = problems(&changed);
-    assert!(!found.is_empty(), "a copy without the check call must be refused");
-    assert!(found.iter().all(|p| p.contains("before the upload")), "{found:?}");
+    assert!(
+        !found.is_empty(),
+        "a copy without the check call must be refused"
+    );
+    assert!(
+        found.iter().all(|p| p.contains("before the upload")),
+        "{found:?}"
+    );
 }
 
 #[test]
@@ -131,7 +146,10 @@ fn a_check_placed_after_the_upload_is_refused() {
     let moved = text.replacen(check_line, "", 1);
     let upload_tail = "          path: wheelhouse/*.whl\n";
     let changed = moved.replacen(upload_tail, &format!("{upload_tail}{check_line}"), 1);
-    assert!(!problems(&changed).is_empty(), "a check after the upload must be refused");
+    assert!(
+        !problems(&changed).is_empty(),
+        "a check after the upload must be refused"
+    );
 }
 
 /// Runs the checker on a folder holding one wheel built by a Python script with the given member texts.
@@ -140,8 +158,8 @@ fn run_checker(name: &str, members: &[(&str, &[u8])]) -> Output {
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(dir.join("wheelhouse")).unwrap();
     let mut listing = String::new();
-    for (path, data) in members {
-        let file = dir.join("member");
+    for (i, (path, data)) in members.iter().enumerate() {
+        let file = dir.join(format!("member-{i}"));
         fs::write(&file, data).unwrap();
         listing.push_str(&format!("{path}\t{}\n", file.display()));
     }
@@ -164,7 +182,11 @@ with zipfile.ZipFile(out, "w") as z:
         .arg(&list)
         .output()
         .unwrap();
-    assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
+    assert!(
+        made.status.success(),
+        "{}",
+        String::from_utf8_lossy(&made.stderr)
+    );
     Command::new("python3")
         .arg("-I")
         .arg(repo_root().join(CHECK))
@@ -192,7 +214,10 @@ fn licence_members(crlf: bool) -> Vec<(String, Vec<u8>)> {
 }
 
 fn as_refs(members: &[(String, Vec<u8>)]) -> Vec<(&str, &[u8])> {
-    members.iter().map(|(p, d)| (p.as_str(), d.as_slice())).collect()
+    members
+        .iter()
+        .map(|(p, d)| (p.as_str(), d.as_slice()))
+        .collect()
 }
 
 #[test]
@@ -202,7 +227,11 @@ fn checker_accepts_wheel_with_the_root_licence_files_and_crlf_ends() {
     }
     let members = licence_members(true);
     let out = run_checker("crlf", &as_refs(&members));
-    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
 }
 
 #[test]

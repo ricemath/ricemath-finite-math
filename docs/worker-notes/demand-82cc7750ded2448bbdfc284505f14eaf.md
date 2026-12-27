@@ -1,2 +1,3 @@
 - start: plan = add tools/python/stage_licences.sh + check_wheel_licences.py, wire into wheels.yml, test reads workflows
 - 5min: base has no copy step in wheels.yml; python/LICENSE-* tracked; plan: stage script, check script, tests/wheel_licences.rs, wire yml + gate line 334
+- 20min: tests pass (7/7). CHANGELOG added. committing.
