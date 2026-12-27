@@ -40,4 +40,4 @@ if _whole_task is not None:
     _names = [*_names, *WHOLE_TASK_NAMES]
 
 __all__: list[str] = []
-__all__ += _names
+__all__[:] = _names
