@@ -212,3 +212,30 @@ fn given_c_docs_when_read_then_archive_table_lists_normal_first()
     assert!(normal < v3);
     Ok(())
 }
+
+#[test]
+fn given_c_test_files_when_release_workflow_is_checked_then_all_are_covered_or_excepted()
+-> Result<(), Box<dyn core::error::Error>> {
+    let workflow = read("../.github/workflows/release-ci.yml")?;
+    let tests_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests");
+    let mut test_files = fs::read_dir(tests_dir)?
+        .map(|entry| entry.map(|entry| entry.file_name().to_string_lossy().into_owned()))
+        .collect::<Result<Vec<_>, _>>()?;
+    test_files.retain(|name| name.ends_with(".rs"));
+    test_files.sort();
+
+    let exceptions = workflow
+        .split_once("capi-test-exceptions:")
+        .map(|(_, list)| list.lines().take_while(|line| line.starts_with("    - ")).collect::<Vec<_>>())
+        .unwrap_or_default();
+    let covered = workflow.contains("cargo test --release --locked -p \"$LIB_CAPI_PACKAGE\"")
+        && workflow.contains("cross test --release --locked -p \"$LIB_CAPI_PACKAGE\"");
+    for file in test_files {
+        if !covered {
+            let named = format!("- file: {file}");
+            let excepted = exceptions.iter().any(|line| line.contains(&named));
+            assert!(excepted, "C Rust test {file} is not run by a platform job or excepted");
+        }
+    }
+    Ok(())
+}
