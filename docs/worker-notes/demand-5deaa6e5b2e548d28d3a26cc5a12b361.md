@@ -1,2 +1,3 @@
 - Plan: fix MSRV 1.85 issues in src/uncertain_core.rs:98 and similar, add gate step for rustup 1.85.0 cargo check, CHANGELOG entry.
 - Run only focused checks; not full gate.
+- Done: uncertain_core let-chain fixed, MSRV gate step added, CHANGELOG entry, msrv check passes, gate-prereq node test 65/65.
