@@ -17,9 +17,7 @@ Load only one of them in one Excel session. Both give the same `FINITEMATH.<NAME
 
 Neither add-in is in a store or a package registry. Build it from a checkout.
 
-Sideload steps are owner steps. The gate does not run them.
-
-The gate does run the same build when `node` and `tsc` are present:
+Do the sideload steps by hand on your computer. First build the add-in. This needs `node` and `tsc`:
 
 ```sh
 node excel/tools/addin.mjs build target/excel/dist
@@ -29,7 +27,7 @@ That checks `functions.json` and the manifest, compiles `excel/src` into the out
 the page, the metadata, the manifest and the JavaScript wrapper. When the wasm module has already been
 built, the build also copies `ricemath_finite_math_wasm.wasm` next to `register.js`.
 
-To sideload, an owner then:
+To sideload, then:
 
 1. Builds with the command above.
 2. Serves `target/excel/dist` over HTTPS on `localhost:3000`, so the page is `https://localhost:3000/excel/src/functions.html`.
@@ -37,8 +35,7 @@ To sideload, an owner then:
 
 The URLs in `excel/manifest.xml` are placeholders (`https://localhost:3000/...`). They are not a deployed host.
 
-The online `office-addin-manifest validate` command is an owner check. The gate does not run it. The gate
-runs the local check `node excel/tools/addin.mjs check-manifest`.
+The online `office-addin-manifest validate` command is a check that you can run.
 
 There is no import line in Excel. After the add-in loads, type `=FINITEMATH.` in a cell and Excel lists the names.
 
@@ -1508,6 +1505,9 @@ allocates nothing; the module allocates its argument and result lists. Transcend
 `libm`, so the bits match the other bindings of this crate.
 
 ### Lint and tests
+
+The local check `node excel/tools/addin.mjs check-manifest` runs in the gate. The online
+`office-addin-manifest validate` command is not run by the gate.
 
 Install the host tools once. The gate never runs `npm install`:
 

@@ -1385,10 +1385,6 @@ P.Absorption_Probabilities (2, 1, (0.5, 0.25, 0.25, 0.5), (0.25, 0.25), Output, 
 
 `Ricemath_Finite_Math.Simplex.Solve (Kind, C, A, Relations, B, Result, Err, On_Step)` finds the best value of a linear goal in exact fractions. `C` has n coefficients, `A` has m*n entries row by row, `B` has m limits; n and m are 1 to 64. `Result` has `Status`, `Objective`, `X`, `Slack`, `Dual`, `Reduced_Cost`, `Basis`, `Pivots` and `Alternative_Optima`. `On_Step` is an optional callback for each tableau. `Make`, `From_Int` and `From_Float` build `Frac` values; `Image` gives text such as `3/2`. A bad size gives `Invalid_Input` or `Length_Mismatch`; a fraction above 127 bits gives `No_Value`. The AUnit test `Simplex_Checks` replays `tests/data/simplex_cases.tsv`.
 
-## Tests
-
-The AUnit tests of `ada/tests/` replay the checked data of the repository in both `Float` and `Long_Float`. They also check this page. Run them with `gprbuild -P ada/tests/ricemath_tests.gpr`, then run `target/ada/tests/test_runner` from `ada/tests`.
-
 ## Release notes
 
 - **0.1.1 (in the repository, no tag yet):** the Ada package has all 42 functions, in `Float` and `Long_Float`. The version is the version of the Rust crate.
@@ -1404,8 +1400,7 @@ A `Measured` is a value with a standard deviation (`Std_Dev`; zero means exact).
 measured calls exist for every function that has an uncertainty form in the C library: the
 packages `Tvm`, `Periods_Rate`, `Payment_Parts`, `Annuity`, `Interest`, `Depreciation` and
 `Amortization` (for example `Pmt`, `Fv`, `Rate`, `Ipmt`, `Annuity_Pv`, `Compound_Amount`,
-`Declining_Balance`, `Total_Paid`). The test `tests/ada_uncertain_coverage.rs`, run by
-`tools/gate.sh`, fails when a function with an uncertainty form has no Ada overload.
+`Declining_Balance`, `Total_Paid`).
 
 ```ada
 Plain : constant I.Scalar_Result := I.Simple_Interest (1000.0, 0.05, 2.0);
@@ -1474,6 +1469,15 @@ dated xnpv 2086.647602
 dated xirr 0.373363
 ```
 
+
+## Technical notes
+
+### Tests
+
+The AUnit tests of `ada/tests/` replay the checked data of the repository in both `Float` and `Long_Float`. They also check this page. Run them with `gprbuild -P ada/tests/ricemath_tests.gpr`, then run `target/ada/tests/test_runner` from `ada/tests`.
+
+The test `tests/ada_uncertain_coverage.rs`, run by
+`tools/gate.sh`, fails when a function with an uncertainty form has no Ada overload.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.

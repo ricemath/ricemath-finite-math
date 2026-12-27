@@ -8,7 +8,7 @@ This page is for C. The C library is a thin layer over the Rust code: it has no 
 
 ## Install
 
-Use a prebuilt archive from the release page, or build the C library from a checkout. You need a Rust toolchain with Cargo and a C99 compiler such as `gcc` or `clang`. The gate builds and tests it on Linux with `gcc`.
+Use a prebuilt archive from the release page, or build the C library from a checkout. You need a Rust toolchain with Cargo and a C99 compiler such as `gcc` or `clang`. It is built and tested on Linux with `gcc`.
 
 Build from the repository root:
 
@@ -146,7 +146,7 @@ int main(void)
 error: code 257 kind invalid_input field rate
 ```
 
-A longer program, [capi/examples/example.c](https://github.com/ricemath/ricemath-finite-math/blob/main/capi/examples/example.c), shows a loan payment, a single-precision future value, a rate of return, each period of a loan, a stationary distribution and an error code. The gate compiles and runs it with the static and the shared library and compares its output with this block:
+A longer program, [capi/examples/example.c](https://github.com/ricemath/ricemath-finite-math/blob/main/capi/examples/example.c), shows a loan payment, a single-precision future value, a rate of return, each period of a loan, a stationary distribution and an error code. Compile and run it with the static or the shared library. Its output is this block:
 
 <!-- expected output of capi/examples/example.c -->
 ```text
@@ -163,7 +163,7 @@ fv detail: rate: must be finite and greater than -1
 
 ## Bonds and day counts
 
-Each function returns a status code like the others. `rm_finite_bond_price` writes 3 values (dirty price, accrued interest, clean price) to `out`. `rm_finite_bond_duration` writes 4 values (Macaulay duration, modified duration, convexity, price change for one basis point). `rm_finite_day_count_factor` writes the factor to `out` and the exact fraction (numerator, denominator) to `fraction`; `convention` is 0 for 30/360 bond basis, 1 for 30E/360, 2 for Actual/360, 3 for Actual/365 fixed, 4 for Actual/364, 5 for Actual/Actual ISDA and 6 for Actual/Actual ICMA (the only one that reads the next coupon date and `frequency`). The gate compiles and runs [capi/examples/bonds.c](https://github.com/ricemath/ricemath-finite-math/blob/main/capi/examples/bonds.c) and compares its output with this block:
+Each function returns a status code like the others. `rm_finite_bond_price` writes 3 values (dirty price, accrued interest, clean price) to `out`. `rm_finite_bond_duration` writes 4 values (Macaulay duration, modified duration, convexity, price change for one basis point). `rm_finite_day_count_factor` writes the factor to `out` and the exact fraction (numerator, denominator) to `fraction`; `convention` is 0 for 30/360 bond basis, 1 for 30E/360, 2 for Actual/360, 3 for Actual/365 fixed, 4 for Actual/364, 5 for Actual/Actual ISDA and 6 for Actual/Actual ICMA (the only one that reads the next coupon date and `frequency`). Compile and run [capi/examples/bonds.c](https://github.com/ricemath/ricemath-finite-math/blob/main/capi/examples/bonds.c) and compares its output with this block:
 
 <!-- expected output of capi/examples/bonds.c -->
 ```text

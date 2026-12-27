@@ -98,7 +98,7 @@ await test("Given functions.json, when the document is read, then every id is na
   }
 });
 
-await test("Given the document, when read, then the sections, owner sideload steps and no TODO are present", (): void => {
+await test("Given the document, when read, then the sections, sideload steps and no TODO are present", (): void => {
   for (const heading of [
     "## Install",
     "## Quick start",
@@ -110,7 +110,7 @@ await test("Given the document, when read, then the sections, owner sideload ste
   ]) {
     assert.ok(document.includes(heading), heading);
   }
-  assert.match(document, /Sideload steps are owner steps/);
+  assert.match(document, /Do the sideload steps by hand on your computer/);
   assert.equal(document.includes("TODO"), false);
 });
 

@@ -56,8 +56,7 @@ addpath(fullfile(root, 'matlab', 'src'), fullfile(root, 'matlab', 'generated'), 
         fullfile(root, 'target', 'matlab'));
 ```
 
-Create `target/matlab` first. Adapt the static-library name and system linker flags for the target platform. This `mex`
-command is not run by the gate. Run MATLAB `checkcode` separately as the owner step specified by D54. The Octave `pkg`
+Create `target/matlab` first. Adapt the static-library name and system linker flags for the target platform. Run MATLAB `checkcode` separately if you want a style check. The Octave `pkg`
 builder is for Octave; MATLAB uses the source paths above.
 
 ### What differs between MATLAB and Octave
