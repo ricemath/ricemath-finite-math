@@ -221,7 +221,7 @@ fn given_c_test_files_when_release_workflow_is_checked_then_all_are_covered_or_e
     let mut test_files = fs::read_dir(tests_dir)?
         .map(|entry| entry.map(|entry| entry.file_name().to_string_lossy().into_owned()))
         .collect::<Result<Vec<_>, _>>()?;
-    test_files.retain(|name| name.ends_with(".rs"));
+    test_files.retain(|name| Path::new(name).extension().is_some_and(|ext| ext == "rs"));
     test_files.sort();
 
     let check = |text: &str| {
