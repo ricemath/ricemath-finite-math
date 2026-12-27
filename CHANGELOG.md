@@ -5,6 +5,8 @@ The newest release is first.
 
 ## Unreleased
 
+- Fix: the source package is built by `tools/python/build_sdist.sh`, which moves LICENSE-MIT, LICENSE-APACHE and NOTICE out of python/ for the build and puts them back, also after a failure. Before, the release job copied them into python/ and maturin stopped with "already added". The source package carries NOTICE at its root too.
+
 - Licences: NOTICE now has the licence texts of the crates that the compiled packages contain (libc, libm, once_cell, pyo3, pyo3-ffi, and the Rust standard library notice). The section is written by `tools/third_party_notices.py --write`, and the gate fails when it is old. The wheel, the npm package and the C archive carry NOTICE with the licence files. libm is listed as MIT only, as its Cargo.toml says.
 - Fix: the Rust core builds with Rust 1.85 (the `rust-version` in Cargo.toml). A `let` chain in `limit_warning` is now a plain `let ... else`, with the same results. The gate runs `cargo check` with that toolchain when it is installed (required when `CI=true`).
 - Rust: new module `whole_task` with `loan_summary`, `loan_compare`, `extra_payment_effect` and `savings_goal`: a whole loan or savings question in one call and one record (not re-exported at the crate root; the other languages do not have them yet). Money is not rounded to cents. No `_u` form.

@@ -330,7 +330,8 @@ def require(condition, message):
 
 
 wheels = Path(".github/workflows/wheels.yml").read_text(encoding="utf-8")
-require("cp LICENSE-MIT LICENSE-APACHE NOTICE python/" in wheels, "wheels.yml must copy NOTICE into python/")
+require("bash tools/python/build_sdist.sh sdist-out" in wheels, "wheels.yml must build the source package with build_sdist.sh")
+require("cp LICENSE-MIT LICENSE-APACHE NOTICE python/" not in wheels, "wheels.yml must not copy licence files into python/")
 npm = Path("wasm/build-npm.sh").read_text(encoding="utf-8")
 require('for f in LICENSE-MIT LICENSE-APACHE NOTICE; do' in npm, "wasm/build-npm.sh must copy NOTICE")
 package = Path("wasm/js/package.json").read_text(encoding="utf-8")
@@ -681,7 +682,7 @@ step "Python: source package (sdist) contents, install without a built C library
 python3 -I tools/gen_keep.py --check
 if command -v maturin >/dev/null 2>&1; then
   python3 -c 'import shutil; shutil.rmtree("target/sdist", ignore_errors=True)'
-  (cd python && CARGO_TARGET_DIR="$OLDPWD/target/pyo3" maturin sdist --out "$OLDPWD/target/sdist")
+  CARGO_TARGET_DIR="$PWD/target/pyo3" bash tools/python/build_sdist.sh target/sdist
   python3 -I - <<'SDIST_CHECK'
 import pathlib, tarfile
 archives = sorted(pathlib.Path("target/sdist").glob("*.tar.gz"))
@@ -689,7 +690,7 @@ assert len(archives) == 1, f"expected exactly one source package, found {archive
 names = tarfile.open(archives[0]).getnames()
 root = names[0].split("/")[0]
 rel = [n[len(root) + 1:] for n in names if n.startswith(root + "/")]
-for need in ("Cargo.toml", "Cargo.lock", "LICENSE-MIT", "LICENSE-APACHE", "src/lib.rs", "capi/src/lib.rs",
+for need in ("Cargo.toml", "Cargo.lock", "LICENSE-MIT", "LICENSE-APACHE", "NOTICE", "src/lib.rs", "capi/src/lib.rs",
              "python/pyo3/src/lib.rs", "python/pyo3/src/keep.rs", "python/pyo3/Cargo.lock"):
     assert need in rel, f"source package lacks {need}"
 bad = [n for n in rel if n.lower().endswith((".so", ".dylib", ".dll", ".a", ".lib", ".pyd"))]
