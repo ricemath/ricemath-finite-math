@@ -8,30 +8,20 @@ use std::process::Command;
 const SHORT_NAME: &str = "libricemath_finite_math_capi.so";
 
 fn library_path() -> PathBuf {
-    let target = std::env::var("CARGO_TARGET_DIR")
-        .map(PathBuf::from)
-        .unwrap_or_else(|_| {
-            Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join("..")
-                .join("target")
-        });
-    let profile = if cfg!(debug_assertions) {
-        "debug"
-    } else {
-        "release"
+    let target = match std::env::var("CARGO_TARGET_DIR") {
+        Ok(dir) => PathBuf::from(dir),
+        Err(_) => Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("target"),
     };
+    let profile = if cfg!(debug_assertions) { "debug" } else { "release" };
     let path = target.join(profile).join(SHORT_NAME);
     if !path.exists() {
-        let status = Command::new(env!("CARGO"))
-            .args([
-                "build",
-                "--offline",
-                "--locked",
-                "-p",
-                "ricemath-finite-math-capi",
-            ])
+        let status = match Command::new(env!("CARGO"))
+            .args(["build", "--offline", "--locked", "-p", "ricemath-finite-math-capi"])
             .status()
-            .expect("cargo runs");
+        {
+            Ok(status) => status,
+            Err(err) => panic!("cargo does not run: {err}"),
+        };
         assert!(status.success(), "cargo build of the C library failed");
     }
     assert!(path.exists(), "missing {}", path.display());
@@ -39,13 +29,15 @@ fn library_path() -> PathBuf {
 }
 
 fn readelf_dynamic(file: &Path) -> String {
-    let out = Command::new("readelf")
-        .arg("-d")
-        .arg(file)
-        .output()
-        .expect("readelf runs");
+    let out = match Command::new("readelf").arg("-d").arg(file).output() {
+        Ok(out) => out,
+        Err(err) => panic!("readelf does not run: {err}"),
+    };
     assert!(out.status.success(), "readelf failed on {}", file.display());
-    String::from_utf8(out.stdout).expect("utf8")
+    match String::from_utf8(out.stdout) {
+        Ok(text) => text,
+        Err(err) => panic!("readelf output is not UTF-8: {err}"),
+    }
 }
 
 fn needed(dynamic: &str) -> Vec<String> {
@@ -73,10 +65,8 @@ fn program_linked_with_full_path_needs_only_short_name() {
     let out_dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR"));
     let exe = out_dir.join("soname-smoke");
     let include = Path::new(env!("CARGO_MANIFEST_DIR")).join("include");
-    let smoke = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("tests")
-        .join("smoke.c");
-    let status = Command::new("cc")
+    let smoke = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join("smoke.c");
+    let status = match Command::new("cc")
         .args(["-std=c99", "-Wall", "-Wextra", "-Werror", "-pedantic", "-I"])
         .arg(&include)
         .arg(&smoke)
@@ -84,7 +74,10 @@ fn program_linked_with_full_path_needs_only_short_name() {
         .args(["-lm", "-ldl", "-lpthread", "-o"])
         .arg(&exe)
         .status()
-        .expect("cc runs");
+    {
+        Ok(status) => status,
+        Err(err) => panic!("cc does not run: {err}"),
+    };
     assert!(status.success(), "linking with the full path failed");
     let names = needed(&readelf_dynamic(&exe));
     assert!(
