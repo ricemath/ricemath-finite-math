@@ -1,0 +1,2 @@
+lp_solve_exact	the result is a struct of pointers that the caller owns; use lpSolve
+lp_solve_steps	it needs a C callback for each tableau, and PHP has no stable way to give one
