@@ -303,7 +303,7 @@ static unsigned check_docs(HMODULE dll) {
     static const char *const required[] = {
         "64-bit Excel for Windows only", "not signed", "not published",
         "never code-signed", "Properties", "Unblock", "SmartScreen",
-        "owner steps", "No Microsoft SDK file", "size checks", "MIT OR Apache-2.0"
+        "Do these steps by hand", "No Microsoft SDK file", "size checks", "MIT OR Apache-2.0"
     };
     unsigned present[sizeof required / sizeof required[0]] = {0};
     FILE *file = fopen("docs/excel-xll.md", "r");
