@@ -1,0 +1,1 @@
+- start: plan = add tools/python/stage_licences.sh + check_wheel_licences.py, wire into wheels.yml, test reads workflows
