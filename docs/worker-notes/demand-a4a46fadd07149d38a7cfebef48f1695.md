@@ -3,3 +3,4 @@ Will change only the listed lint sites and any existing matching baseline entry.
 Will run focused Go validation and lint checks; the factory runs the full gate under the session rule.
 Both listed sites were present; changed each checkSds initializer to a scoped short declaration. No go/dated.go baseline entry exists, so no baseline edit is justified.
 Focused Go vet, configured golangci-lint, full Go tests, formatters, lint-baseline checks and fixture integrity validation are running. The diff changes only the two error initializers.
+Clippy, lint standard checks, formatters and fixture integrity passed. Initial Go suite exposed a missing generated parity table; lint caches default outside writable roots. Will use checkout cache and generate the existing gate parity prerequisite.
