@@ -55,7 +55,7 @@ fn problems(text: &str) -> Vec<String> {
         if let Some(build) = step.find(BUILD) {
             match step.find(STAGE) {
                 Some(stage) if stage < build => {}
-                _ => found.push(format!("step {n} runs `{BUILD}` without a earlier call of {STAGE}")),
+                _ => found.push(format!("step {n} runs `{BUILD}` without an earlier call of {STAGE}")),
             }
         }
     }
@@ -183,7 +183,8 @@ fn licence_members(crlf: bool) -> Vec<(String, Vec<u8>)> {
         .map(|f| {
             let mut data = root_bytes(f);
             if crlf {
-                data = String::from_utf8(data).unwrap().replace('\n', "\r\n").into_bytes();
+                let text = String::from_utf8(data).unwrap().replace("\r\n", "\n");
+                data = text.replace('\n', "\r\n").into_bytes();
             }
             (format!("pkg-0.1.2.dist-info/licenses/{f}"), data)
         })
