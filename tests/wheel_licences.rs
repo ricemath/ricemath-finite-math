@@ -1,5 +1,5 @@
 //! Every wheel job stages the licence files into python/ before `maturin build` and checks its wheels
-//! with tools/python/check_wheel_licences.py before the upload. These tests read the workflow text,
+//! with `tools/python/check_wheel_licences.py` before the upload. These tests read the workflow text,
 //! refuse a copy of it that lacks the stage or the check, and run the checker on wheels made in a
 //! temporary folder. The checker is run with python3 (standard library only).
 
@@ -157,15 +157,18 @@ fn run_checker(name: &str, members: &[(&str, &[u8])]) -> Output {
     let dir = std::env::temp_dir().join(format!("wheel-licences-{}-{name}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(dir.join("wheelhouse")).unwrap();
-    let mut listing = String::new();
-    for (i, (path, data)) in members.iter().enumerate() {
-        let file = dir.join(format!("member-{i}"));
-        fs::write(&file, data).unwrap();
-        listing.push_str(&format!("{path}\t{}\n", file.display()));
-    }
+    let listing: Vec<String> = members
+        .iter()
+        .enumerate()
+        .map(|(i, (path, data))| {
+            let file = dir.join(format!("member-{i}"));
+            fs::write(&file, data).unwrap();
+            format!("{path}\t{}\n", file.display())
+        })
+        .collect();
     let list = dir.join("members.tsv");
-    fs::write(&list, listing).unwrap();
-    let make = r#"import sys, zipfile
+    fs::write(&list, listing.concat()).unwrap();
+    let maker = r#"import sys, zipfile
 out, listing = sys.argv[1], sys.argv[2]
 with zipfile.ZipFile(out, "w") as z:
     for line in open(listing, encoding="utf-8").read().splitlines():
@@ -173,9 +176,9 @@ with zipfile.ZipFile(out, "w") as z:
         z.write(src, arc)
 "#;
     let script = dir.join("make_wheel.py");
-    fs::write(&script, make).unwrap();
+    fs::write(&script, maker).unwrap();
     let wheel = dir.join("wheelhouse/pkg-0.1.2-py3-none-any.whl");
-    let made = Command::new("python3")
+    let built = Command::new("python3")
         .arg("-I")
         .arg(&script)
         .arg(&wheel)
@@ -183,9 +186,9 @@ with zipfile.ZipFile(out, "w") as z:
         .output()
         .unwrap();
     assert!(
-        made.status.success(),
+        built.status.success(),
         "{}",
-        String::from_utf8_lossy(&made.stderr)
+        String::from_utf8_lossy(&built.stderr)
     );
     Command::new("python3")
         .arg("-I")
