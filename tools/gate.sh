@@ -316,6 +316,30 @@ step "sources and methods of the public functions (standard-library check and it
 python3 -I tests/bibliography/test_bibliography.py
 python3 -I tools/bibliography.py --check
 
+step "NOTICE has the licence texts of the compiled crates (third_party_notices --check)"
+python3 -I tools/third_party_notices.py --check
+
+step "wheel, npm package and C archive ship NOTICE, LICENSE-MIT and LICENSE-APACHE"
+python3 -I - <<'PY_NOTICE_COPIES'
+from pathlib import Path
+
+
+def require(condition, message):
+    if not condition:
+        raise SystemExit("notice copies: " + message)
+
+
+wheels = Path(".github/workflows/wheels.yml").read_text(encoding="utf-8")
+require("cp LICENSE-MIT LICENSE-APACHE NOTICE python/" in wheels, "wheels.yml must copy NOTICE into python/")
+npm = Path("wasm/build-npm.sh").read_text(encoding="utf-8")
+require('for f in LICENSE-MIT LICENSE-APACHE NOTICE; do' in npm, "wasm/build-npm.sh must copy NOTICE")
+package = Path("wasm/js/package.json").read_text(encoding="utf-8")
+require('"NOTICE"' in package, "wasm/js/package.json must list NOTICE in files")
+release = Path(".github/workflows/c-release.yml").read_text(encoding="utf-8")
+require('cp LICENSE-MIT LICENSE-APACHE NOTICE "$package/"' in release, "c-release.yml must copy NOTICE")
+print("notice copies: wheel, npm package and C archive name NOTICE")
+PY_NOTICE_COPIES
+
 step "public functions have Usage, Examples, See also and Errors rustdoc sections"
 python3 -I tools/lint/check_fn_docs.py
 
