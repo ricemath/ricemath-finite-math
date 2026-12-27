@@ -13,6 +13,17 @@ fn repo_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
 }
 
+/// The packaged crate (cargo package) has tests/ but not tools/ or .github/. These tests read
+/// repository files outside the crate, so they run only in the repository checkout (where the gate
+/// runs them) and say so when they skip in the packaged copy.
+fn in_repository() -> bool {
+    let present = repo_root().join("tools/python/build_sdist.sh").exists();
+    if !present {
+        eprintln!("skipped: not in the repository checkout (packaged crate)");
+    }
+    present
+}
+
 /// A fresh folder laid out like the repository: tools/python/build_sdist.sh, the three licence
 /// files at the root and copies of them in python/. The stand-in maturin checks that python/ has no
 /// copies and that the root has them, then writes an archive the way maturin does.
@@ -70,6 +81,9 @@ fn assert_copies_back(dir: &Path) {
 
 #[test]
 fn the_script_builds_with_copies_present_and_restores_them() {
+    if !in_repository() {
+        return;
+    }
     let dir = layout("builds");
     let out = run_script(&dir, "out", false);
     assert!(out.status.success(), "script failed: {}", String::from_utf8_lossy(&out.stderr));
@@ -89,6 +103,9 @@ fn the_script_builds_with_copies_present_and_restores_them() {
 
 #[test]
 fn the_copies_come_back_after_a_failed_build() {
+    if !in_repository() {
+        return;
+    }
     let dir = layout("fails");
     let out = run_script(&dir, "out", true);
     assert!(!out.status.success(), "a failed maturin must fail the script");
@@ -97,6 +114,9 @@ fn the_copies_come_back_after_a_failed_build() {
 
 #[test]
 fn the_script_needs_exactly_one_argument() {
+    if !in_repository() {
+        return;
+    }
     let dir = layout("args");
     let out = Command::new("bash")
         .arg(dir.join("tools/python/build_sdist.sh"))
@@ -108,6 +128,9 @@ fn the_script_needs_exactly_one_argument() {
 
 #[test]
 fn no_workflow_runs_maturin_sdist_directly() {
+    if !in_repository() {
+        return;
+    }
     let dir = repo_root().join(".github/workflows");
     let mut checked = 0;
     for entry in fs::read_dir(&dir).unwrap() {
