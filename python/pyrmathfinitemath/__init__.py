@@ -17,7 +17,7 @@ if _native_pyo3 is not None:
 else:
     from . import _ctypes_layer
 
-    _names = list(_ctypes_layer.NAMES)
+    _names = _ctypes_layer.NAMES.copy()
     globals().update({name: getattr(_ctypes_layer, name) for name in _names})
 
 from ._when import When  # one IntEnum in both layers

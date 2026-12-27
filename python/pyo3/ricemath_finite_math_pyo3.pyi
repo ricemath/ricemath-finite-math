@@ -3,7 +3,7 @@
 from collections.abc import Buffer, Callable, Sequence
 from datetime import date
 from enum import IntEnum
-from typing import Any, ClassVar, NamedTuple, TypeAlias
+from typing import Any, NamedTuple, TypeAlias
 
 __version__: str
 

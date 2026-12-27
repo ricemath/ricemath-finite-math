@@ -6,8 +6,8 @@ import pickle
 import struct
 
 import pytest
-from pyrmathfinitemath import _ctypes_layer as ctypes_fm
 from pyrmathfinitemath import When
+from pyrmathfinitemath import _ctypes_layer as ctypes_fm
 
 ARGS = (0.01, 12, -100.0, 0.0)
 
@@ -36,8 +36,9 @@ def test_member_and_plain_int_give_equal_bits(name: str) -> None:
 
 def test_wrong_integer_gives_value_error() -> None:
     """Given an integer that is no member, when called, then ValueError with the same text."""
+    fv = getattr(ctypes_fm, "fv")
     with pytest.raises(ValueError, match="when must be 0 or 1") as caught:
-        ctypes_fm.fv(*ARGS, 2)
+        fv(*ARGS, 2)
     assert str(caught.value) == "when must be 0 or 1"
 
 
