@@ -1449,13 +1449,6 @@ The Ada packages `Ricemath_Finite_Math.Bonds` and `Ricemath_Finite_Math.Daycount
 
 Licensed under the MIT licence or the Apache Licence 2.0, at your option.
 
----
-**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
-
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-APACHE), at your option.
-
-<!-- user-page -->
-
 ## Dated cash flows
 
 Present value and rate of return for cash flows on dates. This is mathematics, not advice. The generic package `Ricemath_Finite_Math.Dated (Real)` holds them. The plain call is `Xnpv (Rate, Amounts, Days)`: `Days` is a `Day_Vector` of whole day numbers, only the days after the first count, in a 365-day year. The result is a `Scalar_Result` in the unit of the amounts.
@@ -1480,3 +1473,11 @@ R : constant D.Scalar_Result := D.Xirr (Amounts, Days, 0.1);
 dated xnpv 2086.647602
 dated xirr 0.373363
 ```
+
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->

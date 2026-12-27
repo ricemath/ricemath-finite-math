@@ -1452,6 +1452,40 @@ Newest first. Only the changes that you can see from Excel are here. The full li
 
 Ask a question or report a fault on the [issues page](https://github.com/ricemath/ricemath-finite-math/issues).
 
+## Bonds and day counts
+
+`BOND_PRICE`, `BOND_YIELD`, `BOND_DURATION`, `ZERO_COUPON_PRICE`, `ZERO_COUPON_YIELD`, `DAYS_BETWEEN`, `DAY_COUNT_FACTOR`, `DAY_COUNT_FACTOR_ICMA` and `IS_LEAP_YEAR` are in the Office add-in. A date is three numbers (year, month, day), not an Excel date serial. A result of several values spills as one row. Actual/Actual ICMA has its own function, because it needs the next coupon date and the coupon count. The XLL does not have these functions yet. See [the function list](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/pages/functions.md#bonds-and-day-counts).
+
+## Dated cash flows
+
+The names do not copy the Excel functions XNPV and XIRR: Excel has its own. These cells take the date serial numbers of the worksheet (a time of day is cut off, only the days after the first count, in a 365-day year). This is mathematics, not advice. Each plain function has help text that says it also has an uncertainty form (`NPV_ON_DATES_U`, `IRR_ON_DATES_U`: one row with the value and its standard deviation).
+
+| Function | Inputs | Result |
+|---|---|---|
+| `NPV_AT_TIMES` | `rate, amounts, times` (years) | present value |
+| `IRR_AT_TIMES` | `amounts, times` (years) | rate nearest to 0 |
+| `NPV_ON_DATES` | `rate, amounts, dates` | present value at the first date |
+| `NPV_ON_DATES_YEAR` | `rate, amounts, dates, year_days` | present value, own year length |
+| `IRR_ON_DATES` | `amounts, dates, guess` | rate nearest to the guess |
+| `IRR_ON_DATES_ALL` | `amounts, dates, low, high, max_roots` | one row of all rates |
+| `NPV_ON_DATES_U` | `rate, rate_std_dev, amounts, amount_std_devs, dates` | row: value, standard deviation |
+| `IRR_ON_DATES_U` | `amounts, amount_std_devs, dates, guess` | row: rate, standard deviation |
+
+Errors: a date before the first date, a rate of -1 or less, or amounts of one sign shows `#NUM!`; a rate that is not found shows `#VALUE!`. Hover over the cell to read the cause. The add-in `excel-xll` does not have them: Excel has `XNPV` and `XIRR`.
+
+`NPV_AT_TIMES`, `IRR_AT_TIMES`, `NPV_ON_DATES`, `NPV_ON_DATES_YEAR`, `IRR_ON_DATES`, `IRR_ON_DATES_ALL`, `NPV_ON_DATES_U` and `IRR_ON_DATES_U` are each a function of the add-in.
+
+```text
+=FINITEMATH.NPV_ON_DATES(0.09,{-10000;2750;4250;3250;2750},{0;60;303;411;456})
+```
+
+<!-- expected output of the dated example -->
+
+```text
+=FINITEMATH.NPV_ON_DATES(0.09,{-10000;2750;4250;3250;2750},{0;60;303;411;456})	2086.64760203
+=FINITEMATH.IRR_ON_DATES({-10000;2750;4250;3250;2750},{0;60;303;411;456},0.1)	0.373362533519
+```
+
 ## Technical notes
 
 Nothing is published. The package is private, and it is not on AppSource or npm. Do not publish it from this
@@ -1503,43 +1537,9 @@ output line fails and names that line. The `ts` block equals `excel/examples/exa
 every id in `excel/generated/functions.json`. This page does not change the gate: the Excel test step
 already runs every `excel/tests/*.test.ts`.
 
-## Bonds and day counts
-
-`BOND_PRICE`, `BOND_YIELD`, `BOND_DURATION`, `ZERO_COUPON_PRICE`, `ZERO_COUPON_YIELD`, `DAYS_BETWEEN`, `DAY_COUNT_FACTOR`, `DAY_COUNT_FACTOR_ICMA` and `IS_LEAP_YEAR` are in the Office add-in. A date is three numbers (year, month, day), not an Excel date serial. A result of several values spills as one row. Actual/Actual ICMA has its own function, because it needs the next coupon date and the coupon count. The XLL does not have these functions yet. See [the function list](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/pages/functions.md#bonds-and-day-counts).
-
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
-
-## Dated cash flows
-
-The names do not copy the Excel functions XNPV and XIRR: Excel has its own. These cells take the date serial numbers of the worksheet (a time of day is cut off, only the days after the first count, in a 365-day year). This is mathematics, not advice. Each plain function has help text that says it also has an uncertainty form (`NPV_ON_DATES_U`, `IRR_ON_DATES_U`: one row with the value and its standard deviation).
-
-| Function | Inputs | Result |
-|---|---|---|
-| `NPV_AT_TIMES` | `rate, amounts, times` (years) | present value |
-| `IRR_AT_TIMES` | `amounts, times` (years) | rate nearest to 0 |
-| `NPV_ON_DATES` | `rate, amounts, dates` | present value at the first date |
-| `NPV_ON_DATES_YEAR` | `rate, amounts, dates, year_days` | present value, own year length |
-| `IRR_ON_DATES` | `amounts, dates, guess` | rate nearest to the guess |
-| `IRR_ON_DATES_ALL` | `amounts, dates, low, high, max_roots` | one row of all rates |
-| `NPV_ON_DATES_U` | `rate, rate_std_dev, amounts, amount_std_devs, dates` | row: value, standard deviation |
-| `IRR_ON_DATES_U` | `amounts, amount_std_devs, dates, guess` | row: rate, standard deviation |
-
-Errors: a date before the first date, a rate of -1 or less, or amounts of one sign shows `#NUM!`; a rate that is not found shows `#VALUE!`. Hover over the cell to read the cause. The add-in `excel-xll` does not have them: Excel has `XNPV` and `XIRR`.
-
-`NPV_AT_TIMES`, `IRR_AT_TIMES`, `NPV_ON_DATES`, `NPV_ON_DATES_YEAR`, `IRR_ON_DATES`, `IRR_ON_DATES_ALL`, `NPV_ON_DATES_U` and `IRR_ON_DATES_U` are each a function of the add-in.
-
-```text
-=FINITEMATH.NPV_ON_DATES(0.09,{-10000;2750;4250;3250;2750},{0;60;303;411;456})
-```
-
-<!-- expected output of the dated example -->
-
-```text
-=FINITEMATH.NPV_ON_DATES(0.09,{-10000;2750;4250;3250;2750},{0;60;303;411;456})	2086.64760203
-=FINITEMATH.IRR_ON_DATES({-10000;2750;4250;3250;2750},{0;60;303;411;456},0.1)	0.373362533519
-```

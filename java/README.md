@@ -1050,12 +1050,6 @@ dated xirr 0.373363
 
 Ask a question or report a fault on the [issues page](https://github.com/ricemath/ricemath-finite-math/issues). The Java files are at https://github.com/ricemath/ricemath-finite-math/tree/main/java .
 
----
-**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
-
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-APACHE), at your option.
-
-<!-- user-page -->
 ## Bonds and day counts
 
 These methods are mathematics, not advice. The plain call comes first: `FiniteMath.bondPrice(face, couponRate, frequency, periods, redemption, nextCouponFraction, yieldRate)` gives a `Bonds.Price` (dirty, accrued, clean). `bondYield(dirtyPrice, face, couponRate, frequency, periods, redemption, nextCouponFraction)` gives the yield a year. `bondDuration(...)` takes the arguments of `bondPrice` and gives a `Bonds.Duration` (Macaulay, modified, convexity, price change for one basis point). `zeroCouponPrice(face, yieldRate, frequency, years)` and `zeroCouponYield(price, face, frequency, years)` price a bond that pays only its face value. `dayCountFactor(start, end, convention, nextCoupon, frequency)` gives a `Bonds.DayCount` (numerator, denominator, factor); a date is an `int[] {year, month, day}`, and `nextCoupon` and `frequency` are read only by `Bonds.Convention.ACTUAL_ACTUAL_ICMA` (pass `null` and 0 otherwise). `daysBetween(start, end)` gives the days, and `isLeapYear(year)` tells a leap year. Each method that takes numbers has a `float` form, except `dayCountFactorF32`, which is a separate name because its arguments have no float. Inputs are in your currency, decimal rates a year and years. A bad input throws `FiniteMathException` with the kind `INVALID_INPUT`. Example:
@@ -1072,3 +1066,11 @@ Output:
 ```
 
 - `rm_finite_day_count_factor_f32`: offered as `FiniteMath.dayCountFactorF32`; its arguments have no float, so Java cannot tell it from `dayCountFactor` by the types.
+
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->

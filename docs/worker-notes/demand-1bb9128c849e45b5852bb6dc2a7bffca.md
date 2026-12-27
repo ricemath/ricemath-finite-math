@@ -1,0 +1,2 @@
+Plan: edit page files (cobol/README, docs/ada, c-api, excel-xll, excel, matlab, java/README) to move gate/owner text into ## Technical notes; fix tests' expected words.
+moved post-footer text up in 5 pages; fixing gate/owner wording next
