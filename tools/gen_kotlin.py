@@ -6,6 +6,7 @@ import argparse
 import re
 import sys
 from dataclasses import dataclass, field
+from itertools import starmap
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -169,8 +170,9 @@ def clean(text: str) -> str:
     """Return Javadoc text as KDoc text."""
     text = re.sub(r"</?p>", "", text)
     text = re.sub(r"\{@code ([^}]*)\}", r"`\1`", text)
-    link = re.compile(r"\{@link ([^}(]*)[^}]*\}")
-    text = link.sub(lambda m: "[" + m.group(1).replace("#", "") + "]", text)
+    text = re.sub(
+        r"\{@link ([^}(]*)[^}]*\}", lambda m: "[" + m.group(1).replace("#", "") + "]", text
+    )
     return re.sub(r"\s+", " ", text).strip()
 
 
@@ -200,8 +202,7 @@ def kdoc(method: Method) -> str:
         label = "@" + tag if not tag.startswith("throws") else "@throws " + tag.split()[1]
         out.append(f"     * {label} {clean(text)}")
     names = ", ".join(f"`{c}`" for c in method.cnames) or "none"
-    out.append(f"     * @see C function: {names}")
-    out.append("     */")
+    out.extend((f"     * @see C function: {names}", "     */"))
     return "\n".join(out)
 
 
@@ -333,7 +334,7 @@ def page_block(methods: list[Method]) -> str:
     for m in methods:
         groups.setdefault(m.name, []).append(m)
     words = plain_words()
-    rows = [table_row(n, g) for n, g in groups.items()]
+    rows = list(starmap(table_row, groups.items()))
     table = "| Function | Inputs, with units | Result, with unit | Forms |\n|---|---|---|---|\n"
     sections = "".join(details(n, g, words) for n, g in groups.items())
     return f"{BEGIN}\n\n## Function table\n\n{table}" + "\n".join(rows) + f"\n\n{sections}{END}"

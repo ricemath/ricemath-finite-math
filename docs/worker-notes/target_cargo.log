@@ -1,0 +1,6 @@
+   Compiling libm v0.2.16
+   Compiling ricemath-finite-math-capi v0.1.2 (/data2/skybuild-keeper-runs/run-194756-15024db373fc437bbd21b3930449f33f/demand-13f1c1e5c90f4f968218b2fccb1caade-20261227-163850/work/capi)
+   Compiling ricemath-core v0.1.3 (/data2/skybuild-keeper-runs/run-194756-15024db373fc437bbd21b3930449f33f/demand-13f1c1e5c90f4f968218b2fccb1caade-20261227-163850/work/vendor/generated/num-core)
+   Compiling ricemath-finite-math v0.1.2 (/data2/skybuild-keeper-runs/run-194756-15024db373fc437bbd21b3930449f33f/demand-13f1c1e5c90f4f968218b2fccb1caade-20261227-163850/work)
+    Finished `release` profile [optimized] target(s) in 20.98s
+done
