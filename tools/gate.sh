@@ -616,6 +616,9 @@ mkdir -p target/python
 cargo run --offline --locked $J --quiet -p ricemath-finite-math-wasm --example fixture_results > target/python/fixture_results.tsv
 PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_FINITE_MATH_LIB="$PWD/target/release/libricemath_finite_math_capi.so" RICEMATH_FINITE_MATH_RESULTS="$PWD/target/python/fixture_results.tsv" python3 -m pytest -q -p no:cacheprovider python/tests
 
+step "Python: public types are complete (pyright --verifytypes, 100 percent)"
+command -v pyright >/dev/null 2>&1 || fail "required Python checker pyright is missing (pip install pyright)"
+PYTHONPATH=python pyright --verifytypes pyrmathfinitemath --ignoreexternal || fail "pyright --verifytypes: public names of pyrmathfinitemath are not fully typed"
 step "Python: wheel build (maturin, pyo3 module), install and replay"
 if command -v maturin >/dev/null 2>&1; then
   python3 -c 'import shutil; [shutil.rmtree(p, ignore_errors=True) for p in ("target/wheels", "target/wheel-venv", "target/wheel-run")]'
