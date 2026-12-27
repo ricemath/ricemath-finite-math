@@ -109,9 +109,7 @@ def _same_length(name: str, expected: int, found: int) -> None:
         raise LengthMismatchError(name, expected, found, "wrong array length")
 
 
-def _make(
-    name: str, order: tuple[str, ...], doc: str, *, f32: bool
-) -> Callable[..., object]:
+def _make(name: str, order: tuple[str, ...], doc: str, *, f32: bool) -> Callable[..., object]:
     """Build the public function of one dated C export, in binary64 or binary32."""
 
     def function(*args: object, **kwargs: object) -> object:
