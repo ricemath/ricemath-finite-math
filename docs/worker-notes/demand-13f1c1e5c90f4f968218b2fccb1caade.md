@@ -2,3 +2,4 @@ Plan: read AGENTS.md, java sources, write tools/gen_kotlin.py, kotlin/gate.sh, t
 - 2026-12-27T22:40:26Z launcher: no commit for 60 s; 91 s elapsed. Files changed so far: docs/worker-notes/demand-13f1c1e5c90f4f968218b2fccb1caade.md.
 gen_kotlin.py next, then gate.sh, TestMain, README
 gen_kotlin.py done and wrappers compile; next gate.sh, TestMain.kt, README
+TestMain.kt passes coverage/replay/errors; next gate.sh, README, ruff
