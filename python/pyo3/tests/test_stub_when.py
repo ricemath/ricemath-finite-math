@@ -26,9 +26,9 @@ def _check_item(
     if isinstance(item, ast.FunctionDef) and not hasattr(cls, item.name):
         found.append(f"missing method {cname}.{item.name}")
     target = item.target if isinstance(item, ast.AnnAssign) else None
-    if isinstance(target, ast.Name) and not hasattr(cls, target.id):
-        if not issubclass(cls, BaseException):
-            found.append(f"missing field {cname}.{target.id}")
+    skip = issubclass(cls, BaseException)
+    if isinstance(target, ast.Name) and not hasattr(cls, target.id) and not skip:
+        found.append(f"missing field {cname}.{target.id}")
     if is_enum and isinstance(item, ast.Assign):
         value = item.value
         if not (isinstance(value, ast.Constant) and type(value.value) is int):
