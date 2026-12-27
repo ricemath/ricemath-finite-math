@@ -786,8 +786,10 @@ You can give a function a measured number in place of a plain number. A measured
 Both calls side by side:
 
 ```r
-# A rate of 5 % with a standard deviation of 0.1 percentage points: a list with the fields nominal and std_dev, of class "uncertain".
-rate_measured <- structure(list(nominal = 0.05, std_dev = 0.001), class = "uncertain")
+# A rate of 5 % with a standard deviation of 0.1 percentage points.
+rate_measured <- structure(0.05, class = "uncertain", std_dev = 0.001)
+nominal <- function(x) as.numeric(x)
+std_dev <- function(x) attr(x, "std_dev")
 fv(0.05, 10, -100, -1000)               # plain call: a number
 fv(rate_measured, 10, -100, -1000)      # same call, one measured input: a measured number
 ```

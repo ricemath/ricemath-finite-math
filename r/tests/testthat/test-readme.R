@@ -1,6 +1,6 @@
-# Runs the R examples of r/README.md in order, in one new environment.
+# Runs the R examples of r/README.md in order, in one new R session (Rscript --vanilla).
 # The installation commands (bash blocks) and the text blocks are not run;
-# the first example's output is compared with the output block of the page.
+# the output of the first example is compared with the output block of the page.
 
 readme_path <- testthat::test_path("..", "..", "README.md")
 
@@ -33,28 +33,40 @@ read_expected_output <- function(lines) {
   lines[seq_len(max(0, end - start - 1)) + start]
 }
 
+# Writes the blocks to one script, marks each block on stdout, and runs it in a new session.
+run_in_new_session <- function(blocks) {
+  script <- tempfile(fileext = ".R")
+  on.exit(unlink(script), add = TRUE)
+  body <- unlist(lapply(seq_along(blocks), function(i) {
+    c(sprintf('cat("RICEMATH-EXAMPLE %d\\n")', i), blocks[i])
+  }))
+  writeLines(body, script)
+  out <- system2(file.path(R.home("bin"), "Rscript"), c("--vanilla", script),
+                 stdout = TRUE, stderr = TRUE)
+  status <- attr(out, "status")
+  list(status = if (is.null(status)) 0L else status, out = out)
+}
+
 test_that("the README page is there", {
   expect_true(file.exists(readme_path))
 })
 
-test_that("every R example of the page runs in order in a new environment", {
+test_that("every R example of the page runs in order in a new R session", {
   skip_if_not(file.exists(readme_path), "r/README.md is missing")
   lines <- readLines(readme_path, warn = FALSE)
   blocks <- read_r_blocks(lines)
   expect_gt(length(blocks), 0)
 
-  env <- new.env(parent = globalenv())
-  outs <- vector("list", length(blocks))
-  for (i in seq_along(blocks)) {
-    res <- tryCatch(
-      capture.output(eval(parse(text = blocks[i]), envir = env)),
-      error = function(e) e
-    )
-    if (inherits(res, "error")) {
-      fail(paste0("example ", i, " stopped: ", conditionMessage(res)))
-    }
-    outs[[i]] <- res
+  res <- run_in_new_session(blocks)
+  markers <- grep("^RICEMATH-EXAMPLE [0-9]+$", res$out)
+  last <- if (length(markers)) as.integer(sub("RICEMATH-EXAMPLE ", "", res$out[max(markers)])) else 0L
+  if (res$status != 0L) {
+    fail(paste0("example ", last, " stopped (status ", res$status, "): ",
+                paste(tail(res$out, 5), collapse = " | ")))
   }
+  expect_equal(length(markers), length(blocks))
 
-  expect_identical(outs[[1]], read_expected_output(lines))
+  # Output of example 1: the lines between its marker and the next marker.
+  first <- res$out[(markers[1] + 1):(markers[2] - 1)]
+  expect_identical(first, read_expected_output(lines))
 })
