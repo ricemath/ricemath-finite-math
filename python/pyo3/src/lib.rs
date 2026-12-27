@@ -100,7 +100,10 @@ use pyo3::prelude::*;
 fn native_pyo3(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add("__version__", ricemath_finite_math::VERSION)?;
     // The one `When` IntEnum, shared with the ctypes layer: the compiled module exposes the same class.
-    let when = module.py().import("pyrmathfinitemath._when")?.getattr("When")?;
+    let when = module
+        .py()
+        .import("pyrmathfinitemath._when")?
+        .getattr("When")?;
     module.add("When", when)?;
     errors::register(module)?;
     tvm::register(module)?;
