@@ -4,7 +4,108 @@
 
 ## What it does
 
-PLACEHOLDER
+`ricemath-finite-math` is a library of ready-made calculations for money and for tables of numbers. It helps with loans, savings, interest, the value of equipment, matrices and chances that change over time. The Kotlin package `com.ricemath.finitemath.kotlin` gives you all of them as functions of the objects `FiniteMath` and `LinearProgramming`.
+
+The package is a thin layer over the Java package `com.ricemath.finitemath`. It adds named arguments and default arguments (`when` is `When.END` unless you say `When.BEGIN`). It does no calculation. It makes no native call of its own: each function calls the Java method of the same name, and that method calls the C library `ricemath_finite_math_capi`. Each result is a Java `record`, so you read its parts by field name, for example `first.interest`.
+
+The package runs on the desktop and server JVM with Java 22 or later. It does not run on Android.
+
+## Install
+
+The package is not in a package index. Build it from the source folder with `javac` and `kotlinc`. Run these steps in the repository root:
+
+1. `cargo build --release -p ricemath-finite-math-capi` makes the C library in `target/release/`.
+2. `javac --release 22 -d out/java $(find java/src/main/java -name '*.java')` builds the Java classes.
+3. `kotlinc -jvm-target 22 -cp out/java -d out/kotlin kotlin/src/main/kotlin/com/ricemath/finitemath/kotlin/*.kt` builds the Kotlin layer.
+4. Compile your program with `kotlinc -jvm-target 22 -cp out/kotlin:out/java`.
+5. Run it with `java --enable-native-access=ALL-UNNAMED -Dricemath.finite-math.lib=<full path of the C library>` and the class path `out/kotlin:out/java:` followed by your classes and `kotlin-stdlib.jar` (it is in the `lib` folder of your Kotlin install).
+
+You need Java 22 or later and a Kotlin compiler. The Java package page [Java](https://github.com/ricemath/ricemath-finite-math/blob/main/java/README.md) tells how the library is loaded.
+
+## A complete example
+
+```kotlin
+import com.ricemath.finitemath.FiniteMathException
+import com.ricemath.finitemath.Measured
+import com.ricemath.finitemath.When
+import com.ricemath.finitemath.kotlin.FiniteMath
+import java.util.Locale
+
+fun money(x: Double): String = String.format(Locale.ROOT, "%.2f", x)
+
+fun main() {
+    // A loan of 200000 at 6 % a year, paid every month for 30 years.
+    val payment = FiniteMath.pmt(rate = 0.06 / 12, nper = 360.0, pv = 200000.0, fv = 0.0)
+    println("Monthly payment: ${money(payment)}")
+
+    val table = FiniteMath.schedule(rate = 0.06 / 12, nper = 360, principal = 200000.0)
+    val first = table[0]
+    println("Payment ${first.number}: interest ${money(first.interest)}, principal ${money(first.principal)}, balance ${money(first.balance)}")
+
+    // The same payment, when the rate and the loan are measured.
+    val measured = FiniteMath.pmt(
+        rate = Measured(0.06 / 12, 0.0002),
+        nper = Measured.exact(360.0),
+        pv = Measured(200000.0, 1000.0),
+        fv = Measured.exact(0.0),
+        `when` = When.END,
+    )
+    println("Measured payment: ${money(measured.value())} +/- ${money(measured.stdDev())}")
+    println("Warnings: ${measured.warnings()}")
+
+    try {
+        FiniteMath.pmt(rate = -1.0, nper = 360.0, pv = 200000.0, fv = 0.0)
+    } catch (e: FiniteMathException) {
+        println("Error kind: ${e.kind()}")
+        println("Input: ${e.field()}")
+        println("Reason: ${e.reason()}")
+    }
+}
+```
+
+Run it with the class path of the steps above. The class is `ExampleKt`. It prints:
+
+```text
+Monthly payment: -1199.10
+Payment 1: interest 1000.00, principal 199.10, balance 199800.90
+Measured payment: -1199.10 +/- 31.44
+Warnings: []
+Error kind: INVALID_INPUT
+Input: rate
+Reason: must be finite and greater than -1
+```
+
+Money that you pay out is negative, so the payment is negative. A rate is a decimal for one period: 0.005 means 0.5 % a month. A period count and a rate must use the same step.
+
+## How to read an error
+
+A function throws `FiniteMathException` when the library rejects an input. Kotlin has no checked exceptions, so you catch it where you want it. The exception has these functions:
+
+- `kind()`: the `ErrorKind`: `INVALID_INPUT`, `LENGTH_MISMATCH`, `SINGULAR`, `NO_VALUE`, `NO_SOLUTION`, `NULL_POINTER`, `PANIC` or `UNKNOWN_ERROR`.
+- `field()`: the name of the input that the library names, for example `rate`.
+- `reason()`: a short text.
+- `position()`: the place of the argument in the call of the C function, or -1.
+- `function()`: the name of the function that failed.
+
+The error stops only the call. Your program goes on, and you can call the next function.
+
+## How to read a result with a standard deviation and its note
+
+When an input comes from a measurement, give it as a `Measured` value: a number and its standard deviation, in the unit of the number. Use `Measured.exact(x)` for an exact input. The function then returns an `UncertainResult`:
+
+- `value()` is the value. It has the bits of the plain call.
+- `stdDev()` is the standard deviation of the result, in the unit of the result.
+- `gradient()` gives the partial derivatives.
+- `warnings()` is a list. A warning has a `kind` and the `input` that it concerns. The kind `near_limit` means that an input is close to a limit of its range: the result is given, but treat the standard deviation with care.
+- `unavailableReason` is the note when the library cannot give the result. Then `isAvailable()` is false, and a call of `value()` throws `FiniteMathException` with the kind `UNAVAILABLE_OUTPUT`.
+
+Each function with a `propagate` name takes the values, the standard deviations and, if you have it, a correlation matrix as arrays. Read the [guide to numbers with an uncertainty](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/guide/numbers-with-an-uncertainty.md) for warnings, unavailable outputs and correlated inputs.
+
+## Functions
+
+A function with `Double` inputs has a `Float` form (single precision) and a `Measured` form (inputs with a standard deviation) under the same name, when the table says so. A `uint32` input is a Kotlin `Long` in the range 0 to 4294967295. A slice is a `DoubleArray` or a `FloatArray`. The input `when` is a Kotlin keyword, so you write it in back quotes: `` `when` = When.BEGIN ``. The table has one line for each function. The sections after it say what the main functions do. The functions of `LinearProgramming` are in the same table.
+
+The C functions that this package does not have are in the file [not-in-this-package.tsv](https://github.com/ricemath/ricemath-finite-math/blob/main/kotlin/not-in-this-package.tsv), each with a reason.
 
 <!-- BEGIN GENERATED FUNCTIONS -->
 
@@ -453,7 +554,7 @@ PLACEHOLDER
 
 ## Release notes
 
-PLACEHOLDER
+- **Kotlin 0.1.0:** First release of the Kotlin package, a thin layer over the Java package. It is not in a package index: build it from the source folder.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
