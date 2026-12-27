@@ -13,12 +13,19 @@ if _native_pyo3 is not None:
 
     __version__: str = _native_pyo3.__version__
     _names = ["LibraryNotFoundError", "__version__", *_native_pyo3.__all__]
-    globals().update({name: getattr(_native_pyo3, name) for name in _native_pyo3.__all__})
+    globals().update(
+        {name: getattr(_native_pyo3, name) for name in _native_pyo3.__all__}
+    )
 else:
     from . import _ctypes_layer
 
-    _names = list(_ctypes_layer.NAMES)
+    _names = _ctypes_layer.NAMES.copy()
     globals().update({name: getattr(_ctypes_layer, name) for name in _names})
+
+from ._when import When  # one IntEnum in both layers
+
+globals()["When"] = When
+_names = [*_names, "When"] if "When" not in _names else _names
 
 # The whole-task records: ctypes over the C library, in both builds. Not yet in the compiled module.
 WHOLE_TASK_NAMES = [
@@ -34,4 +41,4 @@ if _whole_task is not None:
     globals().update({name: getattr(_whole_task, name) for name in WHOLE_TASK_NAMES})
     _names = [*_names, *WHOLE_TASK_NAMES]
 
-__all__ = list(_names)  # pyright: ignore[reportUnsupportedDunderAll]
+__all__ = [name for name in _names]  # pyright: ignore[reportUnsupportedDunderAll]

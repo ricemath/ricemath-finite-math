@@ -2,40 +2,30 @@
 use pyo3::prelude::*;
 use ricemath_finite_math::{Float, payment_parts, periods_rate, tvm};
 
-/// Payment timing within each period.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[pyclass(eq, eq_int, from_py_object, module = "pyrmathfinitemath._native_pyo3")]
-pub(crate) enum When {
-    /// Payments at the end of the period.
-    #[pyo3(name = "END")]
-    End = 0,
-    /// Payments at the beginning of the period.
-    #[pyo3(name = "BEGIN")]
-    Begin = 1,
-}
-impl From<When> for ricemath_finite_math::When {
-    fn from(when: When) -> Self {
-        match when {
-            When::End => Self::End,
-            When::Begin => Self::Begin,
-        }
+/// Payment timing: the integer 0 (end) or 1 (begin), as the Python `When` `IntEnum` gives it.
+pub(crate) fn when_of(when: i64) -> PyResult<ricemath_finite_math::When> {
+    match when {
+        0 => Ok(ricemath_finite_math::When::End),
+        1 => Ok(ricemath_finite_math::When::Begin),
+        _ => Err(pyo3::exceptions::PyValueError::new_err(
+            "when must be 0 or 1",
+        )),
     }
 }
 macro_rules! functions {
     ($($wide:ident, $single:ident, $module:ident::$core:ident, ($($arg:ident),*) $(, $per:ident, ($($tail:ident),*))?;)+) => {
         $(
-            #[pyfunction(signature = ($($arg,)* $($per, $($tail,)*)? when=When::End))]
-            fn $wide($($arg: f64,)* $($per: u32, $($tail: f64,)*)? when: When) -> PyResult<f64> {
-                $module::$core($($arg,)* $($per, $($tail,)*)? when.into()).map_err(crate::errors::convert)
+            #[pyfunction(signature = ($($arg,)* $($per, $($tail,)*)? when=0))]
+            fn $wide($($arg: f64,)* $($per: u32, $($tail: f64,)*)? when: i64) -> PyResult<f64> {
+                $module::$core($($arg,)* $($per, $($tail,)*)? when_of(when)?).map_err(crate::errors::convert)
             }
-            #[pyfunction(signature = ($($arg,)* $($per, $($tail,)*)? when=When::End))]
-            fn $single($($arg: f64,)* $($per: u32, $($tail: f64,)*)? when: When) -> PyResult<f64> {
-                $module::$core($(f32::from_f64($arg),)* $($per, $(f32::from_f64($tail),)*)? when.into())
+            #[pyfunction(signature = ($($arg,)* $($per, $($tail,)*)? when=0))]
+            fn $single($($arg: f64,)* $($per: u32, $($tail: f64,)*)? when: i64) -> PyResult<f64> {
+                $module::$core($(f32::from_f64($arg),)* $($per, $(f32::from_f64($tail),)*)? when_of(when)?)
                     .map(f64::from).map_err(crate::errors::convert)
             }
         )+
         pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
-            module.add_class::<When>()?;
             $(module.add_function(wrap_pyfunction!($wide, module)?)?;
             module.add_function(wrap_pyfunction!($single, module)?)?;)+
             Ok(())
