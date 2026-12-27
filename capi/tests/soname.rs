@@ -2,7 +2,7 @@
 //! full path records only the short name, so it finds the library where it is installed.
 #![cfg(target_os = "linux")]
 
-use std::error::Error;
+use core::error::Error;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
