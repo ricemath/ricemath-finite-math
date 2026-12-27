@@ -38,8 +38,36 @@ PRIMITIVES = {
 }
 TOP_TYPES = ("When", "Measured", "UncertainResult", "Period", "PeriodF32")
 KEYWORDS = frozenset(
-    "as break class continue do else false for fun if in interface is null object package "
-    "return super this throw true try typealias typeof val var when while".split()
+    {
+        "as",
+        "break",
+        "class",
+        "continue",
+        "do",
+        "else",
+        "false",
+        "for",
+        "fun",
+        "if",
+        "in",
+        "interface",
+        "is",
+        "null",
+        "object",
+        "package",
+        "return",
+        "super",
+        "this",
+        "throw",
+        "true",
+        "try",
+        "typealias",
+        "typeof",
+        "val",
+        "var",
+        "when",
+        "while",
+    }
 )
 METHOD = re.compile(
     r"/\*\*((?:(?!\*/).)*?)\*/\s*^    public static ([^=;{(]+?)\(([^)]*)\)\s*\{",
@@ -129,7 +157,7 @@ def kotlin_type(java: str, nested: set[str]) -> str:
     if java == "List<UncertaintyWarning>":
         return "List<UncertaintyWarning>"
     nested.add(java)
-    return java.split(".")[-1]
+    return java.rsplit(".", maxsplit=1)[-1]
 
 
 def kotlin_name(name: str) -> str:
@@ -141,7 +169,8 @@ def clean(text: str) -> str:
     """Return Javadoc text as KDoc text."""
     text = re.sub(r"</?p>", "", text)
     text = re.sub(r"\{@code ([^}]*)\}", r"`\1`", text)
-    text = re.sub(r"\{@link ([^}(]*)[^}]*\}", lambda m: "[" + m.group(1).replace("#", "") + "]", text)
+    link = re.compile(r"\{@link ([^}(]*)[^}]*\}")
+    text = link.sub(lambda m: "[" + m.group(1).replace("#", "") + "]", text)
     return re.sub(r"\s+", " ", text).strip()
 
 
@@ -191,13 +220,12 @@ def kotlin_file(owner: str, methods: list[Method]) -> str:
     body = "\n".join(kotlin_function(m, nested, alias) for m in methods)
     imports = {"java.time.LocalDate"} if "LocalDate" in nested else set()
     for name in nested:
-        if name in TOP_TYPES:
+        if name in TOP_TYPES or name.startswith("Bonds."):
             imports.add(f"{JAVA_PACKAGE}.{name}")
-        elif name.startswith("Bonds."):
-            imports.add(f"{JAVA_PACKAGE}.{name}")
-        elif name[0].isupper() and name != "LocalDate" and name != "String":
+        elif name[0].isupper() and name not in {"LocalDate", "String"}:
             imports.add(f"{JAVA_PACKAGE}.LinearProgramming.{name}")
-    imports.add(f"{JAVA_PACKAGE}.When") if owner == "FiniteMath" else None
+    if owner == "FiniteMath":
+        imports.add(f"{JAVA_PACKAGE}.When")
     lines = "\n".join(f"import {i}" for i in sorted(imports))
     head = f"{BANNER}\npackage {JAVA_PACKAGE}.kotlin\n\n{lines}\n\n"
     doc = f"/** {owner}: named and default arguments over the Java class `{owner}`. */\n"
