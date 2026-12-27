@@ -647,7 +647,9 @@ PYTHONPATH=python pyright --verifytypes pyrmathfinitemath --ignoreexternal || fa
 step "Python: wheel build (maturin, pyo3 module), install and replay"
 if command -v maturin >/dev/null 2>&1; then
   python3 -c 'import shutil; [shutil.rmtree(p, ignore_errors=True) for p in ("target/wheels", "target/wheel-venv", "target/wheel-run")]'
+  bash tools/python/stage_licences.sh
   (cd python && CARGO_TARGET_DIR="$OLDPWD/target/pyo3" maturin build --offline --locked --release $J -i python3 -o "$OLDPWD/target/wheels")
+  python3 -I tools/python/check_wheel_licences.py target/wheels
   python3 -I - <<'WHEEL_CHECK'
 import pathlib, zipfile
 wheels = sorted(pathlib.Path("target/wheels").glob("*.whl"))
@@ -748,7 +750,9 @@ step "Python: pyo3 package (python/pyo3): fmt, clippy, build, wheel, tests"
   cargo clippy --offline --locked $J --manifest-path python/pyo3/Cargo.toml --all-targets -- -D warnings
   cargo build --offline --locked $J --release --manifest-path python/pyo3/Cargo.toml
   python3 -c 'import shutil; [shutil.rmtree(p, ignore_errors=True) for p in ("target/pyo3/wheels", "target/pyo3/site")]'
+  bash tools/python/stage_licences.sh
   (cd python && maturin build --offline --locked --release $J -i python3 -o "$CARGO_TARGET_DIR/wheels")
+  python3 -I tools/python/check_wheel_licences.py "$CARGO_TARGET_DIR/wheels"
   python3 -I -m zipfile -e target/pyo3/wheels/*.whl target/pyo3/site
   PYTHONPATH="$PWD/target/pyo3/site" PYTHONDONTWRITEBYTECODE=1 RICEMATH_FINITE_MATH_LIB="$PWD/target/release/libricemath_finite_math_capi.so" RICEMATH_FINITE_MATH_RESULTS="$PWD/target/python/fixture_results.tsv" python3 -m pytest -q -p no:cacheprovider python/pyo3/tests
 )
