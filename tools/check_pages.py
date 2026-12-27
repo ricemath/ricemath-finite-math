@@ -159,6 +159,29 @@ def run(root: Path) -> list[str]:
     return errs
 
 
+def self_test_extra(good: str, fn: str, funcs: list[str], paras: dict, s2: str) -> None:
+    """Check strict pages and pages in preparation."""
+    # A strict page must name a function that the crate root does not re-export.
+    extra = fn + "### gamma\n\n**In plain words:** Says three.\n\n"
+    every = doc_functions(extra)
+    paras3 = plain_paragraphs(extra)
+    strict = check_page("page.md", good, every, paras3)
+    if not any("no section for function gamma" in e for e in strict):
+        sys.exit(f"self-test: strict page {strict}")
+    omitted = check_page("page.md", good + "Not in this language: `gamma`.\n", every, paras3)
+    if omitted:
+        sys.exit(f"self-test: strict omitted {omitted}")
+    # A page in preparation needs no functions; without the line all checks apply.
+    prep = good.replace("### AlphaOne", "### Other").replace(f"### beta\n\n{s2}", "")
+    prep = prep.replace("# T\n", f"# T\n\n{PREP}\n", 1)
+    if check_page("kotlin/README.md", prep, funcs, paras):
+        sys.exit("self-test: page in preparation")
+    if not check_page("kotlin/README.md", prep.replace(PREP, ""), funcs, paras):
+        sys.exit("self-test: page without the preparation line")
+    if check_page("none.md", "no mark", funcs, paras):
+        sys.exit("self-test: no mark")
+
+
 def self_test() -> None:
     """Check that each fault is found."""
     lib = "pub use a::{alpha_one, beta};\npub use float::Float;\n"
@@ -199,25 +222,7 @@ def self_test() -> None:
             sys.exit(f"self-test: case {label}: {errs}")
     if doc_functions(fn) != ["alpha_one", "beta"]:
         sys.exit("self-test: doc_functions")
-    # A strict page must name a function that the crate root does not re-export.
-    extra = fn + "### gamma\n\n**In plain words:** Says three.\n\n"
-    every = doc_functions(extra)
-    paras3 = plain_paragraphs(extra)
-    strict = check_page("page.md", good, every, paras3)
-    if not any("no section for function gamma" in e for e in strict):
-        sys.exit(f"self-test: strict page {strict}")
-    omitted = check_page("page.md", good + "Not in this language: `gamma`.\n", every, paras3)
-    if omitted:
-        sys.exit(f"self-test: strict omitted {omitted}")
-    # A page in preparation needs no functions; without the line all checks apply.
-    prep = good.replace("### AlphaOne", "### Other").replace(f"### beta\n\n{s2}", "")
-    prep = prep.replace("# T\n", f"# T\n\n{PREP}\n", 1)
-    if check_page("kotlin/README.md", prep, funcs, paras):
-        sys.exit("self-test: page in preparation")
-    if not check_page("kotlin/README.md", prep.replace(PREP, ""), funcs, paras):
-        sys.exit("self-test: page without the preparation line")
-    if check_page("none.md", "no mark", funcs, paras):
-        sys.exit("self-test: no mark")
+    self_test_extra(good, fn, funcs, paras, s2)
     print("check_pages self-test ok")
 
 
