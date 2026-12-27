@@ -1,0 +1,4 @@
+- Plan: restore r/tests/testthat/testthat-problems.rds from base; add capi/build.rs SONAME/install_name; add capi/tests SONAME test (Linux readelf); add two release workflow steps; CHANGELOG line.
+- Keep scope tight; run only focused checks (no full gate).
+- 20:31 restored rds from base; soname tests pass (2/2); workflow steps and build.rs already present. Committing.
+- 20:31 ~5 min left: finished, committed.
