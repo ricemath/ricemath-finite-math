@@ -391,7 +391,7 @@ final readonly class DayCountFactorResult
      */
     public function __construct(
         public float $value,
-        public int $fraction,
+        public array $fraction,
     ) {
     }
 }
@@ -404,7 +404,7 @@ final readonly class DayCountFactorF32Result
      */
     public function __construct(
         public float $value,
-        public int $fraction,
+        public array $fraction,
     ) {
     }
 }

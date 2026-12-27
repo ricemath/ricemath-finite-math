@@ -778,16 +778,16 @@ final class FiniteMath
     }
 
     /** Call `rm_finite_bond_price`. */
-    public static function bondPrice(float $face, float $couponRate, int $frequency, int $periods, float $redemption, float $nextCouponFraction, float $yieldRate): float
+    public static function bondPrice(float $face, float $couponRate, int $frequency, int $periods, float $redemption, float $nextCouponFraction, float $yieldRate): array
     {
         $ffi = Library::ffi();
         $detail = $ffi->new('rm_finite_error_detail');
-        $o_out = Library::buffer($ffi, 'double', 1);
+        $o_out = Library::buffer($ffi, 'double', 3);
         $code = $ffi->rm_finite_bond_price($face, $couponRate, Library::u32($frequency, 'frequency'), Library::u32($periods, 'periods'), $redemption, $nextCouponFraction, $yieldRate, $o_out, \FFI::addr($detail));
         if ($code !== 0) {
             throw FiniteMathException::fromCode($code, $detail);
         }
-        return $o_out[0];
+        return Library::toList($o_out, 3);
     }
 
     /** Call `rm_finite_bond_yield`. */
@@ -804,16 +804,16 @@ final class FiniteMath
     }
 
     /** Call `rm_finite_bond_duration`. */
-    public static function bondDuration(float $face, float $couponRate, int $frequency, int $periods, float $redemption, float $nextCouponFraction, float $yieldRate): float
+    public static function bondDuration(float $face, float $couponRate, int $frequency, int $periods, float $redemption, float $nextCouponFraction, float $yieldRate): array
     {
         $ffi = Library::ffi();
         $detail = $ffi->new('rm_finite_error_detail');
-        $o_out = Library::buffer($ffi, 'double', 1);
+        $o_out = Library::buffer($ffi, 'double', 4);
         $code = $ffi->rm_finite_bond_duration($face, $couponRate, Library::u32($frequency, 'frequency'), Library::u32($periods, 'periods'), $redemption, $nextCouponFraction, $yieldRate, $o_out, \FFI::addr($detail));
         if ($code !== 0) {
             throw FiniteMathException::fromCode($code, $detail);
         }
-        return $o_out[0];
+        return Library::toList($o_out, 4);
     }
 
     /** Call `rm_finite_zero_coupon_price`. */
@@ -848,25 +848,25 @@ final class FiniteMath
         $ffi = Library::ffi();
         $detail = $ffi->new('rm_finite_error_detail');
         $o_out = Library::buffer($ffi, 'double', 1);
-        $o_fraction = Library::buffer($ffi, 'int64_t', 1);
+        $o_fraction = Library::buffer($ffi, 'int64_t', 2);
         $code = $ffi->rm_finite_day_count_factor(Library::i32($startYear, 'start_year'), Library::u32($startMonth, 'start_month'), Library::u32($startDay, 'start_day'), Library::i32($endYear, 'end_year'), Library::u32($endMonth, 'end_month'), Library::u32($endDay, 'end_day'), Library::i32($convention, 'convention'), Library::i32($nextYear, 'next_year'), Library::u32($nextMonth, 'next_month'), Library::u32($nextDay, 'next_day'), Library::u32($frequency, 'frequency'), $o_out, $o_fraction, \FFI::addr($detail));
         if ($code !== 0) {
             throw FiniteMathException::fromCode($code, $detail);
         }
-        return new DayCountFactorResult(value: $o_out[0], fraction: $o_fraction[0]);
+        return new DayCountFactorResult(value: $o_out[0], fraction: Library::toList($o_fraction, 2));
     }
 
     /** Call `rm_finite_bond_price_f32`. */
-    public static function bondPriceF32(float $face, float $couponRate, int $frequency, int $periods, float $redemption, float $nextCouponFraction, float $yieldRate): float
+    public static function bondPriceF32(float $face, float $couponRate, int $frequency, int $periods, float $redemption, float $nextCouponFraction, float $yieldRate): array
     {
         $ffi = Library::ffi();
         $detail = $ffi->new('rm_finite_error_detail');
-        $o_out = Library::buffer($ffi, 'float', 1);
+        $o_out = Library::buffer($ffi, 'float', 3);
         $code = $ffi->rm_finite_bond_price_f32($face, $couponRate, Library::u32($frequency, 'frequency'), Library::u32($periods, 'periods'), $redemption, $nextCouponFraction, $yieldRate, $o_out, \FFI::addr($detail));
         if ($code !== 0) {
             throw FiniteMathException::fromCode($code, $detail);
         }
-        return $o_out[0];
+        return Library::toList($o_out, 3);
     }
 
     /** Call `rm_finite_bond_yield_f32`. */
@@ -883,16 +883,16 @@ final class FiniteMath
     }
 
     /** Call `rm_finite_bond_duration_f32`. */
-    public static function bondDurationF32(float $face, float $couponRate, int $frequency, int $periods, float $redemption, float $nextCouponFraction, float $yieldRate): float
+    public static function bondDurationF32(float $face, float $couponRate, int $frequency, int $periods, float $redemption, float $nextCouponFraction, float $yieldRate): array
     {
         $ffi = Library::ffi();
         $detail = $ffi->new('rm_finite_error_detail');
-        $o_out = Library::buffer($ffi, 'float', 1);
+        $o_out = Library::buffer($ffi, 'float', 4);
         $code = $ffi->rm_finite_bond_duration_f32($face, $couponRate, Library::u32($frequency, 'frequency'), Library::u32($periods, 'periods'), $redemption, $nextCouponFraction, $yieldRate, $o_out, \FFI::addr($detail));
         if ($code !== 0) {
             throw FiniteMathException::fromCode($code, $detail);
         }
-        return $o_out[0];
+        return Library::toList($o_out, 4);
     }
 
     /** Call `rm_finite_zero_coupon_price_f32`. */
@@ -927,12 +927,12 @@ final class FiniteMath
         $ffi = Library::ffi();
         $detail = $ffi->new('rm_finite_error_detail');
         $o_out = Library::buffer($ffi, 'float', 1);
-        $o_fraction = Library::buffer($ffi, 'int64_t', 1);
+        $o_fraction = Library::buffer($ffi, 'int64_t', 2);
         $code = $ffi->rm_finite_day_count_factor_f32(Library::i32($startYear, 'start_year'), Library::u32($startMonth, 'start_month'), Library::u32($startDay, 'start_day'), Library::i32($endYear, 'end_year'), Library::u32($endMonth, 'end_month'), Library::u32($endDay, 'end_day'), Library::i32($convention, 'convention'), Library::i32($nextYear, 'next_year'), Library::u32($nextMonth, 'next_month'), Library::u32($nextDay, 'next_day'), Library::u32($frequency, 'frequency'), $o_out, $o_fraction, \FFI::addr($detail));
         if ($code !== 0) {
             throw FiniteMathException::fromCode($code, $detail);
         }
-        return new DayCountFactorF32Result(value: $o_out[0], fraction: $o_fraction[0]);
+        return new DayCountFactorF32Result(value: $o_out[0], fraction: Library::toList($o_fraction, 2));
     }
 
     /** Call `rm_finite_days_between`. */

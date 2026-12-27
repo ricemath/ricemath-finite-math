@@ -133,7 +133,7 @@ def size_map(comment: str) -> dict[str, str]:
     flat = " ".join(comment.split())
     pattern = (
         r"(?:^|[;.] )(\w+(?:, \w+)*): ([\w*+ ]+?)"
-        r"(?: values?| payment records| records)?(?=[;.(]|$)"
+        r"(?: values?| payment records| records)?(?=\s*[;.(]|$)"
     )
     for m in re.finditer(pattern, flat):
         expr = m.group(2).strip()
