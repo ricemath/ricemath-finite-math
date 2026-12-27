@@ -23,7 +23,7 @@ cc -std=c99 -I capi/include prog.c target/release/libricemath_finite_math_capi.a
 ./a.out
 ```
 
-Or link with the shared library and set its search path when you run the program:
+Or link with the shared library and set its search path when you run the program. The library names itself by its SONAME (`libricemath_finite_math_capi.so`) on Linux and its install name `@rpath/libricemath_finite_math_capi.dylib` on macOS, so a program finds it in a folder on its search path, not only in the build folder:
 
 ```sh
 cc -std=c99 -I capi/include prog.c -L target/release -lricemath_finite_math_capi -lm
