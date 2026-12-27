@@ -5,6 +5,7 @@ The newest release is first.
 
 ## Unreleased
 
+- Fix: the Rust core builds with Rust 1.85 (the `rust-version` in Cargo.toml). A `let` chain in `limit_warning` is now a plain `let ... else`, with the same results. The gate runs `cargo check` with that toolchain when it is installed (required when `CI=true`).
 - Rust: new module `whole_task` with `loan_summary`, `loan_compare`, `extra_payment_effect` and `savings_goal`: a whole loan or savings question in one call and one record (not re-exported at the crate root; the other languages do not have them yet). Money is not rounded to cents. No `_u` form.
 - Gate and CI: the tests now run on the unpacked crate package, as a user gets it; tests that read repository files or start other programs are left out of the package and still run in the gate.
 - Fix: `double_declining_balance` no longer makes one step for each period. It uses the closed form for the book value before the period, so `life = 4294967295` with a late `period` returns at once (it took about 23 seconds before). The results are unchanged within the documented tolerance for each life up to 200 and each period. No new `InvalidInput` limit was added on `life`. The `_u`, `_propagate`, f32 and C forms share this function.
