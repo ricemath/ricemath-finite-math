@@ -1,0 +1,2 @@
+- Plan: fix MSRV 1.85 issues in src/uncertain_core.rs:98 and similar, add gate step for rustup 1.85.0 cargo check, CHANGELOG entry.
+- Run only focused checks; not full gate.

@@ -95,9 +95,10 @@ fn limit_warning<T: Float, const N: usize>(
 ) -> Option<Warning> {
     for (i, (lim, name)) in c.limits.iter().zip(c.names.iter()).enumerate() {
         let ui = at1(u, i);
-        if let Some(l) = lim
-            && ui > 0.0
-        {
+        let Some(l) = lim else {
+            continue;
+        };
+        if ui > 0.0 {
             let lo = at1(xv, i) - 2.0 * ui;
             if lo < l.at || (l.strict && lo <= l.at) {
                 return Some(Warning {
