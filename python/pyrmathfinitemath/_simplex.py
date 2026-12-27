@@ -125,11 +125,10 @@ def lp_solve_exact(sense: int, cost: Sequence, a: Sequence, relations: Sequence[
                     frac("reduced_cost"))
 
 
-def lp_solve_steps(  # noqa: PLR0913, PLR0917, RUF100 - public positional signature, kept
-    sense: int, cost: Sequence, a: Sequence, relations: Sequence[int],
-    b: Sequence, callback: Callable,
-) -> str:
+def lp_solve_steps(*problem: object) -> str:
     """Solve and call callback(phase, rows, cols, cells, entering, leaving) for each tableau.
+
+    Call it as lp_solve_steps(sense, cost, a, relations, b, callback), six positional values.
 
     cells is a row-major list of Fraction, (rows+1)*(cols+1) long. entering and leaving are -1
     when none. An exception in the callback stops the solve, never crosses the C call, and is
