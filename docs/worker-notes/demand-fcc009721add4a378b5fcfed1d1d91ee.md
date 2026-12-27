@@ -1,0 +1,1 @@
+- Removed noqa on lp_solve_steps via *problem args (6 positional kept); go/dated.go shadows were already fixed on base.

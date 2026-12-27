@@ -125,6 +125,9 @@ def lp_solve_exact(sense: int, cost: Sequence, a: Sequence, relations: Sequence[
                     frac("reduced_cost"))
 
 
+_STEPS_ARGS = 6
+
+
 def lp_solve_steps(*problem: object) -> str:
     """Solve and call callback(phase, rows, cols, cells, entering, leaving) for each tableau.
 
@@ -134,6 +137,11 @@ def lp_solve_steps(*problem: object) -> str:
     when none. An exception in the callback stops the solve, never crosses the C call, and is
     raised again here. Return a truthy value to stop early (the solve then raises an error).
     """
+    if len(problem) != _STEPS_ARGS:
+        message = f"lp_solve_steps takes {_STEPS_ARGS} arguments, got {len(problem)}"
+        raise TypeError(message)
+    sense, cost, a, relations, b, callback = cast(
+        "tuple[int, Sequence, Sequence, Sequence[int], Sequence, Callable]", problem)
     n, m, rel = _shape(sense, cost, a, relations, b)
     (cn, cd), (an, ad), (bn, bd) = _fractions(cost), _fractions(a), _fractions(b)
     failure: list[Exception] = []
