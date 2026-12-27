@@ -2,6 +2,7 @@
 """Exact linear programming over the C library: double, exact fractions and tableau steps."""
 
 import ctypes
+import inspect
 from collections.abc import Callable, Sequence
 from fractions import Fraction
 from itertools import starmap
@@ -167,6 +168,11 @@ def lp_solve_steps(*problem: object) -> str:
     check(code, _NAMES, detail)
     return STATUS_NAMES[status.value]
 
+
+# The six named parameters stay visible to inspect.signature and the stub check.
+lp_solve_steps.__signature__ = inspect.Signature([  # type: ignore[attr-defined]
+    inspect.Parameter(name, inspect.Parameter.POSITIONAL_OR_KEYWORD)
+    for name in ("sense", "cost", "a", "relations", "b", "callback")])
 
 __all__ = ["EQ", "GE", "LE", "MAXIMIZE", "MINIMIZE", "FiniteMathError", "LpResult",
            "lp_solve", "lp_solve_exact", "lp_solve_steps"]
