@@ -94,6 +94,7 @@ def c_names(body: str) -> list[str]:
     found = re.findall(r'"(rm_finite_\w+)"', body)
     found += [f"rm_finite_{c}_propagate" for c in re.findall(r'run\(\s*"[^"]+",\s*"(\w+)"', body)]
     found += [f"rm_finite_{snake(c)}_propagate" for c in re.findall(r"\b(\w+)Propagate\(", body)]
+    found += ["rm_finite_version" for _ in re.findall(r"Native\.version\(\)", body)]
     found += [f"rm_finite_lp_{snake(c)}" for c in re.findall(r'"(lp_\w+)"', body)]
     return list(dict.fromkeys(found))
 
@@ -217,11 +218,22 @@ def java_reasons() -> dict[str, str]:
     return {k: v.replace("\t", " ") for k, v in pattern.findall(JAVA_PAGE.read_text())}
 
 
+def default_reason(name: str) -> str:
+    """Return the reason for a function that no Java method calls."""
+    if name == "rm_finite_math_note_text":
+        return "The note text is part of the result of a call with Measured inputs."
+    if name.endswith("_propagate_f32"):
+        return "The Java package has the Measured form for Double only, not for Float."
+    if name.endswith("_u"):
+        return "The Java package calls the propagate function of the same name, not this call."
+    return DEFAULT_REASON
+
+
 def omitted_text(covered: set[str]) -> str:
     """Return the text of kotlin/not-in-this-package.tsv."""
     reasons = java_reasons()
     rows = [
-        f"{name}\t{reasons.get(name, DEFAULT_REASON)}"
+        f"{name}\t{reasons.get(name, default_reason(name))}"
         for name in header_functions()
         if name not in covered
     ]

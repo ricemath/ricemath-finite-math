@@ -22,7 +22,7 @@ object FiniteMath {
      * Returns the version of the C library.
      *
      * @return the version text, for example `0.1.2`
-     * @see C function: none
+     * @see C function: `rm_finite_version`
      */
     fun version(): String = com.ricemath.finitemath.FiniteMath.version()
 
