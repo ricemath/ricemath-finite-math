@@ -7,7 +7,7 @@ from typing import Any
 
 import pyrmathfinitemath as fm
 
-STUB = Path(__file__).resolve().parents[2] / "pyrmathfinitemath" / "__init__.pyi"
+STUB = Path(__file__).resolve().parents[1] / "ricemath_finite_math_pyo3.pyi"
 
 
 def _check_top(node: Any, package: object, found: list[str]) -> None:
