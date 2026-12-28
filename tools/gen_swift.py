@@ -341,6 +341,8 @@ def swift_function(proto: Proto, words: dict[str, str]) -> str:
     doc = [f"    /// {para}" if para else f"    /// Calls the C function `{proto.cname}`."]
     doc += ["    ///", f"    /// C function: `{proto.cname}`."]
     sig = ", ".join(plan.sig)
+    if proto.f32 and proto.kind == "plain":
+        doc.append("    @_disfavoredOverload")
     head = f"    public static func {proto.swift}({sig}) throws -> {plan.ret} {{"
     body = [f"        {x}" for x in plan.guards + plan.buffers]
     body.append("        var detail = rm_finite_error_detail()")

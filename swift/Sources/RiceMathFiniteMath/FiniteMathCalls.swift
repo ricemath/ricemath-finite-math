@@ -20,6 +20,7 @@ extension FiniteMath {
     /// Tells you how much money you will have at the end, when you save a fixed amount each period. It also works for a loan that you pay back.
     ///
     /// C function: `rm_finite_fv_f32`.
+    @_disfavoredOverload
     public static func fv(rate: Float, nper: Float, pmt: Float, pv: Float, when: When = .end) throws -> Float {
         var out: Float = 0
         var detail = rm_finite_error_detail()
@@ -46,6 +47,7 @@ extension FiniteMath {
     /// Tells you what a series of future payments is worth today. Use it to ask how much you can borrow for a given payment.
     ///
     /// C function: `rm_finite_pv_f32`.
+    @_disfavoredOverload
     public static func pv(rate: Float, nper: Float, pmt: Float, fv: Float, when: When = .end) throws -> Float {
         var out: Float = 0
         var detail = rm_finite_error_detail()
@@ -72,6 +74,7 @@ extension FiniteMath {
     /// Tells you the payment to make in each period to pay off a loan, or to reach a savings goal.
     ///
     /// C function: `rm_finite_pmt_f32`.
+    @_disfavoredOverload
     public static func pmt(rate: Float, nper: Float, pv: Float, fv: Float, when: When = .end) throws -> Float {
         var out: Float = 0
         var detail = rm_finite_error_detail()
@@ -98,6 +101,7 @@ extension FiniteMath {
     /// Tells you how many periods it takes to pay off a loan, or to reach a savings goal, with a given payment.
     ///
     /// C function: `rm_finite_nper_f32`.
+    @_disfavoredOverload
     public static func nper(rate: Float, pmt: Float, pv: Float, fv: Float, when: When = .end) throws -> Float {
         var out: Float = 0
         var detail = rm_finite_error_detail()
@@ -124,6 +128,7 @@ extension FiniteMath {
     /// Tells you the interest rate that a loan or a savings plan has, when you know the payments and the amounts.
     ///
     /// C function: `rm_finite_rate_f32`.
+    @_disfavoredOverload
     public static func rate(nper: Float, pmt: Float, pv: Float, fv: Float, when: When = .end) throws -> Float {
         var out: Float = 0
         var detail = rm_finite_error_detail()
@@ -150,6 +155,7 @@ extension FiniteMath {
     /// Tells you how much of one payment is interest. Use it to see what a loan costs you in a given month.
     ///
     /// C function: `rm_finite_ipmt_f32`.
+    @_disfavoredOverload
     public static func ipmt(rate: Float, per: UInt32, nper: Float, pv: Float, fv: Float, when: When = .end) throws -> Float {
         var out: Float = 0
         var detail = rm_finite_error_detail()
@@ -176,6 +182,7 @@ extension FiniteMath {
     /// Tells you how much of one payment reduces the loan. Use it to see how fast you pay off the loan.
     ///
     /// C function: `rm_finite_ppmt_f32`.
+    @_disfavoredOverload
     public static func ppmt(rate: Float, per: UInt32, nper: Float, pv: Float, fv: Float, when: When = .end) throws -> Float {
         var out: Float = 0
         var detail = rm_finite_error_detail()
@@ -202,6 +209,7 @@ extension FiniteMath {
     /// Tells you how much interest you earn when the interest is not added to the amount. Use it for short loans.
     ///
     /// C function: `rm_finite_simple_interest_f32`.
+    @_disfavoredOverload
     public static func simpleInterest(principal: Float, rate: Float, time: Float) throws -> Float {
         var out: Float = 0
         var detail = rm_finite_error_detail()
@@ -228,6 +236,7 @@ extension FiniteMath {
     /// Tells you how much money you have after interest is added to the amount again and again.
     ///
     /// C function: `rm_finite_compound_amount_f32`.
+    @_disfavoredOverload
     public static func compoundAmount(principal: Float, annualRate: Float, periodsPerYear: UInt32, years: Float) throws -> Float {
         var out: Float = 0
         var detail = rm_finite_error_detail()
@@ -254,6 +263,7 @@ extension FiniteMath {
     /// Tells you how much money you have when interest is added at every moment.
     ///
     /// C function: `rm_finite_continuous_amount_f32`.
+    @_disfavoredOverload
     public static func continuousAmount(principal: Float, annualRate: Float, years: Float) throws -> Float {
         var out: Float = 0
         var detail = rm_finite_error_detail()
@@ -280,6 +290,7 @@ extension FiniteMath {
     /// Tells you the real yearly rate that you get when interest is added several times a year.
     ///
     /// C function: `rm_finite_effective_rate_f32`.
+    @_disfavoredOverload
     public static func effectiveRate(nominalRate: Float, periodsPerYear: UInt32) throws -> Float {
         var out: Float = 0
         var detail = rm_finite_error_detail()
@@ -306,6 +317,7 @@ extension FiniteMath {
     /// Tells you the quoted yearly rate that gives a known real yearly rate. It is the reverse of `effective_rate`.
     ///
     /// C function: `rm_finite_nominal_rate_f32`.
+    @_disfavoredOverload
     public static func nominalRate(effectiveRate: Float, periodsPerYear: UInt32) throws -> Float {
         var out: Float = 0
         var detail = rm_finite_error_detail()
@@ -332,6 +344,7 @@ extension FiniteMath {
     /// Tells you how long it takes for money to double, triple or grow by any other factor.
     ///
     /// C function: `rm_finite_time_to_multiple_f32`.
+    @_disfavoredOverload
     public static func timeToMultiple(rate: Float, multiple: Float) throws -> Float {
         var out: Float = 0
         var detail = rm_finite_error_detail()
@@ -358,6 +371,7 @@ extension FiniteMath {
     /// Tells you what a series of equal payments is worth today.
     ///
     /// C function: `rm_finite_annuity_pv_f32`.
+    @_disfavoredOverload
     public static func annuityPv(rate: Float, nper: Float, payment: Float, when: When = .end) throws -> Float {
         var out: Float = 0
         var detail = rm_finite_error_detail()
@@ -384,6 +398,7 @@ extension FiniteMath {
     /// Tells you how much a series of equal payments grows to by the end.
     ///
     /// C function: `rm_finite_annuity_fv_f32`.
+    @_disfavoredOverload
     public static func annuityFv(rate: Float, nper: Float, payment: Float, when: When = .end) throws -> Float {
         var out: Float = 0
         var detail = rm_finite_error_detail()
@@ -410,6 +425,7 @@ extension FiniteMath {
     /// Tells you what a series of payments is worth today when each payment is larger than the one before.
     ///
     /// C function: `rm_finite_growing_annuity_pv_f32`.
+    @_disfavoredOverload
     public static func growingAnnuityPv(rate: Float, growth: Float, nper: Float, payment: Float) throws -> Float {
         var out: Float = 0
         var detail = rm_finite_error_detail()
@@ -436,6 +452,7 @@ extension FiniteMath {
     /// Tells you what a payment that never ends is worth today. Use it for a fixed income that lasts for ever.
     ///
     /// C function: `rm_finite_perpetuity_f32`.
+    @_disfavoredOverload
     public static func perpetuity(rate: Float, payment: Float, when: When = .end) throws -> Float {
         var out: Float = 0
         var detail = rm_finite_error_detail()
@@ -462,6 +479,7 @@ extension FiniteMath {
     /// Tells you what a never-ending payment that grows each period is worth today.
     ///
     /// C function: `rm_finite_growing_perpetuity_f32`.
+    @_disfavoredOverload
     public static func growingPerpetuity(rate: Float, growth: Float, payment: Float) throws -> Float {
         var out: Float = 0
         var detail = rm_finite_error_detail()
@@ -488,6 +506,7 @@ extension FiniteMath {
     /// Tells you how much to save in each period to reach a target amount.
     ///
     /// C function: `rm_finite_sinking_fund_payment_f32`.
+    @_disfavoredOverload
     public static func sinkingFundPayment(rate: Float, nper: Float, futureValue: Float, when: When = .end) throws -> Float {
         var out: Float = 0
         var detail = rm_finite_error_detail()
@@ -514,6 +533,7 @@ extension FiniteMath {
     /// Tells you the loss of value of an asset in each period when it loses the same amount every period.
     ///
     /// C function: `rm_finite_straight_line_f32`.
+    @_disfavoredOverload
     public static func straightLine(cost: Float, salvage: Float, life: UInt32) throws -> Float {
         var out: Float = 0
         var detail = rm_finite_error_detail()
@@ -540,6 +560,7 @@ extension FiniteMath {
     /// Tells you the loss of value of an asset in one period when it loses a fixed share of its value each period.
     ///
     /// C function: `rm_finite_declining_balance_f32`.
+    @_disfavoredOverload
     public static func decliningBalance(cost: Float, salvage: Float, life: UInt32, period: UInt32) throws -> Float {
         var out: Float = 0
         var detail = rm_finite_error_detail()
@@ -566,6 +587,7 @@ extension FiniteMath {
     /// Tells you the loss of value of an asset in one period when it loses value twice as fast as in a straight line.
     ///
     /// C function: `rm_finite_double_declining_balance_f32`.
+    @_disfavoredOverload
     public static func doubleDecliningBalance(cost: Float, salvage: Float, life: UInt32, period: UInt32) throws -> Float {
         var out: Float = 0
         var detail = rm_finite_error_detail()
@@ -592,6 +614,7 @@ extension FiniteMath {
     /// Tells you the loss of value of an asset in one period when it loses more in the early years.
     ///
     /// C function: `rm_finite_sum_of_years_digits_f32`.
+    @_disfavoredOverload
     public static func sumOfYearsDigits(cost: Float, salvage: Float, life: UInt32, period: UInt32) throws -> Float {
         var out: Float = 0
         var detail = rm_finite_error_detail()
@@ -618,6 +641,7 @@ extension FiniteMath {
     /// Tells you how much you still owe on a loan after some payments.
     ///
     /// C function: `rm_finite_balance_after_f32`.
+    @_disfavoredOverload
     public static func balanceAfter(rate: Float, nper: UInt32, principal: Float, k: UInt32) throws -> Float {
         var out: Float = 0
         var detail = rm_finite_error_detail()
@@ -644,6 +668,7 @@ extension FiniteMath {
     /// Tells you how much interest you pay over the whole life of a loan.
     ///
     /// C function: `rm_finite_total_interest_f32`.
+    @_disfavoredOverload
     public static func totalInterest(rate: Float, nper: UInt32, principal: Float) throws -> Float {
         var out: Float = 0
         var detail = rm_finite_error_detail()
@@ -670,6 +695,7 @@ extension FiniteMath {
     /// Tells you the total of all payments of a loan.
     ///
     /// C function: `rm_finite_total_paid_f32`.
+    @_disfavoredOverload
     public static func totalPaid(rate: Float, nper: UInt32, principal: Float) throws -> Float {
         var out: Float = 0
         var detail = rm_finite_error_detail()
@@ -696,6 +722,7 @@ extension FiniteMath {
     /// Tells you what a list of payments and receipts is worth today. Use it to compare two projects.
     ///
     /// C function: `rm_finite_npv_f32`.
+    @_disfavoredOverload
     public static func npv(rate: Float, values: [Float]) throws -> Float {
         var out: Float = 0
         var detail = rm_finite_error_detail()
@@ -722,6 +749,7 @@ extension FiniteMath {
     /// Tells you the return of a project: the rate at which its payments and receipts cancel out.
     ///
     /// C function: `rm_finite_irr_f32`.
+    @_disfavoredOverload
     public static func irr(values: [Float]) throws -> Float {
         var out: Float = 0
         var detail = rm_finite_error_detail()
@@ -748,6 +776,7 @@ extension FiniteMath {
     /// Tells you the return of a project when you borrow at one rate and invest the gains at another rate.
     ///
     /// C function: `rm_finite_mirr_f32`.
+    @_disfavoredOverload
     public static func mirr(values: [Float], financeRate: Float, reinvestRate: Float) throws -> Float {
         var out: Float = 0
         var detail = rm_finite_error_detail()
@@ -826,6 +855,7 @@ extension FiniteMath {
     /// Tells you what a bond is worth at a yield: the dirty price, the accrued interest and the clean price.
     ///
     /// C function: `rm_finite_bond_price_f32`.
+    @_disfavoredOverload
     public static func bondPrice(face: Float, couponRate: Float, frequency: UInt32, periods: UInt32, redemption: Float, nextCouponFraction: Float, yieldRate: Float) throws -> BondPrice<Float> {
         var out = [Float](repeating: 0, count: 3)
         var detail = rm_finite_error_detail()
@@ -839,6 +869,7 @@ extension FiniteMath {
     /// Tells you the yield that a given dirty price means.
     ///
     /// C function: `rm_finite_bond_yield_f32`.
+    @_disfavoredOverload
     public static func bondYield(dirtyPrice: Float, face: Float, couponRate: Float, frequency: UInt32, periods: UInt32, redemption: Float, nextCouponFraction: Float) throws -> Float {
         var out: Float = 0
         var detail = rm_finite_error_detail()
@@ -852,6 +883,7 @@ extension FiniteMath {
     /// Tells you how much the price of a bond moves when the yield moves.
     ///
     /// C function: `rm_finite_bond_duration_f32`.
+    @_disfavoredOverload
     public static func bondDuration(face: Float, couponRate: Float, frequency: UInt32, periods: UInt32, redemption: Float, nextCouponFraction: Float, yieldRate: Float) throws -> BondDuration<Float> {
         var out = [Float](repeating: 0, count: 4)
         var detail = rm_finite_error_detail()
@@ -865,6 +897,7 @@ extension FiniteMath {
     /// Tells you what a bond without coupons is worth now.
     ///
     /// C function: `rm_finite_zero_coupon_price_f32`.
+    @_disfavoredOverload
     public static func zeroCouponPrice(face: Float, yieldRate: Float, frequency: UInt32, years: Float) throws -> Float {
         var out: Float = 0
         var detail = rm_finite_error_detail()
@@ -878,6 +911,7 @@ extension FiniteMath {
     /// Tells you the yield of a bond without coupons, from its price.
     ///
     /// C function: `rm_finite_zero_coupon_yield_f32`.
+    @_disfavoredOverload
     public static func zeroCouponYield(price: Float, face: Float, frequency: UInt32, years: Float) throws -> Float {
         var out: Float = 0
         var detail = rm_finite_error_detail()
@@ -933,6 +967,7 @@ extension FiniteMath {
     /// Adds two tables of numbers, cell by cell.
     ///
     /// C function: `rm_finite_add_f32`.
+    @_disfavoredOverload
     public static func add(rows: Int, cols: Int, a: [Float], b: [Float]) throws -> [Float] {
         guard rows >= 0 && cols >= 0 else { throw FiniteMathError.invalid("dimension", function: "add") }
         guard a.count == rows*cols else { throw FiniteMathError.length("a", expected: rows*cols, found: a.count, function: "add") }
@@ -965,6 +1000,7 @@ extension FiniteMath {
     /// Combines two tables of numbers into one, for example to apply a set of prices to a set of quantities.
     ///
     /// C function: `rm_finite_multiply_f32`.
+    @_disfavoredOverload
     public static func multiply(m: Int, k: Int, p: Int, a: [Float], b: [Float]) throws -> [Float] {
         guard m >= 0 && k >= 0 && p >= 0 else { throw FiniteMathError.invalid("dimension", function: "multiply") }
         guard a.count == m*k else { throw FiniteMathError.length("a", expected: m*k, found: a.count, function: "multiply") }
@@ -997,6 +1033,7 @@ extension FiniteMath {
     /// Applies a table of numbers to itself several times. Use it to look many steps ahead.
     ///
     /// C function: `rm_finite_power_f32`.
+    @_disfavoredOverload
     public static func power(n: Int, a: [Float], e: UInt32) throws -> [Float] {
         guard n >= 0 else { throw FiniteMathError.invalid("dimension", function: "power") }
         guard a.count == n*n else { throw FiniteMathError.length("a", expected: n*n, found: a.count, function: "power") }
@@ -1029,6 +1066,7 @@ extension FiniteMath {
     /// Tells you one number that sums up a square table. A value of 0 means that the table cannot be reversed.
     ///
     /// C function: `rm_finite_determinant_f32`.
+    @_disfavoredOverload
     public static func determinant(n: Int, a: [Float]) throws -> Float {
         guard n >= 0 else { throw FiniteMathError.invalid("dimension", function: "determinant") }
         guard a.count == n*n else { throw FiniteMathError.length("a", expected: n*n, found: a.count, function: "determinant") }
@@ -1062,6 +1100,7 @@ extension FiniteMath {
     /// Finds the unknown amounts that satisfy several linked equations at once. For example, it finds the prices when you know the totals of several baskets.
     ///
     /// C function: `rm_finite_solve_f32`.
+    @_disfavoredOverload
     public static func solve(n: Int, a: [Float], b: [Float]) throws -> [Float] {
         guard n >= 0 else { throw FiniteMathError.invalid("dimension", function: "solve") }
         guard a.count == n*n else { throw FiniteMathError.length("a", expected: n*n, found: a.count, function: "solve") }
@@ -1095,6 +1134,7 @@ extension FiniteMath {
     /// Finds the table that undoes another table.
     ///
     /// C function: `rm_finite_inverse_f32`.
+    @_disfavoredOverload
     public static func inverse(n: Int, a: [Float]) throws -> [Float] {
         guard n >= 0 else { throw FiniteMathError.invalid("dimension", function: "inverse") }
         guard a.count == n*n else { throw FiniteMathError.length("a", expected: n*n, found: a.count, function: "inverse") }
@@ -1126,6 +1166,7 @@ extension FiniteMath {
     /// Checks that a table of chances is valid: no chance is below 0, and each row sums to 1.
     ///
     /// C function: `rm_finite_is_row_stochastic_f32`.
+    @_disfavoredOverload
     public static func isRowStochastic(n: Int, p: [Float], tol: Float) throws -> Bool {
         guard n >= 0 else { throw FiniteMathError.invalid("dimension", function: "isRowStochastic") }
         guard p.count == n*n else { throw FiniteMathError.length("p", expected: n*n, found: p.count, function: "isRowStochastic") }
@@ -1158,6 +1199,7 @@ extension FiniteMath {
     /// Tells you how likely each state is after a number of steps. For example, it tells you the share of customers that use each shop next year.
     ///
     /// C function: `rm_finite_distribution_after_f32`.
+    @_disfavoredOverload
     public static func distributionAfter(n: Int, p: [Float], start: [Float], steps: UInt32) throws -> [Float] {
         guard n >= 0 else { throw FiniteMathError.invalid("dimension", function: "distributionAfter") }
         guard p.count == n*n else { throw FiniteMathError.length("p", expected: n*n, found: p.count, function: "distributionAfter") }
@@ -1191,6 +1233,7 @@ extension FiniteMath {
     /// Tells you the long-term share of time in each state, when the chain runs for a very long time.
     ///
     /// C function: `rm_finite_stationary_distribution_f32`.
+    @_disfavoredOverload
     public static func stationaryDistribution(n: Int, p: [Float]) throws -> [Float] {
         guard n >= 0 else { throw FiniteMathError.invalid("dimension", function: "stationaryDistribution") }
         guard p.count == n*n else { throw FiniteMathError.length("p", expected: n*n, found: p.count, function: "stationaryDistribution") }
@@ -1223,6 +1266,7 @@ extension FiniteMath {
     /// Tells you how often the chain visits each transient state before it stops.
     ///
     /// C function: `rm_finite_fundamental_matrix_f32`.
+    @_disfavoredOverload
     public static func fundamentalMatrix(t: Int, q: [Float]) throws -> [Float] {
         guard t >= 0 else { throw FiniteMathError.invalid("dimension", function: "fundamentalMatrix") }
         guard q.count == t*t else { throw FiniteMathError.length("q", expected: t*t, found: q.count, function: "fundamentalMatrix") }
@@ -1255,6 +1299,7 @@ extension FiniteMath {
     /// Tells you how many steps the chain takes, on average, before it stops, from each transient state.
     ///
     /// C function: `rm_finite_expected_steps_f32`.
+    @_disfavoredOverload
     public static func expectedSteps(t: Int, q: [Float]) throws -> [Float] {
         guard t >= 0 else { throw FiniteMathError.invalid("dimension", function: "expectedSteps") }
         guard q.count == t*t else { throw FiniteMathError.length("q", expected: t*t, found: q.count, function: "expectedSteps") }
@@ -1288,6 +1333,7 @@ extension FiniteMath {
     /// Tells you the chance that the chain ends in each absorbing state, from each start state.
     ///
     /// C function: `rm_finite_absorption_probabilities_f32`.
+    @_disfavoredOverload
     public static func absorptionProbabilities(t: Int, a: Int, q: [Float], r: [Float]) throws -> [Float] {
         guard t >= 0 && a >= 0 else { throw FiniteMathError.invalid("dimension", function: "absorptionProbabilities") }
         guard q.count == t*t else { throw FiniteMathError.length("q", expected: t*t, found: q.count, function: "absorptionProbabilities") }
@@ -1407,6 +1453,7 @@ extension FiniteMath {
     /// Tells you what money paid at given times is worth now, when the times are in years.
     ///
     /// C function: `rm_finite_npv_dated_f32`.
+    @_disfavoredOverload
     public static func npvDated(rate: Float, amounts: [Float], times: [Float]) throws -> Float {
         guard times.count == amounts.count else { throw FiniteMathError.length("times", expected: amounts.count, found: times.count, function: "npvDated") }
         var out: Float = 0
@@ -1421,6 +1468,7 @@ extension FiniteMath {
     /// Tells you the yearly rate of return of money paid at given times in years.
     ///
     /// C function: `rm_finite_irr_dated_f32`.
+    @_disfavoredOverload
     public static func irrDated(amounts: [Float], times: [Float]) throws -> Float {
         guard times.count == amounts.count else { throw FiniteMathError.length("times", expected: amounts.count, found: times.count, function: "irrDated") }
         var out: Float = 0
@@ -1435,6 +1483,7 @@ extension FiniteMath {
     /// Tells you what money paid on given days is worth on the first day (the spreadsheet function XNPV).
     ///
     /// C function: `rm_finite_xnpv_f32`.
+    @_disfavoredOverload
     public static func xnpv(rate: Float, amounts: [Float], dayNumbers: [Int64]) throws -> Float {
         guard dayNumbers.count == amounts.count else { throw FiniteMathError.length("dayNumbers", expected: amounts.count, found: dayNumbers.count, function: "xnpv") }
         var out: Float = 0
@@ -1449,6 +1498,7 @@ extension FiniteMath {
     /// Tells you the same as `xnpv`, with a year of another length.
     ///
     /// C function: `rm_finite_xnpv_with_f32`.
+    @_disfavoredOverload
     public static func xnpvWith(rate: Float, amounts: [Float], dayNumbers: [Int64], yearDays: Float) throws -> Float {
         guard dayNumbers.count == amounts.count else { throw FiniteMathError.length("dayNumbers", expected: amounts.count, found: dayNumbers.count, function: "xnpvWith") }
         var out: Float = 0
@@ -1463,6 +1513,7 @@ extension FiniteMath {
     /// Tells you the yearly rate of return of money paid on given days (the spreadsheet function XIRR).
     ///
     /// C function: `rm_finite_xirr_f32`.
+    @_disfavoredOverload
     public static func xirr(amounts: [Float], dayNumbers: [Int64], guess: Float) throws -> Float {
         guard dayNumbers.count == amounts.count else { throw FiniteMathError.length("dayNumbers", expected: amounts.count, found: dayNumbers.count, function: "xirr") }
         var out: Float = 0
@@ -1477,6 +1528,7 @@ extension FiniteMath {
     /// Tells you `xnpv` with the uncertainty that comes from an uncertain rate and uncertain amounts.
     ///
     /// C function: `rm_finite_xnpv_u_f32`.
+    @_disfavoredOverload
     public static func xnpvU(rate: Float, rateStdDev: Float, amounts: [Float], amountStdDevs: [Float], dayNumbers: [Int64]) throws -> MeasuredF32 {
         guard amountStdDevs.count == amounts.count else { throw FiniteMathError.length("amountStdDevs", expected: amounts.count, found: amountStdDevs.count, function: "xnpvU") }
         guard dayNumbers.count == amounts.count else { throw FiniteMathError.length("dayNumbers", expected: amounts.count, found: dayNumbers.count, function: "xnpvU") }
@@ -1493,6 +1545,7 @@ extension FiniteMath {
     /// Tells you `xirr` with the uncertainty that comes from uncertain amounts.
     ///
     /// C function: `rm_finite_xirr_u_f32`.
+    @_disfavoredOverload
     public static func xirrU(amounts: [Float], amountStdDevs: [Float], dayNumbers: [Int64], guess: Float) throws -> MeasuredF32 {
         guard amountStdDevs.count == amounts.count else { throw FiniteMathError.length("amountStdDevs", expected: amounts.count, found: amountStdDevs.count, function: "xirrU") }
         guard dayNumbers.count == amounts.count else { throw FiniteMathError.length("dayNumbers", expected: amounts.count, found: dayNumbers.count, function: "xirrU") }
@@ -1522,6 +1575,7 @@ extension FiniteMath {
     /// Gives you a table of a loan: for each payment, how much is interest, how much reduces the loan, and what you still owe.
     ///
     /// C function: `rm_finite_schedule_f32`.
+    @_disfavoredOverload
     public static func schedule(rate: Float, nper: UInt32, principal: Float) throws -> [PeriodF32] {
         var out = [rm_finite_period_f32](repeating: rm_finite_period_f32(), count: Int(nper))
         var detail = rm_finite_error_detail()

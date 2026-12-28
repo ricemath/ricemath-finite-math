@@ -20,16 +20,16 @@ private final class Collected: @unchecked Sendable {
     }
 }
 
-final class ThreadTests: XCTestCase {
-    private func work(_ seed: Double) -> Double {
+private func work(_ seed: Double) -> Double {
         var sum = 0.0
         for i in 0..<2000 {
             let rate = 0.001 + seed * 0.0001 + Double(i % 7) * 0.0001
             sum += (try? FiniteMath.fv(rate: rate, nper: 12, pmt: -100, pv: 0)) ?? .nan
         }
         return sum
-    }
+}
 
+final class ThreadTests: XCTestCase {
     func testFourThreadsGiveTheSerialResult() {
         let serial = (0..<4).map { work(Double($0)) }
         let collected = Collected()
@@ -37,7 +37,7 @@ final class ThreadTests: XCTestCase {
         for t in 0..<4 {
             group.enter()
             let thread = Thread {
-                let value = self.work(Double(t))
+                let value = work(Double(t))
                 collected.add(value + Double(t) * 1e9)
                 group.leave()
             }
