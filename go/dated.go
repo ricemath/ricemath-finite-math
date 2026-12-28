@@ -301,7 +301,8 @@ func XnpvU[T Float](rate, rateStdDev T, amounts, amountStdDevs []T, dayNumbers [
 	if err != nil {
 		return DatedUncertain[T]{}, err
 	}
-	if err := checkSds(amounts, amountStdDevs); err != nil {
+	err = checkSds(amounts, amountStdDevs)
+	if err != nil {
 		return DatedUncertain[T]{}, err
 	}
 	if !isFinite(rateStdDev) || rateStdDev < 0 {
@@ -335,7 +336,8 @@ func XirrU[T Float](amounts, amountStdDevs []T, dayNumbers []int64, guess T) (Da
 	if err != nil {
 		return DatedUncertain[T]{}, err
 	}
-	if err := checkSds(amounts, amountStdDevs); err != nil {
+	err = checkSds(amounts, amountStdDevs)
+	if err != nil {
 		return DatedUncertain[T]{}, err
 	}
 	times, err := dayTimes(amounts, dayNumbers, T(365))
