@@ -2098,7 +2098,7 @@ stay scalar.
 The default build uses scalar kernels and forbids unsafe code. Opt in with
 `cargo add ricemath-finite-math --features simd`; unsafe code is confined to the SIMD module enabled by this feature.
 
-With `simd`, the kernels are: AVX2 on x86-64-v3, chosen at run time; NEON on aarch64; scalar everywhere else, and in
+With `simd`, only the matrix kernel (`multiply`, `power`, `distribution_after`) uses vector code, because the vector code of `simple_interest_batch` and `straight_line_batch` was not faster than the plain loop; those two use the scalar kernel. The vector kernels are: AVX2 on x86-64-v3, chosen at run time; NEON on aarch64; scalar everywhere else, and in
 `no_std` without the target feature. Set `RICEMATH_FINITE_MATH_BATCH_KERNEL=scalar` to force the scalar
 kernel. Measured numbers are in [docs/benchmarks.md](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/benchmarks.md).
 

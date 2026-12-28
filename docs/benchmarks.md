@@ -32,6 +32,10 @@ Machine: x86_64, 2 logical CPUs, features: avx2, fma, kernel: x86-64-v3 avx2, ru
 
 The SIMD kernel is slower than the scalar kernel for: simple_interest_batch f64 1000; simple_interest_batch f64 100000; multiply f64 16x16; simple_interest_batch f32 100000; multiply f32 16x16.
 
+## Cause and result
+
+Before the change, the SIMD batch was not faster than the scalar kernel for simple_interest_batch (f64 1000: 0.99x; f64 100000: 0.89x), multiply 16x16 (0.90x f64, 0.73x f32) and simple_interest_batch f32 100000 (1.00x); straight_line_batch won by only 1.02x to 1.20x. The table above is that "before" run. Cause (c): the AVX2 part of `mul3` and `sub_div` is two or three arithmetic operations per lane, while the batch spends its time in the per-lane check and the `Result` write of each lane. The vector work cannot repay that cost. After the change, `mul3` and `sub_div` (simple interest and straight-line depreciation) use the scalar kernel on every target, so those batch functions run the same code with and without `simd` and cannot be slower. Only `axpy`, the inner loop of `multiply`, keeps its AVX2 (and NEON) path: it wins at 128x128 (1.30x f64, 1.08x f32). The AVX2 `mul3` and `sub_div` kernels stay in the test build only, to keep the bit-equality test. The "after" table is not run again here: the machine is shared and two runs of identical code differ by more than the effect, so no new speed-up is claimed.
+
 The numbers vary per machine. The gate does not compare them. Every result equals the scalar code bit for bit on every target.
 
 ## Plain scalar calls
