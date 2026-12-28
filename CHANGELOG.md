@@ -7,6 +7,7 @@ The newest release is first.
 
 - Fix: with the feature `simd`, `simple_interest_batch` and `straight_line_batch` use the scalar kernel, because the vector code was not faster. Results are unchanged.
 
+- Docs: the Fortran example in the README calls `xnpv`, so its program and its output agree. The build compiles the README program with gfortran, runs it and compares the output with the block under it.
 - Fix: the shared C library names itself by its file name (`libricemath_finite_math_capi.so` on Linux, `@rpath/libricemath_finite_math_capi.dylib` on macOS), not by the build folder, so a program linked with it starts on another computer.
 - Docs: Kotlin, PHP, Swift and Visual Basic have their own pages, marked as in preparation, and the Languages line links to them.
 

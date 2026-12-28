@@ -14,4 +14,14 @@ if [ -f README.md ]; then
   awk '/^<!-- example output -->$/ { m = 1; next } m && /^```/ { if (b) exit; b = 1; next } b' README.md > "$out/example.expected"
   test -s "$out/example.expected"
   diff -u "$out/example.expected" "$out/example.actual"
+  # The program printed in README.md is compiled on its own, run, and compared with its output block.
+  rm -rf "$out/readme" && mkdir -p "$out/readme"
+  awk '/^## Example$/ { s = 1; next } s && /^```fortran$/ { p = 1; next } p && /^```$/ { exit } p' README.md > "$out/readme/program.f90"
+  test -s "$out/readme/program.f90"
+  gfortran -std=f2018 -Wall -Werror -J "$out/readme" src/ricemath_finite_math.f90 "$out/readme/program.f90" \
+    -o "$out/readme/program" -L"$out/lib" -lricemath_finite_math_capi -lpthread -ldl -lm
+  "$out/readme/program" > "$out/readme/program.actual"
+  awk '/^<!-- example output -->$/ { m = 1; next } m && /^```/ { if (b) exit; b = 1; next } b' README.md > "$out/readme/program.expected"
+  test -s "$out/readme/program.expected"
+  diff -u "$out/readme/program.expected" "$out/readme/program.actual"
 fi
