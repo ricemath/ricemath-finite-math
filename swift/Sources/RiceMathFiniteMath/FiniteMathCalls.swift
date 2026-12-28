@@ -891,8 +891,8 @@ extension FiniteMath {
     /// Tells you how many days there are from one date to another.
     ///
     /// C function: `rm_finite_days_between`.
-    public static func daysBetween(startYear: Int32, startMonth: UInt32, startDay: UInt32, endYear: Int32, endMonth: UInt32, endDay: UInt32) throws -> [Int64] {
-        var out = [Int64](repeating: 0, count: days between two dates)
+    public static func daysBetween(startYear: Int32, startMonth: UInt32, startDay: UInt32, endYear: Int32, endMonth: UInt32, endDay: UInt32) throws -> Int64 {
+        var out: Int64 = 0
         var detail = rm_finite_error_detail()
         let status = rm_finite_days_between(startYear, startMonth, startDay, endYear, endMonth, endDay, &out, &detail)
         if status != 0 {
@@ -904,14 +904,14 @@ extension FiniteMath {
     /// Tells you whether a year has 366 days.
     ///
     /// C function: `rm_finite_is_leap_year`.
-    public static func isLeapYear(year: Int32) throws -> [Int32] {
-        var out = [Int32](repeating: 0, count: 1 for a leap year, else 0)
+    public static func isLeapYear(year: Int32) throws -> Bool {
+        var out: Int32 = 0
         var detail = rm_finite_error_detail()
         let status = rm_finite_is_leap_year(year, &out, &detail)
         if status != 0 {
             throw FiniteMathError(status: status, detail: detail, function: "isLeapYear")
         }
-        return out
+        return out != 0
     }
 
     /// Adds two tables of numbers, cell by cell.
@@ -1477,10 +1477,10 @@ extension FiniteMath {
     /// Tells you every yearly rate of return in a range, when there may be more than one.
     ///
     /// C function: `rm_finite_xirr_all_f32`.
-    public static func xirrAll(amounts: [Float], dayNumbers: [Int64], low: Float, high: Float, outLen: Int) throws -> [Float] {
+    public static func xirrAll(amounts: [Float], dayNumbers: [Int64], low: Float, high: Float, outLen: Int) throws -> Float {
         guard outLen >= 0 else { throw FiniteMathError.invalid("dimension", function: "xirrAll") }
         guard dayNumbers.count == amounts.count else { throw FiniteMathError.length("dayNumbers", expected: amounts.count, found: dayNumbers.count, function: "xirrAll") }
-        var out = [Float](repeating: 0, count: outLen values)
+        var out: Float = 0
         var detail = rm_finite_error_detail()
         let status = rm_finite_xirr_all_f32(amounts, dayNumbers, amounts.count, low, high, &out, outLen, &found, &detail)
         if status != 0 {

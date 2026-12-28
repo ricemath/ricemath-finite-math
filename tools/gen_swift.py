@@ -131,6 +131,8 @@ def parse_dims(comment: str) -> dict[str, str]:
         found = re.match(r"(\d+) values", expr)
         if found:
             expr = found.group(1)
+        if not re.fullmatch(r"[\w*+]+", expr):
+            continue
         for item in names.split(","):
             dims[item.strip()] = expr
     return dims
