@@ -1,2 +1,3 @@
 - Plan: fix fortran/README.md so program and output agree (add xnpv call or drop line), add a test that extracts the program, compiles with gfortran, runs, compares output.
 - Read AGENTS.md, fortran/README.md, tools/gate.sh first.
+- Edited README program (xnpv added, mirrors fortran/example/example.f90) and build.sh readme step. Next: build capi lib, run the readme part.
