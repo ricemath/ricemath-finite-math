@@ -8,8 +8,8 @@ from __future__ import annotations
 import argparse
 import re
 import sys
-from itertools import starmap
 from dataclasses import dataclass, field
+from itertools import starmap
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -316,9 +316,11 @@ def plan_propagate(proto: Proto, plan: Plan) -> None:
     plan.guards.extend(
         (
             length_guard(proto, "stdDevs", "values.count"),
-            "if let corr, corr.count != values.count * values.count { throw "
-            'FiniteMathError.length("corr", expected: values.count * values.count, '
-            f'found: corr.count, function: "{proto.swift}") }}',
+            (
+                "if let corr, corr.count != values.count * values.count { throw "
+                'FiniteMathError.length("corr", expected: values.count * values.count, '
+                f'found: corr.count, function: "{proto.swift}") }}'
+            ),
         )
     )
     plan.args += ["values", "stdDevs", "corr"]
