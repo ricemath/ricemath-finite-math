@@ -168,6 +168,14 @@ def swift_type(ctype: str) -> str:
     return SCALARS[ctype]
 
 
+def shown_type(param: Param) -> str:
+    """Return the Swift type of a parameter for the page."""
+    if param.name == "when":
+        return "When"
+    base = swift_type(param.ctype)
+    return f"[{base}]" if param.ptr else base
+
+
 def element(proto: Proto) -> str:
     """Return the Swift number type of a function."""
     return "Float" if proto.f32 else "Double"
@@ -410,7 +418,14 @@ def input_units(base: str) -> dict[str, str]:
 def result_text(base: str) -> str:
     """Return the Result line of a function in functions.md."""
     match = re.search(r"\*\*Result:\*\*\s*(.+)", sections().get(norm(base), ""))
-    return clean_cell(match.group(1)) if match else "A number."
+    text = clean_cell(match.group(1)) if match else "A number."
+    text = re.sub(r"(is|are) written to `out`", r"\1 the result", text)
+    if "`Schedule`" in text:
+        text = (
+            "A list of `Period` values, one for each payment. A `Period` has `number`, "
+            "`payment`, `interest`, `principal` and `balance`, in your currency."
+        )
+    return text
 
 
 def kind_label(proto: Proto) -> str:
@@ -433,7 +448,8 @@ def table_row(base: str, group: list[Proto]) -> str:
         if p.name == "detail" or (p.ptr and not p.const) or p.name == "count":
             continue
         unit = units.get(p.name, "a whole number" if p.ctype != "double" else "a number")
-        parts.append(f"`{p.label}` ({clean_cell(unit)})")
+        unit = unit.replace("`When::End` or `When::Begin`", "`.end` or `.begin`")
+        parts.append(f"`{p.label}`: {shown_type(p)} ({clean_cell(unit)})")
     forms = "; ".join(dict.fromkeys(kind_label(p) for p in group))
     inputs = "; ".join(parts) or "none"
     return f"| `{base}` | {inputs} | {result_text(base)} | {forms} |"
