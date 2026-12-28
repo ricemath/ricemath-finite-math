@@ -1,6 +1,5 @@
 // Replays the reference tables through the Swift calls. Written once; edit by hand.
 
-import CRiceMathFiniteMath
 @testable import RiceMathFiniteMath
 
 let replayTable: [String: @Sendable ([Double], When) throws -> [Double]] = {
