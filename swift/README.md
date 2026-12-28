@@ -67,9 +67,9 @@ PAGE-BODY
 | `xirr` | `amounts` (one flow above 0 and one below 0.); `dayNumbers` (a whole number); `guess` (start of the search, more than -1 (0.1 is usual).) | The rate as a decimal. | Double; Float |
 | `xnpv_u` | `rate` (a number); `rateStdDev` (a number); `amounts` (a number); `amountStdDevs` (a number); `dayNumbers` (a whole number) | A `DatedUncertain` with `value` and `std_dev`. | `xnpvU` with std dev |
 | `xirr_u` | `amounts` (a number); `amountStdDevs` (a number); `dayNumbers` (a whole number); `guess` (a number) | A `DatedUncertain` with `value` and `std_dev`. | `xirrU` with std dev |
-| `xirr_all` | `amounts` (a whole number); `dayNumbers` (a whole number); `low` (a whole number); `high` (a whole number); `outLen` (a whole number) | The number of roots; `out` holds them in rising order. | Float |
 | `schedule` | `rate` (decimal rate per period; finite, greater than -1.); `nper` (number of payments; a whole number, 1 or more.); `principal` (loan amount; finite.) | A `Schedule`, which gives one `Period` at a time. A `Period` has `number`, `payment`, `interest`, `principal` and `balance`. | Double; Float |
 | `day_count_factor` | none | none | Not in this package: It has two outputs; this release of the Swift package has not. |
+| `xirr_all` | none | none | Not in this package: It writes a list of roots of unknown length; call xirr for one root. |
 | `loan_summary` | none | none | Not in this package: It gives a record of several results; the single functions that it joins are in this package. |
 | `loan_compare` | none | none | Not in this package: It gives a record of several results; the single functions that it joins are in this package. |
 | `extra_payment_effect` | none | none | Not in this package: It gives a record of several results; the single functions that it joins are in this package. |
@@ -407,12 +407,6 @@ PAGE-BODY
 **In plain words:** Tells you `xirr` with the uncertainty that comes from uncertain amounts.
 
 **Swift:** `FiniteMath.xirrU(amounts:amountStdDevs:dayNumbers:guess:)`
-
-### xirr_all
-
-**In plain words:** Tells you every yearly rate of return in a range, when there may be more than one.
-
-**Swift:** `FiniteMath.xirrAll(amounts:dayNumbers:low:high:outLen:)`
 
 ### schedule
 

@@ -1474,21 +1474,6 @@ extension FiniteMath {
         return out
     }
 
-    /// Tells you every yearly rate of return in a range, when there may be more than one.
-    ///
-    /// C function: `rm_finite_xirr_all_f32`.
-    public static func xirrAll(amounts: [Float], dayNumbers: [Int64], low: Float, high: Float, outLen: Int) throws -> Float {
-        guard outLen >= 0 else { throw FiniteMathError.invalid("dimension", function: "xirrAll") }
-        guard dayNumbers.count == amounts.count else { throw FiniteMathError.length("dayNumbers", expected: amounts.count, found: dayNumbers.count, function: "xirrAll") }
-        var out: Float = 0
-        var detail = rm_finite_error_detail()
-        let status = rm_finite_xirr_all_f32(amounts, dayNumbers, amounts.count, low, high, &out, outLen, &found, &detail)
-        if status != 0 {
-            throw FiniteMathError(status: status, detail: detail, function: "xirrAll")
-        }
-        return out
-    }
-
     /// Tells you `xnpv` with the uncertainty that comes from an uncertain rate and uncertain amounts.
     ///
     /// C function: `rm_finite_xnpv_u_f32`.

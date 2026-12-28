@@ -48,6 +48,7 @@ OMIT_REASONS = {
     "rm_finite_lp_solve_exact": "Linear programming is not in this release of the Swift package.",
     "rm_finite_lp_solve_steps": "It takes a callback; this release of the Swift package has none.",
     "rm_finite_xirr_all": "It writes a list of roots of unknown length; call xirr for one root.",
+    "rm_finite_xirr_all_f32": "It writes a list of roots of unknown length; call xirr for one root.",
     "rm_finite_day_count_factor": "It has two outputs; this release of the Swift package has not.",
     "rm_finite_day_count_factor_f32": "It has two outputs; this release of the Swift package has not.",
 }

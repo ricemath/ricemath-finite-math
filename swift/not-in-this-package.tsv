@@ -1,6 +1,7 @@
 rm_finite_day_count_factor	It has two outputs; this release of the Swift package has not.
 rm_finite_day_count_factor_f32	It has two outputs; this release of the Swift package has not.
 rm_finite_xirr_all	It writes a list of roots of unknown length; call xirr for one root.
+rm_finite_xirr_all_f32	It writes a list of roots of unknown length; call xirr for one root.
 rm_finite_loan_summary	It gives a record of several results; the single functions that it joins are in this package.
 rm_finite_loan_compare	It gives a record of several results; the single functions that it joins are in this package.
 rm_finite_extra_payment_effect	It gives a record of several results; the single functions that it joins are in this package.
