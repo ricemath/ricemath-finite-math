@@ -15,8 +15,8 @@ Module Example
         Console.WriteLine("Payment 1: interest " & first.Interest.ToString("F2", c) & ", principal " & first.Principal.ToString("F2", c) & ", balance " & first.Balance.ToString("F2", c))
 
         ' The rate is known to +/- 0.0005 a month.
-        Dim measured As MeasuredResult = Calc.Pmt(New Measured(0.06 / 12, 0.0005), Measured.Exact(360.0), Measured.Exact(200000.0), Measured.Exact(0.0), [When].End)
-        Console.WriteLine("With a standard deviation: " & measured.Value.ToString("F2", c) & " +/- " & measured.StdDev.ToString("F2", c))
+        Dim result As MeasuredResult = Calc.Pmt(New Measured(0.06 / 12, 0.0005), Measured.Exact(360.0), Measured.Exact(200000.0), Measured.Exact(0.0), [When].End)
+        Console.WriteLine("With a standard deviation: " & result.Value.ToString("F2", c) & " +/- " & result.StdDev.ToString("F2", c))
 
         Try
             Calc.Pmt(-1.0, 360.0, 200000.0, 0.0, [When].End)
