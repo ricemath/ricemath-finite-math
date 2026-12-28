@@ -56,6 +56,11 @@ function slice(array $a, int $from, int $len): array
     return array_slice($a, min($from, count($a)), $len);
 }
 
+function toInt(float|int $x): int
+{
+    return is_finite((float) $x) ? (int) $x : 0;
+}
+
 /**
  * @param list<float> $a
  * @return list<float>
@@ -68,31 +73,31 @@ function dispatch(string $name, bool $f32, array $a, When $when): array
         $args = [];
         foreach (str_split(substr($LAYOUT[$name], 0, strlen($LAYOUT[$name]))) as $i => $kind) {
             $args[] = match ($kind) {
-                'u' => (int) $a[$i],
+                'u' => toInt($a[$i]),
                 'w' => $when,
                 default => $a[$i],
             };
         }
         return [$m(...$args)];
     }
-    $n = (int) ($a[0] ?? 0);
+    $n = toInt($a[0] ?? 0);
     $nn = $n * $n;
     $result = match ($name) {
         'npv' => $m($a[0], slice($a, 1, count($a) - 1)),
         'irr' => $m($a),
         'mirr' => $m(slice($a, 2, count($a) - 2), $a[0], $a[1]),
-        'add' => $m($n, (int) $a[1], slice($a, 2, $n * (int) $a[1]), slice($a, 2 + $n * (int) $a[1], $n * (int) $a[1])),
-        'multiply' => $m($n, (int) $a[1], (int) $a[2], slice($a, 3, $n * (int) $a[1]), slice($a, 3 + $n * (int) $a[1], (int) $a[1] * (int) $a[2])),
-        'power' => $m($n, slice($a, 2, $nn), (int) $a[1]),
+        'add' => $m($n, toInt($a[1]), slice($a, 2, $n * toInt($a[1])), slice($a, 2 + $n * toInt($a[1]), $n * toInt($a[1]))),
+        'multiply' => $m($n, toInt($a[1]), toInt($a[2]), slice($a, 3, $n * toInt($a[1])), slice($a, 3 + $n * toInt($a[1]), toInt($a[1]) * toInt($a[2]))),
+        'power' => $m($n, slice($a, 2, $nn), toInt($a[1])),
         'determinant', 'stationary_distribution', 'fundamental_matrix', 'expected_steps', 'inverse'
             => $m($n, slice($a, 1, $nn)),
         'solve' => $m($n, slice($a, 1, $nn), slice($a, 1 + $nn, $n)),
         'is_row_stochastic' => $m($n, slice($a, 2, $nn), $a[1]),
-        'distribution_after' => $m($n, slice($a, 2, $nn), slice($a, 2 + $nn, $n), (int) $a[1]),
-        'absorption_probabilities' => $m($n, (int) $a[1], slice($a, 2, $nn), slice($a, 2 + $nn, $n * (int) $a[1])),
+        'distribution_after' => $m($n, slice($a, 2, $nn), slice($a, 2 + $nn, $n), toInt($a[1])),
+        'absorption_probabilities' => $m($n, toInt($a[1]), slice($a, 2, $nn), slice($a, 2 + $nn, $n * toInt($a[1]))),
         'schedule' => (static function () use ($m, $a): array {
-            $rows = $m($a[0], (int) $a[1], $a[2]);
-            $r = $rows[(int) $a[3] - 1];
+            $rows = $m($a[0], toInt($a[1]), $a[2]);
+            $r = $rows[toInt($a[3]) - 1];
             return [$r->payment, $r->interest, $r->principal, $r->balance];
         })(),
         default => throw new LogicException("no replay for {$name}"),
