@@ -4,7 +4,109 @@
 
 ## What it does
 
-PAGE-BODY
+`ricemath-finite-math` is a library of ready-made calculations for money and for tables of numbers. It helps with loans, savings, interest, the value of equipment, matrices and chances that change over time. The Swift package `RiceMathFiniteMath` gives you all of them as static functions of the type `FiniteMath`.
+
+The package is a thin layer over the C library `ricemath_finite_math_capi`. It does no calculation of its own. Each function that can fail throws an error, so you read the result with `try`. A function has a `Double` form and a `Float` form (single precision) under the same name. A result with several parts is a `Sendable` struct, so you can pass it between threads.
+
+This release is for Swift 6 on Linux. The parts for iPhone and Mac are not in this release. The package has no other dependency, and the manifest has no unsafe flag.
+
+## Install
+
+The package is not in a package index. Use it as a path dependency on the `swift/` folder of the source. Run these steps in the repository root:
+
+1. `cargo build --release -p ricemath-finite-math-capi` makes the C library `target/release/libricemath_finite_math_capi.so`.
+2. In your `Package.swift`, add the dependency `.package(path: "<path of the swift folder>")` and the product `RiceMathFiniteMath` to your target.
+3. Build and test with the path of the C library: `swift build -Xlinker -L<full path of target/release> -Xlinker -rpath -Xlinker <full path of target/release>`. Use the same two linker options with `swift test` and `swift run`.
+
+You need Swift 6 (tools version 6.0) and Cargo. The package reads the two C headers of the folder `capi/include/` by a relative path, so keep the `swift/` folder inside the source tree.
+
+## A complete example
+
+```swift
+import Foundation
+import RiceMathFiniteMath
+
+func money(_ x: Double) -> String {
+    String(format: "%.2f", x)
+}
+
+do {
+    // A loan of 200000 at 6 % a year, paid every month for 30 years.
+    let rate = 0.06 / 12
+    let payment = try FiniteMath.pmt(rate: rate, nper: 360, pv: 200000, fv: 0)
+    print("Monthly payment: " + money(payment))
+
+    let table = try FiniteMath.schedule(rate: rate, nper: 360, principal: 200000)
+    let first = table[0]
+    print(
+        "Payment 1: interest " + money(first.interest) + ", principal " + money(first.principal)
+            + ", balance " + money(first.balance))
+
+    let measured = try FiniteMath.pmt(
+        rate: Measured(value: rate, stdDev: 0.0002), nper: .exact(360),
+        pv: Measured(value: 200000, stdDev: 1000), fv: .exact(0))
+    print("Measured payment: " + money(measured.value) + " +/- " + money(measured.stdDev))
+    print("Note: \(measured.note)")
+} catch {
+    print("Unexpected error: \(error)")
+}
+
+do {
+    _ = try FiniteMath.pmt(rate: -1, nper: 360, pv: 200000, fv: 0)
+} catch let error as FiniteMathError {
+    print("Error kind: \(error.kind)")
+    print("Input: \(error.field)")
+    print("Reason: \(error.reason)")
+} catch {
+    print("Unexpected error: \(error)")
+}
+```
+
+Run it with `swift run RiceMathFiniteMathExample` and the linker options of the install steps. It prints:
+
+```text
+Monthly payment: -1199.10
+Payment 1: interest 1000.00, principal 199.10, balance 199800.90
+Measured payment: -1199.10 +/- 31.44
+Note: 0
+Error kind: invalidInput
+Input: rate
+Reason: must be finite and greater than -1
+```
+
+Money that you pay out is negative, so the payment is negative. A rate is a decimal for one period: 0.005 means 0.5 % a month. A period count and a rate must use the same step.
+
+## How to read an error
+
+A function throws a `FiniteMathError` when the library rejects an input. The error has these fields:
+
+- `kind`: the `ErrorKind`: `invalidInput`, `lengthMismatch`, `singular`, `noValue`, `noSolution`, `nullPointer`, `panic`, `unknownError` or `invalidStdDev`.
+- `field`: the name of the input that the library names, for example `rate`. It is empty when the library names none.
+- `reason`: a short text.
+- `position`: the place of the argument in the call of the C function, or -1.
+- `function`: the name of the Swift function that failed.
+- `kindName`: the name of the kind in the C library.
+
+The error stops only the call. Your program goes on, and you can call the next function. An array of the wrong length gives `lengthMismatch` before the C library runs. A negative size gives `invalidInput`.
+
+## How to read a result with a standard deviation and its note
+
+When an input comes from a measurement, give it as a `Measured` value: a number and its standard deviation, in the unit of the number. Use `Measured.exact(x)` for an exact input. A function with `Measured` inputs returns a `MeasuredResult`:
+
+- `value` is the value. It has the bits of the plain call.
+- `stdDev` is the standard deviation of the result, in the unit of the result.
+- `note` is 0 when there is nothing to report. Read it after every call. A note of kind 1 means that an input is close to a limit of its range: the result is given, but treat the standard deviation with care. A note of kind 2 means that the library cannot give the result: then `value` and `stdDev` are not a number.
+- `noteText` is the text of the note.
+
+A standard deviation that is negative or not finite throws an error of the kind `invalidStdDev`. The `Float` form uses `MeasuredF32` and `MeasuredResultF32`.
+
+A function with the name ending `Propagate` takes the values, the standard deviations and, if you have it, a correlation matrix as arrays. It returns a `Propagated` value with `value`, `stdDev`, `note` and `gradient` (the partial derivatives). The calls `xnpvU` and `xirrU` return a `Measured` value. Read the [guide to numbers with an uncertainty](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/guide/numbers-with-an-uncertainty.md) for notes and for correlated inputs.
+
+## Functions
+
+Names are in lowerCamelCase, and each input has its name as a label, for example `FiniteMath.pmt(rate:nper:pv:fv:when:)`. A `when` input is `.end` unless you say `.begin`. A whole number input is a `UInt32`. A matrix is a flat `[Double]` in row order, with its size as `Int` inputs. When you use a number with no type, Swift takes `Double`.
+
+The C functions that this package does not have are in the file [not-in-this-package.tsv](https://github.com/ricemath/ricemath-finite-math/blob/main/swift/not-in-this-package.tsv), each with a reason. The table has one line for each of them.
 
 <!-- BEGIN GENERATED FUNCTIONS -->
 
