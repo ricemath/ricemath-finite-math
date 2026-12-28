@@ -38,7 +38,11 @@ STRUCT_RESULTS = {
     "bond_price": ("BondPrice", ("dirty", "accrued", "clean")),
     "bond_duration": ("BondDuration", ("macaulay", "modified", "convexity", "priceChange")),
 }
-LOANS = "It gives a record of several results; the single functions that it joins are in this package."
+LOANS = (
+    "It gives a record of several results; the single functions that it joins are in this package."
+)
+ROOTS = "It writes a list of roots of unknown length; call xirr for one root."
+TWO = "It has two outputs; this release of the Swift package has not."
 OMIT_REASONS = {
     "rm_finite_loan_summary": LOANS,
     "rm_finite_loan_compare": LOANS,
@@ -47,10 +51,10 @@ OMIT_REASONS = {
     "rm_finite_lp_solve": "Linear programming is not in this release of the Swift package.",
     "rm_finite_lp_solve_exact": "Linear programming is not in this release of the Swift package.",
     "rm_finite_lp_solve_steps": "It takes a callback; this release of the Swift package has none.",
-    "rm_finite_xirr_all": "It writes a list of roots of unknown length; call xirr for one root.",
-    "rm_finite_xirr_all_f32": "It writes a list of roots of unknown length; call xirr for one root.",
-    "rm_finite_day_count_factor": "It has two outputs; this release of the Swift package has not.",
-    "rm_finite_day_count_factor_f32": "It has two outputs; this release of the Swift package has not.",
+    "rm_finite_xirr_all": ROOTS,
+    "rm_finite_xirr_all_f32": ROOTS,
+    "rm_finite_day_count_factor": TWO,
+    "rm_finite_day_count_factor_f32": TWO,
 }
 PROTO = re.compile(
     r"^((?:/\*[^\n]*\*/[ \t]*\n)*)(?:int32_t |const char \*)(rm_finite_\w+)\(([^)]*)\);",
@@ -146,7 +150,8 @@ def parse_headers() -> list[Proto]:
         for match in PROTO.finditer(path.read_text()):
             lines = [x for x in match.group(1).split("\n") if x.strip()]
             params = [] if match.group(3).strip() == "void" else match.group(3).split(", ")
-            proto = Proto(match.group(2), [parse_param(p) for p in params], lines[-1] if lines else "")
+            parsed = [parse_param(p) for p in params]
+            proto = Proto(match.group(2), parsed, lines[-1] if lines else "")
             classify(proto)
             proto.dims = parse_dims(proto.comment)
             protos.append(proto)
@@ -281,7 +286,8 @@ def plan_out_value(proto: Proto, plan: Plan, out: Param) -> None:
         struct, fields = STRUCT_RESULTS[proto.base]
         plan.buffers.append(f"var out = [{swift}](repeating: 0, count: {expr})")
         plan.ret = f"{struct}<{swift}>"
-        plan.result = f"{plan.ret}(" + ", ".join(f"{f}: out[{i}]" for i, f in enumerate(fields)) + ")"
+        items = ", ".join(f"{f}: out[{i}]" for i, f in enumerate(fields))
+        plan.result = f"{plan.ret}({items})"
     elif expr == "1":
         plan.buffers.append(f"var out: {swift} = 0")
         if "true" in proto.comment or "leap" in proto.comment:
@@ -348,7 +354,8 @@ def swift_function(proto: Proto, words: dict[str, str]) -> str:
     body.append("        var detail = rm_finite_error_detail()")
     call = f"        let status = {proto.cname}({', '.join(plan.args)})"
     body += [call, "        if status != 0 {"]
-    body.append(f'            throw FiniteMathError(status: status, detail: detail, function: "{proto.swift}")')
+    fail = f'FiniteMathError(status: status, detail: detail, function: "{proto.swift}")'
+    body.append(f"            throw {fail}")
     body.append("        }")
     if plan.result:
         body.append(f"        return {plan.result}")
@@ -375,8 +382,7 @@ def sections() -> dict[str, str]:
     text = FUNCTIONS_PAGE.read_text()
     pattern = r"^###\s+`?([A-Za-z0-9_]+)`?[^\n]*\n(.*?)(?=^#{1,3}\s|\Z)"
     return {
-        norm(m.group(1)): m.group(2)
-        for m in re.finditer(pattern, text, re.MULTILINE | re.DOTALL)
+        norm(m.group(1)): m.group(2) for m in re.finditer(pattern, text, re.MULTILINE | re.DOTALL)
     }
 
 
@@ -459,11 +465,14 @@ def page_block(wrapped: list[Proto], omitted: list[tuple[Proto, str]]) -> str:
     for base, group in groups.items():
         if norm(base) in words:
             call = signature_line(group[0])
-            out.append(f"### {base}\n\n**In plain words:** {words[norm(base)]}\n\n**Swift:** `{call}`\n")
+            para = words[norm(base)]
+            out.append(f"### {base}\n\n**In plain words:** {para}\n\n**Swift:** `{call}`\n")
     for proto, reason in omitted:
         if norm(proto.base) in words and not proto.f32:
-            out.append(f"### {proto.base}\n\n**In plain words:** {words[norm(proto.base)]}\n\n"
-                       f"This function is not in this package. {reason}\n")
+            out.append(
+                f"### {proto.base}\n\n**In plain words:** {words[norm(proto.base)]}\n\n"
+                f"This function is not in this package. {reason}\n"
+            )
     have = {norm(b) for b in groups} | seen
     missing = [k for k in sections() if k not in have]
     names = ", ".join(f"`{n}`" for n in all_names() if norm(n) in missing)
