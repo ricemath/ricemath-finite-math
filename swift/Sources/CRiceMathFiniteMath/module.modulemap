@@ -1,0 +1,6 @@
+module CRiceMathFiniteMath [system] {
+    header "../../../capi/include/ricemath_finite_math.h"
+    header "../../../capi/include/ricemath_finite_math_uncertain.h"
+    link "ricemath_finite_math_capi"
+    export *
+}
