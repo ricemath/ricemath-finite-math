@@ -5,6 +5,8 @@ The newest release is first.
 
 ## Unreleased
 
+- Fix: with the feature `simd`, `simple_interest_batch` and `straight_line_batch` use the scalar kernel, because the vector code was not faster. Results are unchanged.
+
 - Fix: the shared C library names itself by its file name (`libricemath_finite_math_capi.so` on Linux, `@rpath/libricemath_finite_math_capi.dylib` on macOS), not by the build folder, so a program linked with it starts on another computer.
 - Docs: Kotlin, PHP, Swift and Visual Basic have their own pages, marked as in preparation, and the Languages line links to them.
 

@@ -1,9 +1,11 @@
 //! NEON arithmetic with separate, ordered operations (no contraction).
 use crate::batch::kernel;
 use core::arch::aarch64::{
-    vaddq_f32, vaddq_f64, vdivq_f32, vdivq_f64, vdupq_n_f32, vdupq_n_f64, vld1q_f32, vld1q_f64,
-    vmulq_f32, vmulq_f64, vst1q_f32, vst1q_f64, vsubq_f32, vsubq_f64,
+    vaddq_f32, vaddq_f64, vdupq_n_f32, vdupq_n_f64, vld1q_f32, vld1q_f64, vmulq_f32, vmulq_f64,
+    vst1q_f32, vst1q_f64,
 };
+#[cfg(test)]
+use core::arch::aarch64::{vdivq_f32, vdivq_f64, vsubq_f32, vsubq_f64};
 macro_rules! kernels {
     ($t:ty, $n:expr; $axpy:ident, $mul3:ident, $sub_div:ident;
      $load:ident, $store:ident, $splat:ident, $add:ident, $mul:ident, $sub:ident, $div:ident) => {
@@ -28,10 +30,13 @@ macro_rules! kernels {
             }
             kernel::axpy(tail, s, xtail);
         }
+        #[cfg(test)]
         ternary!($t, $n, $mul3, mul3, $load, $store, $mul, $mul);
+        #[cfg(test)]
         ternary!($t, $n, $sub_div, sub_div, $load, $store, $sub, $div);
     };
 }
+#[cfg(test)]
 macro_rules! ternary {
     ($t:ty, $n:expr, $name:ident, $scalar:ident, $load:ident, $store:ident, $first:ident, $second:ident) => {
         /// # Safety

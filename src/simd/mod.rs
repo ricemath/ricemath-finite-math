@@ -58,7 +58,3 @@ macro_rules! dispatch {
 }
 dispatch!(axpy_f64, f64, 4, (acc: &mut [f64], s: f64, x: &[f64]), acc.len().min(x.len()));
 dispatch!(axpy_f32, f32, 8, (acc: &mut [f32], s: f32, x: &[f32]), acc.len().min(x.len()));
-dispatch!(mul3_f64, f64, 4, (a: &[f64], b: &[f64], c: &[f64], out: &mut [f64]), a.len().min(b.len()).min(c.len()).min(out.len()));
-dispatch!(mul3_f32, f32, 8, (a: &[f32], b: &[f32], c: &[f32], out: &mut [f32]), a.len().min(b.len()).min(c.len()).min(out.len()));
-dispatch!(sub_div_f64, f64, 4, (a: &[f64], b: &[f64], d: &[f64], out: &mut [f64]), a.len().min(b.len()).min(d.len()).min(out.len()));
-dispatch!(sub_div_f32, f32, 8, (a: &[f32], b: &[f32], d: &[f32], out: &mut [f32]), a.len().min(b.len()).min(d.len()).min(out.len()));

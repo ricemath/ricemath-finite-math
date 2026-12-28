@@ -15,7 +15,7 @@ mod private {
         fn sub_div(a: &[Self], b: &[Self], d: &[Self], out: &mut [Self]) -> bool;
     }
     macro_rules! hooks {
-        ($t:ty, $axpy:ident, $mul3:ident, $sub_div:ident) => {
+        ($t:ty, $axpy:ident) => {
             impl Sealed for $t {
                 fn axpy(acc: &mut [Self], s: Self, x: &[Self]) -> bool {
                     #[cfg(feature = "simd")]
@@ -28,33 +28,21 @@ mod private {
                         false
                     }
                 }
+                // The AVX2 and NEON kernels for mul3 and sub_div were not faster than the loop
+                // (see docs/benchmarks.md), so these two always use the scalar kernel.
                 fn mul3(a: &[Self], b: &[Self], c: &[Self], out: &mut [Self]) -> bool {
-                    #[cfg(feature = "simd")]
-                    {
-                        crate::simd::$mul3(a, b, c, out)
-                    }
-                    #[cfg(not(feature = "simd"))]
-                    {
-                        let _ = (a, b, c, out);
-                        false
-                    }
+                    let _ = (a, b, c, out);
+                    false
                 }
                 fn sub_div(a: &[Self], b: &[Self], d: &[Self], out: &mut [Self]) -> bool {
-                    #[cfg(feature = "simd")]
-                    {
-                        crate::simd::$sub_div(a, b, d, out)
-                    }
-                    #[cfg(not(feature = "simd"))]
-                    {
-                        let _ = (a, b, d, out);
-                        false
-                    }
+                    let _ = (a, b, d, out);
+                    false
                 }
             }
         };
     }
-    hooks!(f32, axpy_f32, mul3_f32, sub_div_f32);
-    hooks!(f64, axpy_f64, mul3_f64, sub_div_f64);
+    hooks!(f32, axpy_f32);
+    hooks!(f64, axpy_f64);
 }
 
 /// A binary floating-point type that the functions accept: `f32` or `f64`.

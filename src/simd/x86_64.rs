@@ -1,10 +1,11 @@
 //! AVX2 arithmetic with separate, ordered operations (no contraction).
 use crate::batch::kernel;
 use core::arch::x86_64::{
-    _mm256_add_pd, _mm256_add_ps, _mm256_div_pd, _mm256_div_ps, _mm256_loadu_pd, _mm256_loadu_ps,
-    _mm256_mul_pd, _mm256_mul_ps, _mm256_set1_pd, _mm256_set1_ps, _mm256_storeu_pd,
-    _mm256_storeu_ps, _mm256_sub_pd, _mm256_sub_ps,
+    _mm256_add_pd, _mm256_add_ps, _mm256_loadu_pd, _mm256_loadu_ps, _mm256_mul_pd, _mm256_mul_ps,
+    _mm256_set1_pd, _mm256_set1_ps, _mm256_storeu_pd, _mm256_storeu_ps,
 };
+#[cfg(test)]
+use core::arch::x86_64::{_mm256_div_pd, _mm256_div_ps, _mm256_sub_pd, _mm256_sub_ps};
 macro_rules! kernels {
     ($t:ty, $n:expr; $axpy:ident, $mul3:ident, $sub_div:ident;
      $load:ident, $store:ident, $splat:ident, $add:ident, $mul:ident, $sub:ident, $div:ident) => {
@@ -29,10 +30,13 @@ macro_rules! kernels {
             }
             kernel::axpy(tail, s, xtail);
         }
+        #[cfg(test)]
         ternary!($t, $n, $mul3, mul3, $load, $store, $mul, $mul);
+        #[cfg(test)]
         ternary!($t, $n, $sub_div, sub_div, $load, $store, $sub, $div);
     };
 }
+#[cfg(test)]
 macro_rules! ternary {
     ($t:ty, $n:expr, $name:ident, $scalar:ident, $load:ident, $store:ident, $first:ident, $second:ident) => {
         /// # Safety
