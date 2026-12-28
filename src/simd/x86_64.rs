@@ -29,7 +29,9 @@ macro_rules! kernels {
             }
             kernel::axpy(tail, s, xtail);
         }
+        #[cfg(test)]
         ternary!($t, $n, $mul3, mul3, $load, $store, $mul, $mul);
+        #[cfg(test)]
         ternary!($t, $n, $sub_div, sub_div, $load, $store, $sub, $div);
     };
 }
