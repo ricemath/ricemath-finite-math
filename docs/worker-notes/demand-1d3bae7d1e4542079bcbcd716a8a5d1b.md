@@ -1,0 +1,2 @@
+- Plan: fix fortran/README.md so program and output agree (add xnpv call or drop line), add a test that extracts the program, compiles with gfortran, runs, compares output.
+- Read AGENTS.md, fortran/README.md, tools/gate.sh first.
