@@ -10,7 +10,7 @@ The assembly targets .NET 10 (`net10.0`). It calls the C library `ricemath_finit
 
 ## Install
 
-The package is not on NuGet yet. To use it today, build it from the source (steps below).
+`bash csharp/pack.sh` builds and tests the package. The package is not on nuget.org today. To use it now, build it from the source (steps below).
 
 When the package is on NuGet, this command installs it:
 

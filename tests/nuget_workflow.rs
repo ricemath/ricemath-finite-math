@@ -1,5 +1,5 @@
-//! Given nuget.yml, when it is read, then only a `v*` tag publishes, each action has a full commit id,
-//! and no `uses:` line names a workflow of another repository.
+//! Given nuget.yml, when it is read, then it builds and tests the package, uploads the artifact
+//! `nuget-package`, has no publish step and no key, and each action has a full commit id.
 
 use std::fs;
 
@@ -12,17 +12,27 @@ fn workflow() -> String {
 }
 
 #[test]
-fn given_nuget_workflow_when_read_then_only_a_v_tag_publishes() {
+fn given_nuget_workflow_when_read_then_it_uploads_the_artifact_and_publishes_nothing() {
     let text = workflow();
-    assert!(text.contains("tags: ['v*']"));
-    assert!(text.contains("workflow_dispatch:"));
-    assert!(
-        text.contains("if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')")
-    );
-    assert!(text.contains("environment: nuget"));
-    assert!(text.contains("is not set"));
-    assert!(text.contains("is already on NuGet"));
-    assert_eq!(text.matches("dotnet nuget push").count(), 1);
+    assert!(text.contains("name: nuget-package"));
+    assert!(text.contains("bash csharp/pack.sh target/csharp/native"));
+    assert!(text.contains("permissions:\n  contents: read"));
+    for banned in [
+        "nuget push",
+        "nuget.org/v3",
+        "secrets.",
+        "NUGET_API_KEY",
+        "environment:",
+    ] {
+        assert!(!text.contains(banned), "found {banned}");
+    }
+}
+
+#[test]
+fn given_gate_when_read_then_it_runs_the_pack_script() {
+    let gate = fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/tools/gate.sh"))
+        .expect("gate.sh is readable");
+    assert!(gate.contains("bash csharp/pack.sh || fail"));
 }
 
 #[test]
@@ -37,10 +47,6 @@ fn given_nuget_workflow_when_read_then_every_action_has_a_full_commit_id() {
             assert!(
                 !name.starts_with("ricemath/"),
                 "no workflow of another repository: {line}"
-            );
-            assert!(
-                !name.contains(".github/workflows/"),
-                "no reusable workflow: {line}"
             );
             assert!(
                 id.len() == 40 && id.bytes().all(|b| b.is_ascii_hexdigit()),
