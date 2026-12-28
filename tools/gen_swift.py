@@ -52,7 +52,7 @@ OMIT_REASONS = {
     "rm_finite_day_count_factor_f32": "It has two outputs; this release of the Swift package has not.",
 }
 PROTO = re.compile(
-    r"^((?:/\*[^\n]*\*/[ \t]*\n)*)(?:int32_t|const char \*)(rm_finite_\w+)\(([^)]*)\);",
+    r"^((?:/\*[^\n]*\*/[ \t]*\n)*)(?:int32_t |const char \*)(rm_finite_\w+)\(([^)]*)\);",
     re.MULTILINE,
 )
 PARAM = re.compile(r"^(const )?([\w ]+?)\s*(\*?)\s*(\w+)$")
@@ -239,7 +239,6 @@ def plain_args(proto: Proto, plan: Plan, outs: dict[str, str]) -> None:
 def plan_outputs(proto: Proto, plan: Plan) -> dict[str, str]:
     """Add the buffers and the result of a plain function. Return the output arguments."""
     outs = [p for p in proto.params if p.ptr and not p.const and p.name != "detail"]
-    ctype = {p.name: p.ctype for p in outs}
     args: dict[str, str] = {}
     for p in outs:
         if p.name == "work":
@@ -267,7 +266,7 @@ def plan_outputs(proto: Proto, plan: Plan) -> dict[str, str]:
 
 def plan_out_value(proto: Proto, plan: Plan, out: Param) -> None:
     """Add the buffer and the result for a scalar, array or record output."""
-    swift = swift_type(out.ctype)
+    swift = SCALARS.get(out.ctype, "Double")
     expr = expr_swift(proto.dims.get(out.name, "1"))
     if proto.base == "schedule":
         rec = "PeriodF32" if proto.f32 else "Period"
