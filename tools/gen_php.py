@@ -12,6 +12,10 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from gen_swift import camel
+
 ROOT = Path(__file__).resolve().parent.parent
 HEADERS = ("ricemath_finite_math.h", "ricemath_finite_math_uncertain.h")
 DECL = r"^[\w ]+?\*?\s*rm_finite_\w+\(.*?\);"
@@ -212,12 +216,6 @@ def declarations(funcs: list[Func]) -> str:
     order = {f.cname: i for i, f in enumerate(funcs)}
     decls = sorted(seen, key=lambda s: order[_cname(s)])
     return "\n".join([*lines, *decls]) + "\n"
-
-
-def camel(name: str) -> str:
-    """Return lowerCamelCase for a snake_case name."""
-    first, *rest = name.split("_")
-    return first + "".join(p.capitalize() for p in rest)
 
 
 def pascal(name: str) -> str:
