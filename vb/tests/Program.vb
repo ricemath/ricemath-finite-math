@@ -87,9 +87,9 @@ Module Tests
 
     ' The rows of a fixture file for one function: the file has the columns
     ' function, case, when, inputs, result, scale and k (the tolerance factor).
-    Private Function Rows(root As String, file As String, name As String) As List(Of String())
+    Private Function Rows(root As String, fileName As String, name As String) As List(Of String())
         Dim result As New List(Of String())()
-        For Each line As String In File.ReadLines(Path.Combine(root, "tests", "fixtures", file))
+        For Each line As String In File.ReadLines(Path.Combine(root, "tests", "fixtures", fileName))
             If line.StartsWith("#", StringComparison.Ordinal) OrElse line.Trim().Length = 0 Then Continue For
             Dim f As String() = line.Split(vbTab(0))
             If f(0) = name Then result.Add(f)
