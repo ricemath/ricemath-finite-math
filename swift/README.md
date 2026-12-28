@@ -468,7 +468,12 @@ Not in this language: `xnpv_dates`, `lp_solve_f64`.
 
 ## Release notes
 
-PAGE-RELEASE
+The package follows the version of the C library (call `FiniteMath.version()`). This is the first Swift release.
+
+- It has the functions of the C library for Swift 6 on Linux, in `Double` and `Float` forms, with errors that throw.
+- It has the `Measured` forms and the `Propagate` forms.
+- It has no part for iPhone and Mac.
+- It has no linear programming and no loan summary record yet (see the file of omitted functions).
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
