@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import re
 import sys
+from itertools import starmap
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -263,8 +264,9 @@ def plan_outputs(proto: Proto, plan: Plan) -> dict[str, str]:
             args["work"] = "&work"
     main = [p for p in outs if p.name != "work"]
     if len(main) == 2 and main[0].name == "out_value":
-        plan.buffers.append(f"var outValue: {element(proto)} = 0")
-        plan.buffers.append(f"var outStdDev: {element(proto)} = 0")
+        plan.buffers.extend(
+            (f"var outValue: {element(proto)} = 0", f"var outStdDev: {element(proto)} = 0")
+        )
         args.update({"out_value": "&outValue", "out_std_dev": "&outStdDev"})
         plan.ret = "Measured" if not proto.f32 else "MeasuredF32"
         plan.result = f"{plan.ret}(value: outValue, stdDev: outStdDev)"
@@ -311,11 +313,13 @@ def plan_propagate(proto: Proto, plan: Plan) -> None:
     """Fill the plan of a function with a correlated propagation."""
     num = element(proto)
     plan.sig += [f"values: [{num}]", f"stdDevs: [{num}]", f"corr: [{num}]? = nil"]
-    plan.guards.append(length_guard(proto, "stdDevs", "values.count"))
-    plan.guards.append(
-        "if let corr, corr.count != values.count * values.count { throw "
-        'FiniteMathError.length("corr", expected: values.count * values.count, '
-        f'found: corr.count, function: "{proto.swift}") }}'
+    plan.guards.extend(
+        (
+            length_guard(proto, "stdDevs", "values.count"),
+            "if let corr, corr.count != values.count * values.count { throw "
+            'FiniteMathError.length("corr", expected: values.count * values.count, '
+            f'found: corr.count, function: "{proto.swift}") }}',
+        )
     )
     plan.args += ["values", "stdDevs", "corr"]
     for p in proto.params[3:]:
@@ -363,8 +367,7 @@ def swift_function(proto: Proto, words: dict[str, str]) -> str:
     call = f"        let status = {proto.cname}({', '.join(plan.args)})"
     body += [call, "        if status != 0 {"]
     fail = f'FiniteMathError(status: status, detail: detail, function: "{proto.swift}")'
-    body.append(f"            throw {fail}")
-    body.append("        }")
+    body.extend((f"            throw {fail}", "        }"))
     if plan.result:
         body.append(f"        return {plan.result}")
     return "\n".join([*doc, head, *body, "    }", ""])
@@ -434,7 +437,7 @@ def kind_label(proto: Proto) -> str:
         return f"`{proto.swift}` " + ("Float" if proto.f32 else "Double") + " with std dev"
     if proto.kind == "measured":
         return "Measured " + ("Float" if proto.f32 else "Double")
-    if proto.cname.endswith("_u") or proto.cname.endswith("_u_f32"):
+    if proto.cname.endswith(("_u", "_u_f32")):
         return f"`{proto.swift}` with std dev"
     return "Float" if proto.f32 else "Double"
 
@@ -474,9 +477,9 @@ def page_block(wrapped: list[Proto], omitted: list[tuple[Proto, str]]) -> str:
         groups.setdefault(proto.base, []).append(proto)
     words = plain_words()
     head = "| Function | Inputs, with units | Result, with unit | Forms |\n|---|---|---|---|\n"
-    rows = [table_row(b, g) for b, g in groups.items()]
+    rows = list(starmap(table_row, groups.items()))
     seen = {norm(p.base) for p, _ in omitted}
-    rows += [omitted_row(p.base, r) for p, r in omitted if p.base not in groups and p.f32 is False]
+    rows += [omitted_row(p.base, r) for p, r in omitted if p.base not in groups and not p.f32]
     out = [f"{BEGIN}\n\n## Function table\n\n{head}" + "\n".join(rows) + "\n"]
     for base, group in groups.items():
         if norm(base) in words:
