@@ -3,8 +3,6 @@
 This file lists what is new for a user of `ricemath-finite-math`, release by release.
 The newest release is first.
 
-- Gate: a missing `gprbuild` is an error for the Ada build and AUnit test steps; the gate no longer reports those steps as skipped.
-
 ## Unreleased
 
 - Fix: with the feature `simd`, `simple_interest_batch` and `straight_line_batch` use the scalar kernel, because the vector code was not faster. Results are unchanged.
