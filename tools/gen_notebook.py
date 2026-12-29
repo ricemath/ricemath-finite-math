@@ -14,7 +14,6 @@ import contextlib
 import io
 import json
 import os
-import re
 import sys
 import warnings
 from pathlib import Path
@@ -53,13 +52,15 @@ def run_code(source: str, namespace: dict) -> tuple[str, str | None]:
     lines = [line for line in source.splitlines() if not line.startswith("%")]
     tree = ast.parse("\n".join(lines))
     last = None
-    if tree.body and isinstance(tree.body[-1], ast.Expr):
-        last = ast.Expression(tree.body.pop().value)
+    tail = tree.body[-1] if tree.body else None
+    if isinstance(tail, ast.Expr):
+        tree.body.pop()
+        last = ast.Expression(tail.value)
     buffer = io.StringIO()
     value = None
     with contextlib.redirect_stdout(buffer), warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        exec(compile(tree, "<cell>", "exec"), namespace)
+        exec(compile(tree, "<cell>", "exec"), namespace)  # noqa: S102 - running the notebook code is the job
         if last is not None:
             value = eval(compile(last, "<cell>", "eval"), namespace)
     return buffer.getvalue(), None if value is None else repr(value)

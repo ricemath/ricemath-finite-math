@@ -38,6 +38,8 @@ def load_generator():
     spec = importlib.util.spec_from_file_location(
         "gen_notebook", ROOT / "tools" / "gen_notebook.py"
     )
+    if spec is None or spec.loader is None:
+        raise ImportError("cannot load tools/gen_notebook.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -60,15 +62,12 @@ def same_text(stored: str, fresh: str) -> str | None:
 
 def outputs_text(cell: dict) -> str:
     """Join the stored output text of a code cell."""
-    parts = []
-    for output in cell.get("outputs", []):
-        parts.append(
-            "".join(
-                output["text"]
-                if output["output_type"] == "stream"
-                else output["data"]["text/plain"]
-            )
+    parts = [
+        "".join(
+            output["text"] if output["output_type"] == "stream" else output["data"]["text/plain"]
         )
+        for output in cell.get("outputs", [])
+    ]
     return "\n".join(parts)
 
 
