@@ -94,7 +94,13 @@ def execute(cells: list[tuple[str, str]]) -> tuple[list[dict], dict]:
             number = count
             printed, value = run_code(text, namespace)
             if printed:
-                outputs.append({"name": "stdout", "output_type": "stream", "text": printed.splitlines(keepends=True)})
+                outputs.append(
+                    {
+                        "name": "stdout",
+                        "output_type": "stream",
+                        "text": printed.splitlines(keepends=True),
+                    }
+                )
             if value is not None:
                 outputs.append(
                     {
@@ -139,7 +145,10 @@ def main(argv: list[str]) -> int:
     data = text.encode("utf-8")
     if check:
         if not TARGET.exists() or TARGET.read_bytes() != data:
-            print(f"FAIL: {TARGET.relative_to(ROOT)} differs from the output of tools/gen_notebook.py", file=sys.stderr)
+            print(
+                f"FAIL: {TARGET.relative_to(ROOT)} differs from the output of tools/gen_notebook.py",
+                file=sys.stderr,
+            )
             return 1
         print("notebook is up to date")
         return 0

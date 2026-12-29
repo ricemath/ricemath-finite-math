@@ -35,7 +35,9 @@ FIXTURE_CASES = {
 
 def load_generator():
     """Import tools/gen_notebook.py by its path."""
-    spec = importlib.util.spec_from_file_location("gen_notebook", ROOT / "tools" / "gen_notebook.py")
+    spec = importlib.util.spec_from_file_location(
+        "gen_notebook", ROOT / "tools" / "gen_notebook.py"
+    )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -60,7 +62,13 @@ def outputs_text(cell: dict) -> str:
     """Join the stored output text of a code cell."""
     parts = []
     for output in cell.get("outputs", []):
-        parts.append("".join(output["text"] if output["output_type"] == "stream" else output["data"]["text/plain"]))
+        parts.append(
+            "".join(
+                output["text"]
+                if output["output_type"] == "stream"
+                else output["data"]["text/plain"]
+            )
+        )
     return "\n".join(parts)
 
 
@@ -107,7 +115,9 @@ def external(notebook: dict, gen) -> list[str]:
         except LookupError as error:
             problems.append(str(error))
             continue
-        if not close(namespace[name], want) and abs(namespace[name] - want) > 4e-15 * max(1.0, abs(want)):
+        if not close(namespace[name], want) and abs(namespace[name] - want) > 4e-15 * max(
+            1.0, abs(want)
+        ):
             problems.append(f"{name} = {namespace[name]!r} differs from the fixture {want!r}")
     page = GUIDE.read_text(encoding="utf-8")
     found = re.search(r"plain: (\S+)\nuncertain: (\S+) \+/- (\S+)", page)
@@ -116,7 +126,9 @@ def external(notebook: dict, gen) -> list[str]:
     else:
         plain, nominal, spread = (float(x) for x in found.groups())
         got = (namespace["plain"], namespace["measured"].nominal, namespace["measured"].std_dev)
-        for label, a, b in zip(("plain", "nominal", "std_dev"), got, (plain, nominal, spread), strict=True):
+        for label, a, b in zip(
+            ("plain", "nominal", "std_dev"), got, (plain, nominal, spread), strict=True
+        ):
             if not close(a, b):
                 problems.append(f"{label} {a!r} differs from the guide page {b!r}")
     return problems
@@ -127,16 +139,24 @@ def self_test(gen, notebook: dict) -> list[str]:
     changed = copy.deepcopy(notebook)
     for index, cell in enumerate(changed["cells"], start=1):
         for output in cell.get("outputs", []):
-            key = output["text"] if output["output_type"] == "stream" else output["data"]["text/plain"]
+            key = (
+                output["text"]
+                if output["output_type"] == "stream"
+                else output["data"]["text/plain"]
+            )
             for line_no, line in enumerate(key):
                 found = NUMBER.search(line)
                 if found:
                     value = float(found.group())
-                    key[line_no] = line[: found.start()] + repr(value * 1.000001 + 1e-3) + line[found.end() :]
+                    key[line_no] = (
+                        line[: found.start()] + repr(value * 1.000001 + 1e-3) + line[found.end() :]
+                    )
                     problems = compare(changed, gen)
                     if problems and problems[0].startswith(f"cell {index} "):
                         return []
-                    return [f"self-test: a changed number in cell {index} was not named: {problems}"]
+                    return [
+                        f"self-test: a changed number in cell {index} was not named: {problems}"
+                    ]
     return ["self-test: the notebook has no stored number"]
 
 
@@ -144,11 +164,19 @@ def main(argv: list[str]) -> int:
     """Run the check; print each problem."""
     gen = load_generator()
     notebook = json.loads(NOTEBOOK.read_text(encoding="utf-8"))
-    problems = self_test(gen, notebook) if "--self-test" in argv else compare(notebook, gen) + external(notebook, gen)
+    problems = (
+        self_test(gen, notebook)
+        if "--self-test" in argv
+        else compare(notebook, gen) + external(notebook, gen)
+    )
     for problem in problems:
         print("FAIL:", problem, file=sys.stderr)
     if not problems:
-        print("self-test passed" if "--self-test" in argv else "notebook outputs agree with the package")
+        print(
+            "self-test passed"
+            if "--self-test" in argv
+            else "notebook outputs agree with the package"
+        )
     return 1 if problems else 0
 
 

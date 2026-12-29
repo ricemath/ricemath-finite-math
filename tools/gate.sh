@@ -641,6 +641,11 @@ mkdir -p target/python
 cargo run --offline --locked $J --quiet -p ricemath-finite-math-wasm --example fixture_results > target/python/fixture_results.tsv
 PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_FINITE_MATH_LIB="$PWD/target/release/libricemath_finite_math_capi.so" RICEMATH_FINITE_MATH_RESULTS="$PWD/target/python/fixture_results.tsv" python3 -m pytest -q -p no:cacheprovider python/tests
 
+step "Python: first-steps notebook is up to date and its stored outputs agree with the package"
+PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_FINITE_MATH_LIB="$PWD/target/release/libricemath_finite_math_capi.so" python3 -I tools/gen_notebook.py --check
+PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_FINITE_MATH_LIB="$PWD/target/release/libricemath_finite_math_capi.so" python3 -I tools/check_notebook.py --self-test
+PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_FINITE_MATH_LIB="$PWD/target/release/libricemath_finite_math_capi.so" python3 -I tools/check_notebook.py
+
 step "Python: public types are complete (pyright --verifytypes, 100 percent)"
 command -v pyright >/dev/null 2>&1 || fail "required Python checker pyright is missing (pip install pyright)"
 PYTHONPATH=python pyright --verifytypes pyrmathfinitemath --ignoreexternal || fail "pyright --verifytypes: public names of pyrmathfinitemath are not fully typed"
