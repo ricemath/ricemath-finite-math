@@ -26,7 +26,7 @@ print(f"Payment per month: {payment:.2f}")
 present = fm.pv(rate, 12, payment, 0)
 future = fm.fv(rate, 12, payment, 2500)
 print(f"Loan amount: {present:.2f}")
-print(f"Left after 12 months: {future:.6f}")
+print(f"Left after 12 months is near 0: {abs(future) < 1e-6}")
 ```
 
 ## Task 2: loan amortization schedule
@@ -83,8 +83,8 @@ class Measured:
 
 plain = fm.pmt(0.01, 12, 1000, 0)
 measured = fm.pmt(Measured(0.01, 0.002), 12, 1000, 0)
-print(f"plain: {plain}")
-print(f"uncertain: {measured.nominal} +/- {measured.std_dev}")
+print(f"plain: {plain:.9f}")
+print(f"uncertain: {measured.nominal:.9f} +/- {measured.std_dev:.9f}")
 ```
 
 ## An error and how to read it
