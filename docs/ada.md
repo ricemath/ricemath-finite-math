@@ -1474,7 +1474,7 @@ dated xirr 0.373363
 
 ### Tests
 
-The AUnit tests of `ada/tests/` replay the checked data of the repository in both `Float` and `Long_Float`. They also check this page. Run them with `gprbuild -P ada/tests/ricemath_tests.gpr`, then run `target/ada/tests/test_runner` from `ada/tests`.
+The AUnit tests of `ada/tests/` replay the checked data of the repository in both `Float` and `Long_Float`. They also check this page. The gate requires `gprbuild` and fails if it is missing. Run them with `gprbuild -P ada/tests/ricemath_tests.gpr`, then run `target/ada/tests/test_runner` from `ada/tests`.
 
 The test `tests/ada_uncertain_coverage.rs`, run by
 `tools/gate.sh`, fails when a function with an uncertainty form has no Ada overload.

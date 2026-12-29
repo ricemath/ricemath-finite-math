@@ -73,7 +73,30 @@ test('SKIPPED lines name a repository file, not a missing tool', () => {
   const skipped = readFileSync(gate, 'utf8').split('\n').filter((line) => line.includes('SKIPPED'));
   assert.ok(skipped.length > 0);
   for (const line of skipped) {
-    assert.match(line, /SKIPPED: (gprbuild|gnatformat|gnatcheck|gnatprove|aunit)"|no C files|no JavaScript files|excel\/manifest\.xml|excel\/tools\/addin\.mjs|setuptools or wheel is not installed|Cargo\.toml has \[patch\.crates-io\]/);
+    assert.match(line, /SKIPPED: (gnatformat|gnatcheck|gnatprove)"|no C files|no JavaScript files|excel\/manifest\.xml|excel\/tools\/addin\.mjs|setuptools or wheel is not installed|Cargo\.toml has \[patch\.crates-io\]/);
+  }
+});
+
+test('missing gprbuild fails the Ada build and names the required tool', () => {
+  const src = readFileSync(gate, 'utf8');
+  const start = src.indexOf('step "Ada: build with warnings as errors (ada/)"');
+  const end = src.indexOf('\nstep "Ada: gnatformat --check"', start);
+  assert.ok(start >= 0 && end > start, 'Ada build step is missing');
+  const step = src.slice(start, end);
+  const bin = mkdtempSync(join(tmpdir(), 'gate-no-gprbuild-'));
+  try {
+    const result = spawnSync('/bin/bash', ['-c', `set -euo pipefail\nstep() { :; }\nfail() { printf 'gate: ERROR: %s\\n' "$*" >&2; exit 1; }\n${step}`], {
+      env: { PATH: bin },
+      encoding: 'utf8',
+      timeout: 20000,
+    });
+    const text = `${result.stdout ?? ''}\n${result.stderr ?? ''}`;
+    assert.notEqual(result.status, 0, text);
+    assert.match(text, /gprbuild/);
+    assert.match(text, /must be installed/);
+    assert.equal(text.includes('SKIPPED'), false, text);
+  } finally {
+    rmSync(bin, { recursive: true, force: true });
   }
 });
 

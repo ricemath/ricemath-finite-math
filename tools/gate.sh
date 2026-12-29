@@ -567,7 +567,7 @@ step "Ada: build with warnings as errors (ada/)"
 if command -v gprbuild >/dev/null 2>&1; then
   gprbuild -j2 -q -P ada/ricemath_finite_math.gpr
 else
-  echo "SKIPPED: gprbuild"
+  fail "required tool gprbuild is not installed; the Ada package gprbuild must be installed"
 fi
 
 step "Ada: gnatformat --check"
@@ -622,7 +622,7 @@ if command -v gprbuild >/dev/null 2>&1; then
   (cd ada/tests && ../../target/ada/tests/bonds_checks)
   (cd ada/tests && ../../target/ada/tests/dated_checks)
 else
-  echo "SKIPPED: aunit"
+  fail "required tool gprbuild is not installed; the Ada package gprbuild must be installed to run AUnit tests"
 fi
 
 step "Ada: no 'Epsilon attribute in ada/ (use 'Model_Epsilon)"
