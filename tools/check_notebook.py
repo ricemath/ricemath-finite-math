@@ -1,11 +1,13 @@
 # Copyright (c) 2026 Kevin J. Rice
-"""Run notebooks/first_steps.ipynb in plain Python and compare each stored output (standard library only).
+"""Run notebooks/first_steps.ipynb in plain Python; compare each stored output (stdlib only).
 
 Usage: python3 -I tools/check_notebook.py [--self-test]
 
-The package is the one that the gate builds: set PYTHONPATH and RICEMATH_FINITE_MATH_LIB as the Python tests do.
+The package is the one that the gate builds: set PYTHONPATH and RICEMATH_FINITE_MATH_LIB
+as the Python tests do.
 Text must be equal, and numbers in it must agree to 1e-12 relative. Jupyter is not needed.
-Some results are also compared with the fixtures in tests/fixtures/ and with the numbers on a guide page.
+Some results are also compared with the fixtures in tests/fixtures/ and with the numbers
+on a guide page.
 """
 
 import copy
@@ -14,6 +16,7 @@ import json
 import re
 import sys
 from pathlib import Path
+from types import ModuleType
 
 ROOT = Path(__file__).resolve().parent.parent
 NOTEBOOK = ROOT / "notebooks" / "first_steps.ipynb"
@@ -33,13 +36,14 @@ FIXTURE_CASES = {
 }
 
 
-def load_generator():
+def load_generator() -> ModuleType:
     """Import tools/gen_notebook.py by its path."""
     spec = importlib.util.spec_from_file_location(
         "gen_notebook", ROOT / "tools" / "gen_notebook.py"
     )
     if spec is None or spec.loader is None:
-        raise ImportError("cannot load tools/gen_notebook.py")
+        message = "cannot load tools/gen_notebook.py"
+        raise ImportError(message)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -71,7 +75,7 @@ def outputs_text(cell: dict) -> str:
     return "\n".join(parts)
 
 
-def fresh_outputs(gen, notebook: dict):
+def fresh_outputs(gen: ModuleType, notebook: dict) -> tuple[list[str], dict]:
     """Run the code of the notebook cells; return the text of each cell and the namespace."""
     cells = [(c["cell_type"], "".join(c["source"])) for c in notebook["cells"]]
     new_cells, namespace = gen.execute(cells)
@@ -88,14 +92,15 @@ def fixture_value(function: str, args: tuple) -> float:
             continue
         if tuple(float(x) for x in fields[3].split(",")) == args:
             return float(fields[4])
-    raise LookupError(f"no fixture row for {function}{args}")
+    message = f"no fixture row for {function}{args}"
+    raise LookupError(message)
 
 
-def compare(notebook: dict, gen) -> list[str]:
+def compare(notebook: dict, gen: ModuleType) -> list[str]:
     """Return the problems: stored outputs against a new run."""
     problems = []
     fresh, _ = fresh_outputs(gen, notebook)
-    for index, (cell, text) in enumerate(zip(notebook["cells"], fresh), start=1):
+    for index, (cell, text) in enumerate(zip(notebook["cells"], fresh, strict=False), start=1):
         if cell["cell_type"] != "code":
             continue
         reason = same_text(outputs_text(cell), text)
@@ -104,7 +109,7 @@ def compare(notebook: dict, gen) -> list[str]:
     return problems
 
 
-def external(notebook: dict, gen) -> list[str]:
+def external(notebook: dict, gen: ModuleType) -> list[str]:
     """Return the problems: results against the fixtures and the guide page."""
     problems = []
     _, namespace = fresh_outputs(gen, notebook)
@@ -133,7 +138,7 @@ def external(notebook: dict, gen) -> list[str]:
     return problems
 
 
-def self_test(gen, notebook: dict) -> list[str]:
+def self_test(gen: ModuleType, notebook: dict) -> list[str]:
     """Change one stored number; the check must fail and name the cell."""
     changed = copy.deepcopy(notebook)
     for index, cell in enumerate(changed["cells"], start=1):

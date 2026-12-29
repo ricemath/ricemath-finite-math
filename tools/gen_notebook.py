@@ -3,10 +3,11 @@
 
 Usage: python3 -I tools/gen_notebook.py [--check]
 
-The text file holds ordinary paragraphs and ```python blocks. Each run of paragraphs is one text cell and
-each block is one code cell. The code cells run one after the other in one namespace. The printed text and
-the value of the last expression are stored. Lines that start with % are left out of the run.
-The same input gives the same bytes. With --check the file is not written; the exit code is 1 when it differs.
+The text file holds ordinary paragraphs and ```python blocks. Each run of paragraphs is one text
+cell and each block is one code cell. The code cells run one after the other in one namespace.
+The printed text and the value of the last expression are stored. Lines that start with % are
+left out of the run. The same input gives the same bytes. With --check the file is not written;
+the exit code is 1 when it differs.
 """
 
 import ast
@@ -41,10 +42,14 @@ def parse(text: str) -> list[tuple[str, str]]:
         else:
             prose.append(line)
     if code is not None:
-        raise ValueError("a python block is not closed")
+        message = "a python block is not closed"
+        raise ValueError(message)
     if "\n".join(prose).strip():
         cells.append(("markdown", "\n".join(prose).strip("\n")))
     return cells
+
+
+LAST_NAME = "_last_value_"
 
 
 def run_code(source: str, namespace: dict) -> tuple[str, str | None]:
@@ -55,14 +60,16 @@ def run_code(source: str, namespace: dict) -> tuple[str, str | None]:
     tail = tree.body[-1] if tree.body else None
     if isinstance(tail, ast.Expr):
         tree.body.pop()
-        last = ast.Expression(tail.value)
+        last = ast.Assign(targets=[ast.Name(id=LAST_NAME, ctx=ast.Store())], value=tail.value)
+        tree.body.append(ast.copy_location(last, tail))
+        ast.fix_missing_locations(tree)
     buffer = io.StringIO()
     value = None
     with contextlib.redirect_stdout(buffer), warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        exec(compile(tree, "<cell>", "exec"), namespace)  # noqa: S102 - running the notebook code is the job
+        exec(compile(tree, "<cell>", "exec"), namespace)  # noqa: S102
         if last is not None:
-            value = eval(compile(last, "<cell>", "eval"), namespace)
+            value = namespace.pop(LAST_NAME)
     return buffer.getvalue(), None if value is None else repr(value)
 
 
@@ -147,7 +154,7 @@ def main(argv: list[str]) -> int:
     if check:
         if not TARGET.exists() or TARGET.read_bytes() != data:
             print(
-                f"FAIL: {TARGET.relative_to(ROOT)} differs from the output of tools/gen_notebook.py",
+                f"FAIL: {TARGET.relative_to(ROOT)} differs from the output of this tool",
                 file=sys.stderr,
             )
             return 1
