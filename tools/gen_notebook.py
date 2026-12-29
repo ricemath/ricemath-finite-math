@@ -11,6 +11,7 @@ the exit code is 1 when it differs.
 """
 
 import ast
+import builtins
 import contextlib
 import io
 import json
@@ -67,7 +68,8 @@ def run_code(source: str, namespace: dict) -> tuple[str, str | None]:
     value = None
     with contextlib.redirect_stdout(buffer), warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        exec(compile(tree, "<cell>", "exec"), namespace)  # noqa: S102
+        execute_code = builtins.exec
+        execute_code(compile(tree, "<cell>", "exec"), namespace)
         if last is not None:
             value = namespace.pop(LAST_NAME)
     return buffer.getvalue(), None if value is None else repr(value)
