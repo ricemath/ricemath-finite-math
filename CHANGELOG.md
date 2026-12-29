@@ -89,3 +89,5 @@ First release of the crate `ricemath-finite-math`. It works with `f32` and `f64`
 - Absorbing chains: `fundamental_matrix`, `expected_steps`, `absorption_probabilities`.
 - All 42 functions are available at the crate root.
 - Checked results: the results agree with a calculation at 80 digits, within the stated error limits. See [the validation report](docs/validation-report.json).
+- Gate: a missing `gprbuild` is an error for the Ada build and AUnit test steps; the gate no longer reports those steps as skipped.
+
