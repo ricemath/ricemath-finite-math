@@ -5,8 +5,7 @@ The newest release is first.
 
 ## Unreleased
 
-- New: Rust forms with a standard deviation (first order, independent inputs, value bit for bit the plain result) for `zero_coupon_price_u`, `zero_coupon_yield_u`, `bond_price_u`, `bond_yield_u`, `bond_duration_u`, `schedule_u`, `npv_u`, `npv_dated_u`, `xnpv_with_u`, `xnpv_dates_u`, `loan_summary_u`, `extra_payment_effect_u` and `savings_goal_u`. `mirr` has the reason `uncertain: list input, use Monte Carlo of the caller` in `docs/number-forms/cash_flows.tsv`.
-- Build: a review (`SKYBUILD_REVIEW_BASE` set to the base commit) runs only the gate steps of the languages that the change touches, with `tools/gate_scope.py`; the merge gate still runs every step.
+<!-- parts -->
 - Docs: a first-steps notebook, `notebooks/first_steps.ipynb`, for the Python package. It has three loan and cash flow tasks, a result with an uncertainty, an error, a table and an exercise. The gate checks its stored outputs against the package.
 - Fix: with the feature `simd`, `simple_interest_batch` and `straight_line_batch` use the scalar kernel, because the vector code was not faster. Results are unchanged.
 
