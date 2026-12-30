@@ -376,7 +376,7 @@ function checkReleaseWorkflow(yml) {
   assert.match(publish, /id: exists/);
   assert.match(publish, /id: auth\n/);
   assert.match(publish, /CARGO_REGISTRY_TOKEN: \$\{\{ steps\.auth\.outputs\.token \}\}\n?$/);
-  assert.equal((publish.match(/if: steps\.exists\.outputs\.found == 'false'/g) ?? []).length, 2);
+  assert.equal((publish.match(/if: steps\.exists\.outputs\.found == 'false'/g) ?? []).length, 3);
   assert.equal((publish.match(/CARGO_REGISTRY_TOKEN/g) ?? []).length, 1);
   const uses = yml.split('\n').filter((line) => line.includes('uses:'));
   assert.ok(uses.length >= 4);
