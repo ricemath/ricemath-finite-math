@@ -5,7 +5,8 @@ Usage: python3 -I tools/bibliography.py --check | --write [--root DIR]
 Files (see docs/bibliography/README.md): works.toml, functions.toml, first-gaps.txt,
 ../missing-citations.txt, docs/methods/<module>.md. --write makes works.bib,
 docs/pages/bibliography.md, the "# References" part of the
-rustdoc of each public function, a Sources line in docs/pages/functions.md and one README line.
+rustdoc of each public function, and a Sources line in each function section of docs/pages/functions.md.
+--check writes works.bib and bibliography.md (they are not in git) and does not compare them.
 """
 
 import argparse
@@ -20,7 +21,7 @@ READS = {"direct", "via", "none"}
 ROLES = {"formula", "algorithm", "constants", "range", "see-also"}
 IMPL = re.compile(r"^impl(?:<[^>]*>)?\s+(\w+)(?:<[^>]*>)?\s*(?:where\b.*)?\{\s*$")
 PUBFN = re.compile(r"^(\s*)pub fn (\w+)")
-README_MARK = "Sources of the public functions:"
+MADE = ("docs/bibliography/works.bib", "docs/pages/bibliography.md")
 
 
 def scan_src(root: Path) -> dict[str, tuple[str, int]]:
@@ -202,7 +203,10 @@ def check(root: Path) -> list[str]:
         return errs  # the generated files cannot be judged while the register is broken
     for path, text in generated(root).values():
         p = root / path
-        if not p.exists() or p.read_text(encoding="utf-8") != text:
+        if path in MADE:
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(text, encoding="utf-8")  # not in git: written here, never compared
+        elif not p.exists() or p.read_text(encoding="utf-8") != text:
             errs.append(
                 f"{path}: differs from what --write gives; run tools/bibliography.py --write"
             )
@@ -353,27 +357,6 @@ def generated(root: Path) -> dict[str, tuple[str, str]]:
             "docs/pages/functions.md",
             page_text(fpage.read_text(encoding="utf-8"), (funcs, works, gaps, root), src),
         )
-    rd = root / "README.md"
-    if rd.exists():
-        total = len(src)
-        done = len([n for n in src if complete(root, funcs, n)])
-        line = (
-            f"{README_MARK} {done} of {total} are complete; {total - done} are in the gap list."
-            " See [the bibliography](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/pages/bibliography.md)."
-        )
-        t = re.sub(
-            rf"^{re.escape(README_MARK)}.*\n?",
-            "",
-            rd.read_text(encoding="utf-8"),
-            flags=re.MULTILINE,
-        )
-        t = re.sub(r"\n{3,}", "\n\n", t)
-        anchor = "## Numbers with an uncertainty"
-        if anchor in t:
-            t = t.replace(anchor, f"{line}\n\n{anchor}", 1)
-        else:
-            t = t.replace("<!-- user-page -->", f"{line}\n\n<!-- user-page -->", 1)
-        out["readme"] = ("README.md", t)
     for fname, text in rustdoc_edits(root, funcs, gaps, src).items():
         out[fname] = (fname, text)
     return out

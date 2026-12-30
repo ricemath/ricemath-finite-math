@@ -131,11 +131,26 @@ def test_direct_ref_without_locator_fails() -> None:
     assert "a direct or via ref needs a locator" in faults(d)
 
 
-def test_edited_generated_file_fails() -> None:
-    """Edited generated file fails."""
+def test_edited_generated_page_is_written_not_compared() -> None:
+    """The two files that are not in git are written by --check and never compared."""
     d = sample()
-    (d / "docs/pages/bibliography.md").write_text("changed\n", encoding="utf-8")
-    assert "docs/pages/bibliography.md: differs" in faults(d)
+    page = d / "docs/pages/bibliography.md"
+    page.write_text("changed\n", encoding="utf-8")
+    (d / "docs/bibliography/works.bib").unlink()
+    try:
+        assert bib.check(d) == []
+        assert page.read_text(encoding="utf-8").startswith("# Bibliography")
+        assert (d / "docs/bibliography/works.bib").is_file()
+    finally:
+        shutil.rmtree(d)
+
+
+def test_edited_rustdoc_fails() -> None:
+    """A generated rustdoc part that was edited still fails the check."""
+    d = sample()
+    src = d / "src/lib.rs"
+    src.write_text(src.read_text(encoding="utf-8").replace("# References", "# Changed"), encoding="utf-8")
+    assert "src/lib.rs: differs" in faults(d)
 
 
 def test_spec_read_more_than_register_fails() -> None:
