@@ -2,6 +2,7 @@
 
 import argparse
 import collections
+import importlib.util
 import io
 import json
 import re
@@ -264,12 +265,26 @@ def check_ruff(root: Path) -> list[str]:
     return faults
 
 
+def baseline_text(root: Path) -> str:
+    """Return the joined baseline: the file, or the join of tools/lint/baseline.d/."""
+    path = root / "tools/lint/baseline.txt"
+    if path.is_file():
+        return path.read_text()
+    spec = importlib.util.spec_from_file_location("parts", root / "tools/parts.py")
+    if spec is None or spec.loader is None:
+        msg = "tools/parts.py cannot be loaded"
+        raise OSError(msg)
+    parts = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(parts)
+    return parts.joined(parts.here(), parts.text_of)["tools/lint/baseline.txt"]
+
+
 def check(root: Path) -> tuple[list[str], int]:
     """Return faults and the number of counted baseline exceptions."""
     faults = check_config(root)
     counts = scan(root, faults)
     baseline = {}
-    for line in (root / "tools/lint/baseline.txt").read_text().splitlines():
+    for line in baseline_text(root).splitlines():
         if not line.strip() or line.lstrip().startswith("#"):
             continue
         path, count = line.split()
@@ -310,6 +325,9 @@ def self_test(root: Path) -> list[str]:
     with tempfile.TemporaryDirectory(prefix="lint-standard-") as directory:
         copy = Path(directory) / "repo"
         shutil.copytree(root, copy, ignore=shutil.ignore_patterns(*SKIP), symlinks=True)
+        joined = copy / "tools/lint/baseline.txt"
+        if not joined.is_file():
+            joined.write_text(baseline_text(copy))
         faults, _ = check(copy)
         if faults:
             return ["check_lints: self-test: pristine copy failed", *faults]

@@ -10,6 +10,7 @@ Code sources an agent may read for this repository. Add a row here first, after 
 | numpy | 2.3.5 | BSD-3-Clause | documentation | float64 and float32 evaluation of the stable forms (factor k), numpy.linalg as route X of the matrix functions |
 | OpenFormula (Wheeler, Rathke, Weir 2009); Gitman, Principles of Managerial Finance (2003) | as published | not code | text | cited by numpy-financial; not read (`read: via`) |
 | Textbook formulas of interest, annuities, depreciation, matrices; Kemeny and Snell, Finite Markov Chains (1960) | as published | not code | text | the formulas; not read for the seed (`read: none`) |
+<!-- parts -->
 
 ## Citations
 

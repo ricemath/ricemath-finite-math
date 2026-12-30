@@ -5,7 +5,7 @@ The newest release is first.
 
 ## Unreleased
 
-- Build: a review (`SKYBUILD_REVIEW_BASE` set to the base commit) runs only the gate steps of the languages that the change touches, with `tools/gate_scope.py`; the merge gate still runs every step.
+<!-- parts -->
 - Docs: a first-steps notebook, `notebooks/first_steps.ipynb`, for the Python package. It has three loan and cash flow tasks, a result with an uncertainty, an error, a table and an exercise. The gate checks its stored outputs against the package.
 - Fix: with the feature `simd`, `simple_interest_batch` and `straight_line_batch` use the scalar kernel, because the vector code was not faster. Results are unchanged.
 
