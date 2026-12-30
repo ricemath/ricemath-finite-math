@@ -1,0 +1,1 @@
+- Build: a review (`SKYBUILD_REVIEW_BASE` set to the base commit) runs only the gate steps of the languages that the change touches, with `tools/gate_scope.py`; the merge gate still runs every step.
