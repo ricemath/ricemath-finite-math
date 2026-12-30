@@ -844,8 +844,14 @@ const UPSTREAM: &str = "docs/sources/numpy-financial/_financial.py";
 
 /// The sha256 that PROVENANCE.md records for the pinned upstream copy (route X row).
 fn provenance_sha256() -> String {
-    let text =
-        std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/PROVENANCE.md")).unwrap();
+    // PROVENANCE.md is a joined file: it is not in git, so the tool gives its text.
+    let shown = std::process::Command::new("python3")
+        .args(["-I", "tools/parts.py", "--show", "PROVENANCE.md"])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output()
+        .unwrap();
+    assert!(shown.status.success(), "tools/parts.py --show PROVENANCE.md failed");
+    let text = String::from_utf8(shown.stdout).unwrap();
     let marker = format!("`{UPSTREAM}` sha256 `");
     let start = text.find(&marker).map(|i| i + marker.len()).unwrap();
     text[start..start + 64].to_string()
