@@ -1,0 +1,2 @@
+function	reason
+cash_flows::mirr	uncertain: list input, use Monte Carlo of the caller
