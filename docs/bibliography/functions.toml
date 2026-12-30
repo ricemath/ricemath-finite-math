@@ -561,3 +561,55 @@ method = "docs/methods/whole_task.md#extra_payment_effect"
 ["savings_goal"]
 kind = "derived"
 method = "docs/methods/whole_task.md#savings_goal"
+
+["bond_duration_u"]
+kind = "derived"
+method = "docs/methods/uncertain_rest.md#bond_duration_u"
+
+["bond_price_u"]
+kind = "derived"
+method = "docs/methods/uncertain_rest.md#bond_price_u"
+
+["bond_yield_u"]
+kind = "derived"
+method = "docs/methods/uncertain_rest.md#bond_yield_u"
+
+["extra_payment_effect_u"]
+kind = "derived"
+method = "docs/methods/uncertain_rest.md#extra_payment_effect_u"
+
+["loan_summary_u"]
+kind = "derived"
+method = "docs/methods/uncertain_rest.md#loan_summary_u"
+
+["npv_dated_u"]
+kind = "derived"
+method = "docs/methods/uncertain_rest.md#npv_dated_u"
+
+["npv_u"]
+kind = "derived"
+method = "docs/methods/uncertain_rest.md#npv_u"
+
+["savings_goal_u"]
+kind = "derived"
+method = "docs/methods/uncertain_rest.md#savings_goal_u"
+
+["schedule_u"]
+kind = "derived"
+method = "docs/methods/uncertain_rest.md#schedule_u"
+
+["xnpv_dates_u"]
+kind = "derived"
+method = "docs/methods/uncertain_rest.md#xnpv_dates_u"
+
+["xnpv_with_u"]
+kind = "derived"
+method = "docs/methods/uncertain_rest.md#xnpv_with_u"
+
+["zero_coupon_price_u"]
+kind = "derived"
+method = "docs/methods/uncertain_rest.md#zero_coupon_price_u"
+
+["zero_coupon_yield_u"]
+kind = "derived"
+method = "docs/methods/uncertain_rest.md#zero_coupon_yield_u"

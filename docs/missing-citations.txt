@@ -1,25 +1,12 @@
 bond_duration	an algorithm of this repository (a search or a series); no source was read and the section has no full derivation yet
-bond_duration_u	first-order propagation of the plain function by central differences or a closed derivative; no source was read and the section has no full derivation yet
-bond_price_u	first-order propagation of the plain function by central differences or a closed derivative; no source was read and the section has no full derivation yet
 bond_yield	an algorithm of this repository (a search or a series); no source was read and the section has no full derivation yet
-bond_yield_u	first-order propagation of the plain function by central differences or a closed derivative; no source was read and the section has no full derivation yet
 determinant	textbook method (elimination with partial pivoting); no textbook was read and the section has no full derivation yet
-extra_payment_effect_u	first-order propagation of the plain function by central differences or a closed derivative; no source was read and the section has no full derivation yet
 inverse	textbook method (elimination with partial pivoting); no textbook was read and the section has no full derivation yet
 irr_dated	an algorithm of this repository (a search or a series); no source was read and the section has no full derivation yet
-loan_summary_u	first-order propagation of the plain function by central differences or a closed derivative; no source was read and the section has no full derivation yet
 lp_solve	an algorithm of this repository (two-phase simplex with Bland's rule); no source was read and the section has no full derivation yet
 lp_solve_f64	an algorithm of this repository (two-phase simplex with Bland's rule); no source was read and the section has no full derivation yet
 lp_solve_steps	an algorithm of this repository (two-phase simplex with Bland's rule); no source was read and the section has no full derivation yet
-npv_dated_u	first-order propagation of the plain function by central differences or a closed derivative; no source was read and the section has no full derivation yet
-npv_u	first-order propagation of the plain function by central differences or a closed derivative; no source was read and the section has no full derivation yet
-savings_goal_u	first-order propagation of the plain function by central differences or a closed derivative; no source was read and the section has no full derivation yet
-schedule_u	first-order propagation of the plain function by central differences or a closed derivative; no source was read and the section has no full derivation yet
 solve	textbook method (elimination with partial pivoting); no textbook was read and the section has no full derivation yet
 xirr	an algorithm of this repository (a search or a series); no source was read and the section has no full derivation yet
 xirr_all	an algorithm of this repository (a search or a series); no source was read and the section has no full derivation yet
 xirr_u	same as xirr, which is not complete
-xnpv_dates_u	first-order propagation of the plain function by central differences or a closed derivative; no source was read and the section has no full derivation yet
-xnpv_with_u	first-order propagation of the plain function by central differences or a closed derivative; no source was read and the section has no full derivation yet
-zero_coupon_price_u	first-order propagation of the plain function by central differences or a closed derivative; no source was read and the section has no full derivation yet
-zero_coupon_yield_u	first-order propagation of the plain function by central differences or a closed derivative; no source was read and the section has no full derivation yet

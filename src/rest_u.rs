@@ -65,6 +65,10 @@ where
 /// .unwrap();
 /// assert!(p.std_dev > 0.0);
 /// ```
+///
+/// # References
+///
+/// Method: `docs/methods/uncertain_rest.md#zero_coupon_price_u`.
 pub fn zero_coupon_price_u<T: Float>(
     face: Measured<T>,
     yield_rate: Measured<T>,
@@ -105,6 +109,10 @@ pub fn zero_coupon_price_u<T: Float>(
 /// .unwrap();
 /// assert!(y.std_dev > 0.0);
 /// ```
+///
+/// # References
+///
+/// Method: `docs/methods/uncertain_rest.md#zero_coupon_yield_u`.
 pub fn zero_coupon_yield_u<T: Float>(
     price: Measured<T>,
     face: Measured<T>,
@@ -212,6 +220,10 @@ pub struct BondPriceU<T> {
 /// let p = bond_price_u(&bond, Measured::new(0.05, 0.001).unwrap()).unwrap();
 /// assert!(p.dirty.std_dev > 0.0);
 /// ```
+///
+/// # References
+///
+/// Method: `docs/methods/uncertain_rest.md#bond_price_u`.
 pub fn bond_price_u<T: Float>(
     bond: &BondU<T>,
     yield_rate: Measured<T>,
@@ -265,6 +277,10 @@ pub fn bond_price_u<T: Float>(
 /// let y = bond_yield_u(Measured::new(1040.0, 1.0).unwrap(), &bond).unwrap();
 /// assert!(y.std_dev > 0.0);
 /// ```
+///
+/// # References
+///
+/// Method: `docs/methods/uncertain_rest.md#bond_yield_u`.
 pub fn bond_yield_u<T: Float>(
     dirty_price: Measured<T>,
     bond: &BondU<T>,
@@ -321,6 +337,10 @@ pub struct BondDurationU<T> {
 /// let d = bond_duration_u(&bond, Measured::new(0.05, 0.001).unwrap()).unwrap();
 /// assert!(d.macaulay.std_dev > 0.0);
 /// ```
+///
+/// # References
+///
+/// Method: `docs/methods/uncertain_rest.md#bond_duration_u`.
 pub fn bond_duration_u<T: Float>(
     bond: &BondU<T>,
     yield_rate: Measured<T>,
@@ -373,6 +393,10 @@ fn first<T: Float>(r: T, nper: u32, p: T) -> Option<T> {
 /// let p = schedule_u(Measured::new(0.01_f64, 0.001).unwrap(), 12, Measured::exact(1000.0)).unwrap();
 /// assert!(p.std_dev > 0.0);
 /// ```
+///
+/// # References
+///
+/// Method: `docs/methods/uncertain_rest.md#schedule_u`.
 pub fn schedule_u<T: Float>(
     rate: Measured<T>,
     nper: u32,
@@ -435,6 +459,10 @@ pub struct LoanSummaryU<T> {
 /// .unwrap();
 /// assert!(s.payment.std_dev > 0.0);
 /// ```
+///
+/// # References
+///
+/// Method: `docs/methods/uncertain_rest.md#loan_summary_u`.
 pub fn loan_summary_u<T: Float>(
     principal: Measured<T>,
     rate_percent_per_year: Measured<T>,
@@ -523,6 +551,10 @@ pub struct ExtraPaymentEffectU<T> {
 /// .unwrap();
 /// assert!(e.payment.std_dev > 0.0);
 /// ```
+///
+/// # References
+///
+/// Method: `docs/methods/uncertain_rest.md#extra_payment_effect_u`.
 pub fn extra_payment_effect_u<T: Float>(
     principal: Measured<T>,
     rate_percent_per_year: Measured<T>,
@@ -610,6 +642,10 @@ pub struct SavingsGoalU<T> {
 /// .unwrap();
 /// assert!(s.deposit.std_dev > 0.0);
 /// ```
+///
+/// # References
+///
+/// Method: `docs/methods/uncertain_rest.md#savings_goal_u`.
 pub fn savings_goal_u<T: Float>(
     target: Measured<T>,
     start_balance: Measured<T>,
@@ -716,6 +752,10 @@ fn sum_u<T: Float>(
 /// let v = npv_u(Measured::new(0.1_f64, 0.01).unwrap(), &[-100.0, 60.0, 60.0], &[1.0, 1.0, 1.0]).unwrap();
 /// assert!(v.std_dev > 0.0);
 /// ```
+///
+/// # References
+///
+/// Method: `docs/methods/uncertain_rest.md#npv_u`.
 pub fn npv_u<T: Float>(
     rate: Measured<T>,
     values: &[T],
@@ -738,6 +778,10 @@ pub fn npv_u<T: Float>(
 /// let v = npv_dated_u(Measured::new(0.1_f64, 0.01).unwrap(), &[-100.0, 110.0], &[1.0, 1.0], &[0.0, 1.0]).unwrap();
 /// assert!(v.std_dev > 0.0);
 /// ```
+///
+/// # References
+///
+/// Method: `docs/methods/uncertain_rest.md#npv_dated_u`.
 pub fn npv_dated_u<T: Float>(
     rate: Measured<T>,
     amounts: &[T],
@@ -764,6 +808,10 @@ pub fn npv_dated_u<T: Float>(
 /// let v = xnpv_with_u(Measured::new(0.1_f64, 0.01).unwrap(), &[-100.0, 110.0], &[1.0, 1.0], &[0, 360], 360.0, &mut w).unwrap();
 /// assert!(v.std_dev > 0.0);
 /// ```
+///
+/// # References
+///
+/// Method: `docs/methods/uncertain_rest.md#xnpv_with_u`.
 pub fn xnpv_with_u<T: Float>(
     rate: Measured<T>,
     amounts: &[T],
@@ -793,6 +841,10 @@ pub fn xnpv_with_u<T: Float>(
 /// let v = xnpv_dates_u(Measured::new(0.1_f64, 0.01).unwrap(), &[-100.0, 110.0], &[1.0, 1.0], &[(2026, 1, 1), (2027, 1, 1)], &mut w).unwrap();
 /// assert!(v.std_dev > 0.0);
 /// ```
+///
+/// # References
+///
+/// Method: `docs/methods/uncertain_rest.md#xnpv_dates_u`.
 pub fn xnpv_dates_u<T: Float>(
     rate: Measured<T>,
     amounts: &[T],
