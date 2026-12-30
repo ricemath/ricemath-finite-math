@@ -32,7 +32,7 @@ fn monte_carlo<const N: usize>(x: [f64; N], s: [f64; N], f: impl Fn(&[f64; N]) -
         state = state
             .wrapping_mul(6_364_136_223_846_793_005)
             .wrapping_add(1_442_695_040_888_963_407);
-        ((state >> 11) as f64 + 0.5) / (1u64 << 53) as f64
+        (f64::from(u32::try_from(state >> 32).unwrap_or(0)) + 0.5) / 4_294_967_296.0
     };
     let n = 40_000;
     let (mut sum, mut sq) = (0.0, 0.0);
@@ -46,8 +46,8 @@ fn monte_carlo<const N: usize>(x: [f64; N], s: [f64; N], f: impl Fn(&[f64; N]) -
         sum += r;
         sq += r * r;
     }
-    let mean = sum / n as f64;
-    libm::sqrt((sq / n as f64 - mean * mean).max(0.0))
+    let mean = sum / f64::from(n);
+    libm::sqrt((sq / f64::from(n) - mean * mean).max(0.0))
 }
 
 fn bond_u() -> BondU<f64> {
