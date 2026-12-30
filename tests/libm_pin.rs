@@ -26,20 +26,25 @@ fn libm_version(text: &str) -> Option<String> {
     for line in text.lines() {
         let t = line.trim();
         if t.starts_with('[') {
-            in_libm_table = t.trim_start_matches('[').trim_end_matches(']').ends_with("dependencies.libm");
+            in_libm_table = t
+                .trim_start_matches('[')
+                .trim_end_matches(']')
+                .ends_with("dependencies.libm");
             continue;
         }
         if in_libm_table {
             if let Some(rest) = t.strip_prefix("version") {
-                if let Some(v) = quoted_value(&format!("={}", rest.trim_start().trim_start_matches('='))) {
+                if let Some(v) =
+                    quoted_value(&format!("={}", rest.trim_start().trim_start_matches('=')))
+                {
                     return Some(v);
                 }
             }
         }
         if let Some(rest) = t.strip_prefix("libm") {
             let rest = rest.trim_start();
-            if rest.starts_with('=') {
-                let value = rest[1..].trim();
+            if let Some(after) = rest.strip_prefix('=') {
+                let value = after.trim();
                 if value.starts_with('{') {
                     if let Some(v) = version_in_inline(value) {
                         return Some(v);
@@ -63,10 +68,28 @@ fn libm_version_is_exact_pin() {
 
 #[test]
 fn libm_version_parser_reads_all_forms() {
-    assert_eq!(libm_version("libm = \"=0.2.16\"\n").as_deref(), Some("=0.2.16"));
-    assert_eq!(libm_version("libm=\"=0.2.16\"\n").as_deref(), Some("=0.2.16"));
-    assert_eq!(libm_version("libm = { version = \"=0.2.16\", default-features = false }\n").as_deref(), Some("=0.2.16"));
-    assert_eq!(libm_version("[dependencies.libm]\nversion = \"=0.2.16\"\n").as_deref(), Some("=0.2.16"));
-    assert_eq!(libm_version("[dependencies]\nlibm = \"0.2.16\"\n").as_deref(), Some("0.2.16"));
-    assert_eq!(libm_version("[dependencies.other]\nversion = \"1\"\n"), None);
+    assert_eq!(
+        libm_version("libm = \"=0.2.16\"\n").as_deref(),
+        Some("=0.2.16")
+    );
+    assert_eq!(
+        libm_version("libm=\"=0.2.16\"\n").as_deref(),
+        Some("=0.2.16")
+    );
+    assert_eq!(
+        libm_version("libm = { version = \"=0.2.16\", default-features = false }\n").as_deref(),
+        Some("=0.2.16")
+    );
+    assert_eq!(
+        libm_version("[dependencies.libm]\nversion = \"=0.2.16\"\n").as_deref(),
+        Some("=0.2.16")
+    );
+    assert_eq!(
+        libm_version("[dependencies]\nlibm = \"0.2.16\"\n").as_deref(),
+        Some("0.2.16")
+    );
+    assert_eq!(
+        libm_version("[dependencies.other]\nversion = \"1\"\n"),
+        None
+    );
 }
