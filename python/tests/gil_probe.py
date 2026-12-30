@@ -14,7 +14,7 @@ def state() -> bool | None:
 def main() -> None:
     """Read the state, import the package, read the state again."""
     before = state()
-    import pyrmathfinitemath  # noqa: F401, PLC0415
+    import pyrmathfinitemath  # noqa: F401
 
     print(json.dumps({"before": before, "after": state()}))
 

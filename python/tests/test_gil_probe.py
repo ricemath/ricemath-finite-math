@@ -16,15 +16,15 @@ PROBE = Path(__file__).with_name("gil_probe.py")
 def compare(pair: dict[str, bool | None], *, free_threaded: bool) -> bool:
     """Return True when the pair of states is right for this kind of Python."""
     if free_threaded:
-        return pair["before"] is False and pair["after"] is False
+        return pair["before"] is pair["after"] is False
     return pair["before"] == pair["after"]
 
 
 def probe() -> dict[str, bool | None]:
     """Run the probe in a fresh process that finds the package as this test does."""
     folder = str(Path(pyrmathfinitemath.__file__).resolve().parent.parent)
-    env = {**os.environ, "PYTHONPATH": folder, "PYTHONDONTWRITEBYTECODE": "1"}
-    done = subprocess.run(  # noqa: S603
+    env = os.environ | {"PYTHONPATH": folder} | {"PYTHONDONTWRITEBYTECODE": "1"}
+    done = subprocess.run(
         [sys.executable, str(PROBE)], capture_output=True, text=True, env=env, check=False
     )
     assert done.returncode == 0, f"probe failed ({done.returncode}): {done.stderr}"
