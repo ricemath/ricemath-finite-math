@@ -35,8 +35,7 @@ if [[ "$status" == 200 ]]; then
   exit 0
 fi
 [[ "$status" == 404 ]] || { echo "Unexpected Maven Central response: $status" >&2; exit 1; }
-jdk_variable="JAVA_HOME_25_${RUNNER_ARCH}"
-export JAVA_HOME="${!jdk_variable:?The runner needs its preinstalled JDK 25}"
+export JAVA_HOME="${JAVA_HOME:?The setup-java step must set JAVA_HOME}"
 export PATH="$JAVA_HOME/bin:$PATH"
 # Settings are streamed, never saved; credentials remain environment references.
 mvn --batch-mode --no-transfer-progress --settings /dev/stdin -f java/pom.xml -Pcentral deploy <<'XML'
