@@ -69,6 +69,9 @@ where
 /// assert!(p.std_dev > 0.0);
 /// ```
 ///
+/// # See also
+/// The plain call of the same name, and the [`crate::uncertain`] types.
+///
 /// # References
 ///
 /// Method: `docs/methods/uncertain_rest.md#zero_coupon_price_u`.
@@ -115,6 +118,9 @@ pub fn zero_coupon_price_u<T: Float>(
 /// .unwrap();
 /// assert!(y.std_dev > 0.0);
 /// ```
+///
+/// # See also
+/// The plain call of the same name, and the [`crate::uncertain`] types.
 ///
 /// # References
 ///
@@ -230,6 +236,9 @@ pub struct BondPriceU<T> {
 /// assert!(p.dirty.std_dev > 0.0);
 /// ```
 ///
+/// # See also
+/// The plain call of the same name, and the [`crate::uncertain`] types.
+///
 /// # References
 ///
 /// Method: `docs/methods/uncertain_rest.md#bond_price_u`.
@@ -289,6 +298,9 @@ pub fn bond_price_u<T: Float>(
 /// let y = bond_yield_u(Measured::new(1040.0, 1.0).unwrap(), &bond).unwrap();
 /// assert!(y.std_dev > 0.0);
 /// ```
+///
+/// # See also
+/// The plain call of the same name, and the [`crate::uncertain`] types.
 ///
 /// # References
 ///
@@ -353,6 +365,9 @@ pub struct BondDurationU<T> {
 /// assert!(d.macaulay.std_dev > 0.0);
 /// ```
 ///
+/// # See also
+/// The plain call of the same name, and the [`crate::uncertain`] types.
+///
 /// # References
 ///
 /// Method: `docs/methods/uncertain_rest.md#bond_duration_u`.
@@ -411,6 +426,9 @@ fn first<T: Float>(r: T, nper: u32, p: T) -> Option<T> {
 /// let p = schedule_u(Measured::new(0.01_f64, 0.001).unwrap(), 12, Measured::exact(1000.0)).unwrap();
 /// assert!(p.std_dev > 0.0);
 /// ```
+///
+/// # See also
+/// The plain call of the same name, and the [`crate::uncertain`] types.
 ///
 /// # References
 ///
@@ -480,6 +498,9 @@ pub struct LoanSummaryU<T> {
 /// .unwrap();
 /// assert!(s.payment.std_dev > 0.0);
 /// ```
+///
+/// # See also
+/// The plain call of the same name, and the [`crate::uncertain`] types.
 ///
 /// # References
 ///
@@ -576,6 +597,9 @@ pub struct ExtraPaymentEffectU<T> {
 /// assert!(e.payment.std_dev > 0.0);
 /// ```
 ///
+/// # See also
+/// The plain call of the same name, and the [`crate::uncertain`] types.
+///
 /// # References
 ///
 /// Method: `docs/methods/uncertain_rest.md#extra_payment_effect_u`.
@@ -669,6 +693,9 @@ pub struct SavingsGoalU<T> {
 /// .unwrap();
 /// assert!(s.deposit.std_dev > 0.0);
 /// ```
+///
+/// # See also
+/// The plain call of the same name, and the [`crate::uncertain`] types.
 ///
 /// # References
 ///
@@ -783,6 +810,9 @@ fn sum_u<T: Float>(
 /// assert!(v.std_dev > 0.0);
 /// ```
 ///
+/// # See also
+/// The plain call of the same name, and the [`crate::uncertain`] types.
+///
 /// # References
 ///
 /// Method: `docs/methods/uncertain_rest.md#npv_u`.
@@ -811,6 +841,9 @@ pub fn npv_u<T: Float>(
 /// let v = npv_dated_u(Measured::new(0.1_f64, 0.01).unwrap(), &[-100.0, 110.0], &[1.0, 1.0], &[0.0, 1.0]).unwrap();
 /// assert!(v.std_dev > 0.0);
 /// ```
+///
+/// # See also
+/// The plain call of the same name, and the [`crate::uncertain`] types.
 ///
 /// # References
 ///
@@ -844,6 +877,9 @@ pub fn npv_dated_u<T: Float>(
 /// let v = xnpv_with_u(Measured::new(0.1_f64, 0.01).unwrap(), &[-100.0, 110.0], &[1.0, 1.0], &[0, 360], 360.0, &mut w).unwrap();
 /// assert!(v.std_dev > 0.0);
 /// ```
+///
+/// # See also
+/// The plain call of the same name, and the [`crate::uncertain`] types.
 ///
 /// # References
 ///
@@ -880,6 +916,9 @@ pub fn xnpv_with_u<T: Float>(
 /// let v = xnpv_dates_u(Measured::new(0.1_f64, 0.01).unwrap(), &[-100.0, 110.0], &[1.0, 1.0], &[(2026, 1, 1), (2027, 1, 1)], &mut w).unwrap();
 /// assert!(v.std_dev > 0.0);
 /// ```
+///
+/// # See also
+/// The plain call of the same name, and the [`crate::uncertain`] types.
 ///
 /// # References
 ///
