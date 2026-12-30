@@ -1,6 +1,7 @@
 # Copyright (c) 2026 Kevin J. Rice
 """Print the state of the GIL before and after the import of the package, as JSON."""
 
+import importlib
 import json
 import sys
 
@@ -14,7 +15,7 @@ def state() -> bool | None:
 def main() -> None:
     """Read the state, import the package, read the state again."""
     before = state()
-    import pyrmathfinitemath  # noqa: F401
+    importlib.import_module("pyrmathfinitemath")
 
     print(json.dumps({"before": before, "after": state()}))
 
