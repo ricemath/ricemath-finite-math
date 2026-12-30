@@ -1,6 +1,6 @@
 Package: ricemathfinitemath
 Title: Finance and Finite Mathematics Functions
-Version: 0.1.1
+Version: 0.1.2
 Authors@R: person("Kevin J.", "Rice", role = c("aut", "cre", "cph"), email = "justanyone@gmail.com")
 Description: Loans, savings, interest, depreciation, cash flows, matrices and
     Markov chains. Calls the C library of ricemath-finite-math.
