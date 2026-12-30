@@ -1,2 +1,3 @@
 Plan: add tools/check_basics.py, make_sbom.py, c_pkg_config.py, fix findings, edit workflows, gil_probe, gate step.
 created tools, ran edit_workflows
+added gil probe, gate step, changelog; running checks

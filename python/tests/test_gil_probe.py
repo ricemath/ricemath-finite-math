@@ -24,7 +24,7 @@ def probe() -> dict[str, bool | None]:
     """Run the probe in a fresh process that finds the package as this test does."""
     folder = str(Path(pyrmathfinitemath.__file__).resolve().parent.parent)
     env = {**os.environ, "PYTHONPATH": folder, "PYTHONDONTWRITEBYTECODE": "1"}
-    done = subprocess.run(
+    done = subprocess.run(  # noqa: S603
         [sys.executable, str(PROBE)], capture_output=True, text=True, env=env, check=False
     )
     assert done.returncode == 0, f"probe failed ({done.returncode}): {done.stderr}"
