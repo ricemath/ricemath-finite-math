@@ -760,7 +760,7 @@ fn sum_u<T: Float>(
     }
     if amount_std_devs
         .iter()
-        .any(|s| !(s.to_f64() >= 0.0) || !s.is_finite())
+        .any(|s| !s.is_finite() || s.to_f64() < 0.0)
     {
         return Err(UncertainError::BadStdDev {
             input: "amount_std_devs",
@@ -822,7 +822,9 @@ pub fn npv_u<T: Float>(
     value_std_devs: &[T],
 ) -> Result<Uncertain<T>, UncertainError> {
     let plain = npv(rate.value(), values)?;
-    sum_u(plain, rate, values, value_std_devs, |k| k as f64)
+    sum_u(plain, rate, values, value_std_devs, |k| {
+        f64::from(u32::try_from(k).unwrap_or(u32::MAX))
+    })
 }
 
 /// Net present value at times in years with an uncertainty on `rate` and on each amount.
