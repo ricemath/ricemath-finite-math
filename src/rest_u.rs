@@ -49,6 +49,9 @@ where
 /// The value has the bits of [`zero_coupon_price`]. `frequency` stays plain. Gives the `near_limit`
 /// warning when an input is within 2 standard deviations of its limit.
 ///
+/// # Usage
+/// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
+///
 /// # Errors
 /// [`UncertainError::Plain`] with the error of the plain call; [`UncertainError::Unavailable`] where the
 /// slope has no single finite value.
@@ -93,6 +96,9 @@ pub fn zero_coupon_price_u<T: Float>(
 /// Zero-coupon yield with an uncertainty on `price`, `face` and `years`.
 ///
 /// The value has the bits of [`zero_coupon_yield`]. `frequency` stays plain.
+///
+/// # Usage
+/// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
 ///
 /// # Errors
 /// As [`zero_coupon_price_u`].
@@ -203,6 +209,9 @@ pub struct BondPriceU<T> {
 /// The values have the bits of [`bond_price`]. The three results come from the same inputs, so their errors
 /// are correlated; each standard deviation stands alone.
 ///
+/// # Usage
+/// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
+///
 /// # Errors
 /// As [`zero_coupon_price_u`].
 ///
@@ -259,6 +268,9 @@ pub fn bond_price_u<T: Float>(
 ///
 /// The value has the bits of [`bond_yield`]. The slope is that of the root, found with the iteration of the
 /// plain call; where the iteration noise hides the slope the form gives `Unavailable`.
+///
+/// # Usage
+/// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
 ///
 /// # Errors
 /// As [`zero_coupon_price_u`].
@@ -319,6 +331,9 @@ pub struct BondDurationU<T> {
 /// Bond duration with an uncertainty on the bond fields and on `yield_rate`.
 ///
 /// The values have the bits of [`bond_duration`].
+///
+/// # Usage
+/// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
 ///
 /// # Errors
 /// As [`zero_coupon_price_u`].
@@ -384,6 +399,9 @@ fn first<T: Float>(r: T, nper: u32, p: T) -> Option<T> {
 ///
 /// The value is the payment of the first period of [`amortization::schedule`]. `nper` stays plain.
 ///
+/// # Usage
+/// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
+///
 /// # Errors
 /// As [`zero_coupon_price_u`].
 ///
@@ -442,6 +460,9 @@ pub struct LoanSummaryU<T> {
 /// Loan summary with an uncertainty on `principal` and `rate_percent_per_year`.
 ///
 /// The values have the bits of [`loan_summary`]. The counts and the first date stay plain.
+///
+/// # Usage
+/// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
 ///
 /// # Errors
 /// As [`zero_coupon_price_u`].
@@ -535,6 +556,9 @@ pub struct ExtraPaymentEffectU<T> {
 /// The values have the bits of [`extra_payment_effect`]. The number of payments is a step function of the
 /// inputs: at a step the form gives `Unavailable` and never a wrong number.
 ///
+/// # Usage
+/// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
+///
 /// # Errors
 /// As [`zero_coupon_price_u`].
 ///
@@ -624,6 +648,9 @@ pub struct SavingsGoalU<T> {
 ///
 /// The values have the bits of [`savings_goal`]. At the point where the start balance alone reaches the
 /// target the deposit has a corner: there the form gives `Unavailable`.
+///
+/// # Usage
+/// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
 ///
 /// # Errors
 /// As [`zero_coupon_price_u`].
@@ -743,6 +770,9 @@ fn sum_u<T: Float>(
 ///
 /// The value has the bits of [`npv`]. `value_std_devs` has one standard deviation for each value.
 ///
+/// # Usage
+/// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
+///
 /// # Errors
 /// [`UncertainError::BadStdDev`] for a bad or missing standard deviation; the plain error otherwise.
 ///
@@ -768,6 +798,9 @@ pub fn npv_u<T: Float>(
 /// Net present value at times in years with an uncertainty on `rate` and on each amount.
 ///
 /// The value has the bits of [`npv_dated`]. The times are exact.
+///
+/// # Usage
+/// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
 ///
 /// # Errors
 /// As [`npv_u`].
@@ -797,6 +830,9 @@ pub fn npv_dated_u<T: Float>(
 /// Like [`xnpv_with`], with an uncertainty on `rate` and on each amount.
 ///
 /// The value has the bits of [`xnpv_with`]. `work` is filled with the times in years.
+///
+/// # Usage
+/// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
 ///
 /// # Errors
 /// As [`npv_u`].
@@ -830,6 +866,9 @@ pub fn xnpv_with_u<T: Float>(
 /// Like [`xnpv_dates`], with an uncertainty on `rate` and on each amount.
 ///
 /// The value has the bits of [`xnpv_dates`]. `work` is filled with the times in years.
+///
+/// # Usage
+/// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
 ///
 /// # Errors
 /// As [`npv_u`].
