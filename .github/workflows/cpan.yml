@@ -13,6 +13,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install cpanm
+        run: |
+          sudo apt-get update && sudo apt-get install -y cpanminus
+          echo "PERL5LIB=$HOME/perl5/lib/perl5" >> "$GITHUB_ENV"
+          echo "$HOME/perl5/bin" >> "$GITHUB_PATH"
       - name: Install test dependency
         run: cpanm --notest Test2::V0
       - name: Build standalone distribution
@@ -59,9 +64,11 @@ jobs:
           tag_version="${tag_version#v}"
           archive=$(find dist -maxdepth 1 -name 'Math-RiceMath-FiniteMath-*.tar.gz' -print -quit)
           test -n "$archive"
+          archive=$(basename "$archive")
           archive_version=${archive##*Math-RiceMath-FiniteMath-}
           archive_version=${archive_version%.tar.gz}
-          test "$tag_version" = "$archive_version"
+          archive_plain=${archive_version#v}
+          test "$tag_version" = "$archive_plain"
           slug=Math-RiceMath-FiniteMath
           code=$(curl --silent --output /dev/null --write-out '%{http_code}' "https://fastapi.metacpan.org/v1/release/${slug}-${archive_version}")
           if [ "$code" = 200 ]; then
@@ -69,6 +76,11 @@ jobs:
             exit 0
           fi
           test "$code" = 404
+      - name: Install cpanm
+        run: |
+          sudo apt-get update && sudo apt-get install -y cpanminus
+          echo "PERL5LIB=$HOME/perl5/lib/perl5" >> "$GITHUB_ENV"
+          echo "$HOME/perl5/bin" >> "$GITHUB_PATH"
       - name: Install CPAN::Uploader
         run: cpanm --notest CPAN::Uploader
       - name: Upload to CPAN
