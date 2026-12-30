@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
-# Build and replay the jar with the JDK already installed on the real runner.
+# Build and replay the jar with the JDK of the setup-java step.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-if [[ -n "${RUNNER_ARCH:-}" ]]; then
-  jdk_variable="JAVA_HOME_25_${RUNNER_ARCH}"
-  export JAVA_HOME="${!jdk_variable:?The runner needs its preinstalled JDK 25}"
+if [[ -n "${GITHUB_ACTIONS:-}" ]]; then
+  export JAVA_HOME="${JAVA_HOME:?The setup-java step must set JAVA_HOME}"
   export PATH="$JAVA_HOME/bin:$PATH"
 fi
 case "${1:-}" in
