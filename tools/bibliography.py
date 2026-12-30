@@ -5,7 +5,8 @@ Usage: python3 -I tools/bibliography.py --check | --write [--root DIR]
 Files (see docs/bibliography/README.md): works.toml, functions.toml, first-gaps.txt,
 ../missing-citations.txt, docs/methods/<module>.md. --write makes works.bib,
 docs/pages/bibliography.md, the "# References" part of the
-rustdoc of each public function, and a Sources line in each function section of docs/pages/functions.md.
+rustdoc of each public function, and a Sources line in each function section of
+docs/pages/functions.md.
 --check writes works.bib and bibliography.md (they are not in git) and does not compare them.
 """
 

@@ -149,7 +149,8 @@ def test_edited_rustdoc_fails() -> None:
     """A generated rustdoc part that was edited still fails the check."""
     d = sample()
     src = d / "src/lib.rs"
-    src.write_text(src.read_text(encoding="utf-8").replace("# References", "# Changed"), encoding="utf-8")
+    text = src.read_text(encoding="utf-8").replace("# References", "# Changed")
+    src.write_text(text, encoding="utf-8")
     assert "src/lib.rs: differs" in faults(d)
 
 
