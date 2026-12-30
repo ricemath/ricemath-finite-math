@@ -295,3 +295,10 @@ is collected, so these are representative common calls rather than a measured po
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+## Rust forms added later
+
+The Rust-only forms `bonds::{zero_coupon_price_u, zero_coupon_yield_u, bond_price_u, bond_yield_u, bond_duration_u}`,
+`amortization::schedule_u`, `cash_flows::npv_u`, `dated::{npv_dated_u, xnpv_with_u, xnpv_dates_u}` and
+`whole_task::{loan_summary_u, extra_payment_effect_u, savings_goal_u}` give a standard deviation by the
+first-order rule. They are not in the C header. `cash_flows::mirr` has no such form (reason in `docs/number-forms/cash_flows.tsv`).
