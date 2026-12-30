@@ -18,8 +18,14 @@ fn lint_baselines_do_not_list_the_upstream_copy() {
         .unwrap();
     assert!(shown.status.success(), "tools/parts.py --show failed");
     let t = String::from_utf8(shown.stdout).unwrap();
-    assert!(!t.contains("docs/sources/"), "baseline.txt lists an upstream copy");
+    assert!(
+        !t.contains("docs/sources/"),
+        "baseline.txt lists an upstream copy"
+    );
     if let Ok(t) = fs::read_to_string("tools/lint/ruff-baseline.toml") {
-        assert!(!t.contains("docs/sources/"), "ruff-baseline.toml lists an upstream copy");
+        assert!(
+            !t.contains("docs/sources/"),
+            "ruff-baseline.toml lists an upstream copy"
+        );
     }
 }

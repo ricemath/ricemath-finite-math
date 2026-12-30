@@ -850,7 +850,10 @@ fn provenance_sha256() -> String {
         .current_dir(env!("CARGO_MANIFEST_DIR"))
         .output()
         .unwrap();
-    assert!(shown.status.success(), "tools/parts.py --show PROVENANCE.md failed");
+    assert!(
+        shown.status.success(),
+        "tools/parts.py --show PROVENANCE.md failed"
+    );
     let text = String::from_utf8(shown.stdout).unwrap();
     let marker = format!("`{UPSTREAM}` sha256 `");
     let start = text.find(&marker).map(|i| i + marker.len()).unwrap();
