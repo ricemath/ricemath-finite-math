@@ -301,3 +301,5 @@ pub fn total_paid<T: Float>(rate: T, nper: u32, principal: T) -> Result<T, Error
     check_loan(rate, nper, principal)?;
     value(T::from_u32(nper) * payment(rate, nper, principal))
 }
+
+pub use crate::rest_u::schedule_u;

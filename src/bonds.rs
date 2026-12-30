@@ -438,3 +438,8 @@ pub fn zero_coupon_yield<T: Float>(
     let f = T::from_u32(frequency);
     value(f * ((face / price).ln() / (f * years)).exp_m1())
 }
+
+pub use crate::rest_u::{
+    BondDurationU, BondPriceU, BondU, bond_duration_u, bond_price_u, bond_yield_u,
+    zero_coupon_price_u, zero_coupon_yield_u,
+};

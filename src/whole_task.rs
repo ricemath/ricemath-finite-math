@@ -526,3 +526,8 @@ pub fn savings_goal<T: Float>(
         reached_without_deposits: false,
     })
 }
+
+pub use crate::rest_u::{
+    ExtraPaymentEffectU, LoanSummaryU, SavingsGoalU, extra_payment_effect_u, loan_summary_u,
+    savings_goal_u,
+};
