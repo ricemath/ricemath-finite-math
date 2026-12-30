@@ -52,6 +52,9 @@ where
 /// # Usage
 /// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
 ///
+/// # Precision
+/// D45 rule: caller-type computation. The value is the plain result; the slopes run in `f64`, and the standard deviation is rounded once, to `T`, at the end.
+///
 /// # Errors
 /// [`UncertainError::Plain`] with the error of the plain call; [`UncertainError::Unavailable`] where the
 /// slope has no single finite value.
@@ -102,6 +105,9 @@ pub fn zero_coupon_price_u<T: Float>(
 ///
 /// # Usage
 /// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
+///
+/// # Precision
+/// D45 rule: caller-type computation. The value is the plain result; the slopes run in `f64`, and the standard deviation is rounded once, to `T`, at the end.
 ///
 /// # Errors
 /// As [`zero_coupon_price_u`].
@@ -218,6 +224,9 @@ pub struct BondPriceU<T> {
 /// # Usage
 /// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
 ///
+/// # Precision
+/// D45 rule: caller-type computation. The value is the plain result; the slopes run in `f64`, and the standard deviation is rounded once, to `T`, at the end.
+///
 /// # Errors
 /// As [`zero_coupon_price_u`].
 ///
@@ -280,6 +289,9 @@ pub fn bond_price_u<T: Float>(
 ///
 /// # Usage
 /// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
+///
+/// # Precision
+/// D45 rule: caller-type computation. The value is the plain result; the slopes run in `f64`, and the standard deviation is rounded once, to `T`, at the end.
 ///
 /// # Errors
 /// As [`zero_coupon_price_u`].
@@ -346,6 +358,9 @@ pub struct BondDurationU<T> {
 ///
 /// # Usage
 /// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
+///
+/// # Precision
+/// D45 rule: caller-type computation. The value is the plain result; the slopes run in `f64`, and the standard deviation is rounded once, to `T`, at the end.
 ///
 /// # Errors
 /// As [`zero_coupon_price_u`].
@@ -417,6 +432,9 @@ fn first<T: Float>(r: T, nper: u32, p: T) -> Option<T> {
 /// # Usage
 /// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
 ///
+/// # Precision
+/// D45 rule: caller-type computation. The value is the plain result; the slopes run in `f64`, and the standard deviation is rounded once, to `T`, at the end.
+///
 /// # Errors
 /// As [`zero_coupon_price_u`].
 ///
@@ -481,6 +499,9 @@ pub struct LoanSummaryU<T> {
 ///
 /// # Usage
 /// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
+///
+/// # Precision
+/// D45 rule: caller-type computation. The value is the plain result; the slopes run in `f64`, and the standard deviation is rounded once, to `T`, at the end.
 ///
 /// # Errors
 /// As [`zero_coupon_price_u`].
@@ -580,6 +601,9 @@ pub struct ExtraPaymentEffectU<T> {
 /// # Usage
 /// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
 ///
+/// # Precision
+/// D45 rule: caller-type computation. The value is the plain result; the slopes run in `f64`, and the standard deviation is rounded once, to `T`, at the end.
+///
 /// # Errors
 /// As [`zero_coupon_price_u`].
 ///
@@ -675,6 +699,9 @@ pub struct SavingsGoalU<T> {
 ///
 /// # Usage
 /// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
+///
+/// # Precision
+/// D45 rule: caller-type computation. The value is the plain result; the slopes run in `f64`, and the standard deviation is rounded once, to `T`, at the end.
 ///
 /// # Errors
 /// As [`zero_coupon_price_u`].
@@ -800,6 +827,9 @@ fn sum_u<T: Float>(
 /// # Usage
 /// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
 ///
+/// # Precision
+/// D45 rule: caller-type computation. The value is the plain result; the slopes run in `f64`, and the standard deviation is rounded once, to `T`, at the end.
+///
 /// # Errors
 /// [`UncertainError::BadStdDev`] for a bad or missing standard deviation; the plain error otherwise.
 ///
@@ -833,6 +863,9 @@ pub fn npv_u<T: Float>(
 ///
 /// # Usage
 /// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
+///
+/// # Precision
+/// D45 rule: caller-type computation. The value is the plain result; the slopes run in `f64`, and the standard deviation is rounded once, to `T`, at the end.
 ///
 /// # Errors
 /// As [`npv_u`].
@@ -868,6 +901,9 @@ pub fn npv_dated_u<T: Float>(
 ///
 /// # Usage
 /// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
+///
+/// # Precision
+/// D45 rule: caller-type computation. The value is the plain result; the slopes run in `f64`, and the standard deviation is rounded once, to `T`, at the end.
 ///
 /// # Errors
 /// As [`npv_u`].
@@ -907,6 +943,9 @@ pub fn xnpv_with_u<T: Float>(
 ///
 /// # Usage
 /// Pass measured numbers, in the order of the plain call; an exact number has `std_dev` 0.
+///
+/// # Precision
+/// D45 rule: caller-type computation. The value is the plain result; the slopes run in `f64`, and the standard deviation is rounded once, to `T`, at the end.
 ///
 /// # Errors
 /// As [`npv_u`].
