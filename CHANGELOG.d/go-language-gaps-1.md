@@ -1,0 +1,1 @@
+- Go: add `LoanSummary`, `LoanCompare`, `ExtraPaymentEffect`, `SavingsGoal`, `ErrorKind` and `ErrorKindName`, with replay tests of the whole-task reference table; `LpSolve` is the exact linear-program function.

@@ -1665,6 +1665,16 @@ The validation report covers 42 functions in both float types. It has 3118 `floa
 
 The Go package takes the same steps as the Rust library. It uses the Go `math` package for `log`, `log1p`, `exp` and `expm1`. The last bit of some results can differ from the Rust result.
 
+## Whole tasks in one call
+
+- `LoanSummary(principal, ratePercentPerYear, paymentsPerYear, payments, firstPayment)` gives the payment, the total paid, the total interest, the first interest and principal, the date of the last payment and the schedule of a loan.
+- `LoanCompare(a, b)` takes two `LoanTerms` and tells which loan costs less (`CheaperFirst`, `CheaperSecond` or `CheaperEqual`), with the payment and the total cost (payments plus fees) of each.
+- `ExtraPaymentEffect(principal, ratePercentPerYear, paymentsPerYear, payments, extraPayment)` tells how many payments and how much interest an extra payment in each period saves.
+- `SavingsGoal(target, startBalance, ratePercentPerYear, depositsPerYear, deposits, when)` tells the deposit in each period that reaches a target.
+- `ErrorKind(code)` and `ErrorKindName(code)` give the kind of an error code of the C library, and its name such as `invalid_input`.
+
+The rate is a nominal percent a year (6.4 is 6.4 %). Payments a year are 1, 2, 3, 4, 6, 12, 26 or 52. The tests replay `tests/fixtures/whole_task.tsv`.
+
 ## Numbers with an uncertainty
 
 The plain calls above do not change. For an input that comes from a measurement, use the function with the suffix `U`, with one `Measured` (`Value`, `StdDev`) for each input, in the order of the plain function: `PmtU(rate, nper, pv, fv, when)` takes the place of `Pmt`. The result has `Value`, `StdDev` and `Warning`. Read the [guide](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/guide/numbers-with-an-uncertainty.md).
