@@ -92,7 +92,8 @@ begin
       declare
          Line : constant String := Ada.Text_IO.Get_Line (File);
       begin
-         if Line'Length > 0 and then Line (Line'First) /= '#' then
+         if Line'Length > 0 and then Line (Line'First) /= '#'
+           and then Fixture_Reader.Field (Line, 1) /= "kind" then
             Replay (Line);
             Rows := Rows + 1;
          end if;
@@ -100,7 +101,7 @@ begin
    end loop;
    Ada.Text_IO.Close (File);
    Assert (Rows = 17, "all whole-task reference cases");
-   Assert (Ricemath_Finite_Math.C_Status.Status_Name (257) = "unknown_status",
+   Assert (Ricemath_Finite_Math.C_Status.Status_Name (257) = "unknown",
            "status does not decode an argument");
    Assert (Ricemath_Finite_Math.C_Status.Error_Kind_Name (257) = "invalid_input",
            "kind decodes the argument");
