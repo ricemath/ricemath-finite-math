@@ -4,5 +4,5 @@ function [result, err] = error_kind(code)
 % Input: one signed 32-bit status code; no singleton expansion.
 % Errors: invalid_input for a noninteger or out-of-range scalar.
 % Copyright (c) 2026 Kevin J. Rice
-    [result, err] = ricemath_finitemath_mex('error_kind', code);
+    [result, err] = ricemath_finitemath_call(nargout, 'error_kind', {code});
 end

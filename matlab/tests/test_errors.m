@@ -67,6 +67,12 @@ end
 %! assert(kind == 1 && isa(kind, 'double') && isempty(err));
 %! [name, err] = ricemath.finitemath.status_name(single(1));
 %! assert(strcmp(name, 'invalid_input') && isempty(err));
+%! assert(ricemath.finitemath.error_kind(int32(513)) == 1);
+%! assert(strcmp(ricemath.finitemath.status_name(uint8(1)), 'invalid_input'));
+%! assert(ricemath.finitemath.error_kind(-2^31) == 0);
+%! assert(ricemath.finitemath.error_kind(2^31 - 1) == 255);
+%! ricemath.finitemath.error_kind(0);
+%! ricemath.finitemath.status_name(0);
 
 %!test
 %! % Given invalid helper inputs, when called, then the gateway rejects them.
