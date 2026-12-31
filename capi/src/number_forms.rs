@@ -15,7 +15,8 @@ fn real(value: RmRatio, name: &'static str) -> Result<f64, CallError> {
     let fraction = (value.num, value.den).to_fraction();
     let result = fraction.and_then(|f| {
         if f.denom() == 1 {
-            i64::try_from(f.numer()).ok().and_then(ExactNumber::to_f64)
+            f.to_f64()
+                .filter(|v| ricemath_finite_math::Fraction::from_float_exact(*v) == Some(f))
         } else {
             f.to_f64()
         }

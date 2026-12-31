@@ -41,21 +41,21 @@ sinking_fund_payment	i64	present	rounded double result; integer conversion check
 batch_kernel	f32	absent	no real number
 batch_kernel	ratio	absent	no real number
 batch_kernel	i64	absent	no real number
-simple_interest_batch	f32	excluded	the present C binding has no matching scalar result or caller work storage for this form
-simple_interest_batch	ratio	excluded	the present C binding has no matching scalar result or caller work storage for this form
-simple_interest_batch	i64	excluded	the present C binding has no matching scalar result or caller work storage for this form
-straight_line_batch	f32	excluded	the present C binding has no matching scalar result or caller work storage for this form
-straight_line_batch	ratio	excluded	the present C binding has no matching scalar result or caller work storage for this form
-straight_line_batch	i64	excluded	the present C binding has no matching scalar result or caller work storage for this form
+simple_interest_batch	f32	excluded	the present C binding has no matching scalar result or caller work storage
+simple_interest_batch	ratio	excluded	the present C binding has no matching scalar result or caller work storage
+simple_interest_batch	i64	excluded	the present C binding has no matching scalar result or caller work storage
+straight_line_batch	f32	excluded	the present C binding has no matching scalar result or caller work storage
+straight_line_batch	ratio	excluded	the present C binding has no matching scalar result or caller work storage
+straight_line_batch	i64	excluded	the present C binding has no matching scalar result or caller work storage
 bond_price	f32	present	native C float binding
-bond_price	ratio	excluded	the present C binding has no matching scalar result or caller work storage for this form
-bond_price	i64	excluded	the present C binding has no matching scalar result or caller work storage for this form
+bond_price	ratio	excluded	the present C binding has no matching scalar result or caller work storage
+bond_price	i64	excluded	the present C binding has no matching scalar result or caller work storage
 bond_yield	f32	present	native C float binding
-bond_yield	ratio	excluded	the present C binding has no matching scalar result or caller work storage for this form
-bond_yield	i64	excluded	the present C binding has no matching scalar result or caller work storage for this form
+bond_yield	ratio	excluded	the present C binding has no matching scalar result or caller work storage
+bond_yield	i64	excluded	the present C binding has no matching scalar result or caller work storage
 bond_duration	f32	present	native C float binding
-bond_duration	ratio	excluded	the present C binding has no matching scalar result or caller work storage for this form
-bond_duration	i64	excluded	the present C binding has no matching scalar result or caller work storage for this form
+bond_duration	ratio	excluded	the present C binding has no matching scalar result or caller work storage
+bond_duration	i64	excluded	the present C binding has no matching scalar result or caller work storage
 zero_coupon_price	f32	present	native C float binding
 zero_coupon_price	ratio	present	rounded double result; integer conversion checked
 zero_coupon_price	i64	present	rounded double result; integer conversion checked
@@ -63,29 +63,29 @@ zero_coupon_yield	f32	present	native C float binding
 zero_coupon_yield	ratio	present	rounded double result; integer conversion checked
 zero_coupon_yield	i64	present	rounded double result; integer conversion checked
 npv	f32	present	native C float binding
-npv	ratio	excluded	the present C binding has no matching scalar result or caller work storage for this form
-npv	i64	excluded	the present C binding has no matching scalar result or caller work storage for this form
+npv	ratio	excluded	the present C binding has no matching scalar result or caller work storage
+npv	i64	excluded	the present C binding has no matching scalar result or caller work storage
 irr	f32	present	native C float binding
-irr	ratio	excluded	the present C binding has no matching scalar result or caller work storage for this form
-irr	i64	excluded	the present C binding has no matching scalar result or caller work storage for this form
+irr	ratio	excluded	the present C binding has no matching scalar result or caller work storage
+irr	i64	excluded	the present C binding has no matching scalar result or caller work storage
 mirr	f32	present	native C float binding
-mirr	ratio	excluded	the present C binding has no matching scalar result or caller work storage for this form
-mirr	i64	excluded	the present C binding has no matching scalar result or caller work storage for this form
+mirr	ratio	excluded	the present C binding has no matching scalar result or caller work storage
+mirr	i64	excluded	the present C binding has no matching scalar result or caller work storage
 npv_dated	f32	present	native C float binding
-npv_dated	ratio	excluded	the present C binding has no matching scalar result or caller work storage for this form
-npv_dated	i64	excluded	the present C binding has no matching scalar result or caller work storage for this form
+npv_dated	ratio	excluded	the present C binding has no matching scalar result or caller work storage
+npv_dated	i64	excluded	the present C binding has no matching scalar result or caller work storage
 xnpv_with	f32	present	native C float binding
 xnpv_with	ratio	absent	ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
 xnpv_with	i64	absent	ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
 xnpv	f32	present	native C float binding
 xnpv	ratio	absent	ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
 xnpv	i64	absent	ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
-xnpv_dates	f32	excluded	the present C binding has no matching scalar result or caller work storage for this form
+xnpv_dates	f32	excluded	the present C binding has no matching scalar result or caller work storage
 xnpv_dates	ratio	absent	ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
 xnpv_dates	i64	absent	ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
 irr_dated	f32	present	native C float binding
-irr_dated	ratio	excluded	the present C binding has no matching scalar result or caller work storage for this form
-irr_dated	i64	excluded	the present C binding has no matching scalar result or caller work storage for this form
+irr_dated	ratio	excluded	the present C binding has no matching scalar result or caller work storage
+irr_dated	i64	excluded	the present C binding has no matching scalar result or caller work storage
 xirr	f32	present	native C float binding
 xirr	ratio	absent	ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
 xirr	i64	absent	ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
@@ -141,8 +141,8 @@ inverse	f32	present	native C float binding
 inverse	ratio	absent	uncertain: to do; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
 inverse	i64	absent	uncertain: to do; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
 is_row_stochastic	f32	present	native C float binding
-is_row_stochastic	ratio	excluded	the present C binding has no matching scalar result or caller work storage for this form
-is_row_stochastic	i64	excluded	the present C binding has no matching scalar result or caller work storage for this form
+is_row_stochastic	ratio	excluded	the present C binding has no matching scalar result or caller work storage
+is_row_stochastic	i64	excluded	the present C binding has no matching scalar result or caller work storage
 distribution_after	f32	present	native C float binding
 distribution_after	ratio	absent	uncertain: to do; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
 distribution_after	i64	absent	uncertain: to do; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
@@ -188,15 +188,15 @@ pv	i64	present	rounded double result; integer conversion checked
 pmt	f32	present	native C float binding
 pmt	ratio	present	rounded double result; integer conversion checked
 pmt	i64	present	rounded double result; integer conversion checked
-loan_summary	f32	excluded	the present C binding has no matching scalar result or caller work storage for this form
+loan_summary	f32	excluded	the present C binding has no matching scalar result or caller work storage
 loan_summary	ratio	absent	ratio: the result has no equality; integer: the result has no equality
 loan_summary	i64	absent	ratio: the result has no equality; integer: the result has no equality
-loan_compare	f32	excluded	the present C binding has no matching scalar result or caller work storage for this form
+loan_compare	f32	excluded	the present C binding has no matching scalar result or caller work storage
 loan_compare	ratio	absent	uncertain: to do; ratio: the result is a record; integer: the result is a record
 loan_compare	i64	absent	uncertain: to do; ratio: the result is a record; integer: the result is a record
-extra_payment_effect	f32	excluded	the present C binding has no matching scalar result or caller work storage for this form
-extra_payment_effect	ratio	excluded	the present C binding has no matching scalar result or caller work storage for this form
-extra_payment_effect	i64	excluded	the present C binding has no matching scalar result or caller work storage for this form
-savings_goal	f32	excluded	the present C binding has no matching scalar result or caller work storage for this form
+extra_payment_effect	f32	excluded	the present C binding has no matching scalar result or caller work storage
+extra_payment_effect	ratio	excluded	the present C binding has no matching scalar result or caller work storage
+extra_payment_effect	i64	excluded	the present C binding has no matching scalar result or caller work storage
+savings_goal	f32	excluded	the present C binding has no matching scalar result or caller work storage
 savings_goal	ratio	absent	ratio: the tool cannot name the type When here; integer: the tool cannot name the type When here
 savings_goal	i64	absent	ratio: the tool cannot name the type When here; integer: the tool cannot name the type When here

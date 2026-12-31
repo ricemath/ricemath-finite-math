@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -50,10 +51,8 @@ def scalar_params(row: dict[str, str], header: str) -> list[tuple[str, str]]:
 def wrapper(row: dict[str, str], params: list[tuple[str, str]], form: str) -> str:
     """Render a full exported definition, visible to header consumers and the linker keeper."""
     name = "rm_finite_" + row["function"] + "_" + form
-    declarations = [
-        f"{n}: {('RmRatio' if form == 'ratio' else 'i64') if t == 'double' else {'uint32_t': 'u32', 'int32_t': 'i32'}[t]}"
-        for t, n in params
-    ]
+    types = {"double": "RmRatio" if form == "ratio" else "i64", "uint32_t": "u32", "int32_t": "i32"}
+    declarations = [f"{n}: {types[t]}" for t, n in params]
     names = ", ".join(f'"{n}"' for _, n in params) + ', "out"'
     timing = "when" if any(n == "when" for _, n in params) else "0"
     conversions = []
@@ -62,13 +61,18 @@ def wrapper(row: dict[str, str], params: list[tuple[str, str]], form: str) -> st
             value = param if form == "ratio" else f"RmRatio {{ num: {param}, den: 1 }}"
             conversions.append(f'let {param} = real({value}, "{param}")?;')
     arguments = ", ".join("timing" if n == "when" else n for _, n in params)
-    core = f"ricemath_finite_math::{row['module']}::{row['function']}({arguments}).map_err(CallError::Core)"
+    core = (
+        f"ricemath_finite_math::{row['module']}::{row['function']}({arguments})"
+        ".map_err(CallError::Core)"
+    )
     return f"""/// The `{form}` form of `{row["function"]}`; rounded result, checked integer inputs.
 /// # Safety
 /// `out` must be aligned, writable and disjoint from `detail`.
 /// `detail` may be null; otherwise it must be aligned and writable for one struct.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn {name}({", ".join(declarations)}, out: *mut f64, detail: *mut RmFiniteErrorDetail) -> i32 {{
+pub unsafe extern "C" fn {name}(
+    {", ".join(declarations)}, out: *mut f64, detail: *mut RmFiniteErrorDetail,
+) -> i32 {{
     finish(scalar_boundary(out, {timing}, &[{names}], |timing| {{
         let _ = timing;
         {" ".join(conversions)}
@@ -93,7 +97,7 @@ def tests(row: dict[str, str], params: list[tuple[str, str]]) -> str:
             if exact is None:
                 msg = f"no scalar example: {row['function']}: {example}"
                 raise ValueError(msg)
-            value = f"({example})"
+            value = example
             pair = f"RmRatio {{ num: {exact.numerator}, den: {exact.denominator} }}"
             integer = str(exact.numerator // exact.denominator)
             single = value.replace("_f64", "_f32")
@@ -132,13 +136,19 @@ def tests(row: dict[str, str], params: list[tuple[str, str]]) -> str:
             changed[index] = replacement
             lines += [
                 "actual = 123.0;",
-                f"assert_eq!({base}_{form}({', '.join(changed)}, &mut actual, std::ptr::null_mut()), {1 + 256 * (index + 1)});",
+                f"assert_eq!({base}_{form}({', '.join(changed)}, &mut actual, "
+                f"std::ptr::null_mut()), {1 + 256 * (index + 1)});",
                 "assert_eq!(actual, 123.0);",
             ]
+    core_args = [
+        "ricemath_finite_math::When::" + ("Begin" if v == "1" else "End") if n == "when" else v
+        for (_, n), v in zip(params, singles, strict=True)
+    ]
+    core_call = f"ricemath_finite_math::{row['module']}::{row['function']}"
     lines += [
         "let mut single = 0.0;",
         f"assert_eq!({base}_f32({', '.join(singles)}, &mut single, std::ptr::null_mut()), 0);",
-        f"assert_eq!(single.to_bits(), ricemath_finite_math::{row['module']}::{row['function']}({', '.join('ricemath_finite_math::When::Begin' if n == 'when' and v == '1' else 'ricemath_finite_math::When::End' if n == 'when' else v for (_, n), v in zip(params, singles, strict=True))}).unwrap().to_bits());",
+        f"assert_eq!(single.to_bits(), {core_call}({', '.join(core_args)}).unwrap().to_bits());",
         "}",
         "}\n",
     ]
@@ -168,7 +178,7 @@ fn real(value: RmRatio, name: &'static str) -> Result<f64, CallError> {
     let fraction = (value.num, value.den).to_fraction();
     let result = fraction.and_then(|f| {
         if f.denom() == 1 {
-            i64::try_from(f.numer()).ok().and_then(ExactNumber::to_f64)
+            f.to_f64().filter(|v| ricemath_finite_math::Fraction::from_float_exact(*v) == Some(f))
         } else { f.to_f64() }
     });
     result.ok_or(CallError::Core(Error::InvalidInput {
@@ -191,19 +201,20 @@ fn real(value: RmRatio, name: &'static str) -> Result<f64, CallError> {
                 report.append(f"{row['function']}\t{ending}\tpresent\tnative C float binding")
             elif ending != "f32" and params and row["ratio"] == "rounded":
                 source += wrapper(row, params, ending)
-                cparams = [
-                    f"{('rm_ratio' if ending == 'ratio' else 'int64_t') if t == 'double' else t} {n}"
-                    for t, n in params
-                ]
+                real_type = "rm_ratio" if ending == "ratio" else "int64_t"
+                cparams = [f"{real_type if t == 'double' else t} {n}" for t, n in params]
                 declarations.append(
-                    f"int32_t rm_finite_{row['function']}_{ending}({', '.join(cparams)}, double *out, rm_finite_error_detail *detail);"
+                    f"int32_t rm_finite_{row['function']}_{ending}({', '.join(cparams)}, "
+                    "double *out, rm_finite_error_detail *detail);"
                 )
                 report.append(
-                    f"{row['function']}\t{ending}\tpresent\trounded double result; integer conversion checked"
+                    f"{row['function']}\t{ending}\tpresent\trounded double result; "
+                    "integer conversion checked"
                 )
             else:
                 report.append(
-                    f"{row['function']}\t{ending}\texcluded\tthe present C binding has no matching scalar result or caller work storage for this form"
+                    f"{row['function']}\t{ending}\texcluded\t"
+                    "the present C binding has no matching scalar result or caller work storage"
                 )
         if params and row["ratio"] == "rounded":
             test += tests(row, params)
@@ -224,10 +235,17 @@ def main() -> int:
     """Write generated artifacts, or fail if any coverage artifact is stale."""
     check = sys.argv[1:] == ["--check"]
     failed = False
-    for path, text in render().items():
+    for path, raw in render().items():
+        text = raw
         if path.suffix == ".rs":
             text = subprocess.run(
-                ["rustfmt", "--edition", "2024", "--emit", "stdout"],
+                [
+                    shutil.which("rustfmt") or "/usr/bin/rustfmt",
+                    "--edition",
+                    "2024",
+                    "--emit",
+                    "stdout",
+                ],
                 input=text,
                 text=True,
                 capture_output=True,

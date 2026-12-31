@@ -7,7 +7,7 @@ fn balance_after_examples() {
     // SAFETY: outputs are aligned, writable, disjoint, and detail is null.
     unsafe {
         assert_eq!(
-            rm_finite_balance_after((0.0_f64), 2, (100.0), 1, &mut plain, std::ptr::null_mut()),
+            rm_finite_balance_after(0.0_f64, 2, 100.0, 1, &mut plain, std::ptr::null_mut()),
             0
         );
         assert_eq!(
@@ -116,19 +116,12 @@ fn balance_after_examples() {
         assert_eq!(actual, 123.0);
         let mut single = 0.0;
         assert_eq!(
-            rm_finite_balance_after_f32(
-                (0.0_f32),
-                2,
-                (100.0),
-                1,
-                &mut single,
-                std::ptr::null_mut()
-            ),
+            rm_finite_balance_after_f32(0.0_f32, 2, 100.0, 1, &mut single, std::ptr::null_mut()),
             0
         );
         assert_eq!(
             single.to_bits(),
-            ricemath_finite_math::amortization::balance_after((0.0_f32), 2, (100.0), 1)
+            ricemath_finite_math::amortization::balance_after(0.0_f32, 2, 100.0, 1)
                 .unwrap()
                 .to_bits()
         );
@@ -141,7 +134,7 @@ fn total_interest_examples() {
     // SAFETY: outputs are aligned, writable, disjoint, and detail is null.
     unsafe {
         assert_eq!(
-            rm_finite_total_interest((0.0_f64), 2, (100.0), &mut plain, std::ptr::null_mut()),
+            rm_finite_total_interest(0.0_f64, 2, 100.0, &mut plain, std::ptr::null_mut()),
             0
         );
         assert_eq!(
@@ -243,12 +236,12 @@ fn total_interest_examples() {
         assert_eq!(actual, 123.0);
         let mut single = 0.0;
         assert_eq!(
-            rm_finite_total_interest_f32((0.0_f32), 2, (100.0), &mut single, std::ptr::null_mut()),
+            rm_finite_total_interest_f32(0.0_f32, 2, 100.0, &mut single, std::ptr::null_mut()),
             0
         );
         assert_eq!(
             single.to_bits(),
-            ricemath_finite_math::amortization::total_interest((0.0_f32), 2, (100.0))
+            ricemath_finite_math::amortization::total_interest(0.0_f32, 2, 100.0)
                 .unwrap()
                 .to_bits()
         );
@@ -261,7 +254,7 @@ fn total_paid_examples() {
     // SAFETY: outputs are aligned, writable, disjoint, and detail is null.
     unsafe {
         assert_eq!(
-            rm_finite_total_paid((0.0_f64), 2, (100.0), &mut plain, std::ptr::null_mut()),
+            rm_finite_total_paid(0.0_f64, 2, 100.0, &mut plain, std::ptr::null_mut()),
             0
         );
         assert_eq!(
@@ -363,12 +356,12 @@ fn total_paid_examples() {
         assert_eq!(actual, 123.0);
         let mut single = 0.0;
         assert_eq!(
-            rm_finite_total_paid_f32((0.0_f32), 2, (100.0), &mut single, std::ptr::null_mut()),
+            rm_finite_total_paid_f32(0.0_f32, 2, 100.0, &mut single, std::ptr::null_mut()),
             0
         );
         assert_eq!(
             single.to_bits(),
-            ricemath_finite_math::amortization::total_paid((0.0_f32), 2, (100.0))
+            ricemath_finite_math::amortization::total_paid(0.0_f32, 2, 100.0)
                 .unwrap()
                 .to_bits()
         );
@@ -381,14 +374,7 @@ fn annuity_pv_examples() {
     // SAFETY: outputs are aligned, writable, disjoint, and detail is null.
     unsafe {
         assert_eq!(
-            rm_finite_annuity_pv(
-                (0.0_f64),
-                (10.0),
-                (5.0),
-                0,
-                &mut plain,
-                std::ptr::null_mut()
-            ),
+            rm_finite_annuity_pv(0.0_f64, 10.0, 5.0, 0, &mut plain, std::ptr::null_mut()),
             0
         );
         assert_eq!(
@@ -539,22 +525,15 @@ fn annuity_pv_examples() {
         assert_eq!(actual, 123.0);
         let mut single = 0.0;
         assert_eq!(
-            rm_finite_annuity_pv_f32(
-                (0.0_f32),
-                (10.0),
-                (5.0),
-                0,
-                &mut single,
-                std::ptr::null_mut()
-            ),
+            rm_finite_annuity_pv_f32(0.0_f32, 10.0, 5.0, 0, &mut single, std::ptr::null_mut()),
             0
         );
         assert_eq!(
             single.to_bits(),
             ricemath_finite_math::annuity::annuity_pv(
-                (0.0_f32),
-                (10.0),
-                (5.0),
+                0.0_f32,
+                10.0,
+                5.0,
                 ricemath_finite_math::When::End
             )
             .unwrap()
@@ -569,14 +548,7 @@ fn annuity_fv_examples() {
     // SAFETY: outputs are aligned, writable, disjoint, and detail is null.
     unsafe {
         assert_eq!(
-            rm_finite_annuity_fv(
-                (0.0_f64),
-                (10.0),
-                (5.0),
-                0,
-                &mut plain,
-                std::ptr::null_mut()
-            ),
+            rm_finite_annuity_fv(0.0_f64, 10.0, 5.0, 0, &mut plain, std::ptr::null_mut()),
             0
         );
         assert_eq!(
@@ -727,22 +699,15 @@ fn annuity_fv_examples() {
         assert_eq!(actual, 123.0);
         let mut single = 0.0;
         assert_eq!(
-            rm_finite_annuity_fv_f32(
-                (0.0_f32),
-                (10.0),
-                (5.0),
-                0,
-                &mut single,
-                std::ptr::null_mut()
-            ),
+            rm_finite_annuity_fv_f32(0.0_f32, 10.0, 5.0, 0, &mut single, std::ptr::null_mut()),
             0
         );
         assert_eq!(
             single.to_bits(),
             ricemath_finite_math::annuity::annuity_fv(
-                (0.0_f32),
-                (10.0),
-                (5.0),
+                0.0_f32,
+                10.0,
+                5.0,
                 ricemath_finite_math::When::End
             )
             .unwrap()
@@ -757,14 +722,7 @@ fn growing_annuity_pv_examples() {
     // SAFETY: outputs are aligned, writable, disjoint, and detail is null.
     unsafe {
         assert_eq!(
-            rm_finite_growing_annuity_pv(
-                (0.0_f64),
-                (0.0),
-                (10.0),
-                (5.0),
-                &mut plain,
-                std::ptr::null_mut()
-            ),
+            rm_finite_growing_annuity_pv(0.0_f64, 0.0, 10.0, 5.0, &mut plain, std::ptr::null_mut()),
             0
         );
         assert_eq!(
@@ -959,10 +917,10 @@ fn growing_annuity_pv_examples() {
         let mut single = 0.0;
         assert_eq!(
             rm_finite_growing_annuity_pv_f32(
-                (0.0_f32),
-                (0.0),
-                (10.0),
-                (5.0),
+                0.0_f32,
+                0.0,
+                10.0,
+                5.0,
                 &mut single,
                 std::ptr::null_mut()
             ),
@@ -970,7 +928,7 @@ fn growing_annuity_pv_examples() {
         );
         assert_eq!(
             single.to_bits(),
-            ricemath_finite_math::annuity::growing_annuity_pv((0.0_f32), (0.0), (10.0), (5.0))
+            ricemath_finite_math::annuity::growing_annuity_pv(0.0_f32, 0.0, 10.0, 5.0)
                 .unwrap()
                 .to_bits()
         );
@@ -983,7 +941,7 @@ fn perpetuity_examples() {
     // SAFETY: outputs are aligned, writable, disjoint, and detail is null.
     unsafe {
         assert_eq!(
-            rm_finite_perpetuity((0.5_f64), (10.0), 0, &mut plain, std::ptr::null_mut()),
+            rm_finite_perpetuity(0.5_f64, 10.0, 0, &mut plain, std::ptr::null_mut()),
             0
         );
         assert_eq!(
@@ -1085,14 +1043,14 @@ fn perpetuity_examples() {
         assert_eq!(actual, 123.0);
         let mut single = 0.0;
         assert_eq!(
-            rm_finite_perpetuity_f32((0.5_f32), (10.0), 0, &mut single, std::ptr::null_mut()),
+            rm_finite_perpetuity_f32(0.5_f32, 10.0, 0, &mut single, std::ptr::null_mut()),
             0
         );
         assert_eq!(
             single.to_bits(),
             ricemath_finite_math::annuity::perpetuity(
-                (0.5_f32),
-                (10.0),
+                0.5_f32,
+                10.0,
                 ricemath_finite_math::When::End
             )
             .unwrap()
@@ -1107,13 +1065,7 @@ fn growing_perpetuity_examples() {
     // SAFETY: outputs are aligned, writable, disjoint, and detail is null.
     unsafe {
         assert_eq!(
-            rm_finite_growing_perpetuity(
-                (0.5_f64),
-                (0.25),
-                (10.0),
-                &mut plain,
-                std::ptr::null_mut()
-            ),
+            rm_finite_growing_perpetuity(0.5_f64, 0.25, 10.0, &mut plain, std::ptr::null_mut()),
             0
         );
         assert_eq!(
@@ -1256,9 +1208,9 @@ fn growing_perpetuity_examples() {
         let mut single = 0.0;
         assert_eq!(
             rm_finite_growing_perpetuity_f32(
-                (0.5_f32),
-                (0.25),
-                (10.0),
+                0.5_f32,
+                0.25,
+                10.0,
                 &mut single,
                 std::ptr::null_mut()
             ),
@@ -1266,7 +1218,7 @@ fn growing_perpetuity_examples() {
         );
         assert_eq!(
             single.to_bits(),
-            ricemath_finite_math::annuity::growing_perpetuity((0.5_f32), (0.25), (10.0))
+            ricemath_finite_math::annuity::growing_perpetuity(0.5_f32, 0.25, 10.0)
                 .unwrap()
                 .to_bits()
         );
@@ -1280,9 +1232,9 @@ fn sinking_fund_payment_examples() {
     unsafe {
         assert_eq!(
             rm_finite_sinking_fund_payment(
-                (0.0_f64),
-                (10.0),
-                (50.0),
+                0.0_f64,
+                10.0,
+                50.0,
                 0,
                 &mut plain,
                 std::ptr::null_mut()
@@ -1439,9 +1391,9 @@ fn sinking_fund_payment_examples() {
         let mut single = 0.0;
         assert_eq!(
             rm_finite_sinking_fund_payment_f32(
-                (0.0_f32),
-                (10.0),
-                (50.0),
+                0.0_f32,
+                10.0,
+                50.0,
                 0,
                 &mut single,
                 std::ptr::null_mut()
@@ -1451,9 +1403,9 @@ fn sinking_fund_payment_examples() {
         assert_eq!(
             single.to_bits(),
             ricemath_finite_math::annuity::sinking_fund_payment(
-                (0.0_f32),
-                (10.0),
-                (50.0),
+                0.0_f32,
+                10.0,
+                50.0,
                 ricemath_finite_math::When::End
             )
             .unwrap()
@@ -1468,14 +1420,7 @@ fn zero_coupon_price_examples() {
     // SAFETY: outputs are aligned, writable, disjoint, and detail is null.
     unsafe {
         assert_eq!(
-            rm_finite_zero_coupon_price(
-                (100.0_f64),
-                (0.05),
-                1,
-                (2.0),
-                &mut plain,
-                std::ptr::null_mut()
-            ),
+            rm_finite_zero_coupon_price(100.0_f64, 0.05, 1, 2.0, &mut plain, std::ptr::null_mut()),
             0
         );
         assert_eq!(
@@ -1628,10 +1573,10 @@ fn zero_coupon_price_examples() {
         let mut single = 0.0;
         assert_eq!(
             rm_finite_zero_coupon_price_f32(
-                (100.0_f32),
-                (0.05),
+                100.0_f32,
+                0.05,
                 1,
-                (2.0),
+                2.0,
                 &mut single,
                 std::ptr::null_mut()
             ),
@@ -1639,7 +1584,7 @@ fn zero_coupon_price_examples() {
         );
         assert_eq!(
             single.to_bits(),
-            ricemath_finite_math::bonds::zero_coupon_price((100.0_f32), (0.05), 1, (2.0))
+            ricemath_finite_math::bonds::zero_coupon_price(100.0_f32, 0.05, 1, 2.0)
                 .unwrap()
                 .to_bits()
         );
@@ -1653,10 +1598,10 @@ fn zero_coupon_yield_examples() {
     unsafe {
         assert_eq!(
             rm_finite_zero_coupon_yield(
-                (100.0 / 1.1025_f64),
-                (100.0),
+                100.0 / 1.1025_f64,
+                100.0,
                 1,
-                (2.0),
+                2.0,
                 &mut plain,
                 std::ptr::null_mut()
             ),
@@ -1827,10 +1772,10 @@ fn zero_coupon_yield_examples() {
         let mut single = 0.0;
         assert_eq!(
             rm_finite_zero_coupon_yield_f32(
-                (100.0 / 1.1025_f32),
-                (100.0),
+                100.0 / 1.1025_f32,
+                100.0,
                 1,
-                (2.0),
+                2.0,
                 &mut single,
                 std::ptr::null_mut()
             ),
@@ -1838,7 +1783,7 @@ fn zero_coupon_yield_examples() {
         );
         assert_eq!(
             single.to_bits(),
-            ricemath_finite_math::bonds::zero_coupon_yield((100.0 / 1.1025_f32), (100.0), 1, (2.0))
+            ricemath_finite_math::bonds::zero_coupon_yield(100.0 / 1.1025_f32, 100.0, 1, 2.0)
                 .unwrap()
                 .to_bits()
         );
@@ -1851,7 +1796,7 @@ fn straight_line_examples() {
     // SAFETY: outputs are aligned, writable, disjoint, and detail is null.
     unsafe {
         assert_eq!(
-            rm_finite_straight_line((120.0_f64), (20.0), 5, &mut plain, std::ptr::null_mut()),
+            rm_finite_straight_line(120.0_f64, 20.0, 5, &mut plain, std::ptr::null_mut()),
             0
         );
         assert_eq!(
@@ -1953,12 +1898,12 @@ fn straight_line_examples() {
         assert_eq!(actual, 123.0);
         let mut single = 0.0;
         assert_eq!(
-            rm_finite_straight_line_f32((120.0_f32), (20.0), 5, &mut single, std::ptr::null_mut()),
+            rm_finite_straight_line_f32(120.0_f32, 20.0, 5, &mut single, std::ptr::null_mut()),
             0
         );
         assert_eq!(
             single.to_bits(),
-            ricemath_finite_math::depreciation::straight_line((120.0_f32), (20.0), 5)
+            ricemath_finite_math::depreciation::straight_line(120.0_f32, 20.0, 5)
                 .unwrap()
                 .to_bits()
         );
@@ -1971,7 +1916,7 @@ fn declining_balance_examples() {
     // SAFETY: outputs are aligned, writable, disjoint, and detail is null.
     unsafe {
         assert_eq!(
-            rm_finite_declining_balance((100.0_f64), (0.0), 5, 1, &mut plain, std::ptr::null_mut()),
+            rm_finite_declining_balance(100.0_f64, 0.0, 5, 1, &mut plain, std::ptr::null_mut()),
             0
         );
         assert_eq!(
@@ -2082,8 +2027,8 @@ fn declining_balance_examples() {
         let mut single = 0.0;
         assert_eq!(
             rm_finite_declining_balance_f32(
-                (100.0_f32),
-                (0.0),
+                100.0_f32,
+                0.0,
                 5,
                 1,
                 &mut single,
@@ -2093,7 +2038,7 @@ fn declining_balance_examples() {
         );
         assert_eq!(
             single.to_bits(),
-            ricemath_finite_math::depreciation::declining_balance((100.0_f32), (0.0), 5, 1)
+            ricemath_finite_math::depreciation::declining_balance(100.0_f32, 0.0, 5, 1)
                 .unwrap()
                 .to_bits()
         );
@@ -2107,8 +2052,8 @@ fn double_declining_balance_examples() {
     unsafe {
         assert_eq!(
             rm_finite_double_declining_balance(
-                (100.0_f64),
-                (20.0),
+                100.0_f64,
+                20.0,
                 5,
                 1,
                 &mut plain,
@@ -2231,8 +2176,8 @@ fn double_declining_balance_examples() {
         let mut single = 0.0;
         assert_eq!(
             rm_finite_double_declining_balance_f32(
-                (100.0_f32),
-                (20.0),
+                100.0_f32,
+                20.0,
                 5,
                 1,
                 &mut single,
@@ -2242,7 +2187,7 @@ fn double_declining_balance_examples() {
         );
         assert_eq!(
             single.to_bits(),
-            ricemath_finite_math::depreciation::double_declining_balance((100.0_f32), (20.0), 5, 1)
+            ricemath_finite_math::depreciation::double_declining_balance(100.0_f32, 20.0, 5, 1)
                 .unwrap()
                 .to_bits()
         );
@@ -2255,14 +2200,7 @@ fn sum_of_years_digits_examples() {
     // SAFETY: outputs are aligned, writable, disjoint, and detail is null.
     unsafe {
         assert_eq!(
-            rm_finite_sum_of_years_digits(
-                (120.0_f64),
-                (20.0),
-                4,
-                1,
-                &mut plain,
-                std::ptr::null_mut()
-            ),
+            rm_finite_sum_of_years_digits(120.0_f64, 20.0, 4, 1, &mut plain, std::ptr::null_mut()),
             0
         );
         assert_eq!(
@@ -2373,8 +2311,8 @@ fn sum_of_years_digits_examples() {
         let mut single = 0.0;
         assert_eq!(
             rm_finite_sum_of_years_digits_f32(
-                (120.0_f32),
-                (20.0),
+                120.0_f32,
+                20.0,
                 4,
                 1,
                 &mut single,
@@ -2384,7 +2322,7 @@ fn sum_of_years_digits_examples() {
         );
         assert_eq!(
             single.to_bits(),
-            ricemath_finite_math::depreciation::sum_of_years_digits((120.0_f32), (20.0), 4, 1)
+            ricemath_finite_math::depreciation::sum_of_years_digits(120.0_f32, 20.0, 4, 1)
                 .unwrap()
                 .to_bits()
         );
@@ -2397,7 +2335,7 @@ fn simple_interest_examples() {
     // SAFETY: outputs are aligned, writable, disjoint, and detail is null.
     unsafe {
         assert_eq!(
-            rm_finite_simple_interest((100.0_f64), (0.05), (2.0), &mut plain, std::ptr::null_mut()),
+            rm_finite_simple_interest(100.0_f64, 0.05, 2.0, &mut plain, std::ptr::null_mut()),
             0
         );
         assert_eq!(
@@ -2538,18 +2476,12 @@ fn simple_interest_examples() {
         assert_eq!(actual, 123.0);
         let mut single = 0.0;
         assert_eq!(
-            rm_finite_simple_interest_f32(
-                (100.0_f32),
-                (0.05),
-                (2.0),
-                &mut single,
-                std::ptr::null_mut()
-            ),
+            rm_finite_simple_interest_f32(100.0_f32, 0.05, 2.0, &mut single, std::ptr::null_mut()),
             0
         );
         assert_eq!(
             single.to_bits(),
-            ricemath_finite_math::interest::simple_interest((100.0_f32), (0.05), (2.0))
+            ricemath_finite_math::interest::simple_interest(100.0_f32, 0.05, 2.0)
                 .unwrap()
                 .to_bits()
         );
@@ -2562,14 +2494,7 @@ fn compound_amount_examples() {
     // SAFETY: outputs are aligned, writable, disjoint, and detail is null.
     unsafe {
         assert_eq!(
-            rm_finite_compound_amount(
-                (100.0_f64),
-                (0.1),
-                1,
-                (2.0),
-                &mut plain,
-                std::ptr::null_mut()
-            ),
+            rm_finite_compound_amount(100.0_f64, 0.1, 1, 2.0, &mut plain, std::ptr::null_mut()),
             0
         );
         assert_eq!(
@@ -2722,10 +2647,10 @@ fn compound_amount_examples() {
         let mut single = 0.0;
         assert_eq!(
             rm_finite_compound_amount_f32(
-                (100.0_f32),
-                (0.1),
+                100.0_f32,
+                0.1,
                 1,
-                (2.0),
+                2.0,
                 &mut single,
                 std::ptr::null_mut()
             ),
@@ -2733,7 +2658,7 @@ fn compound_amount_examples() {
         );
         assert_eq!(
             single.to_bits(),
-            ricemath_finite_math::interest::compound_amount((100.0_f32), (0.1), 1, (2.0))
+            ricemath_finite_math::interest::compound_amount(100.0_f32, 0.1, 1, 2.0)
                 .unwrap()
                 .to_bits()
         );
@@ -2746,13 +2671,7 @@ fn continuous_amount_examples() {
     // SAFETY: outputs are aligned, writable, disjoint, and detail is null.
     unsafe {
         assert_eq!(
-            rm_finite_continuous_amount(
-                (100.0_f64),
-                (0.0),
-                (2.0),
-                &mut plain,
-                std::ptr::null_mut()
-            ),
+            rm_finite_continuous_amount(100.0_f64, 0.0, 2.0, &mut plain, std::ptr::null_mut()),
             0
         );
         assert_eq!(
@@ -2894,18 +2813,12 @@ fn continuous_amount_examples() {
         assert_eq!(actual, 123.0);
         let mut single = 0.0;
         assert_eq!(
-            rm_finite_continuous_amount_f32(
-                (100.0_f32),
-                (0.0),
-                (2.0),
-                &mut single,
-                std::ptr::null_mut()
-            ),
+            rm_finite_continuous_amount_f32(100.0_f32, 0.0, 2.0, &mut single, std::ptr::null_mut()),
             0
         );
         assert_eq!(
             single.to_bits(),
-            ricemath_finite_math::interest::continuous_amount((100.0_f32), (0.0), (2.0))
+            ricemath_finite_math::interest::continuous_amount(100.0_f32, 0.0, 2.0)
                 .unwrap()
                 .to_bits()
         );
@@ -2918,7 +2831,7 @@ fn effective_rate_examples() {
     // SAFETY: outputs are aligned, writable, disjoint, and detail is null.
     unsafe {
         assert_eq!(
-            rm_finite_effective_rate((0.1_f64), 2, &mut plain, std::ptr::null_mut()),
+            rm_finite_effective_rate(0.1_f64, 2, &mut plain, std::ptr::null_mut()),
             0
         );
         assert_eq!(
@@ -2977,12 +2890,12 @@ fn effective_rate_examples() {
         assert_eq!(actual, 123.0);
         let mut single = 0.0;
         assert_eq!(
-            rm_finite_effective_rate_f32((0.1_f32), 2, &mut single, std::ptr::null_mut()),
+            rm_finite_effective_rate_f32(0.1_f32, 2, &mut single, std::ptr::null_mut()),
             0
         );
         assert_eq!(
             single.to_bits(),
-            ricemath_finite_math::interest::effective_rate((0.1_f32), 2)
+            ricemath_finite_math::interest::effective_rate(0.1_f32, 2)
                 .unwrap()
                 .to_bits()
         );
@@ -2995,7 +2908,7 @@ fn nominal_rate_examples() {
     // SAFETY: outputs are aligned, writable, disjoint, and detail is null.
     unsafe {
         assert_eq!(
-            rm_finite_nominal_rate((0.1025_f64), 2, &mut plain, std::ptr::null_mut()),
+            rm_finite_nominal_rate(0.1025_f64, 2, &mut plain, std::ptr::null_mut()),
             0
         );
         assert_eq!(
@@ -3049,12 +2962,12 @@ fn nominal_rate_examples() {
         assert_eq!(actual, 123.0);
         let mut single = 0.0;
         assert_eq!(
-            rm_finite_nominal_rate_f32((0.1025_f32), 2, &mut single, std::ptr::null_mut()),
+            rm_finite_nominal_rate_f32(0.1025_f32, 2, &mut single, std::ptr::null_mut()),
             0
         );
         assert_eq!(
             single.to_bits(),
-            ricemath_finite_math::interest::nominal_rate((0.1025_f32), 2)
+            ricemath_finite_math::interest::nominal_rate(0.1025_f32, 2)
                 .unwrap()
                 .to_bits()
         );
@@ -3067,7 +2980,7 @@ fn time_to_multiple_examples() {
     // SAFETY: outputs are aligned, writable, disjoint, and detail is null.
     unsafe {
         assert_eq!(
-            rm_finite_time_to_multiple((1.0_f64), (2.0), &mut plain, std::ptr::null_mut()),
+            rm_finite_time_to_multiple(1.0_f64, 2.0, &mut plain, std::ptr::null_mut()),
             0
         );
         assert_eq!(
@@ -3162,12 +3075,12 @@ fn time_to_multiple_examples() {
         assert_eq!(actual, 123.0);
         let mut single = 0.0;
         assert_eq!(
-            rm_finite_time_to_multiple_f32((1.0_f32), (2.0), &mut single, std::ptr::null_mut()),
+            rm_finite_time_to_multiple_f32(1.0_f32, 2.0, &mut single, std::ptr::null_mut()),
             0
         );
         assert_eq!(
             single.to_bits(),
-            ricemath_finite_math::interest::time_to_multiple((1.0_f32), (2.0))
+            ricemath_finite_math::interest::time_to_multiple(1.0_f32, 2.0)
                 .unwrap()
                 .to_bits()
         );
@@ -3181,11 +3094,11 @@ fn ipmt_examples() {
     unsafe {
         assert_eq!(
             rm_finite_ipmt(
-                (0.01_f64),
+                0.01_f64,
                 1,
-                (12.0),
-                (1000.0),
-                (0.0),
+                12.0,
+                1000.0,
+                0.0,
                 1,
                 &mut plain,
                 std::ptr::null_mut()
@@ -3418,11 +3331,11 @@ fn ipmt_examples() {
         let mut single = 0.0;
         assert_eq!(
             rm_finite_ipmt_f32(
-                (0.01_f32),
+                0.01_f32,
                 1,
-                (12.0),
-                (1000.0),
-                (0.0),
+                12.0,
+                1000.0,
+                0.0,
                 1,
                 &mut single,
                 std::ptr::null_mut()
@@ -3432,11 +3345,11 @@ fn ipmt_examples() {
         assert_eq!(
             single.to_bits(),
             ricemath_finite_math::payment_parts::ipmt(
-                (0.01_f32),
+                0.01_f32,
                 1,
-                (12.0),
-                (1000.0),
-                (0.0),
+                12.0,
+                1000.0,
+                0.0,
                 ricemath_finite_math::When::Begin
             )
             .unwrap()
@@ -3452,11 +3365,11 @@ fn ppmt_examples() {
     unsafe {
         assert_eq!(
             rm_finite_ppmt(
-                (0.0_f64),
+                0.0_f64,
                 1,
-                (10.0),
-                (1000.0),
-                (0.0),
+                10.0,
+                1000.0,
+                0.0,
                 0,
                 &mut plain,
                 std::ptr::null_mut()
@@ -3689,11 +3602,11 @@ fn ppmt_examples() {
         let mut single = 0.0;
         assert_eq!(
             rm_finite_ppmt_f32(
-                (0.0_f32),
+                0.0_f32,
                 1,
-                (10.0),
-                (1000.0),
-                (0.0),
+                10.0,
+                1000.0,
+                0.0,
                 0,
                 &mut single,
                 std::ptr::null_mut()
@@ -3703,11 +3616,11 @@ fn ppmt_examples() {
         assert_eq!(
             single.to_bits(),
             ricemath_finite_math::payment_parts::ppmt(
-                (0.0_f32),
+                0.0_f32,
                 1,
-                (10.0),
-                (1000.0),
-                (0.0),
+                10.0,
+                1000.0,
+                0.0,
                 ricemath_finite_math::When::End
             )
             .unwrap()
@@ -3723,10 +3636,10 @@ fn nper_examples() {
     unsafe {
         assert_eq!(
             rm_finite_nper(
-                (0.0_f64),
-                (-100.0),
-                (1200.0),
-                (0.0),
+                0.0_f64,
+                -100.0,
+                1200.0,
+                0.0,
                 0,
                 &mut plain,
                 std::ptr::null_mut()
@@ -3945,10 +3858,10 @@ fn nper_examples() {
         let mut single = 0.0;
         assert_eq!(
             rm_finite_nper_f32(
-                (0.0_f32),
-                (-100.0),
-                (1200.0),
-                (0.0),
+                0.0_f32,
+                -100.0,
+                1200.0,
+                0.0,
                 0,
                 &mut single,
                 std::ptr::null_mut()
@@ -3958,10 +3871,10 @@ fn nper_examples() {
         assert_eq!(
             single.to_bits(),
             ricemath_finite_math::periods_rate::nper(
-                (0.0_f32),
-                (-100.0),
-                (1200.0),
-                (0.0),
+                0.0_f32,
+                -100.0,
+                1200.0,
+                0.0,
                 ricemath_finite_math::When::End
             )
             .unwrap()
@@ -3977,10 +3890,10 @@ fn rate_examples() {
     unsafe {
         assert_eq!(
             rm_finite_rate(
-                (12.0_f64),
-                (-100.0),
-                (1200.0),
-                (0.0),
+                12.0_f64,
+                -100.0,
+                1200.0,
+                0.0,
                 0,
                 &mut plain,
                 std::ptr::null_mut()
@@ -4199,10 +4112,10 @@ fn rate_examples() {
         let mut single = 0.0;
         assert_eq!(
             rm_finite_rate_f32(
-                (12.0_f32),
-                (-100.0),
-                (1200.0),
-                (0.0),
+                12.0_f32,
+                -100.0,
+                1200.0,
+                0.0,
                 0,
                 &mut single,
                 std::ptr::null_mut()
@@ -4212,10 +4125,10 @@ fn rate_examples() {
         assert_eq!(
             single.to_bits(),
             ricemath_finite_math::periods_rate::rate(
-                (12.0_f32),
-                (-100.0),
-                (1200.0),
-                (0.0),
+                12.0_f32,
+                -100.0,
+                1200.0,
+                0.0,
                 ricemath_finite_math::When::End
             )
             .unwrap()
@@ -4231,10 +4144,10 @@ fn fv_examples() {
     unsafe {
         assert_eq!(
             rm_finite_fv(
-                (0.0_f64),
-                (12.0),
-                (-100.0),
-                (0.0),
+                0.0_f64,
+                12.0,
+                -100.0,
+                0.0,
                 0,
                 &mut plain,
                 std::ptr::null_mut()
@@ -4445,10 +4358,10 @@ fn fv_examples() {
         let mut single = 0.0;
         assert_eq!(
             rm_finite_fv_f32(
-                (0.0_f32),
-                (12.0),
-                (-100.0),
-                (0.0),
+                0.0_f32,
+                12.0,
+                -100.0,
+                0.0,
                 0,
                 &mut single,
                 std::ptr::null_mut()
@@ -4458,10 +4371,10 @@ fn fv_examples() {
         assert_eq!(
             single.to_bits(),
             ricemath_finite_math::tvm::fv(
-                (0.0_f32),
-                (12.0),
-                (-100.0),
-                (0.0),
+                0.0_f32,
+                12.0,
+                -100.0,
+                0.0,
                 ricemath_finite_math::When::End
             )
             .unwrap()
@@ -4477,10 +4390,10 @@ fn pv_examples() {
     unsafe {
         assert_eq!(
             rm_finite_pv(
-                (0.0_f64),
-                (12.0),
-                (-100.0),
-                (0.0),
+                0.0_f64,
+                12.0,
+                -100.0,
+                0.0,
                 0,
                 &mut plain,
                 std::ptr::null_mut()
@@ -4691,10 +4604,10 @@ fn pv_examples() {
         let mut single = 0.0;
         assert_eq!(
             rm_finite_pv_f32(
-                (0.0_f32),
-                (12.0),
-                (-100.0),
-                (0.0),
+                0.0_f32,
+                12.0,
+                -100.0,
+                0.0,
                 0,
                 &mut single,
                 std::ptr::null_mut()
@@ -4704,10 +4617,10 @@ fn pv_examples() {
         assert_eq!(
             single.to_bits(),
             ricemath_finite_math::tvm::pv(
-                (0.0_f32),
-                (12.0),
-                (-100.0),
-                (0.0),
+                0.0_f32,
+                12.0,
+                -100.0,
+                0.0,
                 ricemath_finite_math::When::End
             )
             .unwrap()
@@ -4723,10 +4636,10 @@ fn pmt_examples() {
     unsafe {
         assert_eq!(
             rm_finite_pmt(
-                (0.0_f64),
-                (12.0),
-                (1200.0),
-                (0.0),
+                0.0_f64,
+                12.0,
+                1200.0,
+                0.0,
                 0,
                 &mut plain,
                 std::ptr::null_mut()
@@ -4937,10 +4850,10 @@ fn pmt_examples() {
         let mut single = 0.0;
         assert_eq!(
             rm_finite_pmt_f32(
-                (0.0_f32),
-                (12.0),
-                (1200.0),
-                (0.0),
+                0.0_f32,
+                12.0,
+                1200.0,
+                0.0,
                 0,
                 &mut single,
                 std::ptr::null_mut()
@@ -4950,10 +4863,10 @@ fn pmt_examples() {
         assert_eq!(
             single.to_bits(),
             ricemath_finite_math::tvm::pmt(
-                (0.0_f32),
-                (12.0),
-                (1200.0),
-                (0.0),
+                0.0_f32,
+                12.0,
+                1200.0,
+                0.0,
                 ricemath_finite_math::When::End
             )
             .unwrap()
