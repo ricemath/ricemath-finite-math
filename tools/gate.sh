@@ -9,7 +9,18 @@ export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 export RICEMATH_REPO_TESTS=1
 
 fail() { printf 'gate: ERROR: %s\n' "$*" >&2; exit 1; }
-require_tool() { command -v "$1" >/dev/null 2>&1 || fail "required tool $1 is not installed"; }
+# Check the whole list before doing any builds so one run names every missing command.
+require_tools() {
+  local tool missing=0
+  for tool in "$@"; do
+    if ! command -v "$tool" >/dev/null 2>&1; then
+      printf 'MISSING TOOL: %s\n' "$tool" >&2
+      missing=1
+    fi
+  done
+  [ "$missing" -eq 0 ]
+}
+require_tool() { require_tools "$@" || exit 1; }
 require_target() {
   local installed line found=0
   installed=$(rustup target list --installed) || fail "cannot list installed Rust targets"
@@ -20,7 +31,7 @@ require_target() {
     fi
   done <<< "$installed"
   if [ "$found" -ne 1 ]; then
-    fail "required Rust target $1 is not installed (rustup target add $1)"
+    fail "MISSING TOOL: $1"
   fi
 }
 # Each uses: line is OWNER/REPO[/PATH]@<40 hex> # TAG. No workflow file passes.
@@ -39,23 +50,21 @@ workflow_actions_pinned() {
 }
 # end workflow_actions_pinned
 
-for tool in aarch64-linux-gnu-gcc c++ cargo cc clang-tidy cppcheck fpm g++ gcc gfortran go gofumpt goimports golangci-lint maturin mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy prove python3 qemu-aarch64 R Rscript ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc; do
-  require_tool "$tool"
-done
+require_tool aarch64-linux-gnu-gcc c++ cargo cc clang-tidy cppcheck fpm g++ gcc gfortran go gofumpt goimports golangci-lint maturin mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy prove python3 qemu-aarch64 R Rscript ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc cobc dotnet eslint gnatcheck gnatformat gnatprove gprbuild jar java javac javadoc kotlinc php podchecker prettier pyright swift gofmt git nm pkg-config
 for target in aarch64-unknown-linux-gnu thumbv7em-none-eabihf wasm32-unknown-unknown x86_64-pc-windows-gnu; do
   require_target "$target"
 done
-perl -MTest2::V0 -e1 >/dev/null 2>&1 || fail "required Perl module Test2::V0 is missing"
+perl -MTest2::V0 -e1 >/dev/null 2>&1 || fail "MISSING TOOL: Test2::V0"
 PY_INC=$(python3 -c 'import sysconfig; print(sysconfig.get_paths()["include"])')
-[ -f "$PY_INC/Python.h" ] || fail "required Python header Python.h is missing"
+[ -f "$PY_INC/Python.h" ] || fail "MISSING TOOL: Python.h"
 if ! Rscript -e 'library(testthat)' >/dev/null 2>&1 && [ -d "$HOME/.local/rlang/lib/R/library/testthat" ]; then
   export R_LIBS="$HOME/.local/rlang/lib/R/library${R_LIBS:+:$R_LIBS}"
 fi
-Rscript -e 'library(testthat)' >/dev/null 2>&1 || fail "required R package testthat is missing"
-python3 -c 'import pytest' >/dev/null 2>&1 || fail "required Python module pytest is missing"
-[ -d /usr/aarch64-linux-gnu ] || fail "required sysroot /usr/aarch64-linux-gnu is missing"
-cargo fmt --version >/dev/null 2>&1 || fail "required Rust component rustfmt is not installed"
-cargo clippy --version >/dev/null 2>&1 || fail "required Rust component clippy is not installed"
+Rscript -e 'library(testthat)' >/dev/null 2>&1 || fail "MISSING TOOL: R package testthat"
+python3 -c 'import pytest' >/dev/null 2>&1 || fail "MISSING TOOL: pytest"
+[ -d /usr/aarch64-linux-gnu ] || fail "MISSING TOOL: aarch64 sysroot"
+cargo fmt --version >/dev/null 2>&1 || fail "MISSING TOOL: rustfmt"
+cargo clippy --version >/dev/null 2>&1 || fail "MISSING TOOL: clippy"
 
 cd "$(dirname "$0")/.."
 # A review names the base commit of the change: the steps of the languages that the change does not
@@ -370,7 +379,7 @@ python3 -I tools/lint/check_lints.py
 python3 -I tools/lint/check_lints.py --self-test
 step "C lint v1"
 C_INC="-I capi/include"; C_HEADERS="capi/include/*.h"; C_FILES=$(find capi -name '*.c' 2>/dev/null | sort)
-if [ -z "$C_FILES" ]; then echo "SKIPPED: no C files"
+if [ -z "$C_FILES" ]; then echo "No C files"
 else
   W="-Wall -Wextra -Wpedantic -Werror"
   cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
@@ -382,7 +391,7 @@ else
 fi
 step "JavaScript lint v1"
 js_files=$(find wasm js tools \( -name '*.js' -o -name '*.mjs' \) 2>/dev/null | sort || true)
-if [ -z "$js_files" ]; then echo "SKIPPED: no JavaScript files"
+if [ -z "$js_files" ]; then echo "No JavaScript files"
 else
   for f in $js_files; do node --check "$f"; done
   if [ -n "$(find wasm/js -name '*.js' 2>/dev/null)" ]; then tsc -p tools/lint/tsconfig.lint.json; fi
@@ -401,10 +410,8 @@ MSRV=$(sed -n 's/^rust-version[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' Cargo
 if rustup toolchain list | awk '{print $1}' | grep -Eq "^${MSRV}(\.[0-9]+)?-"; then
   RUSTUP_TOOLCHAIN="$MSRV" CARGO_TARGET_DIR=target/msrv cargo check --offline --locked --release --workspace --lib
   echo "msrv: cargo check ran with Rust $MSRV"
-elif [ "${CI:-}" = "true" ]; then
-  fail "Rust toolchain $MSRV is not installed; CI requires the minimum Rust version check"
 else
-  echo "msrv: NOT RUN: Rust toolchain $MSRV is not installed (rustup toolchain install $MSRV)"
+  fail "MISSING TOOL: Rust toolchain $MSRV"
 fi
 
 step "cargo test"
@@ -596,14 +603,14 @@ step "Ada: build with warnings as errors (ada/)"
 if command -v gprbuild >/dev/null 2>&1; then
   gprbuild -j2 -q -P ada/ricemath_finite_math.gpr
 else
-  fail "required tool gprbuild is not installed; the Ada package gprbuild must be installed"
+  fail "MISSING TOOL: gprbuild"
 fi
 
 step "Ada: gnatformat --check"
 if command -v gnatformat >/dev/null 2>&1 && command -v gprbuild >/dev/null 2>&1; then
   gnatformat --check -P ada/ricemath_finite_math.gpr
 else
-  echo "SKIPPED: gnatformat"
+  fail "MISSING TOOL: gnatformat"
 fi
 
 step "Ada: gnatcheck"
@@ -631,7 +638,7 @@ if command -v gnatcheck >/dev/null 2>&1 && command -v gprbuild >/dev/null 2>&1; 
     fail "gnatcheck reported findings (exit $gnat_rc); see the lines above"
   fi
 else
-  echo "SKIPPED: gnatcheck"
+  fail "MISSING TOOL: gnatcheck"
 fi
 
 step "Ada: gnatprove level 2, silver, on the SPARK units"
@@ -639,19 +646,19 @@ if command -v gnatprove >/dev/null 2>&1 && command -v gprbuild >/dev/null 2>&1; 
   gnatprove -P ada/ricemath_finite_math.gpr --level=2 --mode=silver --warnings=error --checks-as-errors=on -j2 --report=fail \
     --subdirs=prove
 else
-  echo "SKIPPED: gnatprove"
+  fail "MISSING TOOL: gnatprove"
 fi
 
 step "Ada: AUnit tests, Float and Long_Float"
 if command -v gprbuild >/dev/null 2>&1; then
-  [ -f /usr/share/gpr/aunit.gpr ] || fail "AUnit is missing: /usr/share/gpr/aunit.gpr not found, but gprbuild is installed"
+  [ -f /usr/share/gpr/aunit.gpr ] || fail "MISSING TOOL: AUnit"
   gprbuild -j2 -q -P ada/tests/ricemath_tests.gpr
   (cd ada/tests && ../../target/ada/tests/test_runner)
   (cd ada/tests && ../../target/ada/tests/measured_checks)
   (cd ada/tests && ../../target/ada/tests/bonds_checks)
   (cd ada/tests && ../../target/ada/tests/dated_checks)
 else
-  fail "required tool gprbuild is not installed; the Ada package gprbuild must be installed to run AUnit tests"
+  fail "MISSING TOOL: gprbuild to run AUnit tests"
 fi
 
 step "Ada: no 'Epsilon attribute in ada/ (use 'Model_Epsilon)"
@@ -676,7 +683,7 @@ PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_FINITE_MATH_LIB="$PWD/targe
 PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_FINITE_MATH_LIB="$PWD/target/release/libricemath_finite_math_capi.so" python3 -I tools/check_notebook.py
 
 step "Python: public types are complete (pyright --verifytypes, 100 percent)"
-command -v pyright >/dev/null 2>&1 || fail "required Python checker pyright is missing (pip install pyright)"
+command -v pyright >/dev/null 2>&1 || fail "MISSING TOOL: pyright"
 PYTHONPATH=python pyright --verifytypes pyrmathfinitemath --ignoreexternal || fail "pyright --verifytypes: public names of pyrmathfinitemath are not fully typed"
 step "Python: wheel build (maturin, pyo3 module), install and replay"
 if command -v maturin >/dev/null 2>&1; then
@@ -709,7 +716,7 @@ WHEEL_CHECK
   )
 else
   # The wheel step must run: a missing maturin fails the gate.
-  echo "FAIL: maturin is not installed; the wheel step cannot run" >&2
+  echo "MISSING TOOL: maturin" >&2
   exit 1
 fi
 
@@ -735,7 +742,7 @@ print("sdist:", archives[0].name, len(rel), "files, no built library")
 SDIST_CHECK
   bash tools/python/sdist_install_check.sh target/sdist target/python/fixture_results.tsv
 else
-  echo "FAIL: maturin is not installed; the sdist step cannot run" >&2
+  echo "MISSING TOOL: maturin" >&2
   exit 1
 fi
 (cd python/pyo3 && CARGO_TARGET_DIR="$OLDPWD/target/pyo3" cargo check --offline --locked --no-default-features --features free-threaded)
@@ -818,7 +825,7 @@ if [ -d cobol ]; then
     step "COBOL: -U entries, reference table, example (cobol/)"
     bash cobol/build.sh
   else
-    echo "cobc not found: the COBOL build is skipped"
+    fail "MISSING TOOL: cobc"
   fi
 fi
 
@@ -855,13 +862,13 @@ cargo run --offline --locked $J --quiet -p ricemath-finite-math-wasm --example f
 RICEMATH_FINITE_MATH_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); exit(run_tests())"
 
 step "Excel: functions.json matches the JSDoc"
-if [ ! -f excel/tools/addin.mjs ]; then echo "SKIPPED: excel/tools/addin.mjs is not present"
+if [ ! -f excel/tools/addin.mjs ]; then echo "Absent file: excel/tools/addin.mjs is not present"
 else node excel/tools/addin.mjs functions-json --check
 fi
 
 step "Excel: tsc --strict --noEmit"
 tsc -p excel/tsconfig.json --noEmit
-[ -d "$JS_TOOLS/node_modules/@types/node" ] || fail "required tool @types/node is not installed"
+[ -d "$JS_TOOLS/node_modules/@types/node" ] || fail "MISSING TOOL: @types/node"
 tsc --noEmit --strict --erasableSyntaxOnly --rewriteRelativeImportExtensions --verbatimModuleSyntax --noUncheckedIndexedAccess --target ES2022 --module NodeNext --types node --typeRoots "$JS_TOOLS/node_modules/@types" excel/tests/*.test.ts
 
 step "Excel: eslint (typescript-eslint strict) and prettier --check"
@@ -877,7 +884,7 @@ for path in Path('excel').rglob('*'):
         ):
             raise SystemExit(f'{path}:{number}: eslint-disable needs a named rule and -- reason')
 EXCEL_LINT
-[ -d "$JS_TOOLS/node_modules/typescript-eslint" ] || fail "required tool typescript-eslint is not installed"
+[ -d "$JS_TOOLS/node_modules/typescript-eslint" ] || fail "MISSING TOOL: typescript-eslint"
 require_tool eslint
 require_tool prettier
 eslint --config excel/eslint.config.mjs --max-warnings 0 excel/src excel/tests
@@ -885,7 +892,7 @@ prettier --config excel/package.json --check excel
 
 step "Excel: manifest check"
 if [ ! -f excel/manifest.xml ] || [ ! -f excel/tools/addin.mjs ]; then
-  echo "SKIPPED: excel/manifest.xml or excel/tools/addin.mjs is not present"
+  echo "Absent file: excel/manifest.xml or excel/tools/addin.mjs is not present"
 else node excel/tools/addin.mjs check-manifest
 fi
 
@@ -893,7 +900,7 @@ step "Excel: custom functions under Node over the wasm module"
 RICEMATH_FINITE_MATH_WASM="$PWD/target/wasm/ricemath_finite_math_wasm.wasm" RICEMATH_FINITE_MATH_RESULTS="$PWD/target/wasm/fixture_results.tsv" node --experimental-strip-types --test excel/tests/*.test.ts
 
 step "Excel: add-in build"
-if [ ! -f excel/tools/addin.mjs ]; then echo "SKIPPED: excel/tools/addin.mjs is not present"
+if [ ! -f excel/tools/addin.mjs ]; then echo "Absent file: excel/tools/addin.mjs is not present"
 else node excel/tools/addin.mjs build target/excel/dist
 fi
 

@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process';
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const gate = join(repo, 'tools', 'gate.sh');
-const TOOLS = 'aarch64-linux-gnu-gcc c++ cargo cc clang-tidy cppcheck fpm g++ gcc gfortran go gofumpt goimports golangci-lint maturin mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy prove python3 qemu-aarch64 R Rscript ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc'.split(' ');
+const TOOLS = 'aarch64-linux-gnu-gcc c++ cargo cc clang-tidy cppcheck fpm g++ gcc gfortran go gofumpt goimports golangci-lint maturin mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy prove python3 qemu-aarch64 R Rscript ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc cobc dotnet eslint gnatcheck gnatformat gnatprove gprbuild jar java javac javadoc kotlinc php podchecker prettier pyright swift gofmt git nm pkg-config'.split(' ');
 const TARGETS = 'aarch64-unknown-linux-gnu thumbv7em-none-eabihf wasm32-unknown-unknown x86_64-pc-windows-gnu'.split(' ');
 
 function stub(dir, name, body) {
@@ -95,7 +95,7 @@ test('missing gprbuild fails the Ada build and names the required tool', () => {
     const text = `${result.stdout ?? ''}\n${result.stderr ?? ''}`;
     assert.notEqual(result.status, 0, text);
     assert.match(text, /gprbuild/);
-    assert.match(text, /must be installed/);
+    assert.match(text, /MISSING TOOL: gprbuild/);
     assert.equal(text.includes('SKIPPED'), false, text);
   } finally {
     rmSync(bin, { recursive: true, force: true });
