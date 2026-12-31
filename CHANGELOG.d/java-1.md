@@ -1,0 +1,1 @@
+- Added Java loan and savings summary records, loan comparison and extra-payment wrappers, and C error and status name helpers, with generated-reference replay tests.
