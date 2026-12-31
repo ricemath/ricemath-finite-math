@@ -15,3 +15,9 @@ An empty table means that each language can have each function.
 
 | language | function | reason |
 | --- | --- | --- |
+| csharp | finite_error_kind_name | the name is `ErrorKind.ToString()`: the name of an error kind is the name of the `ErrorKind` constant |
+| csharp | finite_extra_payment_effect | the result is a record of eight values that joins single functions of this language (`Calc.Pmt`, `Calc.TotalInterest`, `Calc.Nper`); the package gives each value on its own |
+| csharp | finite_loan_compare | the result is a record of seven values and the input is a pair of loan structs; the package gives each value on its own with `Calc.Pmt` and `Calc.TotalPaid` |
+| csharp | finite_loan_summary | the result is a record of eight values that joins single functions of this language (`Calc.Pmt`, `Calc.TotalPaid`, `Calc.TotalInterest`, `Calc.Ipmt`, `Calc.Ppmt`); the package gives each value on its own |
+| csharp | finite_savings_goal | the result is a record of five values that joins single functions of this language (`Calc.Pmt`, `Calc.Fv`); the package gives each value on its own |
+| csharp | finite_status_name | a status code never goes back to the caller as a number: `FiniteMathException.Kind` is an `ErrorKind`, and its name is `ErrorKind.ToString()` |
