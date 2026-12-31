@@ -987,6 +987,11 @@ if [ -f swift/gate.sh ]; then bash swift/gate.sh; else echo "Swift: no swift/gat
 step "Visual Basic package tests"
 if [ -f vb/gate.sh ]; then bash vb/gate.sh; else echo "Visual Basic: no vb/gate.sh, the package is in preparation"; fi
 
+step "Language functions: each language against the C header (self-test, check, exports)"
+python3 -I tools/check_language_functions.py --self-test
+python3 -I tools/check_language_functions.py
+python3 -I tools/check_language_functions.py --exports target/release/libricemath_finite_math_capi.so
+
 # A step of a task is a file of its own: tools/gate.d/NN-WRITER.sh, in the order of the numbers. It runs in a shell of its own.
 for part in tools/gate.d/[0-9][0-9]-*.sh; do
     [ -f "$part" ] || continue
