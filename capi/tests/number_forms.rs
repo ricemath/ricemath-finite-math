@@ -35,6 +35,7 @@ fn rounded_forms_reject_lost_integer_and_zero_denominator() {
     assert_eq!(out, 123.0);
     // SAFETY: writable disjoint outputs; null is supported.
     assert_eq!(
+        // SAFETY: outputs are aligned, writable, and disjoint.
         unsafe {
             rm_finite_simple_interest_ratio(
                 RmRatio { num: 1, den: 0 },

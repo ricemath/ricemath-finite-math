@@ -1,3 +1,9 @@
 step "Number forms: f64, f32, uncertain, ratio and integer"
 python3 -I tools/gen_number_forms.py --check --complete
 python3 -I tools/gen_c_number_forms.py --check
+step "C number forms: C99 caller and index examples"
+cargo test --offline --locked $J -p ricemath-finite-math-capi --test number_forms --test number_forms_generated
+cargo build --offline --locked $J --release -p ricemath-finite-math-capi
+mkdir -p target/capi
+cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/number_forms.c target/release/libricemath_finite_math_capi.a -ldl -lpthread -lm -o target/capi/number-forms
+target/capi/number-forms

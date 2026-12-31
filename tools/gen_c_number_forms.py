@@ -86,7 +86,7 @@ def test_call(name: str, args: list[str], target: str) -> str:
     call = f"{name}({', '.join(args)}, &raw mut {target}, core::ptr::null_mut())"
     return (
         "// SAFETY: output is aligned and writable; detail is null.\n"
-        + f"let status = unsafe {{ {call} }};"
+        f"let status = unsafe {{ {call} }};"
     )
 
 
