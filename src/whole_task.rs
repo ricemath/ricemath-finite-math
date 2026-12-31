@@ -531,3 +531,8 @@ pub use crate::rest_u::{
     ExtraPaymentEffectU, LoanSummaryU, SavingsGoalU, extra_payment_effect_u, loan_summary_u,
     savings_goal_u,
 };
+
+#[rustfmt::skip]
+#[path = "generated/whole_task.rs"]
+mod forms;
+pub use forms::*;

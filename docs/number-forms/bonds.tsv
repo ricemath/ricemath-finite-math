@@ -1,0 +1,6 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+bond_price	yes	native	yes	rounded	yes		?	
+bond_yield	yes	native	yes	rounded	yes		?	
+bond_duration	yes	native	yes	rounded	yes		?	
+zero_coupon_price	yes	native	yes	rounded	yes		100.0_f64, 0.05, 1, 2.0	
+zero_coupon_yield	yes	native	yes	rounded	yes		100.0 / 1.1025_f64, 100.0, 1, 2.0	

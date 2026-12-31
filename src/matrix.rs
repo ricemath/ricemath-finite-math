@@ -276,3 +276,8 @@ pub fn power<T: Float>(
     }
     Ok(())
 }
+
+#[rustfmt::skip]
+#[path = "generated/matrix.rs"]
+mod forms;
+pub use forms::*;

@@ -443,3 +443,8 @@ pub use crate::rest_u::{
     BondDurationU, BondPriceU, BondU, bond_duration_u, bond_price_u, bond_yield_u,
     zero_coupon_price_u, zero_coupon_yield_u,
 };
+
+#[rustfmt::skip]
+#[path = "generated/bonds.rs"]
+mod forms;
+pub use forms::*;

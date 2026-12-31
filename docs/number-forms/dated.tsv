@@ -1,0 +1,8 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+npv_dated	yes	native	yes	rounded	yes		0.1_f64, &[-100.0, 110.0], &[0.0, 1.0]	
+xnpv_with	yes	native	yes	rounded	yes		?	
+xnpv	yes	native	yes	rounded	yes		?	
+xnpv_dates	yes	native	yes	rounded	yes		?	
+irr_dated	yes	native	-	rounded	yes		&[-100.0_f64, 110.0], &[0.0, 1.0]	?
+xirr	yes	native	yes	rounded	yes		?	
+xirr_all	yes	native	-	rounded	yes		?	uncertain: the result is not a real number

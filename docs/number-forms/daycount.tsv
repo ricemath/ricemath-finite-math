@@ -1,0 +1,4 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+is_leap_year	-	-	-	-	-			no real number
+days_between	-	-	-	-	-			no real number
+day_count_factor	yes	native	-	-	-			no real parameter

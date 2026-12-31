@@ -1,0 +1,5 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+schedule	yes	native	yes	rounded	yes		0.0_f64, 2, 100.0	
+balance_after	yes	native	yes	rounded	yes		0.0_f64, 2, 100.0, 1	
+total_interest	yes	native	yes	rounded	yes		0.0_f64, 2, 100.0	
+total_paid	yes	native	yes	rounded	yes		0.0_f64, 2, 100.0	

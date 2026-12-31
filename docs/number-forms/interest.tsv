@@ -1,0 +1,7 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+simple_interest	yes	native	yes	rounded	yes		100.0_f64, 0.05, 2.0	
+compound_amount	yes	native	yes	rounded	yes		100.0_f64, 0.1, 1, 2.0	
+continuous_amount	yes	native	yes	rounded	yes		100.0_f64, 0.0, 2.0	
+effective_rate	yes	native	yes	rounded	yes		0.1_f64, 2	
+nominal_rate	yes	native	yes	rounded	yes		0.1025_f64, 2	
+time_to_multiple	yes	native	yes	rounded	yes		1.0_f64, 2.0	

@@ -1,0 +1,4 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+is_row_stochastic	yes	native	-	rounded	yes		2, &[0.5_f64; 4], 1e-12	uncertain: the result is not a real number
+distribution_after	yes	native	-	rounded	yes		?	?
+stationary_distribution	yes	native	-	rounded	yes		?	?

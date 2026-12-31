@@ -1,0 +1,4 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+lp_work_len	-	-	-	-	-			no real number
+lp_solve	-	-	-	-	-			no real number
+lp_solve_f64	yes	rounded	-	rounded	yes		Sense::Maximize, &[1.0], &[1.0], &[Relation::Le], &[2.5]	?

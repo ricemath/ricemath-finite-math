@@ -226,6 +226,11 @@ pub fn pmt<T: Float>(rate: T, nper: T, pv: T, fv: T, when: When) -> Result<T, Er
     }
 }
 
+#[rustfmt::skip]
+#[path = "generated/tvm.rs"]
+mod forms;
+pub use forms::*;
+
 #[cfg(test)]
 mod tests {
     use super::{fv, pmt, pv};

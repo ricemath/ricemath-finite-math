@@ -292,3 +292,8 @@ pub fn inverse<T: Float>(n: usize, a: &[T], out: &mut [T], work: &mut [T]) -> Re
     eliminate(n, work, out, n, true)?;
     back_substitute(n, work, out, n)
 }
+
+#[rustfmt::skip]
+#[path = "generated/linsys.rs"]
+mod forms;
+pub use forms::*;

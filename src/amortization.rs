@@ -303,3 +303,8 @@ pub fn total_paid<T: Float>(rate: T, nper: u32, principal: T) -> Result<T, Error
 }
 
 pub use crate::rest_u::schedule_u;
+
+#[rustfmt::skip]
+#[path = "generated/amortization.rs"]
+mod forms;
+pub use forms::*;

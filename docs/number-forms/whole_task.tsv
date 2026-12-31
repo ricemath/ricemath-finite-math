@@ -1,0 +1,5 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+loan_summary	yes	native	yes	rounded	yes		1200.0_f64, 0.0, 12, 12, (2027, 1, 1)	
+loan_compare	yes	native	-	-	-			?
+extra_payment_effect	yes	native	yes	rounded	yes		1200.0_f64, 0.0, 12, 12, 100.0	
+savings_goal	yes	native	yes	rounded	yes		10000.0_f64, 0.0, 0.0, 12, 40, When::End	

@@ -160,3 +160,8 @@ pub fn rate<T: Float>(nper: T, pmt: T, pv: T, fv: T, when: When) -> Result<T, Er
     })?;
     value(root)
 }
+
+#[rustfmt::skip]
+#[path = "generated/periods_rate.rs"]
+mod forms;
+pub use forms::*;
