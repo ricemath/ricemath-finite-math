@@ -39,7 +39,7 @@ def check_install_order(root: Path) -> list[str]:
     expected = {
         "csharp/README.md": "dotnet add package RiceMath.FiniteMath",
         "java/README.md": "<artifactId>ricemath-finite-math</artifactId>",
-        "wasm/js/README.md": "npm install @ricemath/finite-math",
+        "wasm/js/README.md": "npm install @ricemath/finite-math@0.1.2",
     }
     errors: list[str] = []
     for relative, command in expected.items():
