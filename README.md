@@ -45,6 +45,8 @@ The release 0.1.2 is on crates.io.
 
 Perl users can install [Math::RiceMath::FiniteMath](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/perl.md) with `cpanm Math::RiceMath::FiniteMath`.
 
+Worked examples from daily work, in Rust and Python, are on the [Worked examples](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/pages/examples.md) page.
+
 ## Quick start
 
 Calculate the monthly payment of a loan of 200 000 over 15 years at 7.5 % a year.
