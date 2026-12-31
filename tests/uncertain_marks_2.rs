@@ -29,3 +29,25 @@ fn named_functions_have_uncertainty_decisions() {
         }
     }
 }
+
+#[test]
+fn loan_comparison_exact_inputs_preserve_plain_values() {
+    use ricemath_finite_math::uncertain::Measured;
+    use ricemath_finite_math::whole_task::{LoanTerms, loan_compare, loan_compare_u};
+    let a = LoanTerms { principal: 10000.0_f64, rate_percent_per_year: 6.0,
+        payments_per_year: 12, payments: 24, fees: 50.0 };
+    let b = LoanTerms { fees: 100.0, rate_percent_per_year: 5.0, ..a };
+    let measured = |t: LoanTerms<f64>| LoanTerms { principal: Measured::exact(t.principal),
+        rate_percent_per_year: Measured::exact(t.rate_percent_per_year),
+        payments_per_year: t.payments_per_year, payments: t.payments,
+        fees: Measured::exact(t.fees) };
+    let plain = loan_compare(a, b).unwrap();
+    let u = loan_compare_u(measured(a), measured(b)).unwrap();
+    for (actual, expected) in [u.payment_a, u.payment_b, u.total_cost_a, u.total_cost_b,
+        u.payment_difference, u.cost_difference].into_iter().zip([plain.payment_a, plain.payment_b,
+        plain.total_cost_a, plain.total_cost_b, plain.payment_difference, plain.cost_difference]) {
+        assert_eq!(actual.value.to_bits(), expected.to_bits());
+        assert_eq!(actual.std_dev, 0.0);
+    }
+    assert_eq!(u.cheaper, plain.cheaper);
+}
