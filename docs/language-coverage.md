@@ -15,3 +15,4 @@ An empty table means that each language can have each function.
 
 | language | function | reason |
 | --- | --- | --- |
+| go | finite_lp_solve_exact | the name is LpSolve |
