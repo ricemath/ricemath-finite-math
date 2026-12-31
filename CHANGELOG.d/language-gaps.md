@@ -1,0 +1,1 @@
+- Store missing C functions in one gap file per language, so independent language completions merge without conflicts. Preserve shrinking-only updates and document conflict recovery.
