@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chmodSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -70,13 +70,75 @@ test('rustup cannot list installed targets', () => {
 });
 
 test('gate scripts contain no SKIPPED paths', () => {
-  const scripts = [gate, ...['kotlin', 'php', 'swift', 'vb'].map((name) => join(repo, name, 'gate.sh'))];
+  const scripts = [gate, ...readdirSync(join(repo, 'tools/gate.d')).filter((name) => name.endsWith('.sh')).map((name) => join(repo, 'tools/gate.d', name)), ...['kotlin', 'php', 'swift', 'vb'].map((name) => join(repo, name, 'gate.sh'))];
   for (const script of scripts) assert.doesNotMatch(readFileSync(script, 'utf8'), /SKIPPED/, script);
 });
 
 test('all missing commands are reported in one preflight', () => {
   const result = runGate({ missing: ['cargo', 'node', 'python3'] });
   for (const name of ['cargo', 'node', 'python3']) expectEarlyFail(result, `MISSING TOOL: ${name}`);
+});
+
+test('all missing Rust targets are reported together', () => {
+  const result = runGate({ targets: [] });
+  for (const target of TARGETS) expectEarlyFail(result, `MISSING TOOL: ${target}`);
+});
+
+test('the command preflight succeeds when every command is present', () => {
+  const src = readFileSync(gate, 'utf8');
+  const helpers = src.slice(src.indexOf('require_tools()'), src.indexOf('require_target()'));
+  const result = spawnSync('/bin/bash', ['-c', `${helpers}\nrequire_tool bash`], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stderr, '');
+});
+
+for (const [folder, tool] of [['kotlin', 'kotlinc'], ['php', 'php'], ['swift', 'swift'], ['vb', 'dotnet']]) {
+  test(`standalone ${folder} gate fails without ${tool}`, () => {
+    const bin = mkdtempSync(join(tmpdir(), 'gate-language-'));
+    try {
+      symlinkSync('/usr/bin/dirname', join(bin, 'dirname'));
+      const result = spawnSync('/bin/bash', [join(repo, folder, 'gate.sh')], {
+        env: { PATH: bin }, encoding: 'utf8', timeout: 2000,
+      });
+      expectEarlyFail(result, `MISSING TOOL: ${tool}`);
+    } finally {
+      rmSync(bin, { recursive: true, force: true });
+    }
+  });
+}
+
+for (const [prefix, tool, program] of [
+  ['perl -MTest2::V0 ', 'Test2::V0', 'perl'],
+  ["python3 -c 'import pytest'", 'pytest', 'python3'],
+  ["Rscript -e 'library(testthat)'", 'R package testthat', 'Rscript'],
+  ['cargo fmt --version', 'rustfmt', 'cargo'],
+  ['cargo clippy --version', 'clippy', 'cargo'],
+]) {
+  test(`missing module or component ${tool} fails its probe`, () => {
+    const bin = mkdtempSync(join(tmpdir(), 'gate-module-'));
+    try {
+      stub(bin, program, '#!/bin/sh\nexit 1\n');
+      const src = readFileSync(gate, 'utf8');
+      const probe = src.split('\n').find((line) => line.startsWith(prefix));
+      assert.ok(probe, `missing probe: ${prefix}`);
+      const result = spawnSync('/bin/bash', ['-c', `set -eu\nfail() { echo "$*" >&2; exit 1; }\n${probe}`], {
+        env: { PATH: bin }, encoding: 'utf8', timeout: 2000,
+      });
+      expectEarlyFail(result, `MISSING TOOL: ${tool}`);
+    } finally {
+      rmSync(bin, { recursive: true, force: true });
+    }
+  });
+}
+
+test('missing minimum Rust toolchain fails before any build', () => {
+  const src = readFileSync(gate, 'utf8');
+  const probe = src.split('\n').find((line) => line.startsWith('rustup toolchain list |'));
+  assert.ok(probe);
+  const result = spawnSync('/bin/bash', ['-c', `set -euo pipefail\nfail() { echo "$*" >&2; exit 1; }\nrustup() { echo stable-x86_64-unknown-linux-gnu; }\nMSRV=0.0.0\n${probe}`], {
+    encoding: 'utf8', timeout: 2000,
+  });
+  expectEarlyFail(result, 'MISSING TOOL: Rust toolchain 0.0.0');
 });
 
 test('missing gprbuild fails the Ada build and names the required tool', () => {
