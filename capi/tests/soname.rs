@@ -11,27 +11,35 @@ type TestResult = Result<(), Box<dyn Error>>;
 const SHORT_NAME: &str = "libricemath_finite_math_capi.so";
 
 fn library_path() -> Result<Option<PathBuf>, Box<dyn Error>> {
-    let target = std::env::var_os("CARGO_TARGET_DIR")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| {
+    let target = std::env::var_os("CARGO_TARGET_DIR").map_or_else(
+        || {
             Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("..")
                 .join("target")
-        });
+        },
+        PathBuf::from,
+    );
     let profile = if cfg!(debug_assertions) {
         "debug"
     } else {
         "release"
     };
     let target_triple = option_env!("RM_CAPI_TARGET");
-    let mut candidates = vec![target.join(profile).join(SHORT_NAME)];
+    let mut candidates = Vec::new();
     if let Some(triple) = target_triple {
         candidates.push(target.join(triple).join(profile).join(SHORT_NAME));
     }
-    candidates.push(target.join("release").join(SHORT_NAME));
+    candidates.push(target.join(profile).join(SHORT_NAME));
     if let Some(triple) = target_triple {
         candidates.push(target.join(triple).join("release").join(SHORT_NAME));
     }
+    candidates.push(target.join("release").join(SHORT_NAME));
+    candidates.push(
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .join("release")
+            .join(SHORT_NAME),
+    );
     if let Some(path) = candidates.iter().find(|path| path.is_file()) {
         return Ok(Some(path.clone()));
     }
@@ -39,7 +47,7 @@ fn library_path() -> Result<Option<PathBuf>, Box<dyn Error>> {
     // Building here can put the artifact in a different target directory from the
     // one used by the test harness. CI builds it explicitly before running tests.
     if cfg!(target_env = "musl") || is_cross_target(target_triple) {
-        eprintln!("SONAME test skipped: shared library is unavailable for this target");
+        println!("SONAME test skipped: shared library is unavailable for this target");
         return Ok(None);
     }
 
