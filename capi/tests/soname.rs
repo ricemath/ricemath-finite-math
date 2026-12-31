@@ -3,6 +3,7 @@
 #![cfg(target_os = "linux")]
 
 use core::error::Error;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -47,7 +48,10 @@ fn library_path() -> Result<Option<PathBuf>, Box<dyn Error>> {
     // Building here can put the artifact in a different target directory from the
     // one used by the test harness. CI builds it explicitly before running tests.
     if cfg!(target_env = "musl") || is_cross_target(target_triple) {
-        println!("SONAME test skipped: shared library is unavailable for this target");
+        writeln!(
+            std::io::stdout(),
+            "SONAME test skipped: shared library is unavailable for this target"
+        )?;
         return Ok(None);
     }
 
