@@ -151,11 +151,11 @@ def tests(row: dict[str, str], params: list[tuple[str, str]]) -> str:
             f"#[rustfmt::skip]\n#[test]\nfn {row['function']}_{param}_edges() {{",
             "let mut actual = 123.0;",
         ]
-        for form, values, replacement in [
+        for form, values, replacement in (
             ("i64", ints, "9_007_199_254_740_993"),
             ("ratio", pairs, "RmRatio { num: 9_007_199_254_740_993, den: 1 }"),
             ("ratio", pairs, "RmRatio { num: 1, den: 0 }"),
-        ]:
+        ):
             changed = values.copy()
             changed[index] = replacement
             lines += [
@@ -169,9 +169,9 @@ def tests(row: dict[str, str], params: list[tuple[str, str]]) -> str:
 
 def render() -> dict[Path, str]:
     """Generate wrappers, declarations, tests and explicit coverage exceptions."""
-    header = HEADER.read_text(encoding="utf-8")
-    old = re.compile(re.escape(BEGIN) + r".*?" + re.escape(END) + r"\n?", re.DOTALL)
-    header = old.sub("", header)
+    header = re.compile(re.escape(BEGIN) + r".*?" + re.escape(END) + r"\n?", re.DOTALL).sub(
+        "", HEADER.read_text(encoding="utf-8")
+    )
     source = (
         BANNER
         + """//! Scalar C ratio and integer forms from the shared index.
@@ -207,7 +207,7 @@ fn real(value: RmRatio, name: &'static str) -> Result<f64, CallError> {
     report = ["function\tform\tstatus\treason"]
     for row in rows():
         params = scalar_params(row, header)
-        for column, ending in [("f32", "f32"), ("ratio", "ratio"), ("integer", "i64")]:
+        for column, ending in (("f32", "f32"), ("ratio", "ratio"), ("integer", "i64")):
             if row[column] == "-":
                 report.append(f"{row['function']}\t{ending}\tabsent\t{row['reason']}")
                 continue
@@ -250,7 +250,7 @@ def main() -> int:
     check = sys.argv[1:] == ["--check"]
     failed = False
     # Exclusions must also be visible on both C pages.
-    for page in [ROOT / "docs/c-api.md", ROOT / "capi/README.md"]:
+    for page in (ROOT / "docs/c-api.md", ROOT / "capi/README.md"):
         text = page.read_text(encoding="utf-8")
         for row in rows():
             missing = "`" + row["function"] + "`" not in text
