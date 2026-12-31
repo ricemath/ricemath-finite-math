@@ -206,6 +206,35 @@ procedure Simplex_Checks (Path : String) is
       Assert (abs (S.To_Float (R.Dual (1)) - 1.5) < 1.0e-15, "float of 3/2");
    end Textbook;
 
+   --  Given the existing textbook LP exercise, when coefficients round-trip
+   --  through the floating API, then solving retains the exact optimum.
+   procedure Float_Route is
+      C : S.Frac_Vector := Fracs ("3 5");
+      A : S.Frac_Vector := Fracs ("1 0 0 2 3 2");
+      B : S.Frac_Vector := Fracs ("4 12 18");
+      R : S.Lp_Result;
+      E : Error;
+      procedure Convert (V : in out S.Frac_Vector) is
+      begin
+         for F of V loop
+            declare
+               X : constant Long_Float := S.To_Float (F);
+            begin
+               S.From_Float (X, F, E);
+               Assert (E.Kind = Ok, "float input conversion");
+            end;
+         end loop;
+      end Convert;
+   begin
+      Convert (C);
+      Convert (A);
+      Convert (B);
+      S.Solve (S.Maximize, C, A,
+               [S.Less_Equal, S.Less_Equal, S.Less_Equal], B, R, E);
+      Assert (E.Kind = Ok and then R.Status = S.Optimal, "float route solves");
+      Assert (S.To_Float (R.Objective) = 36.0, "float objective");
+   end Float_Route;
+
    procedure Invalid is
       One : constant S.Frac := S.From_Int (1);
       R : S.Lp_Result;
@@ -229,5 +258,6 @@ procedure Simplex_Checks (Path : String) is
 begin
    Replay;
    Textbook;
+   Float_Route;
    Invalid;
 end Simplex_Checks;

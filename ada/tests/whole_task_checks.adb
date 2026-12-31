@@ -1,4 +1,6 @@
 with Ada.Text_IO;
+with Ada.Characters.Handling;
+with Interfaces;
 with AUnit.Assertions;     use AUnit.Assertions;
 with Fixture_Reader;
 with Ricemath_Finite_Math; use Ricemath_Finite_Math;
@@ -28,6 +30,51 @@ procedure Whole_Task_Checks is
 
    --  Given boundary inputs, when checked, then errors name the field and
    --  calendar and zero-rate cases keep the specified behavior.
+   procedure Status_Checks is
+      package C renames Ricemath_Finite_Math.C_Status;
+      use type Interfaces.Integer_32;
+   begin
+      for Kind in Error_Kind loop
+         declare
+            Code : constant Interfaces.Integer_32 :=
+              Interfaces.Integer_32 (Error_Kind'Pos (Kind));
+            Name : constant String :=
+              Ada.Characters.Handling.To_Lower (Error_Kind'Image (Kind));
+         begin
+            Assert (C.Status_Name (Code) = Name, "native status name");
+            Assert
+              (C.Error_Kind_Name (Code + 256 * 17) = Name,
+               "encoded argument status");
+         end;
+      end loop;
+      Assert (C.Status_Name (6) = "null_pointer", "null status");
+      Assert (C.Status_Name (7) = "panic", "panic status");
+      Assert (C.Status_Name (8) = "unknown_error", "unknown error status");
+      Assert (C.Status_Name (-1) = "unknown", "negative status");
+      Assert (C.Error_Kind_Name (-1) = "unknown", "negative code");
+      Assert (C.Error_Kind_Name (-256) = "ok", "negative code low byte");
+   end Status_Checks;
+
+   procedure Float_Checks is
+      package F is new Ricemath_Finite_Math.Whole_Task (Float);
+      use type F.Count;
+      use type F.Cheaper;
+      S : constant F.Summary_Result :=
+        F.Loan_Summary (1200.0, 0.0, 12, 12, (2027, 1, 1));
+      G : constant F.Goal_Result := F.Savings_Goal (10000.0, 0.0, 0.0, 12, 40);
+      X : constant F.Extra_Result :=
+        F.Extra_Payment_Effect (1200.0, 0.0, 12, 12, 100.0);
+      T : constant F.Loan_Terms := (1200.0, 0.0, 12, 12, 0.0);
+      C : constant F.Comparison_Result := F.Loan_Compare (T, T);
+   begin
+      Assert (S.Err.Kind = Ok and then S.Payment = 100.0, "Float summary");
+      Assert (G.Err.Kind = Ok and then G.Deposit = 250.0, "Float goal");
+      Assert (X.Err.Kind = Ok and then X.Payments_Saved = 6, "Float extra");
+      Assert
+        (C.Err.Kind = Ok and then C.Cheaper_Loan = F.Equal,
+         "Float comparison");
+   end Float_Checks;
+
    procedure Edges is
       R : W.Summary_Result;
       X : W.Extra_Result;
@@ -209,6 +256,8 @@ procedure Whole_Task_Checks is
       end if;
    end Replay;
 begin
+   Status_Checks;
+   Float_Checks;
    Edges;
    Goal_Compare_Edges;
    Ada.Text_IO.Open
