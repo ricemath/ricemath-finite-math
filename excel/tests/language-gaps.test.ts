@@ -188,9 +188,11 @@ for (const name of ["loan_summary", "loan_compare", "extra_payment_effect", "sav
             : name === "extra_payment_effect"
               ? values.slice(0, 5)
               : values.slice(0, 6);
-      const result = new Map<Cell, Cell | undefined>(
-        fn(...args).map((r): [Cell, Cell | undefined] => [r[0] ?? "", r[1]]),
-      );
+      const pairs: [Cell, Cell | undefined][] = fn(...args).map((r): [Cell, Cell | undefined] => [
+        r[0] ?? "",
+        r[1],
+      ]);
+      const result = new Map(pairs);
       // Same relative bounds as the Rust replay in tests/whole_task.rs.
       const checks: [string, number, number][] =
         name === "loan_summary"
