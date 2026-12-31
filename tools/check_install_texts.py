@@ -4,8 +4,11 @@
 from __future__ import annotations
 
 import argparse
+import json
 import re
 from pathlib import Path
+import tomllib
+from xml.etree import ElementTree
 
 
 REGISTRY_ABSENCE = re.compile(
@@ -36,10 +39,19 @@ def problems_for(text: str, name: str) -> list[str]:
 
 
 def check_install_order(root: Path) -> list[str]:
+    cargo = tomllib.loads((root / "Cargo.toml").read_text(encoding="utf-8"))["package"]
+    version = cargo["version"]
+    csproj = ElementTree.parse(root / "csharp/src/RiceMath.FiniteMath.csproj").getroot()
+    csharp_values = {node.tag.rsplit("}", 1)[-1]: node.text for node in csproj.iter()}
+    pom = ElementTree.parse(root / "java/pom.xml").getroot()
+    pom_values = {node.tag.rsplit("}", 1)[-1]: node.text for node in pom}
+    npm = json.loads((root / "wasm/js/package.json").read_text(encoding="utf-8"))
+    if csharp_values.get("Version") != version or pom_values.get("version") != version or npm.get("version") != version:
+        return ["package project versions must match Cargo.toml"]
     expected = {
-        "csharp/README.md": "dotnet add package RiceMath.FiniteMath",
-        "java/README.md": "<artifactId>ricemath-finite-math</artifactId>",
-        "wasm/js/README.md": "npm install @ricemath/finite-math@0.1.2",
+        "csharp/README.md": f"dotnet add package {csharp_values['PackageId']}",
+        "java/README.md": f"<artifactId>{pom_values['artifactId']}</artifactId>",
+        "wasm/js/README.md": f"npm install {npm['name']}@{version}",
     }
     errors: list[str] = []
     for relative, command in expected.items():
@@ -55,7 +67,8 @@ def check_install_order(root: Path) -> list[str]:
         elif text.find("From the source", condition_at) < 0 and text.find("To build from the source", condition_at) < 0 and relative != "csharp/README.md":
             errors.append(f"{relative}: source-build steps must follow the condition")
     java = (root / "java/README.md").read_text(encoding="utf-8")
-    if "implementation 'com.ricemath:ricemath-finite-math:0.1.2'" not in java:
+    gradle = f"implementation '{pom_values['groupId']}:{pom_values['artifactId']}:{version}'"
+    if gradle not in java:
         errors.append("java/README.md: Gradle install command is missing")
     return errors
 
