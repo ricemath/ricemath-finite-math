@@ -8,7 +8,7 @@ This page is for MATLAB and Octave. Every function is in the package `ricemath.f
 
 ## Install
 
-The binding is in this repository. It is not in a package registry, so you build it from a checkout. Octave 8 or newer works on Linux and on other Unix systems. MATLAB needs your own licence. Use the same commands from the repository root.
+Build the binding from this repository. Octave 8 or newer works on Linux and on other Unix systems. MATLAB needs your own licence. Use the commands below from the repository root.
 
 There is no import line. After the paths are set, you call a function with its full name, for example `ricemath.finitemath.pmt(...)`. The Octave package `ricemath-finitemath` loads the same names with `pkg('load', 'ricemath-finitemath')`.
 
@@ -1478,7 +1478,7 @@ The build compares 6,234 test results (3,129 in `double`, 3,105 in `single`) bet
 
 Newest first. Only the changes that you can see from MATLAB and Octave are here. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-finite-math/blob/main/CHANGELOG.md).
 
-- **Unreleased:** the MATLAB and Octave binding is in the repository. It has the same 42 functions as the Rust crate, and it is not in a package registry. Build it from a checkout.
+- The MATLAB and Octave binding is maintained in the repository. It has the same 42 functions as the Rust crate. Build it from a checkout.
 - **Rust 0.1.1 and 0.1.0 (2026-12-08):** the Rust crate that this binding calls was released. All 42 functions were in 0.1.0.
 
 ## Help

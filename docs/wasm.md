@@ -1,6 +1,6 @@
 # WebAssembly module
 
-The unpublished `wasm/` workspace member provides a plain C ABI without wasm-bindgen or host imports.
+The `wasm/` workspace member provides a plain C ABI without wasm-bindgen or host imports.
 One instance is for one thread. A Rust panic traps the instance and JavaScript receives a
 `WebAssembly.RuntimeError`. The module allocates its argument and result lists; the core allocates nothing.
 
@@ -265,7 +265,7 @@ The first call gives the number 100. The second gives `value` 100, `stdDev` 20.6
 - A Rust panic is a trap that JavaScript receives as `WebAssembly.RuntimeError`.
 - Results are binary floats with no rounding to a currency unit. The caller chooses
   how to format or round them for display.
-- `@ricemath/finite-math` in `wasm/js/package.json` is private and not published.
+- The JavaScript package name and install command are documented in `wasm/js/README.md`.
 - A browser example page is not made yet.
 
 ## Example

@@ -12,7 +12,7 @@ This page is for VB.NET with .NET 10 or newer. It does not cover VBA in Office. 
 
 ## Install
 
-The package is not in a package index. Build it from the source folder. Run these steps in the repository root:
+Build the shared .NET package from the source folder. Run these steps in the repository root:
 
 1. `cargo build --release -p ricemath-finite-math-capi` makes the C library in `target/release/`.
 2. Add a project reference to the assembly: `dotnet add <your-project> reference csharp/src/RiceMath.FiniteMath.csproj`.
