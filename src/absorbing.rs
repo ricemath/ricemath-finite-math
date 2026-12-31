@@ -247,8 +247,3 @@ pub fn absorption_probabilities<T: Float>(
     }
     Ok(())
 }
-
-#[rustfmt::skip]
-#[path = "generated/absorbing.rs"]
-mod forms;
-pub use forms::*;

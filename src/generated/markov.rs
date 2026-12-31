@@ -18,41 +18,6 @@ pub fn is_row_stochastic_ratio(
     super::is_row_stochastic(n, p_f64, number::real(tol, "tol")?)
 }
 
-/// [`distribution_after`](super::distribution_after) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.
-/// `work` has a place for each number of the lists.
-///
-/// # Errors
-/// As the plain form, `Invalid` for a ratio with the denominator 0, and `Invalid` for an integer that `f64` cannot hold (it is not rounded).
-pub fn distribution_after_ratio(
-    n: usize,
-    p: &[impl ExactNumber],
-    start: &[impl ExactNumber],
-    steps: u32,
-    out: &mut [f64],
-    work: &mut [f64],
-    work_f64: &mut [f64],
-) -> Result<(), Error> {
-    let (p_f64, work_f64) = number::fill(p, work_f64, "p")?;
-    let (start_f64, _work_f64) = number::fill(start, work_f64, "start")?;
-    super::distribution_after(n, p_f64, start_f64, steps, out, work)
-}
-
-/// [`stationary_distribution`](super::stationary_distribution) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.
-/// `work` has a place for each number of the lists.
-///
-/// # Errors
-/// As the plain form, `Invalid` for a ratio with the denominator 0, and `Invalid` for an integer that `f64` cannot hold (it is not rounded).
-pub fn stationary_distribution_ratio(
-    n: usize,
-    p: &[impl ExactNumber],
-    out: &mut [f64],
-    work: &mut [f64],
-    work_f64: &mut [f64],
-) -> Result<(), Error> {
-    let (p_f64, _work_f64) = number::fill(p, work_f64, "p")?;
-    super::stationary_distribution(n, p_f64, out, work)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -60,23 +25,5 @@ mod tests {
     #[test]
     fn is_row_stochastic_forms() {
         assert_eq!(is_row_stochastic_ratio(2, &[(1, 2), (1, 2), (1, 2), (1, 2)], (1, 1_000_000_000_000), &mut [0.0; 64]), super::super::is_row_stochastic(2, &[0.5, 0.5, 0.5, 0.5], 1.0e-12));
-    }
-
-    #[test]
-    fn distribution_after_forms() {
-        let (mut out_f64, mut out_f32) = ([0.0; 1], [0.0; 1]);
-        let (mut work_f64, mut work_f32) = ([0.0; 1], [0.0; 1]);
-        assert_eq!(distribution_after_ratio(1, &[1_i64], &[1_i64], 1, &mut out_f64, &mut work_f64, &mut [0.0; 64]), super::super::distribution_after(1, &[1.0], &[1.0], 1, &mut out_f64, &mut work_f64));
-        let big = distribution_after_ratio(1, &[9_007_199_254_740_993_i64], &[1_i64], 1, &mut out_f64, &mut work_f64, &mut [0.0; 64]);
-        assert_eq!(big.err(), Some(number::refused("p")));
-    }
-
-    #[test]
-    fn stationary_distribution_forms() {
-        let (mut out_f64, mut out_f32) = ([0.0; 1], [0.0; 1]);
-        let (mut work_f64, mut work_f32) = ([0.0; 1], [0.0; 1]);
-        assert_eq!(stationary_distribution_ratio(1, &[1_i64], &mut out_f64, &mut work_f64, &mut [0.0; 64]), super::super::stationary_distribution(1, &[1.0], &mut out_f64, &mut work_f64));
-        let big = stationary_distribution_ratio(1, &[9_007_199_254_740_993_i64], &mut out_f64, &mut work_f64, &mut [0.0; 64]);
-        assert_eq!(big.err(), Some(number::refused("p")));
     }
 }

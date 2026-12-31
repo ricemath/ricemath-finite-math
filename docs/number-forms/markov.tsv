@@ -1,4 +1,4 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
 is_row_stochastic	yes	native	-	rounded	yes		2, &[0.5_f64; 4], 1e-12	uncertain: the result is not a real number
-distribution_after	yes	native	-	rounded	yes		1, &[1.0_f64], &[1.0], 1, &mut [0.0; 1], &mut [0.0; 1]	uncertain: to do
-stationary_distribution	yes	native	-	rounded	yes		1, &[1.0_f64], &mut [0.0; 1], &mut [0.0; 1]	uncertain: to do
+distribution_after	yes	native	-	-	-			uncertain: to do; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+stationary_distribution	yes	native	-	-	-			uncertain: to do; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused

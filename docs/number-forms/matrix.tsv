@@ -1,4 +1,4 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-add	yes	native	-	rounded	yes		1, 1, &[1.0_f64], &[2.0], &mut [0.0; 1]	uncertain: to do
-multiply	yes	native	-	rounded	yes		1, 1, 1, &[1.0_f64], &[2.0], &mut [0.0; 1]	uncertain: to do
-power	yes	native	-	rounded	yes		1, &[2.0_f64], 2, &mut [0.0; 1], &mut [0.0; 1]	uncertain: to do
+add	yes	native	-	-	-			uncertain: to do; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+multiply	yes	native	-	-	-			uncertain: to do; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+power	yes	native	-	-	-			uncertain: to do; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
