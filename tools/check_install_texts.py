@@ -8,7 +8,6 @@ import json
 import re
 import tomllib
 from pathlib import Path
-from xml.etree import ElementTree
 
 REGISTRY_ABSENCE = re.compile(
     r"\bnot\s+(?:yet\s+)?(?:on|in)\s+"
@@ -28,6 +27,7 @@ CONDITION = "If the registry does not have this version, build it from the sourc
 
 
 def problems_for(text: str, name: str) -> list[str]:
+    """Return registry absence statements found in one user page."""
     problems: list[str] = []
     for number, line in enumerate(text.splitlines(), 1):
         if name == "python/README.md" and line.lstrip().startswith("|") and "PyPI" in line:
@@ -38,14 +38,17 @@ def problems_for(text: str, name: str) -> list[str]:
 
 
 def check_install_order(root: Path) -> list[str]:
+    """Check package install commands and build instructions against project metadata."""
     cargo = tomllib.loads((root / "Cargo.toml").read_text(encoding="utf-8"))["package"]
     version = cargo["version"]
-    csproj = ElementTree.parse(root / "csharp/src/RiceMath.FiniteMath.csproj").getroot()
-    csharp_values = {node.tag.rsplit("}", 1)[-1]: node.text for node in csproj.iter()}
-    pom = ElementTree.parse(root / "java/pom.xml").getroot()
-    pom_values = {node.tag.rsplit("}", 1)[-1]: node.text for node in pom}
+    csharp_values = _xml_values(root / "csharp/src/RiceMath.FiniteMath.csproj")
+    pom_values = _xml_values(root / "java/pom.xml")
     npm = json.loads((root / "wasm/js/package.json").read_text(encoding="utf-8"))
-    if csharp_values.get("Version") != version or pom_values.get("version") != version or npm.get("version") != version:
+    if (
+        csharp_values.get("Version") != version
+        or pom_values.get("version") != version
+        or npm.get("version") != version
+    ):
         return ["package project versions must match Cargo.toml"]
     expected = {
         "csharp/README.md": f"dotnet add package {csharp_values['PackageId']}",
@@ -63,7 +66,11 @@ def check_install_order(root: Path) -> list[str]:
         elif relative == "wasm/js/README.md":
             if "WebAssembly guide" not in text[condition_at:]:
                 errors.append(f"{relative}: source-build steps must follow the condition")
-        elif text.find("From the source", condition_at) < 0 and text.find("To build from the source", condition_at) < 0 and relative != "csharp/README.md":
+        elif (
+            text.find("From the source", condition_at) < 0
+            and text.find("To build from the source", condition_at) < 0
+            and relative != "csharp/README.md"
+        ):
             errors.append(f"{relative}: source-build steps must follow the condition")
     java = (root / "java/README.md").read_text(encoding="utf-8")
     gradle = f"implementation '{pom_values['groupId']}:{pom_values['artifactId']}:{version}'"
@@ -73,25 +80,37 @@ def check_install_order(root: Path) -> list[str]:
 
 
 def user_pages(root: Path) -> list[Path]:
+    """Return Markdown pages intended for package users."""
     pages = [root / "README.md"]
     for folder in ("docs", "csharp", "vb", "java", "kotlin", "perl", "wasm", "python", "excel"):
         pages.extend((root / folder).rglob("*.md"))
     return sorted({path for path in pages if path.is_file()})
 
 
+def _xml_values(path: Path) -> dict[str, str]:
+    """Read simple leaf values from trusted local package project files."""
+    text = path.read_text(encoding="utf-8")
+    return dict(re.findall(r"<([A-Za-z][\w.-]*)>([^<]*)</\1>", text))
+
+
 def self_test() -> None:
+    """Check representative accepted and rejected install text."""
     phrase = "The package is not on NuGet yet."
     found = problems_for(phrase, "sample.md")
     if len(found) != 1 or "sample.md" not in found[0]:
-        raise SystemExit("self-test failed: registry absence must name the page")
+        message = "self-test failed: registry absence must name the page"
+        raise SystemExit(message)
     if problems_for("Use `dotnet add package RiceMath.FiniteMath`.", "sample.md"):
-        raise SystemExit("self-test failed: install command was rejected")
+        message = "self-test failed: install command was rejected"
+        raise SystemExit(message)
     if problems_for("| Other platforms | source package | not on PyPI yet |", "python/README.md"):
-        raise SystemExit("self-test failed: platform availability table was rejected")
+        message = "self-test failed: platform availability table was rejected"
+        raise SystemExit(message)
     print("install text check self-test: OK")
 
 
 def main() -> int:
+    """Run install-text checks and return a process status."""
     parser = argparse.ArgumentParser()
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
@@ -100,7 +119,9 @@ def main() -> int:
         self_test()
     errors = check_install_order(root)
     for path in user_pages(root):
-        errors.extend(problems_for(path.read_text(encoding="utf-8"), path.relative_to(root).as_posix()))
+        page_text = path.read_text(encoding="utf-8")
+        page_name = path.relative_to(root).as_posix()
+        errors.extend(problems_for(page_text, page_name))
     if errors:
         print("\n".join(errors))
         return 1
