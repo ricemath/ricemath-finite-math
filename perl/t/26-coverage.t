@@ -22,7 +22,10 @@ my %MISSING = (
     lp_solve =>
         'the float form is not offered; lp_solve_exact takes decimal text and gives exact Math::BigRat fractions, which has no rounding',
 );
-my %SKIP = map { $_ => 1 } qw(error_kind error_kind_name version);
+my $code_reason
+    = 'Pure Perl calls return values or throw typed exception objects; there are no packed C error codes or numeric ABI statuses to decode.';
+@MISSING{qw(error_kind error_kind_name status_name)} = ($code_reason) x 3;
+my %SKIP = map { $_ => 1 } qw(version);
 
 # Given the eight assigned gaps, when coverage is documented, then each has its Perl reason.
 my $coverage = File::Spec->catfile( $Bin, File::Spec->updir, File::Spec->updir,
@@ -37,15 +40,12 @@ close $coverage_fh or croak $!;
 for my $name ( sort keys %MISSING ) {
     is( $documented{"finite_$name"}, $MISSING{$name}, "$name has its documented reason" );
 }
-for my $name (qw(error_kind error_kind_name status_name)) {
-    ok( defined $documented{"finite_$name"}, "$name has its documented reason" );
-}
-
+ok( Math::RiceMath::FiniteMath::Error->can('kind'), 'exceptions expose the variant name' );
 
 open my $fh, '<', $header or croak $!;
 my @names;
 while ( my $line = <$fh> ) {
-    my ($name) = $line =~ /^int32_t\ rm_finite_(\w+)\(/msx;
+    my ($name) = $line =~ /^(?:int32_t\ |const\ char\ \*)rm_finite_(\w+)\(/msx;
     next if !defined $name;
     next if $name =~ /_f32\z/msx || $name =~ /_u\z/msx || $name =~ /_propagate/msx || $SKIP{$name};
     push @names, $name;
