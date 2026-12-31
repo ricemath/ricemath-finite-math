@@ -667,6 +667,9 @@ def targets() -> dict[str, str]:
     funcs = all_functions()
     return {
         "php/src/declarations.h": declarations(funcs),
+        "php/not-in-this-package.tsv": "".join(
+            f"{name}\t{reason}\n" for name, reason in NOT_IN_PACKAGE.items()
+        ),
         "php/src/FiniteMath.php": methods_source(funcs),
         "php/src/Types.php": types_source(supported(funcs)),
         "php/README.md": page_text(funcs),
