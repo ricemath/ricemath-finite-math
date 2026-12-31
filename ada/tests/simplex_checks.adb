@@ -187,33 +187,9 @@ procedure Simplex_Checks (Path : String) is
    procedure Textbook is
       R : S.Lp_Result;
       E : Error;
-   begin
-      Steps := 0;
-      S.Solve
-        (S.Maximize,
-         [S.From_Int (3), S.From_Int (5)],
-         [S.From_Int (1), S.From_Int (0), S.From_Int (0), S.From_Int (2),
-          S.From_Int (3), S.From_Int (2)],
-         [S.Less_Equal, S.Less_Equal, S.Less_Equal],
-         [S.From_Int (4), S.From_Int (12), S.From_Int (18)], R, E,
-         Tick'Unrestricted_Access);
-      Assert (E.Kind = Ok and then R.Status = S.Optimal, "textbook solves");
-      Assert (S.Image (R.Objective) = "36", "objective 36");
-      Assert (S.Image (R.Dual (1)) = "3/2" and then S.Image (R.Dual (2)) = "1",
-              "shadow prices");
-      Assert (not R.Alternative_Optima, "unique optimum");
-      Assert (Steps = R.Pivots + 1, "one callback per tableau and the end");
-      Assert (abs (S.To_Float (R.Dual (1)) - 1.5) < 1.0e-15, "float of 3/2");
-   end Textbook;
-
-   --  Given the existing textbook LP exercise, when coefficients round-trip
-   --  through the floating API, then solving retains the exact optimum.
-   procedure Float_Route is
       C : S.Frac_Vector := Fracs ("3 5");
       A : S.Frac_Vector := Fracs ("1 0 0 2 3 2");
       B : S.Frac_Vector := Fracs ("4 12 18");
-      R : S.Lp_Result;
-      E : Error;
       procedure Convert (V : in out S.Frac_Vector) is
       begin
          for F of V loop
@@ -226,14 +202,25 @@ procedure Simplex_Checks (Path : String) is
          end loop;
       end Convert;
    begin
+      --  The floating route uses the same exact solver after conversion.
       Convert (C);
       Convert (A);
       Convert (B);
-      S.Solve (S.Maximize, C, A,
-               [S.Less_Equal, S.Less_Equal, S.Less_Equal], B, R, E);
-      Assert (E.Kind = Ok and then R.Status = S.Optimal, "float route solves");
-      Assert (S.To_Float (R.Objective) = 36.0, "float objective");
-   end Float_Route;
+      Steps := 0;
+      S.Solve
+        (S.Maximize,
+         C, A,
+         [S.Less_Equal, S.Less_Equal, S.Less_Equal],
+         B, R, E,
+         Tick'Unrestricted_Access);
+      Assert (E.Kind = Ok and then R.Status = S.Optimal, "textbook solves");
+      Assert (S.Image (R.Objective) = "36", "objective 36");
+      Assert (S.Image (R.Dual (1)) = "3/2" and then S.Image (R.Dual (2)) = "1",
+              "shadow prices");
+      Assert (not R.Alternative_Optima, "unique optimum");
+      Assert (Steps = R.Pivots + 1, "one callback per tableau and the end");
+      Assert (abs (S.To_Float (R.Dual (1)) - 1.5) < 1.0e-15, "float of 3/2");
+   end Textbook;
 
    procedure Invalid is
       One : constant S.Frac := S.From_Int (1);
@@ -258,6 +245,5 @@ procedure Simplex_Checks (Path : String) is
 begin
    Replay;
    Textbook;
-   Float_Route;
    Invalid;
 end Simplex_Checks;
