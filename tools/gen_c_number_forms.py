@@ -249,6 +249,16 @@ def main() -> int:
     """Write generated artifacts, or fail if any coverage artifact is stale."""
     check = sys.argv[1:] == ["--check"]
     failed = False
+    # Exclusions must also be visible on both C pages.
+    for page in [ROOT / "docs/c-api.md", ROOT / "capi/README.md"]:
+        text = page.read_text(encoding="utf-8")
+        for row in rows():
+            if any(row[col] != "-" for col in ("ratio", "integer")) and not scalar_params(
+                row, HEADER.read_text(encoding="utf-8")
+            ):
+                if "`" + row["function"] + "`" not in text:
+                    print(f"{page.relative_to(ROOT)}: needs the exclusion for {row['function']}")
+                    failed = True
     for path, raw in render().items():
         text = raw
         if path.suffix == ".rs":
