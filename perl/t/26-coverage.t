@@ -24,6 +24,24 @@ my %MISSING = (
 );
 my %SKIP = map { $_ => 1 } qw(error_kind error_kind_name version);
 
+# Given the eight assigned gaps, when coverage is documented, then each has its Perl reason.
+my $coverage = File::Spec->catfile( $Bin, File::Spec->updir, File::Spec->updir,
+    qw(docs language-coverage.md) );
+open my $coverage_fh, '<', $coverage or croak $!;
+my %documented;
+while ( my $line = <$coverage_fh> ) {
+    my ( $name, $reason ) = $line =~ /\A\|\ perl\ \|\ (\w+)\ \|\ (.*?)\ \|\s*\z/msx;
+    $documented{$name} = $reason if defined $name;
+}
+close $coverage_fh or croak $!;
+for my $name ( sort keys %MISSING ) {
+    is( $documented{"finite_$name"}, $MISSING{$name}, "$name has its documented reason" );
+}
+for my $name (qw(error_kind error_kind_name status_name)) {
+    ok( defined $documented{"finite_$name"}, "$name has its documented reason" );
+}
+
+
 open my $fh, '<', $header or croak $!;
 my @names;
 while ( my $line = <$fh> ) {
