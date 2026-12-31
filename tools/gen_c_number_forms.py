@@ -81,21 +81,27 @@ pub unsafe extern "C" fn {name}(
 """
 
 
+def test_call(name: str, args: list[str], target: str) -> str:
+    """Render one documented unsafe call with raw output pointers."""
+    call = f"{name}({', '.join(args)}, &raw mut {target}, core::ptr::null_mut())"
+    return (
+        "// SAFETY: output is aligned and writable; detail is null.\n"
+        + f"let status = unsafe {{ {call} }};"
+    )
+
+
 def tests(row: dict[str, str], params: list[tuple[str, str]]) -> str:
-    """Exercise each generated form with index examples and each rounded integer parameter."""
-    examples = dict(zip((name for _, name in params), split_top(row["example"]), strict=True))
+    """Render index examples and an independent test for each real input boundary."""
+    examples = split_top(row["example"])
     args, pairs, ints, singles = [], [], [], []
-    for kind, name in params:
-        example = examples[name]
-        if name == "when":
-            value, pair, integer, single = "0", "0", "0", "0"
-            if "Begin" in example:
-                value = pair = integer = single = "1"
+    for (kind, _), example in zip(params, examples, strict=True):
+        if "When::" in example:
+            value = pair = integer = single = "1" if "Begin" in example else "0"
         elif kind == "double":
             exact = number(example)
             if exact is None:
-                msg = f"no scalar example: {row['function']}: {example}"
-                raise ValueError(msg)
+                message = "no scalar example: " + row["function"]
+                raise ValueError(message)
             value = example
             pair = f"RmRatio {{ num: {exact.numerator}, den: {exact.denominator} }}"
             integer = str(exact.numerator // exact.denominator)
@@ -110,22 +116,41 @@ def tests(row: dict[str, str], params: list[tuple[str, str]]) -> str:
     lines = [
         f"#[rustfmt::skip]\n#[test]\nfn {row['function']}_examples() {{",
         "let mut plain = 0.0; let mut actual = 0.0;",
-        "// SAFETY: outputs are aligned, writable, disjoint, and detail is null.",
-        "unsafe {",
-        f"assert_eq!({base}({', '.join(args)}, &mut plain, std::ptr::null_mut()), 0);",
-        f"assert_eq!({base}_ratio({', '.join(pairs)}, &mut actual, std::ptr::null_mut()), 0);",
+    ]
+    lines += [
+        test_call(base, args, "plain"),
+        "assert_eq!(status, 0);",
+        test_call(base + "_ratio", pairs, "actual"),
+        "assert_eq!(status, 0);",
         "assert_eq!(actual.to_bits(), plain.to_bits());",
     ]
-    # Integral inputs use the integer parts of the index example; compare statuses too.
     integral = [f"{v}.0" if t == "double" else v for (t, _), v in zip(params, ints, strict=True)]
     lines += [
-        f"let expected = {base}({', '.join(integral)}, &mut plain, std::ptr::null_mut());",
-        f"assert_eq!({base}_i64({', '.join(ints)}, &mut actual, std::ptr::null_mut()), expected);",
-        "if expected == 0 { assert_eq!(actual.to_bits(), plain.to_bits()); }",
+        test_call(base, integral, "plain"),
+        "let expected = status;",
+        test_call(base + "_i64", ints, "actual"),
+        "assert_eq!(status, expected);",
+        "assert_eq!(actual.to_bits(), plain.to_bits());",
+        "let mut single = 0.0;",
     ]
-    for index, (kind, _) in enumerate(params):
+    lines += [test_call(base + "_f32", singles, "single"), "assert_eq!(status, 0);"]
+    core_args = [
+        "ricemath_finite_math::When::" + ("Begin" if v == "1" else "End") if n == "when" else v
+        for (_, n), v in zip(params, singles, strict=True)
+    ]
+    core_call = f"ricemath_finite_math::{row['module']}::{row['function']}"
+    lines += [
+        f"let expected = {core_call}({', '.join(core_args)}).unwrap();",
+        "assert_eq!(single.to_bits(), expected.to_bits());",
+        "}\n",
+    ]
+    for index, (kind, param) in enumerate(params):
         if kind != "double":
             continue
+        lines += [
+            f"#[rustfmt::skip]\n#[test]\nfn {row['function']}_{param}_edges() {{",
+            "let mut actual = 123.0;",
+        ]
         for form, values, replacement in [
             ("i64", ints, "9_007_199_254_740_993"),
             ("ratio", pairs, "RmRatio { num: 9_007_199_254_740_993, den: 1 }"),
@@ -134,25 +159,11 @@ def tests(row: dict[str, str], params: list[tuple[str, str]]) -> str:
             changed = values.copy()
             changed[index] = replacement
             lines += [
-                "actual = 123.0;",
-                (
-                    f"assert_eq!({base}_{form}({', '.join(changed)}, &mut actual, "
-                    f"std::ptr::null_mut()), {1 + 256 * (index + 1)});"
-                ),
+                test_call(base + "_" + form, changed, "actual"),
+                f"assert_eq!(status, {1 + 256 * (index + 1)});",
                 "assert_eq!(actual, 123.0);",
             ]
-    core_args = [
-        "ricemath_finite_math::When::" + ("Begin" if v == "1" else "End") if n == "when" else v
-        for (_, n), v in zip(params, singles, strict=True)
-    ]
-    core_call = f"ricemath_finite_math::{row['module']}::{row['function']}"
-    lines += [
-        "let mut single = 0.0;",
-        f"assert_eq!({base}_f32({', '.join(singles)}, &mut single, std::ptr::null_mut()), 0);",
-        f"assert_eq!(single.to_bits(), {core_call}({', '.join(core_args)}).unwrap().to_bits());",
-        "}",
-        "}\n",
-    ]
+        lines += ["}\n"]
     return "\n".join(lines)
 
 
