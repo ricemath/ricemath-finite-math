@@ -32,7 +32,11 @@ def problems_for(text: str, name: str) -> list[str]:
     for number, line in enumerate(text.splitlines(), 1):
         if name == "python/README.md" and line.lstrip().startswith("|") and "PyPI" in line:
             continue
-        if REGISTRY_ABSENCE.search(line) or GENERIC_ABSENCE.search(line) or PACKAGE_INDEX_ABSENCE.search(line):
+        if (
+            REGISTRY_ABSENCE.search(line)
+            or GENERIC_ABSENCE.search(line)
+            or PACKAGE_INDEX_ABSENCE.search(line)
+        ):
             problems.append(f"{name}:{number}: registry availability must not be stated as absent")
     return problems
 
@@ -61,8 +65,14 @@ def check_install_order(root: Path) -> list[str]:
         text = path.read_text(encoding="utf-8")
         command_at = text.find(command)
         condition_at = text.find(CONDITION)
-        if command_at < 0 or condition_at < 0 or command_at > condition_at:
-            errors.append(f"{relative}: install command must come before the source-build condition")
+        if (
+            command_at < 0
+            or condition_at < 0
+            or command_at > condition_at
+        ):
+            errors.append(
+                f"{relative}: install command must come before the source-build condition"
+            )
         elif relative == "wasm/js/README.md":
             if "WebAssembly guide" not in text[condition_at:]:
                 errors.append(f"{relative}: source-build steps must follow the condition")
