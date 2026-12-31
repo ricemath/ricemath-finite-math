@@ -48,11 +48,12 @@ After 10 years you have about 15 692.93.
 
 ![A time line with an arrow up for the money that you receive and arrows down for the payments](../images/cash-flow-timeline.svg)
 
+In Rust, each function `name` takes `f64`, `name_f32` takes `f32` and rounds the result once, `name_u` takes measured numbers, and `name_ratio` takes integers and exact ratios. For example, `simple_interest(100.0, 0.05, 2.0)` gives `10.0`; `simple_interest_f32(100.0_f32, 0.05, 2.0)` gives `10.0`; `simple_interest_u` with measured inputs `100.0`, `0.05` and `2.0` gives nominal value `10.0`; and `simple_interest_ratio(100, (1, 20), 2)` gives `10.0`. A ratio result is exact when its formula uses only addition, subtraction, multiplication, division and whole powers, with no cases. Otherwise the ratio inputs are each rounded once to `f64` and the plain function gives the result. A 64-bit integer that `f64` cannot hold is an error. The list of forms is in `docs/number-forms.tsv`.
+
 ## Numbers with an uncertainty
 
 Each function below has a line `With uncertainty`. It names the uncertain form, the limits and corners that give a warning, and the jumps where an output is unavailable. See the [guide](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/guide/numbers-with-an-uncertainty.md).
 
-In Rust, each function `name` takes `f64`, `name_f32` takes `f32` and rounds the result once, `name_u` takes measured numbers, and `name_ratio` takes integers and exact ratios. For example, `simple_interest(100.0, 0.05, 2.0)` gives `10.0`; `simple_interest_f32(100.0_f32, 0.05, 2.0)` gives `10.0`; `simple_interest_u` with measured inputs `100.0`, `0.05` and `2.0` gives nominal value `10.0`; and `simple_interest_ratio(100, (1, 20), 2)` gives `10.0`. A ratio result is exact when its formula uses only addition, subtraction, multiplication, division and whole powers, with no cases. Otherwise the ratio inputs are each rounded once to `f64` and the plain function gives the result. A 64-bit integer that `f64` cannot hold is an error. The list of forms is in `docs/number-forms.tsv`.
 
 ## Words to know
 
