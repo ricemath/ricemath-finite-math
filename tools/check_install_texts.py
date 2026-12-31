@@ -28,6 +28,8 @@ CONDITION = "If the registry does not have this version, build it from the sourc
 def problems_for(text: str, name: str) -> list[str]:
     problems: list[str] = []
     for number, line in enumerate(text.splitlines(), 1):
+        if name == "python/README.md" and line.lstrip().startswith("|") and "PyPI" in line:
+            continue
         if REGISTRY_ABSENCE.search(line) or GENERIC_ABSENCE.search(line) or PACKAGE_INDEX_ABSENCE.search(line):
             problems.append(f"{name}:{number}: registry availability must not be stated as absent")
     return problems
@@ -47,6 +49,9 @@ def check_install_order(root: Path) -> list[str]:
         condition_at = text.find(CONDITION)
         if command_at < 0 or condition_at < 0 or command_at > condition_at:
             errors.append(f"{relative}: install command must come before the source-build condition")
+        elif relative == "wasm/js/README.md":
+            if "WebAssembly guide" not in text[condition_at:]:
+                errors.append(f"{relative}: source-build steps must follow the condition")
         elif text.find("From the source", condition_at) < 0 and text.find("To build from the source", condition_at) < 0 and relative != "csharp/README.md":
             errors.append(f"{relative}: source-build steps must follow the condition")
     java = (root / "java/README.md").read_text(encoding="utf-8")
@@ -69,6 +74,8 @@ def self_test() -> None:
         raise SystemExit("self-test failed: registry absence must name the page")
     if problems_for("Use `dotnet add package RiceMath.FiniteMath`.", "sample.md"):
         raise SystemExit("self-test failed: install command was rejected")
+    if problems_for("| Other platforms | source package | not on PyPI yet |", "python/README.md"):
+        raise SystemExit("self-test failed: platform availability table was rejected")
     print("install text check self-test: OK")
 
 

@@ -1,6 +1,6 @@
 # WebAssembly module
 
-The unpublished `wasm/` workspace member provides a plain C ABI without wasm-bindgen or host imports.
+The `wasm/` workspace member provides a plain C ABI without wasm-bindgen or host imports.
 One instance is for one thread. A Rust panic traps the instance and JavaScript receives a
 `WebAssembly.RuntimeError`. The module allocates its argument and result lists; the core allocates nothing.
 
