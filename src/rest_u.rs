@@ -12,7 +12,10 @@ use crate::dated::{npv_dated, xnpv_dates, xnpv_with};
 use crate::daycount::Date;
 use crate::numeric_slope::std_devs;
 use crate::uncertain::{Measured, Uncertain, UncertainError, Warning, WarningKind};
-use crate::whole_task::{extra_payment_effect, loan_summary, savings_goal};
+use crate::whole_task::{
+    Cheaper, LoanComparison, LoanTerms, extra_payment_effect, loan_compare, loan_summary,
+    savings_goal,
+};
 use crate::{Float, When, amortization};
 
 /// Joins the plain results with the standard deviations of the slopes.
@@ -975,5 +978,142 @@ pub fn xnpv_dates_u<T: Float>(
     let times: &[T] = work;
     sum_u(plain, rate, amounts, amount_std_devs, |k| {
         times.get(k).map_or(0.0, |t| t.to_f64())
+    })
+}
+
+/// The six real outputs of a loan comparison, each with a standard deviation.
+///
+/// `cheaper` is the plain classification at the nominal inputs, not a probability.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct LoanComparisonU<T> {
+    /// Payment of loan a.
+    pub payment_a: Uncertain<T>,
+    /// Payment of loan b.
+    pub payment_b: Uncertain<T>,
+    /// Total paid plus fees of loan a.
+    pub total_cost_a: Uncertain<T>,
+    /// Total paid plus fees of loan b.
+    pub total_cost_b: Uncertain<T>,
+    /// Payment of b minus payment of a.
+    pub payment_difference: Uncertain<T>,
+    /// Cost of b minus cost of a.
+    pub cost_difference: Uncertain<T>,
+    /// Classification at the nominal inputs; it has no standard deviation.
+    pub cheaper: Cheaper,
+}
+
+fn comparison_fields<T>(s: LoanComparison<T>) -> [T; 6] {
+    [
+        s.payment_a,
+        s.payment_b,
+        s.total_cost_a,
+        s.total_cost_b,
+        s.payment_difference,
+        s.cost_difference,
+    ]
+}
+
+fn plain_terms<T: Float>(t: LoanTerms<Measured<T>>) -> LoanTerms<T> {
+    LoanTerms {
+        principal: t.principal.value(),
+        rate_percent_per_year: t.rate_percent_per_year.value(),
+        payments_per_year: t.payments_per_year,
+        payments: t.payments,
+        fees: t.fees.value(),
+    }
+}
+
+/// Loan comparison with independent measured principals, annual percent rates and fees.
+///
+/// The six values have the bits of [`loan_compare`]. Counts stay exact. The `cheaper` field
+/// is the plain classification at the nominal values; no probability of being cheaper is computed.
+/// Output fields can be correlated; do not combine their standard deviations as independent inputs.
+///
+/// # Usage
+/// Supply `LoanTerms<Measured<T>>`; an exact real input has standard deviation zero.
+/// Money uses one currency, rates are percent per year, and counts are those of the plain call.
+///
+/// # Precision
+/// D45 rule: caller-type computation. Values come from the plain call in `T`; slopes use
+/// central differences in `f64`, and each standard deviation is rounded once to `T`.
+///
+/// # Errors
+/// [`UncertainError::Plain`] for invalid loan terms or a nonfinite plain result;
+/// [`UncertainError::Unavailable`] if a real output has no single finite slope.
+///
+/// # Examples
+/// ```
+/// use ricemath_finite_math::{whole_task::{LoanTerms, loan_compare_u}, uncertain::Measured};
+/// let a = LoanTerms {
+///     principal: Measured::new(10000.0_f64, 10.0).unwrap(),
+///     rate_percent_per_year: Measured::exact(6.0),
+///     payments_per_year: 12, payments: 24, fees: Measured::exact(50.0),
+/// };
+/// let b = LoanTerms { fees: Measured::exact(100.0), ..a };
+/// let result = loan_compare_u(a, b).unwrap();
+/// assert!(result.total_cost_a.std_dev > 0.0);
+/// ```
+///
+/// # See also
+/// [`loan_compare`] and [`loan_summary_u`].
+///
+/// # References
+///
+/// Method: `docs/methods/uncertain_rest_2.md#loan_compare_u`.
+pub fn loan_compare_u<T: Float>(
+    a: LoanTerms<Measured<T>>,
+    b: LoanTerms<Measured<T>>,
+) -> Result<LoanComparisonU<T>, UncertainError> {
+    let plain = loan_compare(plain_terms(a), plain_terms(b))?;
+    let g = |x: &[f64; 6]| {
+        let terms = |offset: usize, payments_per_year, payments| LoanTerms {
+            principal: x[offset],
+            rate_percent_per_year: x[offset + 1],
+            payments_per_year,
+            payments,
+            fees: x[offset + 2],
+        };
+        loan_compare(
+            terms(0, a.payments_per_year, a.payments),
+            terms(3, b.payments_per_year, b.payments),
+        )
+        .ok()
+        .map(comparison_fields)
+    };
+    let [
+        payment_a,
+        payment_b,
+        total_cost_a,
+        total_cost_b,
+        payment_difference,
+        cost_difference,
+    ] = finish(
+        comparison_fields(plain),
+        [
+            "a.principal",
+            "a.rate_percent_per_year",
+            "a.fees",
+            "b.principal",
+            "b.rate_percent_per_year",
+            "b.fees",
+        ],
+        [
+            a.principal,
+            a.rate_percent_per_year,
+            a.fees,
+            b.principal,
+            b.rate_percent_per_year,
+            b.fees,
+        ],
+        g,
+    )?;
+    Ok(LoanComparisonU {
+        payment_a,
+        payment_b,
+        total_cost_a,
+        total_cost_b,
+        payment_difference,
+        cost_difference,
+        cheaper: plain.cheaper,
     })
 }

@@ -6,8 +6,8 @@
 //! period is `rate / 100 / payments_per_year`. Payments are at the end of each period.
 //! `payments_per_year` is 1, 2, 3, 4, 6, 12, 26 or 52.
 //!
-//! There is no `_u` form of these four functions: the count of payments and the comparison are
-//! steps. For a measured rate or principal use [`total_interest_u`](crate::amortization::total_interest_u),
+//! The `_u` forms propagate the real fields; counts and classifications stay plain.
+//! For a measured rate or principal also use [`total_interest_u`](crate::amortization::total_interest_u),
 //! [`total_paid_u`](crate::amortization::total_paid_u) and the other `_u` functions of the crate.
 //! Source: the formulas of the called functions; no source was read for the record layout
 //! (locator missing).
@@ -528,8 +528,8 @@ pub fn savings_goal<T: Float>(
 }
 
 pub use crate::rest_u::{
-    ExtraPaymentEffectU, LoanSummaryU, SavingsGoalU, extra_payment_effect_u, loan_summary_u,
-    savings_goal_u,
+    ExtraPaymentEffectU, LoanComparisonU, LoanSummaryU, SavingsGoalU, extra_payment_effect_u,
+    loan_compare_u, loan_summary_u, savings_goal_u,
 };
 
 #[rustfmt::skip]
