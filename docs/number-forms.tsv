@@ -1,0 +1,68 @@
+module	function	f64	f32	uncertain	ratio	integer	formula	example	reason
+absorbing	fundamental_matrix	yes	native	-	-	-			uncertain: to do; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+absorbing	expected_steps	yes	native	-	-	-			uncertain: to do; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+absorbing	absorption_probabilities	yes	native	-	-	-			uncertain: to do; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+amortization	schedule	yes	native	yes	-	-		0.0_f64, 2, 100.0	ratio: the result has no equality; integer: the result has no equality
+amortization	balance_after	yes	native	yes	rounded	yes		0.0_f64, 2, 100.0, 1	
+amortization	total_interest	yes	native	yes	rounded	yes		0.0_f64, 2, 100.0	
+amortization	total_paid	yes	native	yes	rounded	yes		0.0_f64, 2, 100.0	
+annuity	annuity_pv	yes	native	yes	rounded	yes		0.0_f64, 10.0, 5.0, When::End	
+annuity	annuity_fv	yes	native	yes	rounded	yes		0.0_f64, 10.0, 5.0, When::End	
+annuity	growing_annuity_pv	yes	native	yes	rounded	yes		0.0_f64, 0.0, 10.0, 5.0	
+annuity	perpetuity	yes	native	yes	rounded	yes		0.5_f64, 10.0, When::End	
+annuity	growing_perpetuity	yes	native	yes	rounded	yes		0.5_f64, 0.25, 10.0	
+annuity	sinking_fund_payment	yes	native	yes	rounded	yes		0.0_f64, 10.0, 50.0, When::End	
+batch	batch_kernel	-	-	-	-	-			no real number
+batch	simple_interest_batch	yes	native	-	rounded	yes		&[100.0], &[0.05], &[2.0], &mut [Ok(0.0); 1]	?per-lane output errors remain unchanged
+batch	straight_line_batch	yes	native	-	rounded	yes		&[120.0], &[20.0], &[5], &mut [Ok(0.0); 1]	?per-lane output errors remain unchanged
+bonds	bond_price	yes	native	yes	rounded	yes		&Bond { face: 100.0_f64, coupon_rate: 0.05, frequency: 1, periods: 2, redemption: 100.0, next_coupon_fraction: 1.0 }, 0.05	
+bonds	bond_yield	yes	native	yes	rounded	yes		100.0_f64, &Bond { face: 100.0, coupon_rate: 0.05, frequency: 1, periods: 2, redemption: 100.0, next_coupon_fraction: 1.0 }	
+bonds	bond_duration	yes	native	yes	rounded	yes		&Bond { face: 100.0_f64, coupon_rate: 0.05, frequency: 1, periods: 2, redemption: 100.0, next_coupon_fraction: 1.0 }, 0.05	
+bonds	zero_coupon_price	yes	native	yes	rounded	yes		100.0_f64, 0.05, 1, 2.0	
+bonds	zero_coupon_yield	yes	native	yes	rounded	yes		100.0 / 1.1025_f64, 100.0, 1, 2.0	
+cash_flows	npv	yes	native	yes	rounded	yes		0.0_f64, &[-200.0, 80.0, 140.0]	
+cash_flows	irr	yes	native	-	rounded	yes		&[-200.0_f64, 220.0]	uncertain: to do
+cash_flows	mirr	yes	native	-	rounded	yes		&[-200.0_f64, 220.0], 0.0, 0.0	uncertain: to do
+dated	npv_dated	yes	native	yes	rounded	yes		0.1_f64, &[-100.0, 110.0], &[0.0, 1.0]	
+dated	xnpv_with	yes	native	yes	-	-			ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+dated	xnpv	yes	native	yes	-	-			ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+dated	xnpv_dates	yes	native	yes	-	-			ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+dated	irr_dated	yes	native	-	rounded	yes		&[-100.0_f64, 110.0], &[0.0, 1.0]	uncertain: to do
+dated	xirr	yes	native	yes	-	-			ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+dated	xirr_all	yes	native	-	-	-			uncertain: the result is not a real number; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+daycount	is_leap_year	-	-	-	-	-			no real number
+daycount	days_between	-	-	-	-	-			no real number
+daycount	day_count_factor	yes	native	-	-	-			no real parameter
+depreciation	straight_line	yes	native	yes	rounded	yes		120.0_f64, 20.0, 5	
+depreciation	declining_balance	yes	native	yes	rounded	yes		100.0_f64, 0.0, 5, 1	
+depreciation	double_declining_balance	yes	native	yes	rounded	yes		100.0_f64, 20.0, 5, 1	
+depreciation	sum_of_years_digits	yes	native	yes	rounded	yes		120.0_f64, 20.0, 4, 1	
+interest	simple_interest	yes	native	yes	rounded	yes		100.0_f64, 0.05, 2.0	
+interest	compound_amount	yes	native	yes	rounded	yes		100.0_f64, 0.1, 1, 2.0	
+interest	continuous_amount	yes	native	yes	rounded	yes		100.0_f64, 0.0, 2.0	
+interest	effective_rate	yes	native	yes	rounded	yes		0.1_f64, 2	
+interest	nominal_rate	yes	native	yes	rounded	yes		0.1025_f64, 2	
+interest	time_to_multiple	yes	native	yes	rounded	yes		1.0_f64, 2.0	
+linsys	determinant	yes	native	-	-	-			uncertain: to do; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+linsys	solve	yes	native	-	-	-			uncertain: to do; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+linsys	inverse	yes	native	-	-	-			uncertain: to do; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+markov	is_row_stochastic	yes	native	-	rounded	yes		2, &[0.5_f64; 4], 1e-12	uncertain: the result is not a real number
+markov	distribution_after	yes	native	-	-	-			uncertain: to do; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+markov	stationary_distribution	yes	native	-	-	-			uncertain: to do; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+matrix	add	yes	native	-	-	-			uncertain: to do; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+matrix	multiply	yes	native	-	-	-			uncertain: to do; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+matrix	power	yes	native	-	-	-			uncertain: to do; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+payment_parts	ipmt	yes	native	yes	rounded	yes		0.01_f64, 1, 12.0, 1000.0, 0.0, When::Begin	
+payment_parts	ppmt	yes	native	yes	rounded	yes		0.0_f64, 1, 10.0, 1000.0, 0.0, When::End	
+periods_rate	nper	yes	native	yes	rounded	yes		0.0_f64, -100.0, 1200.0, 0.0, When::End	
+periods_rate	rate	yes	native	yes	rounded	yes		12.0_f64, -100.0, 1200.0, 0.0, When::End	
+simplex	lp_work_len	-	-	-	-	-			no real number
+simplex	lp_solve	-	-	-	-	-			no real number
+simplex	lp_solve_f64	yes	-	-	-	-			f32: the result has no equality; ratio: the result has no equality; integer: the result has no equality
+tvm	fv	yes	native	yes	rounded	yes		0.0_f64, 12.0, -100.0, 0.0, When::End	
+tvm	pv	yes	native	yes	rounded	yes		0.0_f64, 12.0, -100.0, 0.0, When::End	
+tvm	pmt	yes	native	yes	rounded	yes		0.0_f64, 12.0, 1200.0, 0.0, When::End	
+whole_task	loan_summary	yes	native	yes	-	-		1200.0_f64, 0.0, 12, 12, (2027, 1, 1)	ratio: the result has no equality; integer: the result has no equality
+whole_task	loan_compare	yes	native	-	-	-			uncertain: to do; ratio: the result is a record; integer: the result is a record
+whole_task	extra_payment_effect	yes	native	yes	rounded	yes		1200.0_f64, 0.0, 12, 12, 100.0	
+whole_task	savings_goal	yes	native	yes	-	-			ratio: the tool cannot name the type When here; integer: the tool cannot name the type When here

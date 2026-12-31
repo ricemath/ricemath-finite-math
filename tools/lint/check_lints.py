@@ -233,6 +233,7 @@ def check_ruff(root: Path) -> list[str]:
     ignored = ruff.get("lint", {}).get("extend-per-file-ignores", {})
     expected_pairs = {(path, code) for path, codes in ignored.items() for code in codes}
     if shutil.which("ruff") is None:
+        faults.append("MISSING TOOL: ruff")
         return faults
     # env resolves Ruff through PATH; every argument is fixed, including the source directories.
     result = subprocess.run(

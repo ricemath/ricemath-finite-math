@@ -2646,7 +2646,7 @@ Each result of the C library has the same bits as the Rust result for the same i
 
 Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-finite-math/blob/main/CHANGELOG.md).
 
-- **Unreleased:** The C library and its header are in the repository, with this page. The library is in no package registry.
+- The C library and its header are maintained in the repository, with this page. Build the library from a checkout.
 
 ## Help
 
