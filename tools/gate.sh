@@ -67,6 +67,10 @@ cargo fmt --version >/dev/null 2>&1 || fail "MISSING TOOL: rustfmt"
 cargo clippy --version >/dev/null 2>&1 || fail "MISSING TOOL: clippy"
 
 cd "$(dirname "$0")/.."
+MSRV=$(sed -n 's/^rust-version[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' Cargo.toml | head -n 1)
+[ -n "$MSRV" ] || fail "Cargo.toml has no rust-version"
+rustup toolchain list | awk '{print $1}' | grep -Eq "^${MSRV}(\.[0-9]+)?-" || fail "MISSING TOOL: Rust toolchain $MSRV"
+
 # A review names the base commit of the change: the steps of the languages that the change does not
 # touch are left out first. When a step of this shorter gate fails, the whole gate decides.
 if [ "$#" -eq 0 ] && [ -n "${SKYBUILD_REVIEW_BASE:-}" ]; then
@@ -405,14 +409,19 @@ step "shell lint v1"
 for f in $(find tools -name '*.sh' | sort); do bash -n "$f"; done
 
 step "cargo check at the minimum Rust version (rust-version in Cargo.toml)"
-MSRV=$(sed -n 's/^rust-version[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' Cargo.toml | head -n 1)
-[ -n "$MSRV" ] || fail "Cargo.toml has no rust-version"
-if rustup toolchain list | awk '{print $1}' | grep -Eq "^${MSRV}(\.[0-9]+)?-"; then
-  RUSTUP_TOOLCHAIN="$MSRV" CARGO_TARGET_DIR=target/msrv cargo check --offline --locked --release --workspace --lib
-  echo "msrv: cargo check ran with Rust $MSRV"
-else
-  fail "MISSING TOOL: Rust toolchain $MSRV"
-fi
+RUSTUP_TOOLCHAIN="$MSRV" CARGO_TARGET_DIR=target/msrv cargo check --offline --locked --release --workspace --lib
+echo "msrv: cargo check ran with Rust $MSRV"
+
+step "R: generated files match the C header"
+python3 -I r/tools/gen.py --check
+
+step "R: C glue lint"
+R_INC="$(R RHOME)/include"
+[ -f "$R_INC/R.h" ] || R_INC=/usr/share/R/include
+gcc -std=gnu99 -Wall -Wextra -Wshadow -Werror -Wno-cast-function-type -isystem "$R_INC" -Icapi/include -fsyntax-only r/src/wrappers.c
+
+step "R: package build, install, testthat tests, example (r/)"
+bash r/build.sh
 
 step "cargo test"
 cargo test --offline --locked $J --workspace
@@ -797,17 +806,6 @@ step "Python: pyo3 package (python/pyo3): fmt, clippy, build, wheel, tests"
   python3 -I -m zipfile -e target/pyo3/wheels/*.whl target/pyo3/site
   PYTHONPATH="$PWD/target/pyo3/site" PYTHONDONTWRITEBYTECODE=1 RICEMATH_FINITE_MATH_LIB="$PWD/target/release/libricemath_finite_math_capi.so" RICEMATH_FINITE_MATH_RESULTS="$PWD/target/python/fixture_results.tsv" python3 -m pytest -q -p no:cacheprovider python/pyo3/tests
 )
-
-step "R: generated files match the C header"
-python3 -I r/tools/gen.py --check
-
-step "R: C glue lint"
-R_INC="$(R RHOME)/include"
-[ -f "$R_INC/R.h" ] || R_INC=/usr/share/R/include
-gcc -std=gnu99 -Wall -Wextra -Wshadow -Werror -Wno-cast-function-type -isystem "$R_INC" -Icapi/include -fsyntax-only r/src/wrappers.c
-
-step "R: package build, install, testthat tests, example (r/)"
-bash r/build.sh
 
 step "Fortran and XLL: every C function is in the folder or has a named reason"
 python3 -I tools/check_language_coverage.py

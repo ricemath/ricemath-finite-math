@@ -14,6 +14,10 @@ fn python_uncertain_inputs_pass() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let library = root.join("target/release/libricemath_finite_math_capi.so");
     if !library.is_file() {
+        assert!(
+            std::env::var("RICEMATH_REPO_TESTS").as_deref() != Ok("1"),
+            "Missing build prerequisite: Python binding C library"
+        );
         return;
     }
     let args = [

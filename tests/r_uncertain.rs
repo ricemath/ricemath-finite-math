@@ -1,5 +1,5 @@
 //! Given the R binding and an offline S3 measured-number class, the uncertain-input tests pass.
-//! The test is skipped when the package is not installed in `target/r/lib` (see `r/build.sh`).
+//! Package-alone runs may omit the R package; repository checks build it first with `r/build.sh`.
 use std::path::Path;
 use std::process::Command;
 
@@ -15,14 +15,23 @@ fn r_uncertain_inputs_pass() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let lib = root.join("target/r/lib");
     if !lib.join("ricemathfinitemath").is_dir() {
+        assert!(
+            std::env::var("RICEMATH_REPO_TESTS").as_deref() != Ok("1"),
+            "Missing build prerequisite: R binding ricemathfinitemath"
+        );
         return;
     }
+    let mut libraries = vec![lib];
+    if let Some(existing) = std::env::var_os("R_LIBS") {
+        libraries.extend(std::env::split_paths(&existing));
+    }
+    let libraries = std::env::join_paths(libraries).expect("R library paths");
     let script = "library(testthat); library(ricemathfinitemath); \
                   r <- test_file('r/tests/testthat/test-uncertain.R', reporter = 'summary'); \
                   df <- as.data.frame(r); quit(status = if (any(df$failed > 0 | df$error)) 1 else 0)";
     let Ok(done) = Command::new("Rscript")
         .current_dir(root)
-        .env("R_LIBS", &lib)
+        .env("R_LIBS", libraries)
         .args(["-e", script])
         .output()
     else {
