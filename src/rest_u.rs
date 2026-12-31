@@ -1066,16 +1066,22 @@ pub fn loan_compare_u<T: Float>(
 ) -> Result<LoanComparisonU<T>, UncertainError> {
     let plain = loan_compare(plain_terms(a), plain_terms(b))?;
     let g = |x: &[f64; 6]| {
-        let terms = |offset: usize, payments_per_year, payments| LoanTerms {
-            principal: x[offset],
-            rate_percent_per_year: x[offset + 1],
-            payments_per_year,
-            payments,
-            fees: x[offset + 2],
-        };
+        let [principal_a, rate_a, fees_a, principal_b, rate_b, fees_b] = *x;
         loan_compare(
-            terms(0, a.payments_per_year, a.payments),
-            terms(3, b.payments_per_year, b.payments),
+            LoanTerms {
+                principal: principal_a,
+                rate_percent_per_year: rate_a,
+                payments_per_year: a.payments_per_year,
+                payments: a.payments,
+                fees: fees_a,
+            },
+            LoanTerms {
+                principal: principal_b,
+                rate_percent_per_year: rate_b,
+                payments_per_year: b.payments_per_year,
+                payments: b.payments,
+                fees: fees_b,
+            },
         )
         .ok()
         .map(comparison_fields)
