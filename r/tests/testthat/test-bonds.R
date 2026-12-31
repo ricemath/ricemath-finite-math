@@ -89,6 +89,10 @@ test_that("every function of the C header is in the package", {
   header <- readLines(Sys.getenv("RICEMATH_HEADER"))
   found <- regmatches(header, regexpr("^int32_t rm_finite_\\w+(?=\\()", header, perl = TRUE))
   names <- sub("^int32_t rm_finite_", "", found)
+  # The forms of this language come with its own task.
+  all_names <- sub("^int32_t rm_finite_", "", found)
+  forms <- grepl("_(ratio|i64)$", all_names) & sub("_(ratio|i64)$", "", all_names) %in% all_names
+  found <- found[!forms]
   # The four whole-task functions give a record of several results; the single functions that they join are in this language.
   whole <- c("loan_summary", "loan_compare", "extra_payment_effect", "savings_goal")
   names <- names[!grepl("_f32$|_propagate|^error_kind$", names) & !(names %in% whole)]

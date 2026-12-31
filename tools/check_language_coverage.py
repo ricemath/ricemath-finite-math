@@ -69,7 +69,9 @@ COBOL_EXCEPTIONS = {
 def header_names() -> list[str]:
     """Return the base C function names of the header."""
     names = re.findall(r"int32_t rm_finite_(\w+)\(", HEADER.read_text())
-    return [n for n in names if not n.endswith(UNCERTAIN_ENDINGS) and not n.endswith("_u")]
+    # The forms of these languages come with their own tasks.
+    forms = {n for n in names if n.endswith(("_ratio", "_i64")) and n.rsplit("_", 1)[0] in names}
+    return [n for n in names if not n.endswith(UNCERTAIN_ENDINGS) and n not in forms]
 
 
 def missing(language: str) -> list[str]:

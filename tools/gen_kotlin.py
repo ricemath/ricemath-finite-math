@@ -9,6 +9,10 @@ from dataclasses import dataclass, field
 from itertools import starmap
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from c_number_forms import REASON, names
+
 ROOT = Path(__file__).resolve().parent.parent
 JAVA_DIR = ROOT / "java/src/main/java/com/ricemath/finitemath"
 KOTLIN_DIR = ROOT / "kotlin/src/main/kotlin/com/ricemath/finitemath/kotlin"
@@ -249,6 +253,8 @@ def java_reasons() -> dict[str, str]:
 
 def default_reason(name: str) -> str:
     """Return the reason for a function that no Java method calls."""
+    if name in names(ROOT):
+        return REASON
     if name == "rm_finite_math_note_text":
         return "The note text is part of the result of a call with Measured inputs."
     if name.endswith("_propagate_f32"):
