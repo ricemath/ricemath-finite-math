@@ -1442,7 +1442,7 @@ The build replays 3,129 double-precision test results through the same code that
 
 Newest first. Only the changes that you can see from Excel are here. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-finite-math/blob/main/CHANGELOG.md).
 
-- **Unreleased:** the Excel binding is in the repository. It has the same 42 functions as the Rust crate, and it is not in a package registry. Build it from a checkout.
+- The Excel binding is maintained in the repository. It has the same 42 functions as the Rust crate. Build it from a checkout.
 - **Rust 0.1.1 and 0.1.0 (2026-12-08):** the Rust crate that this binding calls was released. All 42 functions were in 0.1.0.
 
 ## Help
@@ -1485,7 +1485,7 @@ Errors: a date before the first date, a rate of -1 or less, or amounts of one si
 
 ## Technical notes
 
-Nothing is published. The package is private, and it is not on AppSource or npm. Do not publish it from this
+The Excel add-in is built from this repository. Do not publish it from this
 repository. The XLL chain follows; this page does not cover `excel-xll/`.
 
 ### How it works

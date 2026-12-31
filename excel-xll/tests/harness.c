@@ -301,7 +301,7 @@ static unsigned check_doc_ids(const unsigned *documented) {
 
 static unsigned check_docs(HMODULE dll) {
     static const char *const required[] = {
-        "64-bit Excel for Windows only", "not signed", "not published",
+        "64-bit Excel for Windows only", "not signed", "Build the XLL from a checkout",
         "never code-signed", "Properties", "Unblock", "SmartScreen",
         "Do these steps by hand", "No Microsoft SDK file", "size checks", "MIT OR Apache-2.0"
     };
