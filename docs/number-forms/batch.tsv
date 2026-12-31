@@ -1,0 +1,4 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+batch_kernel	-	-	-	-	-			no real number
+simple_interest_batch	yes	native	-	rounded	yes		&[100.0], &[0.05], &[2.0], &mut out	batch inputs are slices, not scalar numbers
+straight_line_batch	yes	native	-	rounded	yes		&[120.0], &[20.0], &[5], &mut out	batch inputs are slices, not scalar numbers
