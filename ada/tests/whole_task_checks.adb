@@ -12,7 +12,9 @@ procedure Whole_Task_Checks is
    File : Ada.Text_IO.File_Type;
    Rows : Natural := 0;
 
-   procedure Close (Got, Want : Long_Float; Label_Text : String) is
+   procedure Close
+     (Got, Want : Long_Float; Label_Text : String; K : Long_Float := 65536.0)
+   is
    begin
       Assert
         (abs (Got - Want)
@@ -26,10 +28,7 @@ procedure Whole_Task_Checks is
    --  calendar and zero-rate cases keep the specified behavior.
    procedure Edges is
       R : W.Summary_Result;
-      G : W.Goal_Result;
       X : W.Extra_Result;
-      C : W.Comparison_Result;
-      T : constant W.Loan_Terms := (1200.0, 0.0, 12, 12, 0.0);
    begin
       R := W.Loan_Summary (1200.0, 0.0, 12, 2, (2028, 1, 31));
       Assert
@@ -83,6 +82,13 @@ procedure Whole_Task_Checks is
          "immediate payoff");
       X := W.Extra_Payment_Effect (1200.0, 0.0, 12, 12, -1.0);
       Assert (X.Err.Kind = Invalid_Input, "negative extra");
+   end Edges;
+
+   procedure Goal_Compare_Edges is
+      G : W.Goal_Result;
+      C : W.Comparison_Result;
+      T : constant W.Loan_Terms := (1200.0, 0.0, 12, 12, 0.0);
+   begin
       C := W.Loan_Compare (T, T);
       Assert
         (C.Err.Kind = Ok and then C.Cheaper_Loan = W.Equal, "equal loans");
@@ -106,7 +112,56 @@ procedure Whole_Task_Checks is
       Assert (G.Err.Kind = Invalid_Input, "deposit count upper bound");
       G := W.Savings_Goal (1000.0, Long_Float'Last, 1000.0, 1, 10_000);
       Assert (G.Err.Kind = No_Value, "growth overflow");
-   end Edges;
+   end Goal_Compare_Edges;
+
+   procedure Replay_Extra_Goal (Line : String) is
+      function F (N : Positive) return String
+      is (Fixture_Reader.Field (Line, N));
+      function V (N : Positive) return Long_Float
+      is (Long_Float'Value (F (N)));
+      function C (N : Positive) return W.Count
+      is (W.Count'Value (F (N)));
+      Kind : constant String := F (1);
+   begin
+      if Kind = "extra_payment_effect" then
+         declare
+            R : constant W.Extra_Result :=
+              W.Extra_Payment_Effect (V (2), V (3), C (4), C (5), V (6));
+         begin
+            Assert (R.Err.Kind = Ok, Line);
+            Assert (R.Payments_After = C (7), Line);
+            Assert (R.Payments_Saved = C (5) - C (7), Line);
+            Close (R.Interest_Saved, V (8), Line);
+            --  The final residual uses the 1e-7 relative bound of
+            --  tests/whole_task.rs::fixture_extra_payment.
+            Close
+              (R.Last_Payment_Amount,
+               V (9),
+               Line,
+               1.0e-7 / Long_Float'Model_Epsilon);
+         end;
+      elsif Kind = "savings_goal" then
+         declare
+            R : constant W.Goal_Result :=
+              W.Savings_Goal
+                (V (2),
+                 V (3),
+                 V (4),
+                 C (5),
+                 C (6),
+                 (if F (7) = "0" then End_Of_Period else Begin_Of_Period));
+         begin
+            Assert (R.Err.Kind = Ok, Line);
+            Close (R.Deposit, V (8), Line);
+            Close (R.Total_Deposits, V (9), Line);
+            Close (R.Interest_Earned, V (10), Line);
+            Close (R.Value_Of_Start, V (11), Line);
+            Assert (R.Reached_Without_Deposits = (F (12) = "1"), Line);
+         end;
+      else
+         Assert (False, "unknown goal or extra row");
+      end if;
+   end Replay_Extra_Goal;
 
    --  Given generated examples, when the helpers run, then every result
    --  field agrees with the independent reference.
@@ -147,41 +202,13 @@ procedure Whole_Task_Checks is
             Close (R.Cost_Difference, V (15) - V (14), Line);
             Assert (R.Cheaper_Loan = W.Second, Line);
          end;
-      elsif Kind = "extra_payment_effect" then
-         declare
-            R : constant W.Extra_Result :=
-              W.Extra_Payment_Effect (V (2), V (3), C (4), C (5), V (6));
-         begin
-            Assert (R.Err.Kind = Ok, Line);
-            Assert (R.Payments_After = C (7), Line);
-            Assert (R.Payments_Saved = C (5) - C (7), Line);
-            Close (R.Interest_Saved, V (8), Line);
-            Close (R.Last_Payment_Amount, V (9), Line);
-         end;
-      elsif Kind = "savings_goal" then
-         declare
-            R : constant W.Goal_Result :=
-              W.Savings_Goal
-                (V (2),
-                 V (3),
-                 V (4),
-                 C (5),
-                 C (6),
-                 (if F (7) = "0" then End_Of_Period else Begin_Of_Period));
-         begin
-            Assert (R.Err.Kind = Ok, Line);
-            Close (R.Deposit, V (8), Line);
-            Close (R.Total_Deposits, V (9), Line);
-            Close (R.Interest_Earned, V (10), Line);
-            Close (R.Value_Of_Start, V (11), Line);
-            Assert (R.Reached_Without_Deposits = (F (12) = "1"), Line);
-         end;
       else
-         Assert (False, "unknown whole-task row");
+         Replay_Extra_Goal (Line);
       end if;
    end Replay;
 begin
    Edges;
+   Goal_Compare_Edges;
    Ada.Text_IO.Open
      (File, Ada.Text_IO.In_File, "../../tests/fixtures/whole_task.tsv");
    while not Ada.Text_IO.End_Of_File (File) loop
