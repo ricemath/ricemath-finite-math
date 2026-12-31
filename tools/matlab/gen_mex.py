@@ -701,7 +701,9 @@ def main() -> None:
     options = parser.parse_args()
     files, bound, skipped = generate()
     if options.list or options.list_skipped:
-        names = skipped if options.list_skipped else [*bound, "version", "error_kind", "status_name"]
+        names = (
+            skipped if options.list_skipped else [*bound, "version", "error_kind", "status_name"]
+        )
         if names:
             print("\n".join(names))
         return
