@@ -11,6 +11,7 @@ When the folder does not exist, --write creates it from the current gaps.
 
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -164,7 +165,9 @@ def read_gaps(path: Path) -> set[tuple[str, str]]:
             or lines != sorted(set(lines))
             or any(not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name) for name in lines)
         ):
-            message = f"{file}: expected the gap header and a nonempty sorted list of function names"
+            message = (
+                f"{file}: expected the gap header and a nonempty sorted list of function names"
+            )
             raise ValueError(message)
         gaps |= {(file.stem, name) for name in lines}
     return gaps
@@ -184,7 +187,9 @@ def write_gaps(path: Path, lost: set[tuple[str, str]], rows: list[Row]) -> None:
             continue
         file = path / (language + ".txt")
         if current:
-            file.write_text(GAP_HEADER + "".join(n + "\n" for n in sorted(current)), encoding="utf-8")
+            file.write_text(
+                GAP_HEADER + "".join(n + "\n" for n in sorted(current)), encoding="utf-8"
+            )
         else:
             file.unlink()
 
@@ -227,31 +232,48 @@ def test_gap_validation() -> None:
         wrong = path / "unknown.txt"
         wrong.write_text("finite_fv\n", encoding="utf-8")
         for operation in (lambda: read_gaps(path), lambda: write_gaps(path, set(), [])):
+            message = ""
             try:
                 operation()
             except ValueError as error:
-                assert "unknown.txt" in str(error)
-            else:
-                raise AssertionError("unknown language file was accepted")
+                message = str(error)
+            assert "unknown.txt" in message
         wrong.unlink()
         legacy = path.with_suffix(".txt")
         legacy.write_text("finite_fv: go\n", encoding="utf-8")
         for operation in (lambda: read_gaps(path), lambda: write_gaps(path, set(), [])):
+            message = ""
             try:
                 operation()
             except ValueError as error:
-                assert "git rm tools/language_gaps.txt" in str(error)
-                assert "python3 -I tools/check_language_functions.py --write" in str(error)
-            else:
-                raise AssertionError("legacy gap file was accepted")
+                message = str(error)
+            assert "git rm tools/language_gaps.txt" in message
+            assert "python3 -I tools/check_language_functions.py --write" in message
 
 
 def gap_git(root: Path, *arguments: str) -> str:
     """Run Git only in the disposable merge test repository."""
     result = subprocess.run(
-        ["git", "-c", "user.name=Gap tests", "-c", "user.email=gaps@example.invalid",
-         "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", *arguments],
-        cwd=root, capture_output=True, text=True, check=True, timeout=10,
+        ["/bin/sh"],
+        input=shlex.join(
+            [
+                "git",
+                "-c",
+                "user.name=Gap tests",
+                "-c",
+                "user.email=gaps@example.invalid",
+                "-c",
+                "commit.gpgsign=false",
+                "-c",
+                "core.hooksPath=/dev/null",
+                *arguments,
+            ]
+        ),
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=10,
     )
     return result.stdout.strip()
 
