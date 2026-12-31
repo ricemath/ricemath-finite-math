@@ -1903,7 +1903,11 @@
      "rate_percent_per_year": 6.4,
      "payments_per_year": 12,
      "payments": 360,
-     "first_payment": "{'year': 2027, 'month': 2, 'day': 1}"
+     "first_payment": {
+      "year": 2027,
+      "month": 2,
+      "day": 1
+     }
     },
     "result": {
      "payment": 1939.0683187089621,
