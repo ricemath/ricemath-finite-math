@@ -404,8 +404,8 @@ test('release workflow check fails when id-token is in the check job, a secret i
 
 test('the gate still fails when each required tool is missing (setup installs nothing)', () => {
   const setup = readFileSync(join(repo, '.github/workflows/gate-setup.sh'), 'utf8');
-  const line = readFileSync(gate, 'utf8').split('\n').find((l) => l.startsWith('for tool in '));
-  const tools = line.replace(/^for tool in /, '').replace(/; do$/, '').split(' ');
+  const line = readFileSync(gate, 'utf8').split('\n').find((l) => l.startsWith('require_tool '));
+  const tools = line.replace(/^require_tool /, '').split(' ');
   assert.deepEqual([...tools].sort(), [...TOOLS].sort());
   assert.equal(/Perl::Tidy|cpanm|npm install|pip install/.test(setup), false);
 });
