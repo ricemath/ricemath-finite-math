@@ -23,7 +23,7 @@ function runGate(options) {
     for (const tool of TOOLS) {
       if ([options.missing].flat().includes(tool)) continue;
       let body = '#!/bin/sh\nexit 0\n';
-      if (tool === 'cargo') body = '#!/bin/sh\necho "unexpected cargo invocation" >&2\nexit 73\n';
+      if (tool === 'cargo') body = '#!/bin/sh\ncase "$1" in fmt|clippy) exit 0;; esac\necho "unexpected cargo invocation" >&2\nexit 73\n';
       if (tool === 'rustup') {
         body = options.rustupFail
           ? '#!/bin/sh\nexit 9\n'
@@ -119,9 +119,9 @@ for (const [prefix, tool, program] of [
     try {
       stub(bin, program, '#!/bin/sh\nexit 1\n');
       const src = readFileSync(gate, 'utf8');
-      const probe = src.split('\n').find((line) => line.startsWith(prefix));
+      const probe = src.split('\n').map((line) => line.trim()).find((line) => line.startsWith(prefix));
       assert.ok(probe, `missing probe: ${prefix}`);
-      const result = spawnSync('/bin/bash', ['-c', `set -eu\nfail() { echo "$*" >&2; exit 1; }\n${probe}`], {
+      const result = spawnSync('/bin/bash', ['-c', `set -eu\nfail() { echo "$*" >&2; exit 1; }\nmissing=0\n${probe}\n[ "$missing" -eq 0 ]`], {
         env: { PATH: bin }, encoding: 'utf8', timeout: 2000,
       });
       expectEarlyFail(result, `MISSING TOOL: ${tool}`);
@@ -133,9 +133,9 @@ for (const [prefix, tool, program] of [
 
 test('missing minimum Rust toolchain fails before any build', () => {
   const src = readFileSync(gate, 'utf8');
-  const probe = src.split('\n').find((line) => line.startsWith('rustup toolchain list |'));
+  const probe = src.split('\n').map((line) => line.trim()).find((line) => line.startsWith('rustup toolchain list |'));
   assert.ok(probe);
-  const result = spawnSync('/bin/bash', ['-c', `set -euo pipefail\nfail() { echo "$*" >&2; exit 1; }\nrustup() { echo stable-x86_64-unknown-linux-gnu; }\nMSRV=0.0.0\n${probe}`], {
+  const result = spawnSync('/bin/bash', ['-c', `set -euo pipefail\nfail() { echo "$*" >&2; exit 1; }\nrustup() { echo stable-x86_64-unknown-linux-gnu; }\nMSRV=0.0.0\nmissing=0\n${probe}\n[ "$missing" -eq 0 ]`], {
     encoding: 'utf8', timeout: 2000,
   });
   expectEarlyFail(result, 'MISSING TOOL: Rust toolchain 0.0.0');
@@ -466,8 +466,8 @@ test('release workflow check fails when id-token is in the check job, a secret i
 
 test('the gate still fails when each required tool is missing (setup installs nothing)', () => {
   const setup = readFileSync(join(repo, '.github/workflows/gate-setup.sh'), 'utf8');
-  const line = readFileSync(gate, 'utf8').split('\n').find((l) => l.startsWith('require_tool '));
-  const tools = line.replace(/^require_tool /, '').split(' ');
+  const line = readFileSync(gate, 'utf8').split('\n').find((l) => l.startsWith('require_prerequisites '));
+  const tools = line.replace(/^require_prerequisites /, '').replace(/ \|\| exit 1$/, '').split(' ');
   assert.deepEqual([...tools].sort(), [...TOOLS].sort());
   assert.equal(/Perl::Tidy|cpanm|npm install|pip install/.test(setup), false);
 });

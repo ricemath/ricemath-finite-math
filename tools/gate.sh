@@ -34,7 +34,7 @@ require_target() {
       missing=1
     fi
   done
-  [ "$missing" -eq 0 ] || exit 1
+  [ "$missing" -eq 0 ]
 }
 # Each uses: line is OWNER/REPO[/PATH]@<40 hex> # TAG. No workflow file passes.
 workflow_actions_pinned() {
@@ -52,24 +52,34 @@ workflow_actions_pinned() {
 }
 # end workflow_actions_pinned
 
-require_tool aarch64-linux-gnu-gcc c++ cargo cc clang-tidy cppcheck fpm g++ gcc gfortran go gofumpt goimports golangci-lint maturin mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy prove python3 qemu-aarch64 R Rscript ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc cobc dotnet eslint gnatcheck gnatformat gnatprove gprbuild jar java javac javadoc kotlinc php podchecker prettier pyright swift gofmt git nm pkg-config
-require_target aarch64-unknown-linux-gnu thumbv7em-none-eabihf wasm32-unknown-unknown x86_64-pc-windows-gnu
-perl -MTest2::V0 -e1 >/dev/null 2>&1 || fail "MISSING TOOL: Test2::V0"
-PY_INC=$(python3 -c 'import sysconfig; print(sysconfig.get_paths()["include"])')
-[ -f "$PY_INC/Python.h" ] || fail "MISSING TOOL: Python.h"
-if ! Rscript -e 'library(testthat)' >/dev/null 2>&1 && [ -d "$HOME/.local/rlang/lib/R/library/testthat" ]; then
-  export R_LIBS="$HOME/.local/rlang/lib/R/library${R_LIBS:+:$R_LIBS}"
-fi
-Rscript -e 'library(testthat)' >/dev/null 2>&1 || fail "MISSING TOOL: R package testthat"
-python3 -c 'import pytest' >/dev/null 2>&1 || fail "MISSING TOOL: pytest"
-[ -d /usr/aarch64-linux-gnu ] || fail "MISSING TOOL: aarch64 sysroot"
-cargo fmt --version >/dev/null 2>&1 || fail "MISSING TOOL: rustfmt"
-cargo clippy --version >/dev/null 2>&1 || fail "MISSING TOOL: clippy"
+# Collect command, target, module and component prerequisites before running any checks.
+require_prerequisites() {
+  local missing=0 PY_INC MSRV
+  require_tools "$@" || return 1
+  require_target aarch64-unknown-linux-gnu thumbv7em-none-eabihf wasm32-unknown-unknown x86_64-pc-windows-gnu || missing=1
+  perl -MTest2::V0 -e1 >/dev/null 2>&1 || { printf 'MISSING TOOL: Test2::V0\n' >&2; missing=1; }
+  PY_INC=$(python3 -c 'import sysconfig; print(sysconfig.get_paths()["include"])') || missing=1
+  [ -f "$PY_INC/Python.h" ] || { printf 'MISSING TOOL: Python.h\n' >&2; missing=1; }
+  if ! Rscript -e 'library(testthat)' >/dev/null 2>&1 && [ -d "$HOME/.local/rlang/lib/R/library/testthat" ]; then
+    export R_LIBS="$HOME/.local/rlang/lib/R/library${R_LIBS:+:$R_LIBS}"
+  fi
+  Rscript -e 'library(testthat)' >/dev/null 2>&1 || { printf 'MISSING TOOL: R package testthat\n' >&2; missing=1; }
+  python3 -c 'import pytest' >/dev/null 2>&1 || { printf 'MISSING TOOL: pytest\n' >&2; missing=1; }
+  [ -d /usr/aarch64-linux-gnu ] || { printf 'MISSING TOOL: aarch64 sysroot\n' >&2; missing=1; }
+  [ -f /usr/share/gpr/aunit.gpr ] || { printf 'MISSING TOOL: AUnit\n' >&2; missing=1; }
+  [ -d "$JS_TOOLS/node_modules/@types/node" ] || { printf 'MISSING TOOL: @types/node\n' >&2; missing=1; }
+  [ -d "$JS_TOOLS/node_modules/typescript-eslint" ] || { printf 'MISSING TOOL: typescript-eslint\n' >&2; missing=1; }
+  cargo fmt --version >/dev/null 2>&1 || { printf 'MISSING TOOL: rustfmt\n' >&2; missing=1; }
+  cargo clippy --version >/dev/null 2>&1 || { printf 'MISSING TOOL: clippy\n' >&2; missing=1; }
+  MSRV=$(sed -n 's/^rust-version[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "${BASH_SOURCE[0]%/*}/../Cargo.toml" | head -n 1)
+  [ -n "$MSRV" ] || fail "Cargo.toml has no rust-version"
+  rustup toolchain list | awk '{print $1}' | grep -Eq "^${MSRV}(\.[0-9]+)?-" || { printf 'MISSING TOOL: Rust toolchain %s\n' "$MSRV" >&2; missing=1; }
+  [ "$missing" -eq 0 ]
+}
+require_prerequisites aarch64-linux-gnu-gcc c++ cargo cc clang-tidy cppcheck fpm g++ gcc gfortran go gofumpt goimports golangci-lint maturin mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy prove python3 qemu-aarch64 R Rscript ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc cobc dotnet eslint gnatcheck gnatformat gnatprove gprbuild jar java javac javadoc kotlinc php podchecker prettier pyright swift gofmt git nm pkg-config || exit 1
 
 cd "$(dirname "$0")/.."
 MSRV=$(sed -n 's/^rust-version[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' Cargo.toml | head -n 1)
-[ -n "$MSRV" ] || fail "Cargo.toml has no rust-version"
-rustup toolchain list | awk '{print $1}' | grep -Eq "^${MSRV}(\.[0-9]+)?-" || fail "MISSING TOOL: Rust toolchain $MSRV"
 
 # A review names the base commit of the change: the steps of the languages that the change does not
 # touch are left out first. When a step of this shorter gate fails, the whole gate decides.

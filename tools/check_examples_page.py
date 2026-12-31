@@ -56,6 +56,7 @@ def main() -> int:
     if not PAGE.exists():
         print("docs/pages/examples.md is not in this copy: examples page not checked")
         return 0
+    sys.path.insert(0, str(ROOT / "python"))
     if importlib.util.find_spec("pyrmathfinitemath") is None:
         print("MISSING TOOL: pyrmathfinitemath", file=sys.stderr)
         return 1
