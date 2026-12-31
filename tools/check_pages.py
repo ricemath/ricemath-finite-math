@@ -65,7 +65,8 @@ def norm(name: str) -> str:
 def generated_names() -> set[str]:
     """Return the names that src/generated/ declares; their own tasks bring them to the pages."""
     folder = Path(__file__).resolve().parents[1] / "src/generated"
-    return {n for f in folder.glob("*.rs") for n in re.findall(r"^pub fn (\w+)", f.read_text(), re.M)}
+    found = re.compile(r"^pub fn (\w+)", re.MULTILINE)
+    return {n for f in folder.glob("*.rs") for n in found.findall(f.read_text())}
 
 
 def public_functions(lib_text: str) -> list[str]:
