@@ -12,7 +12,7 @@ This package is the JavaScript and TypeScript form of the library. It has type d
 npm install @ricemath/finite-math@0.1.2
 ```
 
-If the registry does not have this version, build it from the source: see the steps in [the WebAssembly guide](../../docs/wasm.md).
+If the registry does not have this version, build it from the source: see the steps in [the WebAssembly guide](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/wasm.md).
 
 - The package needs Node 22 or later, or a browser with WebAssembly.
 - The package is an ES module only.
