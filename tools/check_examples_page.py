@@ -5,8 +5,9 @@ pyrmathfinitemath is needed to run the blocks; without it the check prints a mes
 """
 
 import importlib.util
+import contextlib
+import io
 import re
-import subprocess
 import sys
 from pathlib import Path
 
@@ -26,17 +27,21 @@ def check(text: str) -> list[str]:
     results = blocks(text, "text")
     if len(py_blocks) != len(results):
         return [f"{len(py_blocks)} Python blocks but {len(results)} printed results"]
-    for code, want in zip(py_blocks, results):
-        proc = subprocess.run(
-            [sys.executable, "-I", "-c", code], capture_output=True, text=True, check=False
-        )
-        if proc.returncode != 0 or proc.stdout != want:
-            faults.append(f"Python block printed {proc.stdout!r}, page says {want!r}")
+    for code, want in zip(py_blocks, results, strict=True):
+        out = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(out):
+                exec(compile(code, "<examples page>", "exec"), {"__name__": "__main__"})
+        except Exception as exc:  # a block that fails is a fault
+            faults.append(f"Python block raised {exc!r}")
+            continue
+        if out.getvalue() != want:
+            faults.append(f"Python block printed {out.getvalue()!r}, page says {want!r}")
     return faults
 
 
 def self_test() -> None:
-    """A wrong printed result is a fault."""
+    """Fail on a wrong printed result."""
     good = "```python\nprint('x: 1')\n```\n\n```text\nx: 1\n```\n"
     bad = good.replace("x: 1\n```", "x: 2\n```")
     if check(good) or not check(bad):
