@@ -1,0 +1,4 @@
+Inspect the repository rules and Excel wrapper for the eight requested C functions.
+Use existing Excel names or documented technical exclusions where the wrapper cannot expose a function.
+Update only task-owned coverage, Excel tests or documentation, and the generated Excel gap list.
+Run focused checks; leave the full project gate to the factory as required by this run.
