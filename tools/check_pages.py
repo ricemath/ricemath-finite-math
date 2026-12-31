@@ -62,13 +62,20 @@ def norm(name: str) -> str:
     return name.replace("_", "").lower()
 
 
+def generated_names() -> set[str]:
+    """Return the names that src/generated/ declares; their own tasks bring them to the pages."""
+    folder = Path(__file__).resolve().parents[1] / "src/generated"
+    return {n for f in folder.glob("*.rs") for n in re.findall(r"^pub fn (\w+)", f.read_text(), re.M)}
+
+
 def public_functions(lib_text: str) -> list[str]:
     """Return the function names that the crate root re-exports."""
     names = []
+    skip = generated_names()
     for m in re.finditer(r"pub use ([a-z_]+)::(\{[^}]*\}|[A-Za-z_]+);", lib_text):
         for raw in m.group(2).strip("{}").split(","):
             tok = raw.strip()
-            if re.fullmatch(r"[a-z][a-z0-9_]*", tok):
+            if re.fullmatch(r"[a-z][a-z0-9_]*", tok) and tok not in skip:
                 names.append(tok)
     return names
 
