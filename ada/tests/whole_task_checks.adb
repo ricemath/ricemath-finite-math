@@ -22,6 +22,92 @@ procedure Whole_Task_Checks is
          Label_Text);
    end Close;
 
+   --  Given boundary inputs, when checked, then errors name the field and
+   --  calendar and zero-rate cases keep the specified behavior.
+   procedure Edges is
+      R : W.Summary_Result;
+      G : W.Goal_Result;
+      X : W.Extra_Result;
+      C : W.Comparison_Result;
+      T : constant W.Loan_Terms := (1200.0, 0.0, 12, 12, 0.0);
+   begin
+      R := W.Loan_Summary (1200.0, 0.0, 12, 2, (2028, 1, 31));
+      Assert
+        (R.Err.Kind = Ok
+         and then R.Last_Payment.Year = 2028
+         and then R.Last_Payment.Month = 2
+         and then R.Last_Payment.Day = 29,
+         "leap month clipping");
+      R := W.Loan_Summary (1200.0, 0.0, 12, 3, (2028, 1, 31));
+      Assert
+        (R.Last_Payment.Month = 3 and then R.Last_Payment.Day = 31,
+         "dates stay anchored at first payment");
+      R := W.Loan_Summary (1200.0, 0.0, 26, 2, (2027, 12, 25));
+      Assert
+        (R.Last_Payment.Year = 2028
+         and then R.Last_Payment.Month = 1
+         and then R.Last_Payment.Day = 8,
+         "fortnight year boundary");
+      R := W.Loan_Summary (1200.0, 0.0, 52, 2, (2028, 2, 24));
+      Assert
+        (R.Last_Payment.Month = 3 and then R.Last_Payment.Day = 2,
+         "weekly leap boundary");
+      R := W.Loan_Summary (1200.0, 0.0, 12, 2, (9999, 12, 31));
+      Assert (R.Err.Kind = Invalid_Input, "date overflow");
+      R := W.Loan_Summary (1200.0, 0.0, 12, 2, (2027, 2, 29));
+      Assert (R.Err.Kind = Invalid_Input, "invalid first date");
+      R := W.Loan_Summary (-1.0, 0.0, 12, 12, (2027, 1, 1));
+      Assert
+        (R.Err.Kind = Invalid_Input and then R.Err.Name.Data = "principal",
+         "negative principal");
+      R := W.Loan_Summary (1200.0, 0.0, 5, 12, (2027, 1, 1));
+      Assert
+        (R.Err.Kind = Invalid_Input
+         and then R.Err.Name.Data = "payments_per_year",
+         "bad frequency");
+      R := W.Loan_Summary (1200.0, 0.0, 12, 0, (2027, 1, 1));
+      Assert
+        (R.Err.Kind = Invalid_Input and then R.Err.Name.Data = "payments",
+         "zero payments");
+      R := W.Loan_Summary (1200.0, 1001.0, 12, 12, (2027, 1, 1));
+      Assert (R.Err.Kind = Invalid_Input, "percent upper bound");
+      X := W.Extra_Payment_Effect (1200.0, 0.0, 12, 12, 0.0);
+      Assert
+        (X.Err.Kind = Ok
+         and then X.Payments_After = 12
+         and then X.Interest_Saved = 0.0,
+         "zero extra");
+      X := W.Extra_Payment_Effect (1200.0, 0.0, 12, 12, 1200.0);
+      Assert
+        (X.Payments_After = 1 and then X.Last_Payment_Amount = 1200.0,
+         "immediate payoff");
+      X := W.Extra_Payment_Effect (1200.0, 0.0, 12, 12, -1.0);
+      Assert (X.Err.Kind = Invalid_Input, "negative extra");
+      C := W.Loan_Compare (T, T);
+      Assert
+        (C.Err.Kind = Ok and then C.Cheaper_Loan = W.Equal, "equal loans");
+      C := W.Loan_Compare (T, (T with delta Fees => 10.0));
+      Assert
+        (C.Cheaper_Loan = W.First and then C.Cost_Difference = 10.0,
+         "fees choose first");
+      C := W.Loan_Compare ((T with delta Fees => -1.0), T);
+      Assert (C.Err.Kind = Invalid_Input, "negative fees");
+      G := W.Savings_Goal (1000.0, 1000.0, 0.0, 12, 12);
+      Assert
+        (G.Err.Kind = Ok
+         and then G.Reached_Without_Deposits
+         and then G.Deposit = 0.0,
+         "start exactly reaches target");
+      G := W.Savings_Goal (1000.0, -1.0, 0.0, 12, 12);
+      Assert (G.Err.Kind = Invalid_Input, "negative start");
+      G := W.Savings_Goal (0.0, 0.0, 0.0, 12, 12);
+      Assert (G.Err.Kind = Invalid_Input, "zero target");
+      G := W.Savings_Goal (1000.0, 0.0, 0.0, 12, 10_001);
+      Assert (G.Err.Kind = Invalid_Input, "deposit count upper bound");
+      G := W.Savings_Goal (1000.0, Long_Float'Last, 1000.0, 1, 10_000);
+      Assert (G.Err.Kind = No_Value, "growth overflow");
+   end Edges;
+
    --  Given generated examples, when the helpers run, then every result
    --  field agrees with the independent reference.
    procedure Replay (Line : String) is
@@ -95,6 +181,7 @@ procedure Whole_Task_Checks is
       end if;
    end Replay;
 begin
+   Edges;
    Ada.Text_IO.Open
      (File, Ada.Text_IO.In_File, "../../tests/fixtures/whole_task.tsv");
    while not Ada.Text_IO.End_Of_File (File) loop

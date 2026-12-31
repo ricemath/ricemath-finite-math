@@ -140,6 +140,12 @@ package body Ricemath_Finite_Math.Whole_Task is
          R.Last_Payment,
          R.Err);
       return R;
+   exception
+      when Constraint_Error =>
+         R.Err :=
+           No_Value_Error
+             ("the formula gives no finite value for these inputs");
+         return R;
    end Loan_Summary;
 
    procedure Cost_Of
@@ -200,6 +206,12 @@ package body Ricemath_Finite_Math.Whole_Task is
       R.Err :=
         Checked (R.Payment_Difference).Err and Checked (R.Cost_Difference).Err;
       return R;
+   exception
+      when Constraint_Error =>
+         R.Err :=
+           No_Value_Error
+             ("the formula gives no finite value for these inputs");
+         return R;
    end Loan_Compare;
 
    function Extra_Payment_Effect
@@ -258,6 +270,12 @@ package body Ricemath_Finite_Math.Whole_Task is
         and Checked (R.Interest_Saved).Err
         and Checked (R.Last_Payment_Amount).Err;
       return R;
+   exception
+      when Constraint_Error =>
+         R.Err :=
+           No_Value_Error
+             ("the formula gives no finite value for these inputs");
+         return R;
    end Extra_Payment_Effect;
 
    function Savings_Goal
