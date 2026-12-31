@@ -308,3 +308,19 @@ fn emit_snapshot() {
         println!("PIN\t{name}\t{value}");
     }
 }
+
+// Given Cargo.toml names libm, when it is read, then the version is exactly `=0.2.16`,
+// so that the plain calls above give the same bits in every build.
+#[test]
+fn libm_pin_is_exact_in_manifest() {
+    let text = read("Cargo.toml");
+    let line = text
+        .lines()
+        .map(str::trim)
+        .find(|l| l.starts_with("libm") && l.contains('='))
+        .expect("Cargo.toml names libm");
+    assert!(
+        line.starts_with("libm = \"=0.2.16\""),
+        "libm must be pinned exactly as =0.2.16, found: {line}"
+    );
+}

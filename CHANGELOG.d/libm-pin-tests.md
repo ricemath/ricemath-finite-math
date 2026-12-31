@@ -1,0 +1,1 @@
+- Tests: the plain-call test also reads Cargo.toml and requires libm = "=0.2.16".
