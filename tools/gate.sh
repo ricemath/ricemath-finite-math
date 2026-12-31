@@ -7,6 +7,11 @@ JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"
 export PATH="$JS_TOOLS/node_modules/.bin:$HOME/.local/bin:$HOME/.cargo/bin:$HOME/.local/go/bin:$HOME/go/bin:$HOME/perl5/bin:$PATH:$HOME/.local/rlang/bin"
 export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 export RICEMATH_REPO_TESTS=1
+# The gnatcheck tool is installed outside the default PATH; put it first when the folder exists.
+if [ -d "$HOME/.local/opt/gnatcheck/gate-bin" ]; then
+  PATH="$HOME/.local/opt/gnatcheck/gate-bin:$PATH"
+  export PATH
+fi
 
 fail() { printf 'gate: ERROR: %s\n' "$*" >&2; exit 1; }
 # Check the whole list before doing any builds so one run names every missing command.
@@ -609,11 +614,6 @@ tar -xf "$gotmp/source.tar" -C "$gotmp"
 )
 rm -rf "$gotmp"
 
-# The gnatcheck tool is installed outside the default PATH; put it first when the folder exists.
-if [ -d "$HOME/.local/opt/gnatcheck/gate-bin" ]; then
-  PATH="$HOME/.local/opt/gnatcheck/gate-bin:$PATH"
-  export PATH
-fi
 # The installed AUnit project is found with no extra path other than /usr/share/gpr.
 GPR_PROJECT_PATH="/usr/share/gpr${GPR_PROJECT_PATH:+:$GPR_PROJECT_PATH}"
 export GPR_PROJECT_PATH
