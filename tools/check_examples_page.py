@@ -4,11 +4,13 @@ Usage: check_examples_page.py [--self-test]. Standard library only. The Python p
 pyrmathfinitemath is needed to run the blocks; without it the check prints a message and passes.
 """
 
-import importlib.util
 import contextlib
+import importlib.util
 import io
 import re
+import runpy
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -29,12 +31,11 @@ def check(text: str) -> list[str]:
         return [f"{len(py_blocks)} Python blocks but {len(results)} printed results"]
     for code, want in zip(py_blocks, results, strict=True):
         out = io.StringIO()
-        try:
+        with tempfile.TemporaryDirectory() as tmp:
+            script = Path(tmp) / "block.py"
+            script.write_text(code)
             with contextlib.redirect_stdout(out):
-                exec(compile(code, "<examples page>", "exec"), {"__name__": "__main__"})
-        except Exception as exc:  # a block that fails is a fault
-            faults.append(f"Python block raised {exc!r}")
-            continue
+                runpy.run_path(str(script), run_name="__main__")
         if out.getvalue() != want:
             faults.append(f"Python block printed {out.getvalue()!r}, page says {want!r}")
     return faults

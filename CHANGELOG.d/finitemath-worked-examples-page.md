@@ -1,1 +1,1 @@
-- Docs: a worked examples page, `docs/pages/examples.md`, with four tasks from daily work (loan payment, depreciation, savings growth, card rate). Each has Rust and Python code and its printed result. The Rust test and `tools/check_examples_page.py` check the results.
+- Docs: a worked examples page, `docs/pages/examples.md`, with four tasks from daily work (loan payment, depreciation, savings growth, card rate). Each has Rust and Python code and its printed result. `tools/check_examples_page.py`, run by a gate step, compares the Python results.
