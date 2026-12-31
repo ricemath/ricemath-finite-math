@@ -78,7 +78,7 @@ public final class WholeTaskTest {
         rejected(() -> FiniteMath.loanSummary(1200, 0, 5, 12, first), "payments_per_year");
         rejected(() -> FiniteMath.loanSummary(1200, 0, 12, -1, first), "payments");
         rejected(() -> FiniteMath.loanSummary(1200, 0, 0x1_0000_0000L, 12, first), "payments_per_year");
-        rejected(() -> FiniteMath.loanSummary(1200, 0, 12, 12, LocalDate.of(10000, 1, 1)), "first_date");
+        rejected(() -> FiniteMath.loanSummary(1200, 0, 12, 12, LocalDate.of(10000, 1, 1)), "start");
         rejected(() -> FiniteMath.loanCompare(a, new WholeTask.LoanTerms(1200, 0, 12, 12, -1)), "fees");
         rejected(() -> FiniteMath.extraPaymentEffect(1200, 0, 12, 12, -1), "extra_payment");
         rejected(() -> FiniteMath.savingsGoal(100, -1, 0, 12, 12, When.END), "start_balance");
