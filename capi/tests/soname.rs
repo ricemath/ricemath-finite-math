@@ -3,6 +3,7 @@
 #![cfg(target_os = "linux")]
 
 use core::error::Error;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -10,20 +11,51 @@ type TestResult = Result<(), Box<dyn Error>>;
 
 const SHORT_NAME: &str = "libricemath_finite_math_capi.so";
 
-fn library_path() -> Result<PathBuf, Box<dyn Error>> {
-    let target = match std::env::var("CARGO_TARGET_DIR") {
-        Ok(dir) => PathBuf::from(dir),
-        Err(_) => Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("..")
-            .join("target"),
-    };
+fn library_path() -> Result<Option<PathBuf>, Box<dyn Error>> {
+    let target = std::env::var_os("CARGO_TARGET_DIR").map_or_else(
+        || {
+            Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("..")
+                .join("target")
+        },
+        PathBuf::from,
+    );
     let profile = if cfg!(debug_assertions) {
         "debug"
     } else {
         "release"
     };
-    let path = target.join(profile).join(SHORT_NAME);
-    if !path.exists() {
+    let target_triple = option_env!("RM_CAPI_TARGET");
+    let mut candidates = Vec::new();
+    if let Some(triple) = target_triple {
+        candidates.push(target.join(triple).join(profile).join(SHORT_NAME));
+    }
+    candidates.push(target.join(profile).join(SHORT_NAME));
+    if let Some(triple) = target_triple {
+        candidates.push(target.join(triple).join("release").join(SHORT_NAME));
+    }
+    candidates.push(target.join("release").join(SHORT_NAME));
+    candidates.push(
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .join("release")
+            .join(SHORT_NAME),
+    );
+    if let Some(path) = candidates.iter().find(|path| path.is_file()) {
+        return Ok(Some(path.clone()));
+    }
+
+    // Building here can put the artifact in a different target directory from the
+    // one used by the test harness. CI builds it explicitly before running tests.
+    if cfg!(target_env = "musl") || is_cross_target(target_triple) {
+        writeln!(
+            std::io::stdout(),
+            "SONAME test skipped: shared library is unavailable for this target"
+        )?;
+        return Ok(None);
+    }
+
+    if !candidates.iter().any(|path| path.exists()) {
         let status = Command::new(env!("CARGO"))
             .args([
                 "build",
@@ -37,10 +69,24 @@ fn library_path() -> Result<PathBuf, Box<dyn Error>> {
             return Err("cargo build of the C library failed".into());
         }
     }
-    if !path.exists() {
-        return Err(format!("missing {}", path.display()).into());
+    if let Some(path) = candidates.iter().find(|path| path.is_file()) {
+        return Ok(Some(path.clone()));
     }
-    Ok(path)
+    Err(format!(
+        "missing shared library; searched {}",
+        candidates
+            .iter()
+            .map(|p| p.display().to_string())
+            .collect::<Vec<_>>()
+            .join(", ")
+    )
+    .into())
+}
+
+fn is_cross_target(target: Option<&str>) -> bool {
+    let Some(target) = target else { return false };
+    let host = option_env!("RM_CAPI_HOST");
+    host.is_some_and(|host| target != host)
 }
 
 fn readelf_dynamic(file: &Path) -> Result<String, Box<dyn Error>> {
@@ -61,7 +107,9 @@ fn needed(dynamic: &str) -> Vec<String> {
 
 #[test]
 fn shared_library_has_soname_short_name() -> TestResult {
-    let lib = library_path()?;
+    let Some(lib) = library_path()? else {
+        return Ok(());
+    };
     let dynamic = readelf_dynamic(&lib)?;
     let soname = dynamic
         .lines()
@@ -73,7 +121,9 @@ fn shared_library_has_soname_short_name() -> TestResult {
 
 #[test]
 fn program_linked_with_full_path_needs_only_short_name() -> TestResult {
-    let lib = library_path()?;
+    let Some(lib) = library_path()? else {
+        return Ok(());
+    };
     let out_dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR"));
     let exe = out_dir.join("soname-smoke");
     let include = Path::new(env!("CARGO_MANIFEST_DIR")).join("include");
