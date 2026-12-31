@@ -1,0 +1,6 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+bond_price	yes	native	yes	rounded	yes		&Bond { face: 100.0_f64, coupon_rate: 0.05, frequency: 1, periods: 2, redemption: 100.0, next_coupon_fraction: 1.0 }, 0.05	
+bond_yield	yes	native	yes	rounded	yes		100.0_f64, &Bond { face: 100.0, coupon_rate: 0.05, frequency: 1, periods: 2, redemption: 100.0, next_coupon_fraction: 1.0 }	
+bond_duration	yes	native	yes	rounded	yes		&Bond { face: 100.0_f64, coupon_rate: 0.05, frequency: 1, periods: 2, redemption: 100.0, next_coupon_fraction: 1.0 }, 0.05	
+zero_coupon_price	yes	native	yes	rounded	yes		100.0_f64, 0.05, 1, 2.0	
+zero_coupon_yield	yes	native	yes	rounded	yes		100.0 / 1.1025_f64, 100.0, 1, 2.0	

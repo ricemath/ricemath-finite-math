@@ -1,0 +1,3 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+ipmt	yes	native	yes	rounded	yes		0.01_f64, 1, 12.0, 1000.0, 0.0, When::Begin	
+ppmt	yes	native	yes	rounded	yes		0.0_f64, 1, 10.0, 1000.0, 0.0, When::End	

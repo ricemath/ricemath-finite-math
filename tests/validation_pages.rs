@@ -8,6 +8,22 @@ fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
 }
 
+// The names that src/generated/ declares; their own tasks bring them to the other readers.
+fn generated_names() -> Vec<String> {
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/src/generated");
+    let mut names = Vec::new();
+    for entry in fs::read_dir(dir).expect("read src/generated") {
+        let text = fs::read_to_string(entry.expect("entry").path()).expect("read file");
+        names.extend(
+            text.lines()
+                .filter_map(|l| l.strip_prefix("pub fn "))
+                .filter_map(|l| l.split(['(', '<']).next())
+                .map(str::to_string),
+        );
+    }
+    names
+}
+
 fn read(path: &str) -> String {
     fs::read_to_string(root().join(path)).unwrap_or_else(|e| panic!("{path}: {e}"))
 }
@@ -108,12 +124,16 @@ fn every_spec_has_a_page() {
 #[test]
 fn every_public_function_has_a_page() {
     let lib = read("src/lib.rs");
+    let skip = generated_names();
     let mut count = 0;
     for item in lib.split("pub use ").skip(1) {
         let statement = item.split_once(';').expect("use terminator").0;
         let (_, names) = statement.split_once("::").expect("use path");
         for name in names.trim_matches(['{', '}']).split(',').map(str::trim) {
-            if name.is_empty() || ["When", "Error", "Float", "Period", "Schedule"].contains(&name) {
+            if name.is_empty()
+                || skip.iter().any(|n| n == name)
+                || ["When", "Error", "Float", "Period", "Schedule"].contains(&name)
+            {
                 continue;
             }
             let path = format!("docs/validation/{name}.md");

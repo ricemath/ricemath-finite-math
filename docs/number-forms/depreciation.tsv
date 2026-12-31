@@ -1,0 +1,5 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+straight_line	yes	native	yes	rounded	yes		120.0_f64, 20.0, 5	
+declining_balance	yes	native	yes	rounded	yes		100.0_f64, 0.0, 5, 1	
+double_declining_balance	yes	native	yes	rounded	yes		100.0_f64, 20.0, 5, 1	
+sum_of_years_digits	yes	native	yes	rounded	yes		120.0_f64, 20.0, 4, 1	

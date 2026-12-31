@@ -98,15 +98,34 @@ func TestEveryFixtureFunctionHasAGoFunction(t *testing.T) {
 }
 
 func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
-	source, err := fs.ReadFile(repoDir(t, "src"), "lib.rs")
+	rust := repoDir(t, "src")
+	source, err := fs.ReadFile(rust, "lib.rs")
 	if err != nil {
 		t.Fatal(err)
+	}
+	// Generated number forms follow their plain functions in separate binding tasks.
+	generated := map[string]bool{}
+	files, err := fs.ReadDir(rust, "generated")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, file := range files {
+		if file.IsDir() || !strings.HasSuffix(file.Name(), ".rs") {
+			continue
+		}
+		forms, err := fs.ReadFile(rust, "generated/"+file.Name())
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, match := range regexp.MustCompile(`(?m)^pub fn (\w+)[<(]`).FindAllStringSubmatch(string(forms), -1) {
+			generated[match[1]] = true
+		}
 	}
 	names := map[string]bool{}
 	for _, match := range regexp.MustCompile(`(?s)pub use \w+::([^;]+);`).FindAllStringSubmatch(string(source), -1) {
 		for _, item := range strings.Split(strings.Trim(match[1], "{} \n\t"), ",") {
 			name := strings.TrimSpace(item)
-			if name == "" || name[0] < 'a' || name[0] > 'z' {
+			if name == "" || name[0] < 'a' || name[0] > 'z' || generated[name] {
 				continue
 			}
 			names[name] = true

@@ -1,0 +1,4 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+add	yes	native	-	-	-			uncertain: to do; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+multiply	yes	native	-	-	-			uncertain: to do; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+power	yes	native	-	-	-			uncertain: to do; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused

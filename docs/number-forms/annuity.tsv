@@ -1,0 +1,7 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+annuity_pv	yes	native	yes	rounded	yes		0.0_f64, 10.0, 5.0, When::End	
+annuity_fv	yes	native	yes	rounded	yes		0.0_f64, 10.0, 5.0, When::End	
+growing_annuity_pv	yes	native	yes	rounded	yes		0.0_f64, 0.0, 10.0, 5.0	
+perpetuity	yes	native	yes	rounded	yes		0.5_f64, 10.0, When::End	
+growing_perpetuity	yes	native	yes	rounded	yes		0.5_f64, 0.25, 10.0	
+sinking_fund_payment	yes	native	yes	rounded	yes		0.0_f64, 10.0, 50.0, When::End	

@@ -242,3 +242,8 @@ pub fn stationary_distribution<T: Float>(
     *at_mut(rhs, n - 1)? = T::ONE;
     crate::linsys::solve(n, a, rhs, out, scratch)
 }
+
+#[rustfmt::skip]
+#[path = "generated/markov.rs"]
+mod forms;
+pub use forms::*;

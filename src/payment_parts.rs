@@ -213,3 +213,8 @@ pub fn ppmt<T: Float>(rate: T, per: u32, nper: T, pv: T, fv: T, when: When) -> R
         principal
     })
 }
+
+#[rustfmt::skip]
+#[path = "generated/payment_parts.rs"]
+mod forms;
+pub use forms::*;

@@ -1,1 +1,2 @@
 - Tools: `tools/gen_number_forms.py` writes the `_f32` and `_ratio` forms of each public function, and its list.
+- Number forms, part 1: the `_ratio` forms of the money and cash-flow modules are exported at the crate root. The lists in `docs/number-forms/` say why a form is off; the reader checks leave out the names of `src/generated/`.

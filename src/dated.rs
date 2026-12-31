@@ -652,3 +652,8 @@ pub fn xirr_u<T: Float>(
 }
 
 pub use crate::rest_u::{npv_dated_u, xnpv_dates_u, xnpv_with_u};
+
+#[rustfmt::skip]
+#[path = "generated/dated.rs"]
+mod forms;
+pub use forms::*;

@@ -1,0 +1,4 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+lp_work_len	-	-	-	-	-			no real number
+lp_solve	-	-	-	-	-			no real number
+lp_solve_f64	yes	-	-	-	-			f32: the result has no equality; ratio: the result has no equality; integer: the result has no equality

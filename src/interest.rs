@@ -343,3 +343,8 @@ pub fn time_to_multiple<T: Float>(rate: T, multiple: T) -> Result<T, Error> {
     check_positive("multiple", multiple)?;
     value(multiple.ln() / rate.ln_1p())
 }
+
+#[rustfmt::skip]
+#[path = "generated/interest.rs"]
+mod forms;
+pub use forms::*;

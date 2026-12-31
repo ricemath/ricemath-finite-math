@@ -28,16 +28,34 @@ fn readme_has_the_sections_in_order() {
     }
 }
 
+// The names that src/generated/ declares; their own tasks bring them to the other readers.
+fn generated_names() -> Vec<String> {
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/src/generated");
+    let mut names = Vec::new();
+    for entry in std::fs::read_dir(dir).expect("read src/generated") {
+        let text = std::fs::read_to_string(entry.expect("entry").path()).expect("read file");
+        names.extend(
+            text.lines()
+                .filter_map(|l| l.strip_prefix("pub fn "))
+                .filter_map(|l| l.split(['(', '<']).next())
+                .map(str::to_string),
+        );
+    }
+    names
+}
+
 #[test]
 fn readme_function_index_lists_every_root_function() {
     let root = include_str!("../src/lib.rs");
+    let skip = generated_names();
     let mut count = 0;
     // Each `pub use module::...;` statement; lower-case names are the functions.
     for statement in root.split("\npub use ").skip(1) {
         let path = statement.split(';').next().unwrap_or("");
         let names = path.split_once("::").map_or("", |(_, names)| names);
         for name in names.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_')) {
-            if name.starts_with(|c: char| c.is_ascii_lowercase()) {
+            if name.starts_with(|c: char| c.is_ascii_lowercase()) && !skip.iter().any(|n| n == name)
+            {
                 let row = format!("\n- [`{name}`](#{name}):");
                 assert!(README.contains(&row), "no index row for {name}");
                 count += 1;

@@ -338,3 +338,8 @@ pub fn sinking_fund_payment<T: Float>(
         value(future_value * rate / (c * x.exp_m1()))
     }
 }
+
+#[rustfmt::skip]
+#[path = "generated/annuity.rs"]
+mod forms;
+pub use forms::*;

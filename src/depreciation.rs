@@ -321,3 +321,8 @@ pub fn sum_of_years_digits<T: Float>(
     let weight = (T::from_u32(life - period + 1) / n) * (T::from_u32(2) / (n + T::ONE));
     value((cost - salvage) * weight)
 }
+
+#[rustfmt::skip]
+#[path = "generated/depreciation.rs"]
+mod forms;
+pub use forms::*;
