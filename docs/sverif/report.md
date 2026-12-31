@@ -151,8 +151,9 @@ SVERIF: B 2026-12-07 bc3217f23adb86a787e3ebcc2b6e87dc8dc47fad
 The focused command
 `cargo test --offline --locked -j 2 --test sverif --test mutants_6_annuity_depreciation --test mutants_4_tvm --test fn_docs --test fixtures`
 passes: 28 verification, 6 annuity/depreciation, 2 TVM, 6 documentation and
-3 fixture tests, with no ignored tests. Each test binary completes in under
-two seconds after compilation. Only the obsolete payment-limit explanation in
+3 fixture tests, with no ignored tests. Focused revalidation in this session
+passed the same 45 tests; the longest test binary took 2.10 seconds after
+compilation. Only the obsolete payment-limit explanation in
 the mutation test's module documentation changed; implementation and assertions
 are unchanged.
 
