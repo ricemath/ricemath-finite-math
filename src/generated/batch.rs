@@ -45,7 +45,7 @@ mod tests {
 
     #[test]
     fn simple_interest_batch_forms() {
-        let (mut out_f64, mut out_f32) = ([Ok(0.0); 1], [Ok(0.0); 1]);
+        let mut out_f64 = [Ok(0.0); 1];
         assert_eq!(simple_interest_batch_ratio(&[100_i64], &[(1, 20)], &[2_i64], &mut out_f64, &mut [0.0; 64]), Ok(super::super::simple_interest_batch(&[100.0], &[0.05], &[2.0], &mut out_f64)));
         let big = simple_interest_batch_ratio(&[9_007_199_254_740_993_i64], &[(1, 20)], &[2_i64], &mut out_f64, &mut [0.0; 64]);
         assert_eq!(big.err(), Some(number::refused("principal")));
@@ -53,7 +53,7 @@ mod tests {
 
     #[test]
     fn straight_line_batch_forms() {
-        let (mut out_f64, mut out_f32) = ([Ok(0.0); 1], [Ok(0.0); 1]);
+        let mut out_f64 = [Ok(0.0); 1];
         assert_eq!(straight_line_batch_ratio(&[120_i64], &[20_i64], &[5], &mut out_f64, &mut [0.0; 64]), Ok(super::super::straight_line_batch(&[120.0], &[20.0], &[5], &mut out_f64)));
         let big = straight_line_batch_ratio(&[9_007_199_254_740_993_i64], &[20_i64], &[5], &mut out_f64, &mut [0.0; 64]);
         assert_eq!(big.err(), Some(number::refused("cost")));
