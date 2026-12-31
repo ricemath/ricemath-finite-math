@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process';
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const gate = join(repo, 'tools', 'gate.sh');
-const TOOLS = 'aarch64-linux-gnu-gcc c++ cargo cc clang-tidy cppcheck fpm g++ gcc gfortran go gofumpt goimports golangci-lint maturin mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy prove python3 qemu-aarch64 R Rscript ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc cobc dotnet eslint gnatcheck gnatformat gnatprove gprbuild jar java javac javadoc kotlinc php podchecker prettier pyright swift gofmt git nm pkg-config'.split(' ');
+const TOOLS = 'aarch64-linux-gnu-gcc c++ cargo cc clang-tidy cppcheck fpm g++ gcc gfortran go gofumpt goimports golangci-lint maturin mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy prove python3 qemu-aarch64 R Rscript ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc cobc dotnet eslint gnatcheck gnatformat gnatprove gprbuild jar java javac javadoc kotlinc php podchecker prettier pyright swift gofmt git nm pkg-config bash sh sed awk grep head dirname find sort cmp diff cat cp mkdir mktemp chmod touch tee readlink env uname tar tr cut wc tail make'.split(' ');
 const TARGETS = 'aarch64-unknown-linux-gnu thumbv7em-none-eabihf wasm32-unknown-unknown x86_64-pc-windows-gnu'.split(' ');
 
 function stub(dir, name, body) {
@@ -139,6 +139,12 @@ test('missing minimum Rust toolchain fails before any build', () => {
     encoding: 'utf8', timeout: 2000,
   });
   expectEarlyFail(result, 'MISSING TOOL: Rust toolchain 0.0.0');
+});
+
+test('missing Python examples package fails instead of passing', () => {
+  const code = "import importlib.util, runpy, sys; m = runpy.run_path('tools/check_examples_page.py'); importlib.util.find_spec = lambda name: None; sys.exit(m['main']())";
+  const result = spawnSync('python3', ['-I', '-c', code], { cwd: repo, encoding: 'utf8', timeout: 2000 });
+  expectEarlyFail(result, 'MISSING TOOL: pyrmathfinitemath');
 });
 
 test('missing gprbuild fails the Ada build and names the required tool', () => {
