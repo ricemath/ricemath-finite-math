@@ -1,5 +1,5 @@
 //! Number forms preserve exact integer inputs at the C boundary.
-use ricemath_finite_math_capi::{RmFiniteErrorDetail, number_forms::*};
+use ricemath_finite_math_capi::number_forms::*;
 use std::process::Command;
 
 #[test]

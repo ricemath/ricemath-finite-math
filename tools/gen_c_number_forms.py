@@ -108,7 +108,7 @@ def tests(row: dict[str, str], params: list[tuple[str, str]]) -> str:
         singles.append(single)
     base = "rm_finite_" + row["function"]
     lines = [
-        f"#[test]\nfn {row['function']}_examples() {{",
+        f"#[rustfmt::skip]\n#[test]\nfn {row['function']}_examples() {{",
         "let mut plain = 0.0; let mut actual = 0.0;",
         "// SAFETY: outputs are aligned, writable, disjoint, and detail is null.",
         "unsafe {",
@@ -189,7 +189,10 @@ fn real(value: RmRatio, name: &'static str) -> Result<f64, CallError> {
 """
     )
     declarations = [BEGIN, "typedef struct rm_ratio { int64_t num; int64_t den; } rm_ratio;"]
-    test = BANNER + "use ricemath_finite_math_capi::{*, number_forms::*};\n"
+    test = (
+        BANNER + "//! Generated examples and edge tests for scalar C number forms.\n"
+        "use ricemath_finite_math_capi::{*, number_forms::*};\n"
+    )
     report = ["function\tform\tstatus\treason"]
     for row in rows():
         params = scalar_params(row, header)
@@ -220,10 +223,9 @@ fn real(value: RmRatio, name: &'static str) -> Result<f64, CallError> {
         if params and row["ratio"] == "rounded":
             test += tests(row, params)
     declarations += [END, ""]
-    header = header.replace(
-        "\n#ifdef __cplusplus\n}\n#endif\n#endif",
-        "\n" + "\n".join(declarations) + "\n#ifdef __cplusplus\n}\n#endif\n#endif",
-    )
+    closing = "\n#ifdef __cplusplus\n}\n#endif\n#endif"
+    prefix = header.rsplit(closing, 1)[0].rstrip()
+    header = prefix + "\n\n" + "\n".join(declarations) + closing + "\n"
     return {
         HEADER: header,
         ROOT / "capi/src/number_forms.rs": source,

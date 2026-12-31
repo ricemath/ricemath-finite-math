@@ -276,7 +276,6 @@ int32_t rm_finite_lp_solve_exact(int32_t sense, size_t n, size_t m, const int64_
 typedef int32_t (*rm_finite_lp_step_fn)(void *user, int32_t phase, size_t rows, size_t cols, const int64_t *num, const int64_t *den, int64_t entering, int64_t leaving);
 int32_t rm_finite_lp_solve_steps(int32_t sense, size_t n, size_t m, const int64_t *c_num, const int64_t *c_den, const int64_t *a_num, const int64_t *a_den, const int32_t *relations, const int64_t *b_num, const int64_t *b_den, rm_finite_lp_step_fn callback, void *user, int32_t *status, rm_finite_error_detail *detail);
 
-
 /* @generated number forms begin */
 typedef struct rm_ratio { int64_t num; int64_t den; } rm_ratio;
 int32_t rm_finite_balance_after_ratio(rm_ratio rate, uint32_t nper, rm_ratio principal, uint32_t k, double *out, rm_finite_error_detail *detail);
