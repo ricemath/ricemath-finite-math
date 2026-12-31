@@ -1000,8 +1000,3 @@ pub fn lp_solve_f64(
         alternative_optima: r.alternative_optima,
     })
 }
-
-#[rustfmt::skip]
-#[path = "generated/simplex.rs"]
-mod forms;
-pub use forms::*;
