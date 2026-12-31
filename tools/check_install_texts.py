@@ -5,11 +5,10 @@ from __future__ import annotations
 
 import argparse
 import json
-from pathlib import Path
 import re
 import tomllib
+from pathlib import Path
 from xml.etree import ElementTree
-
 
 REGISTRY_ABSENCE = re.compile(
     r"\bnot\s+(?:yet\s+)?(?:on|in)\s+"
