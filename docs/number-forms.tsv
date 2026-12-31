@@ -13,8 +13,8 @@ annuity	perpetuity	yes	native	yes	rounded	yes		0.5_f64, 10.0, When::End
 annuity	growing_perpetuity	yes	native	yes	rounded	yes		0.5_f64, 0.25, 10.0	
 annuity	sinking_fund_payment	yes	native	yes	rounded	yes		0.0_f64, 10.0, 50.0, When::End	
 batch	batch_kernel	-	-	-	-	-			no real number
-batch	simple_interest_batch	yes	native	-	rounded	yes		&[100.0], &[0.05], &[2.0], &mut out	batch inputs are slices, not scalar numbers
-batch	straight_line_batch	yes	native	-	rounded	yes		&[120.0], &[20.0], &[5], &mut out	batch inputs are slices, not scalar numbers
+batch	simple_interest_batch	yes	native	-	-	-		&[100.0], &[0.05], &[2.0], &mut out	outputs are per-lane results, not one ratio
+batch	straight_line_batch	yes	native	-	-	-		&[120.0], &[20.0], &[5], &mut out	outputs are per-lane results, not one ratio
 bonds	bond_price	yes	native	yes	rounded	yes		&Bond { face: 100.0_f64, coupon_rate: 0.05, frequency: 1, periods: 2, redemption: 100.0, next_coupon_fraction: 1.0 }, 0.05	
 bonds	bond_yield	yes	native	yes	rounded	yes		100.0_f64, &Bond { face: 100.0, coupon_rate: 0.05, frequency: 1, periods: 2, redemption: 100.0, next_coupon_fraction: 1.0 }	
 bonds	bond_duration	yes	native	yes	rounded	yes		&Bond { face: 100.0_f64, coupon_rate: 0.05, frequency: 1, periods: 2, redemption: 100.0, next_coupon_fraction: 1.0 }, 0.05	
