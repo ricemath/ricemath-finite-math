@@ -3,22 +3,29 @@
 Usage: check_language_functions.py [--write | --self-test | --exports LIBRARY.so]
 docs/language-coverage.md has the exceptions: a table with rows `| language | function | reason |`.
 The function may be a pattern (`*_u`). A reason such as "later" is refused.
-tools/language_gaps.txt has the functions that are not written yet: `function: language language`.
-This list only becomes shorter: --write takes lines away, and makes the file when there is none.
+tools/language_gaps/LANGUAGE.txt lists the functions that language has not written yet.
+Each list only becomes shorter: --write updates only changed languages and removes empty files.
+When the folder does not exist, --write creates it from the current gaps.
 --exports compares the header with the names in the compiled C library.
 """
 
 import os
 import re
+import shlex
+import shutil
 import subprocess
 import sys
+import tempfile
 from collections import Counter
 from fnmatch import fnmatch
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TABLE = "docs/language-coverage.md"
-GAPS = "tools/language_gaps.txt"
+GAPS = "tools/language_gaps"
+GAP_HEADER = (
+    "# Functions of the C header that this language does not have yet. Write them; add no line.\n"
+)
 LANGUAGES = {  # folder: the endings of its source files
     "wasm": (".rs", ".js", ".ts", ".mjs"),
     "python": (".py", ".pyi", ".rs"),
@@ -136,28 +143,184 @@ def check(lost: set[tuple[str, str]], rows: list[Row], gaps: set[tuple[str, str]
 
 
 def read_gaps(path: Path) -> set[tuple[str, str]]:
-    """Return the list of functions that are not written yet."""
-    text = path.read_text(encoding="utf-8") if path.is_file() else ""
-    lines = [x.split(":", 1) for x in text.splitlines() if ":" in x and not x.startswith("#")]
-    return {(x, name) for name, where in lines for x in where.split()}
+    """Read one sorted function list per language; reject the old shared file."""
+    legacy = path.with_suffix(".txt")
+    if legacy.exists():
+        message = (
+            "tools/language_gaps.txt is obsolete: take the version of the base; "
+            "when the base has no file, run `git rm tools/language_gaps.txt`, then "
+            "`python3 -I tools/check_language_functions.py --write`"
+        )
+        raise ValueError(message)
+    gaps: set[tuple[str, str]] = set()
+    for file in sorted(path.iterdir()) if path.exists() else []:
+        if file.stem not in LANGUAGES or file.name != file.stem + ".txt" or not file.is_file():
+            message = f"{file}: unknown language gap file"
+            raise ValueError(message)
+        text = file.read_text(encoding="utf-8")
+        lines = text.splitlines()[1:]
+        if (
+            not text.startswith(GAP_HEADER)
+            or not lines
+            or lines != sorted(set(lines))
+            or any(not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name) for name in lines)
+        ):
+            message = (
+                f"{file}: expected the gap header and a nonempty sorted list of function names"
+            )
+            raise ValueError(message)
+        gaps |= {(file.stem, name) for name in lines}
+    return gaps
 
 
 def write_gaps(path: Path, lost: set[tuple[str, str]], rows: list[Row]) -> None:
-    """Write the gap list; a list that exists only becomes shorter."""
+    """Update only changed language lists; an existing folder only loses gaps."""
+    before = read_gaps(path)
     now = {(x, n) for x, n in lost if not any(x == r[0] and fnmatch(n, r[1]) for r in rows)}
-    if path.is_file():
-        now &= read_gaps(path)
-    lines = [
-        f"{n}: {' '.join(sorted(x for x, m in now if m == n))}" for n in sorted({n for _, n in now})
-    ]
-    head = (
-        "# Functions of the C header that a language does not have yet. Write them; add no line.\n"
+    if path.exists():
+        now &= before
+    path.mkdir(parents=True, exist_ok=True)
+    for language in sorted({x for x, _ in before | now}):
+        previous = {n for x, n in before if x == language}
+        current = {n for x, n in now if x == language}
+        if previous == current:
+            continue
+        file = path / (language + ".txt")
+        if current:
+            file.write_text(
+                GAP_HEADER + "".join(n + "\n" for n in sorted(current)), encoding="utf-8"
+            )
+        else:
+            file.unlink()
+
+
+def test_gap_storage() -> None:
+    """Given shared gaps, when one language changes, then only its file changes."""
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / "tools/language_gaps"
+        initial = {("go", "finite_fv"), ("java", "finite_fv"), ("go", "finite_pv")}
+        write_gaps(path, initial, [])
+        assert read_gaps(path) == initial
+        assert {p.name for p in path.iterdir()} == {"go.txt", "java.txt"}
+        other = path / "java.txt"
+        before, modified = other.read_bytes(), other.stat().st_mtime_ns
+        remaining = initial - {("go", "finite_fv")}
+        assert "go: finite_fv is there: run --write" in check(remaining, [], read_gaps(path))
+        write_gaps(path, remaining, [])
+        assert read_gaps(path) == remaining
+        assert other.read_bytes() == before
+        assert other.stat().st_mtime_ns == modified
+        # Given an existing list, new missing functions and languages cannot be added.
+        write_gaps(path, remaining | {("go", "finite_npv"), ("perl", "finite_fv")}, [])
+        assert read_gaps(path) == remaining
+        assert not (path / "perl.txt").exists()
+        assert "go: finite_npv is absent" in check(
+            remaining | {("go", "finite_npv")}, [], read_gaps(path)
+        )
+        write_gaps(path, {("java", "finite_fv")}, [])
+        assert not (path / "go.txt").exists()
+        assert other.read_bytes() == before
+        # A deleted language file stays absent, even if the sources regress.
+        write_gaps(path, initial, [])
+        assert read_gaps(path) == {("java", "finite_fv")}
+        write_gaps(path, set(), [])
+        assert not list(path.iterdir())
+        # A documented exception also removes its gap, but an invalid reason still fails.
+        path.rmdir()
+        write_gaps(path, initial, [("go", "*", "Provided by another API")])
+        assert read_gaps(path) == {("java", "finite_fv")}
+        assert any(
+            "this is no reason" in error
+            for error in check(initial, [("go", "*", "later")], read_gaps(path))
+        )
+
+
+def test_gap_validation() -> None:
+    """Given invalid gap paths, when checked or written, then they are rejected."""
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / "tools/language_gaps"
+        path.mkdir(parents=True)
+        wrong = path / "unknown.txt"
+        wrong.write_text("finite_fv\n", encoding="utf-8")
+        for operation in (lambda: read_gaps(path), lambda: write_gaps(path, set(), [])):
+            message = ""
+            try:
+                operation()
+            except ValueError as error:
+                message = str(error)
+            assert "unknown.txt" in message
+        wrong.unlink()
+        legacy = path.with_suffix(".txt")
+        legacy.write_text("finite_fv: go\n", encoding="utf-8")
+        for operation in (lambda: read_gaps(path), lambda: write_gaps(path, set(), [])):
+            message = ""
+            try:
+                operation()
+            except ValueError as error:
+                message = str(error)
+            assert "git rm tools/language_gaps.txt" in message
+            assert "python3 -I tools/check_language_functions.py --write" in message
+
+
+def gap_git(root: Path, *arguments: str) -> str:
+    """Run Git only in the disposable merge test repository."""
+    result = subprocess.run(
+        ["/bin/sh"],
+        input=shlex.join(
+            [
+                "git",
+                "-c",
+                "user.name=Gap tests",
+                "-c",
+                "user.email=gaps@example.invalid",
+                "-c",
+                "commit.gpgsign=false",
+                "-c",
+                "core.hooksPath=/dev/null",
+                *arguments,
+            ]
+        ),
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=10,
     )
-    path.write_text(head + "".join(line + "\n" for line in lines), encoding="utf-8")
+    return result.stdout.strip()
+
+
+def test_gap_merge() -> None:
+    """Given two languages, when each removes the same function, then Git merges both."""
+    if shutil.which("git") is None:
+        print("language gap merge self-test: SKIPPED (git is absent)")
+        return
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        path = root / "tools/language_gaps"
+        initial = {(x, n) for x in ("go", "java") for n in ("finite_fv", "finite_pv")}
+        write_gaps(path, initial, [])
+        gap_git(root, "init", "--quiet")
+        gap_git(root, "add", "tools")
+        gap_git(root, "commit", "--quiet", "-m", "Initial gaps")
+        base = gap_git(root, "rev-parse", "HEAD")
+        write_gaps(path, initial - {("go", "finite_fv")}, [])
+        gap_git(root, "add", "tools")
+        gap_git(root, "commit", "--quiet", "-m", "Complete Go function")
+        first = gap_git(root, "rev-parse", "HEAD")
+        gap_git(root, "checkout", "--quiet", "--detach", base)
+        write_gaps(path, initial - {("java", "finite_fv")}, [])
+        gap_git(root, "add", "tools")
+        gap_git(root, "commit", "--quiet", "-m", "Complete Java function")
+        gap_git(root, "merge", "--quiet", "--no-edit", first)
+        assert read_gaps(path) == {(x, "finite_pv") for x in ("go", "java")}
+        assert not gap_git(root, "ls-files", "--unmerged")
 
 
 def self_test(all_names: list[str], have: dict[str, set[str]]) -> list[str]:
-    """Take one function away from each language; the check must name it."""
+    """Check gap storage and merging, then detect a removed function in each language."""
+    test_gap_storage()
+    test_gap_validation()
+    test_gap_merge()
     out = []
     for language, there in have.items():
         name = next((n for n in all_names if spellings(n) & there), None)
@@ -207,4 +370,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except ValueError as error:
+        sys.exit(str(error))
