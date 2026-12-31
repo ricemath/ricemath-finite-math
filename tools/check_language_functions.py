@@ -214,6 +214,9 @@ def test_gap_storage() -> None:
         write_gaps(path, remaining | {("go", "finite_npv"), ("perl", "finite_fv")}, [])
         assert read_gaps(path) == remaining
         assert not (path / "perl.txt").exists()
+        assert "go: finite_npv is absent" in check(
+            remaining | {("go", "finite_npv")}, [], read_gaps(path)
+        )
         write_gaps(path, {("java", "finite_fv")}, [])
         assert not (path / "go.txt").exists()
         assert other.read_bytes() == before
@@ -222,6 +225,14 @@ def test_gap_storage() -> None:
         assert read_gaps(path) == {("java", "finite_fv")}
         write_gaps(path, set(), [])
         assert not list(path.iterdir())
+        # A documented exception also removes its gap, but an invalid reason still fails.
+        path.rmdir()
+        write_gaps(path, initial, [("go", "*", "Provided by another API")])
+        assert read_gaps(path) == {("java", "finite_fv")}
+        assert any(
+            "this is no reason" in error
+            for error in check(initial, [("go", "*", "later")], read_gaps(path))
+        )
 
 
 def test_gap_validation() -> None:
@@ -306,7 +317,7 @@ def test_gap_merge() -> None:
 
 
 def self_test(all_names: list[str], have: dict[str, set[str]]) -> list[str]:
-    """Take one function away from each language; the check must name it."""
+    """Check gap storage and merging, then detect a removed function in each language."""
     test_gap_storage()
     test_gap_validation()
     test_gap_merge()
