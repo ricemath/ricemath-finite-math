@@ -1,5 +1,5 @@
 with Ada.Text_IO;
-with AUnit.Assertions; use AUnit.Assertions;
+with AUnit.Assertions;     use AUnit.Assertions;
 with Fixture_Reader;
 with Ricemath_Finite_Math; use Ricemath_Finite_Math;
 with Ricemath_Finite_Math.Whole_Task;
@@ -15,8 +15,11 @@ procedure Whole_Task_Checks is
    procedure Close (Got, Want : Long_Float; Label_Text : String) is
    begin
       Assert
-        (abs (Got - Want) <= 65536.0 * Long_Float'Model_Epsilon
-         * Long_Float'Max (abs Want, 1.0), Label_Text);
+        (abs (Got - Want)
+         <= 65536.0
+            * Long_Float'Model_Epsilon
+            * Long_Float'Max (abs Want, 1.0),
+         Label_Text);
    end Close;
 
    --  Given generated examples, when the helpers run, then every result
@@ -44,9 +47,10 @@ procedure Whole_Task_Checks is
          end;
       elsif Kind = "loan_compare" then
          declare
-            R : constant W.Comparison_Result := W.Loan_Compare
-              ((V (2), V (3), C (4), C (5), V (6)),
-               (V (7), V (8), C (9), C (10), V (11)));
+            R : constant W.Comparison_Result :=
+              W.Loan_Compare
+                ((V (2), V (3), C (4), C (5), V (6)),
+                 (V (7), V (8), C (9), C (10), V (11)));
          begin
             Assert (R.Err.Kind = Ok, Line);
             Close (R.Payment_A, V (12), Line);
@@ -70,9 +74,14 @@ procedure Whole_Task_Checks is
          end;
       elsif Kind = "savings_goal" then
          declare
-            R : constant W.Goal_Result := W.Savings_Goal
-              (V (2), V (3), V (4), C (5), C (6),
-               (if F (7) = "0" then End_Of_Period else Begin_Of_Period));
+            R : constant W.Goal_Result :=
+              W.Savings_Goal
+                (V (2),
+                 V (3),
+                 V (4),
+                 C (5),
+                 C (6),
+                 (if F (7) = "0" then End_Of_Period else Begin_Of_Period));
          begin
             Assert (R.Err.Kind = Ok, Line);
             Close (R.Deposit, V (8), Line);
@@ -92,8 +101,10 @@ begin
       declare
          Line : constant String := Ada.Text_IO.Get_Line (File);
       begin
-         if Line'Length > 0 and then Line (Line'First) /= '#'
-           and then Fixture_Reader.Field (Line, 1) /= "kind" then
+         if Line'Length > 0
+           and then Line (Line'First) /= '#'
+           and then Fixture_Reader.Field (Line, 1) /= "kind"
+         then
             Replay (Line);
             Rows := Rows + 1;
          end if;
@@ -101,8 +112,10 @@ begin
    end loop;
    Ada.Text_IO.Close (File);
    Assert (Rows = 17, "all whole-task reference cases");
-   Assert (Ricemath_Finite_Math.C_Status.Status_Name (257) = "unknown",
-           "status does not decode an argument");
-   Assert (Ricemath_Finite_Math.C_Status.Error_Kind_Name (257) = "invalid_input",
-           "kind decodes the argument");
+   Assert
+     (Ricemath_Finite_Math.C_Status.Status_Name (257) = "unknown",
+      "status does not decode an argument");
+   Assert
+     (Ricemath_Finite_Math.C_Status.Error_Kind_Name (257) = "invalid_input",
+      "kind decodes the argument");
 end Whole_Task_Checks;

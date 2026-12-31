@@ -11,7 +11,10 @@ language, the function and the reason. A function that is in a language under an
 have the file, `git rm` it), then run the same command. Never join both sides: this brings back
 lines of finished functions.
 
-An empty table means that each language can have each function.
+The table records alternate names and technical exclusions.
 
 | language | function | reason |
 | --- | --- | --- |
+| ada | finite_lp_solve | the name is Simplex.Solve, using Simplex.From_Float for inputs and Simplex.To_Float for outputs |
+| ada | finite_lp_solve_exact | the name is Simplex.Solve |
+| ada | finite_lp_solve_steps | the name is Simplex.Solve with On_Step |
