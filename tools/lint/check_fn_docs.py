@@ -109,6 +109,9 @@ def main() -> int:
     root = parser.parse_args().root
     failed = False
     for path in sorted((root / "src").rglob("*.rs")):
+        # The number-forms tool writes the documentation of src/generated/ from the plain function.
+        if "generated" in path.relative_to(root).parts:
+            continue
         for line, name, missing in check(path.read_text(encoding="utf-8")):
             print(
                 f"{path.relative_to(root)}:{line}: {name}: missing {', '.join(missing)}",
