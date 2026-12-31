@@ -276,6 +276,66 @@ int32_t rm_finite_lp_solve_exact(int32_t sense, size_t n, size_t m, const int64_
 typedef int32_t (*rm_finite_lp_step_fn)(void *user, int32_t phase, size_t rows, size_t cols, const int64_t *num, const int64_t *den, int64_t entering, int64_t leaving);
 int32_t rm_finite_lp_solve_steps(int32_t sense, size_t n, size_t m, const int64_t *c_num, const int64_t *c_den, const int64_t *a_num, const int64_t *a_den, const int32_t *relations, const int64_t *b_num, const int64_t *b_den, rm_finite_lp_step_fn callback, void *user, int32_t *status, rm_finite_error_detail *detail);
 
+/* @generated number forms begin */
+typedef struct rm_ratio { int64_t num; int64_t den; } rm_ratio;
+int32_t rm_finite_balance_after_ratio(rm_ratio rate, uint32_t nper, rm_ratio principal, uint32_t k, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_balance_after_i64(int64_t rate, uint32_t nper, int64_t principal, uint32_t k, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_total_interest_ratio(rm_ratio rate, uint32_t nper, rm_ratio principal, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_total_interest_i64(int64_t rate, uint32_t nper, int64_t principal, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_total_paid_ratio(rm_ratio rate, uint32_t nper, rm_ratio principal, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_total_paid_i64(int64_t rate, uint32_t nper, int64_t principal, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_annuity_pv_ratio(rm_ratio rate, rm_ratio nper, rm_ratio payment, int32_t when, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_annuity_pv_i64(int64_t rate, int64_t nper, int64_t payment, int32_t when, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_annuity_fv_ratio(rm_ratio rate, rm_ratio nper, rm_ratio payment, int32_t when, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_annuity_fv_i64(int64_t rate, int64_t nper, int64_t payment, int32_t when, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_growing_annuity_pv_ratio(rm_ratio rate, rm_ratio growth, rm_ratio nper, rm_ratio payment, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_growing_annuity_pv_i64(int64_t rate, int64_t growth, int64_t nper, int64_t payment, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_perpetuity_ratio(rm_ratio rate, rm_ratio payment, int32_t when, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_perpetuity_i64(int64_t rate, int64_t payment, int32_t when, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_growing_perpetuity_ratio(rm_ratio rate, rm_ratio growth, rm_ratio payment, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_growing_perpetuity_i64(int64_t rate, int64_t growth, int64_t payment, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_sinking_fund_payment_ratio(rm_ratio rate, rm_ratio nper, rm_ratio future_value, int32_t when, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_sinking_fund_payment_i64(int64_t rate, int64_t nper, int64_t future_value, int32_t when, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_zero_coupon_price_ratio(rm_ratio face, rm_ratio yield_rate, uint32_t frequency, rm_ratio years, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_zero_coupon_price_i64(int64_t face, int64_t yield_rate, uint32_t frequency, int64_t years, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_zero_coupon_yield_ratio(rm_ratio price, rm_ratio face, uint32_t frequency, rm_ratio years, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_zero_coupon_yield_i64(int64_t price, int64_t face, uint32_t frequency, int64_t years, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_straight_line_ratio(rm_ratio cost, rm_ratio salvage, uint32_t life, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_straight_line_i64(int64_t cost, int64_t salvage, uint32_t life, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_declining_balance_ratio(rm_ratio cost, rm_ratio salvage, uint32_t life, uint32_t period, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_declining_balance_i64(int64_t cost, int64_t salvage, uint32_t life, uint32_t period, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_double_declining_balance_ratio(rm_ratio cost, rm_ratio salvage, uint32_t life, uint32_t period, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_double_declining_balance_i64(int64_t cost, int64_t salvage, uint32_t life, uint32_t period, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_sum_of_years_digits_ratio(rm_ratio cost, rm_ratio salvage, uint32_t life, uint32_t period, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_sum_of_years_digits_i64(int64_t cost, int64_t salvage, uint32_t life, uint32_t period, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_simple_interest_ratio(rm_ratio principal, rm_ratio rate, rm_ratio time, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_simple_interest_i64(int64_t principal, int64_t rate, int64_t time, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_compound_amount_ratio(rm_ratio principal, rm_ratio annual_rate, uint32_t periods_per_year, rm_ratio years, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_compound_amount_i64(int64_t principal, int64_t annual_rate, uint32_t periods_per_year, int64_t years, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_continuous_amount_ratio(rm_ratio principal, rm_ratio annual_rate, rm_ratio years, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_continuous_amount_i64(int64_t principal, int64_t annual_rate, int64_t years, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_effective_rate_ratio(rm_ratio nominal_rate, uint32_t periods_per_year, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_effective_rate_i64(int64_t nominal_rate, uint32_t periods_per_year, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_nominal_rate_ratio(rm_ratio effective_rate, uint32_t periods_per_year, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_nominal_rate_i64(int64_t effective_rate, uint32_t periods_per_year, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_time_to_multiple_ratio(rm_ratio rate, rm_ratio multiple, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_time_to_multiple_i64(int64_t rate, int64_t multiple, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_ipmt_ratio(rm_ratio rate, uint32_t per, rm_ratio nper, rm_ratio pv, rm_ratio fv, int32_t when, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_ipmt_i64(int64_t rate, uint32_t per, int64_t nper, int64_t pv, int64_t fv, int32_t when, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_ppmt_ratio(rm_ratio rate, uint32_t per, rm_ratio nper, rm_ratio pv, rm_ratio fv, int32_t when, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_ppmt_i64(int64_t rate, uint32_t per, int64_t nper, int64_t pv, int64_t fv, int32_t when, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_nper_ratio(rm_ratio rate, rm_ratio pmt, rm_ratio pv, rm_ratio fv, int32_t when, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_nper_i64(int64_t rate, int64_t pmt, int64_t pv, int64_t fv, int32_t when, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_rate_ratio(rm_ratio nper, rm_ratio pmt, rm_ratio pv, rm_ratio fv, int32_t when, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_rate_i64(int64_t nper, int64_t pmt, int64_t pv, int64_t fv, int32_t when, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_fv_ratio(rm_ratio rate, rm_ratio nper, rm_ratio pmt, rm_ratio pv, int32_t when, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_fv_i64(int64_t rate, int64_t nper, int64_t pmt, int64_t pv, int32_t when, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_pv_ratio(rm_ratio rate, rm_ratio nper, rm_ratio pmt, rm_ratio fv, int32_t when, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_pv_i64(int64_t rate, int64_t nper, int64_t pmt, int64_t fv, int32_t when, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_pmt_ratio(rm_ratio rate, rm_ratio nper, rm_ratio pv, rm_ratio fv, int32_t when, double *out, rm_finite_error_detail *detail);
+int32_t rm_finite_pmt_i64(int64_t rate, int64_t nper, int64_t pv, int64_t fv, int32_t when, double *out, rm_finite_error_detail *detail);
+/* @generated number forms end */
+
 #ifdef __cplusplus
 }
 #endif
