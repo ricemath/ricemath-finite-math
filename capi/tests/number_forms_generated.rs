@@ -451,10 +451,10 @@ let status = unsafe { rm_finite_perpetuity_ratio(RmRatio { num: 1, den: 2 }, RmR
 assert_eq!(status, 0);
 assert_eq!(actual.to_bits(), plain.to_bits());
 // SAFETY: output is aligned and writable; detail is null.
-let status = unsafe { rm_finite_perpetuity(0.0, 10.0, 0, &raw mut plain, core::ptr::null_mut()) };
+let status = unsafe { rm_finite_perpetuity(1.0, 10.0, 0, &raw mut plain, core::ptr::null_mut()) };
 let expected = status;
 // SAFETY: output is aligned and writable; detail is null.
-let status = unsafe { rm_finite_perpetuity_i64(0, 10, 0, &raw mut actual, core::ptr::null_mut()) };
+let status = unsafe { rm_finite_perpetuity_i64(1, 10, 0, &raw mut actual, core::ptr::null_mut()) };
 assert_eq!(status, expected);
 assert_eq!(actual.to_bits(), plain.to_bits());
 let mut single = 0.0;
@@ -488,7 +488,7 @@ assert_eq!(actual, 123.0);
 fn perpetuity_payment_edges() {
 let mut actual = 123.0;
 // SAFETY: output is aligned and writable; detail is null.
-let status = unsafe { rm_finite_perpetuity_i64(0, 9_007_199_254_740_993, 0, &raw mut actual, core::ptr::null_mut()) };
+let status = unsafe { rm_finite_perpetuity_i64(1, 9_007_199_254_740_993, 0, &raw mut actual, core::ptr::null_mut()) };
 assert_eq!(status, 513);
 assert_eq!(actual, 123.0);
 // SAFETY: output is aligned and writable; detail is null.
@@ -512,10 +512,10 @@ let status = unsafe { rm_finite_growing_perpetuity_ratio(RmRatio { num: 1, den: 
 assert_eq!(status, 0);
 assert_eq!(actual.to_bits(), plain.to_bits());
 // SAFETY: output is aligned and writable; detail is null.
-let status = unsafe { rm_finite_growing_perpetuity(0.0, 0.0, 10.0, &raw mut plain, core::ptr::null_mut()) };
+let status = unsafe { rm_finite_growing_perpetuity(1.0, 1.0, 10.0, &raw mut plain, core::ptr::null_mut()) };
 let expected = status;
 // SAFETY: output is aligned and writable; detail is null.
-let status = unsafe { rm_finite_growing_perpetuity_i64(0, 0, 10, &raw mut actual, core::ptr::null_mut()) };
+let status = unsafe { rm_finite_growing_perpetuity_i64(1, 1, 10, &raw mut actual, core::ptr::null_mut()) };
 assert_eq!(status, expected);
 assert_eq!(actual.to_bits(), plain.to_bits());
 let mut single = 0.0;
@@ -531,7 +531,7 @@ assert_eq!(single.to_bits(), expected.to_bits());
 fn growing_perpetuity_rate_edges() {
 let mut actual = 123.0;
 // SAFETY: output is aligned and writable; detail is null.
-let status = unsafe { rm_finite_growing_perpetuity_i64(9_007_199_254_740_993, 0, 10, &raw mut actual, core::ptr::null_mut()) };
+let status = unsafe { rm_finite_growing_perpetuity_i64(9_007_199_254_740_993, 1, 10, &raw mut actual, core::ptr::null_mut()) };
 assert_eq!(status, 257);
 assert_eq!(actual, 123.0);
 // SAFETY: output is aligned and writable; detail is null.
@@ -549,7 +549,7 @@ assert_eq!(actual, 123.0);
 fn growing_perpetuity_growth_edges() {
 let mut actual = 123.0;
 // SAFETY: output is aligned and writable; detail is null.
-let status = unsafe { rm_finite_growing_perpetuity_i64(0, 9_007_199_254_740_993, 10, &raw mut actual, core::ptr::null_mut()) };
+let status = unsafe { rm_finite_growing_perpetuity_i64(1, 9_007_199_254_740_993, 10, &raw mut actual, core::ptr::null_mut()) };
 assert_eq!(status, 513);
 assert_eq!(actual, 123.0);
 // SAFETY: output is aligned and writable; detail is null.
@@ -567,7 +567,7 @@ assert_eq!(actual, 123.0);
 fn growing_perpetuity_payment_edges() {
 let mut actual = 123.0;
 // SAFETY: output is aligned and writable; detail is null.
-let status = unsafe { rm_finite_growing_perpetuity_i64(0, 0, 9_007_199_254_740_993, &raw mut actual, core::ptr::null_mut()) };
+let status = unsafe { rm_finite_growing_perpetuity_i64(1, 1, 9_007_199_254_740_993, &raw mut actual, core::ptr::null_mut()) };
 assert_eq!(status, 769);
 assert_eq!(actual, 123.0);
 // SAFETY: output is aligned and writable; detail is null.
@@ -670,10 +670,10 @@ let status = unsafe { rm_finite_zero_coupon_price_ratio(RmRatio { num: 100, den:
 assert_eq!(status, 0);
 assert_eq!(actual.to_bits(), plain.to_bits());
 // SAFETY: output is aligned and writable; detail is null.
-let status = unsafe { rm_finite_zero_coupon_price(100.0, 0.0, 1, 2.0, &raw mut plain, core::ptr::null_mut()) };
+let status = unsafe { rm_finite_zero_coupon_price(100.0, 1.0, 1, 2.0, &raw mut plain, core::ptr::null_mut()) };
 let expected = status;
 // SAFETY: output is aligned and writable; detail is null.
-let status = unsafe { rm_finite_zero_coupon_price_i64(100, 0, 1, 2, &raw mut actual, core::ptr::null_mut()) };
+let status = unsafe { rm_finite_zero_coupon_price_i64(100, 1, 1, 2, &raw mut actual, core::ptr::null_mut()) };
 assert_eq!(status, expected);
 assert_eq!(actual.to_bits(), plain.to_bits());
 let mut single = 0.0;
@@ -689,7 +689,7 @@ assert_eq!(single.to_bits(), expected.to_bits());
 fn zero_coupon_price_face_edges() {
 let mut actual = 123.0;
 // SAFETY: output is aligned and writable; detail is null.
-let status = unsafe { rm_finite_zero_coupon_price_i64(9_007_199_254_740_993, 0, 1, 2, &raw mut actual, core::ptr::null_mut()) };
+let status = unsafe { rm_finite_zero_coupon_price_i64(9_007_199_254_740_993, 1, 1, 2, &raw mut actual, core::ptr::null_mut()) };
 assert_eq!(status, 257);
 assert_eq!(actual, 123.0);
 // SAFETY: output is aligned and writable; detail is null.
@@ -725,7 +725,7 @@ assert_eq!(actual, 123.0);
 fn zero_coupon_price_years_edges() {
 let mut actual = 123.0;
 // SAFETY: output is aligned and writable; detail is null.
-let status = unsafe { rm_finite_zero_coupon_price_i64(100, 0, 1, 9_007_199_254_740_993, &raw mut actual, core::ptr::null_mut()) };
+let status = unsafe { rm_finite_zero_coupon_price_i64(100, 1, 1, 9_007_199_254_740_993, &raw mut actual, core::ptr::null_mut()) };
 assert_eq!(status, 1025);
 assert_eq!(actual, 123.0);
 // SAFETY: output is aligned and writable; detail is null.
@@ -749,10 +749,10 @@ let status = unsafe { rm_finite_zero_coupon_yield_ratio(RmRatio { num: 40000, de
 assert_eq!(status, 0);
 assert_eq!(actual.to_bits(), plain.to_bits());
 // SAFETY: output is aligned and writable; detail is null.
-let status = unsafe { rm_finite_zero_coupon_yield(90.0, 100.0, 1, 2.0, &raw mut plain, core::ptr::null_mut()) };
+let status = unsafe { rm_finite_zero_coupon_yield(40000.0, 100.0, 1, 2.0, &raw mut plain, core::ptr::null_mut()) };
 let expected = status;
 // SAFETY: output is aligned and writable; detail is null.
-let status = unsafe { rm_finite_zero_coupon_yield_i64(90, 100, 1, 2, &raw mut actual, core::ptr::null_mut()) };
+let status = unsafe { rm_finite_zero_coupon_yield_i64(40000, 100, 1, 2, &raw mut actual, core::ptr::null_mut()) };
 assert_eq!(status, expected);
 assert_eq!(actual.to_bits(), plain.to_bits());
 let mut single = 0.0;
@@ -786,7 +786,7 @@ assert_eq!(actual, 123.0);
 fn zero_coupon_yield_face_edges() {
 let mut actual = 123.0;
 // SAFETY: output is aligned and writable; detail is null.
-let status = unsafe { rm_finite_zero_coupon_yield_i64(90, 9_007_199_254_740_993, 1, 2, &raw mut actual, core::ptr::null_mut()) };
+let status = unsafe { rm_finite_zero_coupon_yield_i64(40000, 9_007_199_254_740_993, 1, 2, &raw mut actual, core::ptr::null_mut()) };
 assert_eq!(status, 513);
 assert_eq!(actual, 123.0);
 // SAFETY: output is aligned and writable; detail is null.
@@ -804,7 +804,7 @@ assert_eq!(actual, 123.0);
 fn zero_coupon_yield_years_edges() {
 let mut actual = 123.0;
 // SAFETY: output is aligned and writable; detail is null.
-let status = unsafe { rm_finite_zero_coupon_yield_i64(90, 100, 1, 9_007_199_254_740_993, &raw mut actual, core::ptr::null_mut()) };
+let status = unsafe { rm_finite_zero_coupon_yield_i64(40000, 100, 1, 9_007_199_254_740_993, &raw mut actual, core::ptr::null_mut()) };
 assert_eq!(status, 1025);
 assert_eq!(actual, 123.0);
 // SAFETY: output is aligned and writable; detail is null.
@@ -1072,10 +1072,10 @@ let status = unsafe { rm_finite_simple_interest_ratio(RmRatio { num: 100, den: 1
 assert_eq!(status, 0);
 assert_eq!(actual.to_bits(), plain.to_bits());
 // SAFETY: output is aligned and writable; detail is null.
-let status = unsafe { rm_finite_simple_interest(100.0, 0.0, 2.0, &raw mut plain, core::ptr::null_mut()) };
+let status = unsafe { rm_finite_simple_interest(100.0, 1.0, 2.0, &raw mut plain, core::ptr::null_mut()) };
 let expected = status;
 // SAFETY: output is aligned and writable; detail is null.
-let status = unsafe { rm_finite_simple_interest_i64(100, 0, 2, &raw mut actual, core::ptr::null_mut()) };
+let status = unsafe { rm_finite_simple_interest_i64(100, 1, 2, &raw mut actual, core::ptr::null_mut()) };
 assert_eq!(status, expected);
 assert_eq!(actual.to_bits(), plain.to_bits());
 let mut single = 0.0;
@@ -1091,7 +1091,7 @@ assert_eq!(single.to_bits(), expected.to_bits());
 fn simple_interest_principal_edges() {
 let mut actual = 123.0;
 // SAFETY: output is aligned and writable; detail is null.
-let status = unsafe { rm_finite_simple_interest_i64(9_007_199_254_740_993, 0, 2, &raw mut actual, core::ptr::null_mut()) };
+let status = unsafe { rm_finite_simple_interest_i64(9_007_199_254_740_993, 1, 2, &raw mut actual, core::ptr::null_mut()) };
 assert_eq!(status, 257);
 assert_eq!(actual, 123.0);
 // SAFETY: output is aligned and writable; detail is null.
@@ -1127,7 +1127,7 @@ assert_eq!(actual, 123.0);
 fn simple_interest_time_edges() {
 let mut actual = 123.0;
 // SAFETY: output is aligned and writable; detail is null.
-let status = unsafe { rm_finite_simple_interest_i64(100, 0, 9_007_199_254_740_993, &raw mut actual, core::ptr::null_mut()) };
+let status = unsafe { rm_finite_simple_interest_i64(100, 1, 9_007_199_254_740_993, &raw mut actual, core::ptr::null_mut()) };
 assert_eq!(status, 769);
 assert_eq!(actual, 123.0);
 // SAFETY: output is aligned and writable; detail is null.
@@ -1151,10 +1151,10 @@ let status = unsafe { rm_finite_compound_amount_ratio(RmRatio { num: 100, den: 1
 assert_eq!(status, 0);
 assert_eq!(actual.to_bits(), plain.to_bits());
 // SAFETY: output is aligned and writable; detail is null.
-let status = unsafe { rm_finite_compound_amount(100.0, 0.0, 1, 2.0, &raw mut plain, core::ptr::null_mut()) };
+let status = unsafe { rm_finite_compound_amount(100.0, 1.0, 1, 2.0, &raw mut plain, core::ptr::null_mut()) };
 let expected = status;
 // SAFETY: output is aligned and writable; detail is null.
-let status = unsafe { rm_finite_compound_amount_i64(100, 0, 1, 2, &raw mut actual, core::ptr::null_mut()) };
+let status = unsafe { rm_finite_compound_amount_i64(100, 1, 1, 2, &raw mut actual, core::ptr::null_mut()) };
 assert_eq!(status, expected);
 assert_eq!(actual.to_bits(), plain.to_bits());
 let mut single = 0.0;
@@ -1170,7 +1170,7 @@ assert_eq!(single.to_bits(), expected.to_bits());
 fn compound_amount_principal_edges() {
 let mut actual = 123.0;
 // SAFETY: output is aligned and writable; detail is null.
-let status = unsafe { rm_finite_compound_amount_i64(9_007_199_254_740_993, 0, 1, 2, &raw mut actual, core::ptr::null_mut()) };
+let status = unsafe { rm_finite_compound_amount_i64(9_007_199_254_740_993, 1, 1, 2, &raw mut actual, core::ptr::null_mut()) };
 assert_eq!(status, 257);
 assert_eq!(actual, 123.0);
 // SAFETY: output is aligned and writable; detail is null.
@@ -1206,7 +1206,7 @@ assert_eq!(actual, 123.0);
 fn compound_amount_years_edges() {
 let mut actual = 123.0;
 // SAFETY: output is aligned and writable; detail is null.
-let status = unsafe { rm_finite_compound_amount_i64(100, 0, 1, 9_007_199_254_740_993, &raw mut actual, core::ptr::null_mut()) };
+let status = unsafe { rm_finite_compound_amount_i64(100, 1, 1, 9_007_199_254_740_993, &raw mut actual, core::ptr::null_mut()) };
 assert_eq!(status, 1025);
 assert_eq!(actual, 123.0);
 // SAFETY: output is aligned and writable; detail is null.
@@ -1309,10 +1309,10 @@ let status = unsafe { rm_finite_effective_rate_ratio(RmRatio { num: 1, den: 10 }
 assert_eq!(status, 0);
 assert_eq!(actual.to_bits(), plain.to_bits());
 // SAFETY: output is aligned and writable; detail is null.
-let status = unsafe { rm_finite_effective_rate(0.0, 2, &raw mut plain, core::ptr::null_mut()) };
+let status = unsafe { rm_finite_effective_rate(1.0, 2, &raw mut plain, core::ptr::null_mut()) };
 let expected = status;
 // SAFETY: output is aligned and writable; detail is null.
-let status = unsafe { rm_finite_effective_rate_i64(0, 2, &raw mut actual, core::ptr::null_mut()) };
+let status = unsafe { rm_finite_effective_rate_i64(1, 2, &raw mut actual, core::ptr::null_mut()) };
 assert_eq!(status, expected);
 assert_eq!(actual.to_bits(), plain.to_bits());
 let mut single = 0.0;
@@ -1352,10 +1352,10 @@ let status = unsafe { rm_finite_nominal_rate_ratio(RmRatio { num: 41, den: 400 }
 assert_eq!(status, 0);
 assert_eq!(actual.to_bits(), plain.to_bits());
 // SAFETY: output is aligned and writable; detail is null.
-let status = unsafe { rm_finite_nominal_rate(0.0, 2, &raw mut plain, core::ptr::null_mut()) };
+let status = unsafe { rm_finite_nominal_rate(41.0, 2, &raw mut plain, core::ptr::null_mut()) };
 let expected = status;
 // SAFETY: output is aligned and writable; detail is null.
-let status = unsafe { rm_finite_nominal_rate_i64(0, 2, &raw mut actual, core::ptr::null_mut()) };
+let status = unsafe { rm_finite_nominal_rate_i64(41, 2, &raw mut actual, core::ptr::null_mut()) };
 assert_eq!(status, expected);
 assert_eq!(actual.to_bits(), plain.to_bits());
 let mut single = 0.0;
@@ -1456,10 +1456,10 @@ let status = unsafe { rm_finite_ipmt_ratio(RmRatio { num: 1, den: 100 }, 1, RmRa
 assert_eq!(status, 0);
 assert_eq!(actual.to_bits(), plain.to_bits());
 // SAFETY: output is aligned and writable; detail is null.
-let status = unsafe { rm_finite_ipmt(0.0, 1, 12.0, 1000.0, 0.0, 1, &raw mut plain, core::ptr::null_mut()) };
+let status = unsafe { rm_finite_ipmt(1.0, 1, 12.0, 1000.0, 0.0, 1, &raw mut plain, core::ptr::null_mut()) };
 let expected = status;
 // SAFETY: output is aligned and writable; detail is null.
-let status = unsafe { rm_finite_ipmt_i64(0, 1, 12, 1000, 0, 1, &raw mut actual, core::ptr::null_mut()) };
+let status = unsafe { rm_finite_ipmt_i64(1, 1, 12, 1000, 0, 1, &raw mut actual, core::ptr::null_mut()) };
 assert_eq!(status, expected);
 assert_eq!(actual.to_bits(), plain.to_bits());
 let mut single = 0.0;
@@ -1493,7 +1493,7 @@ assert_eq!(actual, 123.0);
 fn ipmt_nper_edges() {
 let mut actual = 123.0;
 // SAFETY: output is aligned and writable; detail is null.
-let status = unsafe { rm_finite_ipmt_i64(0, 1, 9_007_199_254_740_993, 1000, 0, 1, &raw mut actual, core::ptr::null_mut()) };
+let status = unsafe { rm_finite_ipmt_i64(1, 1, 9_007_199_254_740_993, 1000, 0, 1, &raw mut actual, core::ptr::null_mut()) };
 assert_eq!(status, 769);
 assert_eq!(actual, 123.0);
 // SAFETY: output is aligned and writable; detail is null.
@@ -1511,7 +1511,7 @@ assert_eq!(actual, 123.0);
 fn ipmt_pv_edges() {
 let mut actual = 123.0;
 // SAFETY: output is aligned and writable; detail is null.
-let status = unsafe { rm_finite_ipmt_i64(0, 1, 12, 9_007_199_254_740_993, 0, 1, &raw mut actual, core::ptr::null_mut()) };
+let status = unsafe { rm_finite_ipmt_i64(1, 1, 12, 9_007_199_254_740_993, 0, 1, &raw mut actual, core::ptr::null_mut()) };
 assert_eq!(status, 1025);
 assert_eq!(actual, 123.0);
 // SAFETY: output is aligned and writable; detail is null.
@@ -1529,7 +1529,7 @@ assert_eq!(actual, 123.0);
 fn ipmt_fv_edges() {
 let mut actual = 123.0;
 // SAFETY: output is aligned and writable; detail is null.
-let status = unsafe { rm_finite_ipmt_i64(0, 1, 12, 1000, 9_007_199_254_740_993, 1, &raw mut actual, core::ptr::null_mut()) };
+let status = unsafe { rm_finite_ipmt_i64(1, 1, 12, 1000, 9_007_199_254_740_993, 1, &raw mut actual, core::ptr::null_mut()) };
 assert_eq!(status, 1281);
 assert_eq!(actual, 123.0);
 // SAFETY: output is aligned and writable; detail is null.

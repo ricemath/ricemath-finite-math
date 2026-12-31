@@ -104,7 +104,7 @@ def tests(row: dict[str, str], params: list[tuple[str, str]]) -> str:
                 raise ValueError(message)
             value = example
             pair = f"RmRatio {{ num: {exact.numerator}, den: {exact.denominator} }}"
-            integer = str(exact.numerator // exact.denominator)
+            integer = str(exact.numerator)
             single = value.replace("_f64", "_f32")
         else:
             value = pair = integer = single = example
@@ -253,12 +253,12 @@ def main() -> int:
     for page in [ROOT / "docs/c-api.md", ROOT / "capi/README.md"]:
         text = page.read_text(encoding="utf-8")
         for row in rows():
-            if any(row[col] != "-" for col in ("ratio", "integer")) and not scalar_params(
-                row, HEADER.read_text(encoding="utf-8")
-            ):
-                if "`" + row["function"] + "`" not in text:
-                    print(f"{page.relative_to(ROOT)}: needs the exclusion for {row['function']}")
-                    failed = True
+            missing = "`" + row["function"] + "`" not in text
+            available = any(row[col] != "-" for col in ("ratio", "integer"))
+            scalar = scalar_params(row, HEADER.read_text(encoding="utf-8"))
+            if available and not scalar and missing:
+                print(f"{page.relative_to(ROOT)}: needs the exclusion for {row['function']}")
+                failed = True
     for path, raw in render().items():
         text = raw
         if path.suffix == ".rs":
