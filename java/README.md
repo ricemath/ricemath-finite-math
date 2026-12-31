@@ -10,9 +10,9 @@ The package needs Java 22 or newer. It uses the Foreign Function and Memory API 
 
 ## Install
 
-The package is not on Maven Central yet. To use it today, build it from the source (steps after the platform notes below).
+If the registry does not have this version, build it from the source:
 
-When the package is on Maven Central, this command installs it (the jar then includes the C library):
+Install with Maven (the jar includes the C library):
 
 Maven:
 
@@ -25,6 +25,12 @@ Maven:
 ```
 
 Gradle:
+
+```groovy
+implementation 'com.ricemath:ricemath-finite-math:0.1.2'
+```
+
+Install with Gradle:
 
 ```groovy
 implementation 'com.ricemath:ricemath-finite-math:0.1.2'
