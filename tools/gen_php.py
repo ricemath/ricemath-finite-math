@@ -80,7 +80,9 @@ NOT_IN_PACKAGE = {
     "lp_solve_exact": "the result is a struct of pointers that the caller owns; use lp_solve",
     "lp_solve_steps": "it needs a C callback for each tableau; PHP has no stable way to give one",
 }
-NOT_IN_PACKAGE.update(dict.fromkeys((n.removeprefix("rm_finite_") for n in names(ROOT)), REASON))
+NOT_IN_PACKAGE.update(
+    dict.fromkeys((n.removeprefix("rm_finite_") for n in sorted(names(ROOT))), REASON)
+)
 OUT_NAME = {
     "out": "value",
     "out_value": "value",
