@@ -1,0 +1,1 @@
+- Clarify the verification finding dispositions and the finite payment ratio-limit test documentation. The remaining mutation scan needs current structured results: the three modules now enumerate 306 mutants rather than the historical 289; no new mutation score is claimed.
