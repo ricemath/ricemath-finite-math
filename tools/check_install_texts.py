@@ -5,8 +5,8 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 from pathlib import Path
+import re
 import tomllib
 from xml.etree import ElementTree
 
@@ -77,7 +77,7 @@ def user_pages(root: Path) -> list[Path]:
     pages = [root / "README.md"]
     for folder in ("docs", "csharp", "vb", "java", "kotlin", "perl", "wasm", "python", "excel"):
         pages.extend((root / folder).rglob("*.md"))
-    return sorted(set(path for path in pages if path.is_file()))
+    return sorted({path for path in pages if path.is_file()})
 
 
 def self_test() -> None:
