@@ -895,3 +895,206 @@ export function lp_solve_exact(
 function badInput(name: string, reason: string): FiniteMathError {
   return new FiniteMathError(STATUS.INVALID_INPUT, "invalid_input", name, reason);
 }
+
+/** Convert a financial record to a rectangular label/value spill; dates occupy three columns. */
+function recordRows(result: object): (number | string)[][] {
+  const rows = Object.entries(result).map(
+    ([label, value]: [string, unknown]): (number | string)[] => {
+      if (Array.isArray(value)) return [label, ...(value as number[])];
+      return [label, typeof value === "boolean" ? Number(value) : (value as number | string)];
+    },
+  );
+  const width = Math.max(...rows.map((row): number => row.length));
+  return rows.map((row): (number | string)[] => [
+    ...row,
+    ...Array<string>(width - row.length).fill(""),
+  ]);
+}
+
+/** Whole loan summary, with annual rates in percent.
+ * @customfunction LOAN_SUMMARY
+ * @param principal Positive loan amount in currency units.
+ * @param rate_percent_per_year Annual interest rate in percent.
+ * @param payments_per_year Payment frequency: 1, 2, 3, 4, 6, 12, 26 or 52.
+ * @param payments Positive integer payment count.
+ * @param year First payment year as an integer.
+ * @param month First payment month, 1 through 12.
+ * @param day First payment day, 1 through 31; must form a valid date.
+ * @returns Label/value rows: payment, totalPaid, totalInterest, firstInterest, firstPrincipal and lastPayment (year, month, day); blank padding. */
+export function loan_summary(
+  principal: number,
+  rate_percent_per_year: number,
+  payments_per_year: number,
+  payments: number,
+  year: number,
+  month: number,
+  day: number,
+): (number | string)[][] {
+  return call(() =>
+    recordRows(
+      engine().f64.loanSummary({
+        principal,
+        ratePercentPerYear: rate_percent_per_year,
+        paymentsPerYear: integer("payments_per_year", payments_per_year, 1),
+        payments: integer("payments", payments, 1),
+        firstPayment: [
+          integer("year", year, -2147483648, 2147483647),
+          integer("month", month, 1, 12),
+          integer("day", day, 1, 31),
+        ],
+      }),
+    ),
+  );
+}
+
+/** Read five loan terms from a row or column. */
+function loanTerms(values: Range): import("../../wasm/js/finite-math.js").LoanTerms {
+  const flat = values.flat();
+  if (flat.length !== 5)
+    throw badInput(
+      "terms",
+      "requires principal, annual percent rate, frequency, payments and fees",
+    );
+  const [principal, ratePercentPerYear, frequency, payments, fees] = flat as [
+    number,
+    number,
+    number,
+    number,
+    number,
+  ];
+  return {
+    principal,
+    ratePercentPerYear,
+    paymentsPerYear: integer("payments_per_year", frequency, 1),
+    payments: integer("payments", payments, 1),
+    fees,
+  };
+}
+
+/** Compare loan payments and costs including fees, with differences as second minus first.
+ * @customfunction LOAN_COMPARE
+ * @param a Five numeric cells: principal, annual percent rate, payments per year, payment count, fees.
+ * @param b Five numeric cells for the second loan in the same order.
+ * @returns Label/value rows: paymentA, paymentB, totalCostA, totalCostB, paymentDifference, costDifference, cheaper (first, second or equal). */
+export function loan_compare(a: Range, b: Range): (number | string)[][] {
+  return call(() => recordRows(engine().f64.loanCompare({ a: loanTerms(a), b: loanTerms(b) })));
+}
+
+/** Effect of a fixed extra payment on loan duration and interest.
+ * @customfunction EXTRA_PAYMENT_EFFECT
+ * @param principal Positive loan amount in currency units.
+ * @param rate_percent_per_year Annual interest rate in percent.
+ * @param payments_per_year Payment frequency: 1, 2, 3, 4, 6, 12, 26 or 52.
+ * @param payments Positive integer payment count.
+ * @param extra_payment Nonnegative additional amount per payment in currency units.
+ * @returns Label/value rows: payment, paymentsBefore, paymentsAfter, paymentsSaved, interestBefore, interestAfter, interestSaved and lastPaymentAmount. */
+export function extra_payment_effect(
+  principal: number,
+  rate_percent_per_year: number,
+  payments_per_year: number,
+  payments: number,
+  extra_payment: number,
+): (number | string)[][] {
+  return call(() =>
+    recordRows(
+      engine().f64.extraPaymentEffect({
+        principal,
+        ratePercentPerYear: rate_percent_per_year,
+        paymentsPerYear: integer("payments_per_year", payments_per_year, 1),
+        payments: integer("payments", payments, 1),
+        extraPayment: extra_payment,
+      }),
+    ),
+  );
+}
+
+/** Level deposits needed for a savings target, including the starting balance.
+ * @customfunction SAVINGS_GOAL
+ * @param target Positive target in currency units.
+ * @param start_balance Nonnegative starting balance in currency units.
+ * @param rate_percent_per_year Annual interest rate in percent.
+ * @param deposits_per_year Deposit frequency: 1, 2, 3, 4, 6, 12, 26 or 52.
+ * @param deposits Positive integer deposit count.
+ * @param when Timing: 0 for period end, 1 for period start.
+ * @returns Label/value rows: deposit, totalDeposits, valueOfStart, interestEarned, reachedWithoutDeposits (1 for true, 0 for false). */
+export function savings_goal(
+  target: number,
+  start_balance: number,
+  rate_percent_per_year: number,
+  deposits_per_year: number,
+  deposits: number,
+  when: number,
+): (number | string)[][] {
+  return call(() =>
+    recordRows(
+      engine().f64.savingsGoal({
+        target,
+        startBalance: start_balance,
+        ratePercentPerYear: rate_percent_per_year,
+        depositsPerYear: integer("deposits_per_year", deposits_per_year, 1),
+        deposits: integer("deposits", deposits, 1),
+        when: timing(when),
+      }),
+    ),
+  );
+}
+
+/** Exact simplex tableau trace as a rectangular spill, using zero-based pivot and cell indexes.
+ * @customfunction LP_SOLVE_STEPS
+ * @param sense Text max or min.
+ * @param c Objective coefficients, each an integer or fraction text, in one row or column.
+ * @param a Constraint coefficients read row by row, each an integer or fraction text.
+ * @param relations Constraint relations: <=, = or >=, one row or column.
+ * @param b Right-hand sides, each an integer or fraction text, in one row or column.
+ * @returns Eight columns: step (1-based), phase, entering, leaving, row, column, numerator, denominator. Null pivots are blank. First row contains status, pivots and alternativeOptima (1 or 0). */
+export function lp_solve_steps(
+  sense: string,
+  c: FractionRange,
+  a: FractionRange,
+  relations: string[][],
+  b: FractionRange,
+): (number | string)[][] {
+  return call(() => {
+    const kind = sense.trim().toLowerCase();
+    if (kind !== "max" && kind !== "min") throw badInput("sense", "must be max or min");
+    const rows: (number | string)[][] = [];
+    let step = 0;
+    const result = engine().f64.lpSolveSteps(
+      kind,
+      c.flat(),
+      a.flat(),
+      relations.flat().map((r) => r.trim()) as ("<=" | ">=" | "=")[],
+      b.flat(),
+      (tableau): void => {
+        step++;
+        tableau.cells.forEach((cells, i): void => {
+          cells.forEach((value, j): void => {
+            rows.push([
+              step,
+              tableau.phase,
+              tableau.entering ?? "",
+              tableau.leaving ?? "",
+              i,
+              j,
+              value.num,
+              value.den,
+            ]);
+          });
+        });
+      },
+    );
+    return [
+      [
+        "status",
+        result.status,
+        "pivots",
+        result.pivots,
+        "alternativeOptima",
+        Number(result.alternativeOptima),
+        "",
+        "",
+      ],
+      ...rows,
+    ];
+  });
+}
