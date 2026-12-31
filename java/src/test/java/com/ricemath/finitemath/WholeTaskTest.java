@@ -96,7 +96,7 @@ public final class WholeTaskTest {
             check(count > 0, "missing fixture category");
         }
         check(FiniteMath.errorKindName(1).equals("invalid_input"), "error kind name");
-        check(FiniteMath.statusName(257).equals(FiniteMath.errorKindName(1)), "status name");
+        check(FiniteMath.statusName(257).equals("unknown") && FiniteMath.errorKindName(257).equals("invalid_input"), "status name");
         check(FiniteMath.statusName(0).equals("ok"), "success name");
         System.out.println("WholeTaskTest ok");
     }
