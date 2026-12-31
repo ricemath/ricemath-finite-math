@@ -12,7 +12,7 @@ An XLL is a native add-in file for Excel on Windows. After you load it, you type
 The main page for Excel has every function, with its inputs, result, errors and example:
 [docs/excel.md](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/excel.md).
 This page keeps the install steps and the technical text of the XLL. To install it, read
-"Install and unblock" below. You build the XLL from a checkout. It is in no store and in no package registry.
+"Install and unblock" below. Build the XLL from a checkout using the steps below.
 
 ## Install
 
