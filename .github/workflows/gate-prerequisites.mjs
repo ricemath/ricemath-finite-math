@@ -70,7 +70,7 @@ test('rustup cannot list installed targets', () => {
 });
 
 test('gate scripts contain no SKIPPED paths', () => {
-  const scripts = [gate, ...readdirSync(join(repo, 'tools/gate.d')).filter((name) => name.endsWith('.sh')).map((name) => join(repo, 'tools/gate.d', name)), ...['kotlin', 'php', 'swift', 'vb'].map((name) => join(repo, name, 'gate.sh'))];
+  const scripts = [gate, join(repo, 'excel/tools/addin.mjs'), ...readdirSync(join(repo, 'tools/gate.d')).filter((name) => name.endsWith('.sh')).map((name) => join(repo, 'tools/gate.d', name)), ...['kotlin', 'php', 'swift', 'vb'].map((name) => join(repo, name, 'gate.sh'))];
   for (const script of scripts) assert.doesNotMatch(readFileSync(script, 'utf8'), /SKIPPED/, script);
 });
 
