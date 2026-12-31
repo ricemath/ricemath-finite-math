@@ -31,7 +31,7 @@ function test_replay()
     assert(strcmp(lines{end}, sprintf('END %d', sum(counts))), 'END row count');
     assert(isequal(counts, manifest_rows(root)), 'Fixture row counts');
     names = ricemath_finitemath_mex('functions');
-    names(strcmp(names, 'version')) = [];
+    names(ismember(names, {'version', 'error_kind', 'status_name'})) = [];
     % Bonds, day counts, dated cash flows and LP have their own tests (test_bonds, test_dated).
     own = {'bond_price', 'bond_yield', 'bond_duration', 'zero_coupon_price', ...
            'zero_coupon_yield', 'day_count_factor', 'days_between', 'is_leap_year', ...
@@ -80,7 +80,9 @@ function replay_row(f, d)
         return
     end
     assert(isempty(actual) && err.status == str2double(d{10}), 'Full status code');
-    assert(mod(err.status, 256) == str2double(f{7}), 'Error kind');
+    assert(ricemath.finitemath.error_kind(err.status) == str2double(f{7}), 'Error kind');
+    assert(strcmp(ricemath.finitemath.status_name(str2double(f{7})), err.kind_name), ...
+           'Status name');
     assert(strcmp(err.field, d{11}) && strcmp(err.reason, d{12}), 'Error text fields');
     assert(strcmp(err.message, d{19}), 'Rust Display text');
     fields = {'expected', 'found', 'index', 'expected_value', 'found_value'};
