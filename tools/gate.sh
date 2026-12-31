@@ -58,7 +58,7 @@ require_prerequisites() {
   require_tools "$@" || return 1
   require_target aarch64-unknown-linux-gnu thumbv7em-none-eabihf wasm32-unknown-unknown x86_64-pc-windows-gnu || missing=1
   perl -MTest2::V0 -e1 >/dev/null 2>&1 || { printf 'MISSING TOOL: Test2::V0\n' >&2; missing=1; }
-  PY_INC=$(python3 -c 'import sysconfig; print(sysconfig.get_paths()["include"])') || missing=1
+  PY_INC=$(python3 -c 'import sysconfig; print(sysconfig.get_paths()["include"])') || { printf 'MISSING TOOL: Python sysconfig\n' >&2; missing=1; }
   [ -f "$PY_INC/Python.h" ] || { printf 'MISSING TOOL: Python.h\n' >&2; missing=1; }
   if ! Rscript -e 'library(testthat)' >/dev/null 2>&1 && [ -d "$HOME/.local/rlang/lib/R/library/testthat" ]; then
     export R_LIBS="$HOME/.local/rlang/lib/R/library${R_LIBS:+:$R_LIBS}"

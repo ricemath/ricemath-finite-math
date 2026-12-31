@@ -147,6 +147,42 @@ test('missing Python examples package fails instead of passing', () => {
   expectEarlyFail(result, 'MISSING TOOL: pyrmathfinitemath');
 });
 
+function simulatedPreflight(missingModules) {
+  const src = readFileSync(gate, 'utf8');
+  const helpers = src.slice(src.indexOf('require_tools()'), src.indexOf('# Each uses:'));
+  const preflight = src.slice(src.indexOf('require_prerequisites()'), src.indexOf('\nrequire_prerequisites aarch64'));
+  const status = missingModules ? 1 : 0;
+  const script = `set -euo pipefail
+fail() { echo "$*" >&2; exit 1; }
+${helpers}
+${preflight}
+# Simulate installed headers and package directories without depending on the environment.
+function [ { case "$1" in -f|-d) return 0;; *) builtin [ "$@";; esac; }
+perl() { return ${status}; }
+Rscript() { return ${status}; }
+python3() { case "$*" in *sysconfig*) echo /include;; *) return ${status};; esac; }
+cargo() { return ${status}; }
+rustup() { case "$1" in target) printf '%s\\n' ${TARGETS.join(' ')};; toolchain) echo 1.85.0-x86_64-unknown-linux-gnu;; esac; }
+sed() { echo 1.85; }
+JS_TOOLS=/js-tools
+require_prerequisites bash || exit 1
+`;
+  return spawnSync('/bin/bash', ['-c', script], { encoding: 'utf8', timeout: 2000 });
+}
+
+test('preflight succeeds when commands, targets, modules and components are present', () => {
+  const result = simulatedPreflight(false);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stderr, '');
+});
+
+test('preflight reports every missing module and component together', () => {
+  const result = simulatedPreflight(true);
+  for (const name of ['Test2::V0', 'pytest', 'R package testthat', 'rustfmt', 'clippy']) {
+    expectEarlyFail(result, `MISSING TOOL: ${name}`);
+  }
+});
+
 test('missing gprbuild fails the Ada build and names the required tool', () => {
   const src = readFileSync(gate, 'utf8');
   const start = src.indexOf('step "Ada: build with warnings as errors (ada/)"');
