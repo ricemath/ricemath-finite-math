@@ -189,6 +189,14 @@ mod tests {
     }
 
     #[test]
+    fn pair_and_fraction_have_the_same_exact_value() {
+        let pair = (1_i64, 3_i64).to_fraction();
+        let fraction = Fraction::new(1, 3);
+        assert_eq!(pair, fraction);
+        assert_eq!(ratio((1_i64, 3_i64), "x"), ratio(fraction.unwrap(), "x"));
+    }
+
+    #[test]
     fn a_ratio_is_rounded_one_time() {
         // Both integers are exact in f64, so the hardware division is the nearest number.
         for n in -40_i32..40 {

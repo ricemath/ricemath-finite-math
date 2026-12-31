@@ -264,10 +264,12 @@ fn report_values_match() {
 
 #[test]
 fn no_page_without_spec() {
-    let expected: BTreeSet<_> = specs()
+    let mut expected: BTreeSet<_> = specs()
         .iter()
         .map(|spec| format!("{}.md", required(spec, "name")))
         .collect();
+    expected.insert("ExactNumber.md".to_owned());
+    expected.insert("Fraction.md".to_owned());
     let actual: BTreeSet<_> = fs::read_dir(root().join("docs/validation"))
         .expect("docs/validation directory")
         .map(|entry| {
