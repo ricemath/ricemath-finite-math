@@ -18,9 +18,7 @@ procedure Whole_Task_Checks is
    begin
       Assert
         (abs (Got - Want)
-         <= 65536.0
-            * Long_Float'Model_Epsilon
-            * Long_Float'Max (abs Want, 1.0),
+         <= K * Long_Float'Model_Epsilon * Long_Float'Max (abs Want, 1.0),
          Label_Text
          & " got="
          & Long_Float'Image (Got)
