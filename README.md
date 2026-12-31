@@ -17,7 +17,7 @@ A result is a calculation and not professional advice. A qualified person must c
 
 ## Install
 
-Ada programs use the [Ada port](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/ada.md). The package is not on the Alire index yet, so `alr with ricemath_finite_math` does not work today. The Ada page gives the steps from the source.
+Ada programs can use the [Ada port](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/ada.md), built from the source checkout.
 
 Run this command in your project:
 

@@ -16,7 +16,7 @@ This page keeps the install steps and the technical text of the XLL. To install 
 
 ## Install
 
-This add-in is for 64-bit Excel for Windows only. It is not signed and not published. Results use the f64 C library's binary floating-point values without currency rounding.
+This add-in is for 64-bit Excel for Windows only. It is not signed. Results use the f64 C library's binary floating-point values without currency rounding.
 
 ### Build
 

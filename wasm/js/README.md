@@ -12,6 +12,8 @@ This package is the JavaScript and TypeScript form of the library. It has type d
 npm install @ricemath/finite-math
 ```
 
+If the registry does not have this version, build it from the source:
+
 - The package needs Node 22 or later, or a browser with WebAssembly.
 - The package is an ES module only.
 - It has no runtime dependency and works on any platform that runs Node 22 or a current browser.
@@ -2049,7 +2051,7 @@ Read the [guide to numbers with an uncertainty](https://github.com/ricemath/rice
 
 Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-finite-math/blob/main/CHANGELOG.md).
 
-- **Unreleased:** The WebAssembly module and the JavaScript wrapper are in the repository, with a guide in `docs/wasm.md`.
+- The WebAssembly module and JavaScript wrapper are maintained in the repository, with a guide in `docs/wasm.md`.
 - **JavaScript 0.1.1 (2026-12-11):** The package `@ricemath/finite-math` is on npm. It runs the library as a WebAssembly module and gives the same results as the Rust build, bit for bit.
 
 ## Help
