@@ -13,7 +13,11 @@ const SHORT_NAME: &str = "libricemath_finite_math_capi.so";
 fn library_path() -> Result<Option<PathBuf>, Box<dyn Error>> {
     let target = std::env::var_os("CARGO_TARGET_DIR")
         .map(PathBuf::from)
-        .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("target"));
+        .unwrap_or_else(|| {
+            Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("..")
+                .join("target")
+        });
     let profile = if cfg!(debug_assertions) {
         "debug"
     } else {
@@ -56,7 +60,15 @@ fn library_path() -> Result<Option<PathBuf>, Box<dyn Error>> {
     if let Some(path) = candidates.iter().find(|path| path.is_file()) {
         return Ok(Some(path.clone()));
     }
-    Err(format!("missing shared library; searched {}", candidates.iter().map(|p| p.display().to_string()).collect::<Vec<_>>().join(", ")).into())
+    Err(format!(
+        "missing shared library; searched {}",
+        candidates
+            .iter()
+            .map(|p| p.display().to_string())
+            .collect::<Vec<_>>()
+            .join(", ")
+    )
+    .into())
 }
 
 fn is_cross_target(target: Option<&str>) -> bool {
@@ -83,7 +95,9 @@ fn needed(dynamic: &str) -> Vec<String> {
 
 #[test]
 fn shared_library_has_soname_short_name() -> TestResult {
-    let Some(lib) = library_path()? else { return Ok(()) };
+    let Some(lib) = library_path()? else {
+        return Ok(());
+    };
     let dynamic = readelf_dynamic(&lib)?;
     let soname = dynamic
         .lines()
@@ -95,7 +109,9 @@ fn shared_library_has_soname_short_name() -> TestResult {
 
 #[test]
 fn program_linked_with_full_path_needs_only_short_name() -> TestResult {
-    let Some(lib) = library_path()? else { return Ok(()) };
+    let Some(lib) = library_path()? else {
+        return Ok(());
+    };
     let out_dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR"));
     let exe = out_dir.join("soname-smoke");
     let include = Path::new(env!("CARGO_MANIFEST_DIR")).join("include");
