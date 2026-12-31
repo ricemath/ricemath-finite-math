@@ -23,13 +23,13 @@ fn library_path() -> Result<Option<PathBuf>, Box<dyn Error>> {
     } else {
         "release"
     };
-    let target_triple = std::env::var("TARGET").ok();
+    let target_triple = option_env!("RM_CAPI_TARGET");
     let mut candidates = vec![target.join(profile).join(SHORT_NAME)];
-    if let Some(triple) = &target_triple {
+    if let Some(triple) = target_triple {
         candidates.push(target.join(triple).join(profile).join(SHORT_NAME));
     }
     candidates.push(target.join("release").join(SHORT_NAME));
-    if let Some(triple) = &target_triple {
+    if let Some(triple) = target_triple {
         candidates.push(target.join(triple).join("release").join(SHORT_NAME));
     }
     if let Some(path) = candidates.iter().find(|path| path.is_file()) {
@@ -38,7 +38,7 @@ fn library_path() -> Result<Option<PathBuf>, Box<dyn Error>> {
 
     // Building here can put the artifact in a different target directory from the
     // one used by the test harness. CI builds it explicitly before running tests.
-    if cfg!(target_env = "musl") || is_cross_target(target_triple.as_deref()) {
+    if cfg!(target_env = "musl") || is_cross_target(target_triple) {
         eprintln!("SONAME test skipped: shared library is unavailable for this target");
         return Ok(None);
     }
@@ -73,7 +73,7 @@ fn library_path() -> Result<Option<PathBuf>, Box<dyn Error>> {
 
 fn is_cross_target(target: Option<&str>) -> bool {
     let Some(target) = target else { return false };
-    let host = option_env!("HOST");
+    let host = option_env!("RM_CAPI_HOST");
     host.is_some_and(|host| target != host)
 }
 
