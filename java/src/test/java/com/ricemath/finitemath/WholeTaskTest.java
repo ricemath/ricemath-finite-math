@@ -34,6 +34,63 @@ public final class WholeTaskTest {
                 u(row, i + 3), d(row, i + 4));
     }
 
+    private static void rejected(Runnable call, String field) {
+        try {
+            call.run();
+        } catch (FiniteMathException e) {
+            check(e.kind() == ErrorKind.INVALID_INPUT, "invalid input kind for " + field);
+            check(e.field().equals(field), "field " + e.field() + " != " + field);
+            return;
+        }
+        throw new AssertionError("accepted " + field);
+    }
+
+    private static void nullRejected(Runnable call) {
+        try {
+            call.run();
+        } catch (NullPointerException e) {
+            return;
+        }
+        throw new AssertionError("accepted null");
+    }
+
+    private static void boundaries() {
+        LocalDate first = LocalDate.of(2027, 1, 31);
+        check(FiniteMath.loanSummary(1200, 0, 12, 2, first).lastDate()
+                .equals(LocalDate.of(2027, 2, 28)), "month end");
+        check(FiniteMath.loanSummary(1200, 0, 12, 2, LocalDate.of(2028, 1, 31)).lastDate()
+                .equals(LocalDate.of(2028, 2, 29)), "leap month end");
+        check(FiniteMath.loanSummary(1200, 0, 52, 3, first).lastDate()
+                .equals(first.plusDays(14)), "weekly date");
+        check(FiniteMath.loanSummary(1200, 0, 26, 3, first).lastDate()
+                .equals(first.plusDays(28)), "fortnightly date");
+        WholeTask.LoanTerms a = new WholeTask.LoanTerms(1200, 0, 12, 12, 0);
+        WholeTask.LoanTerms b = new WholeTask.LoanTerms(1200, 0, 12, 12, 10);
+        check(FiniteMath.loanCompare(a, b).cheaper() == WholeTask.Cheaper.FIRST, "first cheaper");
+        check(FiniteMath.loanCompare(b, a).cheaper() == WholeTask.Cheaper.SECOND, "second cheaper");
+        check(FiniteMath.loanCompare(a, a).cheaper() == WholeTask.Cheaper.EQUAL, "equal loans");
+        WholeTask.ExtraPaymentEffect unchanged = FiniteMath.extraPaymentEffect(1200, 0, 12, 12, 0);
+        check(unchanged.paymentsSaved() == 0 && unchanged.interestSaved() == 0, "no extra payment");
+        check(FiniteMath.extraPaymentEffect(1200, 0, 12, 12, 2000).paymentsAfter() == 1, "one payment");
+        check(FiniteMath.savingsGoal(100, 200, 0, 12, 12, When.END).reachedWithoutDeposits(),
+                "goal already reached");
+        rejected(() -> FiniteMath.loanSummary(Double.NaN, 0, 12, 12, first), "principal");
+        rejected(() -> FiniteMath.loanSummary(1200, 0, 5, 12, first), "payments_per_year");
+        rejected(() -> FiniteMath.loanSummary(1200, 0, 12, -1, first), "payments");
+        rejected(() -> FiniteMath.loanSummary(1200, 0, 0x1_0000_0000L, 12, first), "payments_per_year");
+        rejected(() -> FiniteMath.loanSummary(1200, 0, 12, 12, LocalDate.of(10000, 1, 1)), "first_date");
+        rejected(() -> FiniteMath.loanCompare(a, new WholeTask.LoanTerms(1200, 0, 12, 12, -1)), "fees");
+        rejected(() -> FiniteMath.extraPaymentEffect(1200, 0, 12, 12, -1), "extra_payment");
+        rejected(() -> FiniteMath.savingsGoal(100, -1, 0, 12, 12, When.END), "start_balance");
+        rejected(() -> FiniteMath.savingsGoal(100, 0, 0, 12, 0, When.END), "deposits");
+        nullRejected(() -> FiniteMath.loanSummary(1200, 0, 12, 12, null));
+        nullRejected(() -> FiniteMath.loanCompare(null, a));
+        nullRejected(() -> FiniteMath.loanCompare(a, null));
+        nullRejected(() -> FiniteMath.savingsGoal(100, 0, 0, 12, 12, null));
+        // Given invalid calls, the next valid call still succeeds without stored error state.
+        check(FiniteMath.loanSummary(1200, 0, 12, 12, first).payment() > 0, "recovery");
+    }
+
     /**
      * Given generated references, when Java calls the C functions, then all result fields agree.
      *
@@ -65,6 +122,9 @@ public final class WholeTaskTest {
                     close(c.totalCostB(), d(r, 13), 1e-12);
                     close(c.paymentDifference(), c.paymentB() - c.paymentA(), 1e-12);
                     close(c.costDifference(), c.totalCostB() - c.totalCostA(), 1e-12);
+                    WholeTask.Cheaper expected = d(r, 12) < d(r, 13) ? WholeTask.Cheaper.FIRST
+                            : d(r, 12) > d(r, 13) ? WholeTask.Cheaper.SECOND : WholeTask.Cheaper.EQUAL;
+                    check(c.cheaper() == expected, "cheaper loan");
                 }
                 case "extra_payment_effect" -> {
                     counts[2]++;
@@ -98,6 +158,13 @@ public final class WholeTaskTest {
         check(FiniteMath.errorKindName(1).equals("invalid_input"), "error kind name");
         check(FiniteMath.statusName(257).equals("unknown") && FiniteMath.errorKindName(257).equals("invalid_input"), "status name");
         check(FiniteMath.statusName(0).equals("ok"), "success name");
+        for (int code = 0; code <= 8; code++) {
+            check(FiniteMath.errorKindName(code | 0x100).equals(FiniteMath.statusName(code)),
+                    "encoded error kind " + code);
+        }
+        check(FiniteMath.errorKindName(99).equals("unknown"), "unknown kind");
+        check(FiniteMath.statusName(-1).equals("unknown"), "unknown status");
+        boundaries();
         System.out.println("WholeTaskTest ok");
     }
 }
