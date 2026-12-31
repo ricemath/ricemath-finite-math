@@ -21,7 +21,7 @@ function runGate(options) {
   const bin = mkdtempSync(join(tmpdir(), 'gate-bin-'));
   try {
     for (const tool of TOOLS) {
-      if (tool === options.missing) continue;
+      if ([options.missing].flat().includes(tool)) continue;
       let body = '#!/bin/sh\nexit 0\n';
       if (tool === 'cargo') body = '#!/bin/sh\necho "unexpected cargo invocation" >&2\nexit 73\n';
       if (tool === 'rustup') {
@@ -52,7 +52,7 @@ function expectEarlyFail(result, message) {
 
 for (const tool of TOOLS) {
   test(`missing tool ${tool}`, () => {
-    expectEarlyFail(runGate({ missing: tool }), `required tool ${tool} is not installed`);
+    expectEarlyFail(runGate({ missing: tool }), `MISSING TOOL: ${tool}`);
   });
 }
 
@@ -60,7 +60,7 @@ for (const target of TARGETS) {
   test(`missing Rust target ${target}`, () => {
     expectEarlyFail(
       runGate({ targets: TARGETS.filter((name) => name !== target) }),
-      `required Rust target ${target} is not installed`,
+      `MISSING TOOL: ${target}`,
     );
   });
 }
@@ -69,12 +69,14 @@ test('rustup cannot list installed targets', () => {
   expectEarlyFail(runGate({ rustupFail: true }), 'cannot list installed Rust targets');
 });
 
-test('SKIPPED lines name a repository file, not a missing tool', () => {
-  const skipped = readFileSync(gate, 'utf8').split('\n').filter((line) => line.includes('SKIPPED'));
-  assert.ok(skipped.length > 0);
-  for (const line of skipped) {
-    assert.match(line, /SKIPPED: (gnatformat|gnatcheck|gnatprove)"|no C files|no JavaScript files|excel\/manifest\.xml|excel\/tools\/addin\.mjs|setuptools or wheel is not installed|Cargo\.toml has \[patch\.crates-io\]/);
-  }
+test('gate scripts contain no SKIPPED paths', () => {
+  const scripts = [gate, ...['kotlin', 'php', 'swift', 'vb'].map((name) => join(repo, name, 'gate.sh'))];
+  for (const script of scripts) assert.doesNotMatch(readFileSync(script, 'utf8'), /SKIPPED/, script);
+});
+
+test('all missing commands are reported in one preflight', () => {
+  const result = runGate({ missing: ['cargo', 'node', 'python3'] });
+  for (const name of ['cargo', 'node', 'python3']) expectEarlyFail(result, `MISSING TOOL: ${name}`);
 });
 
 test('missing gprbuild fails the Ada build and names the required tool', () => {
