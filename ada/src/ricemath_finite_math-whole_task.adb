@@ -2,9 +2,7 @@ with Ada.Numerics.Generic_Elementary_Functions;
 
 package body Ricemath_Finite_Math.Whole_Task is
    package Math is new Ada.Numerics.Generic_Elementary_Functions (Real);
-   use type Numbers.Count;
-   use type Dates.Count;
-   use type Numbers.Scalar_Result;
+   use type Count;
    use Numbers;
 
    function Percent_Check (X : Real) return Error
@@ -27,7 +25,11 @@ package body Ricemath_Finite_Math.Whole_Task is
       Err                 : out Error) is
    begin
       Rate := 0.0;
-      State := (others => <>);
+      declare
+         Empty_State : Loans.Schedule_State;
+      begin
+         State := Empty_State;
+      end;
       Err :=
         Bound_Check ("principal", Principal, True)
         and Percent_Check (Percent)
