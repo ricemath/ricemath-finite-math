@@ -130,9 +130,50 @@ mod tests {
     }
 
     #[test]
+    fn xnpv_with_forms() {
+        let (mut work_f64, mut work_f32) = ([0.0; 2], [0.0; 2]);
+        assert_eq!(xnpv_with_ratio((1, 10), &[-100_i64, 110_i64], &[0, 365], 365_i64, &mut work_f64, &mut [0.0; 64]), super::super::xnpv_with(0.1, &[-100.0, 110.0], &[0, 365], 365.0, &mut work_f64));
+        let big = xnpv_with_ratio(9_007_199_254_740_993_i64, &[-100_i64, 110_i64], &[0, 365], 365_i64, &mut work_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("rate")));
+    }
+
+    #[test]
+    fn xnpv_forms() {
+        let (mut work_f64, mut work_f32) = ([0.0; 2], [0.0; 2]);
+        assert_eq!(xnpv_ratio((1, 10), &[-100_i64, 110_i64], &[0, 365], &mut work_f64, &mut [0.0; 64]), super::super::xnpv(0.1, &[-100.0, 110.0], &[0, 365], &mut work_f64));
+        let big = xnpv_ratio(9_007_199_254_740_993_i64, &[-100_i64, 110_i64], &[0, 365], &mut work_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("rate")));
+    }
+
+    #[test]
+    fn xnpv_dates_forms() {
+        let (mut work_f64, mut work_f32) = ([0.0; 2], [0.0; 2]);
+        assert_eq!(xnpv_dates_ratio((1, 10), &[-100_i64, 110_i64], &[(2027, 1, 1), (2028, 1, 1)], &mut work_f64, &mut [0.0; 64]), super::super::xnpv_dates(0.1, &[-100.0, 110.0], &[(2027, 1, 1), (2028, 1, 1)], &mut work_f64));
+        let big = xnpv_dates_ratio(9_007_199_254_740_993_i64, &[-100_i64, 110_i64], &[(2027, 1, 1), (2028, 1, 1)], &mut work_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("rate")));
+    }
+
+    #[test]
     fn irr_dated_forms() {
         assert_eq!(irr_dated_ratio(&[-100_i64, 110_i64], &[0_i64, 1_i64], &mut [0.0; 64]), super::super::irr_dated(&[-100.0, 110.0], &[0.0, 1.0]));
         let big = irr_dated_ratio(&[9_007_199_254_740_993_i64, 110_i64], &[0_i64, 1_i64], &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("amounts")));
+    }
+
+    #[test]
+    fn xirr_forms() {
+        let (mut work_f64, mut work_f32) = ([0.0; 2], [0.0; 2]);
+        assert_eq!(xirr_ratio(&[-100_i64, 110_i64], &[0, 365], (1, 10), &mut work_f64, &mut [0.0; 64]), super::super::xirr(&[-100.0, 110.0], &[0, 365], 0.1, &mut work_f64));
+        let big = xirr_ratio(&[9_007_199_254_740_993_i64, 110_i64], &[0, 365], (1, 10), &mut work_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("amounts")));
+    }
+
+    #[test]
+    fn xirr_all_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 4], [0.0; 4]);
+        let (mut work_f64, mut work_f32) = ([0.0; 4], [0.0; 4]);
+        assert_eq!(xirr_all_ratio(&[-100_i64, 110_i64], &[0, 365], (-1, 2), 1_i64, &mut out_f64, &mut work_f64, &mut [0.0; 64]), super::super::xirr_all(&[-100.0, 110.0], &[0, 365], -0.5, 1.0, &mut out_f64, &mut work_f64));
+        let big = xirr_all_ratio(&[9_007_199_254_740_993_i64, 110_i64], &[0, 365], (-1, 2), 1_i64, &mut out_f64, &mut work_f64, &mut [0.0; 64]);
         assert_eq!(big.err(), Some(number::refused("amounts")));
     }
 }

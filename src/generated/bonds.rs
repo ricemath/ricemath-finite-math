@@ -65,6 +65,27 @@ mod tests {
     use super::*;
 
     #[test]
+    fn bond_price_forms() {
+        assert_eq!(bond_price_ratio(&Bond { face: 100.0_f64, coupon_rate: 0.05, frequency: 1, periods: 2, redemption: 100.0, next_coupon_fraction: 1.0 }, (1, 20)), super::super::bond_price(&Bond { face: 100.0_f64, coupon_rate: 0.05, frequency: 1, periods: 2, redemption: 100.0, next_coupon_fraction: 1.0 }, 0.05));
+        let big = bond_price_ratio(&Bond { face: 100.0_f64, coupon_rate: 0.05, frequency: 1, periods: 2, redemption: 100.0, next_coupon_fraction: 1.0 }, 9_007_199_254_740_993_i64);
+        assert_eq!(big.err(), Some(number::refused("yield_rate")));
+    }
+
+    #[test]
+    fn bond_yield_forms() {
+        assert_eq!(bond_yield_ratio(100_i64, &Bond { face: 100.0, coupon_rate: 0.05, frequency: 1, periods: 2, redemption: 100.0, next_coupon_fraction: 1.0 }), super::super::bond_yield(100.0, &Bond { face: 100.0, coupon_rate: 0.05, frequency: 1, periods: 2, redemption: 100.0, next_coupon_fraction: 1.0 }));
+        let big = bond_yield_ratio(9_007_199_254_740_993_i64, &Bond { face: 100.0, coupon_rate: 0.05, frequency: 1, periods: 2, redemption: 100.0, next_coupon_fraction: 1.0 });
+        assert_eq!(big.err(), Some(number::refused("dirty_price")));
+    }
+
+    #[test]
+    fn bond_duration_forms() {
+        assert_eq!(bond_duration_ratio(&Bond { face: 100.0_f64, coupon_rate: 0.05, frequency: 1, periods: 2, redemption: 100.0, next_coupon_fraction: 1.0 }, (1, 20)), super::super::bond_duration(&Bond { face: 100.0_f64, coupon_rate: 0.05, frequency: 1, periods: 2, redemption: 100.0, next_coupon_fraction: 1.0 }, 0.05));
+        let big = bond_duration_ratio(&Bond { face: 100.0_f64, coupon_rate: 0.05, frequency: 1, periods: 2, redemption: 100.0, next_coupon_fraction: 1.0 }, 9_007_199_254_740_993_i64);
+        assert_eq!(big.err(), Some(number::refused("yield_rate")));
+    }
+
+    #[test]
     fn zero_coupon_price_forms() {
         assert_eq!(zero_coupon_price_ratio(100_i64, (1, 20), 1, 2_i64), super::super::zero_coupon_price(100.0, 0.05, 1, 2.0));
         let big = zero_coupon_price_ratio(9_007_199_254_740_993_i64, (1, 20), 1, 2_i64);

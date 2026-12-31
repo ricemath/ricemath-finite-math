@@ -58,4 +58,24 @@ pub fn absorption_probabilities_ratio(
 mod tests {
     use super::*;
 
+    #[test]
+    fn fundamental_matrix_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 1], [0.0; 1]);
+        let (mut work_f64, mut work_f32) = ([0.0; 1], [0.0; 1]);
+        assert_eq!(fundamental_matrix_ratio(1, &[(1, 2)], &mut out_f64, &mut work_f64, &mut [0.0; 64]), super::super::fundamental_matrix(1, &[0.5], &mut out_f64, &mut work_f64));
+    }
+
+    #[test]
+    fn expected_steps_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 1], [0.0; 1]);
+        let (mut work_f64, mut work_f32) = ([0.0; 1], [0.0; 1]);
+        assert_eq!(expected_steps_ratio(1, &[(1, 2)], &mut out_f64, &mut work_f64, &mut [0.0; 64]), super::super::expected_steps(1, &[0.5], &mut out_f64, &mut work_f64));
+    }
+
+    #[test]
+    fn absorption_probabilities_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 1], [0.0; 1]);
+        let (mut work_f64, mut work_f32) = ([0.0; 1], [0.0; 1]);
+        assert_eq!(absorption_probabilities_ratio(1, 1, &[(1, 2)], &[(1, 2)], &mut out_f64, &mut work_f64, &mut [0.0; 64]), super::super::absorption_probabilities(1, 1, &[0.5], &[0.5], &mut out_f64, &mut work_f64));
+    }
 }

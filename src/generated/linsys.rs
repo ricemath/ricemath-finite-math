@@ -63,4 +63,22 @@ mod tests {
         let big = determinant_ratio(2, &[9_007_199_254_740_993_i64, 1_i64, 1_i64, 0_i64], &mut work_f64, &mut [0.0; 64]);
         assert_eq!(big.err(), Some(number::refused("a")));
     }
+
+    #[test]
+    fn solve_forms() {
+        let (mut x_f64, mut x_f32) = ([0.0; 1], [0.0; 1]);
+        let (mut work_f64, mut work_f32) = ([0.0; 1], [0.0; 1]);
+        assert_eq!(solve_ratio(1, &[2_i64], &[4_i64], &mut x_f64, &mut work_f64, &mut [0.0; 64]), super::super::solve(1, &[2.0], &[4.0], &mut x_f64, &mut work_f64));
+        let big = solve_ratio(1, &[9_007_199_254_740_993_i64], &[4_i64], &mut x_f64, &mut work_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("a")));
+    }
+
+    #[test]
+    fn inverse_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 1], [0.0; 1]);
+        let (mut work_f64, mut work_f32) = ([0.0; 1], [0.0; 1]);
+        assert_eq!(inverse_ratio(1, &[2_i64], &mut out_f64, &mut work_f64, &mut [0.0; 64]), super::super::inverse(1, &[2.0], &mut out_f64, &mut work_f64));
+        let big = inverse_ratio(1, &[9_007_199_254_740_993_i64], &mut out_f64, &mut work_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("a")));
+    }
 }

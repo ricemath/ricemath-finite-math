@@ -92,6 +92,13 @@ mod tests {
     }
 
     #[test]
+    fn annuity_fv_forms() {
+        assert_eq!(annuity_fv_ratio(0_i64, 10_i64, 5_i64, When::End), super::super::annuity_fv(0.0, 10.0, 5.0, When::End));
+        let big = annuity_fv_ratio(9_007_199_254_740_993_i64, 10_i64, 5_i64, When::End);
+        assert_eq!(big.err(), Some(number::refused("rate")));
+    }
+
+    #[test]
     fn growing_annuity_pv_forms() {
         assert_eq!(growing_annuity_pv_ratio(0_i64, 0_i64, 10_i64, 5_i64), super::super::growing_annuity_pv(0.0, 0.0, 10.0, 5.0));
         let big = growing_annuity_pv_ratio(9_007_199_254_740_993_i64, 0_i64, 10_i64, 5_i64);

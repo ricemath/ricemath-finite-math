@@ -61,4 +61,28 @@ pub fn power_ratio(
 mod tests {
     use super::*;
 
+    #[test]
+    fn add_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 1], [0.0; 1]);
+        assert_eq!(add_ratio(1, 1, &[1_i64], &[2_i64], &mut out_f64, &mut [0.0; 64]), super::super::add(1, 1, &[1.0], &[2.0], &mut out_f64));
+        let big = add_ratio(1, 1, &[9_007_199_254_740_993_i64], &[2_i64], &mut out_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("a")));
+    }
+
+    #[test]
+    fn multiply_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 1], [0.0; 1]);
+        assert_eq!(multiply_ratio(1, 1, 1, &[1_i64], &[2_i64], &mut out_f64, &mut [0.0; 64]), super::super::multiply(1, 1, 1, &[1.0], &[2.0], &mut out_f64));
+        let big = multiply_ratio(1, 1, 1, &[9_007_199_254_740_993_i64], &[2_i64], &mut out_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("a")));
+    }
+
+    #[test]
+    fn power_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 1], [0.0; 1]);
+        let (mut work_f64, mut work_f32) = ([0.0; 1], [0.0; 1]);
+        assert_eq!(power_ratio(1, &[2_i64], 2, &mut out_f64, &mut work_f64, &mut [0.0; 64]), super::super::power(1, &[2.0], 2, &mut out_f64, &mut work_f64));
+        let big = power_ratio(1, &[9_007_199_254_740_993_i64], 2, &mut out_f64, &mut work_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("a")));
+    }
 }

@@ -61,4 +61,22 @@ mod tests {
     fn is_row_stochastic_forms() {
         assert_eq!(is_row_stochastic_ratio(2, &[(1, 2), (1, 2), (1, 2), (1, 2)], (1, 1_000_000_000_000), &mut [0.0; 64]), super::super::is_row_stochastic(2, &[0.5, 0.5, 0.5, 0.5], 1.0e-12));
     }
+
+    #[test]
+    fn distribution_after_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 1], [0.0; 1]);
+        let (mut work_f64, mut work_f32) = ([0.0; 1], [0.0; 1]);
+        assert_eq!(distribution_after_ratio(1, &[1_i64], &[1_i64], 1, &mut out_f64, &mut work_f64, &mut [0.0; 64]), super::super::distribution_after(1, &[1.0], &[1.0], 1, &mut out_f64, &mut work_f64));
+        let big = distribution_after_ratio(1, &[9_007_199_254_740_993_i64], &[1_i64], 1, &mut out_f64, &mut work_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("p")));
+    }
+
+    #[test]
+    fn stationary_distribution_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 1], [0.0; 1]);
+        let (mut work_f64, mut work_f32) = ([0.0; 1], [0.0; 1]);
+        assert_eq!(stationary_distribution_ratio(1, &[1_i64], &mut out_f64, &mut work_f64, &mut [0.0; 64]), super::super::stationary_distribution(1, &[1.0], &mut out_f64, &mut work_f64));
+        let big = stationary_distribution_ratio(1, &[9_007_199_254_740_993_i64], &mut out_f64, &mut work_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("p")));
+    }
 }
