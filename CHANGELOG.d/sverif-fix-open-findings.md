@@ -1,1 +1,1 @@
-- Clarify the verification finding dispositions and the finite payment ratio-limit test documentation. The remaining mutation scan needs current structured results: the three modules now enumerate 306 mutants rather than the historical 289; no new mutation score is claimed.
+- Clarify the remaining verification limit: the full 306-mutant scan belongs to the factory outside the repository repair task; replace obsolete input-request references with the command and required structured evidence, without claiming a mutation score or a new grade.
