@@ -66,7 +66,10 @@ fn each_printed_result_is_on_the_page() {
         "Balance after 3 years: 1161.47",
         "Effective annual rate: 6.17 %",
     ] {
-        assert!(text.contains(line), "examples page lacks printed result: {line}");
+        assert!(
+            text.contains(line),
+            "examples page lacks printed result: {line}"
+        );
     }
 }
 
@@ -81,6 +84,9 @@ fn each_rust_block_is_a_function_of_this_file() {
     assert_eq!(blocks.len(), 4, "the page needs four Rust blocks");
     for block in blocks {
         let body = block.split("\n```").next().unwrap_or("");
-        assert!(source.contains(body), "Rust block differs from its test: {body:.40}");
+        assert!(
+            source.contains(body),
+            "Rust block differs from its test: {body:.40}"
+        );
     }
 }
