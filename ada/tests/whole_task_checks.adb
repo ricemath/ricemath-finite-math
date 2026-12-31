@@ -21,7 +21,11 @@ procedure Whole_Task_Checks is
          <= 65536.0
             * Long_Float'Model_Epsilon
             * Long_Float'Max (abs Want, 1.0),
-         Label_Text);
+         Label_Text
+         & " got="
+         & Long_Float'Image (Got)
+         & " want="
+         & Long_Float'Image (Want));
    end Close;
 
    --  Given boundary inputs, when checked, then errors name the field and
