@@ -163,3 +163,70 @@ await test("Given invalid helper inputs, when dispatched, then Excel reports the
     );
   }
 });
+
+// Replay the existing whole-task oracle; these generated records live in tests/fixtures/.
+for (const name of ["loan_summary", "loan_compare", "extra_payment_effect", "savings_goal"]) {
+  await test(`Given generated whole-task records, when ${name} runs, then its fields match the oracle`, (): void => {
+    const fn = bound[name];
+    assert.ok(fn);
+    const records = fields(new URL("../../tests/fixtures/whole_task.tsv", import.meta.url)).filter(
+      (row): boolean => row[0] === name,
+    );
+    assert.ok(records.length > 0);
+    for (const row of records) {
+      const values = row.slice(1).map(Number);
+      const at = (i: number): number => {
+        const value = values[i];
+        assert.ok(value !== undefined);
+        return value;
+      };
+      const args: Input[] =
+        name === "loan_summary"
+          ? [...values.slice(0, 4), 2027, 1, 1]
+          : name === "loan_compare"
+            ? [[values.slice(0, 5)], [values.slice(5, 10)]]
+            : name === "extra_payment_effect"
+              ? values.slice(0, 5)
+              : values.slice(0, 6);
+      const result = new Map(fn(...args).map((r): [Cell, Cell | undefined] => [r[0] ?? "", r[1]]));
+      // Same relative bounds as the Rust replay in tests/whole_task.rs.
+      const checks: [string, number, number][] =
+        name === "loan_summary"
+          ? [
+              ["payment", 4, 1e-12],
+              ["totalPaid", 5, 1e-12],
+              ["totalInterest", 6, 1e-9],
+              ["firstInterest", 7, 1e-12],
+              ["firstPrincipal", 8, 1e-12],
+            ]
+          : name === "loan_compare"
+            ? [
+                ["paymentA", 10, 1e-12],
+                ["paymentB", 11, 1e-12],
+                ["totalCostA", 12, 1e-12],
+                ["totalCostB", 13, 1e-12],
+              ]
+            : name === "extra_payment_effect"
+              ? [
+                  ["paymentsAfter", 5, 0],
+                  ["interestSaved", 6, 1e-8],
+                  ["lastPaymentAmount", 7, 1e-7],
+                ]
+              : [
+                  ["deposit", 6, 1e-12],
+                  ["totalDeposits", 7, 1e-12],
+                  ["interestEarned", 8, 1e-9],
+                  ["valueOfStart", 9, 1e-12],
+                  ["reachedWithoutDeposits", 10, 0],
+                ];
+      for (const [key, index, tolerance] of checks) {
+        const actual = result.get(key);
+        assert.equal(typeof actual, "number", key);
+        assert.ok(
+          Math.abs(Number(actual) - at(index)) <= tolerance * Math.max(1, Math.abs(at(index))),
+          `${name}.${key}`,
+        );
+      }
+    }
+  });
+}

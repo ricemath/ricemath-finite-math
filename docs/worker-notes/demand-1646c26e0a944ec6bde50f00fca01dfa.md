@@ -4,3 +4,4 @@ Update only task-owned coverage, Excel tests or documentation, and the generated
 Run focused checks; leave the full project gate to the factory as required by this run.
 Confirmed five wasm methods can be exposed as spill ranges; C error introspection is handled by Excel exception translation. Preparing failing tests and wrappers.
 Added five registered worksheet functions and three documented C error-helper exclusions. New tests failed before implementation and now pass, including generated simplex replay and invalid inputs.
+Financial fixture replay and generated simplex replay pass (seven tests, under one second total). Updated metadata, registration count and language docs; running all Excel gate steps and existing Excel tests next.
