@@ -98,6 +98,31 @@ pub use matrix::{add, multiply, power};
 pub use payment_parts::{ipmt, ppmt};
 pub use periods_rate::{nper, rate};
 pub use tvm::{fv, pmt, pv};
+// The exact-number forms that tools/gen_number_forms.py writes.
+pub use amortization::{balance_after_ratio, total_interest_ratio, total_paid_ratio};
+pub use annuity::{
+    annuity_fv_ratio, annuity_pv_ratio, growing_annuity_pv_ratio, growing_perpetuity_ratio,
+    perpetuity_ratio, sinking_fund_payment_ratio,
+};
+pub use bonds::{
+    bond_duration_ratio, bond_price_ratio, bond_yield_ratio, zero_coupon_price_ratio,
+    zero_coupon_yield_ratio,
+};
+pub use cash_flows::{irr_ratio, mirr_ratio, npv_ratio};
+pub use dated::{irr_dated_ratio, npv_dated_ratio};
+pub use depreciation::{
+    declining_balance_ratio, double_declining_balance_ratio, straight_line_ratio,
+    sum_of_years_digits_ratio,
+};
+pub use interest::{
+    compound_amount_ratio, continuous_amount_ratio, effective_rate_ratio, nominal_rate_ratio,
+    simple_interest_ratio, time_to_multiple_ratio,
+};
+pub use markov::is_row_stochastic_ratio;
+pub use payment_parts::{ipmt_ratio, ppmt_ratio};
+pub use periods_rate::{nper_ratio, rate_ratio};
+pub use tvm::{fv_ratio, pmt_ratio, pv_ratio};
+pub use whole_task::extra_payment_effect_ratio;
 
 /// The crate version, from `Cargo.toml`.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
