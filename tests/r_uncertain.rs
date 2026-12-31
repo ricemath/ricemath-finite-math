@@ -26,10 +26,18 @@ fn r_uncertain_inputs_pass() {
         .args(["-e", script])
         .output()
     else {
+        assert!(
+            std::env::var("RICEMATH_REPO_TESTS").as_deref() != Ok("1"),
+            "MISSING TOOL: subprocess for uncertain-input tests"
+        );
         return;
     };
     let errors = String::from_utf8_lossy(&done.stderr);
     if errors.contains("there is no package called") {
+        assert!(
+            std::env::var("RICEMATH_REPO_TESTS").as_deref() != Ok("1"),
+            "MISSING TOOL: R package required by uncertain-input tests: {errors}"
+        );
         return;
     }
     let text = String::from_utf8_lossy(&done.stdout);

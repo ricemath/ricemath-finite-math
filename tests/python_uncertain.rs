@@ -26,11 +26,19 @@ fn python_uncertain_inputs_pass() {
         .args(args)
         .output()
     else {
+        assert!(
+            std::env::var("RICEMATH_REPO_TESTS").as_deref() != Ok("1"),
+            "MISSING TOOL: subprocess for uncertain-input tests"
+        );
         return;
     };
     let text = String::from_utf8_lossy(&done.stdout);
     let errors = String::from_utf8_lossy(&done.stderr);
     if errors.contains("No module named 'pytest'") {
+        assert!(
+            std::env::var("RICEMATH_REPO_TESTS").as_deref() != Ok("1"),
+            "MISSING TOOL: pytest: {errors}"
+        );
         return;
     }
     assert!(done.status.success(), "{text}{errors}");

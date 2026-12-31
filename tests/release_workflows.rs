@@ -208,6 +208,10 @@ fn run_tag_step(tag: &str) -> bool {
     match status {
         Ok(s) => s.success(),
         Err(e) => {
+            assert!(
+                std::env::var("RICEMATH_REPO_TESTS").as_deref() != Ok("1"),
+                "MISSING TOOL: bash: {e}"
+            );
             eprintln!("bash unavailable: {e}; skipped");
             true
         }

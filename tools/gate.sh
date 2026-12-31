@@ -22,17 +22,19 @@ require_tools() {
 }
 require_tool() { require_tools "$@" || exit 1; }
 require_target() {
-  local installed line found=0
-  installed=$(rustup target list --installed) || fail "cannot list installed Rust targets"
-  while IFS= read -r line; do
-    if [ "$line" = "$1" ]; then
-      found=1
-      break
+  local installed line target found missing=0
+  installed=$(rustup target list --installed) || fail "MISSING TOOL: rustup (cannot list installed Rust targets)"
+  for target in "$@"; do
+    found=0
+    while IFS= read -r line; do
+      if [ "$line" = "$target" ]; then found=1; break; fi
+    done <<< "$installed"
+    if [ "$found" -eq 0 ]; then
+      printf 'MISSING TOOL: %s\n' "$target" >&2
+      missing=1
     fi
-  done <<< "$installed"
-  if [ "$found" -ne 1 ]; then
-    fail "MISSING TOOL: $1"
-  fi
+  done
+  [ "$missing" -eq 0 ] || exit 1
 }
 # Each uses: line is OWNER/REPO[/PATH]@<40 hex> # TAG. No workflow file passes.
 workflow_actions_pinned() {
@@ -51,9 +53,7 @@ workflow_actions_pinned() {
 # end workflow_actions_pinned
 
 require_tool aarch64-linux-gnu-gcc c++ cargo cc clang-tidy cppcheck fpm g++ gcc gfortran go gofumpt goimports golangci-lint maturin mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy prove python3 qemu-aarch64 R Rscript ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc cobc dotnet eslint gnatcheck gnatformat gnatprove gprbuild jar java javac javadoc kotlinc php podchecker prettier pyright swift gofmt git nm pkg-config
-for target in aarch64-unknown-linux-gnu thumbv7em-none-eabihf wasm32-unknown-unknown x86_64-pc-windows-gnu; do
-  require_target "$target"
-done
+require_target aarch64-unknown-linux-gnu thumbv7em-none-eabihf wasm32-unknown-unknown x86_64-pc-windows-gnu
 perl -MTest2::V0 -e1 >/dev/null 2>&1 || fail "MISSING TOOL: Test2::V0"
 PY_INC=$(python3 -c 'import sysconfig; print(sysconfig.get_paths()["include"])')
 [ -f "$PY_INC/Python.h" ] || fail "MISSING TOOL: Python.h"

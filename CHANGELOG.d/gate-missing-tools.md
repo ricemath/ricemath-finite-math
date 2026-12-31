@@ -1,0 +1,1 @@
+- Fail the gate with `MISSING TOOL: name` for absent prerequisites, report missing commands together before builds, and test missing-tool paths.
