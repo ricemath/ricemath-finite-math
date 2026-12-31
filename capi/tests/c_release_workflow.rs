@@ -237,7 +237,7 @@ fn given_c_test_files_when_release_workflow_is_checked_then_all_are_covered_or_e
                     || body.contains("cross test --release --locked -p \"$LIB_CAPI_PACKAGE\"")
             })
         });
-        let exception_list = text.contains("CAPI_TEST_EXCEPTIONS: []");
+        let exception_list = text.contains("CAPI_TEST_EXCEPTIONS: ''");
         if covered && exception_list {
             Ok(())
         } else {
@@ -255,7 +255,7 @@ fn given_c_test_files_when_release_workflow_is_checked_then_all_are_covered_or_e
         .replace("      - name: Test all C library Rust tests\n        run: cargo test --release --locked -p \"$LIB_CAPI_PACKAGE\"\n", "")
         .replace("              cargo test --release --locked -p \"$LIB_CAPI_PACKAGE\"\n", "")
         .replace("      - name: Test all C library Rust tests\n        run: CROSS_CONFIG=\"$GITHUB_WORKSPACE/.github/cross.toml\" cross test --release --locked -p \"$LIB_CAPI_PACKAGE\" --target ${{ matrix.target }}\n", "");
-    let old_workflow = old_workflow.replace("  CAPI_TEST_EXCEPTIONS: []\n", "");
+    let old_workflow = old_workflow.replace("  CAPI_TEST_EXCEPTIONS: ''\n", "");
     assert!(
         check(&old_workflow).is_err(),
         "old workflow must fail coverage check"
