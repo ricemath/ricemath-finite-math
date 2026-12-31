@@ -219,3 +219,5 @@ fn check_signs<T: Float>(values: &[T]) -> Result<(), Error> {
         })
     }
 }
+
+pub use crate::rest_u::npv_u;

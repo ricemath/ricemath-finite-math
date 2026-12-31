@@ -12,19 +12,19 @@ real inputs. `T(m)` denotes the caller-type conversion of the integer frequency.
 
 | Function | Decision | Input limits for a numeric result | Seams and exact selectors |
 |---|---|---|---|
-| `bonds::bond_duration` | out of scope: no uncertain version yet; the closed-form moments need a separate first-order rule per input | rate and terms as `bond_price` | exact selectors: frequency, periods |
-| `bonds::bond_price` | out of scope: no uncertain version yet; a first-order rule needs the durations of `bond_duration` and is left to a later task | face > 0; coupon_rate >= 0; redemption >= 0; 0 < next_coupon_fraction <= 1; yield > -frequency | exact selectors: frequency, periods |
-| `bonds::bond_yield` | out of scope: root of an equation solved with a bracketed iteration; the first-order rule is the inverse of the price slope and is left to a later task | price > 0; terms as `bond_price` | exact selectors: frequency, periods |
-| `bonds::zero_coupon_price` | out of scope: no uncertain version yet; the first-order rule is simple and is left to a later task | face > 0; years >= 0; yield > -frequency | exact selector: frequency |
-| `bonds::zero_coupon_yield` | out of scope: no uncertain version yet; the first-order rule is simple and is left to a later task | price > 0; face > 0; years > 0 | exact selector: frequency |
+| `bonds::bond_duration` | out of scope: the plain call; `bond_duration_u` is the Rust form with a standard deviation (not in the C header) | rate and terms as `bond_price` | exact selectors: frequency, periods |
+| `bonds::bond_price` | out of scope: the plain call; `bond_price_u` is the Rust form with a standard deviation (not in the C header) | face > 0; coupon_rate >= 0; redemption >= 0; 0 < next_coupon_fraction <= 1; yield > -frequency | exact selectors: frequency, periods |
+| `bonds::bond_yield` | out of scope: the plain call; `bond_yield_u` is the Rust form with a standard deviation (not in the C header) | price > 0; terms as `bond_price` | exact selectors: frequency, periods |
+| `bonds::zero_coupon_price` | out of scope: the plain call; `zero_coupon_price_u` is the Rust form with a standard deviation (not in the C header) | face > 0; years >= 0; yield > -frequency | exact selector: frequency |
+| `bonds::zero_coupon_yield` | out of scope: the plain call; `zero_coupon_yield_u` is the Rust form with a standard deviation (not in the C header) | price > 0; face > 0; years > 0 | exact selector: frequency |
 | `daycount::day_count_factor` | out of scope: dates and the convention are exact integers and selectors, not uncertain reals | valid dates, start not after end | exact selectors: dates, convention |
 | `daycount::days_between` | out of scope: exact integer arithmetic on dates | valid dates | exact selectors: dates |
 | `daycount::is_leap_year` | out of scope: exact integer rule | any year | exact selector: year |
-| `dated::npv_dated` | out of scope: the time-in-years form has no uncertain version; `xnpv_u` is the first-order form for day numbers | rate > -1; times >= 0 | exact selector: none |
+| `dated::npv_dated` | out of scope: the plain call; `npv_dated_u` is the Rust form with a standard deviation (not in the C header) | rate > -1; times >= 0 | exact selector: none |
 | `dated::irr_dated` | out of scope: no uncertain version; `xirr_u` is the first-order form for day numbers | amounts of both signs; times >= 0 | exact selector: none |
 | `dated::xnpv` | out of scope: the plain call; `xnpv_u` is the uncertain form with a rate and amounts | rate > -1; day numbers not before the first | exact selectors: day numbers |
-| `dated::xnpv_with` | out of scope: the plain call of another year length; `xnpv_u` is the 365-day form | rate > -1; year_days > 0 | exact selectors: day numbers |
-| `dated::xnpv_dates` | out of scope: dates are exact integers, not uncertain real inputs | rate > -1; dates not before the first | exact selectors: dates |
+| `dated::xnpv_with` | out of scope: the plain call; `xnpv_with_u` is the Rust form with a standard deviation (not in the C header) | rate > -1; year_days > 0 | exact selectors: day numbers |
+| `dated::xnpv_dates` | out of scope: the plain call; `xnpv_dates_u` is the Rust form with a standard deviation (not in the C header) | rate > -1; dates not before the first | exact selectors: dates |
 | `dated::xirr` | out of scope: the plain call; `xirr_u` is the uncertain form for the amounts | amounts of both signs; guess > -1 | exact selectors: day numbers |
 | `dated::xirr_all` | out of scope: it returns many roots; `xirr_u` takes one root nearest to a guess | amounts of both signs; -0.999999 <= low < high <= 1e6 | exact selectors: day numbers |
 | `dated::xnpv_u` | out of scope: it is itself the uncertain form (independent inputs, first order) | as `dated::xnpv`; standard deviations at least 0 | exact selectors: day numbers |
@@ -60,7 +60,7 @@ real inputs. `T(m)` denotes the caller-type conversion of the integer frequency.
 | `absorbing::expected_steps` | out of scope: takes arrays | — | — |
 | `absorbing::fundamental_matrix` | out of scope: takes arrays | — | — |
 | `amortization::balance_after` | in scope | rate > -1; nper >= 1; 0 <= k <= nper; principal finite | Z, X; k = 0 returns principal, k = nper returns exactly zero; integer k is fixed |
-| `amortization::schedule` | out of scope: returns an iterator, not a small numeric record | — | — |
+| `amortization::schedule` | out of scope: the plain call; `schedule_u` is the Rust form with a standard deviation (not in the C header) | — | — |
 | `amortization::total_interest` | in scope | rate > -1; nper >= 1; principal finite | Z, X; integer nper is fixed |
 | `amortization::total_paid` | in scope | rate > -1; nper >= 1; principal finite | Z, X; integer nper is fixed |
 | `annuity::annuity_fv` | in scope | rate > -1; nper >= 0; payment finite | Z, W; nper = 0 domain edge |
@@ -73,8 +73,8 @@ real inputs. `T(m)` denotes the caller-type conversion of the integer frequency.
 | `batch::simple_interest_batch` | out of scope: batch function taking arrays | — | — |
 | `batch::straight_line_batch` | out of scope: batch function taking arrays | — | — |
 | `cash_flows::irr` | out of scope: takes arrays | — | — |
-| `cash_flows::mirr` | out of scope: takes arrays | — | — |
-| `cash_flows::npv` | out of scope: takes arrays | — | — |
+| `cash_flows::mirr` | out of scope: uncertain: list input, use Monte Carlo of the caller | — | — |
+| `cash_flows::npv` | out of scope: the plain call; `npv_u` is the Rust form with a standard deviation (not in the C header) | — | — |
 | `depreciation::declining_balance` | in scope | cost > 0; 0 <= salvage <= cost; life >= 1; 1 <= period <= life | D0, DH, DU; integer life and period are fixed; `_u`: salvage = 0 has an infinite slope in salvage (life above 1), so an uncertain salvage there is unavailable |
 | `depreciation::double_declining_balance` | in scope | cost > 0; 0 <= salvage <= cost; life >= 1; 1 <= period <= life | DC, DZ; life <= 2 consumes the remaining amount; integer life and period are fixed; `_u`: both seams (cap starts, cap ends) are continuous (step 0), the largest std_dev of the sides is used with the near_limit warning |
 | `depreciation::straight_line` | in scope | cost > 0; 0 <= salvage <= cost; life >= 1 | no interior seam; integer life is fixed |
@@ -118,10 +118,10 @@ real inputs. `T(m)` denotes the caller-type conversion of the integer frequency.
 | `amortization_u::balance_after_propagate` | in scope | as the plain call | see the plain function |
 | `amortization_u::total_interest_u` | in scope | as the plain call | see the plain function |
 | `amortization_u::total_interest_propagate` | in scope | as the plain call | see the plain function |
-| `whole_task::extra_payment_effect` | out of scope: not in scope for the C forms; the result is a record, and each part has its own form for uncertain numbers | as the plain call | exact selectors: payments_per_year, payments |
+| `whole_task::extra_payment_effect` | out of scope: the plain call; `extra_payment_effect_u` is the Rust form with a standard deviation (not in the C header) | as the plain call | exact selectors: payments_per_year, payments |
 | `whole_task::loan_compare` | out of scope: not in scope for the C forms; the result is a record, and each part has its own form for uncertain numbers | as the plain call | exact selectors: payments_per_year, payments |
-| `whole_task::loan_summary` | out of scope: not in scope for the C forms; the result is a record, and each part has its own form for uncertain numbers | as the plain call | exact selectors: payments_per_year, payments, first_payment |
-| `whole_task::savings_goal` | out of scope: not in scope for the C forms; the result is a record, and each part has its own form for uncertain numbers | as the plain call | exact selectors: deposits_per_year, deposits, when |
+| `whole_task::loan_summary` | out of scope: the plain call; `loan_summary_u` is the Rust form with a standard deviation (not in the C header) | as the plain call | exact selectors: payments_per_year, payments, first_payment |
+| `whole_task::savings_goal` | out of scope: the plain call; `savings_goal_u` is the Rust form with a standard deviation (not in the C header) | as the plain call | exact selectors: deposits_per_year, deposits, when |
 | `amortization_u::total_paid_u` | in scope | as the plain call | see the plain function |
 | `amortization_u::total_paid_propagate` | in scope | as the plain call | see the plain function |
 | `finance_u::simple_interest_u` | in scope | as the plain call | see the plain function |
@@ -162,6 +162,19 @@ real inputs. `T(m)` denotes the caller-type conversion of the integer frequency.
 | `uncertain::exact` | out of scope: support type of the uncertain calls, not a calculation | n/a | n/a |
 | `uncertain::value` | out of scope: support type of the uncertain calls, not a calculation | n/a | n/a |
 | `uncertain::std_dev` | out of scope: support type of the uncertain calls, not a calculation | n/a | n/a |
+| `rest_u::bond_duration_u` | in scope | as the plain call; standard deviations at least 0 | see the plain function |
+| `rest_u::bond_price_u` | in scope | as the plain call; standard deviations at least 0 | see the plain function |
+| `rest_u::bond_yield_u` | in scope | as the plain call; standard deviations at least 0 | see the plain function |
+| `rest_u::zero_coupon_price_u` | in scope | as the plain call; standard deviations at least 0 | see the plain function |
+| `rest_u::zero_coupon_yield_u` | in scope | as the plain call; standard deviations at least 0 | see the plain function |
+| `rest_u::npv_dated_u` | in scope | as the plain call; standard deviations at least 0 | see the plain function |
+| `rest_u::xnpv_with_u` | in scope | as the plain call; standard deviations at least 0 | see the plain function |
+| `rest_u::xnpv_dates_u` | in scope | as the plain call; standard deviations at least 0 | see the plain function |
+| `rest_u::schedule_u` | in scope | as the plain call; standard deviations at least 0 | see the plain function |
+| `rest_u::npv_u` | in scope | as the plain call; standard deviations at least 0 | see the plain function |
+| `rest_u::loan_summary_u` | in scope | as the plain call; standard deviations at least 0 | see the plain function |
+| `rest_u::extra_payment_effect_u` | in scope | as the plain call; standard deviations at least 0 | see the plain function |
+| `rest_u::savings_goal_u` | in scope | as the plain call; standard deviations at least 0 | see the plain function |
 
 ## Reading the seams
 
@@ -295,3 +308,4 @@ is collected, so these are representative common calls rather than a measured po
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
