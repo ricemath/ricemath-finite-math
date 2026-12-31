@@ -54,12 +54,8 @@ def words(value: object) -> list[str]:
 
 
 def public(package: ModuleType) -> dict[str, Function]:
-    """Return the plain public functions of the Python package, including pyo3 builtins."""
-    every = {
-        n: f
-        for n, f in vars(package).items()
-        if (inspect.isfunction(f) or inspect.isbuiltin(f)) and n[0] != "_"
-    }
+    """Return the plain public functions of the Python package."""
+    every = {n: f for n, f in vars(package).items() if inspect.isfunction(f) and n[0] != "_"}
     bases = {n: next((n.removesuffix(e) for e in FORMS if n.endswith(e)), "") for n in every}
     return {n: f for n, f in every.items() if bases[n] not in every}
 
