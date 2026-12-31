@@ -100,7 +100,10 @@ def user_pages(root: Path) -> list[Path]:
 def _xml_values(path: Path) -> dict[str, str]:
     """Read simple leaf values from trusted local package project files."""
     text = path.read_text(encoding="utf-8")
-    return dict(re.findall(r"<([A-Za-z][\w.-]*)>([^<]*)</\1>", text))
+    values: dict[str, str] = {}
+    for key, value in re.findall(r"<([A-Za-z][\w.-]*)>([^<]*)</\1>", text):
+        values.setdefault(key, value)
+    return values
 
 
 def self_test() -> None:
