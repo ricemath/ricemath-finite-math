@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import csv
 import re
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -136,8 +135,10 @@ def tests(row: dict[str, str], params: list[tuple[str, str]]) -> str:
             changed[index] = replacement
             lines += [
                 "actual = 123.0;",
-                f"assert_eq!({base}_{form}({', '.join(changed)}, &mut actual, "
-                f"std::ptr::null_mut()), {1 + 256 * (index + 1)});",
+                (
+                    f"assert_eq!({base}_{form}({', '.join(changed)}, &mut actual, "
+                    f"std::ptr::null_mut()), {1 + 256 * (index + 1)});"
+                ),
                 "assert_eq!(actual, 123.0);",
             ]
     core_args = [
@@ -240,7 +241,8 @@ def main() -> int:
         if path.suffix == ".rs":
             text = subprocess.run(
                 [
-                    shutil.which("rustfmt") or "/usr/bin/rustfmt",
+                    "/usr/bin/env",
+                    "rustfmt",
                     "--edition",
                     "2024",
                     "--emit",
