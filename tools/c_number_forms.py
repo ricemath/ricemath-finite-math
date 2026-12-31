@@ -11,4 +11,8 @@ def names(root: Path) -> set[str]:
     found = set()
     for header in (root / "capi/include").glob("*.h"):
         found.update(re.findall(r"\b(rm_finite_\w+)\(", header.read_text(encoding="utf-8")))
-    return {name for name in found if name.endswith(("_ratio", "_i64")) and name.rsplit("_", 1)[0] in found}
+    return {
+        name
+        for name in found
+        if name.endswith(("_ratio", "_i64")) and name.rsplit("_", 1)[0] in found
+    }

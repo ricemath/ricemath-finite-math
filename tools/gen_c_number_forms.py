@@ -38,13 +38,22 @@ def scalar_params(row: dict[str, str], header: str) -> list[tuple[str, str]]:
         return []
     if len(split_top(row["example"])) != len(params) - 2:
         return []
-    return params[:-2] if all(t in ("double", "uint32_t", "int32_t") and not n.startswith("*") for t, n in params[:-2]) else []
+    return (
+        params[:-2]
+        if all(
+            t in ("double", "uint32_t", "int32_t") and not n.startswith("*") for t, n in params[:-2]
+        )
+        else []
+    )
 
 
 def wrapper(row: dict[str, str], params: list[tuple[str, str]], form: str) -> str:
     """Render a full exported definition, visible to header consumers and the linker keeper."""
     name = "rm_finite_" + row["function"] + "_" + form
-    declarations = [f"{n}: {('RmRatio' if form == 'ratio' else 'i64') if t == 'double' else {'uint32_t': 'u32', 'int32_t': 'i32'}[t]}" for t, n in params]
+    declarations = [
+        f"{n}: {('RmRatio' if form == 'ratio' else 'i64') if t == 'double' else {'uint32_t': 'u32', 'int32_t': 'i32'}[t]}"
+        for t, n in params
+    ]
     names = ", ".join(f'"{n}"' for _, n in params) + ', "out"'
     timing = "when" if any(n == "when" for _, n in params) else "0"
     conversions = []
@@ -54,19 +63,19 @@ def wrapper(row: dict[str, str], params: list[tuple[str, str]], form: str) -> st
             conversions.append(f'let {param} = real({value}, "{param}")?;')
     arguments = ", ".join("timing" if n == "when" else n for _, n in params)
     core = f"ricemath_finite_math::{row['module']}::{row['function']}({arguments}).map_err(CallError::Core)"
-    return f'''/// The `{form}` form of `{row['function']}`; rounded result, checked integer inputs.
+    return f"""/// The `{form}` form of `{row["function"]}`; rounded result, checked integer inputs.
 /// # Safety
 /// `out` must be aligned, writable and disjoint from `detail`.
 /// `detail` may be null; otherwise it must be aligned and writable for one struct.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn {name}({', '.join(declarations)}, out: *mut f64, detail: *mut RmFiniteErrorDetail) -> i32 {{
+pub unsafe extern "C" fn {name}({", ".join(declarations)}, out: *mut f64, detail: *mut RmFiniteErrorDetail) -> i32 {{
     finish(scalar_boundary(out, {timing}, &[{names}], |timing| {{
         let _ = timing;
-        {' '.join(conversions)}
+        {" ".join(conversions)}
         {core}
     }}), detail)
 }}
-'''
+"""
 
 
 def tests(row: dict[str, str], params: list[tuple[str, str]]) -> str:
@@ -82,7 +91,8 @@ def tests(row: dict[str, str], params: list[tuple[str, str]]) -> str:
         elif kind == "double":
             exact = number(example)
             if exact is None:
-                raise ValueError(f"no scalar example: {row['function']}: {example}")
+                msg = f"no scalar example: {row['function']}: {example}"
+                raise ValueError(msg)
             value = f"({example})"
             pair = f"RmRatio {{ num: {exact.numerator}, den: {exact.denominator} }}"
             integer = str(exact.numerator // exact.denominator)
@@ -94,18 +104,44 @@ def tests(row: dict[str, str], params: list[tuple[str, str]]) -> str:
         ints.append(integer)
         singles.append(single)
     base = "rm_finite_" + row["function"]
-    lines = [f"#[test]\nfn {row['function']}_examples() {{", "let mut plain = 0.0; let mut actual = 0.0;", "// SAFETY: outputs are aligned, writable, disjoint, and detail is null.", "unsafe {", f"assert_eq!({base}({', '.join(args)}, &mut plain, std::ptr::null_mut()), 0);", f"assert_eq!({base}_ratio({', '.join(pairs)}, &mut actual, std::ptr::null_mut()), 0);", "assert_eq!(actual.to_bits(), plain.to_bits());"]
+    lines = [
+        f"#[test]\nfn {row['function']}_examples() {{",
+        "let mut plain = 0.0; let mut actual = 0.0;",
+        "// SAFETY: outputs are aligned, writable, disjoint, and detail is null.",
+        "unsafe {",
+        f"assert_eq!({base}({', '.join(args)}, &mut plain, std::ptr::null_mut()), 0);",
+        f"assert_eq!({base}_ratio({', '.join(pairs)}, &mut actual, std::ptr::null_mut()), 0);",
+        "assert_eq!(actual.to_bits(), plain.to_bits());",
+    ]
     # Integral inputs use the integer parts of the index example; compare statuses too.
     integral = [f"{v}.0" if t == "double" else v for (t, _), v in zip(params, ints, strict=True)]
-    lines += [f"let expected = {base}({', '.join(integral)}, &mut plain, std::ptr::null_mut());", f"assert_eq!({base}_i64({', '.join(ints)}, &mut actual, std::ptr::null_mut()), expected);", "if expected == 0 { assert_eq!(actual.to_bits(), plain.to_bits()); }"]
+    lines += [
+        f"let expected = {base}({', '.join(integral)}, &mut plain, std::ptr::null_mut());",
+        f"assert_eq!({base}_i64({', '.join(ints)}, &mut actual, std::ptr::null_mut()), expected);",
+        "if expected == 0 { assert_eq!(actual.to_bits(), plain.to_bits()); }",
+    ]
     for index, (kind, _) in enumerate(params):
         if kind != "double":
             continue
-        for form, values, replacement in [("i64", ints, "9_007_199_254_740_993"), ("ratio", pairs, "RmRatio { num: 9_007_199_254_740_993, den: 1 }"), ("ratio", pairs, "RmRatio { num: 1, den: 0 }")]:
+        for form, values, replacement in [
+            ("i64", ints, "9_007_199_254_740_993"),
+            ("ratio", pairs, "RmRatio { num: 9_007_199_254_740_993, den: 1 }"),
+            ("ratio", pairs, "RmRatio { num: 1, den: 0 }"),
+        ]:
             changed = values.copy()
             changed[index] = replacement
-            lines += ["actual = 123.0;", f"assert_eq!({base}_{form}({', '.join(changed)}, &mut actual, std::ptr::null_mut()), {1 + 256 * (index + 1)});", "assert_eq!(actual, 123.0);"]
-    lines += ["let mut single = 0.0;", f"assert_eq!({base}_f32({', '.join(singles)}, &mut single, std::ptr::null_mut()), 0);", f"assert_eq!(single.to_bits(), ricemath_finite_math::{row['module']}::{row['function']}({', '.join('ricemath_finite_math::When::Begin' if n == 'when' and v == '1' else 'ricemath_finite_math::When::End' if n == 'when' else v for (_, n), v in zip(params, singles, strict=True))}).unwrap().to_bits());", "}", "}\n"]
+            lines += [
+                "actual = 123.0;",
+                f"assert_eq!({base}_{form}({', '.join(changed)}, &mut actual, std::ptr::null_mut()), {1 + 256 * (index + 1)});",
+                "assert_eq!(actual, 123.0);",
+            ]
+    lines += [
+        "let mut single = 0.0;",
+        f"assert_eq!({base}_f32({', '.join(singles)}, &mut single, std::ptr::null_mut()), 0);",
+        f"assert_eq!(single.to_bits(), ricemath_finite_math::{row['module']}::{row['function']}({', '.join('ricemath_finite_math::When::Begin' if n == 'when' and v == '1' else 'ricemath_finite_math::When::End' if n == 'when' else v for (_, n), v in zip(params, singles, strict=True))}).unwrap().to_bits());",
+        "}",
+        "}\n",
+    ]
     return "\n".join(lines)
 
 
@@ -114,7 +150,9 @@ def render() -> dict[Path, str]:
     header = HEADER.read_text(encoding="utf-8")
     old = re.compile(re.escape(BEGIN) + r".*?" + re.escape(END) + r"\n?", re.DOTALL)
     header = old.sub("", header)
-    source = BANNER + '''//! Scalar C ratio and integer forms from the shared index.
+    source = (
+        BANNER
+        + """//! Scalar C ratio and integer forms from the shared index.
 use super::{CallError, Error, RmFiniteErrorDetail, finish, scalar_boundary};
 use ricemath_finite_math::ExactNumber;
 /// An exact C input number. A zero denominator is invalid.
@@ -137,7 +175,8 @@ fn real(value: RmRatio, name: &'static str) -> Result<f64, CallError> {
         name, reason: "requires a nonzero denominator and an integer representable in f64",
     }))
 }
-'''
+"""
+    )
     declarations = [BEGIN, "typedef struct rm_ratio { int64_t num; int64_t den; } rm_ratio;"]
     test = BANNER + "use ricemath_finite_math_capi::{*, number_forms::*};\n"
     report = ["function\tform\tstatus\treason"]
@@ -152,16 +191,33 @@ fn real(value: RmRatio, name: &'static str) -> Result<f64, CallError> {
                 report.append(f"{row['function']}\t{ending}\tpresent\tnative C float binding")
             elif ending != "f32" and params and row["ratio"] == "rounded":
                 source += wrapper(row, params, ending)
-                cparams = [f"{('rm_ratio' if ending == 'ratio' else 'int64_t') if t == 'double' else t} {n}" for t, n in params]
-                declarations.append(f"int32_t rm_finite_{row['function']}_{ending}({', '.join(cparams)}, double *out, rm_finite_error_detail *detail);")
-                report.append(f"{row['function']}\t{ending}\tpresent\trounded double result; integer conversion checked")
+                cparams = [
+                    f"{('rm_ratio' if ending == 'ratio' else 'int64_t') if t == 'double' else t} {n}"
+                    for t, n in params
+                ]
+                declarations.append(
+                    f"int32_t rm_finite_{row['function']}_{ending}({', '.join(cparams)}, double *out, rm_finite_error_detail *detail);"
+                )
+                report.append(
+                    f"{row['function']}\t{ending}\tpresent\trounded double result; integer conversion checked"
+                )
             else:
-                report.append(f"{row['function']}\t{ending}\texcluded\tthe present C binding has no matching scalar result or caller work storage for this form")
+                report.append(
+                    f"{row['function']}\t{ending}\texcluded\tthe present C binding has no matching scalar result or caller work storage for this form"
+                )
         if params and row["ratio"] == "rounded":
             test += tests(row, params)
     declarations += [END, ""]
-    header = header.replace("\n#ifdef __cplusplus\n}\n#endif\n#endif", "\n" + "\n".join(declarations) + "\n#ifdef __cplusplus\n}\n#endif\n#endif")
-    return {HEADER: header, ROOT / "capi/src/number_forms.rs": source, ROOT / "capi/tests/number_forms_generated.rs": test, ROOT / "docs/c-number-forms.tsv": "\n".join(report) + "\n"}
+    header = header.replace(
+        "\n#ifdef __cplusplus\n}\n#endif\n#endif",
+        "\n" + "\n".join(declarations) + "\n#ifdef __cplusplus\n}\n#endif\n#endif",
+    )
+    return {
+        HEADER: header,
+        ROOT / "capi/src/number_forms.rs": source,
+        ROOT / "capi/tests/number_forms_generated.rs": test,
+        ROOT / "docs/c-number-forms.tsv": "\n".join(report) + "\n",
+    }
 
 
 def main() -> int:
@@ -170,7 +226,13 @@ def main() -> int:
     failed = False
     for path, text in render().items():
         if path.suffix == ".rs":
-            text = subprocess.run(["rustfmt", "--edition", "2024", "--emit", "stdout"], input=text, text=True, capture_output=True, check=True).stdout
+            text = subprocess.run(
+                ["rustfmt", "--edition", "2024", "--emit", "stdout"],
+                input=text,
+                text=True,
+                capture_output=True,
+                check=True,
+            ).stdout
         if check:
             if not path.exists() or path.read_text(encoding="utf-8") != text:
                 print(f"{path.relative_to(ROOT)}: stale C number forms")

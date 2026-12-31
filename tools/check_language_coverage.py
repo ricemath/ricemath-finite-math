@@ -10,8 +10,7 @@ from pathlib import Path
 
 WHOLE_TASK = ("loan_summary", "loan_compare", "extra_payment_effect", "savings_goal")
 WHOLE_REASON = (
-    "It gives a record of several results; "
-    "the single functions that it joins are in this language."
+    "It gives a record of several results; the single functions that it joins are in this language."
 )
 ROOT = (
     Path(sys.argv[sys.argv.index("--root") + 1])

@@ -214,10 +214,7 @@ def declarations(funcs: list[Func]) -> str:
     seen = set()
     for text in read_headers():
         body = strip_comments(text)
-        seen.update(
-            collapse(m.group(0))
-            for m in re.finditer(DECL, body, re.MULTILINE | re.DOTALL)
-        )
+        seen.update(collapse(m.group(0)) for m in re.finditer(DECL, body, re.MULTILINE | re.DOTALL))
     order = {f.cname: i for i, f in enumerate(funcs)}
     decls = sorted(seen, key=lambda s: order[_cname(s)])
     return "\n".join([*lines, *decls]) + "\n"
@@ -473,8 +470,10 @@ def result_class(func: Func, outs: list[Out]) -> tuple[str, str]:
         return out_type(o, func), out_value(o)
     if names == ["out_value", "out_std_dev"]:
         return "Measured", f"new Measured({out_value(outs[0])}, {out_value(outs[1])})"
-    cls = "Propagated" if func.base.endswith(("_propagate", "_propagate_f32")) else (
-        pascal(func.base.removeprefix("math_")) + "Result"
+    cls = (
+        "Propagated"
+        if func.base.endswith(("_propagate", "_propagate_f32"))
+        else (pascal(func.base.removeprefix("math_")) + "Result")
     )
     args = ", ".join(f"{o.field}: {out_value(o)}" for o in outs)
     return cls, f"new {cls}({args})"
@@ -558,12 +557,7 @@ def struct_names(funcs: list[Func]) -> list[str]:
 
 def types_source(funcs: list[Func]) -> str:
     """Return php/src/Types.php."""
-    head = (
-        "<?php\n"
-        f"// {BANNER}\n"
-        "declare(strict_types=1);\n\n"
-        "namespace RiceMath\\FiniteMath;\n\n"
-    )
+    head = f"<?php\n// {BANNER}\ndeclare(strict_types=1);\n\nnamespace RiceMath\\FiniteMath;\n\n"
     parts = [struct_source(n) for n in struct_names(funcs)]
     for name, fields in multi_result_classes(funcs).items():
         parts.append(plain_class(name, fields))
@@ -625,9 +619,7 @@ def table(funcs: list[Func], plain: dict[str, str]) -> str:
         if name in NOT_IN_PACKAGE:
             rows.append(f"| `{name}` | none | - | not in this package: {NOT_IN_PACKAGE[name]} |")
             continue
-        calls = ", ".join(
-            f"`{HAND.get(f.base, 'FiniteMath::' + php_name(f))}`" for f in fs
-        )
+        calls = ", ".join(f"`{HAND.get(f.base, 'FiniteMath::' + php_name(f))}`" for f in fs)
         rows.append(f"| `{name}` | {calls} | {input_text(fs[0])} | {result_text(fs[0])} |")
     out = ["\n".join(rows), ""]
     out.extend(
