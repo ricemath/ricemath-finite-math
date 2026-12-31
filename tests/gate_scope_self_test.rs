@@ -1,6 +1,6 @@
 //! Runs the self-test of `tools/gate_scope.py`, the program that leaves out the gate steps of the
 //! languages that a review does not change. The crate package has no tools/ folder, so the test
-//! passes with a message when python3 or the file is not there.
+//! passes with a message when python3 or the file is absent outside the repository gate.
 
 use std::path::Path;
 use std::process::Command;
@@ -16,6 +16,10 @@ fn gate_scope_self_test_passes() {
     let python = match Command::new("python3").arg("--version").output() {
         Ok(out) if out.status.success() => "python3",
         _ => {
+            assert!(
+                std::env::var("RICEMATH_REPO_TESTS").as_deref() != Ok("1"),
+                "MISSING TOOL: python3"
+            );
             eprintln!("gate_scope self-test skipped: python3 is not installed");
             return;
         }

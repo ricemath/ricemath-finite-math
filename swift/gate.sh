@@ -5,7 +5,7 @@ here="${BASH_SOURCE[0]}"
 case "$here" in */*) here="${here%/*}" ;; *) here="." ;; esac
 cd "$here/.."
 
-command -v swift >/dev/null 2>&1 || { echo "SKIPPED: Swift: swift is not installed, nothing was tested"; exit 0; }
+command -v swift >/dev/null 2>&1 || { echo "MISSING TOOL: swift" >&2; exit 1; }
 
 echo "== Swift: the generated files are up to date =="
 python3 tools/gen_swift.py --check
