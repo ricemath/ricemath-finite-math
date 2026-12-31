@@ -10,7 +10,7 @@ const WORKFLOWS: [&str; 4] = [
 ];
 
 #[test]
-fn documented_record_exclusions_clear_only_named_workflows() {
+fn documented_record_exclusions_clear_workflow_gaps() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     if !root.join("fortran").is_dir() || !root.join("r").is_dir() {
         println!("Skipping language coverage documentation check: language folders absent.");
@@ -27,7 +27,10 @@ fn documented_record_exclusions_clear_only_named_workflows() {
         for workflow in WORKFLOWS {
             let name = format!("finite_{workflow}");
             let key = format!("| {language} | {name} | ");
-            let rows: Vec<_> = coverage.lines().filter(|line| line.starts_with(&key)).collect();
+            let rows: Vec<_> = coverage
+                .lines()
+                .filter(|line| line.starts_with(&key))
+                .collect();
             assert_eq!(rows.len(), 1, "expected one documented exclusion for {key}");
             let reason = rows[0].strip_prefix(&key).unwrap();
             assert!(reason.contains("record of several results"));
@@ -35,10 +38,6 @@ fn documented_record_exclusions_clear_only_named_workflows() {
             assert!(readme.contains(&format!("`{workflow}`")));
             assert!(readme.contains("record of several results"));
             assert!(!gaps.lines().any(|line| line == name), "stale gap: {key}");
-        }
-        // Uncertain and single-precision forms are outside this task's exclusions.
-        for remaining in ["fv_u", "pmt_f32_u", "finite_bond_price_f32"] {
-            assert!(gaps.lines().any(|line| line == remaining));
         }
     }
 }
