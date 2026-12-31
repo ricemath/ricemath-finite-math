@@ -2189,6 +2189,11 @@ let measured = pmt_u(rate, Measured::exact(12.0), Measured::exact(1000.0), Measu
 
 The value of `measured` has the same bits as `plain`. Its `std_dev` is the standard deviation of the result. A value near a limit gives a `near_limit` warning. Read the [guide](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/guide/numbers-with-an-uncertainty.md) for warnings, unavailable outputs and correlated inputs.
 
+`whole_task::loan_compare_u` takes `LoanTerms<Measured<T>>` for both loans and returns
+standard deviations for both payments, both total costs and their differences, in money units.
+Rates are measured in percent per year. Counts are exact; `cheaper` is the classification
+at the nominal values. The six real values retain the bits of `loan_compare`.
+
 ## Release notes
 
 Newest first. [CHANGELOG.md](https://github.com/ricemath/ricemath-finite-math/blob/main/CHANGELOG.md) has the full list.
