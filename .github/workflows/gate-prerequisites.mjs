@@ -74,6 +74,25 @@ test('gate scripts contain no SKIPPED paths', () => {
   for (const script of scripts) assert.doesNotMatch(readFileSync(script, 'utf8'), /SKIPPED/, script);
 });
 
+test('GNATcheck in its dedicated folder is available before command preflight', () => {
+  const home = mkdtempSync(join(tmpdir(), 'gate-gnatcheck-'));
+  try {
+    const bin = join(home, '.local/opt/gnatcheck/gate-bin');
+    mkdirSync(bin, { recursive: true });
+    stub(bin, 'gnatcheck', '#!/bin/sh\nexit 0\n');
+    const src = readFileSync(gate, 'utf8');
+    const setup = src.slice(0, src.indexOf('fail()'));
+    const helpers = src.slice(src.indexOf('require_tools()'), src.indexOf('require_target()'));
+    const result = spawnSync('/bin/bash', ['-c', `${setup}\n${helpers}\nrequire_tool gnatcheck`], {
+      env: { HOME: home, PATH: '/nonexistent' }, encoding: 'utf8', timeout: 2000,
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stderr, '');
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
 test('all missing commands are reported in one preflight', () => {
   const result = runGate({ missing: ['cargo', 'node', 'python3'] });
   for (const name of ['cargo', 'node', 'python3']) expectEarlyFail(result, `MISSING TOOL: ${name}`);
