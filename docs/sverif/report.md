@@ -145,3 +145,23 @@ Base commit bc3217f23adb86a787e3ebcc2b6e87dc8dc47fad (rows R3-1, R3-2 and R3-3 m
 Grade: the only open finding is F3 (D7.9) with grade B.
 
 SVERIF: B 2026-12-07 bc3217f23adb86a787e3ebcc2b6e87dc8dc47fad
+
+## Repair evidence pending the full mutation scan
+
+The focused command
+`cargo test --offline --locked -j 2 --test sverif --test mutants_6_annuity_depreciation --test mutants_4_tvm --test fn_docs --test fixtures`
+passes: 28 verification, 6 annuity/depreciation, 2 TVM, 6 documentation and
+3 fixture tests, with no ignored tests. Each test binary completes in under
+two seconds after compilation. Only the obsolete payment-limit explanation in
+the mutation test's module documentation changed; implementation and assertions
+are unchanged.
+
+The current mutation inventory command
+`cargo mutants -p ricemath-finite-math -f src/annuity.rs -f src/depreciation.rs -f src/tvm.rs --list --json`
+exits 0 and enumerates 306 mutants. The earlier 289-mutant inventory and partial
+counts describe an older source revision. Enumeration is not a mutation test
+result. F3 D7.9 remains open pending the full scan requested in
+`NEEDS_INPUT.json`, followed by survivor analysis and any required killing
+tests. See `followups.md` for all finding dispositions. No new grade is assigned.
+The complete gate is deferred to the factory under this run's explicit budget
+rule; this addendum does not claim a new `GATE GREEN` result.
