@@ -52,28 +52,39 @@ def problems(
     """Yield (path, line number, message) for each bad line of text."""
     in_fence = False
     for number, raw in enumerate(text.splitlines(), 1):
-        line = raw
-        if doc_comments:
-            match = DOC_COMMENT.match(raw)
-            if not match:
-                continue
-            line = match.group(1)
-        if only_citations and not CITATION_KEY.match(line):
+        line = _scanned_line(raw, only_citations=only_citations, doc_comments=doc_comments)
+        if line is None:
             continue
         if not doc_comments and FENCE.match(line):
             in_fence = not in_fence
             continue
         if in_fence:
             continue
-        if PLAN_ROW.search(line):
-            yield name, number, "plan row is internal wording"
-        if TASK_NAME.search(line):
-            yield name, number, "task name is internal wording"
-        if TASK_BEFORE.search(line):
-            yield name, number, "task name is internal wording"
-        # Platform availability tables are allowed to describe which builds exist.
-        if not line.lstrip().startswith("|") and REGISTRY_ABSENCE.search(line):
-            yield name, number, "registry availability must not be stated"
+        yield from _line_problems(line, name, number)
+
+
+def _scanned_line(raw: str, *, only_citations: bool, doc_comments: bool) -> str | None:
+    """Return a line's scannable text, or None when the line is out of scope."""
+    line = raw
+    if doc_comments:
+        match = DOC_COMMENT.match(raw)
+        if not match:
+            return None
+        line = match.group(1)
+    if only_citations and not CITATION_KEY.match(line):
+        return None
+    return line
+
+
+def _line_problems(line: str, name: str, number: int) -> Iterator[tuple[str, int, str]]:
+    """Yield internal-word violations on one scannable line."""
+    if PLAN_ROW.search(line):
+        yield name, number, "plan row is internal wording"
+    if TASK_NAME.search(line) or TASK_BEFORE.search(line):
+        yield name, number, "task name is internal wording"
+    # Platform availability tables are allowed to describe which builds exist.
+    if not line.lstrip().startswith("|") and REGISTRY_ABSENCE.search(line):
+        yield name, number, "registry availability must not be stated"
 
 
 def _files_in(folder: str) -> list[pathlib.Path]:
