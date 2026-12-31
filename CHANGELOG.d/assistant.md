@@ -1,0 +1,1 @@
+- Add assistant descriptions, units, executable examples and alternate search names for every plain Python function, with 50 question checks and a catalog resource in Python wheels.

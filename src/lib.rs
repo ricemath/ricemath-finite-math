@@ -4,6 +4,8 @@
 //! with the sign rule and the `when` rule of numpy-financial, interest and annuities,
 //! amortization, depreciation, small matrices and Markov chains.
 //!
+//! The `_f32` forms take `f32`. The `_ratio` forms take integers and exact ratios ([`ExactNumber`]).
+//!
 //! This is a floating-point library. It has no decimal money type: a result is a binary float,
 //! and the rounding of an amount to a currency unit (a cent) is the work of the caller.
 //!
@@ -32,6 +34,7 @@
 
 mod float;
 mod input;
+mod number;
 #[cfg(feature = "simd")]
 #[cfg_attr(
     any(target_arch = "x86_64", target_arch = "aarch64"),
@@ -72,6 +75,7 @@ pub mod whole_task;
 
 pub use float::Float;
 pub use input::{Error, When};
+pub use number::{ExactNumber, Fraction};
 
 // Public functions and amortization types are also available at the crate root.
 pub use absorbing::{absorption_probabilities, expected_steps, fundamental_matrix};

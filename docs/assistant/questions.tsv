@@ -1,0 +1,50 @@
+How much will I have after saving the same amount each month?	fv
+How much can I borrow for a fixed monthly payment?	pv
+What monthly installment will pay off my mortgage?	pmt
+How many payments will it take to repay this loan?	nper
+What portion of my first installment goes toward interest?	ipmt
+What portion of my installment pays down the principal?	ppmt
+How much interest do I earn without compounding?	simple_interest
+What will my balance be with interest compounded quarterly?	compound_amount
+What happens to my money with continuous compounding?	continuous_amount
+What is the actual annual percentage yield of a quoted interest offer?	effective_rate
+How long until my money doubles?	time_to_multiple
+What are equal pension payments worth today?	annuity_pv
+What is income that continues forever worth today?	perpetuity
+What are payments that increase each year worth today?	growing_annuity_pv
+How much must I deposit regularly starting from zero to reach a target?	sinking_fund_payment
+How much do I still owe after twelve repayments?	balance_after
+Can I get a table showing principal and interest for every installment?	schedule
+How much interest will I pay over the life of my loan?	total_interest
+What equal amount of asset cost can I write off each year?	straight_line
+How much depreciation uses twice the straight line rate?	double_declining_balance
+What is the value today of this series of investment cash flows?	npv
+What investment return makes these regular payments worth zero?	irr
+What return allows different borrowing and reinvestment rates?	mirr
+What are cash flows at fractional times in years worth today?	npv_dated
+What are payments on calendar dates worth at the first date?	xnpv
+What annual return did I earn from investments on irregular dates?	xirr
+Can this dated investment have multiple annual returns in a range?	xirr_all
+How do I sum corresponding cells in two tables?	add
+How do I form a row by column product of two tables?	multiply
+What happens when I multiply a square table by itself repeatedly?	power
+What signed scale factor tells me whether the rows are dependent?	determinant
+What unknown quantities satisfy these simultaneous equations?	solve
+Which table reverses this linear transformation?	inverse
+Are all rows in my transition table valid probabilities?	is_row_stochastic
+What are the chances of each state after ten transitions?	distribution_after
+What are the long term equilibrium probabilities?	stationary_distribution
+How many visits to temporary states happen before stopping?	fundamental_matrix
+How many steps on average until this process stops?	expected_steps
+What is the chance of each eventual terminal outcome?	absorption_probabilities
+What clean and dirty price should I pay for this bond?	bond_price
+What annual yield does this bond price imply?	bond_yield
+How sensitive is this bond to an interest change of one basis point?	bond_duration
+What is a bond with no coupons worth today?	zero_coupon_price
+How many days separate these two calendar dates?	days_between
+What fraction of a year is used for interest accrual?	day_count_factor
+Which nonnegative production quantities maximize profit within resource limits?	lp_solve
+Can I see each tableau while optimizing under linear limits?	lp_solve_steps
+What are my loan payment, totals and final payment date?	loan_summary
+Which of these two mortgages is cheaper after fees?	loan_compare
+How much time and interest do extra repayments save?	extra_payment_effect

@@ -3,6 +3,7 @@
 
 import tomllib
 from email.parser import Parser
+from importlib.resources import files
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -17,6 +18,9 @@ def test_wheel() -> None:
     cargo = tomllib.loads((ROOT / "python/pyo3/Cargo.toml").read_text())
     with ZipFile(wheels[0]) as wheel:
         names = wheel.namelist()
+        catalog = (ROOT / "docs/assistant/functions.json").read_bytes()
+        assert wheel.read("pyrmathfinitemath/assistant.json") == catalog
+        assert files("pyrmathfinitemath").joinpath("assistant.json").read_bytes() == catalog
         assert any(
             Path(name).name.startswith("_native_pyo3") and name.endswith((".so", ".pyd"))
             for name in names

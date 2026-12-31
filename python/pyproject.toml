@@ -48,3 +48,6 @@ bindings = "pyo3"
 module-name = "pyrmathfinitemath._native_pyo3"
 python-source = "."
 python-packages = ["pyrmathfinitemath"]
+
+# Assistant lookup metadata travels with the Python package in wheels and source packages.
+include = [{ path = "pyrmathfinitemath/assistant.json", format = ["wheel", "sdist"] }]
