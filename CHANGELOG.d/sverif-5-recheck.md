@@ -1,0 +1,1 @@
+- Recheck the independent verification findings and record the current grade and remaining full-mutation-score limit.
