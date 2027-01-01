@@ -119,9 +119,9 @@ package body Ricemath_Finite_Math.Measured is
                     S
                     + G (I)
                       * G (J)
+                      * C
                       * U (U'First + I - G'First)
-                      * U (U'First + J - G'First)
-                      * C;
+                      * U (U'First + J - G'First);
                end if;
             end;
          end loop;
