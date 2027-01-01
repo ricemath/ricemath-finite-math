@@ -164,20 +164,48 @@ func checkCorrelation(r [][]float64, n int) error {
 	return nil
 }
 
-// variance is sum g[i] g[j] u[i] u[j] r[i][j]; exact inputs contribute zero.
-func variance(g, u []float64, r [][]float64) float64 {
+// standardDeviation evaluates the direct sum first, then scales only if it overflowed.
+func standardDeviation(g, u []float64, r [][]float64) float64 {
 	v := 0.0
 	for i := range u {
 		if u[i] <= 0 {
 			continue
 		}
 		for j := range u {
-			if u[j] > 0 {
+			if u[j] > 0 && r[i][j] != 0 {
 				v += g[i] * g[j] * u[i] * u[j] * r[i][j]
 			}
 		}
 	}
-	return math.Max(v, 0)
+	if !math.IsInf(v, 0) && !math.IsNaN(v) {
+		return math.Sqrt(math.Max(v, 0))
+	}
+	m := 0.0
+	for i := range u {
+		p := g[i] * u[i]
+		if math.IsInf(p, 0) || math.IsNaN(p) {
+			return math.Inf(1)
+		}
+		m = math.Max(m, math.Abs(p))
+	}
+	if m == 0 {
+		return 0
+	}
+	s := 0.0
+	for i := range u {
+		if u[i] <= 0 {
+			continue
+		}
+		for j := range u {
+			if u[j] > 0 && r[i][j] != 0 {
+				s += (g[i] * u[i] / m) * (g[j] * u[j] / m) * r[i][j]
+			}
+		}
+	}
+	if math.IsInf(s, 0) || math.IsNaN(s) {
+		return math.Inf(1)
+	}
+	return m * math.Sqrt(math.Max(s, 0))
 }
 
 func unavailable(plain float64, reason string, w *Warning, n int) Propagated {
@@ -273,7 +301,7 @@ func seamResult(c *Call, p Probe, r [][]float64, near []Seam, grad []float64, st
 		if why, ok := gradOK(g, c.SD, c.Promise); !ok {
 			return nil, 0, why + " has no finite derivative at a seam"
 		}
-		if u := math.Sqrt(variance(g, c.SD, r)); u > bestU {
+		if u := standardDeviation(g, c.SD, r); u > bestU {
 			best, bestU = append([]float64(nil), g...), u
 		}
 	}
@@ -310,7 +338,7 @@ func Propagate(c Call, probe func(x, u []float64, r [][]float64) Probe) (Propaga
 		return unavailable(c.Plain, why+" has no finite derivative", warn, n), nil
 	}
 	grad := append([]float64(nil), p.Grad...)
-	std := math.Sqrt(variance(grad, c.SD, r))
+	std := standardDeviation(grad, c.SD, r)
 
 	var near []Seam
 	for _, s := range p.Seams {

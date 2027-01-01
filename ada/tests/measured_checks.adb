@@ -171,6 +171,14 @@ procedure Measured_Checks is
       Salv   : constant Dp.Measured := (100.0, 5.0);
       Corr2  : constant Dp.Correlation (1 .. 2, 1 .. 2) :=
         [[1.0, 0.6], [0.6, 1.0]];
+      Overflow_Corr : constant Correlation (1 .. 2, 1 .. 2) :=
+        [[1.0, -0.5], [-0.5, 1.0]];
+      Zero_Overflow : constant Long_Float :=
+        Lin_Sd ([1.0e200, 1.0], [0.0, 1.0]);
+      Correlated_Overflow : constant Long_Float :=
+        Lin_Sd ([1.0e200, 1.0e200], [1.0, 1.0], Overflow_Corr);
+      Ordinary_Sd : constant Long_Float :=
+        Lin_Sd ([0.1, 200.0], [1.0, 0.01]);
       Dd     : constant Dp.Measured_Result :=
         Dp.Double_Declining_Balance (Cost, Salv, 5, 2);
       Dc     : constant Dp.Measured_Result :=
@@ -214,6 +222,11 @@ procedure Measured_Checks is
       Cov_Tp : constant Long_Float :=
         Var_Tp + 2.0 * Tp.Grad (1) * Tp.Grad (2) * 0.5 * 0.004 * 20.0;
    begin
+      Check ("overflowed zero-deviation term", Zero_Overflow = 1.0);
+      Check
+        ("overflowed correlated terms",
+         abs (Correlated_Overflow / 1.0e200 - 1.0) < 1.0e-15);
+      Check ("ordinary standard deviation", abs (Ordinary_Sd - Sqrt (4.01)) < 1.0e-15);
       Check
         ("ddb bits",
          Dp.Meas.Value (Dd) = Dp.Double_Declining_Balance (1000.0, 100.0, 5, 2).Value);

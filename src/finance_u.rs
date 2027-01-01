@@ -15,7 +15,7 @@ use crate::interest::{
 };
 use crate::periods_rate::{nper, rate};
 use crate::uncertain::{Measured, Probe, Propagated, Uncertain, UncertainError};
-use crate::uncertain_core::{Call, propagate};
+use crate::uncertain_core::{Call, linear_sd, propagate};
 use crate::{payment_parts, tvm};
 
 /// A probe with no usable slope: every gradient entry is infinite, so each input with a
@@ -30,14 +30,7 @@ fn poison<const N: usize>(_u: &[f64; N]) -> Probe<N> {
 /// Standard deviation of the linear form `g . x` for the standard deviations `u` and the
 /// correlation matrix `r`.
 fn lin_sd<const N: usize>(g: &[f64; N], u: &[f64; N], r: &[[f64; N]; N]) -> f64 {
-    let mut s = 0.0_f64;
-    for (i, (gi, ui)) in g.iter().zip(u.iter()).enumerate() {
-        for (j, (gj, uj)) in g.iter().zip(u.iter()).enumerate() {
-            let rij = r.get(i).and_then(|row| row.get(j)).copied().unwrap_or(0.0);
-            s += gi * gj * ui * uj * rij;
-        }
-    }
-    <f64 as Float>::sqrt(s.max(0.0))
+    linear_sd(g, u, r)
 }
 
 /// Gradient of the final value for `[rate, nper, pmt, pv]`.
