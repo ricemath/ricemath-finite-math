@@ -193,14 +193,18 @@ func standardDeviation(g, u []float64, r [][]float64) float64 {
 	}
 	s := 0.0
 	for i := range u {
-		if u[i] <= 0 { continue }
+		if u[i] <= 0 {
+			continue
+		}
 		for j := range u {
 			if u[j] > 0 && r[i][j] != 0 {
-				s += (g[i]*u[i]/m) * (g[j]*u[j]/m) * r[i][j]
+				s += (g[i] * u[i] / m) * (g[j] * u[j] / m) * r[i][j]
 			}
 		}
 	}
-	if math.IsInf(s, 0) || math.IsNaN(s) { return math.Inf(1) }
+	if math.IsInf(s, 0) || math.IsNaN(s) {
+		return math.Inf(1)
+	}
 	return m * math.Sqrt(math.Max(s, 0))
 }
 

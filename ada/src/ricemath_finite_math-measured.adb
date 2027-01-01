@@ -185,7 +185,7 @@ package body Ricemath_Finite_Math.Measured is
             U (I) := X (X'First + I - 1).Std_Dev;
          end loop;
          return Lin_Sd (Result.Grad (1 .. N), U, Corr);
-      end Variance;
+      end Deviation;
 
       procedure Mark_Near_Limit is
       begin
@@ -246,12 +246,12 @@ package body Ricemath_Finite_Math.Measured is
             return Result;
          end if;
       end loop;
-      Var := Variance;
+      Var := Deviation;
       if not Finite (Var) then
          Result.Err := No_Value_Error ("std_dev is not finite");
          return Result;
       end if;
-      Result.Dev := Math.Sqrt (Real'Max (Var, 0.0));
+      Result.Dev := Var;
       Mark_Near_Limit;
       if Result.Note.Kind = No_Note and then Corner /= "" then
          Result.Note :=
