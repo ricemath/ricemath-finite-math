@@ -212,13 +212,36 @@ def self_test() -> int:
         f"{files}: wrong languages"
         for files, want in (
             (["perl/a.pm", "src/lib.rs"], None),
-            (["CHANGELOG.md"], None),
+            (["CHANGELOG.md"], set()),
+            (["AGENTS.md", "README.md", "docs/methods/tvm.md"], set()),
+            (["tests/cash_flows.rs"], {"rust"}),
+            (["src/lib.rs"], None),
+            (["capi/include/ricemath.h"], None),
+            (["unknown.file"], None),
+            (["tools/gate.d/50-lint.sh"], None),
+            (["tools/gate.d/60-php-check.sh"], {"php"}),
+            (["tools/language_gaps/php.txt"], {"php"}),
+            (["tools/lint/php.toml"], {"php"}),
+            (["tools/lint/baseline.d/php.txt"], {"php"}),
+            (["php/a.php", "README.md", "docs/guide.md"], {"php"}),
+            (["wasm/js/index.js"], {"wasm"}),
+            (["excel-xll/src/main.c"], {"xll", "excel", "wasm"}),
+            (["tests/cash_flows.rs", "php/a.php"], {"rust", "php"}),
             ([], None),
             (["perl/a.pm", "CHANGELOG.md"], {"perl"}),
             (["perl/a.pm", "r/b.R"], {"perl", "r"}),
         )
         if kept(files) != want
     ]
+    # Given a tests-only change, when shortened, then Rust and repository checks stay.
+    short, left_out = shorten(text, {"rust"})
+    if "cargo test" in left_out or "cargo clippy -D warnings" in left_out:
+        errors.append("tests-only: Rust checks left out")
+    if any(language(title) in LANGUAGES for title, _ in sections(short) if title):
+        errors.append("tests-only: a binding step remains")
+    for title in ("Python lint v1", "Python: package name prefix is pyrmath"):
+        if title in left_out:
+            errors.append(f"repository check left out: {title}")
     for lang in LANGUAGES:
         short, left_out = shorten(text, {lang})
         if not valid(short):
