@@ -115,9 +115,13 @@ package body Ricemath_Finite_Math.Measured is
                  and then U (U'First + J - G'First) > 0.0
                  and then C /= 0.0
                then
-                  S := S + G (I) * G (J)
-                    * U (U'First + I - G'First)
-                    * U (U'First + J - G'First) * C;
+                  S :=
+                    S
+                    + G (I)
+                      * G (J)
+                      * U (U'First + I - G'First)
+                      * U (U'First + J - G'First)
+                      * C;
                end if;
             end;
          end loop;
