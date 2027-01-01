@@ -99,6 +99,7 @@ package body Ricemath_Finite_Math.Measured is
      (G, U : Real_Array; Corr : Correlation := No_Correlation) return Real
    is
       S  : Real := 0.0;
+      M  : Real := 0.0;
       R0 : constant Integer := Corr'First (1);
       C0 : constant Integer := Corr'First (2);
    begin
@@ -110,17 +111,54 @@ package body Ricemath_Finite_Math.Measured is
                   then (if I = J then 1.0 else 0.0)
                   else Corr (R0 + I - G'First, C0 + J - G'First));
             begin
-               S :=
-                 S
-                 + G (I)
-                   * G (J)
-                   * U (U'First + I - G'First)
-                   * U (U'First + J - G'First)
-                   * C;
+               if U (U'First + I - G'First) > 0.0
+                 and then U (U'First + J - G'First) > 0.0
+                 and then C /= 0.0
+               then
+                  S := S + G (I) * G (J)
+                    * U (U'First + I - G'First)
+                    * U (U'First + J - G'First) * C;
+               end if;
             end;
          end loop;
       end loop;
-      return Math.Sqrt (Real'Max (S, 0.0));
+      if Finite (S) then
+         return Math.Sqrt (Real'Max (S, 0.0));
+      end if;
+      for I in G'Range loop
+         declare
+            P : constant Real := G (I) * U (U'First + I - G'First);
+         begin
+            if not Finite (P) then
+               return Real'Last;
+            end if;
+            M := Real'Max (M, abs P);
+         end;
+      end loop;
+      if M = 0.0 then
+         return 0.0;
+      end if;
+      S := 0.0;
+      for I in G'Range loop
+         for J in G'Range loop
+            declare
+               Ui : constant Real := U (U'First + I - G'First);
+               Uj : constant Real := U (U'First + J - G'First);
+               C  : constant Real :=
+                 (if Corr'Length (1) = 0
+                  then (if I = J then 1.0 else 0.0)
+                  else Corr (R0 + I - G'First, C0 + J - G'First));
+            begin
+               if Ui > 0.0 and then Uj > 0.0 and then C /= 0.0 then
+                  S := S + (G (I) * Ui / M) * (G (J) * Uj / M) * C;
+               end if;
+            end;
+         end loop;
+      end loop;
+      if not Finite (S) then
+         return Real'Last;
+      end if;
+      return M * Math.Sqrt (Real'Max (S, 0.0));
    end Lin_Sd;
    function Propagate
      (Names     : String;
@@ -140,26 +178,13 @@ package body Ricemath_Finite_Math.Measured is
       R0     : constant Integer := Corr'First (1);
       C0     : constant Integer := Corr'First (2);
 
-      function Variance return Real is
-         V : Real := 0.0;
+      function Deviation return Real is
+         U : Real_Array (1 .. N);
       begin
          for I in 1 .. N loop
-            for J in 1 .. N loop
-               declare
-                  Si : constant Real := X (X'First + I - 1).Std_Dev;
-                  Sj : constant Real := X (X'First + J - 1).Std_Dev;
-                  C  : constant Real :=
-                    (if Corr'Length (1) = 0
-                     then (if I = J then 1.0 else 0.0)
-                     else Corr (R0 + I - 1, C0 + J - 1));
-               begin
-                  if Si /= 0.0 and then Sj /= 0.0 then
-                     V := V + Result.Grad (I) * Result.Grad (J) * C * Si * Sj;
-                  end if;
-               end;
-            end loop;
+            U (I) := X (X'First + I - 1).Std_Dev;
          end loop;
-         return V;
+         return Lin_Sd (Result.Grad (1 .. N), U, Corr);
       end Variance;
 
       procedure Mark_Near_Limit is
