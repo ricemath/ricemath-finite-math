@@ -1,0 +1,1 @@
+- Clarify the remaining verification limit: the full 306-mutant scan belongs to the factory outside the repository repair task; replace obsolete input-request references with the command and required structured evidence, without claiming a mutation score or a new grade.
