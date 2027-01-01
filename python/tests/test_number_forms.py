@@ -1,10 +1,15 @@
 # Copyright (c) 2026 Kevin J. Rice
 """Given typed real arguments, verify dispatch without changing float results."""
 
+import csv
+import subprocess
+import sys
 from fractions import Fraction
+from pathlib import Path
 
 import pyrmathfinitemath as fm
 import pytest
+from pyrmathfinitemath._number_forms_data import EXAMPLES, SPECS
 
 
 def test_checked_integer() -> None:
@@ -20,13 +25,9 @@ def test_ratio_and_bool() -> None:
         fm.simple_interest(principal=True, rate=0.05, time=2.0)
 
 
-@pytest.mark.parametrize(
-    "name", list(__import__("pyrmathfinitemath._number_forms_data", fromlist=["EXAMPLES"]).EXAMPLES)
-)
+@pytest.mark.parametrize("name", list(EXAMPLES))
 def test_manifest_scalar_examples(name: str) -> None:
     """Given each scalar index example, when dispatched, then match its plain result."""
-    from pyrmathfinitemath._number_forms_data import EXAMPLES, SPECS
-
     params = SPECS[name]["params"]
     exact = [Fraction(*v) if isinstance(v, list) else v for v in EXAMPLES[name]]
     plain = [
@@ -55,11 +56,6 @@ def test_manifest_scalar_examples(name: str) -> None:
 
 def test_manifest_coverage() -> None:
     """Given the index, when coverage runs, then every form exists or has a page reason."""
-    import csv
-    from pathlib import Path
-
-    from pyrmathfinitemath._number_forms_data import EXAMPLES, SPECS
-
     root = Path(__file__).resolve().parents[2]
     page = (root / "python/README.md").read_text()
     with (root / "docs/number-forms.tsv").open() as source:
@@ -80,8 +76,7 @@ def test_manifest_coverage() -> None:
 
 def test_numpy_dispatch() -> None:
     """Given float32 real inputs, when dispatched, then use the existing f32 result."""
-    import numpy as np
-    from pyrmathfinitemath._number_forms_data import EXAMPLES, SPECS
+    np = pytest.importorskip("numpy")
 
     for name, examples in EXAMPLES.items():
         params = SPECS[name]["params"]
@@ -96,3 +91,20 @@ def test_zero_denominator() -> None:
     """Given a zero denominator, when constructing an input ratio, then reject it."""
     with pytest.raises(ZeroDivisionError):
         fm.simple_interest(100, Fraction(1, 0), 2)
+
+
+def test_no_numpy_import() -> None:
+    """Given no NumPy import, when loading and using the package, then NumPy stays unloaded."""
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "import sys; import pyrmathfinitemath as fm; "
+            "fm.simple_interest(100.0, 0.05, 2.0); assert 'numpy' not in sys.modules",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=10,
+    )
+    assert result.returncode == 0, result.stderr

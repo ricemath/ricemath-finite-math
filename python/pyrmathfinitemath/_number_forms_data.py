@@ -3,7 +3,7 @@
 
 import json
 
-SPECS = json.loads('''
+SPECS = json.loads("""
 {
   "fundamental_matrix": {
     "real": [
