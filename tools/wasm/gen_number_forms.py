@@ -7,9 +7,8 @@ import re
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from gen_c_number_forms import rows, scalar_params
+from tools.gen_c_number_forms import rows, scalar_params
 from tools.gen_number_forms import items_of, number, split_top
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -121,9 +120,7 @@ def shape_examples() -> str:
     return "\n".join(cases)
 
 
-def inventory(
-    signatures: dict[str, tuple[str, str]], header: str
-) -> tuple[list, list, list, list]:
+def inventory(signatures: dict[str, tuple[str, str]], header: str) -> tuple[list, list, list, list]:
     """Describe supported forms and explicit ABI exclusions."""
     metadata, types, examples, exclusions = [], [], [], []
     for row in rows():
