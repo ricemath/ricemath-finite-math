@@ -2,6 +2,11 @@ SVERIF definitions of done, written from the inputs only, 2026-12-06, base e4092
 
 ## Input limits
 
+These are the original verification input limits. The upstream-source SKIPPED
+entry below was superseded by Recheck 3 in `report.md`, which records the
+supplied source copy and passing upstream checks. Current finding dispositions
+and the remaining full-mutation-run requirement are in `followups.md`.
+
 - SKIPPED: upstream source. `numpy_financial/_financial.py` (sha256 `e385f7ccbd78...` in PROVENANCE.md) and the
   `numpy_financial` package are not on this machine, and no download was tried. The public function list of the
   upstream module is therefore taken from the `numpy_function` fields of spec/ and from PLAN.md. D1.9 names the
