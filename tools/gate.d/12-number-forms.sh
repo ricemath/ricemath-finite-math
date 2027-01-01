@@ -10,3 +10,9 @@ target/capi/number-forms
 step "Python number forms: generated dispatch and coverage"
 python3 -I tools/gen_python_number_forms.py --check
 PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 python3 -m pytest -q -p no:cacheprovider python/tests/test_number_forms.py
+
+
+step "JavaScript number forms: generated bindings, index coverage and examples"
+python3 -I tools/wasm/gen_number_forms.py --check
+cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-finite-math-wasm
+node --test wasm/tests/number_forms.mjs wasm/tests/number_forms_generated.mjs

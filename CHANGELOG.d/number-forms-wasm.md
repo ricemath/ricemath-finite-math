@@ -1,0 +1,1 @@
+- Generate JavaScript F32, Ratio and I64 forms from the number-form index, with bigint input validation, type declarations, examples and documented ABI exclusions.

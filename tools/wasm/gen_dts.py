@@ -76,7 +76,7 @@ def generate(text: str) -> str:
     for line in text.split("\n"):
         out.append(line)
         m = re.match(r"^  (\w+)\((.*)\): number;$", line)
-        if not m or m.group(1) in SKIP:
+        if not m or m.group(1) in SKIP or m.group(1).endswith(("F32", "Ratio", "I64")):
             continue
         name, params = m.group(1), m.group(2)
         new = []

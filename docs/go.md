@@ -38,6 +38,8 @@ length of the work slice of a function that has one follows its Go name.
 | `matrix` | `add`: `Add`; `multiply`: `Multiply`; `power`: `Power` (`2*n*n`) |
 | `linsys` | `determinant`: `Determinant` (`n*n`); `solve`: `Solve` (`n*n`); `inverse`: `Inverse` (`n*n`) |
 | `markov` | `is_row_stochastic`: `IsRowStochastic`; `distribution_after`: `DistributionAfter` (`n`); `stationary_distribution`: `StationaryDistribution` (`2*n*n+n`) |
+| `whole_task` | `loan_summary`: `LoanSummary`; `loan_compare`: `LoanCompare`; `extra_payment_effect`: `ExtraPaymentEffect`; `savings_goal`: `SavingsGoal` |
+| C error codes | `rm_finite_error_kind`: `ErrorKind`; `rm_finite_error_kind_name`: `ErrorKindName` |
 | `absorbing` | `fundamental_matrix`: `FundamentalMatrix` (`2*t*t`); `expected_steps`: `ExpectedSteps` (`2*t*t+t`); `absorption_probabilities`: `AbsorptionProbabilities` (`3*t*t`) |
 | `daycount` | `is_leap_year`: `IsLeapYear`; `days_between`: `DaysBetween`; `day_count_factor`: `DayCountFactorOf` |
 | `bonds` | `bond_price`: `BondPriceAt`; `bond_yield`: `BondYield`; `bond_duration`: `BondDurationAt`; `zero_coupon_price`: `ZeroCouponPrice`; `zero_coupon_yield`: `ZeroCouponYield` |

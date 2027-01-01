@@ -1,0 +1,1 @@
+- Uncertainty propagation scales an overflowed variance sum before cancellation, so zero deviations and negative correlations cannot turn a finite standard deviation into zero.

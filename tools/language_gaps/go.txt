@@ -31,10 +31,7 @@ finite_double_declining_balance_f32
 finite_double_declining_balance_propagate_f32
 finite_effective_rate_f32
 finite_effective_rate_propagate_f32
-finite_error_kind
-finite_error_kind_name
 finite_expected_steps_f32
-finite_extra_payment_effect
 finite_fundamental_matrix_f32
 finite_fv_f32
 finite_fv_propagate_f32
@@ -48,9 +45,6 @@ finite_ipmt_propagate_f32
 finite_irr_dated_f32
 finite_irr_f32
 finite_is_row_stochastic_f32
-finite_loan_compare
-finite_loan_summary
-finite_lp_solve_exact
 finite_mirr_f32
 finite_multiply_f32
 finite_nominal_rate_f32
@@ -70,7 +64,6 @@ finite_pv_f32
 finite_pv_propagate_f32
 finite_rate_f32
 finite_rate_propagate_f32
-finite_savings_goal
 finite_schedule_f32
 finite_simple_interest_f32
 finite_simple_interest_propagate_f32
