@@ -2004,6 +2004,38 @@ An array buffer has at most 16777216 values. A schedule has at most 100000 perio
 
 The type declarations are in `finite-math.d.ts`. A `Period` has `number`, `payment`, `interest`, `principal` and `balance`. The type `When` is `"end"`, `"begin"`, `0` or `1`.
 
+<!-- number forms exclusions begin -->
+| Core function | Form | Reason |
+| --- | --- | --- |
+| simple_interest_batch | F32 | The current binding has no entry for this core function. |
+| simple_interest_batch | Ratio | The current binding has no entry for this core function. |
+| simple_interest_batch | I64 | The current binding has no entry for this core function. |
+| straight_line_batch | F32 | The current binding has no entry for this core function. |
+| straight_line_batch | Ratio | The current binding has no entry for this core function. |
+| straight_line_batch | I64 | The current binding has no entry for this core function. |
+| bond_price | Ratio | The present ABI carries arrays or records in floating-point buffers; it has no exact-part input buffer for this shape. |
+| bond_price | I64 | The present ABI carries arrays or records in floating-point buffers; it has no exact-part input buffer for this shape. |
+| bond_yield | Ratio | The present ABI carries arrays or records in floating-point buffers; it has no exact-part input buffer for this shape. |
+| bond_yield | I64 | The present ABI carries arrays or records in floating-point buffers; it has no exact-part input buffer for this shape. |
+| bond_duration | Ratio | The present ABI carries arrays or records in floating-point buffers; it has no exact-part input buffer for this shape. |
+| bond_duration | I64 | The present ABI carries arrays or records in floating-point buffers; it has no exact-part input buffer for this shape. |
+| npv | Ratio | The present ABI carries arrays or records in floating-point buffers; it has no exact-part input buffer for this shape. |
+| npv | I64 | The present ABI carries arrays or records in floating-point buffers; it has no exact-part input buffer for this shape. |
+| irr | Ratio | The present ABI carries arrays or records in floating-point buffers; it has no exact-part input buffer for this shape. |
+| irr | I64 | The present ABI carries arrays or records in floating-point buffers; it has no exact-part input buffer for this shape. |
+| mirr | Ratio | The present ABI carries arrays or records in floating-point buffers; it has no exact-part input buffer for this shape. |
+| mirr | I64 | The present ABI carries arrays or records in floating-point buffers; it has no exact-part input buffer for this shape. |
+| npv_dated | Ratio | The present ABI carries arrays or records in floating-point buffers; it has no exact-part input buffer for this shape. |
+| npv_dated | I64 | The present ABI carries arrays or records in floating-point buffers; it has no exact-part input buffer for this shape. |
+| xnpv_dates | F32 | The current binding has no entry for this core function. |
+| irr_dated | Ratio | The present ABI carries arrays or records in floating-point buffers; it has no exact-part input buffer for this shape. |
+| irr_dated | I64 | The present ABI carries arrays or records in floating-point buffers; it has no exact-part input buffer for this shape. |
+| is_row_stochastic | Ratio | The present ABI carries arrays or records in floating-point buffers; it has no exact-part input buffer for this shape. |
+| is_row_stochastic | I64 | The present ABI carries arrays or records in floating-point buffers; it has no exact-part input buffer for this shape. |
+| extra_payment_effect | Ratio | The present ABI carries arrays or records in floating-point buffers; it has no exact-part input buffer for this shape. |
+| extra_payment_effect | I64 | The present ABI carries arrays or records in floating-point buffers; it has no exact-part input buffer for this shape. |
+<!-- number forms exclusions end -->
+
 ## Accuracy
 
 The [validation report](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/validation-report.json) has an entry for each function that has reference rows. The 42 functions of release 0.1 are in `f64` and `f32`; the bond, day count, dated cash flow and simplex functions are in `f64`.

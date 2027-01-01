@@ -457,7 +457,48 @@ export async function load(source) {
     Object.assign(api, methods);
     return api;
   }
+// @generated number forms begin
+  /** @param {any} value @returns {number} */
+  function ratioNumber(value) {
+    const pair = typeof value === "bigint" ? { num: value, den: 1n } : value;
+    const minimum = -(1n << 63n), maximum = (1n << 63n) - 1n;
+    if (!pair || typeof pair.num !== "bigint" || typeof pair.den !== "bigint"
+        || pair.num < minimum || pair.num > maximum || pair.den < minimum || pair.den > maximum || pair.den === 0n) {
+      throw badCall("ratio", "requires bigint parts in the signed 64-bit range and a nonzero denominator");
+    }
+    // Reduce before conversion so an integral fraction cannot hide an inexact integer.
+    let a = pair.num < 0n ? -pair.num : pair.num;
+    let b = pair.den < 0n ? -pair.den : pair.den;
+    while (b !== 0n) { const remainder = a % b; a = b; b = remainder; }
+    const num = pair.num / a, den = pair.den / a;
+    if ((den === 1n || den === -1n) && BigInt(Number(num)) !== num) {
+      throw badCall("ratio", "integer is not exactly representable in f64");
+    }
+    return Number(num) / Number(den);
+  }
+  const f64 = functions(exports.rm_finite_wasm_call, exports.rm_finite_wasm_call_u, exports.rm_finite_wasm_call_dated, exports.rm_finite_wasm_call_whole);
+  const f32 = functions(exports.rm_finite_wasm_call_f32, exports.rm_finite_wasm_call_f32_u, exports.rm_finite_wasm_call_dated_f32, exports.rm_finite_wasm_call_whole_f32);
+  /** @type {[string, string, number[]][]} */
+  const forms = [["fundamentalMatrix", "F32", []], ["expectedSteps", "F32", []], ["absorptionProbabilities", "F32", []], ["schedule", "F32", []], ["balanceAfter", "F32", [0, 2]], ["balanceAfter", "Ratio", [0, 2]], ["balanceAfter", "I64", [0, 2]], ["totalInterest", "F32", [0, 2]], ["totalInterest", "Ratio", [0, 2]], ["totalInterest", "I64", [0, 2]], ["totalPaid", "F32", [0, 2]], ["totalPaid", "Ratio", [0, 2]], ["totalPaid", "I64", [0, 2]], ["annuityPv", "F32", [0, 1, 2]], ["annuityPv", "Ratio", [0, 1, 2]], ["annuityPv", "I64", [0, 1, 2]], ["annuityFv", "F32", [0, 1, 2]], ["annuityFv", "Ratio", [0, 1, 2]], ["annuityFv", "I64", [0, 1, 2]], ["growingAnnuityPv", "F32", [0, 1, 2, 3]], ["growingAnnuityPv", "Ratio", [0, 1, 2, 3]], ["growingAnnuityPv", "I64", [0, 1, 2, 3]], ["perpetuity", "F32", [0, 1]], ["perpetuity", "Ratio", [0, 1]], ["perpetuity", "I64", [0, 1]], ["growingPerpetuity", "F32", [0, 1, 2]], ["growingPerpetuity", "Ratio", [0, 1, 2]], ["growingPerpetuity", "I64", [0, 1, 2]], ["sinkingFundPayment", "F32", [0, 1, 2]], ["sinkingFundPayment", "Ratio", [0, 1, 2]], ["sinkingFundPayment", "I64", [0, 1, 2]], ["bondPrice", "F32", []], ["bondYield", "F32", []], ["bondDuration", "F32", []], ["zeroCouponPrice", "F32", [0, 1, 3]], ["zeroCouponPrice", "Ratio", [0, 1, 3]], ["zeroCouponPrice", "I64", [0, 1, 3]], ["zeroCouponYield", "F32", [0, 1, 3]], ["zeroCouponYield", "Ratio", [0, 1, 3]], ["zeroCouponYield", "I64", [0, 1, 3]], ["npv", "F32", []], ["irr", "F32", []], ["mirr", "F32", []], ["npvDated", "F32", []], ["xnpvWith", "F32", []], ["xnpv", "F32", []], ["irrDated", "F32", []], ["xirr", "F32", []], ["xirrAll", "F32", []], ["dayCountFactor", "F32", []], ["straightLine", "F32", [0, 1]], ["straightLine", "Ratio", [0, 1]], ["straightLine", "I64", [0, 1]], ["decliningBalance", "F32", [0, 1]], ["decliningBalance", "Ratio", [0, 1]], ["decliningBalance", "I64", [0, 1]], ["doubleDecliningBalance", "F32", [0, 1]], ["doubleDecliningBalance", "Ratio", [0, 1]], ["doubleDecliningBalance", "I64", [0, 1]], ["sumOfYearsDigits", "F32", [0, 1]], ["sumOfYearsDigits", "Ratio", [0, 1]], ["sumOfYearsDigits", "I64", [0, 1]], ["simpleInterest", "F32", [0, 1, 2]], ["simpleInterest", "Ratio", [0, 1, 2]], ["simpleInterest", "I64", [0, 1, 2]], ["compoundAmount", "F32", [0, 1, 3]], ["compoundAmount", "Ratio", [0, 1, 3]], ["compoundAmount", "I64", [0, 1, 3]], ["continuousAmount", "F32", [0, 1, 2]], ["continuousAmount", "Ratio", [0, 1, 2]], ["continuousAmount", "I64", [0, 1, 2]], ["effectiveRate", "F32", [0]], ["effectiveRate", "Ratio", [0]], ["effectiveRate", "I64", [0]], ["nominalRate", "F32", [0]], ["nominalRate", "Ratio", [0]], ["nominalRate", "I64", [0]], ["timeToMultiple", "F32", [0, 1]], ["timeToMultiple", "Ratio", [0, 1]], ["timeToMultiple", "I64", [0, 1]], ["determinant", "F32", []], ["solve", "F32", []], ["inverse", "F32", []], ["isRowStochastic", "F32", []], ["distributionAfter", "F32", []], ["stationaryDistribution", "F32", []], ["add", "F32", []], ["multiply", "F32", []], ["power", "F32", []], ["ipmt", "F32", [0, 2, 3, 4]], ["ipmt", "Ratio", [0, 2, 3, 4]], ["ipmt", "I64", [0, 2, 3, 4]], ["ppmt", "F32", [0, 2, 3, 4]], ["ppmt", "Ratio", [0, 2, 3, 4]], ["ppmt", "I64", [0, 2, 3, 4]], ["nper", "F32", [0, 1, 2, 3]], ["nper", "Ratio", [0, 1, 2, 3]], ["nper", "I64", [0, 1, 2, 3]], ["rate", "F32", [0, 1, 2, 3]], ["rate", "Ratio", [0, 1, 2, 3]], ["rate", "I64", [0, 1, 2, 3]], ["fv", "F32", [0, 1, 2, 3]], ["fv", "Ratio", [0, 1, 2, 3]], ["fv", "I64", [0, 1, 2, 3]], ["pv", "F32", [0, 1, 2, 3]], ["pv", "Ratio", [0, 1, 2, 3]], ["pv", "I64", [0, 1, 2, 3]], ["pmt", "F32", [0, 1, 2, 3]], ["pmt", "Ratio", [0, 1, 2, 3]], ["pmt", "I64", [0, 1, 2, 3]], ["loanSummary", "F32", []], ["loanCompare", "F32", []], ["extraPaymentEffect", "F32", []], ["savingsGoal", "F32", []]];
+  for (const [member, suffix, positions] of forms) {
+    const plain = suffix === "F32" ? f32[member] : f64[member];
+    const form = (/** @type {any[]} */ ...args) => {
+      const converted = args.slice();
+      for (const i of positions) {
+        if (suffix === "F32") {
+          if (typeof args[i] !== "number") throw badCall(member, "requires number inputs");
+          converted[i] = Math.fround(args[i]);
+        } else {
+          if (suffix === "I64" && typeof args[i] !== "bigint") throw badCall(member, "requires bigint inputs");
+          converted[i] = ratioNumber(args[i]);
+        }
+      }
+      return plain(...converted);
+    };
+    f64[member + suffix] = form;
+    f32[member + suffix] = form;
+  }
+// @generated number forms end
   return { version, exports, functionNames,
-    f64: functions(exports.rm_finite_wasm_call, exports.rm_finite_wasm_call_u, exports.rm_finite_wasm_call_dated, exports.rm_finite_wasm_call_whole),
-    f32: functions(exports.rm_finite_wasm_call_f32, exports.rm_finite_wasm_call_f32_u, exports.rm_finite_wasm_call_dated_f32, exports.rm_finite_wasm_call_whole_f32) };
+    f64, f32 };
 }
