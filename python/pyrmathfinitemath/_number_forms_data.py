@@ -1089,7 +1089,7 @@ SPECS = json.loads('''
   }
 }
 """)
-EXAMPLES = json.loads('''
+EXAMPLES = json.loads("""
 {
   "balance_after": [
     [

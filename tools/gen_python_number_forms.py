@@ -74,7 +74,7 @@ def render() -> dict[Path, str]:
     )
     data += "import json\n\n"
     data += "SPECS = json.loads('''\n" + json.dumps(specs, indent=2) + '\n""")\n'
-    data += "EXAMPLES = json.loads('''\n" + json.dumps(examples, indent=2) + '\n""")\n'
+    data += 'EXAMPLES = json.loads("""\n' + json.dumps(examples, indent=2) + '\n""")\n'
     page_path = ROOT / "python/README.md"
     page = page_path.read_text()
     block = (
