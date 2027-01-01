@@ -9,24 +9,24 @@ Evidence keys: **N** = `tests/sverif.rs::fresh_f64/fresh_f32`, 504 fresh O/S cas
 | D1.6, D1.7 | yes | `schedule_closes_one_hundred_loans` and R amortization; Period fields and allocation-free iterator read. |
 | D1.8 | yes | Stub search: no todo!/unimplemented!; panic! hits are solver unit-test traps. Specs implemented. SIMD allowed by AGENTS.md 3.4 and src/lib.rs lines 1–2, 36–46; default forbids unsafe. |
 | D1.9, D2.19 | yes | Row R3-4. Upstream: `docs/sources/numpy-financial/_financial.py` (commit fe376f68, row in PROVENANCE.md), read as text only, no network. D1.9: `tests/sverif.rs::upstream_names_map_to_release_functions` checks the copy's sha256 against PROVENANCE.md (a changed byte or another hash fails), reads `__all__` (12 names) and maps fv, pv, pmt, nper, rate, ipmt, ppmt, npv, irr, mirr to the release functions of the same name and argument order (each gives a value on a fresh row), and `NoRealSolutionError`, `IterationsExceededError` to the documented API exception `Error::NoSolution`. D2.19: `upstream_values_match_x_column_within_bound` compares the crate with the x column (upstream values) on 60 shared valid rows per float type: \|crate − x\| ≤ k·EPSILON·scale + \|x − O\| on every row. On 8 rows (f64 pmt 5, nper 2, nper 3, rate 0, rate 5, ipmt 4, ppmt 4; f32 pmt 5) the upstream is farther than 4·k·EPSILON·scale from the 80-digit oracle O; the crate meets its own bound there, so the difference is upstream error. The test pins that list. |
-| D1.11, D1.13 | yes | Cargo.toml: libm only, no dev dependencies, std default, publish=false, declared name/license; no_std in G. |
-| D2.1 | yes | Recheck 2: `quota_tvm_annuity_f32/f64` replay 50 fv/pv/pmt points per float type at k_min against closed-form f64 references; pmt_subnormal_f32/f64 pass (F1). |
+| D1.11, D1.13 | yes | Cargo.toml retains std default, no dev-dependencies and the declared name/license. Dependencies are libm plus the owner-authorized num_core (AGENTS.md 1.4); the old libm-only statement predates that exception. No dependency was added by this task. |
+| D2.1 | yes | Final recheck: tests/sverif.rs quota_tvm_annuity_f32/f64 and pmt_subnormal_f32/f64 pass (F1); the full focused sverif target has 28 passed, none ignored. |
 | D2.2, D2.3, D2.4, D2.5 | yes | N independent O/S; R periods_rate/payment_parts and P inverse/residual/parts laws. N npv and R cash_flows check the time-zero convention. |
-| D2.6, D2.21, D4.27 | yes | Recheck 2: `quota_irr_f32/f64` (30 single-sign-change flows per type), `cross_precision_f32_rounded_points` (20 f32-rounded points) and `d221_applicability_is_read_evidence` pass. As before, no published f64 coefficients identified, and none are claimed; D2.21 rests on the D45 caller-type rule stated in the module docs. |
+| D2.6, D2.21, D4.27 | yes | Final recheck: quota_irr_f32/f64, cross_precision_f32_rounded_points and d221_applicability_is_read_evidence pass. The applicability qualification remains: no published f64 coefficient set is identified in this release scope. |
 | D2.7, D2.8, D2.9, D2.10, D2.14 | yes | N mirr/interest and R interest/cash_flows; conversion properties in P. N depreciation and R depreciation recurrence/conservation properties. |
-| D2.11 | yes | Recheck 2: `quota_tvm_annuity_f32/f64` replay 30 annuity points per function and type; sinking_subnormal_f32/f64 pass (F1). |
+| D2.11 | yes | Final recheck: quota_tvm_annuity_f32/f64 and sinking_subnormal_f32/f64 pass (F1). |
 | D2.12, D2.13, D2.15, D2.16 | yes | N loan functions; period recurrence S; new test closes exactly 100 loans. N has fresh matrix O/S and generated NumPy X; R matrix/linsys checks products/residuals. Fresh replay asserts X with the common route-X bound. |
 | D2.17, D2.18 | yes | N chain O/S values; NumPy X recorded; R markov/absorbing and P fixed-point/absorption laws. |
 | D2.20 | yes | F4 criterion corrected in dod.md: original replay uses calibrated row k (M8/M9), fresh replay uses k_min. Both replays pass; original numeric-row k values are powers of two. |
 | D3.1, D3.2, D3.3, D3.4, D3.5 | yes | E injects each of NaN, positive and negative infinity into scalar and matrix inputs and checks input names. E, R TVM/annuity/payment_parts/periods_rate; rate-domain and zero-period paths. |
 | D3.6, D3.7, D3.8, D3.9, D3.10 | yes | E count, cash and scalar checks; R interest/depreciation/amortization error rows. E dimensions plus R matrix/linsys/absorbing/markov error rows and singular cases. |
 | D3.11, D3.12, D3.13, D3.14 | yes | R error rows exercise NoValue/NoSolution; E checks named error variants. R reaches all five errors and covers zero/near-zero rates; stable ln_1p/exp_m1 branches read. |
-| D3.15, D3.16 | yes | Recheck 2: `exponent_grid_f32/f64` (80 to 90, 700 to 800) and `switch_neighbours_f32/f64` pass. |
-| D3.17 | yes | Recheck 2: `solver_cases_f32/f64` pass for the five constructions: grid node, mid-cell, small root, large root, two roots in one cell. |
+| D3.15, D3.16 | yes | Final recheck: exponent_grid_f32/f64 and switch_neighbours_f32/f64 pass. |
+| D3.17 | yes | Final recheck: solver_cases_f32/f64 pass for all five constructions. |
 | D3.18 | yes | R periods_rate/cash_flows and tests/mutants_solver.rs cover nearest-root selection. |
 | D3.19, D3.20, D3.21 | yes | E specials checks subnormals, MAX and signed zero without panic. The four F1 regressions now verify finite results at their subnormal inputs. |
 | D3.22 | yes | F4 corrected amount: tests/sverif.rs::corrected_overflow_and_symmetry_statements verifies payment 1e30, rate .1, 500 periods: f32 NoValue and finite f64. |
-| D3.23 | yes | Recheck 2: `ten_thousand_valid_points_f32/f64` pass: 10,000 seeded valid points per type, every success finite, every error NoValue or NoSolution. |
+| D3.23 | yes | Final recheck: ten_thousand_valid_points_f32/f64 pass, 10,000 seeded valid points per type. |
 | D3.24, D3.25, D3.26 | yes | R amortization edges; new 100-loan closure test; balance_after endpoint checks. |
 | D3.27, D3.28 | yes | R markov exact tolerance tests and R matrix exponent 0/1 identities. |
 | D3.29, D3.30, D3.31 | yes | R linsys and markov edges include one-state, permutation, closed classes and pivot threshold tests. |
@@ -42,22 +42,22 @@ Evidence keys: **N** = `tests/sverif.rs::fresh_f64/fresh_f32`, 504 fresh O/S cas
 | D5.1, D5.5, D5.6 | yes | Header has all 42 names and f32 forms; wasm JS/TypeScript use camelCase and f32 namespace; status/error declarations and wasm/tests/check-types.mjs/replay.mjs. |
 | D5.7, D5.8, D5.10, D5.11, D5.12 | yes | Python stubs have all 84 names, errors and When; All 42 Go pure names present (NewSchedule for schedule), generic float types; go/replay_test.go tag checks errors.Is/As and all five variants. |
 | D5.9 | yes | All 42 Go cgo functions present as f64 surface; go/cgo/finitemathcgo_test.go covers mapped errors. f32 cgo is not a base surface and is not a finding. |
-| D5.13, D5.16 | yes | Recheck 3 (row R3-2): C, wasm, Go pure and Go cgo consume fresh points (`capi/tests/fresh_parity.rs` writes the Rust reference; `wasm/tests/fresh.mjs`, `go/fresh_parity_test.go`, `go/cgo/fresh_parity_test.go`). Python ctypes and pyo3 `test_fresh_parity.py` now read `tests/sverif/generated/python_fresh_points.tsv` (20 points per function and type, `fresh_points.py --python-parity`) and run `test_twenty_fresh_points_are_bit_equal_to_rust` and `test_tvm_fresh_points_meet_tolerance_and_one_ulp` against the Rust reference; the gate runs both binding suites. |
+| D5.13, D5.16 | yes | Final recheck: capi fresh_parity (9 tests), wasm fresh.mjs (120 points), Go TestFresh (pure and cgo), and both Python test_fresh_parity.py suites (8 tests each) pass. Python compares 20 fresh points per release function and type with newly written Rust reference bits. Go pure keeps the previously documented oracle-bound exception for sum/solver results beyond one ulp; this qualification is not a universal one-ulp proof. |
 | D5.14, D5.15 | yes | C replay, wasm replay, go/replay_test.go/module tests, cgo tests, ctypes/pyo3 test_replay.py replay base fixture rows; G executes binding routes. See replay limitations below. |
 | D5.18 | yes | Rust, C, wasm, Go pure, Go cgo, ctypes and pyo3 present; later surfaces excluded from D5 grading. |
-| D5.19 | yes | Recheck 2: `capi/tests/threads.rs::eight_concurrent_callers_match_baseline` calls `replay_with(8, 6)`: eight workers, six repeats, results equal to the baseline. |
-| D6.1, D6.2, D6.7 | yes | F2 closed: tests/fn_docs.rs (4 passed) checks Precision sections and the present-binding list; 44 public functions checked (42 release plus two batch functions). Public doc checker and Rust doc tests pass. |
-| D6.3, D6.6, D6.9 | yes | Recheck 2: D6.3 by `cross_precision_f32_rounded_points` (tests/sverif.rs). `cargo test --offline --test fn_docs`: 6 passed; it checks the 42 spec names in README and the validation, C, Go, Python and wasm docs, and scans tracked text for absolute home paths and prohibited names. |
+| D5.19 | yes | Final recheck: capi threads target has 3 passed, including eight_concurrent_callers_match_baseline (eight workers, six repeats). |
+| D6.1, D6.2, D6.7 | yes | F2 closed: final recheck of tests/fn_docs.rs has 6 passed, including precision-rule and present-binding checks. No new doc-test or full-gate claim is made in this session. |
+| D6.3, D6.6, D6.9 | yes | Final recheck: cross_precision_f32_rounded_points and all 6 fn_docs tests pass; documentation tables and tracked machine-path checks pass. |
 | D6.5 | yes | Read all 42 spec citation blocks: read:none and read:via locators are missing; via text identifies the permitted upstream file. No unread textbook locator is asserted. |
-| D6.4 | yes | `python3 -I tools/check_specs.py` passes citation structure checks. |
+| D6.4 | yes | Final recheck: python3 -I tools/check_specs.py passes (63 current specs and public functions; the verification scope remains the original 42). |
 | D6.8, D6.10 | yes | TVM docs state sign rule, annuity/schedule use positive amounts; src/input.rs documents every error variant; rate/irr docs describe grid/root limitations. |
 | D7.1, D7.2, D7.6, D7.11, D7.12 | yes | MANIFEST checker in G; oracle imports mpmath/numpy only, never crate code. Fresh generator likewise calls no crate. Every release function has R replay and property/error coverage; fixtures.rs asserts the complete 42-name set. C/Go read shared TSVs; wasm/Python consume native-reference output generated from those TSVs. Readers compare statuses/names, not only error presence. |
-| D7.3 | yes | F4 closed. `cargo test --offline --test fixtures`: 3 passed, including `every_function_has_at_least_20_cases_in_both_files`; files hold 3532 (f64) and 3508 (f32) rows, minimum 20 per function. |
-| D7.4, D7.10 | yes | R2-6: recompute_k.py finds 0 violations in 5,491 rows; probe_mutants.sh kills all four scratch-copy mutations (see F3 validation audit). |
-| D7.9 | SKIPPED | Recheck 3: still not checkable. docs/mutants/6-annuity-depreciation.md gives reasons or killing tests for the 9 missed mutants of the R2-6 run (R3-3), but no full scan with all test binaries completed; 123 of 289 mutants were never tested, so the score is unknown (F3). |
+| D7.3 | yes | F4 closed: final recheck of tests/fixtures.rs has 3 passed, including every_function_has_at_least_20_cases_in_both_files. |
+| D7.4, D7.10 | yes | Final recheck: recompute_k.py validates 6,297 numeric rows, 0 violations and 0 rows above recomputed k. Four scratch-copy mutations are killed by Rust assertion failures; the IRR selector was adapted to the current value(r) return. See the final recheck procedure; the historical log-reading probe script was not executed. |
+| D7.9 | SKIPPED | Final recheck: docs/mutants/6-annuity-depreciation.md explicitly reports no complete scan. Current cargo-mutants enumeration succeeds with 306 mutants; enumeration gives no score. Historical partial outcomes for 289 mutants cannot close this finding. F3 remains B. |
 | D7.5 | yes | common replay implements k*eps*scale; property checks use their documented propagated scales/bounds. D2.20 now distinguishes calibrated fixture k from fresh k_min. |
-| D7.7 | yes | Literal search for ignore attributes in tests/ and src/ returns none. All four former F1 tests are enabled and pass. |
-| D7.8 | yes | R2-6: unchanged gate exits 0 with GATE GREEN, XLL Wine harness passes. Earlier: recheck gate exited 1 at the final XLL Wine harness: its system runtime directory is read-only. All preceding stages pass. No GATE GREEN; see command and output below (F3). |
+| D7.7 | yes | Final recheck: all 45 focused Rust tests pass with zero ignored, including all four F1 regressions. No verification test was enabled or weakened. |
+| D7.8 | DEFERRED | DEFERRED for this head: the session explicitly prohibits the full gate. Historical green results do not establish the final head. Focused Rust, binding, fixture and spec checks pass; the factory must confirm exit 0 and final line GATE GREEN. |
 
 
 ## Findings and limits (historical recheck 1)
@@ -168,3 +168,93 @@ dispositions. No additional input request is needed for the repository repair
 work. No new grade is assigned.
 The complete gate is deferred to the factory under this run's explicit budget
 rule; this addendum does not claim a new `GATE GREEN` result.
+
+## Final independent recheck after the last fixes
+
+Recheck date: 2026-12-31 (America/Chicago). Task base:
+`ac676e802cbb39fac7b1c8398be1ec8d1a88aada`. Checked source head:
+`8925b6a79537c266e62c861227c0568aef9f18de`. The supplied task base is
+contained in that head. Earlier recheck sections above retain their historical
+results; the statement table and this section give the current disposition.
+Implementation, fixtures and their generators are unchanged by this recheck.
+
+### Commands and observed results
+
+- `nice -n 10 cargo test --offline --locked -j 2 --test sverif --test mutants_6_annuity_depreciation --test mutants_4_tvm --test fn_docs --test fixtures`:
+  45 passed (28 verification, 6 annuity/depreciation, 2 TVM, 6 documentation,
+  3 fixture tests), zero failed and zero ignored. This reruns the F1, F2,
+  F4, F5 and scalar-quota/upstream closure evidence rather than relying on a
+  repair label. The longest binary took 1.61 seconds after compilation.
+- `python3 -I -c 'import mpmath,numpy; print(mpmath.__version__,numpy.__version__)'`:
+  `1.3.0 2.3.5`; no fallback interpreter was needed.
+- `nice -n 10 python3 -I -B tools/sverif/fresh_points.py --check`:
+  `fresh evidence: 508 O/S rows checked; X within recorded tolerances; 120 upstream X values not recomputed (no upstream module)`.
+  All inputs, scales, k and O/S values reproduce. The upstream source copy
+  imports the unavailable compiled `numpy_financial._cfinancial` extension;
+  it is not a standalone executable oracle. The installed package is absent.
+  The two upstream Rust tests pass against the pinned copy and recorded X,
+  including the documented upstream-error exceptions. No fresh upstream
+  execution or prohibited-source comparison is claimed.
+- `nice -n 10 python3 -I -B tools/sverif/recompute_k.py`:
+  3,113 f32 and 3,184 f64 numeric rows; 395 f32 and 348 f64 error rows;
+  `violations: 0; rows with k above recomputed: 0`.
+- `python3 -I tools/check_specs.py`: 63 specs and 63 public functions
+  implemented, all consistent. `python3 -I tools/check_fixtures.py`:
+  10 files match the manifest.
+- `nice -n 10 cargo test --offline --locked -j 2 -p ricemath-finite-math-capi --test fresh_parity --test threads`:
+  12 passed (9 fresh parity/dispatch, 3 thread checks). This generates both
+  Rust-reference TSV files consumed by the following binding checks.
+- `node wasm/tests/fresh.mjs target/wasm32-unknown-unknown/release/ricemath_finite_math_wasm.wasm target/sverif/fresh_rust.tsv`:
+  120 points, zero beyond one ulp of Rust, mapped errors checked.
+  The wasm module was rebuilt offline with `-j 2 --release`.
+- `nice -n 10 go test -C go -p 2 -count=1 -run 'TestFresh' .`:
+  passes. The pure Go test retains its pre-existing oracle-tolerance allowance
+  for sum and solver functions; a passing test does not strengthen that bound.
+- `nice -n 10 go test -C go -p 2 -count=1 -tags ricemath_capi -run 'TestFresh' ./cgo`:
+  see the final binding result below. The native C library was rebuilt offline
+  with `-j 2 --release`.
+- `python3 -m pytest -q -p no:cacheprovider python/tests/test_fresh_parity.py`:
+  8 passed (0.48 s), with `PYTHONPATH=python`, bytecode disabled and
+  `RICEMATH_FINITE_MATH_LIB` set to the rebuilt native C library.
+- `python3 -m pytest -q -p no:cacheprovider python/pyo3/tests/test_fresh_parity.py`:
+  8 passed (0.24 s), with the compiled pyo3 extension rebuilt offline using
+  `cargo build --offline --locked -j 2 --release --manifest-path python/pyo3/Cargo.toml`
+  and staged with the package under `target/sverif-python`. `PYTHONPATH`
+  selects that stage, bytecode is disabled and the C-library variable points
+  to the rebuilt native library. Both Python runs use the Rust reference
+  freshly emitted by the C parity test, not an old result artifact.
+
+The `mw-test` wrapper rejected the attempted focused invocations before tests
+ran (unsupported argument handling, including `--collect-only` passed to
+Cargo). The named Cargo targets above were run directly; their results are
+actual Rust executions.
+
+### Dispositions and limits
+
+- **F1 — closed (previously C).** All four enabled subnormal payment tests
+  pass, together with the independent O/S underflow checks and the targeted
+  payment mutation regressions.
+- **F2 — closed (previously B).** All six documentation tests pass, including
+  precision rules, current binding descriptions and the six function tables.
+- **F4 — closed (previously B).** The minimum-20 fixture test passes for both
+  types, the manifest is intact and the corrected symmetry/overflow tests pass.
+- **F5 — closed (previously B).** The fixed-base-set test passes and the
+  read-only generator check reproduces all 508 rows at the recorded bounds.
+- **F3 — open — B — D7.9 only.** The other previously SKIPPED claims have
+  the focused scalar, binding, source and oracle checks above. The current
+  inventory command
+  `cargo mutants -p ricemath-finite-math -f src/annuity.rs -f src/depreciation.rs -f src/tvm.rs --list --json`
+  exits 0 and returns **306 mutants**. The mutation report still explicitly
+  states that no complete scan with all test binaries has finished. Targeted
+  tests and reasons for historical survivors do not establish the full score.
+  This limit needs factory execution time, not a source that provenance rules
+  prohibit. `followups.md` gives the remaining command and required accounting.
+
+D7.8 and acceptance criterion 3 await the factory's full gate on this head.
+The session expressly forbids running the full gate; no new `GATE GREEN`
+result is asserted. This execution deferral does not invent a mathematical
+finding or close D7.9. No source is required from the denylist.
+
+Grade: **B**, the grade of the sole open finding F3 (D7.9).
+
+SVERIF: B 2026-12-31 ac676e802cbb39fac7b1c8398be1ec8d1a88aada
