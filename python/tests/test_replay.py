@@ -4,12 +4,12 @@
 import inspect
 import os
 import struct
-from dataclasses import astuple
 from pathlib import Path
 from unittest import TestCase
 
 import pyrmathfinitemath as fm
 import pytest
+from pyrmathfinitemath import _ctypes_layer
 
 eq, ok = TestCase().assertEqual, TestCase().assertTrue
 MATRICES = [
@@ -85,10 +85,11 @@ def invoke(record: list[str]) -> list[float]:
         return [
             value
             for period in (periods if k == 0 else periods[k - 1 : k])
-            for value in astuple(period)[1:]
+            for value in (period.payment, period.interest, period.principal, period.balance)
         ]
     else:
-        parameters = inspect.signature(function).parameters
+        # The compiled functions expose parameter names but no type annotations.
+        parameters = inspect.signature(getattr(_ctypes_layer, function.__name__)).parameters
         args = [
             int(value) if parameters[key].annotation is int else value
             for key, value in zip(parameters, args, strict=False)
