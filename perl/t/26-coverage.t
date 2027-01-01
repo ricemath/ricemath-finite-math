@@ -30,7 +30,12 @@ while ( my $line = <$fh> ) {
     my ($name) = $line =~ /^int32_t\ rm_finite_(\w+)\(/msx;
     next if !defined $name;
     # The forms of this language for _ratio and _i64 come with its own task.
-    next if $name =~ /_f32\z/msx || $name =~ /_(?:ratio|i64)\z/msx || $name =~ /_u\z/msx || $name =~ /_propagate/msx || $SKIP{$name};
+    next
+        if $name =~ /_f32\z/msx
+        || $name =~ /_(?:ratio|i64)\z/msx
+        || $name =~ /_u\z/msx
+        || $name =~ /_propagate/msx
+        || $SKIP{$name};
     push @names, $name;
 }
 close $fh or croak $!;

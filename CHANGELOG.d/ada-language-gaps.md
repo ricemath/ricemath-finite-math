@@ -1,0 +1,1 @@
+- Add native Ada whole-loan and savings result helpers and C status names; document the existing Simplex solve forms and remove nine Ada language gaps, with generated-reference replay and boundary tests.

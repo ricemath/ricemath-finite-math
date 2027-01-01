@@ -154,8 +154,8 @@ fn every_public_function_states_its_precision_rule() {
             count += 1;
         }
     }
-    // 134 public functions (the 13 forms of rest_u included; the 4 of whole_task included;  (the 8 of bonds and daycount, the 9 of dated and the 4 of simplex included) (plain and _u / _propagate forms); each one states its precision rule.
-    assert_eq!(count, 134);
+    // 135 public functions, including 14 rest_u forms; each states its precision rule.
+    assert_eq!(count, 135);
 }
 
 #[test]
