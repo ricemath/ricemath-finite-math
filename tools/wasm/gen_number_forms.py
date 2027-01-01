@@ -78,7 +78,10 @@ def inventory(signatures: dict, header: str) -> tuple[list, list, list, list]:
                 reason = (
                     "The current binding has no entry for this core function."
                     if not signature
-                    else "The present ABI carries arrays or records in floating-point buffers; it has no exact-part input buffer for this shape."
+                    else (
+                        "The present ABI carries arrays or records in floating-point buffers; "
+                        "it has no exact-part input buffer for this shape."
+                    )
                 )
                 exclusions.append(f"| {name} | {suffix} | {reason} |")
                 continue
@@ -116,7 +119,8 @@ def render() -> dict[Path, str]:
         JS.read_text(encoding="utf-8"), runtime, "  return { version, exports, functionNames,"
     )
     source = re.sub(
-        r"f64: functions\(exports\.rm_finite_wasm_call,[^\n]+\n    f32: functions\(exports\.rm_finite_wasm_call_f32,[^\n]+",
+        r"f64: functions\(exports\.rm_finite_wasm_call,[^\n]+\n"
+        r"    f32: functions\(exports\.rm_finite_wasm_call_f32,[^\n]+",
         "f64, f32 };",
         source,
     )
