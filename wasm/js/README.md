@@ -2039,12 +2039,12 @@ The type declarations are in `finite-math.d.ts`. A `Period` has `number`, `payme
 <!-- number forms exclusions begin -->
 | Core function | Form | Reason |
 | --- | --- | --- |
-| simple_interest_batch | F32 | The current binding has no entry for this core function. |
-| simple_interest_batch | Ratio | The current binding has no entry for this core function. |
-| simple_interest_batch | I64 | The current binding has no entry for this core function. |
-| straight_line_batch | F32 | The current binding has no entry for this core function. |
-| straight_line_batch | Ratio | The current binding has no entry for this core function. |
-| straight_line_batch | I64 | The current binding has no entry for this core function. |
+| simple_interest_batch | F32 | The binding has no per-lane output-error buffer for batch calls. |
+| simple_interest_batch | Ratio | The binding has no per-lane output-error buffer for batch calls. |
+| simple_interest_batch | I64 | The binding has no per-lane output-error buffer for batch calls. |
+| straight_line_batch | F32 | The binding has no per-lane output-error buffer for batch calls. |
+| straight_line_batch | Ratio | The binding has no per-lane output-error buffer for batch calls. |
+| straight_line_batch | I64 | The binding has no per-lane output-error buffer for batch calls. |
 | bond_price | Ratio | The present ABI carries arrays or records in floating-point buffers; it has no exact-part input buffer for this shape. |
 | bond_price | I64 | The present ABI carries arrays or records in floating-point buffers; it has no exact-part input buffer for this shape. |
 | bond_yield | Ratio | The present ABI carries arrays or records in floating-point buffers; it has no exact-part input buffer for this shape. |
@@ -2059,7 +2059,7 @@ The type declarations are in `finite-math.d.ts`. A `Period` has `number`, `payme
 | mirr | I64 | The present ABI carries arrays or records in floating-point buffers; it has no exact-part input buffer for this shape. |
 | npv_dated | Ratio | The present ABI carries arrays or records in floating-point buffers; it has no exact-part input buffer for this shape. |
 | npv_dated | I64 | The present ABI carries arrays or records in floating-point buffers; it has no exact-part input buffer for this shape. |
-| xnpv_dates | F32 | The current binding has no entry for this core function. |
+| xnpv_dates | F32 | Date inputs use xnpvF32 with UTC conversion; there is no separate date-array entry. |
 | irr_dated | Ratio | The present ABI carries arrays or records in floating-point buffers; it has no exact-part input buffer for this shape. |
 | irr_dated | I64 | The present ABI carries arrays or records in floating-point buffers; it has no exact-part input buffer for this shape. |
 | is_row_stochastic | Ratio | The present ABI carries arrays or records in floating-point buffers; it has no exact-part input buffer for this shape. |

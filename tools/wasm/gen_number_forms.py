@@ -135,7 +135,14 @@ def inventory(signatures: dict, header: str) -> tuple[list, list, list, list]:
             supported = bool(signature) and (suffix == "F32" or bool(params))
             if not supported:
                 reason = (
-                    "The current binding has no entry for this core function."
+                    (
+                        "The binding has no per-lane output-error buffer for batch calls."
+                        if row["module"] == "batch"
+                        else (
+                            "Date inputs use xnpvF32 with UTC conversion; "
+                            "there is no separate date-array entry."
+                        )
+                    )
                     if not signature
                     else (
                         "The present ABI carries arrays or records in floating-point buffers; "
