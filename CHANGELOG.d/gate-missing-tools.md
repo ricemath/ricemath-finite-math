@@ -1,0 +1,2 @@
+- Fail the gate with `MISSING TOOL: name` for absent prerequisites, report missing commands together before builds, and test missing-tool paths.
+- Check GNATcheck discovery in its dedicated tool folder and update the Excel build regression for the absent wasm artifact message.

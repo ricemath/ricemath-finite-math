@@ -1,7 +1,7 @@
 """Run the Python blocks of docs/pages/examples.md and compare each with its printed result.
 
 Usage: check_examples_page.py [--self-test]. Standard library only. The Python package
-pyrmathfinitemath is needed to run the blocks; without it the check prints a message and passes.
+pyrmathfinitemath is needed to run the blocks; a missing package fails the check.
 """
 
 import contextlib
@@ -56,9 +56,10 @@ def main() -> int:
     if not PAGE.exists():
         print("docs/pages/examples.md is not in this copy: examples page not checked")
         return 0
+    sys.path.insert(0, str(ROOT / "python"))
     if importlib.util.find_spec("pyrmathfinitemath") is None:
-        print("pyrmathfinitemath is not installed: Python examples not run")
-        return 0
+        print("MISSING TOOL: pyrmathfinitemath", file=sys.stderr)
+        return 1
     faults = check(PAGE.read_text())
     for f in faults:
         print(f"examples page: {f}")

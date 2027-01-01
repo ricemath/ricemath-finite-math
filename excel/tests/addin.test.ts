@@ -83,7 +83,10 @@ await test("Given build tools, when built, then resources and wrapper imports wo
   cpSync(new URL("wasm/js", root), join(dir, "wasm/js"), { recursive: true });
   const result = run(dir, "build", out);
   assert.equal(result.status, 0, String(result.stderr));
-  assert.match(String(result.stdout), /SKIPPED:.*wasm/);
+  assert.match(
+    String(result.stdout),
+    /^Absent file: ricemath_finite_math_wasm\.wasm is not built\s*$/,
+  );
   const paths = "register functions engine"
     .split(" ")
     .map((name): string => `excel/src/${name}.js`);

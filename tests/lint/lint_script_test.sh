@@ -1,12 +1,14 @@
 #!/bin/sh
 # Test of tools/lint.sh in a temporary git repository with two language folders and a false linter.
-# It needs no real tool. When the script or git is absent (the unpacked crate file), it prints a message and passes.
+# The unpacked crate may omit the script; repository checks require every prerequisite.
 set -u
 root=$(cd "$(dirname "$0")/../.." && pwd)
-if [ ! -f "$root/tools/lint.sh" ] || ! command -v git >/dev/null 2>&1; then
-    echo "lint script test: no tools/lint.sh or no git here, skipped"
+if [ ! -f "$root/tools/lint.sh" ]; then
+    [ "${RICEMATH_REPO_TESTS:-}" != 1 ] || { echo "Missing file: tools/lint.sh" >&2; exit 1; }
+    echo "lint script test: tools/lint.sh is absent from this package"
     exit 0
 fi
+command -v git >/dev/null 2>&1 || { echo "MISSING TOOL: git" >&2; exit 1; }
 tmp=$(mktemp -d) || exit 1
 trap 'rm -rf "$tmp"' EXIT
 mkdir "$tmp/repo" "$tmp/bin" || exit 1

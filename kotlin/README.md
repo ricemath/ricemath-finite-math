@@ -12,7 +12,7 @@ The package runs on the desktop and server JVM with Java 22 or later. It does no
 
 ## Install
 
-The package is not in a package index. Build it from the source folder with `javac` and `kotlinc`. Run these steps in the repository root:
+Build the Kotlin and Java packages from the source folder with `javac` and `kotlinc`. Run these steps in the repository root:
 
 1. `cargo build --release -p ricemath-finite-math-capi` makes the C library in `target/release/`.
 2. `javac --release 22 -d out/java $(find java/src/main/java -name '*.java')` builds the Java classes.
@@ -554,7 +554,7 @@ The C functions that this package does not have are in the file [not-in-this-pac
 
 ## Release notes
 
-- **Kotlin 0.1.0:** First release of the Kotlin package, a thin layer over the Java package. It is not in a package index: build it from the source folder.
+- **Kotlin 0.1.0:** First release of the Kotlin package, a thin layer over the Java package. Build it from the source folder.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.

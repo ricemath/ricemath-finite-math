@@ -3,9 +3,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-command -v kotlinc >/dev/null 2>&1 || { echo "SKIPPED: Kotlin: kotlinc is not installed, nothing was tested"; exit 0; }
-command -v javac >/dev/null 2>&1 || { echo "Kotlin: javac is not installed" >&2; exit 1; }
-command -v java >/dev/null 2>&1 || { echo "Kotlin: java is not installed" >&2; exit 1; }
+command -v kotlinc >/dev/null 2>&1 || { echo "MISSING TOOL: kotlinc" >&2; exit 1; }
+command -v javac >/dev/null 2>&1 || { echo "MISSING TOOL: javac" >&2; exit 1; }
+command -v java >/dev/null 2>&1 || { echo "MISSING TOOL: java" >&2; exit 1; }
 KOTLIN_HOME_LIB="$(dirname "$(readlink -f "$(command -v kotlinc)")")/../lib"
 STDLIB="$KOTLIN_HOME_LIB/kotlin-stdlib.jar"
 [ -f "$STDLIB" ] || { echo "Kotlin: kotlin-stdlib.jar is not in $KOTLIN_HOME_LIB" >&2; exit 1; }

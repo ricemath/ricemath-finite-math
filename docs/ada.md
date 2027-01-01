@@ -2,7 +2,7 @@
 
 **Languages:** [Rust](https://github.com/ricemath/ricemath-finite-math/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-finite-math/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-finite-math/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-finite-math/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-finite-math/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-finite-math/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/ada.md) | [Kotlin](https://github.com/ricemath/ricemath-finite-math/blob/main/kotlin/README.md) | [Fortran](https://github.com/ricemath/ricemath-finite-math/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-finite-math/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-finite-math/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/excel.md) | [PHP](https://github.com/ricemath/ricemath-finite-math/blob/main/php/README.md) | [Swift](https://github.com/ricemath/ricemath-finite-math/blob/main/swift/README.md) | [Visual Basic](https://github.com/ricemath/ricemath-finite-math/blob/main/vb/README.md)
 
-The package `Ricemath_Finite_Math` in `ada/` is a native Ada 2022 port of the public functions of the Rust crate. It has no C code and no call into Rust. It is not published yet.
+The package `Ricemath_Finite_Math` in `ada/` is a native Ada 2022 port of the public functions of the Rust crate. It has no C code and no call into Rust.
 
 ## In plain words
 
@@ -10,13 +10,7 @@ The library does the calculations of money and of tables of numbers. It tells yo
 
 ## Install
 
-The package is not on the Alire index yet. When it is, this command adds it:
-
-```text
-alr with ricemath_finite_math
-```
-
-From a clone of the repository, add the project file to your own project file:
+From a source checkout, add the project file to your own project file:
 
 ```ada
 with "ricemath_finite_math/ada/ricemath_finite_math.gpr";
@@ -1388,7 +1382,7 @@ P.Absorption_Probabilities (2, 1, (0.5, 0.25, 0.25, 0.5), (0.25, 0.25), Output, 
 ## Release notes
 
 - **0.1.1 (in the repository, no tag yet):** the Ada package has all 42 functions, in `Float` and `Long_Float`. The version is the version of the Rust crate.
-- The crate `ricemath_finite_math` is not yet in the Alire index.
+- Build the Ada package from a source checkout with the project file shown in Install.
 
 ## Measured inputs
 

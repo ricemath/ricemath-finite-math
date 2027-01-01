@@ -162,7 +162,7 @@ function build(destination) {
   const module = "ricemath_finite_math_wasm.wasm";
   const wasm = join(root, "target/wasm", module);
   if (existsSync(wasm)) copyFileSync(wasm, join(out, "excel/src", module));
-  else console.log(`SKIPPED: ${module} is not built`);
+  else console.log(`Absent file: ${module} is not built`);
   checkManifest(out);
 }
 try {
