@@ -2,6 +2,7 @@ package finitemath
 
 import (
 	"bytes"
+	"errors"
 	"math"
 	"os"
 	"strconv"
@@ -139,8 +140,8 @@ func TestLoanCompareReplay(t *testing.T) {
 }
 
 func isInvalid(err error) bool {
-	_, ok := err.(*InvalidInputError)
-	return ok
+	var invalid *InvalidInputError
+	return errors.As(err, &invalid)
 }
 
 // Given the reference rows, when ExtraPaymentEffect runs, then the counts and savings match.

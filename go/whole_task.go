@@ -101,10 +101,14 @@ func wtDateOutOfRange() error {
 func wtAddMonths(start Date, months uint32) (Date, error) {
 	index := int64(start.Year)*12 + int64(start.Month-1) + int64(months)
 	year := index / 12
-	if year > 9999 {
+	if year < 1 || year > 9999 {
 		return Date{}, wtDateOutOfRange()
 	}
-	month := uint32(index%12) + 1
+	monthIndex := index % 12
+	if monthIndex < 0 || monthIndex > 11 {
+		return Date{}, wtDateOutOfRange()
+	}
+	month := uint32(monthIndex) + 1
 	day := min(start.Day, monthLength(int32(year), month))
 	return Date{Year: int32(year), Month: month, Day: day}, nil
 }
