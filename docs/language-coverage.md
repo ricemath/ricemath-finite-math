@@ -24,3 +24,19 @@ An empty table means that each language can have each function.
 | excel | finite_error_kind | C status codes are converted by the wasm wrapper to exceptions and by Excel to cell errors; cells do not receive the encoded C error code that this decoder takes. |
 | excel | finite_error_kind_name | C error-kind names are carried in wasm exception messages and translated to Excel cell errors; the worksheet API does not return encoded C error codes to decode. |
 | excel | finite_status_name | C return statuses are consumed by the wasm wrapper, which returns values or throws exceptions; Excel formulas receive a value or a cell error rather than a C return status. |
+| excel-xll | finite_error_kind_name | a worksheet cell gets an Excel error value (#NUM! or #VALUE!), never a C error code, so no code reaches a cell to turn into text |
+| excel-xll | finite_extra_payment_effect | the result is a record of several values that one cell cannot hold; the single functions that it joins are in the add-in |
+| excel-xll | finite_irr_dated | Excel has IRR and XIRR itself; the add-in does not copy a dated cash flow function |
+| excel-xll | finite_loan_compare | the result is a record of several values that one cell cannot hold; the single functions that it joins are in the add-in |
+| excel-xll | finite_loan_summary | the result is a record of several values that one cell cannot hold; the single functions that it joins are in the add-in |
+| excel-xll | finite_lp_solve_steps | the function takes a callback, and a worksheet function cannot give a callback |
+| excel-xll | finite_npv_dated | Excel has NPV and XNPV itself; the add-in does not copy a dated cash flow function |
+| excel-xll | finite_savings_goal | the result is a record of several values that one cell cannot hold; the single functions that it joins are in the add-in |
+| excel-xll | finite_status_name | the LP status is the number 0, 1 or 2 in the first cell of the result column, and no function of the add-in returns a status code to name |
+| excel-xll | finite_version | the version of the add-in is a property of the XLL file, and a worksheet function would repeat it |
+| excel-xll | finite_xirr | Excel has XIRR itself; the add-in does not copy it |
+| excel-xll | finite_xirr_all | Excel has XIRR itself; the add-in does not copy it, and a root list is a record of unknown length |
+| excel-xll | finite_xirr_u | Excel has XIRR itself; the add-in does not copy it |
+| excel-xll | finite_xnpv | Excel has XNPV itself; the add-in does not copy it |
+| excel-xll | finite_xnpv_u | Excel has XNPV itself; the add-in does not copy it |
+| excel-xll | finite_xnpv_with | Excel has XNPV itself; the add-in does not copy it |
