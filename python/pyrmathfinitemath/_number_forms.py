@@ -5,20 +5,14 @@ import ctypes
 import inspect
 import math
 import sys
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Sequence
 from fractions import Fraction
 from functools import wraps
-from typing import Any, Protocol, cast
+from typing import Any, cast
 
 from . import _native as c
 from ._errors import FiniteMathError, check
 from ._number_forms_data import SPECS
-
-
-class _FlatArray(Protocol):
-    """The array surface inspected without importing NumPy."""
-
-    flat: Iterable[object]
 
 
 class _Ratio(ctypes.Structure):
@@ -55,7 +49,7 @@ def _leaves(value: object) -> list[object]:
         return [leaf for item in value for leaf in _leaves(item)]
     # numpy arrays need not register as Sequence.
     if type(value).__module__.startswith("numpy") and getattr(value, "ndim", 0):
-        return list(cast(_FlatArray, value).flat)
+        return list(cast("Any", value).flat)
     return [value]
 
 

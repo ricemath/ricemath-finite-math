@@ -108,6 +108,16 @@ def test_zero_denominator() -> None:
         fm.simple_interest(100, Fraction(1, 0), 2)
 
 
+def test_numpy_array_dispatch() -> None:
+    """Given float32 array inputs, when dispatched, then inspect all array elements."""
+    np = pytest.importorskip("numpy")
+    values = np.array([-100.0, 60.0, 60.0], dtype=np.float32)
+    rate = np.float32(0.05)
+    assert fm.npv(rate, values) == fm.npv_f32(rate, values)
+    with pytest.raises(TypeError, match="bool"):
+        fm.npv(0.05, np.array([-100, True], dtype=object))
+
+
 def test_no_numpy_import() -> None:
     """Given no NumPy import, when loading and using the package, then NumPy stays unloaded."""
     result = subprocess.run(
