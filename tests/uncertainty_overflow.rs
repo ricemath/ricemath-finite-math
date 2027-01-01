@@ -18,6 +18,6 @@ fn overflowed_correlated_terms_are_scaled_before_cancellation() {
 #[test]
 fn ordinary_uncertainty_keeps_its_result() {
     let p = simple_interest_propagate([100.0_f64, 0.05, 2.0], [1.0, 0.01, 0.0], None).unwrap();
-    let expected = libm::sqrt(5.0);
+    let expected = libm::sqrt(4.01);
     assert_eq!(p.output.std_dev.to_bits(), expected.to_bits());
 }

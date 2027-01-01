@@ -189,7 +189,7 @@ pub(crate) fn propagate<T: Float, const N: usize>(
     }
     let p = probe(&xv, &u, &r);
     for (i, name) in c.names.iter().enumerate() {
-        let gi = at1(&p.grad, i);
+        let (gi, ui) = (at1(&p.grad, i), at1(&u, i));
         if !gi.is_finite() && (ui > 0.0 || c.promise) {
             return Err(UncertainError::Unavailable(Unavailable { reason: name }));
         }
