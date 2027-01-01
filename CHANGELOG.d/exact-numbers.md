@@ -1,0 +1,2 @@
+- Gate: `tools/check_exact_numbers.py` stops each decimal literal that is rounded text in the 29 files of `tools/exact_scope.txt`.
+- Gate step `tools/gate.d/15-exact-numbers.sh` runs the self-test and the check.
