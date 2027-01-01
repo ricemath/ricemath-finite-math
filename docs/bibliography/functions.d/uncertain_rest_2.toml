@@ -1,0 +1,3 @@
+["loan_compare_u"]
+kind = "derived"
+method = "docs/methods/uncertain_rest_2.md#loan_compare_u"

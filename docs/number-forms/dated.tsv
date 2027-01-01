@@ -3,6 +3,6 @@ npv_dated	yes	native	yes	rounded	yes		0.1_f64, &[-100.0, 110.0], &[0.0, 1.0]
 xnpv_with	yes	native	yes	-	-			ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
 xnpv	yes	native	yes	-	-			ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
 xnpv_dates	yes	native	yes	-	-			ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
-irr_dated	yes	native	-	rounded	yes		&[-100.0_f64, 110.0], &[0.0, 1.0]	uncertain: to do
+irr_dated	yes	native	-	rounded	yes		&[-100.0_f64, 110.0], &[0.0, 1.0]	uncertain: list input, use Monte Carlo of the caller
 xirr	yes	native	yes	-	-			ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
 xirr_all	yes	native	-	-	-			uncertain: the result is not a real number; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused

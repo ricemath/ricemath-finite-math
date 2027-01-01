@@ -2652,6 +2652,9 @@ Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ric
 
 To report a fault or ask a question, open an issue at https://github.com/ricemath/ricemath-finite-math/issues
 
+`loan_compare_u`: not exported; the measured loan record form is available in Rust.
+A C form requires a separate binding task.
+
 ## Technical notes
 
 The C library uses `std` for the panic boundary. A `no_std` build of the C library for microcontrollers is not made yet.

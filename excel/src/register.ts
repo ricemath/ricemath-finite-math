@@ -10,6 +10,11 @@ declare const CustomFunctions: {
   ErrorCode: { invalidNumber: string; notAvailable: string; invalidValue: string };
 };
 const registrations = {
+  LOAN_SUMMARY: functions.loan_summary,
+  LOAN_COMPARE: functions.loan_compare,
+  EXTRA_PAYMENT_EFFECT: functions.extra_payment_effect,
+  SAVINGS_GOAL: functions.savings_goal,
+  LP_SOLVE_STEPS: functions.lp_solve_steps,
   SCHEDULE: functions.schedule,
   BALANCE_AFTER: functions.balance_after,
   TOTAL_INTEREST: functions.total_interest,
