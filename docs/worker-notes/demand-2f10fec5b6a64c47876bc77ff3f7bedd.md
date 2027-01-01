@@ -4,3 +4,4 @@ Extend existing focused self-tests before changing selection behavior.
 Run focused Rust and scope checks; leave the whole gate to the factory.
 Existing selector misses tests-only, neutral documentation, and language-owned support files; CodeGraph index is empty, so reading named files directly. Add failing self-test cases before ownership and selection changes.
 Regression self-test first failed on the missing rules, then passed after ownership and Rust selection changes. Preserve repository-wide Python-titled checks and upstream NEEDS; next test dependency closure and gate-part filtering.
+Added focused coverage for Rust-only selection, neutral docs, unknown fallbacks, language support files and NEEDS closure. Rust harness compilation is running; lint found minor formatting issues being corrected. Gate-part selection now preserves shared parts while excluding unrelated language parts.

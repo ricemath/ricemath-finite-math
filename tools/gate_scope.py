@@ -12,6 +12,7 @@ the shell reports an error.
 import asyncio
 import os
 import re
+import shlex
 import sys
 from pathlib import Path
 
@@ -50,7 +51,8 @@ NEEDS = {
 }
 # Slow steps that a change of languages only does not need.
 CORE = re.compile(
-    r"(cargo (test|clippy|doc|check)|SIMD|no_std|ARM64|Microcontroller|(crate|crates\.io) package)\b"
+    r"(cargo (test|clippy|doc|check)|SIMD|no_std|ARM64|Microcontroller|"
+    r"(crate|crates\.io) package)\b"
 )
 # Steps that need the packages of all languages together.
 TOGETHER = re.compile(
@@ -68,7 +70,7 @@ END = re.compile(r"^(# A step of a task|for \w+ in tools/gate\.d/|printf '\\nGAT
 
 def owner(name: str) -> str | None:
     """Return the language of a changed file, "" for a neutral file and None for each other file."""
-    if name.startswith(NEUTRAL):
+    if any(name.startswith(n) if n.endswith("/") else name == n for n in NEUTRAL):
         return ""
     if name.startswith("tests/"):
         return "rust"
@@ -77,8 +79,9 @@ def owner(name: str) -> str | None:
             return lang
         for stem in stems:
             own = rf"(docs/{stem}\.md|docs/{stem}/.+|tools/{stem}/.+|tools/gen_{stem}\.\w+)"
+            tag = re.escape(stem) + (r"(?![-_]xll)" if stem == "excel" else "")
             support = (
-                rf"tools/gate\.d/\d\d-[^/]*\b{re.escape(stem)}(?:[._-].*)?\.sh|"
+                rf"tools/gate\.d/\d\d-(?:[^/]*[._-])?{tag}(?:[._-].*)?\.sh|"
                 rf"tools/language_gaps/{re.escape(stem)}\.txt|"
                 rf"tools/lint/(?:baseline\.d/)?{re.escape(stem)}(?:[._/-].*)?"
             )
@@ -173,6 +176,11 @@ def folders(body: str) -> set[str]:
     return named | set(re.findall(r"--target[ =]([\w.-]+)", body))
 
 
+def scoped_parts(candidates: list[str], langs: set[str]) -> list[str]:
+    """Keep repository gate parts and the parts of the selected languages."""
+    return [name for name in candidates if owner(name) in {None, "", *langs}]
+
+
 def shorten(text: str, langs: set[str]) -> tuple[str, list[str]]:
     """Return the gate without the steps that are not needed, and the titles of these steps."""
     parts = sections(text)
@@ -197,6 +205,13 @@ def shorten(text: str, langs: set[str]) -> tuple[str, list[str]]:
         if i in out and (shared or any(uses(later, name) for name in names(body))):
             out.remove(i)
     short = "".join(body for i, (_, body) in enumerate(parts) if i not in out)
+    candidates = sorted(
+        str(path.relative_to(ROOT)) for path in (ROOT / "tools/gate.d").glob("[0-9][0-9]-*.sh")
+    )
+    selected = " ".join(shlex.quote(name) for name in scoped_parts(candidates, langs))
+    short = short.replace(
+        "for part in tools/gate.d/[0-9][0-9]-*.sh; do", f"for part in {selected}; do"
+    )
     return short.replace("GATE GREEN", "GATE GREEN (SCOPED)"), [
         parts[i][0] for i in sorted(out) if parts[i][0]
     ]
@@ -240,6 +255,10 @@ def self_test() -> int:
             (["unknown.file"], None),
             (["tools/gate.d/50-lint.sh"], None),
             (["tools/gate.d/60-php-check.sh"], {"php"}),
+            (["tools/gate.d/60-check_php.sh"], {"php"}),
+            (["tools/gate.d/60-excel-xll.sh"], {"xll", "excel", "wasm"}),
+            (["tools/gate.d/60-graph.sh"], None),
+            (["README.md.unknown"], None),
             (["tools/language_gaps/php.txt"], {"php"}),
             (["tools/lint/php.toml"], {"php"}),
             (["tools/lint/baseline.d/php.txt"], {"php"}),
@@ -253,6 +272,9 @@ def self_test() -> int:
         )
         if kept(files) != want
     ]
+    candidates = ["tools/gate.d/60-php.sh", "tools/gate.d/60-go.sh", "tools/gate.d/50-lint.sh"]
+    if scoped_parts(candidates, {"php"}) != [candidates[0], candidates[2]]:
+        errors.append("gate parts: another language remains or a repository check is lost")
     # Given a tests-only change, when shortened, then Rust and repository checks stay.
     short, left_out = shorten(text, {"rust"})
     if "cargo test" in left_out or "cargo clippy -D warnings" in left_out:
@@ -263,11 +285,13 @@ def self_test() -> int:
         f"repository check left out: {title}" for title in REPOSITORY if title in left_out
     )
     for lang in LANGUAGES:
-        short, left_out = shorten(text, {lang})
+        langs = kept([LANGUAGES[lang][1][0] + "example"])
+        assert langs is not None
+        short, left_out = shorten(text, langs)
         if not valid(short):
             errors.append(f"{lang}: the shell cannot read the shorter gate")
-        if any(language(title) == lang for title in left_out):
-            errors.append(f"{lang}: its own step is left out")
+        if any(language(title) in langs for title in left_out):
+            errors.append(f"{lang}: its own step or a NEEDS step is left out")
         if "GATE GREEN (SCOPED)" not in short:
             errors.append(f"{lang}: it does not print GATE GREEN (SCOPED)")
     print("\n".join(errors) or "gate_scope self-test: ok")
