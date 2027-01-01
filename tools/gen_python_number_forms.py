@@ -40,6 +40,9 @@ def add_row(row: dict, header: str, functions: dict, artifacts: tuple) -> None:
         values = []
         for (kind, _), text in zip(params, split_top(row["example"]), strict=True):
             value = number(text)
+            if kind == "double" and value is None:
+                message = f"{name}: real example {text!r} is not a number"
+                raise ValueError(message)
             values.append(
                 [value.numerator, value.denominator]
                 if kind == "double"

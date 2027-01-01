@@ -49,7 +49,7 @@ def _leaves(value: object) -> list[object]:
         return [leaf for item in value for leaf in _leaves(item)]
     # numpy arrays need not register as Sequence.
     if type(value).__module__.startswith("numpy") and getattr(value, "ndim", 0):
-        return list(value.flat)
+        return list(getattr(value, "flat"))
     return [value]
 
 
@@ -77,6 +77,7 @@ def _ratio_call(spec: dict, values: dict[str, Any]) -> float:
     try:
         check(code, (*values, "out"), detail)
     except FiniteMathError as exc:
+        assert __package__ is not None
         public = getattr(sys.modules[__package__], type(exc).__name__)
         if public is type(exc):
             raise
