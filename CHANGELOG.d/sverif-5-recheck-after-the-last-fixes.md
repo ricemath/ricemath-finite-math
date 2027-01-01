@@ -1,0 +1,1 @@
+- Restore the explicit D2.21 coefficient-applicability qualification required by the verification regression check and name both remaining grade-B gaps.
