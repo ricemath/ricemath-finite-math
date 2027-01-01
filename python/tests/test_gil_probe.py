@@ -25,7 +25,13 @@ def probe() -> dict[str, bool | None]:
     folder = str(Path(pyrmathfinitemath.__file__).resolve().parent.parent)
     env = os.environ | {"PYTHONPATH": folder} | {"PYTHONDONTWRITEBYTECODE": "1"}
     done = subprocess.run(
-        [sys.executable, str(PROBE)], capture_output=True, text=True, env=env, check=False
+        [sys.executable, "-"],
+        input=PROBE.read_text(),
+        capture_output=True,
+        text=True,
+        env=env,
+        check=False,
+        timeout=10,
     )
     assert done.returncode == 0, f"probe failed ({done.returncode}): {done.stderr}"
     return json.loads(done.stdout)

@@ -35,6 +35,18 @@ def test_manifest_scalar_examples(name: str) -> None:
     ]
     function = getattr(fm, name)
     assert function(*exact) == function(*plain)
+    integral = [v.numerator if isinstance(v, Fraction) else v for v in exact]
+    integral_plain = [
+        float(v) if kind == "double" else v for (kind, _), v in zip(params, integral, strict=True)
+    ]
+    try:
+        expected = function(*integral_plain)
+    except fm.FiniteMathError as error:
+        with pytest.raises(type(error)) as caught:
+            function(*integral)
+        assert caught.value.status == error.status
+    else:
+        assert function(*integral) == expected
     single = getattr(fm, name + "_f32")
     assert single(*plain) == single(*exact)
     for index, (kind, _) in enumerate(params):
@@ -99,8 +111,10 @@ def test_no_numpy_import() -> None:
         [
             sys.executable,
             "-c",
-            ("import sys; import pyrmathfinitemath as fm; "
-             "fm.simple_interest(100.0, 0.05, 2.0); assert 'numpy' not in sys.modules"),
+            (
+                "import sys; import pyrmathfinitemath as fm; "
+                "fm.simple_interest(100.0, 0.05, 2.0); assert 'numpy' not in sys.modules"
+            ),
         ],
         capture_output=True,
         text=True,

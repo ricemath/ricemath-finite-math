@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from datetime import date
 from enum import IntEnum
 from fractions import Fraction
-from typing import Any, Literal, NamedTuple, Protocol, TypeAlias, overload
+from typing import Any, Literal, NamedTuple, Protocol, SupportsFloat, TypeAlias, overload
 
 from ._errors import FiniteMathError as FiniteMathError
 from ._errors import InvalidInputError as InvalidInputError
@@ -16,7 +16,7 @@ from ._errors import SingularError as SingularError
 from ._native import LibraryNotFoundError as LibraryNotFoundError
 from ._scalar import Period as Period
 
-RealInput: TypeAlias = float | int | Fraction
+RealInput: TypeAlias = float | int | Fraction | SupportsFloat
 
 __version__: str
 
