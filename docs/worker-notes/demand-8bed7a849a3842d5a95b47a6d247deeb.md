@@ -6,3 +6,5 @@ Rechecked the current dispositions: only F3 D7.9 remains open in the latest repo
 The first mw-test invocation used unsupported command syntax and failed before testing; retried with named test files. Started read-only fresh-oracle reproduction and tolerance recalibration.
 All 45 focused Rust tests passed; 508 O/S rows reproduced with 120 upstream X values explicitly not recomputed. Inventory confirms 306 mutants. Binding parity and calibration checks are next.
 The oracle reproduces the stored input set on installed mpmath/NumPy. The full-mutation report still explicitly says no complete scan; no source is blocked by provenance.
+C fresh parity and thread checks passed (12 tests); calibration rechecked all 6,297 numeric rows with zero violations or oversized k. Current mutation inventory is 306.
+Two in-memory mutation probes killed pv and ipmt. The historical irr probe selector no longer matches current code; inspecting its current return before retrying that scratch mutation. No original code changed.
