@@ -1673,7 +1673,7 @@ The Go package takes the same steps as the Rust library. It uses the Go `math` p
 - `SavingsGoal(target, startBalance, ratePercentPerYear, depositsPerYear, deposits, when)` tells the deposit in each period that reaches a target.
 - `ErrorKind(code)` and `ErrorKindName(code)` give the kind of an error code of the C library, and its name such as `invalid_input`.
 
-The rate is a nominal percent a year (6.4 is 6.4 %). Payments a year are 1, 2, 3, 4, 6, 12, 26 or 52. The tests replay `tests/fixtures/whole_task.tsv`.
+The rate is a nominal percent a year (6.4 is 6.4 %). Payments a year are 1, 2, 3, 4, 6, 12, 26 or 52. The tests compare these results with the shared reference table.
 
 ## Numbers with an uncertainty
 
