@@ -26,6 +26,7 @@ SOURCES = [
     ("dated::", "capi/src/dated.rs"),
     ("simplex::", "capi/src/simplex.rs"),
     ("whole_task::", "capi/src/whole_task.rs"),
+    ("number_forms::", "capi/src/number_forms.rs"),
 ]
 OUTPUT = ROOT / "python/pyo3/src/keep.rs"
 

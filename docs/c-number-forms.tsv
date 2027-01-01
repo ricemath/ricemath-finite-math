@@ -1,0 +1,202 @@
+function	form	status	reason
+fundamental_matrix	f32	present	native C float binding
+fundamental_matrix	ratio	absent	uncertain: a matrix or a state where one number for each element without the correlations is misleading; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+fundamental_matrix	i64	absent	uncertain: a matrix or a state where one number for each element without the correlations is misleading; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+expected_steps	f32	present	native C float binding
+expected_steps	ratio	absent	uncertain: a matrix or a state where one number for each element without the correlations is misleading; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+expected_steps	i64	absent	uncertain: a matrix or a state where one number for each element without the correlations is misleading; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+absorption_probabilities	f32	present	native C float binding
+absorption_probabilities	ratio	absent	uncertain: a matrix or a state where one number for each element without the correlations is misleading; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+absorption_probabilities	i64	absent	uncertain: a matrix or a state where one number for each element without the correlations is misleading; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+schedule	f32	present	native C float binding
+schedule	ratio	absent	ratio: the result has no equality; integer: the result has no equality
+schedule	i64	absent	ratio: the result has no equality; integer: the result has no equality
+balance_after	f32	present	native C float binding
+balance_after	ratio	present	rounded double result; integer conversion checked
+balance_after	i64	present	rounded double result; integer conversion checked
+total_interest	f32	present	native C float binding
+total_interest	ratio	present	rounded double result; integer conversion checked
+total_interest	i64	present	rounded double result; integer conversion checked
+total_paid	f32	present	native C float binding
+total_paid	ratio	present	rounded double result; integer conversion checked
+total_paid	i64	present	rounded double result; integer conversion checked
+annuity_pv	f32	present	native C float binding
+annuity_pv	ratio	present	rounded double result; integer conversion checked
+annuity_pv	i64	present	rounded double result; integer conversion checked
+annuity_fv	f32	present	native C float binding
+annuity_fv	ratio	present	rounded double result; integer conversion checked
+annuity_fv	i64	present	rounded double result; integer conversion checked
+growing_annuity_pv	f32	present	native C float binding
+growing_annuity_pv	ratio	present	rounded double result; integer conversion checked
+growing_annuity_pv	i64	present	rounded double result; integer conversion checked
+perpetuity	f32	present	native C float binding
+perpetuity	ratio	present	rounded double result; integer conversion checked
+perpetuity	i64	present	rounded double result; integer conversion checked
+growing_perpetuity	f32	present	native C float binding
+growing_perpetuity	ratio	present	rounded double result; integer conversion checked
+growing_perpetuity	i64	present	rounded double result; integer conversion checked
+sinking_fund_payment	f32	present	native C float binding
+sinking_fund_payment	ratio	present	rounded double result; integer conversion checked
+sinking_fund_payment	i64	present	rounded double result; integer conversion checked
+batch_kernel	f32	absent	no real number
+batch_kernel	ratio	absent	no real number
+batch_kernel	i64	absent	no real number
+simple_interest_batch	f32	excluded	the present C binding has no matching scalar result or caller work storage
+simple_interest_batch	ratio	excluded	the present C binding has no matching scalar result or caller work storage
+simple_interest_batch	i64	excluded	the present C binding has no matching scalar result or caller work storage
+straight_line_batch	f32	excluded	the present C binding has no matching scalar result or caller work storage
+straight_line_batch	ratio	excluded	the present C binding has no matching scalar result or caller work storage
+straight_line_batch	i64	excluded	the present C binding has no matching scalar result or caller work storage
+bond_price	f32	present	native C float binding
+bond_price	ratio	excluded	the present C binding has no matching scalar result or caller work storage
+bond_price	i64	excluded	the present C binding has no matching scalar result or caller work storage
+bond_yield	f32	present	native C float binding
+bond_yield	ratio	excluded	the present C binding has no matching scalar result or caller work storage
+bond_yield	i64	excluded	the present C binding has no matching scalar result or caller work storage
+bond_duration	f32	present	native C float binding
+bond_duration	ratio	excluded	the present C binding has no matching scalar result or caller work storage
+bond_duration	i64	excluded	the present C binding has no matching scalar result or caller work storage
+zero_coupon_price	f32	present	native C float binding
+zero_coupon_price	ratio	present	rounded double result; integer conversion checked
+zero_coupon_price	i64	present	rounded double result; integer conversion checked
+zero_coupon_yield	f32	present	native C float binding
+zero_coupon_yield	ratio	present	rounded double result; integer conversion checked
+zero_coupon_yield	i64	present	rounded double result; integer conversion checked
+npv	f32	present	native C float binding
+npv	ratio	excluded	the present C binding has no matching scalar result or caller work storage
+npv	i64	excluded	the present C binding has no matching scalar result or caller work storage
+irr	f32	present	native C float binding
+irr	ratio	excluded	the present C binding has no matching scalar result or caller work storage
+irr	i64	excluded	the present C binding has no matching scalar result or caller work storage
+mirr	f32	present	native C float binding
+mirr	ratio	excluded	the present C binding has no matching scalar result or caller work storage
+mirr	i64	excluded	the present C binding has no matching scalar result or caller work storage
+npv_dated	f32	present	native C float binding
+npv_dated	ratio	excluded	the present C binding has no matching scalar result or caller work storage
+npv_dated	i64	excluded	the present C binding has no matching scalar result or caller work storage
+xnpv_with	f32	present	native C float binding
+xnpv_with	ratio	absent	ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+xnpv_with	i64	absent	ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+xnpv	f32	present	native C float binding
+xnpv	ratio	absent	ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+xnpv	i64	absent	ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+xnpv_dates	f32	excluded	the present C binding has no matching scalar result or caller work storage
+xnpv_dates	ratio	absent	ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+xnpv_dates	i64	absent	ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+irr_dated	f32	present	native C float binding
+irr_dated	ratio	excluded	the present C binding has no matching scalar result or caller work storage
+irr_dated	i64	excluded	the present C binding has no matching scalar result or caller work storage
+xirr	f32	present	native C float binding
+xirr	ratio	absent	ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+xirr	i64	absent	ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+xirr_all	f32	present	native C float binding
+xirr_all	ratio	absent	uncertain: the result is not a real number; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+xirr_all	i64	absent	uncertain: the result is not a real number; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+is_leap_year	f32	absent	no real number
+is_leap_year	ratio	absent	no real number
+is_leap_year	i64	absent	no real number
+days_between	f32	absent	no real number
+days_between	ratio	absent	no real number
+days_between	i64	absent	no real number
+day_count_factor	f32	present	native C float binding
+day_count_factor	ratio	absent	no real parameter
+day_count_factor	i64	absent	no real parameter
+straight_line	f32	present	native C float binding
+straight_line	ratio	present	rounded double result; integer conversion checked
+straight_line	i64	present	rounded double result; integer conversion checked
+declining_balance	f32	present	native C float binding
+declining_balance	ratio	present	rounded double result; integer conversion checked
+declining_balance	i64	present	rounded double result; integer conversion checked
+double_declining_balance	f32	present	native C float binding
+double_declining_balance	ratio	present	rounded double result; integer conversion checked
+double_declining_balance	i64	present	rounded double result; integer conversion checked
+sum_of_years_digits	f32	present	native C float binding
+sum_of_years_digits	ratio	present	rounded double result; integer conversion checked
+sum_of_years_digits	i64	present	rounded double result; integer conversion checked
+simple_interest	f32	present	native C float binding
+simple_interest	ratio	present	rounded double result; integer conversion checked
+simple_interest	i64	present	rounded double result; integer conversion checked
+compound_amount	f32	present	native C float binding
+compound_amount	ratio	present	rounded double result; integer conversion checked
+compound_amount	i64	present	rounded double result; integer conversion checked
+continuous_amount	f32	present	native C float binding
+continuous_amount	ratio	present	rounded double result; integer conversion checked
+continuous_amount	i64	present	rounded double result; integer conversion checked
+effective_rate	f32	present	native C float binding
+effective_rate	ratio	present	rounded double result; integer conversion checked
+effective_rate	i64	present	rounded double result; integer conversion checked
+nominal_rate	f32	present	native C float binding
+nominal_rate	ratio	present	rounded double result; integer conversion checked
+nominal_rate	i64	present	rounded double result; integer conversion checked
+time_to_multiple	f32	present	native C float binding
+time_to_multiple	ratio	present	rounded double result; integer conversion checked
+time_to_multiple	i64	present	rounded double result; integer conversion checked
+determinant	f32	present	native C float binding
+determinant	ratio	absent	uncertain: list input, use Monte Carlo of the caller; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+determinant	i64	absent	uncertain: list input, use Monte Carlo of the caller; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+solve	f32	present	native C float binding
+solve	ratio	absent	uncertain: a matrix or a state where one number for each element without the correlations is misleading; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+solve	i64	absent	uncertain: a matrix or a state where one number for each element without the correlations is misleading; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+inverse	f32	present	native C float binding
+inverse	ratio	absent	uncertain: a matrix or a state where one number for each element without the correlations is misleading; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+inverse	i64	absent	uncertain: a matrix or a state where one number for each element without the correlations is misleading; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+is_row_stochastic	f32	present	native C float binding
+is_row_stochastic	ratio	excluded	the present C binding has no matching scalar result or caller work storage
+is_row_stochastic	i64	excluded	the present C binding has no matching scalar result or caller work storage
+distribution_after	f32	present	native C float binding
+distribution_after	ratio	absent	uncertain: a matrix or a state where one number for each element without the correlations is misleading; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+distribution_after	i64	absent	uncertain: a matrix or a state where one number for each element without the correlations is misleading; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+stationary_distribution	f32	present	native C float binding
+stationary_distribution	ratio	absent	uncertain: a matrix or a state where one number for each element without the correlations is misleading; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+stationary_distribution	i64	absent	uncertain: a matrix or a state where one number for each element without the correlations is misleading; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+add	f32	present	native C float binding
+add	ratio	absent	uncertain: a matrix or a state where one number for each element without the correlations is misleading; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+add	i64	absent	uncertain: a matrix or a state where one number for each element without the correlations is misleading; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+multiply	f32	present	native C float binding
+multiply	ratio	absent	uncertain: a matrix or a state where one number for each element without the correlations is misleading; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+multiply	i64	absent	uncertain: a matrix or a state where one number for each element without the correlations is misleading; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+power	f32	present	native C float binding
+power	ratio	absent	uncertain: a matrix or a state where one number for each element without the correlations is misleading; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+power	i64	absent	uncertain: a matrix or a state where one number for each element without the correlations is misleading; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+ipmt	f32	present	native C float binding
+ipmt	ratio	present	rounded double result; integer conversion checked
+ipmt	i64	present	rounded double result; integer conversion checked
+ppmt	f32	present	native C float binding
+ppmt	ratio	present	rounded double result; integer conversion checked
+ppmt	i64	present	rounded double result; integer conversion checked
+nper	f32	present	native C float binding
+nper	ratio	present	rounded double result; integer conversion checked
+nper	i64	present	rounded double result; integer conversion checked
+rate	f32	present	native C float binding
+rate	ratio	present	rounded double result; integer conversion checked
+rate	i64	present	rounded double result; integer conversion checked
+lp_work_len	f32	absent	no real number
+lp_work_len	ratio	absent	no real number
+lp_work_len	i64	absent	no real number
+lp_solve	f32	absent	no real number
+lp_solve	ratio	absent	no real number
+lp_solve	i64	absent	no real number
+lp_solve_f64	f32	absent	f32: the result has no equality; ratio: the result has no equality; integer: the result has no equality
+lp_solve_f64	ratio	absent	f32: the result has no equality; ratio: the result has no equality; integer: the result has no equality
+lp_solve_f64	i64	absent	f32: the result has no equality; ratio: the result has no equality; integer: the result has no equality
+fv	f32	present	native C float binding
+fv	ratio	present	rounded double result; integer conversion checked
+fv	i64	present	rounded double result; integer conversion checked
+pv	f32	present	native C float binding
+pv	ratio	present	rounded double result; integer conversion checked
+pv	i64	present	rounded double result; integer conversion checked
+pmt	f32	present	native C float binding
+pmt	ratio	present	rounded double result; integer conversion checked
+pmt	i64	present	rounded double result; integer conversion checked
+loan_summary	f32	excluded	the present C binding has no matching scalar result or caller work storage
+loan_summary	ratio	absent	ratio: the result has no equality; integer: the result has no equality
+loan_summary	i64	absent	ratio: the result has no equality; integer: the result has no equality
+loan_compare	f32	excluded	the present C binding has no matching scalar result or caller work storage
+loan_compare	ratio	absent	ratio: the result is a record; integer: the result is a record
+loan_compare	i64	absent	ratio: the result is a record; integer: the result is a record
+extra_payment_effect	f32	excluded	the present C binding has no matching scalar result or caller work storage
+extra_payment_effect	ratio	excluded	the present C binding has no matching scalar result or caller work storage
+extra_payment_effect	i64	excluded	the present C binding has no matching scalar result or caller work storage
+savings_goal	f32	excluded	the present C binding has no matching scalar result or caller work storage
+savings_goal	ratio	absent	ratio: the tool cannot name the type When here; integer: the tool cannot name the type When here
+savings_goal	i64	absent	ratio: the tool cannot name the type When here; integer: the tool cannot name the type When here

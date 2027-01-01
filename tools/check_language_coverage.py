@@ -10,8 +10,7 @@ from pathlib import Path
 
 WHOLE_TASK = ("loan_summary", "loan_compare", "extra_payment_effect", "savings_goal")
 WHOLE_REASON = (
-    "It gives a record of several results; "
-    "the single functions that it joins are in this language."
+    "It gives a record of several results; the single functions that it joins are in this language."
 )
 ROOT = (
     Path(sys.argv[sys.argv.index("--root") + 1])
@@ -69,7 +68,9 @@ COBOL_EXCEPTIONS = {
 def header_names() -> list[str]:
     """Return the base C function names of the header."""
     names = re.findall(r"int32_t rm_finite_(\w+)\(", HEADER.read_text())
-    return [n for n in names if not n.endswith(UNCERTAIN_ENDINGS) and not n.endswith("_u")]
+    # The forms of these languages come with their own tasks.
+    forms = {n for n in names if n.endswith(("_ratio", "_i64")) and n.rsplit("_", 1)[0] in names}
+    return [n for n in names if not n.endswith(UNCERTAIN_ENDINGS) and n not in forms]
 
 
 def missing(language: str) -> list[str]:

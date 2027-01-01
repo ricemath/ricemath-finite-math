@@ -5,6 +5,7 @@ use ricemath_finite_math::{Error, When};
 use std::panic::catch_unwind;
 pub mod dated;
 pub mod measured;
+pub mod number_forms;
 pub mod propagate;
 pub mod simplex;
 pub mod whole_task;

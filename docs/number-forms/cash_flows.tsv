@@ -1,4 +1,4 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
 npv	yes	native	yes	rounded	yes		0.0_f64, &[-200.0, 80.0, 140.0]	
-irr	yes	native	-	rounded	yes		&[-200.0_f64, 220.0]	uncertain: to do
-mirr	yes	native	-	rounded	yes		&[-200.0_f64, 220.0], 0.0, 0.0	uncertain: to do
+irr	yes	native	-	rounded	yes		&[-200.0_f64, 220.0]	uncertain: list input, use Monte Carlo of the caller
+mirr	yes	native	-	rounded	yes		&[-200.0_f64, 220.0], 0.0, 0.0	uncertain: list input, use Monte Carlo of the caller

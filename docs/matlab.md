@@ -1556,3 +1556,13 @@ Test: `matlab/tests/test_bonds.m` replays `tests/fixtures/bonds.tsv` and `tests/
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+## C status helpers
+
+- `ricemath.finitemath.error_kind(code)` extracts the low-byte error kind from a full C status code.
+- `ricemath.finitemath.status_name(code)` returns the C status name, or `unknown` for an unrecognized code.
+  Pass an extracted kind to name an encoded error status.
+
+Each helper accepts one real scalar integer in the signed 32-bit range (including `single` inputs).
+`error_kind` returns a double scalar and `status_name` returns text. The optional second output is empty.
+Arrays, nonintegers and out-of-range codes raise `ricemath:finitemath:invalid_input`.

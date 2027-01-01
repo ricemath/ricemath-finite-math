@@ -1,0 +1,1 @@
+- Language coverage: 16 functions of the C header are now named with a reason for the Excel XLL add-in (record results, callback, Excel has XNPV and XIRR itself, no code in a cell); the list of the XLL has 16 lines fewer.

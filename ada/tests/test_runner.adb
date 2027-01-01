@@ -16,6 +16,7 @@ with Simplex_Checks;
 with Markov_Checks;
 with Parts_Checks;
 with Tvm_Checks;
+with Whole_Task_Checks;
 with Ricemath_Finite_Math;
 with Ricemath_Finite_Math.Libm64;
 
@@ -230,6 +231,7 @@ procedure Test_Runner is
       procedure Chain64 is new Markov_Checks (Long_Float);
       procedure Chain32 is new Markov_Checks (Float);
    begin
+      Whole_Task_Checks;
       Simplex_Checks ("../../tests/data/simplex_cases.tsv");
       Linear64 ("../../tests/fixtures/finite.tsv");
       Linear32 ("../../tests/fixtures/finite_f32.tsv");

@@ -1,4 +1,66 @@
 rm_finite_error_kind	a status code never goes back to you as a number; the exception has the kind as an `ErrorKind`.
+rm_finite_error_kind_name	the name of an error kind is the name of the `ErrorKind` constant.
+rm_finite_status_name	a status code never goes back to you as a number; the exception has the kind as an `ErrorKind`.
+rm_finite_loan_summary	It gives a record of several results; the single functions that it joins are in this language.
+rm_finite_loan_compare	It gives a record of several results; the single functions that it joins are in this language.
+rm_finite_extra_payment_effect	It gives a record of several results; the single functions that it joins are in this language.
+rm_finite_savings_goal	It gives a record of several results; the single functions that it joins are in this language.
+rm_finite_balance_after_ratio	the forms of this language come with its own task.
+rm_finite_balance_after_i64	the forms of this language come with its own task.
+rm_finite_total_interest_ratio	the forms of this language come with its own task.
+rm_finite_total_interest_i64	the forms of this language come with its own task.
+rm_finite_total_paid_ratio	the forms of this language come with its own task.
+rm_finite_total_paid_i64	the forms of this language come with its own task.
+rm_finite_annuity_pv_ratio	the forms of this language come with its own task.
+rm_finite_annuity_pv_i64	the forms of this language come with its own task.
+rm_finite_annuity_fv_ratio	the forms of this language come with its own task.
+rm_finite_annuity_fv_i64	the forms of this language come with its own task.
+rm_finite_growing_annuity_pv_ratio	the forms of this language come with its own task.
+rm_finite_growing_annuity_pv_i64	the forms of this language come with its own task.
+rm_finite_perpetuity_ratio	the forms of this language come with its own task.
+rm_finite_perpetuity_i64	the forms of this language come with its own task.
+rm_finite_growing_perpetuity_ratio	the forms of this language come with its own task.
+rm_finite_growing_perpetuity_i64	the forms of this language come with its own task.
+rm_finite_sinking_fund_payment_ratio	the forms of this language come with its own task.
+rm_finite_sinking_fund_payment_i64	the forms of this language come with its own task.
+rm_finite_zero_coupon_price_ratio	the forms of this language come with its own task.
+rm_finite_zero_coupon_price_i64	the forms of this language come with its own task.
+rm_finite_zero_coupon_yield_ratio	the forms of this language come with its own task.
+rm_finite_zero_coupon_yield_i64	the forms of this language come with its own task.
+rm_finite_straight_line_ratio	the forms of this language come with its own task.
+rm_finite_straight_line_i64	the forms of this language come with its own task.
+rm_finite_declining_balance_ratio	the forms of this language come with its own task.
+rm_finite_declining_balance_i64	the forms of this language come with its own task.
+rm_finite_double_declining_balance_ratio	the forms of this language come with its own task.
+rm_finite_double_declining_balance_i64	the forms of this language come with its own task.
+rm_finite_sum_of_years_digits_ratio	the forms of this language come with its own task.
+rm_finite_sum_of_years_digits_i64	the forms of this language come with its own task.
+rm_finite_simple_interest_ratio	the forms of this language come with its own task.
+rm_finite_simple_interest_i64	the forms of this language come with its own task.
+rm_finite_compound_amount_ratio	the forms of this language come with its own task.
+rm_finite_compound_amount_i64	the forms of this language come with its own task.
+rm_finite_continuous_amount_ratio	the forms of this language come with its own task.
+rm_finite_continuous_amount_i64	the forms of this language come with its own task.
+rm_finite_effective_rate_ratio	the forms of this language come with its own task.
+rm_finite_effective_rate_i64	the forms of this language come with its own task.
+rm_finite_nominal_rate_ratio	the forms of this language come with its own task.
+rm_finite_nominal_rate_i64	the forms of this language come with its own task.
+rm_finite_time_to_multiple_ratio	the forms of this language come with its own task.
+rm_finite_time_to_multiple_i64	the forms of this language come with its own task.
+rm_finite_ipmt_ratio	the forms of this language come with its own task.
+rm_finite_ipmt_i64	the forms of this language come with its own task.
+rm_finite_ppmt_ratio	the forms of this language come with its own task.
+rm_finite_ppmt_i64	the forms of this language come with its own task.
+rm_finite_nper_ratio	the forms of this language come with its own task.
+rm_finite_nper_i64	the forms of this language come with its own task.
+rm_finite_rate_ratio	the forms of this language come with its own task.
+rm_finite_rate_i64	the forms of this language come with its own task.
+rm_finite_fv_ratio	the forms of this language come with its own task.
+rm_finite_fv_i64	the forms of this language come with its own task.
+rm_finite_pv_ratio	the forms of this language come with its own task.
+rm_finite_pv_i64	the forms of this language come with its own task.
+rm_finite_pmt_ratio	the forms of this language come with its own task.
+rm_finite_pmt_i64	the forms of this language come with its own task.
 rm_finite_math_note_text	The note text is part of the result of a call with Measured inputs.
 rm_finite_simple_interest_propagate_f32	The Java package has the Measured form for Double only, not for Float.
 rm_finite_compound_amount_propagate_f32	The Java package has the Measured form for Double only, not for Float.

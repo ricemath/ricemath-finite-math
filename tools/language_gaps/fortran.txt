@@ -19,10 +19,6 @@ finite_bond_duration_f32
 finite_bond_price_f32
 finite_bond_yield_f32
 finite_day_count_factor_f32
-finite_extra_payment_effect
-finite_loan_compare
-finite_loan_summary
-finite_savings_goal
 finite_zero_coupon_price_f32
 finite_zero_coupon_yield_f32
 fv_f32_u

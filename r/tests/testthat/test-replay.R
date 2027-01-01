@@ -72,6 +72,10 @@ test_that("each function agrees with the C results of the fixtures", {
   # Every computing function of the header has cases in both precisions.
   header <- readLines(Sys.getenv("RICEMATH_HEADER"))
   found <- regmatches(header, regexpr("^int32_t rm_finite_\\w+(?=\\()", header, perl = TRUE))
+  # The forms of this language come with its own task.
+  all_names <- sub("^int32_t rm_finite_", "", found)
+  forms <- grepl("_(ratio|i64)$", all_names) & sub("_(ratio|i64)$", "", all_names) %in% all_names
+  found <- found[!forms]
   # The dated functions are replayed from tests/fixtures/dated.tsv in test-dated.R.
   dated <- c("npv_dated", "irr_dated", "xnpv", "xnpv_with", "xirr", "xirr_all", "xnpv_u", "xirr_u")
   dated <- c(dated, paste0(dated, "_f32"))

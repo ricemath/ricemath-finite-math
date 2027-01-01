@@ -1073,3 +1073,62 @@ Ask a question or report a fault on the [issues page](https://github.com/ricemat
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+The C ratio and integer forms have separate language tasks:
+
+- `rm_finite_annuity_fv_i64`: the forms of this language come with its own task.
+- `rm_finite_annuity_fv_ratio`: the forms of this language come with its own task.
+- `rm_finite_annuity_pv_i64`: the forms of this language come with its own task.
+- `rm_finite_annuity_pv_ratio`: the forms of this language come with its own task.
+- `rm_finite_balance_after_i64`: the forms of this language come with its own task.
+- `rm_finite_balance_after_ratio`: the forms of this language come with its own task.
+- `rm_finite_compound_amount_i64`: the forms of this language come with its own task.
+- `rm_finite_compound_amount_ratio`: the forms of this language come with its own task.
+- `rm_finite_continuous_amount_i64`: the forms of this language come with its own task.
+- `rm_finite_continuous_amount_ratio`: the forms of this language come with its own task.
+- `rm_finite_declining_balance_i64`: the forms of this language come with its own task.
+- `rm_finite_declining_balance_ratio`: the forms of this language come with its own task.
+- `rm_finite_double_declining_balance_i64`: the forms of this language come with its own task.
+- `rm_finite_double_declining_balance_ratio`: the forms of this language come with its own task.
+- `rm_finite_effective_rate_i64`: the forms of this language come with its own task.
+- `rm_finite_effective_rate_ratio`: the forms of this language come with its own task.
+- `rm_finite_fv_i64`: the forms of this language come with its own task.
+- `rm_finite_fv_ratio`: the forms of this language come with its own task.
+- `rm_finite_growing_annuity_pv_i64`: the forms of this language come with its own task.
+- `rm_finite_growing_annuity_pv_ratio`: the forms of this language come with its own task.
+- `rm_finite_growing_perpetuity_i64`: the forms of this language come with its own task.
+- `rm_finite_growing_perpetuity_ratio`: the forms of this language come with its own task.
+- `rm_finite_ipmt_i64`: the forms of this language come with its own task.
+- `rm_finite_ipmt_ratio`: the forms of this language come with its own task.
+- `rm_finite_nominal_rate_i64`: the forms of this language come with its own task.
+- `rm_finite_nominal_rate_ratio`: the forms of this language come with its own task.
+- `rm_finite_nper_i64`: the forms of this language come with its own task.
+- `rm_finite_nper_ratio`: the forms of this language come with its own task.
+- `rm_finite_perpetuity_i64`: the forms of this language come with its own task.
+- `rm_finite_perpetuity_ratio`: the forms of this language come with its own task.
+- `rm_finite_pmt_i64`: the forms of this language come with its own task.
+- `rm_finite_pmt_ratio`: the forms of this language come with its own task.
+- `rm_finite_ppmt_i64`: the forms of this language come with its own task.
+- `rm_finite_ppmt_ratio`: the forms of this language come with its own task.
+- `rm_finite_pv_i64`: the forms of this language come with its own task.
+- `rm_finite_pv_ratio`: the forms of this language come with its own task.
+- `rm_finite_rate_i64`: the forms of this language come with its own task.
+- `rm_finite_rate_ratio`: the forms of this language come with its own task.
+- `rm_finite_simple_interest_i64`: the forms of this language come with its own task.
+- `rm_finite_simple_interest_ratio`: the forms of this language come with its own task.
+- `rm_finite_sinking_fund_payment_i64`: the forms of this language come with its own task.
+- `rm_finite_sinking_fund_payment_ratio`: the forms of this language come with its own task.
+- `rm_finite_straight_line_i64`: the forms of this language come with its own task.
+- `rm_finite_straight_line_ratio`: the forms of this language come with its own task.
+- `rm_finite_sum_of_years_digits_i64`: the forms of this language come with its own task.
+- `rm_finite_sum_of_years_digits_ratio`: the forms of this language come with its own task.
+- `rm_finite_time_to_multiple_i64`: the forms of this language come with its own task.
+- `rm_finite_time_to_multiple_ratio`: the forms of this language come with its own task.
+- `rm_finite_total_interest_i64`: the forms of this language come with its own task.
+- `rm_finite_total_interest_ratio`: the forms of this language come with its own task.
+- `rm_finite_total_paid_i64`: the forms of this language come with its own task.
+- `rm_finite_total_paid_ratio`: the forms of this language come with its own task.
+- `rm_finite_zero_coupon_price_i64`: the forms of this language come with its own task.
+- `rm_finite_zero_coupon_price_ratio`: the forms of this language come with its own task.
+- `rm_finite_zero_coupon_yield_i64`: the forms of this language come with its own task.
+- `rm_finite_zero_coupon_yield_ratio`: the forms of this language come with its own task.

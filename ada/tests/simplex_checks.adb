@@ -187,15 +187,31 @@ procedure Simplex_Checks (Path : String) is
    procedure Textbook is
       R : S.Lp_Result;
       E : Error;
+      C : S.Frac_Vector := Fracs ("3 5");
+      A : S.Frac_Vector := Fracs ("1 0 0 2 3 2");
+      B : S.Frac_Vector := Fracs ("4 12 18");
+      procedure Convert (V : in out S.Frac_Vector) is
+      begin
+         for F of V loop
+            declare
+               X : constant Long_Float := S.To_Float (F);
+            begin
+               S.From_Float (X, F, E);
+               Assert (E.Kind = Ok, "float input conversion");
+            end;
+         end loop;
+      end Convert;
    begin
+      --  The floating route uses the same exact solver after conversion.
+      Convert (C);
+      Convert (A);
+      Convert (B);
       Steps := 0;
       S.Solve
         (S.Maximize,
-         [S.From_Int (3), S.From_Int (5)],
-         [S.From_Int (1), S.From_Int (0), S.From_Int (0), S.From_Int (2),
-          S.From_Int (3), S.From_Int (2)],
+         C, A,
          [S.Less_Equal, S.Less_Equal, S.Less_Equal],
-         [S.From_Int (4), S.From_Int (12), S.From_Int (18)], R, E,
+         B, R, E,
          Tick'Unrestricted_Access);
       Assert (E.Kind = Ok and then R.Status = S.Optimal, "textbook solves");
       Assert (S.Image (R.Objective) = "36", "objective 36");

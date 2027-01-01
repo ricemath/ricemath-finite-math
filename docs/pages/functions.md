@@ -797,7 +797,7 @@ These functions work on a loan that you pay back with equal payments. `nper` is 
 
 Each function here answers a whole question in one record, so that you do not select and join small functions. Money is in one currency and is not rounded to cents; the period rate is `rate / 100 / payments_per_year`; payments are at the end of each period.
 
-**Languages:** these functions are in Rust (`ricemath_finite_math::whole_task`), C and Java (`FiniteMath.loanSummary`, `loanCompare`, `extraPaymentEffect`, `savingsGoal`; immutable `WholeTask` records). See the [Java page](../../java/README.md#loan-and-savings-summaries). There is no `_u` form: for a measured rate or principal use `total_interest_u`, `total_paid_u` and the other `_u` functions.
+**Languages:** these functions are in Rust (`ricemath_finite_math::whole_task`), Ada (`Ricemath_Finite_Math.Whole_Task`; see the [Ada guide](../ada.md#whole-loan-and-savings-answers)), C and Java (`FiniteMath.loanSummary`, `loanCompare`, `extraPaymentEffect`, `savingsGoal`; immutable `WholeTask` records). See the [Java page](../../java/README.md#loan-and-savings-summaries). There is no `_u` form: for a measured rate or principal use `total_interest_u`, `total_paid_u` and the other `_u` functions.
 
 ### loan_summary
 
@@ -857,7 +857,7 @@ let t = LoanTerms { principal: 1200.0_f64, rate_percent_per_year: 0.0, payments_
 assert_eq!(loan_compare(t, LoanTerms { fees: 10.0, ..t }).unwrap().cheaper, Cheaper::First);
 ```
 
-**With uncertainty:** There is no uncertainty form of this function, because the number of payments and the comparison are steps. For a measured rate or principal call `total_interest_u`, `total_paid_u` or the other `_u` functions of the crate for each part.
+**With uncertainty:** `whole_task::loan_compare_u` takes measured principals, annual percent rates and fees in `LoanTerms<Measured<T>>`. It returns six money fields with standard deviations; counts stay exact and `cheaper` is the nominal classification. This form is available in Rust.
 
 **Method:** Adds the fees to `total_paid` of each loan and compares.
 

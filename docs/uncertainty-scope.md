@@ -119,7 +119,7 @@ real inputs. `T(m)` denotes the caller-type conversion of the integer frequency.
 | `amortization_u::total_interest_u` | in scope | as the plain call | see the plain function |
 | `amortization_u::total_interest_propagate` | in scope | as the plain call | see the plain function |
 | `whole_task::extra_payment_effect` | out of scope: the plain call; `extra_payment_effect_u` is the Rust form with a standard deviation (not in the C header) | as the plain call | exact selectors: payments_per_year, payments |
-| `whole_task::loan_compare` | out of scope: not in scope for the C forms; the result is a record, and each part has its own form for uncertain numbers | as the plain call | exact selectors: payments_per_year, payments |
+| `whole_task::loan_compare` | out of scope: the plain call; `loan_compare_u` is the Rust form with a standard deviation (not in the C header) | as the plain call | exact selectors: payments_per_year, payments |
 | `whole_task::loan_summary` | out of scope: the plain call; `loan_summary_u` is the Rust form with a standard deviation (not in the C header) | as the plain call | exact selectors: payments_per_year, payments, first_payment |
 | `whole_task::savings_goal` | out of scope: the plain call; `savings_goal_u` is the Rust form with a standard deviation (not in the C header) | as the plain call | exact selectors: deposits_per_year, deposits, when |
 | `amortization_u::total_paid_u` | in scope | as the plain call | see the plain function |
@@ -172,6 +172,7 @@ real inputs. `T(m)` denotes the caller-type conversion of the integer frequency.
 | `rest_u::xnpv_dates_u` | in scope | as the plain call; standard deviations at least 0 | see the plain function |
 | `rest_u::schedule_u` | in scope | as the plain call; standard deviations at least 0 | see the plain function |
 | `rest_u::npv_u` | in scope | as the plain call; standard deviations at least 0 | see the plain function |
+| `rest_u::loan_compare_u` | in scope | as the plain call; standard deviations at least 0 | exact counts; nominal classification only |
 | `rest_u::loan_summary_u` | in scope | as the plain call; standard deviations at least 0 | see the plain function |
 | `rest_u::extra_payment_effect_u` | in scope | as the plain call; standard deviations at least 0 | see the plain function |
 | `rest_u::savings_goal_u` | in scope | as the plain call; standard deviations at least 0 | see the plain function |
