@@ -12,6 +12,10 @@ from dataclasses import dataclass, field
 from itertools import starmap
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from c_number_forms import REASON, names
+
 ROOT = Path(__file__).resolve().parent.parent
 HEADERS = (
     ROOT / "capi/include/ricemath_finite_math.h",
@@ -184,6 +188,8 @@ def element(proto: Proto) -> str:
 
 def omit_reason(proto: Proto) -> str | None:
     """Return the reason that a function is not wrapped, or None."""
+    if proto.cname in names(ROOT):
+        return REASON
     if proto.cname in OMIT_REASONS:
         return OMIT_REASONS[proto.cname]
     return None

@@ -125,7 +125,7 @@ def functions() -> list[tuple[str, list[tuple[str, str]]]]:
     out = []
     for m in re.finditer(r"^int32_t rm_finite_(\w+)\((.*)\);$", text, re.MULTILINE):
         fname = m.group(1)
-        if (fname.endswith("_f32") or fname == "error_kind" or fname.startswith("lp_")
+        if (fname.endswith(("_f32", "_ratio", "_i64")) or fname == "error_kind" or fname.startswith("lp_")
                 or fname in NOT_OFFERED):
             continue
         args = [a.strip().rsplit(" ", 1) for a in m.group(2).split(",")]

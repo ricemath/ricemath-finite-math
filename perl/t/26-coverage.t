@@ -42,12 +42,14 @@ for my $name ( sort keys %MISSING ) {
 }
 ok( Math::RiceMath::FiniteMath::Error->can('kind'), 'exceptions expose the variant name' );
 
-open my $fh, '<', $header or croak $!;
 my @names;
+
+# The forms of this language for _ratio and _i64 come with its own task.
+open my $fh, '<', $header or croak $!;
 while ( my $line = <$fh> ) {
     my ($name) = $line =~ /^(?:int32_t\ |const\ char\ \*)rm_finite_(\w+)\(/msx;
     next if !defined $name;
-    next if $name =~ /_f32\z/msx || $name =~ /_u\z/msx || $name =~ /_propagate/msx || $SKIP{$name};
+    next if $name =~ /_(?:(?:f32|ratio|i64|u)\z|propagate)/msx || $SKIP{$name};
     push @names, $name;
 }
 close $fh or croak $!;

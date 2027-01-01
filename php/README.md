@@ -189,6 +189,62 @@ A `float` input is a PHP `float`. A `uint32` input is a PHP `int` from 0 to 4294
 | `lp_solve` | `FiniteMath::lpSolve` | `sense`, `n`, `m`, `c`, `a`, `relations`, `b` | a result object or a list (see the method) |
 | `lp_solve_exact` | none | - | not in this package: the result is a struct of pointers that the caller owns; use lp_solve |
 | `lp_solve_steps` | none | - | not in this package: it needs a C callback for each tableau; PHP has no stable way to give one |
+| `balance_after_ratio` | none | - | not in this package: the forms of this language come with its own task |
+| `balance_after_i64` | none | - | not in this package: the forms of this language come with its own task |
+| `total_interest_ratio` | none | - | not in this package: the forms of this language come with its own task |
+| `total_interest_i64` | none | - | not in this package: the forms of this language come with its own task |
+| `total_paid_ratio` | none | - | not in this package: the forms of this language come with its own task |
+| `total_paid_i64` | none | - | not in this package: the forms of this language come with its own task |
+| `annuity_pv_ratio` | none | - | not in this package: the forms of this language come with its own task |
+| `annuity_pv_i64` | none | - | not in this package: the forms of this language come with its own task |
+| `annuity_fv_ratio` | none | - | not in this package: the forms of this language come with its own task |
+| `annuity_fv_i64` | none | - | not in this package: the forms of this language come with its own task |
+| `growing_annuity_pv_ratio` | none | - | not in this package: the forms of this language come with its own task |
+| `growing_annuity_pv_i64` | none | - | not in this package: the forms of this language come with its own task |
+| `perpetuity_ratio` | none | - | not in this package: the forms of this language come with its own task |
+| `perpetuity_i64` | none | - | not in this package: the forms of this language come with its own task |
+| `growing_perpetuity_ratio` | none | - | not in this package: the forms of this language come with its own task |
+| `growing_perpetuity_i64` | none | - | not in this package: the forms of this language come with its own task |
+| `sinking_fund_payment_ratio` | none | - | not in this package: the forms of this language come with its own task |
+| `sinking_fund_payment_i64` | none | - | not in this package: the forms of this language come with its own task |
+| `zero_coupon_price_ratio` | none | - | not in this package: the forms of this language come with its own task |
+| `zero_coupon_price_i64` | none | - | not in this package: the forms of this language come with its own task |
+| `zero_coupon_yield_ratio` | none | - | not in this package: the forms of this language come with its own task |
+| `zero_coupon_yield_i64` | none | - | not in this package: the forms of this language come with its own task |
+| `straight_line_ratio` | none | - | not in this package: the forms of this language come with its own task |
+| `straight_line_i64` | none | - | not in this package: the forms of this language come with its own task |
+| `declining_balance_ratio` | none | - | not in this package: the forms of this language come with its own task |
+| `declining_balance_i64` | none | - | not in this package: the forms of this language come with its own task |
+| `double_declining_balance_ratio` | none | - | not in this package: the forms of this language come with its own task |
+| `double_declining_balance_i64` | none | - | not in this package: the forms of this language come with its own task |
+| `sum_of_years_digits_ratio` | none | - | not in this package: the forms of this language come with its own task |
+| `sum_of_years_digits_i64` | none | - | not in this package: the forms of this language come with its own task |
+| `simple_interest_ratio` | none | - | not in this package: the forms of this language come with its own task |
+| `simple_interest_i64` | none | - | not in this package: the forms of this language come with its own task |
+| `compound_amount_ratio` | none | - | not in this package: the forms of this language come with its own task |
+| `compound_amount_i64` | none | - | not in this package: the forms of this language come with its own task |
+| `continuous_amount_ratio` | none | - | not in this package: the forms of this language come with its own task |
+| `continuous_amount_i64` | none | - | not in this package: the forms of this language come with its own task |
+| `effective_rate_ratio` | none | - | not in this package: the forms of this language come with its own task |
+| `effective_rate_i64` | none | - | not in this package: the forms of this language come with its own task |
+| `nominal_rate_ratio` | none | - | not in this package: the forms of this language come with its own task |
+| `nominal_rate_i64` | none | - | not in this package: the forms of this language come with its own task |
+| `time_to_multiple_ratio` | none | - | not in this package: the forms of this language come with its own task |
+| `time_to_multiple_i64` | none | - | not in this package: the forms of this language come with its own task |
+| `ipmt_ratio` | none | - | not in this package: the forms of this language come with its own task |
+| `ipmt_i64` | none | - | not in this package: the forms of this language come with its own task |
+| `ppmt_ratio` | none | - | not in this package: the forms of this language come with its own task |
+| `ppmt_i64` | none | - | not in this package: the forms of this language come with its own task |
+| `nper_ratio` | none | - | not in this package: the forms of this language come with its own task |
+| `nper_i64` | none | - | not in this package: the forms of this language come with its own task |
+| `rate_ratio` | none | - | not in this package: the forms of this language come with its own task |
+| `rate_i64` | none | - | not in this package: the forms of this language come with its own task |
+| `fv_ratio` | none | - | not in this package: the forms of this language come with its own task |
+| `fv_i64` | none | - | not in this package: the forms of this language come with its own task |
+| `pv_ratio` | none | - | not in this package: the forms of this language come with its own task |
+| `pv_i64` | none | - | not in this package: the forms of this language come with its own task |
+| `pmt_ratio` | none | - | not in this package: the forms of this language come with its own task |
+| `pmt_i64` | none | - | not in this package: the forms of this language come with its own task |
 | `note_text` | `Note::text` | `note` | a result object or a list (see the method) |
 
 ### fv

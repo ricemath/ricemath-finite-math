@@ -16,6 +16,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from gen_swift import camel
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from c_number_forms import REASON, names
+
 ROOT = Path(__file__).resolve().parent.parent
 HEADERS = ("ricemath_finite_math.h", "ricemath_finite_math_uncertain.h")
 DECL = r"^[\w ]+?\*?\s*rm_finite_\w+\(.*?\);"
@@ -76,6 +80,9 @@ NOT_IN_PACKAGE = {
     "lp_solve_exact": "the result is a struct of pointers that the caller owns; use lp_solve",
     "lp_solve_steps": "it needs a C callback for each tableau; PHP has no stable way to give one",
 }
+NOT_IN_PACKAGE.update(
+    dict.fromkeys((n.removeprefix("rm_finite_") for n in sorted(names(ROOT))), REASON)
+)
 OUT_NAME = {
     "out": "value",
     "out_value": "value",
@@ -209,10 +216,7 @@ def declarations(funcs: list[Func]) -> str:
     seen = set()
     for text in read_headers():
         body = strip_comments(text)
-        seen.update(
-            collapse(m.group(0))
-            for m in re.finditer(DECL, body, re.MULTILINE | re.DOTALL)
-        )
+        seen.update(collapse(m.group(0)) for m in re.finditer(DECL, body, re.MULTILINE | re.DOTALL))
     order = {f.cname: i for i, f in enumerate(funcs)}
     decls = sorted(seen, key=lambda s: order[_cname(s)])
     return "\n".join([*lines, *decls]) + "\n"
@@ -468,8 +472,10 @@ def result_class(func: Func, outs: list[Out]) -> tuple[str, str]:
         return out_type(o, func), out_value(o)
     if names == ["out_value", "out_std_dev"]:
         return "Measured", f"new Measured({out_value(outs[0])}, {out_value(outs[1])})"
-    cls = "Propagated" if func.base.endswith(("_propagate", "_propagate_f32")) else (
-        pascal(func.base.removeprefix("math_")) + "Result"
+    cls = (
+        "Propagated"
+        if func.base.endswith(("_propagate", "_propagate_f32"))
+        else (pascal(func.base.removeprefix("math_")) + "Result")
     )
     args = ", ".join(f"{o.field}: {out_value(o)}" for o in outs)
     return cls, f"new {cls}({args})"
@@ -553,12 +559,7 @@ def struct_names(funcs: list[Func]) -> list[str]:
 
 def types_source(funcs: list[Func]) -> str:
     """Return php/src/Types.php."""
-    head = (
-        "<?php\n"
-        f"// {BANNER}\n"
-        "declare(strict_types=1);\n\n"
-        "namespace RiceMath\\FiniteMath;\n\n"
-    )
+    head = f"<?php\n// {BANNER}\ndeclare(strict_types=1);\n\nnamespace RiceMath\\FiniteMath;\n\n"
     parts = [struct_source(n) for n in struct_names(funcs)]
     for name, fields in multi_result_classes(funcs).items():
         parts.append(plain_class(name, fields))
@@ -620,9 +621,7 @@ def table(funcs: list[Func], plain: dict[str, str]) -> str:
         if name in NOT_IN_PACKAGE:
             rows.append(f"| `{name}` | none | - | not in this package: {NOT_IN_PACKAGE[name]} |")
             continue
-        calls = ", ".join(
-            f"`{HAND.get(f.base, 'FiniteMath::' + php_name(f))}`" for f in fs
-        )
+        calls = ", ".join(f"`{HAND.get(f.base, 'FiniteMath::' + php_name(f))}`" for f in fs)
         rows.append(f"| `{name}` | {calls} | {input_text(fs[0])} | {result_text(fs[0])} |")
     out = ["\n".join(rows), ""]
     out.extend(
@@ -670,6 +669,9 @@ def targets() -> dict[str, str]:
     funcs = all_functions()
     return {
         "php/src/declarations.h": declarations(funcs),
+        "php/not-in-this-package.tsv": "".join(
+            f"{name}\t{reason}\n" for name, reason in NOT_IN_PACKAGE.items()
+        ),
         "php/src/FiniteMath.php": methods_source(funcs),
         "php/src/Types.php": types_source(supported(funcs)),
         "php/README.md": page_text(funcs),
