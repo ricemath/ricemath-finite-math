@@ -50,7 +50,7 @@ NEEDS = {
 }
 # Slow steps that a change of languages only does not need.
 CORE = re.compile(
-    r"(cargo (test|clippy|doc)|SIMD|no_std|ARM64|Microcontroller|(crate|crates\.io) package)\b"
+    r"(cargo (test|clippy|doc|check)|SIMD|no_std|ARM64|Microcontroller|(crate|crates\.io) package)\b"
 )
 # Steps that need the packages of all languages together.
 TOGETHER = re.compile(
@@ -77,14 +77,12 @@ def owner(name: str) -> str | None:
             return lang
         for stem in stems:
             own = rf"(docs/{stem}\.md|docs/{stem}/.+|tools/{stem}/.+|tools/gen_{stem}\.\w+)"
-            if re.fullmatch(own, name):
-                return lang
             support = (
                 rf"tools/gate\.d/\d\d-[^/]*\b{re.escape(stem)}(?:[._-].*)?\.sh|"
                 rf"tools/language_gaps/{re.escape(stem)}\.txt|"
                 rf"tools/lint/(?:baseline\.d/)?{re.escape(stem)}(?:[._/-].*)?"
             )
-            if re.fullmatch(support, name):
+            if re.fullmatch(own + "|" + support, name):
                 return lang
     if name.startswith("docs/"):
         return "capi" if name == "docs/c-api.md" else ""
@@ -261,9 +259,9 @@ def self_test() -> int:
         errors.append("tests-only: Rust checks left out")
     if any(language(title) in LANGUAGES for title, _ in sections(short) if title):
         errors.append("tests-only: a binding step remains")
-    for title in ("Python lint v1", "Python: package name prefix is pyrmath"):
-        if title in left_out:
-            errors.append(f"repository check left out: {title}")
+    errors.extend(
+        f"repository check left out: {title}" for title in REPOSITORY if title in left_out
+    )
     for lang in LANGUAGES:
         short, left_out = shorten(text, {lang})
         if not valid(short):
