@@ -2636,7 +2636,7 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 <!-- number forms begin -->
 
 The following forms cannot use the present binding. All other scalar ratio
-forms return a rounded Python float. No scalar form in this index returns an exact ratio;
+forms return a rounded Python float. No scalar form here returns an exact ratio;
 `lp_solve_exact` already returns `fractions.Fraction` values.
 
 | Function | Form | Reason |

@@ -3,7 +3,7 @@
 
 import json
 
-SPECS = json.loads("""
+SPECS = json.loads('''
 {
   "fundamental_matrix": {
     "real": [
@@ -1088,8 +1088,9 @@ SPECS = json.loads("""
     "f32": false
   }
 }
-""")
-EXAMPLES = json.loads("""
+'''
+)
+EXAMPLES = json.loads('''
 {
   "balance_after": [
     [
@@ -1493,4 +1494,5 @@ EXAMPLES = json.loads("""
     0
   ]
 }
-""")
+'''
+)

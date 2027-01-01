@@ -21,6 +21,7 @@ else:
     globals().update({name: getattr(_ctypes_layer, name) for name in _names})
 
 from ._when import When  # one IntEnum in both layers
+from ._number_forms import install as _install_number_forms
 
 globals()["When"] = When
 _names = [*_names, "When"] if "When" not in _names else _names
@@ -41,7 +42,5 @@ if _whole_task is not None:
 
 __all__: list[str] = []
 __all__[:] = _names
-
-from ._number_forms import install as _install_number_forms
 
 _install_number_forms(globals())
