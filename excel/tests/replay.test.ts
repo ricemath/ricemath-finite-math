@@ -33,9 +33,10 @@ const callback = new Set([
   "extraPaymentEffect",
   "savingsGoal",
 ]);
+// F32 duplicates the f32 namespace; Ratio and I64 need bigint inputs that worksheet cells cannot carry.
 function members(): string[] {
   return Object.keys(engine().f64).filter(
-    (name): boolean => name !== "call" && !dated.has(name) && !callback.has(name),
+    (name): boolean => name !== "call" && !dated.has(name) && !callback.has(name) && !/(?:F32|Ratio|I64)$/.test(name),
   );
 }
 function coverage(api: object): void {

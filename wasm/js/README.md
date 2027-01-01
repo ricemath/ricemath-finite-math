@@ -1996,7 +1996,39 @@ A Rust panic traps the instance. JavaScript then receives a `WebAssembly.Runtime
 
 ## Number types
 
-All numbers are JavaScript numbers. The `f64` object uses 64-bit floats. The `f32` object rounds each argument to 32 bits and returns 32-bit values as exact JavaScript numbers.
+Plain functions take JavaScript `number` values. The `f64` object uses 64-bit floats.
+The `f32` object uses single-precision arithmetic. The ending `F32` selects that same
+single-precision operation from either object; real inputs are rounded with `Math.fround`
+and results are single-precision values carried by JavaScript numbers.
+
+The ending `Ratio` accepts a `bigint` or `{ num, den }` with `bigint` parts for each
+real input, in any mixture. The ending `I64` accepts only `bigint` real inputs.
+Parts must fit a signed 64-bit integer, and a denominator must be nonzero.
+Integer selectors such as `life` and `periodsPerYear` still take ordinary numbers.
+These forms return rounded `number` results: the current index has no exact-result
+scalar form. Integral fractions that cannot be represented exactly as a JavaScript
+number, including `2n ** 53n + 1n`, throw `FiniteMathError` before the calculation.
+A non-integral fraction is reduced, then rounded to a double before the calculation.
+
+```js
+import { load } from "@ricemath/finite-math";
+const m = await load();
+console.log(m.f64.simpleInterest(100, 0.05, 2));
+console.log(m.f64.simpleInterestF32(100, 0.05, 2));
+console.log(m.f64.simpleInterestI64(100n, 1n, 2n));
+console.log(m.f64.simpleInterestRatio(100n, { num: 1n, den: 20n }, 2n));
+```
+
+```text
+10
+10
+200
+10
+```
+
+The table below lists only unavailable forms and their technical reasons. A `-` in
+the shared number-form index does not define a form for this package. Existing plain
+functions and the `f32` namespace keep their signatures.
 
 An integer argument must be a whole number from 0 to 4294967295. A rate is a fraction, so 5 percent is `0.05`. Results are binary floats. They are not rounded to a currency unit. Round them yourself for display.
 
