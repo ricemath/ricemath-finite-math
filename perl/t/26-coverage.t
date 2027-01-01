@@ -50,9 +50,7 @@ while ( my $line = <$fh> ) {
 
     # The forms of this language for _ratio and _i64 come with its own task.
     next
-        if $name =~ /_f32\z/msx
-        || $name =~ /_(?:ratio|i64)\z/msx
-        || $name =~ /_u\z/msx
+        if $name =~ /_(?:f32|ratio|i64|u)\z/msx
         || $name =~ /_propagate/msx
         || $SKIP{$name};
     push @names, $name;
