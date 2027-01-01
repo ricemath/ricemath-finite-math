@@ -41,3 +41,7 @@ if _whole_task is not None:
 
 __all__: list[str] = []
 __all__[:] = _names
+
+from ._number_forms import install as _install_number_forms
+
+_install_number_forms(globals())

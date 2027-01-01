@@ -2631,3 +2631,46 @@ Ask a question or report a fault on the [issues page](https://github.com/ricemat
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+
+<!-- number forms begin -->
+
+The following forms cannot use the present binding. All other scalar ratio
+forms return a rounded Python float. No scalar form in this index returns an exact ratio;
+`lp_solve_exact` already returns `fractions.Fraction` values.
+
+| Function | Form | Reason |
+| --- | --- | --- |
+| `simple_interest_batch` | f32 | The current Python API has no binding for this operation. |
+| `simple_interest_batch` | ratio | The current Python API has no binding for this operation. |
+| `simple_interest_batch` | integer | The current Python API has no binding for this operation. |
+| `straight_line_batch` | f32 | The current Python API has no binding for this operation. |
+| `straight_line_batch` | ratio | The current Python API has no binding for this operation. |
+| `straight_line_batch` | integer | The current Python API has no binding for this operation. |
+| `bond_price` | ratio | The current binding has no matching scalar result or caller work storage. |
+| `bond_price` | integer | The current binding has no matching scalar result or caller work storage. |
+| `bond_yield` | ratio | The current binding has no matching scalar result or caller work storage. |
+| `bond_yield` | integer | The current binding has no matching scalar result or caller work storage. |
+| `bond_duration` | ratio | The current binding has no matching scalar result or caller work storage. |
+| `bond_duration` | integer | The current binding has no matching scalar result or caller work storage. |
+| `npv` | ratio | The current binding has no matching scalar result or caller work storage. |
+| `npv` | integer | The current binding has no matching scalar result or caller work storage. |
+| `irr` | ratio | The current binding has no matching scalar result or caller work storage. |
+| `irr` | integer | The current binding has no matching scalar result or caller work storage. |
+| `mirr` | ratio | The current binding has no matching scalar result or caller work storage. |
+| `mirr` | integer | The current binding has no matching scalar result or caller work storage. |
+| `npv_dated` | ratio | The current binding has no matching scalar result or caller work storage. |
+| `npv_dated` | integer | The current binding has no matching scalar result or caller work storage. |
+| `xnpv_dates` | f32 | The current Python API has no binding for this operation. |
+| `irr_dated` | ratio | The current binding has no matching scalar result or caller work storage. |
+| `irr_dated` | integer | The current binding has no matching scalar result or caller work storage. |
+| `is_row_stochastic` | ratio | The current binding has no matching scalar result or caller work storage. |
+| `is_row_stochastic` | integer | The current binding has no matching scalar result or caller work storage. |
+| `loan_summary` | f32 | The current binding has no matching scalar result or caller work storage. |
+| `loan_compare` | f32 | The current binding has no matching scalar result or caller work storage. |
+| `extra_payment_effect` | f32 | The current binding has no matching scalar result or caller work storage. |
+| `extra_payment_effect` | ratio | The current binding has no matching scalar result or caller work storage. |
+| `extra_payment_effect` | integer | The current binding has no matching scalar result or caller work storage. |
+| `savings_goal` | f32 | The current binding has no matching scalar result or caller work storage. |
+
+<!-- number forms end -->

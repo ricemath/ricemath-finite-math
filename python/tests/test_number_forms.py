@@ -17,4 +17,4 @@ def test_ratio_and_bool() -> None:
     """Given exact inputs, when dispatched, then retain the ratio or reject bool."""
     assert fm.simple_interest(100, Fraction(1, 20), 2) == fm.simple_interest(100.0, 0.05, 2.0)
     with pytest.raises(TypeError, match="bool"):
-        fm.simple_interest(True, 0.05, 2.0)
+        fm.simple_interest(principal=True, rate=0.05, time=2.0)
