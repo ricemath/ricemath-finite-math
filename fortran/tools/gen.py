@@ -172,8 +172,7 @@ def functions() -> list[tuple[str, list[tuple[str, str]]]]:
     """
     out = []
     pat = r"^int32_t rm_finite_(\w+)\((.*)\);$"
-    plain_names = set(re.findall(pat, HEADER.read_text(), re.MULTILINE))
-    plain_names = {name for name, _ in plain_names}
+    plain_names = {name for name, _ in re.findall(pat, HEADER.read_text(), re.MULTILINE)}
     for m in re.finditer(pat, HEADER.read_text(), re.MULTILINE):
         fname = m.group(1)
         # The forms of this language come with its own task (also used by COBOL).

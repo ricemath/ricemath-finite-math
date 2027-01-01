@@ -21,6 +21,35 @@ fn index_coverage_is_current() {
 }
 
 #[test]
+fn consumers_skip_only_forms_with_a_plain_function() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .unwrap();
+    let script = r#"
+import importlib.util
+from types import SimpleNamespace
+spec = importlib.util.spec_from_file_location('fortran_gen', 'fortran/tools/gen.py')
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+header = '\n'.join('int32_t rm_finite_' + name +
+    '(double x, double *out, rm_finite_error_detail *detail);'
+    for name in ('sample', 'sample_ratio', 'sample_i64', 'unknown_ratio', 'unknown_i64'))
+module.HEADER = SimpleNamespace(read_text=lambda: header)
+assert {name for name, _ in module.functions()} == {'sample', 'unknown_ratio', 'unknown_i64'}
+"#;
+    let output = Command::new("python3")
+        .args(["-I", "-c", script])
+        .current_dir(root)
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+#[test]
 fn rounded_forms_reject_lost_integer_and_zero_denominator() {
     let mut out = 123.0;
     let mut detail =
