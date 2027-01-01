@@ -857,7 +857,7 @@ let t = LoanTerms { principal: 1200.0_f64, rate_percent_per_year: 0.0, payments_
 assert_eq!(loan_compare(t, LoanTerms { fees: 10.0, ..t }).unwrap().cheaper, Cheaper::First);
 ```
 
-**With uncertainty:** There is no uncertainty form of this function, because the number of payments and the comparison are steps. For a measured rate or principal call `total_interest_u`, `total_paid_u` or the other `_u` functions of the crate for each part.
+**With uncertainty:** `whole_task::loan_compare_u` takes measured principals, annual percent rates and fees in `LoanTerms<Measured<T>>`. It returns six money fields with standard deviations; counts stay exact and `cheaper` is the nominal classification. This form is available in Rust.
 
 **Method:** Adds the fees to `total_paid` of each loan and compares.
 
