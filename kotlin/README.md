@@ -114,6 +114,12 @@ The C functions that this package does not have are in the file [not-in-this-pac
 | Function | Inputs, with units | Result, with unit | Forms |
 |---|---|---|---|
 | `version` | none | the version text, for example `0.1.2` | Double |
+| `errorKindName` | `code` (C error kind or encoded error code) | lower case C name, or `unknown` | Double |
+| `statusName` | `status` (raw C status; encoded argument codes give `unknown`) | lower case C name, including `ok` for zero | Double |
+| `loanSummary` | `principal` (amount borrowed, above zero); `ratePercentPerYear` (nominal annual rate in percent, from 0 to 1000); `paymentsPerYear` (frequency: 1, 2, 3, 4, 6, 12, 26 or 52); `payments` (number of payments, from 1 to 10000); `firstDate` (date of the first payment; year from 1 to 9999) | the loan summary; use [schedule] for its table | Double |
+| `loanCompare` | `a` (terms of the first loan; fees are finite and nonnegative); `b` (terms of the second loan; the ranges of [loanSummary] apply to both loans) | payments, costs, signed differences and the cheaper loan | Double |
+| `extraPaymentEffect` | `principal` (amount borrowed, above zero); `ratePercentPerYear` (nominal annual rate in percent, from 0 to 1000); `paymentsPerYear` (frequency: 1, 2, 3, 4, 6, 12, 26 or 52); `payments` (number of payments, from 1 to 10000); `extraPayment` (finite extra amount, zero or more) | payment counts, interest saved and final payment | Double |
+| `savingsGoal` | `target` (finite target, above zero); `startBalance` (finite initial balance, zero or more); `ratePercentPerYear` (nominal annual rate in percent, from 0 to 1000); `depositsPerYear` (frequency: 1, 2, 3, 4, 6, 12, 26 or 52); `deposits` (deposit count, from 1 to 10000); `when` (whether deposits occur at the start or end of each period) | deposit, totals and whether the goal needs no deposits | Double |
 | `fv` | `rate` (decimal rate per period; finite, greater than -1); `nper` (number of periods; finite, 0 or more); `pmt` (payment in each period, in your currency; finite); `pv` (amount at the start, in your currency; finite); `when` (when the payment is made) | The future value, in your currency. | Double, Float, Measured |
 | `pv` | `rate` (decimal rate per period; finite, greater than -1); `nper` (number of periods; finite, 0 or more); `pmt` (payment in each period; finite); `fv` (amount at the end; finite); `when` (when the payment is made) | The present value, in your currency. | Double, Float, Measured |
 | `pmt` | `rate` (decimal rate per period; finite, greater than -1); `nper` (number of periods; finite, greater than 0); `pv` (amount at the start; finite); `fv` (amount at the end; finite); `when` (when the payment is made) | The payment in each period, in your currency. | Double, Float, Measured |
@@ -201,6 +207,30 @@ The C functions that this package does not have are in the file [not-in-this-pac
 | `xirrU` | `amounts` (the amounts); `amountStdDevs` (standard deviation of each amount; same length as `amounts`); `dayNumbers` (the day of each amount as a whole day number); `guess` (the starting rate) | The rate and its standard deviation. | Double, Float |
 | `solveExact` | `sense` (maximize or minimize); `c` (objective coefficients, n values); `a` (constraint matrix, m*n values, row-major); `relations` (one relation per row); `b` (right sides, m values) | the result | Double |
 | `solveSteps` | `sense` (maximize or minimize); `c` (objective coefficients, n values); `a` (constraint matrix, m*n values, row-major); `relations` (one relation per row); `b` (right sides, m values); `callback` (gets each tableau; return true to stop (the call then throws). An exception stops the solve and is thrown again here, never across the C call) | the end state | Double |
+
+### loanSummary
+
+**In plain words:** Tells you the whole picture of a loan in one record.
+
+**Kotlin:** `FiniteMath.loanSummary(principal: Double, ratePercentPerYear: Double, paymentsPerYear: Long, payments: Long, firstDate: LocalDate): LoanSummary`. The `Float` and `Measured` forms, when they exist, have the same name.
+
+### loanCompare
+
+**In plain words:** Tells you which of two loans costs less.
+
+**Kotlin:** `FiniteMath.loanCompare(a: LoanTerms, b: LoanTerms): LoanComparison`. The `Float` and `Measured` forms, when they exist, have the same name.
+
+### extraPaymentEffect
+
+**In plain words:** Tells you how much sooner a loan ends, and how much interest you save, with an extra payment each period.
+
+**Kotlin:** `FiniteMath.extraPaymentEffect(principal: Double, ratePercentPerYear: Double, paymentsPerYear: Long, payments: Long, extraPayment: Double): ExtraPaymentEffect`. The `Float` and `Measured` forms, when they exist, have the same name.
+
+### savingsGoal
+
+**In plain words:** Tells you the deposit that reaches a savings target.
+
+**Kotlin:** `FiniteMath.savingsGoal(target: Double, startBalance: Double, ratePercentPerYear: Double, depositsPerYear: Long, deposits: Long, `when`: When = When.END): SavingsGoal`. The `Float` and `Measured` forms, when they exist, have the same name.
 
 ### fv
 

@@ -225,7 +225,7 @@ def kotlin_file(owner: str, methods: list[Method]) -> str:
     body = "\n".join(kotlin_function(m, nested, alias) for m in methods)
     imports = {"java.time.LocalDate"} if "LocalDate" in nested else set()
     for name in nested:
-        if name in TOP_TYPES or name.startswith("Bonds."):
+        if name in TOP_TYPES or name.startswith(("Bonds.", "WholeTask.")):
             imports.add(f"{JAVA_PACKAGE}.{name}")
         elif name[0].isupper() and name not in {"LocalDate", "String"}:
             imports.add(f"{JAVA_PACKAGE}.LinearProgramming.{name}")
