@@ -55,7 +55,7 @@ def _leaves(value: object) -> list[object]:
         return [leaf for item in value for leaf in _leaves(item)]
     # numpy arrays need not register as Sequence.
     if type(value).__module__.startswith("numpy") and getattr(value, "ndim", 0):
-        return list(cast("_FlatArray", value).flat)
+        return list(cast(_FlatArray, value).flat)
     return [value]
 
 
