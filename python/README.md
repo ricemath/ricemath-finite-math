@@ -2596,11 +2596,84 @@ SingularError singular
 
 ## Number types
 
-- Give real numbers as `float` or `int`.
-- Give counts, such as `life` or `periods_per_year`, as `int`.
-- Results are Python `float` values, lists of them, `bool` or `Period` objects.
-- An `_f32` function rounds its inputs to `f32` (a 32-bit float). It returns the result as a Python `float`.
-- The package does not use a decimal money type, and it does not round to a currency unit.
+Give real arguments as Python `float`, `int`, or `fractions.Fraction`. Counts remain integers.
+All float arguments use the existing 64-bit calculation and keep its bits.
+All integer or Fraction real arguments select the ratio form when the table below permits it.
+Mixing floats with integers or Fractions uses the plain form; integers must convert exactly.
+An integer such as `2**53 + 1` raises `ValueError` instead of silently rounding.
+A ratio passed to the C binding must fit a signed 64-bit numerator and denominator.
+A zero denominator raises `ZeroDivisionError` when you construct the Fraction.
+Boolean number arguments are refused.
+
+```python
+from fractions import Fraction
+import pyrmathfinitemath as fm
+
+print(fm.simple_interest(100.0, 0.05, 2.0))
+print(fm.simple_interest(100, Fraction(1, 20), 2))
+print(fm.simple_interest(100, 1, 2))
+print(fm.simple_interest_f32(100.0, 0.05, 2.0))
+```
+
+Output:
+
+```text
+10.0
+10.0
+200.0
+10.0
+```
+
+When every real argument is a `numpy.float32`, the plain name selects its `_f32` form.
+The package does not import NumPy; this works after your program has imported NumPy.
+For example, `fm.simple_interest(*(np.float32(x) for x in (100, 0.05, 2)))`
+returns `10.0` after `import numpy as np`.
+You may also call an `_f32` name explicitly; it returns a Python float, rounding inputs to 32 bits.
+A value outside that range causes a finite-input error, rather than returning infinity.
+Exact results, including the fields from `lp_solve_exact`, are `fractions.Fraction` values.
+The package does not round to currency units or use a decimal money type.
+
+<!-- number forms begin -->
+
+The following forms cannot use the present binding. All other scalar ratio
+forms return a rounded Python float. No scalar form here returns an exact ratio;
+`lp_solve_exact` already returns `fractions.Fraction` values.
+
+| Function | Form | Reason |
+| --- | --- | --- |
+| `simple_interest_batch` | f32 | The current Python API has no binding for this operation. |
+| `simple_interest_batch` | ratio | The current Python API has no binding for this operation. |
+| `simple_interest_batch` | integer | The current Python API has no binding for this operation. |
+| `straight_line_batch` | f32 | The current Python API has no binding for this operation. |
+| `straight_line_batch` | ratio | The current Python API has no binding for this operation. |
+| `straight_line_batch` | integer | The current Python API has no binding for this operation. |
+| `bond_price` | ratio | The current binding has no matching scalar result or caller work storage. |
+| `bond_price` | integer | The current binding has no matching scalar result or caller work storage. |
+| `bond_yield` | ratio | The current binding has no matching scalar result or caller work storage. |
+| `bond_yield` | integer | The current binding has no matching scalar result or caller work storage. |
+| `bond_duration` | ratio | The current binding has no matching scalar result or caller work storage. |
+| `bond_duration` | integer | The current binding has no matching scalar result or caller work storage. |
+| `npv` | ratio | The current binding has no matching scalar result or caller work storage. |
+| `npv` | integer | The current binding has no matching scalar result or caller work storage. |
+| `irr` | ratio | The current binding has no matching scalar result or caller work storage. |
+| `irr` | integer | The current binding has no matching scalar result or caller work storage. |
+| `mirr` | ratio | The current binding has no matching scalar result or caller work storage. |
+| `mirr` | integer | The current binding has no matching scalar result or caller work storage. |
+| `npv_dated` | ratio | The current binding has no matching scalar result or caller work storage. |
+| `npv_dated` | integer | The current binding has no matching scalar result or caller work storage. |
+| `xnpv_dates` | f32 | The current Python API has no binding for this operation. |
+| `irr_dated` | ratio | The current binding has no matching scalar result or caller work storage. |
+| `irr_dated` | integer | The current binding has no matching scalar result or caller work storage. |
+| `is_row_stochastic` | ratio | The current binding has no matching scalar result or caller work storage. |
+| `is_row_stochastic` | integer | The current binding has no matching scalar result or caller work storage. |
+| `loan_summary` | f32 | The current binding has no matching scalar result or caller work storage. |
+| `loan_compare` | f32 | The current binding has no matching scalar result or caller work storage. |
+| `extra_payment_effect` | f32 | The current binding has no matching scalar result or caller work storage. |
+| `extra_payment_effect` | ratio | The current binding has no matching scalar result or caller work storage. |
+| `extra_payment_effect` | integer | The current binding has no matching scalar result or caller work storage. |
+| `savings_goal` | f32 | The current binding has no matching scalar result or caller work storage. |
+
+<!-- number forms end -->
 
 ## Accuracy
 

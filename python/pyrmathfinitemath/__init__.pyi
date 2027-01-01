@@ -4,7 +4,16 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import date
 from enum import IntEnum
-from typing import Any, Literal, NamedTuple, Protocol, TypeAlias, overload
+from fractions import Fraction
+from typing import (
+    Any,
+    Literal,
+    NamedTuple,
+    Protocol,
+    SupportsFloat,
+    TypeAlias,
+    overload,
+)
 
 from ._errors import FiniteMathError as FiniteMathError
 from ._errors import InvalidInputError as InvalidInputError
@@ -14,6 +23,8 @@ from ._errors import NoValueError as NoValueError
 from ._errors import SingularError as SingularError
 from ._native import LibraryNotFoundError as LibraryNotFoundError
 from ._scalar import Period as Period
+
+RealInput: TypeAlias = float | int | Fraction | SupportsFloat
 
 __version__: str
 
@@ -30,13 +41,13 @@ class When(IntEnum):
     BEGIN = 1
 
 @overload
-def fv(rate: float, nper: float, pmt: float, pv: float, when: int = 0) -> float: ...
+def fv(rate: RealInput, nper: RealInput, pmt: RealInput, pv: RealInput, when: int = 0) -> float: ...
 @overload
 def fv(
-    rate: float | Measured,
-    nper: float | Measured,
-    pmt: float | Measured,
-    pv: float | Measured,
+    rate: RealInput | Measured,
+    nper: RealInput | Measured,
+    pmt: RealInput | Measured,
+    pv: RealInput | Measured,
     when: int = 0,
 ) -> Measured: ...
 @overload
@@ -50,13 +61,13 @@ def fv_f32(
     when: int = 0,
 ) -> Measured: ...
 @overload
-def pv(rate: float, nper: float, pmt: float, fv: float, when: int = 0) -> float: ...
+def pv(rate: RealInput, nper: RealInput, pmt: RealInput, fv: RealInput, when: int = 0) -> float: ...
 @overload
 def pv(
-    rate: float | Measured,
-    nper: float | Measured,
-    pmt: float | Measured,
-    fv: float | Measured,
+    rate: RealInput | Measured,
+    nper: RealInput | Measured,
+    pmt: RealInput | Measured,
+    fv: RealInput | Measured,
     when: int = 0,
 ) -> Measured: ...
 @overload
@@ -70,13 +81,13 @@ def pv_f32(
     when: int = 0,
 ) -> Measured: ...
 @overload
-def pmt(rate: float, nper: float, pv: float, fv: float, when: int = 0) -> float: ...
+def pmt(rate: RealInput, nper: RealInput, pv: RealInput, fv: RealInput, when: int = 0) -> float: ...
 @overload
 def pmt(
-    rate: float | Measured,
-    nper: float | Measured,
-    pv: float | Measured,
-    fv: float | Measured,
+    rate: RealInput | Measured,
+    nper: RealInput | Measured,
+    pv: RealInput | Measured,
+    fv: RealInput | Measured,
     when: int = 0,
 ) -> Measured: ...
 @overload
@@ -90,13 +101,13 @@ def pmt_f32(
     when: int = 0,
 ) -> Measured: ...
 @overload
-def nper(rate: float, pmt: float, pv: float, fv: float, when: int = 0) -> float: ...
+def nper(rate: RealInput, pmt: RealInput, pv: RealInput, fv: RealInput, when: int = 0) -> float: ...
 @overload
 def nper(
-    rate: float | Measured,
-    pmt: float | Measured,
-    pv: float | Measured,
-    fv: float | Measured,
+    rate: RealInput | Measured,
+    pmt: RealInput | Measured,
+    pv: RealInput | Measured,
+    fv: RealInput | Measured,
     when: int = 0,
 ) -> Measured: ...
 @overload
@@ -110,13 +121,13 @@ def nper_f32(
     when: int = 0,
 ) -> Measured: ...
 @overload
-def rate(nper: float, pmt: float, pv: float, fv: float, when: int = 0) -> float: ...
+def rate(nper: RealInput, pmt: RealInput, pv: RealInput, fv: RealInput, when: int = 0) -> float: ...
 @overload
 def rate(
-    nper: float | Measured,
-    pmt: float | Measured,
-    pv: float | Measured,
-    fv: float | Measured,
+    nper: RealInput | Measured,
+    pmt: RealInput | Measured,
+    pv: RealInput | Measured,
+    fv: RealInput | Measured,
     when: int = 0,
 ) -> Measured: ...
 @overload
@@ -130,14 +141,16 @@ def rate_f32(
     when: int = 0,
 ) -> Measured: ...
 @overload
-def ipmt(rate: float, per: int, nper: float, pv: float, fv: float, when: int = 0) -> float: ...
+def ipmt(
+    rate: RealInput, per: int, nper: RealInput, pv: RealInput, fv: RealInput, when: int = 0
+) -> float: ...
 @overload
 def ipmt(
-    rate: float | Measured,
+    rate: RealInput | Measured,
     per: int,
-    nper: float | Measured,
-    pv: float | Measured,
-    fv: float | Measured,
+    nper: RealInput | Measured,
+    pv: RealInput | Measured,
+    fv: RealInput | Measured,
     when: int = 0,
 ) -> Measured: ...
 @overload
@@ -152,14 +165,16 @@ def ipmt_f32(
     when: int = 0,
 ) -> Measured: ...
 @overload
-def ppmt(rate: float, per: int, nper: float, pv: float, fv: float, when: int = 0) -> float: ...
+def ppmt(
+    rate: RealInput, per: int, nper: RealInput, pv: RealInput, fv: RealInput, when: int = 0
+) -> float: ...
 @overload
 def ppmt(
-    rate: float | Measured,
+    rate: RealInput | Measured,
     per: int,
-    nper: float | Measured,
-    pv: float | Measured,
-    fv: float | Measured,
+    nper: RealInput | Measured,
+    pv: RealInput | Measured,
+    fv: RealInput | Measured,
     when: int = 0,
 ) -> Measured: ...
 @overload
@@ -174,10 +189,10 @@ def ppmt_f32(
     when: int = 0,
 ) -> Measured: ...
 @overload
-def simple_interest(principal: float, rate: float, time: float) -> float: ...
+def simple_interest(principal: RealInput, rate: RealInput, time: RealInput) -> float: ...
 @overload
 def simple_interest(
-    principal: float | Measured, rate: float | Measured, time: float | Measured
+    principal: RealInput | Measured, rate: RealInput | Measured, time: RealInput | Measured
 ) -> Measured: ...
 @overload
 def simple_interest_f32(principal: float, rate: float, time: float) -> float: ...
@@ -187,14 +202,14 @@ def simple_interest_f32(
 ) -> Measured: ...
 @overload
 def compound_amount(
-    principal: float, annual_rate: float, periods_per_year: int, years: float
+    principal: RealInput, annual_rate: RealInput, periods_per_year: int, years: RealInput
 ) -> float: ...
 @overload
 def compound_amount(
-    principal: float | Measured,
-    annual_rate: float | Measured,
+    principal: RealInput | Measured,
+    annual_rate: RealInput | Measured,
     periods_per_year: int,
-    years: float | Measured,
+    years: RealInput | Measured,
 ) -> Measured: ...
 @overload
 def compound_amount_f32(
@@ -208,10 +223,10 @@ def compound_amount_f32(
     years: float | Measured,
 ) -> Measured: ...
 @overload
-def continuous_amount(principal: float, annual_rate: float, years: float) -> float: ...
+def continuous_amount(principal: RealInput, annual_rate: RealInput, years: RealInput) -> float: ...
 @overload
 def continuous_amount(
-    principal: float | Measured, annual_rate: float | Measured, years: float | Measured
+    principal: RealInput | Measured, annual_rate: RealInput | Measured, years: RealInput | Measured
 ) -> Measured: ...
 @overload
 def continuous_amount_f32(principal: float, annual_rate: float, years: float) -> float: ...
@@ -220,36 +235,36 @@ def continuous_amount_f32(
     principal: float | Measured, annual_rate: float | Measured, years: float | Measured
 ) -> Measured: ...
 @overload
-def effective_rate(nominal_rate: float, periods_per_year: int) -> float: ...
+def effective_rate(nominal_rate: RealInput, periods_per_year: int) -> float: ...
 @overload
-def effective_rate(nominal_rate: float | Measured, periods_per_year: int) -> Measured: ...
+def effective_rate(nominal_rate: RealInput | Measured, periods_per_year: int) -> Measured: ...
 @overload
 def effective_rate_f32(nominal_rate: float, periods_per_year: int) -> float: ...
 @overload
 def effective_rate_f32(nominal_rate: float | Measured, periods_per_year: int) -> Measured: ...
 @overload
-def nominal_rate(effective_rate: float, periods_per_year: int) -> float: ...
+def nominal_rate(effective_rate: RealInput, periods_per_year: int) -> float: ...
 @overload
-def nominal_rate(effective_rate: float | Measured, periods_per_year: int) -> Measured: ...
+def nominal_rate(effective_rate: RealInput | Measured, periods_per_year: int) -> Measured: ...
 @overload
 def nominal_rate_f32(effective_rate: float, periods_per_year: int) -> float: ...
 @overload
 def nominal_rate_f32(effective_rate: float | Measured, periods_per_year: int) -> Measured: ...
 @overload
-def time_to_multiple(rate: float, multiple: float) -> float: ...
+def time_to_multiple(rate: RealInput, multiple: RealInput) -> float: ...
 @overload
-def time_to_multiple(rate: float | Measured, multiple: float | Measured) -> Measured: ...
+def time_to_multiple(rate: RealInput | Measured, multiple: RealInput | Measured) -> Measured: ...
 @overload
 def time_to_multiple_f32(rate: float, multiple: float) -> float: ...
 @overload
 def time_to_multiple_f32(rate: float | Measured, multiple: float | Measured) -> Measured: ...
 @overload
-def annuity_pv(rate: float, nper: float, payment: float, when: When = ...) -> float: ...
+def annuity_pv(rate: RealInput, nper: RealInput, payment: RealInput, when: When = ...) -> float: ...
 @overload
 def annuity_pv(
-    rate: float | Measured,
-    nper: float | Measured,
-    payment: float | Measured,
+    rate: RealInput | Measured,
+    nper: RealInput | Measured,
+    payment: RealInput | Measured,
     when: When = ...,
 ) -> Measured: ...
 @overload
@@ -262,12 +277,12 @@ def annuity_pv_f32(
     when: When = ...,
 ) -> Measured: ...
 @overload
-def annuity_fv(rate: float, nper: float, payment: float, when: When = ...) -> float: ...
+def annuity_fv(rate: RealInput, nper: RealInput, payment: RealInput, when: When = ...) -> float: ...
 @overload
 def annuity_fv(
-    rate: float | Measured,
-    nper: float | Measured,
-    payment: float | Measured,
+    rate: RealInput | Measured,
+    nper: RealInput | Measured,
+    payment: RealInput | Measured,
     when: When = ...,
 ) -> Measured: ...
 @overload
@@ -280,13 +295,15 @@ def annuity_fv_f32(
     when: When = ...,
 ) -> Measured: ...
 @overload
-def growing_annuity_pv(rate: float, growth: float, nper: float, payment: float) -> float: ...
+def growing_annuity_pv(
+    rate: RealInput, growth: RealInput, nper: RealInput, payment: RealInput
+) -> float: ...
 @overload
 def growing_annuity_pv(
-    rate: float | Measured,
-    growth: float | Measured,
-    nper: float | Measured,
-    payment: float | Measured,
+    rate: RealInput | Measured,
+    growth: RealInput | Measured,
+    nper: RealInput | Measured,
+    payment: RealInput | Measured,
 ) -> Measured: ...
 @overload
 def growing_annuity_pv_f32(rate: float, growth: float, nper: float, payment: float) -> float: ...
@@ -298,9 +315,11 @@ def growing_annuity_pv_f32(
     payment: float | Measured,
 ) -> Measured: ...
 @overload
-def perpetuity(rate: float, payment: float, when: When = ...) -> float: ...
+def perpetuity(rate: RealInput, payment: RealInput, when: When = ...) -> float: ...
 @overload
-def perpetuity(rate: float | Measured, payment: float | Measured, when: When = ...) -> Measured: ...
+def perpetuity(
+    rate: RealInput | Measured, payment: RealInput | Measured, when: When = ...
+) -> Measured: ...
 @overload
 def perpetuity_f32(rate: float, payment: float, when: When = ...) -> float: ...
 @overload
@@ -308,10 +327,10 @@ def perpetuity_f32(
     rate: float | Measured, payment: float | Measured, when: When = ...
 ) -> Measured: ...
 @overload
-def growing_perpetuity(rate: float, growth: float, payment: float) -> float: ...
+def growing_perpetuity(rate: RealInput, growth: RealInput, payment: RealInput) -> float: ...
 @overload
 def growing_perpetuity(
-    rate: float | Measured, growth: float | Measured, payment: float | Measured
+    rate: RealInput | Measured, growth: RealInput | Measured, payment: RealInput | Measured
 ) -> Measured: ...
 @overload
 def growing_perpetuity_f32(rate: float, growth: float, payment: float) -> float: ...
@@ -321,13 +340,13 @@ def growing_perpetuity_f32(
 ) -> Measured: ...
 @overload
 def sinking_fund_payment(
-    rate: float, nper: float, future_value: float, when: When = ...
+    rate: RealInput, nper: RealInput, future_value: RealInput, when: When = ...
 ) -> float: ...
 @overload
 def sinking_fund_payment(
-    rate: float | Measured,
-    nper: float | Measured,
-    future_value: float | Measured,
+    rate: RealInput | Measured,
+    nper: RealInput | Measured,
+    future_value: RealInput | Measured,
     when: When = ...,
 ) -> Measured: ...
 @overload
@@ -342,18 +361,20 @@ def sinking_fund_payment_f32(
     when: When = ...,
 ) -> Measured: ...
 @overload
-def straight_line(cost: float, salvage: float, life: int) -> float: ...
+def straight_line(cost: RealInput, salvage: RealInput, life: int) -> float: ...
 @overload
-def straight_line(cost: float | Measured, salvage: float | Measured, life: int) -> Measured: ...
+def straight_line(
+    cost: RealInput | Measured, salvage: RealInput | Measured, life: int
+) -> Measured: ...
 @overload
 def straight_line_f32(cost: float, salvage: float, life: int) -> float: ...
 @overload
 def straight_line_f32(cost: float | Measured, salvage: float | Measured, life: int) -> Measured: ...
 @overload
-def declining_balance(cost: float, salvage: float, life: int, period: int) -> float: ...
+def declining_balance(cost: RealInput, salvage: RealInput, life: int, period: int) -> float: ...
 @overload
 def declining_balance(
-    cost: float | Measured, salvage: float | Measured, life: int, period: int
+    cost: RealInput | Measured, salvage: RealInput | Measured, life: int, period: int
 ) -> Measured: ...
 @overload
 def declining_balance_f32(cost: float, salvage: float, life: int, period: int) -> float: ...
@@ -362,10 +383,12 @@ def declining_balance_f32(
     cost: float | Measured, salvage: float | Measured, life: int, period: int
 ) -> Measured: ...
 @overload
-def double_declining_balance(cost: float, salvage: float, life: int, period: int) -> float: ...
+def double_declining_balance(
+    cost: RealInput, salvage: RealInput, life: int, period: int
+) -> float: ...
 @overload
 def double_declining_balance(
-    cost: float | Measured, salvage: float | Measured, life: int, period: int
+    cost: RealInput | Measured, salvage: RealInput | Measured, life: int, period: int
 ) -> Measured: ...
 @overload
 def double_declining_balance_f32(cost: float, salvage: float, life: int, period: int) -> float: ...
@@ -374,10 +397,10 @@ def double_declining_balance_f32(
     cost: float | Measured, salvage: float | Measured, life: int, period: int
 ) -> Measured: ...
 @overload
-def sum_of_years_digits(cost: float, salvage: float, life: int, period: int) -> float: ...
+def sum_of_years_digits(cost: RealInput, salvage: RealInput, life: int, period: int) -> float: ...
 @overload
 def sum_of_years_digits(
-    cost: float | Measured, salvage: float | Measured, life: int, period: int
+    cost: RealInput | Measured, salvage: RealInput | Measured, life: int, period: int
 ) -> Measured: ...
 @overload
 def sum_of_years_digits_f32(cost: float, salvage: float, life: int, period: int) -> float: ...
@@ -386,10 +409,10 @@ def sum_of_years_digits_f32(
     cost: float | Measured, salvage: float | Measured, life: int, period: int
 ) -> Measured: ...
 @overload
-def balance_after(rate: float, nper: int, principal: float, k: int) -> float: ...
+def balance_after(rate: RealInput, nper: int, principal: RealInput, k: int) -> float: ...
 @overload
 def balance_after(
-    rate: float | Measured, nper: int, principal: float | Measured, k: int
+    rate: RealInput | Measured, nper: int, principal: RealInput | Measured, k: int
 ) -> Measured: ...
 @overload
 def balance_after_f32(rate: float, nper: int, principal: float, k: int) -> float: ...
@@ -398,9 +421,11 @@ def balance_after_f32(
     rate: float | Measured, nper: int, principal: float | Measured, k: int
 ) -> Measured: ...
 @overload
-def total_interest(rate: float, nper: int, principal: float) -> float: ...
+def total_interest(rate: RealInput, nper: int, principal: RealInput) -> float: ...
 @overload
-def total_interest(rate: float | Measured, nper: int, principal: float | Measured) -> Measured: ...
+def total_interest(
+    rate: RealInput | Measured, nper: int, principal: RealInput | Measured
+) -> Measured: ...
 @overload
 def total_interest_f32(rate: float, nper: int, principal: float) -> float: ...
 @overload
@@ -408,9 +433,11 @@ def total_interest_f32(
     rate: float | Measured, nper: int, principal: float | Measured
 ) -> Measured: ...
 @overload
-def total_paid(rate: float, nper: int, principal: float) -> float: ...
+def total_paid(rate: RealInput, nper: int, principal: RealInput) -> float: ...
 @overload
-def total_paid(rate: float | Measured, nper: int, principal: float | Measured) -> Measured: ...
+def total_paid(
+    rate: RealInput | Measured, nper: int, principal: RealInput | Measured
+) -> Measured: ...
 @overload
 def total_paid_f32(rate: float, nper: int, principal: float) -> float: ...
 @overload
@@ -635,11 +662,15 @@ def bond_duration_f32(
     next_coupon_fraction: float,
     yield_rate: float,
 ) -> BondDuration: ...
-def zero_coupon_price(face: float, yield_rate: float, frequency: int, years: float) -> float: ...
+def zero_coupon_price(
+    face: RealInput, yield_rate: RealInput, frequency: int, years: RealInput
+) -> float: ...
 def zero_coupon_price_f32(
     face: float, yield_rate: float, frequency: int, years: float
 ) -> float: ...
-def zero_coupon_yield(price: float, face: float, frequency: int, years: float) -> float: ...
+def zero_coupon_yield(
+    price: RealInput, face: RealInput, frequency: int, years: RealInput
+) -> float: ...
 def zero_coupon_yield_f32(price: float, face: float, frequency: int, years: float) -> float: ...
 def day_count_factor(
     start: Date, end: Date, convention: int, next_coupon: Date | None = None, frequency: int = 0
