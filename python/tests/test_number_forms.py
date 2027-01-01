@@ -99,8 +99,8 @@ def test_no_numpy_import() -> None:
         [
             sys.executable,
             "-c",
-            "import sys; import pyrmathfinitemath as fm; "
-            "fm.simple_interest(100.0, 0.05, 2.0); assert 'numpy' not in sys.modules",
+            ("import sys; import pyrmathfinitemath as fm; "
+             "fm.simple_interest(100.0, 0.05, 2.0); assert 'numpy' not in sys.modules"),
         ],
         capture_output=True,
         text=True,
