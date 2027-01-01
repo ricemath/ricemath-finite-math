@@ -363,6 +363,18 @@ unchanged, as are the library implementation and fixtures.
   explicitly states that no full scan has completed. This enumeration is
   not a score; D7.9 remains SKIPPED at B.
 
+- `nice -n 10 go test -C go -p 2 -count=1 -run TestFresh .`:
+  **passes** with the existing oracle allowance. The strict D5.16 diagnostic
+  printed above was rerun against the newly emitted Rust reference: the inner
+  `TestFreshTVMParity` command exits **1**, with the same **15 of 120** points
+  outside one ulp. D5.16 remains **no**, at B; no tolerance was loosened.
+- `nice -n 10 python3 -I -B tools/sverif/recompute_k.py`:
+  **3,113 f32 and 3,184 f64 numeric rows; 395 f32 and 348 f64 error rows;
+  zero violations and zero rows with k above recomputed**.
+- `python3 -I tools/check_user_text.py`: **OK**;
+  `python3 -I tools/lint/check_fn_docs.py`: **exit 0**;
+  `git diff --check`: **exit 0**.
+
 The focused `mw-test` wrapper was tried first. Extra offline arguments were
 rejected as duplicates; calls naming Rust test files then selected zero tests
 and exited 1. Those are not passing results. The explicit Cargo target command

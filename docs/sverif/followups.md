@@ -10,7 +10,8 @@ F1, F2, F4 and F5 remain closed on the 45 focused Rust checks.
 
 The current pure Go fresh test allows an oracle-tolerance fallback for `npv`,
 `irr`, `rate` and `mirr`. The strict diagnostic in `report.md` rejects that
-fallback and fails on 15 of 120 fresh TVM points. C, wasm, Go cgo, ctypes and
+fallback and again fails on 15 of 120 fresh TVM points against the newly
+generated Rust reference. C, wasm, Go cgo, ctypes and
 pyo3 focused checks pass. No mathematical implementation was changed here.
 
 A follow-up must bring pure Go within the existing one-ulp criterion and
