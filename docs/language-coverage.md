@@ -19,8 +19,6 @@ remain available. These rows record that boundary, not a restriction of either l
 
 | language | function | reason |
 | --- | --- | --- |
-| wasm | *_ratio | the forms of this language come with its own task |
-| wasm | *_i64 | the forms of this language come with its own task |
 | go | *_ratio | the forms of this language come with its own task |
 | go | *_i64 | the forms of this language come with its own task |
 | ada | *_ratio | the forms of this language come with its own task |

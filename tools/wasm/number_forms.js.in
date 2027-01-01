@@ -1,0 +1,45 @@
+  /** @param {any} value @returns {number} */
+  function ratioNumber(value) {
+    const pair = typeof value === "bigint" ? { num: value, den: 1n } : value;
+    const minimum = -(1n << 63n), maximum = (1n << 63n) - 1n;
+    if (!pair || typeof pair.num !== "bigint" || typeof pair.den !== "bigint"
+        || pair.num < minimum || pair.num > maximum
+        || pair.den < minimum || pair.den > maximum || pair.den === 0n) {
+      throw badCall("ratio", "requires signed 64-bit bigint parts and a nonzero denominator");
+    }
+    // Reduce before conversion so an integral fraction cannot hide an inexact integer.
+    let a = pair.num < 0n ? -pair.num : pair.num;
+    let b = pair.den < 0n ? -pair.den : pair.den;
+    while (b !== 0n) { const remainder = a % b; a = b; b = remainder; }
+    const num = pair.num / a, den = pair.den / a;
+    if ((den === 1n || den === -1n) && BigInt(Number(num)) !== num) {
+      throw badCall("ratio", "integer is not exactly representable in f64");
+    }
+    return Number(num) / Number(den);
+  }
+  const f64 = functions(exports.rm_finite_wasm_call, exports.rm_finite_wasm_call_u,
+    exports.rm_finite_wasm_call_dated, exports.rm_finite_wasm_call_whole);
+  const f32 = functions(exports.rm_finite_wasm_call_f32, exports.rm_finite_wasm_call_f32_u,
+    exports.rm_finite_wasm_call_dated_f32, exports.rm_finite_wasm_call_whole_f32);
+  /** @type {[string, string, number[]][]} */
+  const forms = METADATA;
+  for (const [member, suffix, positions] of forms) {
+    const plain = suffix === "F32" ? f32[member] : f64[member];
+    const form = (/** @type {any[]} */ ...args) => {
+      const converted = args.slice();
+      for (const i of positions) {
+        if (suffix === "F32") {
+          if (typeof args[i] !== "number") throw badCall(member, "requires number inputs");
+          converted[i] = Math.fround(args[i]);
+        } else {
+          if (suffix === "I64" && typeof args[i] !== "bigint") {
+            throw badCall(member, "requires bigint inputs");
+          }
+          converted[i] = ratioNumber(args[i]);
+        }
+      }
+      return plain(...converted);
+    };
+    f64[member + suffix] = form;
+    f32[member + suffix] = form;
+  }
