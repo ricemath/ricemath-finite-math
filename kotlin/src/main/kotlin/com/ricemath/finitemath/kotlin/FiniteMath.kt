@@ -9,16 +9,16 @@ import com.ricemath.finitemath.Bonds.Duration
 import com.ricemath.finitemath.Bonds.DurationF32
 import com.ricemath.finitemath.Bonds.Price
 import com.ricemath.finitemath.Bonds.PriceF32
-import com.ricemath.finitemath.LinearProgramming.WholeTask.ExtraPaymentEffect
-import com.ricemath.finitemath.LinearProgramming.WholeTask.LoanComparison
-import com.ricemath.finitemath.LinearProgramming.WholeTask.LoanSummary
-import com.ricemath.finitemath.LinearProgramming.WholeTask.LoanTerms
-import com.ricemath.finitemath.LinearProgramming.WholeTask.SavingsGoal
 import com.ricemath.finitemath.Measured
 import com.ricemath.finitemath.Period
 import com.ricemath.finitemath.PeriodF32
 import com.ricemath.finitemath.UncertainResult
 import com.ricemath.finitemath.When
+import com.ricemath.finitemath.WholeTask.ExtraPaymentEffect
+import com.ricemath.finitemath.WholeTask.LoanComparison
+import com.ricemath.finitemath.WholeTask.LoanSummary
+import com.ricemath.finitemath.WholeTask.LoanTerms
+import com.ricemath.finitemath.WholeTask.SavingsGoal
 import java.time.LocalDate
 
 /** FiniteMath: named and default arguments over the Java class `FiniteMath`. */
