@@ -23,6 +23,51 @@ pub(crate) fn is_zero(v: f64) -> bool {
     Float::abs(v) <= 0.0
 }
 
+/// Standard deviation of a linear form, retaining the direct sum when it is finite.
+pub(crate) fn linear_sd<const N: usize>(
+    g: &[f64; N],
+    u: &[f64; N],
+    r: &[[f64; N]; N],
+) -> f64 {
+    let mut var = 0.0;
+    for i in 0..N {
+        let ui = at1(u, i);
+        if ui <= 0.0 { continue; }
+        for j in 0..N {
+            let uj = at1(u, j);
+            let rho = at2(r, i, j);
+            if uj > 0.0 && rho != 0.0 {
+                var += at1(g, i) * at1(g, j) * ui * uj * rho;
+            }
+        }
+    }
+    if var.is_finite() {
+        return <f64 as Float>::sqrt(var.max(0.0));
+    }
+    let mut m = 0.0_f64;
+    for i in 0..N {
+        let product = at1(g, i) * at1(u, i);
+        if !product.is_finite() { return f64::INFINITY; }
+        m = m.max(product.abs());
+    }
+    if m == 0.0 { return 0.0; }
+    let mut scaled = 0.0;
+    for i in 0..N {
+        let ui = at1(u, i);
+        if ui <= 0.0 { continue; }
+        for j in 0..N {
+            let uj = at1(u, j);
+            let rho = at2(r, i, j);
+            if uj > 0.0 && rho != 0.0 {
+                scaled += (at1(g, i) * ui / m) * (at1(g, j) * uj / m) * rho;
+            }
+        }
+    }
+    let normalized = scaled.max(0.0);
+    if !normalized.is_finite() { return f64::INFINITY; }
+    m * <f64 as Float>::sqrt(normalized)
+}
+
 fn at1<const N: usize>(a: &[f64; N], i: usize) -> f64 {
     a.get(i).copied().unwrap_or(0.0)
 }
@@ -143,23 +188,13 @@ pub(crate) fn propagate<T: Float, const N: usize>(
         check_correlation(&r)?;
     }
     let p = probe(&xv, &u, &r);
-    let mut var = 0.0_f64;
     for (i, name) in c.names.iter().enumerate() {
-        let (gi, ui) = (at1(&p.grad, i), at1(&u, i));
+        let gi = at1(&p.grad, i);
         if !gi.is_finite() && (ui > 0.0 || c.promise) {
             return Err(UncertainError::Unavailable(Unavailable { reason: name }));
         }
-        if ui <= 0.0 {
-            continue;
-        }
-        for j in 0..N {
-            let uj = at1(&u, j);
-            if uj > 0.0 {
-                var += gi * at1(&p.grad, j) * ui * uj * at2(&r, i, j);
-            }
-        }
     }
-    let std = <f64 as Float>::sqrt(var.max(0.0));
+    let std = linear_sd(&p.grad, &u, &r);
     if !std.is_finite() {
         return Err(UncertainError::Unavailable(Unavailable {
             reason: "the standard deviation is not finite",
