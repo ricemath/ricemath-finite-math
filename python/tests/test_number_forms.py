@@ -160,7 +160,9 @@ def flatten(value):
 
 plain = getattr(fm, NAME)
 single = getattr(fm, NAME + '_f32')
+calls = []
 def checked(*args, **kwargs):
+    calls.append(NAME)
     expected = single(*args, **kwargs)
     bound = inspect.signature(plain).bind(*args, **kwargs)
     bound.apply_defaults()
@@ -174,7 +176,7 @@ setattr(fm, NAME, checked)
 """
     result = subprocess.run(
         [sys.executable, "-"],
-        input="NAME = " + repr(name) + "\n" + setup + example[1],
+        input="NAME = " + repr(name) + "\n" + setup + example[1] + "\nassert calls\n",
         capture_output=True,
         text=True,
         check=False,
