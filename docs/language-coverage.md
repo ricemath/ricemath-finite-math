@@ -18,3 +18,6 @@ The table records alternate names and technical exclusions.
 | ada | finite_lp_solve | the name is Simplex.Solve, using Simplex.From_Float for inputs and Simplex.To_Float for outputs |
 | ada | finite_lp_solve_exact | the name is Simplex.Solve |
 | ada | finite_lp_solve_steps | the name is Simplex.Solve with On_Step |
+| excel | finite_error_kind | C status codes are converted by the wasm wrapper to exceptions and by Excel to cell errors; cells do not receive the encoded C error code that this decoder takes. |
+| excel | finite_error_kind_name | C error-kind names are carried in wasm exception messages and translated to Excel cell errors; the worksheet API does not return encoded C error codes to decode. |
+| excel | finite_status_name | C return statuses are consumed by the wasm wrapper, which returns values or throws exceptions; Excel formulas receive a value or a cell error rather than a C return status. |
