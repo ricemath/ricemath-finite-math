@@ -43,6 +43,7 @@ for my $name ( sort keys %MISSING ) {
 ok( Math::RiceMath::FiniteMath::Error->can('kind'), 'exceptions expose the variant name' );
 
 my @names;
+
 # The forms of this language for _ratio and _i64 come with its own task.
 open my $fh, '<', $header or croak $!;
 while ( my $line = <$fh> ) {
