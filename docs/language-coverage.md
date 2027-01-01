@@ -11,10 +11,13 @@ language, the function and the reason. A function that is in a language under an
 have the file, `git rm` it), then run the same command. Never join both sides: this brings back
 lines of finished functions.
 
-The table records the technical differences of each language API.
+The table records alternate names, technical differences of each language API and technical exclusions.
 
 | language | function | reason |
 | --- | --- | --- |
+| ada | finite_lp_solve | the name is Simplex.Solve, using Simplex.From_Float for inputs and Simplex.To_Float for outputs |
+| ada | finite_lp_solve_exact | the name is Simplex.Solve |
+| ada | finite_lp_solve_steps | the name is Simplex.Solve with On_Step |
 | csharp | finite_error_kind_name | the name is `ErrorKind.ToString()`: the name of an error kind is the name of the `ErrorKind` constant |
 | csharp | finite_extra_payment_effect | the result is a record of eight values that joins single functions of this language (`Calc.Pmt`, `Calc.TotalInterest`, `Calc.Nper`); the package gives each value on its own |
 | csharp | finite_loan_compare | the result is a record of seven values and the input is a pair of loan structs; the package gives each value on its own with `Calc.Pmt` and `Calc.TotalPaid` |
@@ -40,6 +43,11 @@ The table records the technical differences of each language API.
 | excel-xll | finite_xnpv | Excel has XNPV itself; the add-in does not copy it |
 | excel-xll | finite_xnpv_u | Excel has XNPV itself; the add-in does not copy it |
 | excel-xll | finite_xnpv_with | Excel has XNPV itself; the add-in does not copy it |
+| matlab | finite_extra_payment_effect | It gives a record of several results; the single functions that it joins are in this language (docs/matlab.md). |
+| matlab | finite_loan_compare | It gives a record of several results; the single functions that it joins are in this language (docs/matlab.md). |
+| matlab | finite_loan_summary | It gives a record of several results; the single functions that it joins are in this language (docs/matlab.md). |
+| matlab | finite_lp_solve_steps | It takes a callback for each tableau; the MEX gateway has no callback (docs/matlab.md). |
+| matlab | finite_savings_goal | It gives a record of several results; the single functions that it joins are in this language (docs/matlab.md). |
 | perl | finite_error_kind | Pure Perl calls return values or throw typed exception objects; there are no packed C error codes or numeric ABI statuses to decode. |
 | perl | finite_error_kind_name | Pure Perl calls return values or throw typed exception objects; there are no packed C error codes or numeric ABI statuses to decode. |
 | perl | finite_extra_payment_effect | It gives a record of several results; the single functions that it joins are in this language. |
