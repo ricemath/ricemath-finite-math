@@ -229,7 +229,7 @@ def shorten(text: str, langs: set[str]) -> tuple[str, list[str]]:
     candidates = sorted(
         str(path.relative_to(ROOT)) for path in (ROOT / "tools/gate.d").glob("[0-9][0-9]-*.sh")
     )
-    selected = " ".join(shlex.quote(name) for name in scoped_parts(candidates, langs))
+    selected = shlex.join(scoped_parts(candidates, langs))
     short = short.replace(
         "for part in tools/gate.d/[0-9][0-9]-*.sh; do", f"for part in {selected}; do"
     )
@@ -325,7 +325,9 @@ def self_test() -> int:
             errors.append(f"{lang}: the shell cannot read the shorter gate")
         if any(language(title) in langs for title in left_out):
             errors.append(f"{lang}: its own step or a NEEDS step is left out")
-        foreign = {language(title) for title, _ in sections(short)} - {None, "capi", *langs}
+        foreign = {
+            name for title, _ in sections(short) if (name := language(title)) is not None
+        } - {"capi", *langs}
         if foreign:
             errors.append(f"{lang}: unrelated binding steps remain: {sorted(foreign)}")
         if "GATE GREEN (SCOPED)" not in short:
