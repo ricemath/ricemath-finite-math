@@ -175,8 +175,6 @@ package body Ricemath_Finite_Math.Measured is
       N      : constant Positive := X'Length;
       Result : Measured_Result;
       Var    : Real := 0.0;
-      R0     : constant Integer := Corr'First (1);
-      C0     : constant Integer := Corr'First (2);
 
       function Deviation return Real is
          U : Real_Array (1 .. N);
