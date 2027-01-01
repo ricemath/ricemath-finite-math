@@ -1,0 +1,1 @@
+- Excel Office.js: add loan summary, loan comparison, extra-payment effect, savings goal and exact simplex tableau trace as registered spill functions; document C error-introspection exclusions and replay generated reference cases.
