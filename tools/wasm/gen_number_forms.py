@@ -173,7 +173,8 @@ def render() -> dict[Path, str]:
     header = (ROOT / "capi/include/ricemath_finite_math.h").read_text(encoding="utf-8")
     metadata, types, examples, exclusions = inventory(signatures, header)
     runtime = (HERE / "number_forms.js.in").read_text(encoding="utf-8")
-    runtime = runtime.replace("METADATA", json.dumps(metadata, indent=2))
+    encoded = "[\n" + ",\n".join("    " + json.dumps(row) for row in metadata) + "\n  ]"
+    runtime = runtime.replace("METADATA", encoded)
     source = replace(
         JS.read_text(encoding="utf-8"), runtime, "  return { version, exports, functionNames,"
     )
