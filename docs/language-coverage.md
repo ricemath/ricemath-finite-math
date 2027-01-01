@@ -19,9 +19,6 @@ remain available. These rows record that boundary, not a restriction of either l
 
 | language | function | reason |
 | --- | --- | --- |
-<<<<<<< HEAD
-| go | finite_lp_solve_exact | the name is LpSolve |
-=======
 | ada | finite_lp_solve | the name is Simplex.Solve, using Simplex.From_Float for inputs and Simplex.To_Float for outputs |
 | ada | finite_lp_solve_exact | the name is Simplex.Solve |
 | ada | finite_lp_solve_steps | the name is Simplex.Solve with On_Step |
@@ -54,6 +51,7 @@ remain available. These rows record that boundary, not a restriction of either l
 | fortran | finite_loan_compare | It gives a record of several results; the single functions that it joins are in this language (fortran/README.md). |
 | fortran | finite_loan_summary | It gives a record of several results; the single functions that it joins are in this language (fortran/README.md). |
 | fortran | finite_savings_goal | It gives a record of several results; the single functions that it joins are in this language (fortran/README.md). |
+| go | finite_lp_solve_exact | the name is LpSolve |
 | matlab | finite_extra_payment_effect | It gives a record of several results; the single functions that it joins are in this language (docs/matlab.md). |
 | matlab | finite_loan_compare | It gives a record of several results; the single functions that it joins are in this language (docs/matlab.md). |
 | matlab | finite_loan_summary | It gives a record of several results; the single functions that it joins are in this language (docs/matlab.md). |
@@ -71,4 +69,3 @@ remain available. These rows record that boundary, not a restriction of either l
 | r | finite_loan_compare | It gives a record of several results; the single functions that it joins are in this language (r/README.md; r/tests/testthat/test-bonds.R). |
 | r | finite_loan_summary | It gives a record of several results; the single functions that it joins are in this language (r/README.md; r/tests/testthat/test-bonds.R). |
 | r | finite_savings_goal | It gives a record of several results; the single functions that it joins are in this language (r/README.md; r/tests/testthat/test-bonds.R). |
->>>>>>> 07f770cf5776884a17741c84d272c333962dc61b

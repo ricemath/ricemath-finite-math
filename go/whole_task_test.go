@@ -195,8 +195,10 @@ func TestErrorKind(t *testing.T) {
 	if ErrorKind(513) != 1 || ErrorKind(0) != 0 {
 		t.Fatal("kind")
 	}
-	want := []string{"ok", "invalid_input", "length_mismatch", "singular", "no_value",
-		"no_solution", "null_pointer", "panic", "unknown_error"}
+	want := []string{
+		"ok", "invalid_input", "length_mismatch", "singular", "no_value",
+		"no_solution", "null_pointer", "panic", "unknown_error",
+	}
 	for k, name := range want {
 		if ErrorKindName(int32(k)) != name || ErrorKindName(int32(k)+256) != name {
 			t.Fatalf("kind %d: %s", k, ErrorKindName(int32(k)))
