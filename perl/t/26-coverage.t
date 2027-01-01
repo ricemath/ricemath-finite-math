@@ -47,6 +47,7 @@ my @names;
 while ( my $line = <$fh> ) {
     my ($name) = $line =~ /^(?:int32_t\ |const\ char\ \*)rm_finite_(\w+)\(/msx;
     next if !defined $name;
+
     # The forms of this language for _ratio and _i64 come with its own task.
     next
         if $name =~ /_f32\z/msx
