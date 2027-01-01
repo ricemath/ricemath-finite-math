@@ -141,6 +141,8 @@ def sections(text: str) -> list[tuple[str, str]]:
 
 def is_setup(line: str) -> bool:
     """Recognize assignments alone, without treating ENV=value command as setup."""
+    if re.fullmatch(r"\s*[A-Za-z_]\w*\s*\(\)\s*\{.*\}\s*", line):
+        return True
     try:
         tokens = shlex.split(line, comments=True)
     except ValueError:
@@ -181,7 +183,11 @@ def uses(later: str, name: str) -> bool:
         later,
         re.MULTILINE,
     )
-    again = re.search(rf"^\s*(?:export\s+)?{name}(?:=|\s*\(\)).*$", later, re.MULTILINE)
+    again = re.search(
+        rf"^\s*(?:export\s+)?{name}(?:=[^\n]*?(?=\s*(?:\|\||&&|;|$))|\s*\(\))",
+        later,
+        re.MULTILINE,
+    )
     return bool(use and not (again and again.end() < use.start()))
 
 
@@ -255,6 +261,20 @@ def valid(text: str) -> bool:
     return asyncio.run(_run("bash", "-n", text=text))[0] == 0
 
 
+def shell_self_test() -> list[str]:
+    """Check setup, variable reuse and language gate-part isolation."""
+    errors = []
+    if uses('out=$(command) || echo "$out"', "out") or not uses('out="$out"', "out"):
+        errors.append("shell variable overwrite or self-reference was misread")
+    command = 'step "PHP package tests"\nENV=value run_tests\n'
+    if split_setup("PHP package tests", command) != [("PHP package tests", command)]:
+        errors.append("environment-prefixed test command was detached from its step")
+    candidates = ["tools/gate.d/60-php.sh", "tools/gate.d/60-go.sh", "tools/gate.d/50-lint.sh"]
+    if scoped_parts(candidates, {"php"}) != [candidates[0], candidates[2]]:
+        errors.append("gate parts: another language remains or a repository check is lost")
+    return errors
+
+
 def self_test() -> int:
     """Check the rules for each language on the gate of this library."""
     text = GATE.read_text()
@@ -287,12 +307,7 @@ def self_test() -> int:
         )
         if kept(files) != want
     ]
-    command = 'step "PHP package tests"\nENV=value run_tests\n'
-    if split_setup("PHP package tests", command) != [("PHP package tests", command)]:
-        errors.append("environment-prefixed test command was detached from its step")
-    candidates = ["tools/gate.d/60-php.sh", "tools/gate.d/60-go.sh", "tools/gate.d/50-lint.sh"]
-    if scoped_parts(candidates, {"php"}) != [candidates[0], candidates[2]]:
-        errors.append("gate parts: another language remains or a repository check is lost")
+    errors.extend(shell_self_test())
     # Given a tests-only change, when shortened, then Rust and repository checks stay.
     short, left_out = shorten(text, {"rust"})
     if "cargo test" in left_out or "cargo clippy -D warnings" in left_out:
