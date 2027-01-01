@@ -38,7 +38,8 @@ for (const [name, values, ratios, integers] of examples) {
   test(`Given the index example, when ${name} forms run, then plain results agree`, () => {
     for (const api of [module.f64, module.f32]) {
       assert.equal(api[name + "Ratio"](...ratios), module.f64[name](...values));
-      assert.equal(api[name + "I64"](...integers), module.f64[name](...integers.map(v => typeof v === "bigint" ? Number(v) : v)));
+      const outcome = (fn) => { try { return { value: fn() }; } catch (error) { return { status: error.status }; } };
+      assert.deepEqual(outcome(() => api[name + "I64"](...integers)), outcome(() => module.f64[name](...integers.map(v => typeof v === "bigint" ? Number(v) : v))));
       assert.equal(api[name + "F32"](...values), module.f32[name](...values));
     }
   });

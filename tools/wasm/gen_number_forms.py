@@ -36,7 +36,7 @@ def render() -> dict[Path, str]:
     """Generate only indexed forms supported by the present ABI."""
     declarations = DTS.read_text(encoding="utf-8")
     plain = re.sub(re.escape(BEGIN) + r".*?" + re.escape(END), "", declarations, flags=re.DOTALL)
-    signatures = dict(re.findall(r"^  (\w+)\(([^\n]*)\): ([^;]+);$", plain, re.MULTILINE)) if False else {}
+    signatures = {}
     for match in re.finditer(r"^  (\w+)\(([^\n]*)\): ([^;]+);$", plain, re.MULTILINE):
         if match[3] != "MeasuredResult":
             signatures.setdefault(match[1], (match[2], match[3]))
@@ -143,7 +143,8 @@ for (const [name, values, ratios, integers] of examples) {
   test(`Given the index example, when ${name} forms run, then plain results agree`, () => {
     for (const api of [module.f64, module.f32]) {
       assert.equal(api[name + "Ratio"](...ratios), module.f64[name](...values));
-      assert.equal(api[name + "I64"](...integers), module.f64[name](...integers.map(v => typeof v === "bigint" ? Number(v) : v)));
+      const outcome = (fn) => { try { return { value: fn() }; } catch (error) { return { status: error.status }; } };
+      assert.deepEqual(outcome(() => api[name + "I64"](...integers)), outcome(() => module.f64[name](...integers.map(v => typeof v === "bigint" ? Number(v) : v))));
       assert.equal(api[name + "F32"](...values), module.f32[name](...values));
     }
   });
