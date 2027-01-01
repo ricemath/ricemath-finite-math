@@ -8,7 +8,7 @@ use crate::depreciation::{
     declining_balance, double_declining_balance, straight_line, sum_of_years_digits,
 };
 use crate::uncertain::{Measured, Probe, Propagated, Uncertain, UncertainError};
-use crate::uncertain_core::{Call, propagate, sd_diff};
+use crate::uncertain_core::{Call, linear_sd, propagate, sd_diff};
 
 #[derive(Clone, Copy)]
 enum Kind {
@@ -20,13 +20,7 @@ enum Kind {
 
 /// The variance of a gradient `g` for the standard deviations `u` and correlations `r`.
 fn variance(g: [f64; 2], u: &[f64; 2], r: &[[f64; 2]; 2]) -> f64 {
-    let mut v = 0.0;
-    for ((gi, ui), row) in g.iter().zip(u).zip(r) {
-        for ((gj, uj), rij) in g.iter().zip(u).zip(row) {
-            v += gi * gj * ui * uj * rij;
-        }
-    }
-    v
+    linear_sd(&g, u, r)
 }
 
 /// `declining_balance`: `f = c q^(p-1) (1-q)` with `q = (s/c)^(1/life)`.
@@ -63,8 +57,8 @@ fn double_grad(
     let none = [0.0, 0.0];
     let gp = cost * pw * om - salvage;
     let gq = cost * pw - salvage;
-    let sd_p = <f64 as Float>::sqrt(variance([pw * om, -1.0], u, r).max(0.0));
-    let sd_q = <f64 as Float>::sqrt(variance([pw, -1.0], u, r).max(0.0));
+    let sd_p = variance([pw * om, -1.0], u, r);
+    let sd_q = variance([pw, -1.0], u, r);
     let here = if gq <= 0.0 { 2 } else { usize::from(gp < 0.0) };
     let sides = [a, b, none];
     // Seams: A|B where the book after this period meets salvage, B|C one period earlier.
