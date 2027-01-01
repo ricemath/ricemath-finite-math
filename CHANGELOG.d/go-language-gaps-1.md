@@ -1,2 +1,3 @@
 - Go: add `LoanSummary`, `LoanCompare`, `ExtraPaymentEffect`, `SavingsGoal`, `ErrorKind` and `ErrorKindName`, with replay tests of the whole-task reference table; `LpSolve` is the exact linear-program function.
 - Go: describe the shared reference table in plain words on the package page.
+- Go: check payment-date bounds before integer conversions and recognize wrapped input errors in replay tests.
