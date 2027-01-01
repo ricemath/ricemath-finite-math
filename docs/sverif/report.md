@@ -12,7 +12,7 @@ Evidence keys: **N** = `tests/sverif.rs::fresh_f64/fresh_f32`, 504 fresh O/S cas
 | D1.11, D1.13 | yes | Cargo.toml retains std default, no dev-dependencies and the declared name/license. Dependencies are libm plus the owner-authorized num_core (AGENTS.md 1.4); the old libm-only statement predates that exception. No dependency was added by this task. |
 | D2.1 | yes | Final recheck: tests/sverif.rs quota_tvm_annuity_f32/f64 and pmt_subnormal_f32/f64 pass (F1); the full focused sverif target has 28 passed, none ignored. |
 | D2.2, D2.3, D2.4, D2.5 | yes | N independent O/S; R periods_rate/payment_parts and P inverse/residual/parts laws. N npv and R cash_flows check the time-zero convention. |
-| D2.6, D2.21, D4.27 | yes | Final recheck: quota_irr_f32/f64, cross_precision_f32_rounded_points and d221_applicability_is_read_evidence pass. The applicability qualification remains: no published f64 coefficient set is identified in this release scope. |
+| D2.6, D2.21, D4.27 | yes | Final recheck: quota_irr_f32/f64, cross_precision_f32_rounded_points and d221_applicability_is_read_evidence pass. The applicability qualification remains: no published f64 coefficients identified in this release scope. |
 | D2.7, D2.8, D2.9, D2.10, D2.14 | yes | N mirr/interest and R interest/cash_flows; conversion properties in P. N depreciation and R depreciation recurrence/conservation properties. |
 | D2.11 | yes | Final recheck: quota_tvm_annuity_f32/f64 and sinking_subnormal_f32/f64 pass (F1). |
 | D2.12, D2.13, D2.15, D2.16 | yes | N loan functions; period recurrence S; new test closes exactly 100 loans. N has fresh matrix O/S and generated NumPy X; R matrix/linsys checks products/residuals. Fresh replay asserts X with the common route-X bound. |
@@ -323,6 +323,6 @@ The session expressly forbids running the full gate; no new `GATE GREEN`
 result is asserted. This execution deferral does not invent a mathematical
 finding or close D7.9. No source is required from the denylist.
 
-Grade: **B**, the grade of the sole open finding F3 (D7.9).
+Grade: **B**, the grade of the sole open finding F3 (D5.16 and D7.9).
 
 SVERIF: B 2026-12-31 ac676e802cbb39fac7b1c8398be1ec8d1a88aada
