@@ -2,11 +2,13 @@
 """Given the ctypes layer and the pyo3 module, compare their public names."""
 
 import inspect
+from fractions import Fraction
 
 import pyrmathfinitemath
+import pytest
 from pyrmathfinitemath import _ctypes_layer, _errors
 from pyrmathfinitemath import _native_pyo3 as compiled
-from pyrmathfinitemath._number_forms_data import SPECS
+from pyrmathfinitemath._number_forms_data import EXAMPLES, SPECS
 
 # Names of the ctypes loader only; the compiled module loads no C library.
 LOADER_ONLY = {"LibraryNotFoundError", "__version__"}
@@ -69,3 +71,16 @@ def test_package_uses_compiled_module() -> None:
             assert inspect.signature(public) == inspect.signature(native), name
         else:
             assert public is native, name
+
+
+@pytest.mark.parametrize("name", list(EXAMPLES))
+@pytest.mark.parametrize("suffix", ["", "_f32"])
+def test_package_float_bits_match_compiled(name: str, suffix: str) -> None:
+    """Given manifest examples as floats, when wrapped, then compiled result bits stay equal."""
+    args = [
+        float(Fraction(*value)) if kind == "double" else value
+        for (kind, _), value in zip(SPECS[name]["params"], EXAMPLES[name], strict=True)
+    ]
+    public = getattr(pyrmathfinitemath, name + suffix)
+    native = getattr(compiled, name + suffix)
+    assert public(*args).hex() == native(*args).hex()
