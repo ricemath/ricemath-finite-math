@@ -11,10 +11,13 @@ language, the function and the reason. A function that is in a language under an
 have the file, `git rm` it), then run the same command. Never join both sides: this brings back
 lines of finished functions.
 
-An empty table means that each language can have each function.
+The table records alternate names and technical exclusions.
 
 | language | function | reason |
 | --- | --- | --- |
+| ada | finite_lp_solve | the name is Simplex.Solve, using Simplex.From_Float for inputs and Simplex.To_Float for outputs |
+| ada | finite_lp_solve_exact | the name is Simplex.Solve |
+| ada | finite_lp_solve_steps | the name is Simplex.Solve with On_Step |
 | csharp | finite_error_kind_name | the name is `ErrorKind.ToString()`: the name of an error kind is the name of the `ErrorKind` constant |
 | csharp | finite_extra_payment_effect | the result is a record of eight values that joins single functions of this language (`Calc.Pmt`, `Calc.TotalInterest`, `Calc.Nper`); the package gives each value on its own |
 | csharp | finite_loan_compare | the result is a record of seven values and the input is a pair of loan structs; the package gives each value on its own with `Calc.Pmt` and `Calc.TotalPaid` |
