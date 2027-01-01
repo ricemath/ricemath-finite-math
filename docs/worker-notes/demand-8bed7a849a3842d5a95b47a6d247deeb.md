@@ -4,3 +4,5 @@ Run the relevant focused tests and independent verification commands; do not cha
 Record each result, retained limits and the grade; leave the full gate to factory validation as required by this session.
 Rechecked the current dispositions: only F3 D7.9 remains open in the latest report; started the 45 focused Rust tests and am checking oracle and binding evidence independently.
 The first mw-test invocation used unsupported command syntax and failed before testing; retried with named test files. Started read-only fresh-oracle reproduction and tolerance recalibration.
+All 45 focused Rust tests passed; 508 O/S rows reproduced with 120 upstream X values explicitly not recomputed. Inventory confirms 306 mutants. Binding parity and calibration checks are next.
+The oracle reproduces the stored input set on installed mpmath/NumPy. The full-mutation report still explicitly says no complete scan; no source is blocked by provenance.
