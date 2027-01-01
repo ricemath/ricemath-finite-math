@@ -25,7 +25,7 @@ fn consumers_skip_only_forms_with_a_plain_function() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
         .unwrap();
-    let script = r#"
+    let script = r"
 import importlib.util
 from types import SimpleNamespace
 spec = importlib.util.spec_from_file_location('fortran_gen', 'fortran/tools/gen.py')
@@ -36,7 +36,7 @@ header = '\n'.join('int32_t rm_finite_' + name +
     for name in ('sample', 'sample_ratio', 'sample_i64', 'unknown_ratio', 'unknown_i64'))
 module.HEADER = SimpleNamespace(read_text=lambda: header)
 assert {name for name, _ in module.functions()} == {'sample', 'unknown_ratio', 'unknown_i64'}
-"#;
+";
     let output = Command::new("python3")
         .args(["-I", "-c", script])
         .current_dir(root)
