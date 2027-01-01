@@ -9,6 +9,11 @@ import com.ricemath.finitemath.Bonds.Duration
 import com.ricemath.finitemath.Bonds.DurationF32
 import com.ricemath.finitemath.Bonds.Price
 import com.ricemath.finitemath.Bonds.PriceF32
+import com.ricemath.finitemath.LinearProgramming.WholeTask.ExtraPaymentEffect
+import com.ricemath.finitemath.LinearProgramming.WholeTask.LoanComparison
+import com.ricemath.finitemath.LinearProgramming.WholeTask.LoanSummary
+import com.ricemath.finitemath.LinearProgramming.WholeTask.LoanTerms
+import com.ricemath.finitemath.LinearProgramming.WholeTask.SavingsGoal
 import com.ricemath.finitemath.Measured
 import com.ricemath.finitemath.Period
 import com.ricemath.finitemath.PeriodF32
@@ -25,6 +30,78 @@ object FiniteMath {
      * @see C function: `rm_finite_version`
      */
     fun version(): String = com.ricemath.finitemath.FiniteMath.version()
+
+    /**
+     * Returns the C name of an error kind, ignoring encoded argument bits.
+     *
+     * @param code C error kind or encoded error code
+     * @return lower case C name, or `unknown`
+     * @see C function: `rm_finite_error_kind_name`
+     */
+    fun errorKindName(code: Int): String = com.ricemath.finitemath.FiniteMath.errorKindName(code)
+
+    /**
+     * Returns the C name of an unencoded status.
+     *
+     * @param status raw C status; encoded argument codes give `unknown`
+     * @return lower case C name, including `ok` for zero
+     * @see C function: `rm_finite_status_name`
+     */
+    fun statusName(status: Int): String = com.ricemath.finitemath.FiniteMath.statusName(status)
+
+    /**
+     * Gives the payment, totals, first payment parts and last payment date of a loan.
+     *
+     * @param principal amount borrowed, above zero
+     * @param ratePercentPerYear nominal annual rate in percent, from 0 to 1000
+     * @param paymentsPerYear frequency: 1, 2, 3, 4, 6, 12, 26 or 52
+     * @param payments number of payments, from 1 to 10000
+     * @param firstDate date of the first payment; year from 1 to 9999
+     * @return the loan summary; use [schedule] for its table
+     * @throws FiniteMathException when the C library rejects an input
+     * @see C function: `rm_finite_loan_summary`
+     */
+    fun loanSummary(principal: Double, ratePercentPerYear: Double, paymentsPerYear: Long, payments: Long, firstDate: LocalDate): LoanSummary = com.ricemath.finitemath.FiniteMath.loanSummary(principal, ratePercentPerYear, paymentsPerYear, payments, firstDate)
+
+    /**
+     * Compares two loans including their fees.
+     *
+     * @param a terms of the first loan; fees are finite and nonnegative
+     * @param b terms of the second loan; the ranges of [loanSummary] apply to both loans
+     * @return payments, costs, signed differences and the cheaper loan
+     * @throws FiniteMathException when the C library rejects an input
+     * @see C function: `rm_finite_loan_compare`
+     */
+    fun loanCompare(a: LoanTerms, b: LoanTerms): LoanComparison = com.ricemath.finitemath.FiniteMath.loanCompare(a, b)
+
+    /**
+     * Gives the savings from adding an extra amount to every loan payment.
+     *
+     * @param principal amount borrowed, above zero
+     * @param ratePercentPerYear nominal annual rate in percent, from 0 to 1000
+     * @param paymentsPerYear frequency: 1, 2, 3, 4, 6, 12, 26 or 52
+     * @param payments number of payments, from 1 to 10000
+     * @param extraPayment finite extra amount, zero or more
+     * @return payment counts, interest saved and final payment
+     * @throws FiniteMathException when the C library rejects an input
+     * @see C function: `rm_finite_extra_payment_effect`
+     */
+    fun extraPaymentEffect(principal: Double, ratePercentPerYear: Double, paymentsPerYear: Long, payments: Long, extraPayment: Double): ExtraPaymentEffect = com.ricemath.finitemath.FiniteMath.extraPaymentEffect(principal, ratePercentPerYear, paymentsPerYear, payments, extraPayment)
+
+    /**
+     * Gives the regular deposit needed to reach a target balance.
+     *
+     * @param target finite target, above zero
+     * @param startBalance finite initial balance, zero or more
+     * @param ratePercentPerYear nominal annual rate in percent, from 0 to 1000
+     * @param depositsPerYear frequency: 1, 2, 3, 4, 6, 12, 26 or 52
+     * @param deposits deposit count, from 1 to 10000
+     * @param when whether deposits occur at the start or end of each period
+     * @return deposit, totals and whether the goal needs no deposits
+     * @throws FiniteMathException when the C library rejects an input
+     * @see C function: `rm_finite_savings_goal`
+     */
+    fun savingsGoal(target: Double, startBalance: Double, ratePercentPerYear: Double, depositsPerYear: Long, deposits: Long, `when`: When = When.END): SavingsGoal = com.ricemath.finitemath.FiniteMath.savingsGoal(target, startBalance, ratePercentPerYear, depositsPerYear, deposits, `when`)
 
     /**
      * Tells you how much money you will have at the end, when you save a fixed amount each period. It also works for a loan that you pay back.
