@@ -1,3 +1,4 @@
+// @generated number-form regions by tools/wasm/gen_number_forms.py.
 export declare const STATUS: Readonly<{
   OK: 0; INVALID_INPUT: 1; LENGTH_MISMATCH: 2; SINGULAR: 3; NO_VALUE: 4;
   NO_SOLUTION: 5; NULL_POINTER: 6; PANIC: 7; UNKNOWN_ERROR: 8; BAD_CALL: 100;

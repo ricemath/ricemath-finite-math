@@ -1,3 +1,4 @@
+// @generated number-form regions by tools/wasm/gen_number_forms.py.
 /** Stable module statuses, plus malformed wrapper or ABI calls. @type {Readonly<Record<string, number>>} */
 export const STATUS = Object.freeze({
   OK: 0, INVALID_INPUT: 1, LENGTH_MISMATCH: 2, SINGULAR: 3, NO_VALUE: 4,

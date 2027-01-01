@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from gen_c_number_forms import rows, scalar_params
-from gen_number_forms import number, split_top
+from gen_number_forms import items_of, number, split_top
 
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
@@ -60,6 +60,65 @@ def example_row(row: dict[str, str], params: list[tuple[str, str]]) -> str:
             integers.append(f"{exact.numerator}n" if kind == "double" else values[-1])
     args = ", ".join(values)
     return f'  ["{member}", [{args}], [{", ".join(ratios)}], [{", ".join(integers)}]],'
+
+
+def js_value(text: str) -> str:
+    """Translate an indexed example expression without evaluating Rust code."""
+    text = text.strip()
+    if text.startswith("&["):
+        return "[" + ", ".join(js_value(v) for v in items_of(text)) + "]"
+    if text.startswith("&Bond {"):
+        fields = split_top(text.removeprefix("&Bond {").removesuffix("}"))
+        return (
+            "{"
+            + ", ".join(
+                camel(key.strip()) + ": " + js_value(value)
+                for key, value in (field.split(":", 1) for field in fields)
+            )
+            + "}"
+        )
+    if text.startswith("("):
+        return "[" + ", ".join(js_value(v) for v in split_top(text[1:-1])) + "]"
+    exact = number(text)
+    if exact is None:
+        raise ValueError(text)
+    return repr(float(exact))
+
+
+def shape_examples() -> str:
+    """Use index examples for arrays and records supported by the binding."""
+    cases = []
+    records = {
+        "loan_summary": [
+            "principal",
+            "ratePercentPerYear",
+            "paymentsPerYear",
+            "payments",
+            "firstPayment",
+        ],
+        "extra_payment_effect": [
+            "principal",
+            "ratePercentPerYear",
+            "paymentsPerYear",
+            "payments",
+            "extraPayment",
+        ],
+    }
+    header = (ROOT / "capi/include/ricemath_finite_math.h").read_text(encoding="utf-8")
+    for row in rows():
+        if (
+            not row["example"]
+            or row["f32"] == "-"
+            or row["module"] == "batch"
+            or scalar_params(row, header)
+        ):
+            continue
+        values = [js_value(v) for v in split_top(row["example"])]
+        if row["function"] in records:
+            pairs = zip(records[row["function"]], values, strict=True)
+            values = ["{" + ", ".join(k + ": " + v for k, v in pairs) + "}"]
+        cases.append(f'  ["{camel(row["function"])}", [{", ".join(values)}]],')
+    return "\n".join(cases)
 
 
 def inventory(signatures: dict, header: str) -> tuple[list, list, list, list]:
@@ -124,6 +183,11 @@ def render() -> dict[Path, str]:
         "f64, f32 };",
         source,
     )
+    marker = "// @generated number-form regions by tools/wasm/gen_number_forms.py.\n"
+    if not source.startswith(marker):
+        source = marker + source
+    if not declarations.startswith(marker):
+        declarations = marker + declarations
     types.insert(0, "")
     declarations = replace(declarations, "\n".join(types) + "\n", "  call(name: string")
     if "export type RatioInput" not in declarations:
@@ -133,6 +197,7 @@ def render() -> dict[Path, str]:
         )
     tests = (HERE / "number_forms.mjs.in").read_text(encoding="utf-8")
     tests = tests.replace("EXAMPLES", "\n".join(examples))
+    tests = tests.replace("SHAPES", shape_examples())
     page = PAGE.read_text(encoding="utf-8")
     page_begin, page_end = (
         "<!-- number forms exclusions begin -->",

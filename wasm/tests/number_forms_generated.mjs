@@ -44,3 +44,25 @@ for (const [name, values, ratios, integers] of examples) {
     }
   });
 }
+
+const shapes = [
+  ["schedule", [0.0, 2.0, 100.0]],
+  ["bondPrice", [{face: 100.0, couponRate: 0.05, frequency: 1.0, periods: 2.0, redemption: 100.0, nextCouponFraction: 1.0}, 0.05]],
+  ["bondYield", [100.0, {face: 100.0, couponRate: 0.05, frequency: 1.0, periods: 2.0, redemption: 100.0, nextCouponFraction: 1.0}]],
+  ["bondDuration", [{face: 100.0, couponRate: 0.05, frequency: 1.0, periods: 2.0, redemption: 100.0, nextCouponFraction: 1.0}, 0.05]],
+  ["npv", [0.0, [-200.0, 80.0, 140.0]]],
+  ["irr", [[-200.0, 220.0]]],
+  ["mirr", [[-200.0, 220.0], 0.0, 0.0]],
+  ["npvDated", [0.1, [-100.0, 110.0], [0.0, 1.0]]],
+  ["irrDated", [[-100.0, 110.0], [0.0, 1.0]]],
+  ["isRowStochastic", [2.0, [0.5, 0.5, 0.5, 0.5], 1e-12]],
+  ["loanSummary", [{principal: 1200.0, ratePercentPerYear: 0.0, paymentsPerYear: 12.0, payments: 12.0, firstPayment: [2027.0, 1.0, 1.0]}]],
+  ["extraPaymentEffect", [{principal: 1200.0, ratePercentPerYear: 0.0, paymentsPerYear: 12.0, payments: 12.0, extraPayment: 100.0}]],
+];
+for (const [name, args] of shapes) {
+  test(`Given the index shape example, when ${name}F32 runs, then native f32 results agree`, () => {
+    for (const api of [module.f64, module.f32]) {
+      assert.deepEqual(api[name + "F32"](...args), module.f32[name](...args));
+    }
+  });
+}

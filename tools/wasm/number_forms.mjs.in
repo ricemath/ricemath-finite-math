@@ -17,3 +17,14 @@ for (const [name, values, ratios, integers] of examples) {
     }
   });
 }
+
+const shapes = [
+SHAPES
+];
+for (const [name, args] of shapes) {
+  test(`Given the index shape example, when ${name}F32 runs, then native f32 results agree`, () => {
+    for (const api of [module.f64, module.f32]) {
+      assert.deepEqual(api[name + "F32"](...args), module.f32[name](...args));
+    }
+  });
+}
