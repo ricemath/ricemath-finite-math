@@ -2,6 +2,7 @@
 """Given typed real arguments, verify dispatch without changing float results."""
 
 import csv
+import re
 import subprocess
 import sys
 from fractions import Fraction
@@ -44,9 +45,11 @@ def test_manifest_scalar_examples(name: str) -> None:
     except fm.FiniteMathError as error:
         with pytest.raises(type(error)) as caught:
             function(*integral)
-        assert caught.value.status == error.status
+        expected_status, actual_status = error.status, caught.value.status
     else:
+        expected_status = actual_status = 0
         assert function(*integral) == expected
+    assert actual_status == expected_status
     single = getattr(fm, name + "_f32")
     assert single(*plain) == single(*exact)
     for index, (kind, _) in enumerate(params):
@@ -116,6 +119,62 @@ def test_no_numpy_import() -> None:
                 "fm.simple_interest(100.0, 0.05, 2.0); assert 'numpy' not in sys.modules"
             ),
         ],
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=10,
+    )
+    assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.parametrize("name", [name for name, spec in SPECS.items() if spec["f32"]])
+def test_each_f32_binding_example(name: str) -> None:
+    """Given each binding example, when its real inputs are float32, then use its f32 form."""
+    pytest.importorskip("numpy")
+    root = Path(__file__).resolve().parents[2]
+    page = (root / "python/README.md").read_text()
+    section = page.split("### `" + name + "`\n", 1)[1]
+    example = re.search(r"```python\n(.*?)```", section, re.DOTALL)
+    assert example is not None
+    setup = """
+import dataclasses
+import inspect
+import numpy as np
+import pyrmathfinitemath as fm
+from pyrmathfinitemath._number_forms_data import SPECS
+
+def convert(value):
+    if isinstance(value, (tuple, list)):
+        return [convert(item) for item in value]
+    return np.float32(value)
+
+def flatten(value):
+    if dataclasses.is_dataclass(value):
+        return flatten(dataclasses.astuple(value))
+    if isinstance(value, (list, tuple)):
+        return [flatten(item) for item in value]
+    if hasattr(value, 'payment'):
+        return [getattr(value, key) for key in
+                ('number', 'payment', 'interest', 'principal', 'balance')]
+    return value
+
+plain = getattr(fm, NAME)
+single = getattr(fm, NAME + '_f32')
+def checked(*args, **kwargs):
+    expected = single(*args, **kwargs)
+    bound = inspect.signature(plain).bind(*args, **kwargs)
+    bound.apply_defaults()
+    for key in SPECS[NAME]['real']:
+        if key in bound.arguments:
+            bound.arguments[key] = convert(bound.arguments[key])
+    actual = plain(*bound.args, **bound.kwargs) if SPECS[NAME]['real'] else expected
+    assert flatten(actual) == flatten(expected), NAME
+    return actual
+setattr(fm, NAME, checked)
+"""
+    result = subprocess.run(
+        [sys.executable, "-"],
+        input="NAME = " + repr(name) + "\n" + setup + example[1],
         capture_output=True,
         text=True,
         check=False,
