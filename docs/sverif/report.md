@@ -326,3 +326,51 @@ finding or close D7.9. No source is required from the denylist.
 Grade: **B**, the grade of the sole open finding F3 (D5.16 and D7.9).
 
 SVERIF: B 2026-12-31 ac676e802cbb39fac7b1c8398be1ec8d1a88aada
+
+
+## Retained-review regression recheck
+
+Recheck date: 2027-01-01 (UTC). Task base:
+`07f770cf5776884a17741c84d272c333962dc61b`. This section supersedes
+only the execution results rerun below; earlier sections remain historical.
+
+The retained review found that `d221_applicability_is_read_evidence` requires
+an explicit source-applicability qualification that the statement table had
+paraphrased. The table again states **no published f64 coefficients identified**
+in the release scope. This preserves the source limit; it does not assert that
+an unavailable coefficient set was verified. The test and its assertions are
+unchanged, as are the library implementation and fixtures.
+
+- `nice -n 10 cargo test --offline --locked -j 2 -p ricemath-finite-math --test sverif --test mutants_6_annuity_depreciation --test mutants_4_tvm --test fn_docs --test fixtures`:
+  **45 passed, zero failed, zero ignored**. The 28 verification tests include
+  `d221_applicability_is_read_evidence`, all four F1 subnormal regressions,
+  `fresh_bases_are_a_fixed_case_set` (F5), and the corrected F4 identities.
+  The six documentation tests recheck F2; the three fixture tests recheck F4.
+- `python3 -I -c 'import mpmath; print(mpmath.__version__)'`: **1.3.0**;
+  the fallback interpreter is unnecessary.
+- `nice -n 10 python3 -I -B tools/sverif/fresh_points.py --check`:
+  **508 O/S rows checked; X within recorded tolerances; 120 upstream X values
+  not recomputed (no upstream module)**. The same upstream-execution limit
+  described above remains; the pinned-source Rust tests pass.
+- `python3 -I tools/check_specs.py`: **63 specs and 63 public functions
+  implemented, all consistent**. `python3 -I tools/check_fixtures.py`:
+  **10 files match the manifest**.
+- `nice -n 10 cargo test --offline --locked -j 2 -p ricemath-finite-math-capi --test fresh_parity --test threads`:
+  **12 passed, zero failed, zero ignored**, including the fresh Rust reference
+  generation and eight concurrent callers.
+- `cargo mutants -p ricemath-finite-math -f src/annuity.rs -f src/depreciation.rs -f src/tvm.rs --list --json`:
+  **exit 0, 306 mutants**. `docs/mutants/6-annuity-depreciation.md` still
+  explicitly states that no full scan has completed. This enumeration is
+  not a score; D7.9 remains SKIPPED at B.
+
+The focused `mw-test` wrapper was tried first. Extra offline arguments were
+rejected as duplicates; calls naming Rust test files then selected zero tests
+and exited 1. Those are not passing results. The explicit Cargo target command
+above ran the tests and returned the passing counts.
+
+F1, F2, F4 and F5 remain closed on the rerun evidence. F3 remains open at B
+for D5.16 and D7.9. The report wording regression is closed by the unchanged
+D2.21 test. The full gate remains deferred to factory validation under the
+session rule; no new full-gate result is claimed.
+
+SVERIF: B 2027-01-01 07f770cf5776884a17741c84d272c333962dc61b

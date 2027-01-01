@@ -1,5 +1,9 @@
 # Open verification follow-up
 
+Rechecked 2027-01-01 (UTC), task base `07f770cf5776884a17741c84d272c333962dc61b`.
+The D2.21 report qualification is restored and its unchanged regression passes.
+F1, F2, F4 and F5 remain closed on the 45 focused Rust checks.
+
 **F3 — B — D5.16 and D7.9 remain open.**
 
 ## D5.16: pure Go one-ulp parity
