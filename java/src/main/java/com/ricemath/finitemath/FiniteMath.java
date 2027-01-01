@@ -30,6 +30,152 @@ public final class FiniteMath {
     }
 
     /**
+     * Returns the C name of an error kind, ignoring encoded argument bits.
+     *
+     * @param code C error kind or encoded error code
+     * @return lower case C name, or {@code unknown}
+     */
+    public static String errorKindName(int code) {
+        return Native.name("rm_finite_error_kind_name", code);
+    }
+
+    /**
+     * Returns the C name of an unencoded status.
+     *
+     * @param status raw C status; encoded argument codes give {@code unknown}
+     * @return lower case C name, including {@code ok} for zero
+     */
+    public static String statusName(int status) {
+        return Native.name("rm_finite_status_name", status);
+    }
+
+    /**
+     * Gives the payment, totals, first payment parts and last payment date of a loan.
+     *
+     * @param principal amount borrowed, above zero
+     * @param ratePercentPerYear nominal annual rate in percent, from 0 to 1000
+     * @param paymentsPerYear frequency: 1, 2, 3, 4, 6, 12, 26 or 52
+     * @param payments number of payments, from 1 to 10000
+     * @param firstDate date of the first payment; year from 1 to 9999
+     * @return the loan summary; use {@link #schedule(double, long, double)} for its table
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static WholeTask.LoanSummary loanSummary(double principal, double ratePercentPerYear,
+            long paymentsPerYear, long payments, LocalDate firstDate) {
+        Objects.requireNonNull(firstDate, "firstDate");
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment out = Native.output(arena, 1, 56);
+            MemorySegment detail = Native.detail(arena);
+            int status = Native.call("rm_finite_loan_summary", "ddiiiiipp", principal, ratePercentPerYear,
+                    Native.u32("payments_per_year", paymentsPerYear), Native.u32("payments", payments),
+                    firstDate.getYear(), firstDate.getMonthValue(), firstDate.getDayOfMonth(), out, detail);
+            Native.check("loanSummary", status, detail);
+            return new WholeTask.LoanSummary(out.get(ValueLayout.JAVA_DOUBLE, 0),
+                    out.get(ValueLayout.JAVA_DOUBLE, 8), out.get(ValueLayout.JAVA_DOUBLE, 16),
+                    out.get(ValueLayout.JAVA_DOUBLE, 24), out.get(ValueLayout.JAVA_DOUBLE, 32),
+                    LocalDate.of(out.get(ValueLayout.JAVA_INT, 40), out.get(ValueLayout.JAVA_INT, 44),
+                            out.get(ValueLayout.JAVA_INT, 48)));
+        }
+    }
+
+    private static MemorySegment loanTerms(Arena arena, WholeTask.LoanTerms terms) {
+        MemorySegment out = Native.output(arena, 1, 32);
+        out.set(ValueLayout.JAVA_DOUBLE, 0, terms.principal());
+        out.set(ValueLayout.JAVA_DOUBLE, 8, terms.ratePercentPerYear());
+        out.set(ValueLayout.JAVA_INT, 16, Native.u32("payments_per_year", terms.paymentsPerYear()));
+        out.set(ValueLayout.JAVA_INT, 20, Native.u32("payments", terms.payments()));
+        out.set(ValueLayout.JAVA_DOUBLE, 24, terms.fees());
+        return out;
+    }
+
+    /**
+     * Compares two loans including their fees.
+     *
+     * @param a terms of the first loan; fees are finite and nonnegative
+     * @param b terms of the second loan; the ranges of {@link #loanSummary} apply to both loans
+     * @return payments, costs, signed differences and the cheaper loan
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static WholeTask.LoanComparison loanCompare(WholeTask.LoanTerms a, WholeTask.LoanTerms b) {
+        Objects.requireNonNull(a, "a");
+        Objects.requireNonNull(b, "b");
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment out = Native.output(arena, 1, 56);
+            MemorySegment detail = Native.detail(arena);
+            int status = Native.call("rm_finite_loan_compare", "pppp", loanTerms(arena, a),
+                    loanTerms(arena, b), out, detail);
+            Native.check("loanCompare", status, detail);
+            WholeTask.Cheaper cheaper = switch (out.get(ValueLayout.JAVA_INT, 48)) {
+                case 0 -> WholeTask.Cheaper.FIRST;
+                case 1 -> WholeTask.Cheaper.SECOND;
+                case 2 -> WholeTask.Cheaper.EQUAL;
+                default -> throw new IllegalStateException("unknown cheaper loan code");
+            };
+            return new WholeTask.LoanComparison(out.get(ValueLayout.JAVA_DOUBLE, 0),
+                    out.get(ValueLayout.JAVA_DOUBLE, 8), out.get(ValueLayout.JAVA_DOUBLE, 16),
+                    out.get(ValueLayout.JAVA_DOUBLE, 24), out.get(ValueLayout.JAVA_DOUBLE, 32),
+                    out.get(ValueLayout.JAVA_DOUBLE, 40), cheaper);
+        }
+    }
+
+    /**
+     * Gives the savings from adding an extra amount to every loan payment.
+     *
+     * @param principal amount borrowed, above zero
+     * @param ratePercentPerYear nominal annual rate in percent, from 0 to 1000
+     * @param paymentsPerYear frequency: 1, 2, 3, 4, 6, 12, 26 or 52
+     * @param payments number of payments, from 1 to 10000
+     * @param extraPayment finite extra amount, zero or more
+     * @return payment counts, interest saved and final payment
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static WholeTask.ExtraPaymentEffect extraPaymentEffect(double principal, double ratePercentPerYear,
+            long paymentsPerYear, long payments, double extraPayment) {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment out = Native.output(arena, 1, 56);
+            MemorySegment detail = Native.detail(arena);
+            int status = Native.call("rm_finite_extra_payment_effect", "ddiidpp", principal,
+                    ratePercentPerYear, Native.u32("payments_per_year", paymentsPerYear),
+                    Native.u32("payments", payments), extraPayment, out, detail);
+            Native.check("extraPaymentEffect", status, detail);
+            return new WholeTask.ExtraPaymentEffect(out.get(ValueLayout.JAVA_DOUBLE, 0),
+                    Integer.toUnsignedLong(out.get(ValueLayout.JAVA_INT, 8)),
+                    Integer.toUnsignedLong(out.get(ValueLayout.JAVA_INT, 12)),
+                    Integer.toUnsignedLong(out.get(ValueLayout.JAVA_INT, 16)),
+                    out.get(ValueLayout.JAVA_DOUBLE, 24), out.get(ValueLayout.JAVA_DOUBLE, 32),
+                    out.get(ValueLayout.JAVA_DOUBLE, 40), out.get(ValueLayout.JAVA_DOUBLE, 48));
+        }
+    }
+
+    /**
+     * Gives the regular deposit needed to reach a target balance.
+     *
+     * @param target finite target, above zero
+     * @param startBalance finite initial balance, zero or more
+     * @param ratePercentPerYear nominal annual rate in percent, from 0 to 1000
+     * @param depositsPerYear frequency: 1, 2, 3, 4, 6, 12, 26 or 52
+     * @param deposits deposit count, from 1 to 10000
+     * @param when whether deposits occur at the start or end of each period
+     * @return deposit, totals and whether the goal needs no deposits
+     * @throws FiniteMathException when the C library rejects an input
+     */
+    public static WholeTask.SavingsGoal savingsGoal(double target, double startBalance,
+            double ratePercentPerYear, long depositsPerYear, long deposits, When when) {
+        Objects.requireNonNull(when, "when");
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment out = Native.output(arena, 1, 40);
+            MemorySegment detail = Native.detail(arena);
+            int status = Native.call("rm_finite_savings_goal", "dddiiipp", target, startBalance,
+                    ratePercentPerYear, Native.u32("deposits_per_year", depositsPerYear),
+                    Native.u32("deposits", deposits), when.value, out, detail);
+            Native.check("savingsGoal", status, detail);
+            return new WholeTask.SavingsGoal(out.get(ValueLayout.JAVA_DOUBLE, 0),
+                    out.get(ValueLayout.JAVA_DOUBLE, 8), out.get(ValueLayout.JAVA_DOUBLE, 16),
+                    out.get(ValueLayout.JAVA_DOUBLE, 24), out.get(ValueLayout.JAVA_INT, 32) != 0);
+        }
+    }
+
+    /**
      * Tells you how much money you will have at the end, when you save a fixed amount each period. It also works for a loan that you pay back.
      *
      * @param rate decimal rate per period; finite, greater than -1

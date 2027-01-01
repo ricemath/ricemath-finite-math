@@ -30,7 +30,30 @@ public final class CompatibilityTest {
                 || t == float[].class || t == When.class;
     }
 
-    /** Every plain method has a double form and a float form with the matching return type. */
+    /** Checks exact signatures of the record APIs, which the C header exposes only in double precision. */
+    private static void wholeTaskSignature(Method method) {
+        Class<?>[] parameters = switch (method.getName()) {
+            case "loanSummary" -> new Class<?>[] {double.class, double.class, long.class, long.class,
+                java.time.LocalDate.class};
+            case "loanCompare" -> new Class<?>[] {WholeTask.LoanTerms.class, WholeTask.LoanTerms.class};
+            case "extraPaymentEffect" -> new Class<?>[] {double.class, double.class, long.class, long.class,
+                double.class};
+            case "savingsGoal" -> new Class<?>[] {double.class, double.class, double.class, long.class,
+                long.class, When.class};
+            default -> throw new AssertionError("unexpected record API " + method);
+        };
+        Class<?> result = switch (method.getName()) {
+            case "loanSummary" -> WholeTask.LoanSummary.class;
+            case "loanCompare" -> WholeTask.LoanComparison.class;
+            case "extraPaymentEffect" -> WholeTask.ExtraPaymentEffect.class;
+            case "savingsGoal" -> WholeTask.SavingsGoal.class;
+            default -> throw new AssertionError(method);
+        };
+        check(Arrays.equals(method.getParameterTypes(), parameters) && method.getReturnType() == result,
+                "whole task signature " + method);
+    }
+
+    /** Every plain method has matching double and float forms, or an exact C record signature. */
     private static void signatures() {
         Set<String> doubles = new HashSet<>();
         Set<String> floats = new HashSet<>();
@@ -39,6 +62,10 @@ public final class CompatibilityTest {
                 continue;
             }
             if (m.getName().endsWith("Propagate") || m.getParameterCount() == 0) {
+                continue;
+            }
+            if (Set.of("loanSummary", "loanCompare", "extraPaymentEffect", "savingsGoal").contains(m.getName())) {
+                wholeTaskSignature(m);
                 continue;
             }
             boolean allPlain = Arrays.stream(m.getParameterTypes()).allMatch(CompatibilityTest::plain);

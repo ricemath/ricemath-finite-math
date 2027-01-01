@@ -1002,12 +1002,6 @@ An absorbing chain has states that it never leaves. The matrix `q` holds the cha
 These functions of the C header have no Java method. Each has a reason.
 
 - `rm_finite_error_kind`: a status code never goes back to you as a number; the exception has the kind as an `ErrorKind`.
-- `rm_finite_error_kind_name`: the name of an error kind is the name of the `ErrorKind` constant.
-- `rm_finite_loan_summary`: It gives a record of several results; the single functions that it joins are in this language.
-- `rm_finite_loan_compare`: It gives a record of several results; the single functions that it joins are in this language.
-- `rm_finite_extra_payment_effect`: It gives a record of several results; the single functions that it joins are in this language.
-- `rm_finite_savings_goal`: It gives a record of several results; the single functions that it joins are in this language.
-- `rm_finite_status_name`: a status code never goes back to you as a number; the exception has the kind as an `ErrorKind`.
 
 `FiniteMath.version()` gives the version of the C library.
 
@@ -1074,6 +1068,36 @@ Output:
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+## Loan and savings summaries
+
+These methods call the C library once and return immutable records in `WholeTask`.
+Rates here are **percent a year** (6.4 means 6.4 %), rather than decimal rates per period.
+Amounts are positive. All numeric inputs must be finite.
+
+| Java method | Inputs | Result |
+| --- | --- | --- |
+| `FiniteMath.loanSummary(principal, ratePercentPerYear, paymentsPerYear, payments, firstDate)` | Amount borrowed, annual rate, frequency, payment count and `LocalDate` of the first payment | `WholeTask.LoanSummary`: payment, total paid, total interest, first interest and principal, last payment date |
+| `FiniteMath.loanCompare(a, b)` | Two `WholeTask.LoanTerms(principal, ratePercentPerYear, paymentsPerYear, payments, fees)` records | `WholeTask.LoanComparison`: both payments and total costs, second minus first differences, and `WholeTask.Cheaper.FIRST`, `SECOND` or `EQUAL` |
+| `FiniteMath.extraPaymentEffect(principal, ratePercentPerYear, paymentsPerYear, payments, extraPayment)` | Loan terms and a fixed extra amount each payment | `WholeTask.ExtraPaymentEffect`: regular payment, payment counts before and after, payments saved, interest before and after, interest saved and last payment amount |
+| `FiniteMath.savingsGoal(target, startBalance, ratePercentPerYear, depositsPerYear, deposits, when)` | Target, initial balance, annual rate, frequency, count and `When` | `WholeTask.SavingsGoal`: deposit, total deposits, future value of the starting balance, interest earned and whether the target needs no deposits |
+
+Principal and target must be above zero. The rate is from 0 to 1000 percent.
+Payment and deposit frequencies are 1, 2, 3, 4, 6, 12, 26 or 52 a year; counts are from 1 to 10000.
+Fees, the extra payment and the starting balance must be nonnegative.
+Dates have years from 1 to 9999. Monthly dates count from the first payment date and clamp
+at month end; frequencies 26 and 52 use steps of 14 and 7 days.
+Use `FiniteMath.schedule` separately for a payment table. These records contain no schedule.
+Invalid values throw `FiniteMathException`; null records, dates and timing throw `NullPointerException`.
+For measured inputs use the existing measured payment, total-interest and total-paid methods.
+
+## C error names
+
+`FiniteMath.errorKindName(int code)` returns the C error kind name, such as `invalid_input`.
+It masks encoded argument bits, as the C helper does. `FiniteMath.statusName(int status)` returns
+the exact raw status name, including `ok` for zero and `unknown` for an unrecognized or encoded status.
+These helpers also accept values obtained by a caller from another C binding. Ordinary Java
+calculations still throw `FiniteMathException` and do not return numeric status codes.
 
 The C ratio and integer forms have separate language tasks:
 

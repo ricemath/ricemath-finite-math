@@ -797,7 +797,7 @@ These functions work on a loan that you pay back with equal payments. `nper` is 
 
 Each function here answers a whole question in one record, so that you do not select and join small functions. Money is in one currency and is not rounded to cents; the period rate is `rate / 100 / payments_per_year`; payments are at the end of each period.
 
-**Languages:** these functions are in Rust (`ricemath_finite_math::whole_task`) and Ada (`Ricemath_Finite_Math.Whole_Task`; see the [Ada guide](../ada.md#whole-loan-and-savings-answers)). There is no `_u` form: for a measured rate or principal use `total_interest_u`, `total_paid_u` and the other `_u` functions.
+**Languages:** these functions are in Rust (`ricemath_finite_math::whole_task`), Ada (`Ricemath_Finite_Math.Whole_Task`; see the [Ada guide](../ada.md#whole-loan-and-savings-answers)), C and Java (`FiniteMath.loanSummary`, `loanCompare`, `extraPaymentEffect`, `savingsGoal`; immutable `WholeTask` records). See the [Java page](../../java/README.md#loan-and-savings-summaries). There is no `_u` form: for a measured rate or principal use `total_interest_u`, `total_paid_u` and the other `_u` functions.
 
 ### loan_summary
 

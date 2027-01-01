@@ -211,6 +211,20 @@ final class Native {
         }
     }
 
+    /** Returns a static name from a C helper taking one integer. */
+    static String name(String function, int code) {
+        try {
+            MethodHandle handle = Linker.nativeLinker().downcallHandle(symbol(function),
+                    FunctionDescriptor.of(ValueLayout.ADDRESS, ValueLayout.JAVA_INT));
+            MemorySegment text = (MemorySegment) handle.invokeExact(code);
+            return text.reinterpret(256).getString(0);
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable t) {
+            throw new IllegalStateException("call of " + function + " failed", t);
+        }
+    }
+
     static MemorySegment detail(Arena arena) {
         return arena.allocate(DETAIL_SIZE, 8);
     }
