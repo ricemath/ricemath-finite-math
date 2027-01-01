@@ -64,7 +64,6 @@ REPOSITORY = {"Python lint v1", "Python: package name prefix is pyrmath"}
 
 STEP = re.compile(r'^step "([^"]*)"')
 PATH = re.compile(r"^(export )?PATH=", re.MULTILINE)
-SETUP = re.compile(r"\s*(#.*|(export\s+)?[A-Za-z_]\w*=.*|export( \w+)+)?$")
 END = re.compile(r"^(# A step of a task|for \w+ in tools/gate\.d/|printf '\\nGATE GREEN)")
 
 
@@ -140,11 +139,27 @@ def sections(text: str) -> list[tuple[str, str]]:
     return [part for title, body in whole for part in split_setup(title, body)]
 
 
+def is_setup(line: str) -> bool:
+    """Recognize assignments alone, without treating ENV=value command as setup."""
+    try:
+        tokens = shlex.split(line, comments=True)
+    except ValueError:
+        return False
+    exported = bool(tokens and tokens[0] == "export")
+    if exported:
+        tokens = tokens[1:]
+    return all(
+        re.fullmatch(r"[A-Za-z_]\w*=.*", token, re.DOTALL)
+        or (exported and re.fullmatch(r"[A-Za-z_]\w*", token))
+        for token in tokens
+    )
+
+
 def split_setup(title: str, body: str) -> list[tuple[str, str]]:
     """Return the step and, as a part with no title, the lines at its end that only set names."""
     lines = body.splitlines(keepends=True)
     at = len(lines)
-    while at > 1 and SETUP.match(lines[at - 1]):
+    while at > 1 and is_setup(lines[at - 1]):
         at -= 1
     step, setup = "".join(lines[:at]), "".join(lines[at:])
     if title and setup.strip() and valid(step) and valid(setup):
@@ -272,6 +287,9 @@ def self_test() -> int:
         )
         if kept(files) != want
     ]
+    command = 'step "PHP package tests"\nENV=value run_tests\n'
+    if split_setup("PHP package tests", command) != [("PHP package tests", command)]:
+        errors.append("environment-prefixed test command was detached from its step")
     candidates = ["tools/gate.d/60-php.sh", "tools/gate.d/60-go.sh", "tools/gate.d/50-lint.sh"]
     if scoped_parts(candidates, {"php"}) != [candidates[0], candidates[2]]:
         errors.append("gate parts: another language remains or a repository check is lost")
@@ -292,6 +310,9 @@ def self_test() -> int:
             errors.append(f"{lang}: the shell cannot read the shorter gate")
         if any(language(title) in langs for title in left_out):
             errors.append(f"{lang}: its own step or a NEEDS step is left out")
+        foreign = {language(title) for title, _ in sections(short)} - {None, "capi", *langs}
+        if foreign:
+            errors.append(f"{lang}: unrelated binding steps remain: {sorted(foreign)}")
         if "GATE GREEN (SCOPED)" not in short:
             errors.append(f"{lang}: it does not print GATE GREEN (SCOPED)")
     print("\n".join(errors) or "gate_scope self-test: ok")
