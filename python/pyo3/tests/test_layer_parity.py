@@ -31,7 +31,7 @@ def test_every_ctypes_name_in_pyo3() -> None:
     names = ctypes_names()
     assert len(names) > 80
     missing = sorted(set(names) - set(compiled.__all__) - LOADER_ONLY)
-    assert missing == []
+    assert not missing
 
 
 def test_same_signatures() -> None:
@@ -43,7 +43,7 @@ def test_same_signatures() -> None:
             continue
         if shape(value) != shape(getattr(compiled, name)):
             differences.append(f"{name}: {shape(value)} != {shape(getattr(compiled, name))}")
-    assert differences == []
+    assert not differences
 
 
 def test_same_error_classes() -> None:
