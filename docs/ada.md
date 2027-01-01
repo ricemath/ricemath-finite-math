@@ -1464,6 +1464,38 @@ dated xirr 0.373363
 ```
 
 
+## Whole loan and savings answers
+
+Instantiate `Ricemath_Finite_Math.Whole_Task (Long_Float)` as `W`.
+All four functions return records with `Err`; inspect `Err.Kind` before using
+other fields. Amounts use one currency and are not rounded.
+
+| Function | Result |
+| --- | --- |
+| `W.Loan_Summary (Principal, Rate_Percent_Per_Year, Payments_Per_Year, Payments, First_Payment)` | Payment, totals, first interest and principal, last date and schedule |
+| `W.Loan_Compare (A, B)` | Payments, costs including fees, B-minus-A differences and cheaper loan |
+| `W.Extra_Payment_Effect (Principal, Rate_Percent_Per_Year, Payments_Per_Year, Payments, Extra_Payment)` | Counts, interest before and after, savings and final payment |
+| `W.Savings_Goal (Target, Start_Balance, Rate_Percent_Per_Year, Deposits_Per_Year, Deposits, W)` | Deposit, total deposits, start value, interest and whether start suffices |
+
+The nominal annual percent must be finite and in 0..1000. Frequencies are 1,
+2, 3, 4, 6, 12, 26 or 52; counts are 1..10000. Principal and target must be
+positive; fees, extra payment and start balance must be nonnegative. Bad inputs
+return `Invalid_Input` naming the field; nonfinite results return `No_Value`.
+Dates use the Gregorian calendar, years 1..9999. Monthly dates stay anchored
+to the first date, clipping the day to the destination month. Frequencies 26
+and 52 use 14 and 7 days. A last date beyond 9999 returns `Invalid_Input`.
+`Summary_Result.Schedule` is a `W.Loans.Schedule_State`; iterate it with
+`W.Loans.Next_Period`.
+
+For example, `W.Savings_Goal (10000.0, 0.0, 0.0, 12, 40)` returns a deposit
+of 250.0 and zero interest. The methods reuse `Amortization` and `Annuity`;
+see [the method derivations](methods/whole_task.md).
+
+`Ricemath_Finite_Math.C_Status.Status_Name` returns the C status name.
+`C_Status.Error_Kind_Name` decodes an argument-bearing code's low byte first.
+Both accept `Interfaces.Integer_32` and return `"unknown"` for an unknown kind
+or status. Native Ada errors continue to use `Message`.
+
 ## Technical notes
 
 ### Tests

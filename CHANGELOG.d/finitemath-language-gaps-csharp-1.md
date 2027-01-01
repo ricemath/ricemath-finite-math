@@ -1,0 +1,1 @@
+- Docs: `docs/language-coverage.md` gives a reason for six C header functions that the C# package does not have as methods; the C# list of gaps is six lines shorter.
