@@ -1088,8 +1088,7 @@ SPECS = json.loads('''
     "f32": false
   }
 }
-'''
-)
+""")
 EXAMPLES = json.loads('''
 {
   "balance_after": [
@@ -1494,5 +1493,4 @@ EXAMPLES = json.loads('''
     0
   ]
 }
-'''
-)
+""")

@@ -1,0 +1,1 @@
+- Python selects generated scalar ratio and integer forms with checked conversion, and the existing f32 form for NumPy float32 inputs; documents binding exclusions.

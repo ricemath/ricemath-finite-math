@@ -7,3 +7,6 @@ cargo build --offline --locked $J --release -p ricemath-finite-math-capi
 mkdir -p target/capi
 cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/number_forms.c target/release/libricemath_finite_math_capi.a -ldl -lpthread -lm -o target/capi/number-forms
 target/capi/number-forms
+step "Python number forms: generated dispatch and coverage"
+python3 -I tools/gen_python_number_forms.py --check
+PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 python3 -m pytest -q -p no:cacheprovider python/tests/test_number_forms.py

@@ -2596,42 +2596,42 @@ SingularError singular
 
 ## Number types
 
-- Give real numbers as `float` or `int`.
-- Give counts, such as `life` or `periods_per_year`, as `int`.
-- Results are Python `float` values, lists of them, `bool` or `Period` objects.
-- An `_f32` function rounds its inputs to `f32` (a 32-bit float). It returns the result as a Python `float`.
-- The package does not use a decimal money type, and it does not round to a currency unit.
+Give real arguments as Python `float`, `int`, or `fractions.Fraction`. Counts remain integers.
+All float arguments use the existing 64-bit calculation and keep its bits.
+All integer or Fraction real arguments select the ratio form when the table below permits it.
+Mixing floats with integers or Fractions uses the plain form; integers must convert exactly.
+An integer such as `2**53 + 1` raises `ValueError` instead of silently rounding.
+A ratio passed to the C binding must fit a signed 64-bit numerator and denominator.
+A zero denominator raises `ZeroDivisionError` when you construct the Fraction.
+Boolean number arguments are refused.
 
-## Accuracy
+```python
+from fractions import Fraction
+import pyrmathfinitemath as fm
 
-The [validation report](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/validation-report.json) compares each function with a second calculation at 80 digits.
-It covers 42 functions in `f64` (64-bit floats) and `f32`.
-It has 3118 `f64` rows (348 error cases) and 3094 `f32` rows (395 error cases).
-The largest error is 7.2 for `f64` and 11.66 for `f32`, both in `distribution_after`.
-The unit is `eps * scale`, where `eps` is the smallest step of the float type and `scale` is the condition scale of the case.
-These values are maxima over the test cases, not limits for all inputs.
+print(fm.simple_interest(100.0, 0.05, 2.0))
+print(fm.simple_interest(100, Fraction(1, 20), 2))
+print(fm.simple_interest(100, 1, 2))
+print(fm.simple_interest_f32(100.0, 0.05, 2.0))
+```
 
-## Release notes
+Output:
 
-The newest release is first.
-See the full [CHANGELOG.md](https://github.com/ricemath/ricemath-finite-math/blob/main/CHANGELOG.md).
+```text
+10.0
+10.0
+200.0
+10.0
+```
 
-- **Python 0.1.2 and Rust core 0.1.2 (2026-12-14):** New pages. Each function has a section in plain words with its inputs, its result, its errors and an example. No change to the functions or their results.
-- **Python 0.1.1 (2026-12-11):** The package `pyrmathfinitemath` is on PyPI. It has the same functions as the Rust crate.
-- **Rust core 0.1.1 (2026-12-08):** The crate `ricemath-finite-math` is on crates.io. This release has the new version number in the whole package.
-- **Rust core 0.1.0 (2026-12-08):** First release of the crate. It has all 42 functions, for `f32` and `f64`, and the results agree with a calculation at 80 digits.
-
-## Help
-
-Ask a question or report a fault on the [issues page](https://github.com/ricemath/ricemath-finite-math/issues).
-
----
-**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
-
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-APACHE), at your option.
-
-<!-- user-page -->
-
+When every real argument is a `numpy.float32`, the plain name selects its `_f32` form.
+The package does not import NumPy; this works after your program has imported NumPy.
+For example, `fm.simple_interest(*(np.float32(x) for x in (100, 0.05, 2)))`
+returns `10.0` after `import numpy as np`.
+You may also call an `_f32` name explicitly; it returns a Python float, rounding inputs to 32 bits.
+A value outside that range causes a finite-input error, rather than returning infinity.
+Exact results, including the fields from `lp_solve_exact`, are `fractions.Fraction` values.
+The package does not round to currency units or use a decimal money type.
 
 <!-- number forms begin -->
 
@@ -2674,3 +2674,33 @@ forms return a rounded Python float. No scalar form here returns an exact ratio;
 | `savings_goal` | f32 | The current binding has no matching scalar result or caller work storage. |
 
 <!-- number forms end -->
+
+## Accuracy
+
+The [validation report](https://github.com/ricemath/ricemath-finite-math/blob/main/docs/validation-report.json) compares each function with a second calculation at 80 digits.
+It covers 42 functions in `f64` (64-bit floats) and `f32`.
+It has 3118 `f64` rows (348 error cases) and 3094 `f32` rows (395 error cases).
+The largest error is 7.2 for `f64` and 11.66 for `f32`, both in `distribution_after`.
+The unit is `eps * scale`, where `eps` is the smallest step of the float type and `scale` is the condition scale of the case.
+These values are maxima over the test cases, not limits for all inputs.
+
+## Release notes
+
+The newest release is first.
+See the full [CHANGELOG.md](https://github.com/ricemath/ricemath-finite-math/blob/main/CHANGELOG.md).
+
+- **Python 0.1.2 and Rust core 0.1.2 (2026-12-14):** New pages. Each function has a section in plain words with its inputs, its result, its errors and an example. No change to the functions or their results.
+- **Python 0.1.1 (2026-12-11):** The package `pyrmathfinitemath` is on PyPI. It has the same functions as the Rust crate.
+- **Rust core 0.1.1 (2026-12-08):** The crate `ricemath-finite-math` is on crates.io. This release has the new version number in the whole package.
+- **Rust core 0.1.0 (2026-12-08):** First release of the crate. It has all 42 functions, for `f32` and `f64`, and the results agree with a calculation at 80 digits.
+
+## Help
+
+Ask a question or report a fault on the [issues page](https://github.com/ricemath/ricemath-finite-math/issues).
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-finite-math/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->

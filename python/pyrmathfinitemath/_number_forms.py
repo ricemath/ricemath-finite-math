@@ -11,7 +11,7 @@ from functools import wraps
 from typing import Any
 
 from . import _native as c
-from ._errors import check
+from ._errors import FiniteMathError, check
 from ._number_forms_data import SPECS
 
 
@@ -74,7 +74,15 @@ def _ratio_call(spec: dict, values: dict[str, Any]) -> float:
         args.append(value)
     out, detail = ctypes.c_double(), c.ErrorDetail()
     code = function(*args, ctypes.byref(out), ctypes.byref(detail))
-    check(code, (*values, "out"), detail)
+    try:
+        check(code, (*values, "out"), detail)
+    except FiniteMathError as exc:
+        public = getattr(sys.modules[__package__], type(exc).__name__)
+        if public is type(exc):
+            raise
+        error = public(str(exc))
+        error.__dict__.update(exc.__dict__)
+        raise error from exc
     return out.value
 
 
@@ -134,3 +142,5 @@ def install(namespace: dict[str, Any]) -> None:
         if callable(plain) and spec["real"]:
             single = namespace.get(name + "_f32") if spec["f32"] else None
             namespace[name] = _wrap(plain, single, spec)
+            if single is not None:
+                namespace[name + "_f32"] = _wrap(single, None, spec | {"ratio": False})
