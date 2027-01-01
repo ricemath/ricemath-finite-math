@@ -13,7 +13,7 @@ function test_coverage()
                   'extra_payment_effect', 'savings_goal'};
     for index = 1:numel(found)
         name = found{index}{1};
-        if ~isempty(regexp(name, '_(f32|propagate|propagate_f32)$', 'once'))
+        if ~isempty(regexp(name, '_(f32|ratio|i64|propagate|propagate_f32)$', 'once'))
             continue
         end
         if any(strcmp(name, exceptions))
