@@ -1,0 +1,1 @@
+- Register the eight Perl C API coverage differences with the existing record and exact LP reasons, and document exception-based error handling; check the central reasons against the Perl coverage test.
