@@ -13,6 +13,10 @@ lines of finished functions.
 
 The table records alternate names and technical exclusions.
 
+The Fortran and R packages exclude the four whole-task functions below because of their
+record results. Their READMEs document this package boundary; the component calculations
+remain available. These rows record that boundary, not a restriction of either language.
+
 | language | function | reason |
 | --- | --- | --- |
 | ada | finite_lp_solve | the name is Simplex.Solve, using Simplex.From_Float for inputs and Simplex.To_Float for outputs |
@@ -43,8 +47,16 @@ The table records alternate names and technical exclusions.
 | excel-xll | finite_xnpv | Excel has XNPV itself; the add-in does not copy it |
 | excel-xll | finite_xnpv_u | Excel has XNPV itself; the add-in does not copy it |
 | excel-xll | finite_xnpv_with | Excel has XNPV itself; the add-in does not copy it |
+| fortran | finite_extra_payment_effect | It gives a record of several results; the single functions that it joins are in this language (fortran/README.md). |
+| fortran | finite_loan_compare | It gives a record of several results; the single functions that it joins are in this language (fortran/README.md). |
+| fortran | finite_loan_summary | It gives a record of several results; the single functions that it joins are in this language (fortran/README.md). |
+| fortran | finite_savings_goal | It gives a record of several results; the single functions that it joins are in this language (fortran/README.md). |
 | matlab | finite_extra_payment_effect | It gives a record of several results; the single functions that it joins are in this language (docs/matlab.md). |
 | matlab | finite_loan_compare | It gives a record of several results; the single functions that it joins are in this language (docs/matlab.md). |
 | matlab | finite_loan_summary | It gives a record of several results; the single functions that it joins are in this language (docs/matlab.md). |
 | matlab | finite_lp_solve_steps | It takes a callback for each tableau; the MEX gateway has no callback (docs/matlab.md). |
 | matlab | finite_savings_goal | It gives a record of several results; the single functions that it joins are in this language (docs/matlab.md). |
+| r | finite_extra_payment_effect | It gives a record of several results; the single functions that it joins are in this language (r/README.md; r/tests/testthat/test-bonds.R). |
+| r | finite_loan_compare | It gives a record of several results; the single functions that it joins are in this language (r/README.md; r/tests/testthat/test-bonds.R). |
+| r | finite_loan_summary | It gives a record of several results; the single functions that it joins are in this language (r/README.md; r/tests/testthat/test-bonds.R). |
+| r | finite_savings_goal | It gives a record of several results; the single functions that it joins are in this language (r/README.md; r/tests/testthat/test-bonds.R). |
