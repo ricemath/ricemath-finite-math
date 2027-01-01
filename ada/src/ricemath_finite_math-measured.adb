@@ -180,11 +180,13 @@ package body Ricemath_Finite_Math.Measured is
 
       function Deviation return Real is
          U : Real_Array (1 .. N);
+         G : Real_Array (1 .. N);
       begin
          for I in 1 .. N loop
             U (I) := X (X'First + I - 1).Std_Dev;
+            G (I) := Result.Grad (I);
          end loop;
-         return Lin_Sd (Result.Grad (1 .. N), U, Corr);
+         return Lin_Sd (G, U, Corr);
       end Deviation;
 
       procedure Mark_Near_Limit is

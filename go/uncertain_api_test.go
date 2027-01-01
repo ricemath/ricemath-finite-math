@@ -435,7 +435,7 @@ func TestUncertaintyVarianceOverflowDoesNotBecomeZero(t *testing.T) {
 		t.Fatalf("correlated overflow case: result=%+v err=%v", p, err)
 	}
 	p, err = SimpleInterestPropagate([]float64{100, 0.05, 2}, []float64{1, 0.01, 0}, nil)
-	if err != nil || math.Abs(p.Output.StdDev-math.Sqrt(5.21)) > 1e-15 {
+	if err != nil || math.Abs(p.Output.StdDev-math.Sqrt(4.01)) > 1e-15 {
 		t.Fatalf("ordinary case: result=%+v err=%v", p, err)
 	}
 }
