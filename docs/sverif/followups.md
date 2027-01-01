@@ -1,9 +1,26 @@
 # Open verification follow-up
 
-**F3 — B — D7.9: full mutation score remains unverified.**
+**F3 — B — D5.16 and D7.9 remain open.**
+
+## D5.16: pure Go one-ulp parity
+
+The current pure Go fresh test allows an oracle-tolerance fallback for `npv`,
+`irr`, `rate` and `mirr`. The strict diagnostic in `report.md` rejects that
+fallback and fails on 15 of 120 fresh TVM points. C, wasm, Go cgo, ctypes and
+pyo3 focused checks pass. No mathematical implementation was changed here.
+
+A follow-up must bring pure Go within the existing one-ulp criterion and
+retain the oracle-bound checks. Given the fresh Rust reference from
+`capi/tests/fresh_parity.rs`, when `go/fresh_parity_test.go::TestFreshTVMParity`
+checks all 120 points without the fallback, then every result must be within
+one ulp and the oracle bound. Include the 15 failing cases named in the
+report. Do not loosen D5.16 or substitute a passing oracle-only test for it.
+
+## D7.9: full mutation score
+
 
 The current report records the independent recheck of the closed findings.
-The remaining work is a full factory mutation scan on `src/annuity.rs`,
+The remaining mutation work is a full factory mutation scan on `src/annuity.rs`,
 `src/depreciation.rs` and `src/tvm.rs`. Enumeration alone does not prove the
 score, and the historical partial scan used an older inventory.
 
@@ -19,7 +36,7 @@ test or equivalence reason for each survivor or timeout. Read structured JSON
 results. Record the complete score and dispositions in
 `docs/mutants/6-annuity-depreciation.md`, then recheck D7.9.
 
-This is a limit of the available execution evidence and session budget; no
+The mutation scan is a limit of the available execution evidence and session budget; no
 prohibited source is required. The historical nine misses have targeted tests
 or reasons, but these do not establish a full current score. The factory scan
 is already identified as work outside this repository recheck; no additional

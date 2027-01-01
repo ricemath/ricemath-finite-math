@@ -1,1 +1,1 @@
-- Recheck the independent verification findings and record the current grade and remaining full-mutation-score limit.
+- Independently recheck verification evidence, retain grade B, and reopen pure Go one-ulp parity alongside the incomplete full mutation score.

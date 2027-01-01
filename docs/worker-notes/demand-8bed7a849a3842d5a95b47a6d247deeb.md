@@ -11,3 +11,4 @@ Two in-memory mutation probes killed pv and ipmt. The historical irr probe selec
 Fresh wasm parity passed 120 points; ctypes fresh parity passed all eight tests. Rebuilt pyo3 locally for its independent run; full gate remains reserved for factory.
 All fresh binding checks passed (C, wasm, Go pure/cgo, ctypes and pyo3). All four deliberate scratch mutations were killed by Rust assertions; recorded the adapted IRR selector and avoided logfile reads. Report and follow-ups now retain grade B for the unmeasured full mutation score.
 Final review is checking report consistency, exact one-ulp wording for Go, and the documentation/fixture/spec checks; full gate is deferred by the explicit session rule.
+Strict pure Go one-ulp diagnostic failed on 15 of 120 fresh TVM points, exposing the existing tolerance fallback. Reopened F3 D5.16 alongside D7.9 in the report and follow-ups; kept grade B and made no implementation changes.
