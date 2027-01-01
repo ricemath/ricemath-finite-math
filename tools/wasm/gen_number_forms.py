@@ -7,11 +7,12 @@ import re
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "tools"))
-from gen_c_number_forms import scalar_params, rows
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from gen_c_number_forms import rows, scalar_params
 from gen_number_forms import number, split_top
 
+ROOT = Path(__file__).resolve().parents[2]
+HERE = Path(__file__).resolve().parent
 JS = ROOT / "wasm/js/finite-math.js"
 DTS = ROOT / "wasm/js/finite-math.d.ts"
 PAGE = ROOT / "wasm/js/README.md"
@@ -29,18 +30,40 @@ def replace(text: str, block: str, anchor: str) -> str:
     """Replace our generated region, or insert it before its stable anchor."""
     pattern = re.compile(re.escape(BEGIN) + r".*?" + re.escape(END) + r"\n", re.DOTALL)
     block = BEGIN + "\n" + block + END + "\n"
-    return pattern.sub(lambda _: block, text) if BEGIN in text else text.replace(anchor, block + anchor, 1)
+    return (
+        pattern.sub(lambda _: block, text)
+        if BEGIN in text
+        else text.replace(anchor, block + anchor, 1)
+    )
 
 
-def render() -> dict[Path, str]:
-    """Generate only indexed forms supported by the present ABI."""
-    declarations = DTS.read_text(encoding="utf-8")
-    plain = re.sub(re.escape(BEGIN) + r".*?" + re.escape(END), "", declarations, flags=re.DOTALL)
-    signatures = {}
-    for match in re.finditer(r"^  (\w+)\(([^\n]*)\): ([^;]+);$", plain, re.MULTILINE):
-        if match[3] != "MeasuredResult":
-            signatures.setdefault(match[1], (match[2], match[3]))
-    header = (ROOT / "capi/include/ricemath_finite_math.h").read_text(encoding="utf-8")
+def example_row(row: dict[str, str], params: list[tuple[str, str]]) -> str:
+    """Translate one indexed scalar example to JavaScript inputs."""
+    member = camel(row["function"])
+    values, ratios, integers = [], [], []
+    for (kind, _), example in zip(params, split_top(row["example"]), strict=True):
+        if "When::" in example:
+            value = "1" if "Begin" in example else "0"
+            values.append(value)
+            ratios.append(value)
+            integers.append(value)
+        else:
+            exact = number(example)
+            if exact is None:
+                raise ValueError(example)
+            values.append(repr(float(exact)) if kind == "double" else str(exact.numerator))
+            ratios.append(
+                f"{{num: {exact.numerator}n, den: {exact.denominator}n}}"
+                if kind == "double"
+                else values[-1]
+            )
+            integers.append(f"{exact.numerator}n" if kind == "double" else values[-1])
+    args = ", ".join(values)
+    return f'  ["{member}", [{args}], [{", ".join(ratios)}], [{", ".join(integers)}]],'
+
+
+def inventory(signatures: dict, header: str) -> tuple[list, list, list, list]:
+    """Describe supported forms and explicit ABI exclusions."""
     metadata, types, examples, exclusions = [], [], [], []
     for row in rows():
         name = row["function"]
@@ -54,8 +77,8 @@ def render() -> dict[Path, str]:
             if not supported:
                 reason = (
                     "The current binding has no entry for this core function."
-                    if not signature else
-                    "The present ABI carries arrays or records in floating-point buffers; it has no exact-part input buffer for this shape."
+                    if not signature
+                    else "The present ABI carries arrays or records in floating-point buffers; it has no exact-part input buffer for this shape."
                 )
                 exclusions.append(f"| {name} | {suffix} | {reason} |")
                 continue
@@ -64,100 +87,75 @@ def render() -> dict[Path, str]:
             arguments, result = signature
             if suffix != "F32":
                 pieces = arguments.split(", ")
-                pieces = [p.replace(": number", ": RatioInput" if suffix == "Ratio" else ": bigint") if i in real else p for i, p in enumerate(pieces)]
+                pieces = [
+                    p.replace(": number", ": RatioInput" if suffix == "Ratio" else ": bigint")
+                    if i in real
+                    else p
+                    for i, p in enumerate(pieces)
+                ]
                 arguments = ", ".join(pieces)
             types.append(f"  {member}{suffix}({arguments}): {result};")
         if params and signature:
-            values, ratios, integers = [], [], []
-            for (kind, _), example in zip(params, split_top(row["example"]), strict=True):
-                if "When::" in example:
-                    value = "1" if "Begin" in example else "0"
-                    values.append(value)
-                    ratios.append(value)
-                    integers.append(value)
-                else:
-                    exact = number(example)
-                    if exact is None:
-                        raise ValueError(example)
-                    values.append(repr(float(exact)) if kind == "double" else str(exact.numerator))
-                    ratios.append(f"{{num: {exact.numerator}n, den: {exact.denominator}n}}" if kind == "double" else values[-1])
-                    integers.append(f"{exact.numerator}n" if kind == "double" else values[-1])
-            args = ", ".join(values)
-            examples.append(f'  ["{member}", [{args}], [{", ".join(ratios)}], [{", ".join(integers)}]],')
-    runtime = """  /** @param {any} value @returns {number} */
-  function ratioNumber(value) {
-    const pair = typeof value === "bigint" ? { num: value, den: 1n } : value;
-    const minimum = -(1n << 63n), maximum = (1n << 63n) - 1n;
-    if (!pair || typeof pair.num !== "bigint" || typeof pair.den !== "bigint"
-        || pair.num < minimum || pair.num > maximum || pair.den < minimum || pair.den > maximum || pair.den === 0n) {
-      throw badCall("ratio", "requires bigint parts in the signed 64-bit range and a nonzero denominator");
-    }
-    // Reduce before conversion so an integral fraction cannot hide an inexact integer.
-    let a = pair.num < 0n ? -pair.num : pair.num;
-    let b = pair.den < 0n ? -pair.den : pair.den;
-    while (b !== 0n) { const remainder = a % b; a = b; b = remainder; }
-    const num = pair.num / a, den = pair.den / a;
-    if ((den === 1n || den === -1n) && BigInt(Number(num)) !== num) {
-      throw badCall("ratio", "integer is not exactly representable in f64");
-    }
-    return Number(num) / Number(den);
-  }
-  const f64 = functions(exports.rm_finite_wasm_call, exports.rm_finite_wasm_call_u, exports.rm_finite_wasm_call_dated, exports.rm_finite_wasm_call_whole);
-  const f32 = functions(exports.rm_finite_wasm_call_f32, exports.rm_finite_wasm_call_f32_u, exports.rm_finite_wasm_call_dated_f32, exports.rm_finite_wasm_call_whole_f32);
-  /** @type {[string, string, number[]][]} */
-  const forms = METADATA;
-  for (const [member, suffix, positions] of forms) {
-    const plain = suffix === "F32" ? f32[member] : f64[member];
-    const form = (/** @type {any[]} */ ...args) => {
-      const converted = args.slice();
-      for (const i of positions) {
-        if (suffix === "F32") {
-          if (typeof args[i] !== "number") throw badCall(member, "requires number inputs");
-          converted[i] = Math.fround(args[i]);
-        } else {
-          if (suffix === "I64" && typeof args[i] !== "bigint") throw badCall(member, "requires bigint inputs");
-          converted[i] = ratioNumber(args[i]);
-        }
-      }
-      return plain(...converted);
-    };
-    f64[member + suffix] = form;
-    f32[member + suffix] = form;
-  }
-""".replace("METADATA", json.dumps(metadata))
-    source = replace(JS.read_text(encoding="utf-8"), runtime, "  return { version, exports, functionNames,")
-    source = re.sub(r"f64: functions\(exports\.rm_finite_wasm_call,[^\n]+\n    f32: functions\(exports\.rm_finite_wasm_call_f32,[^\n]+", "f64, f32 };", source)
+            examples.append(example_row(row, params))
+    return metadata, types, examples, exclusions
+
+
+def render() -> dict[Path, str]:
+    """Generate only indexed forms supported by the present ABI."""
+    declarations = DTS.read_text(encoding="utf-8")
+    plain = re.sub(re.escape(BEGIN) + r".*?" + re.escape(END), "", declarations, flags=re.DOTALL)
+    signatures = {}
+    for match in re.finditer(r"^  (\w+)\(([^\n]*)\): ([^;]+);$", plain, re.MULTILINE):
+        if match[3] != "MeasuredResult":
+            signatures.setdefault(match[1], (match[2], match[3]))
+    header = (ROOT / "capi/include/ricemath_finite_math.h").read_text(encoding="utf-8")
+    metadata, types, examples, exclusions = inventory(signatures, header)
+    runtime = (HERE / "number_forms.js.in").read_text(encoding="utf-8")
+    runtime = runtime.replace("METADATA", json.dumps(metadata, indent=2))
+    source = replace(
+        JS.read_text(encoding="utf-8"), runtime, "  return { version, exports, functionNames,"
+    )
+    source = re.sub(
+        r"f64: functions\(exports\.rm_finite_wasm_call,[^\n]+\n    f32: functions\(exports\.rm_finite_wasm_call_f32,[^\n]+",
+        "f64, f32 };",
+        source,
+    )
     types.insert(0, "")
     declarations = replace(declarations, "\n".join(types) + "\n", "  call(name: string")
     if "export type RatioInput" not in declarations:
-        declarations = declarations.replace("export type When", "export type RatioInput = bigint | { num: bigint; den: bigint };\nexport type When")
-    tests = BANNER + '''import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { test } from "node:test";
-import { load } from "../js/finite-math.js";
-const module = await load(readFileSync(process.env.RICEMATH_FINITE_MATH_WASM ?? "target/wasm32-unknown-unknown/release/ricemath_finite_math_wasm.wasm"));
-const examples = [
-''' + "\n".join(examples) + '''
-];
-for (const [name, values, ratios, integers] of examples) {
-  test(`Given the index example, when ${name} forms run, then plain results agree`, () => {
-    for (const api of [module.f64, module.f32]) {
-      assert.equal(api[name + "Ratio"](...ratios), module.f64[name](...values));
-      const outcome = (fn) => { try { return { value: fn() }; } catch (error) { return { status: error.status }; } };
-      assert.deepEqual(outcome(() => api[name + "I64"](...integers)), outcome(() => module.f64[name](...integers.map(v => typeof v === "bigint" ? Number(v) : v))));
-      assert.equal(api[name + "F32"](...values), module.f32[name](...values));
-    }
-  });
-}
-'''
+        declarations = declarations.replace(
+            "export type When",
+            "export type RatioInput = bigint | { num: bigint; den: bigint };\nexport type When",
+        )
+    tests = (HERE / "number_forms.mjs.in").read_text(encoding="utf-8")
+    tests = tests.replace("EXAMPLES", "\n".join(examples))
     page = PAGE.read_text(encoding="utf-8")
-    page_begin, page_end = "<!-- number forms exclusions begin -->", "<!-- number forms exclusions end -->"
-    table = page_begin + "\n| Core function | Form | Reason |\n| --- | --- | --- |\n" + "\n".join(exclusions) + "\n" + page_end
+    page_begin, page_end = (
+        "<!-- number forms exclusions begin -->",
+        "<!-- number forms exclusions end -->",
+    )
+    table = (
+        page_begin
+        + "\n| Core function | Form | Reason |\n| --- | --- | --- |\n"
+        + "\n".join(exclusions)
+        + "\n"
+        + page_end
+    )
     if page_begin in page:
-        page = re.sub(re.escape(page_begin) + r".*?" + re.escape(page_end), lambda _: table, page, flags=re.DOTALL)
+        page = re.sub(
+            re.escape(page_begin) + r".*?" + re.escape(page_end),
+            lambda _: table,
+            page,
+            flags=re.DOTALL,
+        )
     else:
         page = page.replace("## Accuracy", table + "\n\n## Accuracy")
-    return {JS: source, DTS: declarations, ROOT / "wasm/tests/number_forms_generated.mjs": tests, PAGE: page}
+    return {
+        JS: source,
+        DTS: declarations,
+        ROOT / "wasm/tests/number_forms_generated.mjs": tests,
+        PAGE: page,
+    }
 
 
 def main() -> int:
