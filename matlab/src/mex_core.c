@@ -306,12 +306,27 @@ static mxArray *dispatch(const char *name, int nrhs, const mxArray *prhs[], mxAr
 static mxArray *function_names(void)
 {
     const size_t count = sizeof(bindings) / sizeof(bindings[0]);
-    mxArray *names = mxCreateCellMatrix((mwSize)(count + 1), 1);
+    mxArray *names = mxCreateCellMatrix((mwSize)(count + 3), 1);
     for (size_t i = 0; i < count; ++i) {
         mxSetCell(names, (mwIndex)i, mxCreateString(bindings[i].name));
     }
     mxSetCell(names, (mwIndex)count, mxCreateString("version"));
+    mxSetCell(names, (mwIndex)(count + 1), mxCreateString("error_kind"));
+    mxSetCell(names, (mwIndex)(count + 2), mxCreateString("status_name"));
     return names;
+}
+
+/* Error helpers accept the complete signed C status without array expansion. */
+static mxArray *status_helper(const char *name, int nrhs, const mxArray *prhs[])
+{
+    if (nrhs != 2 || (!mxIsDouble(prhs[1]) && !mxIsSingle(prhs[1])) ||
+        mxIsComplex(prhs[1]) || mxIsSparse(prhs[1])) {
+        mexErrMsgIdAndTxt("ricemath:finitemath:invalid_input", "Expected a real status scalar");
+        return NULL;
+    }
+    const int32_t code = (int32_t)scalar(prhs[1], 'w');
+    return strcmp(name, "error_kind") == 0 ? mxCreateDoubleScalar(rm_finite_error_kind(code))
+                                          : mxCreateString(rm_finite_status_name(code));
 }
 
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
@@ -326,6 +341,8 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     mxArray *error = NULL;
     if (strcmp(name, "version") == 0 && nrhs == 1) {
         result = mxCreateString(rm_finite_version());
+    } else if (strcmp(name, "error_kind") == 0 || strcmp(name, "status_name") == 0) {
+        result = status_helper(name, nrhs, prhs);
     } else if (strcmp(name, "functions") == 0 && nrhs == 1) {
         result = function_names();
     } else {
