@@ -1,5 +1,5 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
 loan_summary	yes	native	yes	-	-		1200.0_f64, 0.0, 12, 12, (2027, 1, 1)	ratio: the result has no equality; integer: the result has no equality
-loan_compare	yes	native	-	-	-			uncertain: to do; ratio: the result is a record; integer: the result is a record
+loan_compare	yes	native	yes	-	-			ratio: the result is a record; integer: the result is a record
 extra_payment_effect	yes	native	yes	rounded	yes		1200.0_f64, 0.0, 12, 12, 100.0	
 savings_goal	yes	native	yes	-	-			ratio: the tool cannot name the type When here; integer: the tool cannot name the type When here

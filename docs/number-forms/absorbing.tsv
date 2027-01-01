@@ -1,4 +1,4 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-fundamental_matrix	yes	native	-	-	-			uncertain: to do; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
-expected_steps	yes	native	-	-	-			uncertain: to do; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
-absorption_probabilities	yes	native	-	-	-			uncertain: to do; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+fundamental_matrix	yes	native	-	-	-			uncertain: a matrix or a state where one number for each element without the correlations is misleading; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+expected_steps	yes	native	-	-	-			uncertain: a matrix or a state where one number for each element without the correlations is misleading; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+absorption_probabilities	yes	native	-	-	-			uncertain: a matrix or a state where one number for each element without the correlations is misleading; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused

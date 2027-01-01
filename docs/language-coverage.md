@@ -13,6 +13,10 @@ lines of finished functions.
 
 The table records alternate names, technical differences of each language API and technical exclusions.
 
+The Fortran and R packages exclude the four whole-task functions below because of their
+record results. Their READMEs document this package boundary; the component calculations
+remain available. These rows record that boundary, not a restriction of either language.
+
 | language | function | reason |
 | --- | --- | --- |
 | ada | finite_lp_solve | the name is Simplex.Solve, using Simplex.From_Float for inputs and Simplex.To_Float for outputs |
@@ -43,6 +47,10 @@ The table records alternate names, technical differences of each language API an
 | excel-xll | finite_xnpv | Excel has XNPV itself; the add-in does not copy it |
 | excel-xll | finite_xnpv_u | Excel has XNPV itself; the add-in does not copy it |
 | excel-xll | finite_xnpv_with | Excel has XNPV itself; the add-in does not copy it |
+| fortran | finite_extra_payment_effect | It gives a record of several results; the single functions that it joins are in this language (fortran/README.md). |
+| fortran | finite_loan_compare | It gives a record of several results; the single functions that it joins are in this language (fortran/README.md). |
+| fortran | finite_loan_summary | It gives a record of several results; the single functions that it joins are in this language (fortran/README.md). |
+| fortran | finite_savings_goal | It gives a record of several results; the single functions that it joins are in this language (fortran/README.md). |
 | matlab | finite_extra_payment_effect | It gives a record of several results; the single functions that it joins are in this language (docs/matlab.md). |
 | matlab | finite_loan_compare | It gives a record of several results; the single functions that it joins are in this language (docs/matlab.md). |
 | matlab | finite_loan_summary | It gives a record of several results; the single functions that it joins are in this language (docs/matlab.md). |
@@ -56,3 +64,7 @@ The table records alternate names, technical differences of each language API an
 | perl | finite_lp_solve | the float form is not offered; lp_solve_exact takes decimal text and gives exact Math::BigRat fractions, which has no rounding |
 | perl | finite_savings_goal | It gives a record of several results; the single functions that it joins are in this language. |
 | perl | finite_status_name | Pure Perl calls return values or throw typed exception objects; there are no packed C error codes or numeric ABI statuses to decode. |
+| r | finite_extra_payment_effect | It gives a record of several results; the single functions that it joins are in this language (r/README.md; r/tests/testthat/test-bonds.R). |
+| r | finite_loan_compare | It gives a record of several results; the single functions that it joins are in this language (r/README.md; r/tests/testthat/test-bonds.R). |
+| r | finite_loan_summary | It gives a record of several results; the single functions that it joins are in this language (r/README.md; r/tests/testthat/test-bonds.R). |
+| r | finite_savings_goal | It gives a record of several results; the single functions that it joins are in this language (r/README.md; r/tests/testthat/test-bonds.R). |

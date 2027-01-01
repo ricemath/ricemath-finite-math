@@ -1,0 +1,1 @@
+- Register the documented Fortran and R exclusions for the four record-returning whole-task functions in the language coverage table. Remove their eight entries from the generated gap lists and check that the documented exclusions and lists agree, including when tests run from the packaged crate without language folders.
