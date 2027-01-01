@@ -211,7 +211,7 @@ Implementation, fixtures and their generators are unchanged by this recheck.
   passes. The pure Go test retains its pre-existing oracle-tolerance allowance
   for sum and solver functions; a passing test does not strengthen that bound.
 - `nice -n 10 go test -C go -p 2 -count=1 -tags ricemath_capi -run 'TestFresh' ./cgo`:
-  see the final binding result below. The native C library was rebuilt offline
+  passes (0.008 s). The native C library was rebuilt offline
   with `-j 2 --release`.
 - `python3 -m pytest -q -p no:cacheprovider python/tests/test_fresh_parity.py`:
   8 passed (0.48 s), with `PYTHONPATH=python`, bytecode disabled and
@@ -228,6 +228,30 @@ The `mw-test` wrapper rejected the attempted focused invocations before tests
 ran (unsupported argument handling, including `--collect-only` passed to
 Cargo). The named Cargo targets above were run directly; their results are
 actual Rust executions.
+
+### D7.10 scratch-copy recheck
+
+The four deliberately wrong computations were tested in separate copies under
+`target/sverif-recheck-probes/`, excluding `.git`, `target` and Python bytecode
+caches when copying the repository. Each substitution was required to match
+exactly once. No original implementation file was edited.
+
+| Copy | File and substitution | Rust test targets | Result |
+|---|---|---|---|
+| pv | `src/tvm.rs`: `value(-(fv * (-x).exp()) + pmt` to `value(-(fv * x.exp()) + pmt` | fixtures, properties | KILLED |
+| ipmt | `src/payment_parts.rs`: `let denominator = -(-x).exp_m1();` to `let denominator = (-x).exp_m1();` | fixtures, properties, payment_parts | KILLED |
+| irr | `src/cash_flows.rs`: `value(r)` to `value(r * (T::ONE + T::ONE))` at the unique indented return | fixtures, properties, cash_flows | KILLED |
+| inverse | `src/linsys.rs`: `*at_mut(out, i * n + i)? = T::ONE;` to `*at_mut(out, i * n + i)? = T::ONE + T::ONE;` | fixtures, linsys, matrix | KILLED |
+
+For each copy, run `nice -n 10 cargo test --offline --locked -j 2` with
+`--test NAME` for each listed target and a shared scratch `CARGO_TARGET_DIR`.
+Each command returned nonzero and emitted `test result: FAILED`, proving a
+Rust assertion failure rather than a build failure. Subprocess output was
+captured and checked in memory; no logfile was read. The initial attempt to
+use the historical IRR selector failed its exact-text check because the next
+doc comment has changed; using the unique `value(r)` return preserves the
+same intended mutation. The historical `probe_mutants.sh` script was not run,
+since it reads logfiles. Its old result remains historical.
 
 ### Dispositions and limits
 

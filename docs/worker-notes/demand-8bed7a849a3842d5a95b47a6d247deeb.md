@@ -9,3 +9,5 @@ The oracle reproduces the stored input set on installed mpmath/NumPy. The full-m
 C fresh parity and thread checks passed (12 tests); calibration rechecked all 6,297 numeric rows with zero violations or oversized k. Current mutation inventory is 306.
 Two in-memory mutation probes killed pv and ipmt. The historical irr probe selector no longer matches current code; inspecting its current return before retrying that scratch mutation. No original code changed.
 Fresh wasm parity passed 120 points; ctypes fresh parity passed all eight tests. Rebuilt pyo3 locally for its independent run; full gate remains reserved for factory.
+All fresh binding checks passed (C, wasm, Go pure/cgo, ctypes and pyo3). All four deliberate scratch mutations were killed by Rust assertions; recorded the adapted IRR selector and avoided logfile reads. Report and follow-ups now retain grade B for the unmeasured full mutation score.
+Final review is checking report consistency, exact one-ulp wording for Go, and the documentation/fixture/spec checks; full gate is deferred by the explicit session rule.
