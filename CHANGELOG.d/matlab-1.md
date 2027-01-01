@@ -1,0 +1,1 @@
+- MATLAB: expose C error-kind and status-name helpers with replay and input validation tests; register the five documented record/callback exclusions in language coverage.
