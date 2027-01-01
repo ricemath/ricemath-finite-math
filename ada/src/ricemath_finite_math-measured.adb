@@ -247,7 +247,7 @@ package body Ricemath_Finite_Math.Measured is
          end if;
       end loop;
       Var := Deviation;
-      if not Finite (Var) then
+      if not Finite (Var) or else Var = Real'Last then
          Result.Err := No_Value_Error ("std_dev is not finite");
          return Result;
       end if;
