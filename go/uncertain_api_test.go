@@ -423,3 +423,19 @@ func TestUncertainUnavailable(t *testing.T) {
 		t.Errorf("exact salvage 0: %v %v", u, err)
 	}
 }
+
+func TestUncertaintyVarianceOverflowDoesNotBecomeZero(t *testing.T) {
+	p, err := SimpleInterestPropagate([]float64{1e200, 1e-200, 1}, []float64{0, 0, 1}, nil)
+	if err != nil || p.Output.StdDev != 1 {
+		t.Fatalf("zero-deviation overflow case: result=%+v err=%v", p, err)
+	}
+	corr := [][]float64{{1, 0, 0}, {0, 1, -0.5}, {0, -0.5, 1}}
+	p, err = SimpleInterestPropagate([]float64{1e200, 1, 1}, []float64{0, 1, 1}, corr)
+	if err != nil || math.Abs(p.Output.StdDev/1e200-1) > 1e-15 {
+		t.Fatalf("correlated overflow case: result=%+v err=%v", p, err)
+	}
+	p, err = SimpleInterestPropagate([]float64{100, 0.05, 2}, []float64{1, 0.01, 0}, nil)
+	if err != nil || math.Abs(p.Output.StdDev-math.Sqrt(5.21)) > 1e-15 {
+		t.Fatalf("ordinary case: result=%+v err=%v", p, err)
+	}
+}
