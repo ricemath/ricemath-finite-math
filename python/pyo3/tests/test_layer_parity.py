@@ -6,6 +6,7 @@ import inspect
 import pyrmathfinitemath
 from pyrmathfinitemath import _ctypes_layer, _errors
 from pyrmathfinitemath import _native_pyo3 as compiled
+from pyrmathfinitemath._number_forms_data import SPECS
 
 # Names of the ctypes loader only; the compiled module loads no C library.
 LOADER_ONLY = {"LibraryNotFoundError", "__version__"}
@@ -57,8 +58,14 @@ def test_same_error_classes() -> None:
 
 
 def test_package_uses_compiled_module() -> None:
-    """Given the compiled module is importable, when the package loads, then it is in use."""
+    """Given pyo3, when number forms wrap public functions, then their backend stays compiled."""
     assert pyrmathfinitemath.FiniteMathError is compiled.FiniteMathError
-    assert pyrmathfinitemath.annuity_pv is compiled.annuity_pv
+    wrapped = {name for name, spec in SPECS.items() if spec["real"]}
+    wrapped.update(name + "_f32" for name, spec in SPECS.items() if spec["real"] and spec["f32"])
     for name in compiled.__all__:
-        assert getattr(pyrmathfinitemath, name) is getattr(compiled, name), name
+        public, native = getattr(pyrmathfinitemath, name), getattr(compiled, name)
+        if name in wrapped:
+            assert public.__wrapped__ is native, name
+            assert inspect.signature(public) == inspect.signature(native), name
+        else:
+            assert public is native, name
