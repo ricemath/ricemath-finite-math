@@ -172,8 +172,13 @@ def functions() -> list[tuple[str, list[tuple[str, str]]]]:
     """
     out = []
     pat = r"^int32_t rm_finite_(\w+)\((.*)\);$"
+    plain_names = set(re.findall(pat, HEADER.read_text(), re.MULTILINE))
+    plain_names = {name for name, _ in plain_names}
     for m in re.finditer(pat, HEADER.read_text(), re.MULTILINE):
         fname = m.group(1)
+        # The forms of this language come with its own task (also used by COBOL).
+        if fname.endswith(("_ratio", "_i64")) and fname.rsplit("_", 1)[0] in plain_names:
+            continue
         if (fname.endswith("_f32") or fname == "error_kind" or fname.startswith("lp_")
                 or fname in NOT_OFFERED or fname in DATED):
             continue
