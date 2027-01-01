@@ -67,10 +67,10 @@ pub(crate) fn linear_sd<const N: usize>(g: &[f64; N], u: &[f64; N], r: &[[f64; N
             }
         }
     }
-    let normalized = scaled.max(0.0);
-    if !normalized.is_finite() {
+    if !scaled.is_finite() {
         return f64::INFINITY;
     }
+    let normalized = scaled.max(0.0);
     m * <f64 as Float>::sqrt(normalized)
 }
 

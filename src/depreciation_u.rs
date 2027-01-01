@@ -18,8 +18,8 @@ enum Kind {
     Sum(u32, u32),
 }
 
-/// The variance of a gradient `g` for the standard deviations `u` and correlations `r`.
-fn variance(g: [f64; 2], u: &[f64; 2], r: &[[f64; 2]; 2]) -> f64 {
+/// Standard deviation for a gradient `g`, standard deviations `u` and correlations `r`.
+fn std_dev(g: [f64; 2], u: &[f64; 2], r: &[[f64; 2]; 2]) -> f64 {
     linear_sd(&g, u, r)
 }
 
@@ -57,8 +57,8 @@ fn double_grad(
     let none = [0.0, 0.0];
     let gp = cost * pw * om - salvage;
     let gq = cost * pw - salvage;
-    let sd_p = variance([pw * om, -1.0], u, r);
-    let sd_q = variance([pw, -1.0], u, r);
+    let sd_p = std_dev([pw * om, -1.0], u, r);
+    let sd_q = std_dev([pw, -1.0], u, r);
     let here = if gq <= 0.0 { 2 } else { usize::from(gp < 0.0) };
     let sides = [a, b, none];
     // Seams: A|B where the book after this period meets salvage, B|C one period earlier.
@@ -80,12 +80,12 @@ fn double_grad(
         corner = true;
     }
     let mut best = sides.get(here).copied().unwrap_or(none);
-    let mut best_var = variance(best, u, r);
+    let mut best_sd = std_dev(best, u, r);
     for (i, side) in sides.iter().enumerate() {
-        let var = variance(*side, u, r);
-        if near.get(i).copied().unwrap_or(false) && var > best_var {
+        let side_sd = std_dev(*side, u, r);
+        if near.get(i).copied().unwrap_or(false) && side_sd > best_sd {
             best = *side;
-            best_var = var;
+            best_sd = side_sd;
         }
     }
     (best, corner)
