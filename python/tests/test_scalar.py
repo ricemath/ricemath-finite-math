@@ -54,12 +54,12 @@ def test_errors(suffix: str) -> None:
     """Given invalid inputs, when called, then retain C argument and reason."""
     outside = "is outside its range"
     overflow = "the formula gives no finite value for these inputs"
-    for name, args, cls, argument, reason in [
+    for name, args, cls, argument, reason in (
         ("straight_line", (1, 2, 3), fm.InvalidInputError, "salvage", "must not exceed cost"),
         ("compound_amount", (100, 0.1, 0, 1), fm.InvalidInputError, "periods_per_year", outside),
         ("schedule", (0.01, 0, 1000), fm.InvalidInputError, "nper", outside),
         ("continuous_amount", (100, 1000, 1000), fm.NoValueError, "", overflow),
-    ]:
+    ):
         with pytest.raises(cls) as caught:
             getattr(fm, name + suffix)(*args)
         eq((caught.value.name, caught.value.reason), (argument, reason))
@@ -74,7 +74,7 @@ def test_integer_validation(suffix: str, monkeypatch: pytest.MonkeyPatch) -> Non
     def fail(*args: object) -> None:
         pytest.fail(f"unexpected C call: {args}")
 
-    for name, args, *_ in [*CASES, ("schedule", (0.01, 3, 1000))]:
+    for name, args, *_ in (*CASES, ("schedule", (0.01, 3, 1000))):
         native = getattr(c.LIB, "rm_finite_" + name + suffix)
         for index, typ in enumerate(native.argtypes[:-2]):
             if typ is ctypes.c_uint32:
