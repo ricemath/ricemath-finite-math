@@ -1,13 +1,13 @@
 function	form	status	reason
 fundamental_matrix	f32	present	native C float binding
-fundamental_matrix	ratio	absent	uncertain: to do; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
-fundamental_matrix	i64	absent	uncertain: to do; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+fundamental_matrix	ratio	absent	uncertain: a matrix or a state where one number for each element without the correlations is misleading; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+fundamental_matrix	i64	absent	uncertain: a matrix or a state where one number for each element without the correlations is misleading; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
 expected_steps	f32	present	native C float binding
-expected_steps	ratio	absent	uncertain: to do; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
-expected_steps	i64	absent	uncertain: to do; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+expected_steps	ratio	absent	uncertain: a matrix or a state where one number for each element without the correlations is misleading; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+expected_steps	i64	absent	uncertain: a matrix or a state where one number for each element without the correlations is misleading; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
 absorption_probabilities	f32	present	native C float binding
-absorption_probabilities	ratio	absent	uncertain: to do; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
-absorption_probabilities	i64	absent	uncertain: to do; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+absorption_probabilities	ratio	absent	uncertain: a matrix or a state where one number for each element without the correlations is misleading; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+absorption_probabilities	i64	absent	uncertain: a matrix or a state where one number for each element without the correlations is misleading; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
 schedule	f32	present	native C float binding
 schedule	ratio	absent	ratio: the result has no equality; integer: the result has no equality
 schedule	i64	absent	ratio: the result has no equality; integer: the result has no equality
@@ -132,32 +132,32 @@ time_to_multiple	f32	present	native C float binding
 time_to_multiple	ratio	present	rounded double result; integer conversion checked
 time_to_multiple	i64	present	rounded double result; integer conversion checked
 determinant	f32	present	native C float binding
-determinant	ratio	absent	uncertain: to do; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
-determinant	i64	absent	uncertain: to do; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+determinant	ratio	absent	uncertain: list input, use Monte Carlo of the caller; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+determinant	i64	absent	uncertain: list input, use Monte Carlo of the caller; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
 solve	f32	present	native C float binding
-solve	ratio	absent	uncertain: to do; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
-solve	i64	absent	uncertain: to do; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+solve	ratio	absent	uncertain: a matrix or a state where one number for each element without the correlations is misleading; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+solve	i64	absent	uncertain: a matrix or a state where one number for each element without the correlations is misleading; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
 inverse	f32	present	native C float binding
-inverse	ratio	absent	uncertain: to do; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
-inverse	i64	absent	uncertain: to do; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+inverse	ratio	absent	uncertain: a matrix or a state where one number for each element without the correlations is misleading; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+inverse	i64	absent	uncertain: a matrix or a state where one number for each element without the correlations is misleading; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
 is_row_stochastic	f32	present	native C float binding
 is_row_stochastic	ratio	excluded	the present C binding has no matching scalar result or caller work storage
 is_row_stochastic	i64	excluded	the present C binding has no matching scalar result or caller work storage
 distribution_after	f32	present	native C float binding
-distribution_after	ratio	absent	uncertain: to do; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
-distribution_after	i64	absent	uncertain: to do; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+distribution_after	ratio	absent	uncertain: a matrix or a state where one number for each element without the correlations is misleading; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+distribution_after	i64	absent	uncertain: a matrix or a state where one number for each element without the correlations is misleading; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
 stationary_distribution	f32	present	native C float binding
-stationary_distribution	ratio	absent	uncertain: to do; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
-stationary_distribution	i64	absent	uncertain: to do; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+stationary_distribution	ratio	absent	uncertain: a matrix or a state where one number for each element without the correlations is misleading; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+stationary_distribution	i64	absent	uncertain: a matrix or a state where one number for each element without the correlations is misleading; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
 add	f32	present	native C float binding
-add	ratio	absent	uncertain: to do; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
-add	i64	absent	uncertain: to do; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+add	ratio	absent	uncertain: a matrix or a state where one number for each element without the correlations is misleading; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+add	i64	absent	uncertain: a matrix or a state where one number for each element without the correlations is misleading; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
 multiply	f32	present	native C float binding
-multiply	ratio	absent	uncertain: to do; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
-multiply	i64	absent	uncertain: to do; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+multiply	ratio	absent	uncertain: a matrix or a state where one number for each element without the correlations is misleading; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+multiply	i64	absent	uncertain: a matrix or a state where one number for each element without the correlations is misleading; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
 power	f32	present	native C float binding
-power	ratio	absent	uncertain: to do; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
-power	i64	absent	uncertain: to do; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+power	ratio	absent	uncertain: a matrix or a state where one number for each element without the correlations is misleading; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
+power	i64	absent	uncertain: a matrix or a state where one number for each element without the correlations is misleading; ratio: the tool test leaves a buffer unused; integer: the tool test leaves a buffer unused
 ipmt	f32	present	native C float binding
 ipmt	ratio	present	rounded double result; integer conversion checked
 ipmt	i64	present	rounded double result; integer conversion checked
@@ -192,8 +192,8 @@ loan_summary	f32	excluded	the present C binding has no matching scalar result or
 loan_summary	ratio	absent	ratio: the result has no equality; integer: the result has no equality
 loan_summary	i64	absent	ratio: the result has no equality; integer: the result has no equality
 loan_compare	f32	excluded	the present C binding has no matching scalar result or caller work storage
-loan_compare	ratio	absent	uncertain: to do; ratio: the result is a record; integer: the result is a record
-loan_compare	i64	absent	uncertain: to do; ratio: the result is a record; integer: the result is a record
+loan_compare	ratio	absent	ratio: the result is a record; integer: the result is a record
+loan_compare	i64	absent	ratio: the result is a record; integer: the result is a record
 extra_payment_effect	f32	excluded	the present C binding has no matching scalar result or caller work storage
 extra_payment_effect	ratio	excluded	the present C binding has no matching scalar result or caller work storage
 extra_payment_effect	i64	excluded	the present C binding has no matching scalar result or caller work storage
